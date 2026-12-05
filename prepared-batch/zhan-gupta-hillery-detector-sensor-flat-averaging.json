@@ -1,0 +1,881 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "zhan-gupta-hillery-detector-sensor-flat-averaging",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24405809-flat-averages-refute-zhan-gupta-hillery-section-5-conjecture-2-2024-p-10-11",
+  "revision": "bf565bb518343a29ffdbf6d32c40b789e23acb36",
+  "tree": "963e5627855af0634dfa220cd9a81bc5f4dee57d"
+ },
+ "archive_sha256": "c38ff11fab7f90de3920d82e2b1a848c0a123c14197f5957877850fa70812fa8",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24405809\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24405810\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17943, \"sha256\": \"c38ff11fab7f90de3920d82e2b1a848c0a123c14197f5957877850fa70812fa8\", \"url\": \"/api/v1/collected-papers/zhan-gupta-hillery-detector-sensor-flat-averaging/files/source?version=3\"}, \"work\": \"zhan-gupta-hillery-detector-sensor-flat-averaging\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-4924af4c9606973583af1212",
+   "candidate": "c1",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 5025..5351 sha256 7e131dd771aa88e26b375a0ab0dc38181080e82f7beebf9f881fb8e3260fe931; quote_2: bytes 3396..3495 sha256 de3acfeb2713f77f34db09f1db81bf0a1c54cc9647cabd4b5d49a411676a53eb"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`\n(the measurements `M_i ⪰ 0, ∑ M_i = I` of eq. (error) of the note). -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩`, written in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Hamming weight `|x|`. -/\ndef wt {n : ℕ} (x : Fin n → Bool) : ℕ := (Finset.univ.filter (fun i => x i = true)).card\n\n/-- `p^{(k)}_x = binom(n,k)^{-1} 1_{|x|=k}` (coefficient squares of the Dicke state `D_k`). -/\nnoncomputable def dicke (n k : ℕ) : (Fin n → Bool) → ℝ :=\n  fun x => if wt x = k then 1 / (n.choose k : ℝ) else 0\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- Zhan–Gupta–Hillery, Section 5, Conjecture 2, as formulated in the note: different\ncoefficient squares and equal errors imply that the averaged probe of eq. (average) has\nstrictly lower error. -/\ndef ZGHConj2 (n : ℕ) (θ : ℝ) : Prop :=\n  ∀ ψ ψ' : (Fin n → Bool) → ℂ, IsUnitProbe ψ → IsUnitProbe ψ' →\n    (∃ x, Complex.normSq (ψ x) ≠ Complex.normSq (ψ' x)) →\n    minErr n θ ψ = minErr n θ ψ' →\n    minErr n θ (probeOf (fun x => (Complex.normSq (ψ x) + Complex.normSq (ψ' x)) / 2)) <\n      minErr n θ ψ'\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ k : ℕ, 1 ≤ k → k ≤ n - 1 → k ≠ n - k →\n  ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n    dicke n k ≠ dicke n (n - k) ∧\n    (∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n      minErr n θ (probeOf (dicke n k)) = minErr n θ (probeOf (dicke n (n - k))) ∧\n      minErr n θ (probeOf (dicke n (n - k))) =\n        minErr n θ (probeOf (fun x => t * dicke n k x + (1 - t) * dicke n (n - k) x))) ∧\n    ¬ ZGHConj2 n θ\n",
+   "target_sha256": "0061e46f2bddf73f7dc161064c5f019cc8df07d08fc9b12d306aa296d4c1a76f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0061e46f2bddf73f7dc161064c5f019cc8df07d08fc9b12d306aa296d4c1a76f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:14:11.755505168Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sensor model: $n$ qubits; in the tensor eigenbasis of $U$ ($U\\ket{u_\\pm}=e^{\\pm i\\theta}\\ket{u_\\pm}$), basis words $x\\in\\{0,1\\}^n$ with $s_i(x)=2x_i-1$. A pure probe $\\psi=\\sum_x\\psi_x\\ket x$ gives states $\\phi_i=U_i\\psi$, $(\\phi_i)_x=e^{i\\theta s_i(x)}\\psi_x$. Minimum error $P(\\psi)=1-\\max_{M\\ \\mathrm{POVM}}\\frac1n\\sum_i\\bra{\\phi_i}M_i\\ket{\\phi_i}$ (eq. (error)). Dicke coefficient squares $p^{(k)}_x=\\binom nk^{-1}\\mathbf 1_{|x|=k}$, $D_k$ the probe with amplitudes $\\sqrt{p^{(k)}_x}$. $A_t$ the probe with amplitudes $\\sqrt{tp^{(k)}_x+(1-t)p^{(n-k)}_x}$. Conjecture 2 (as formulated in the note): for normalized probes $\\psi,\\psi'$ with different coefficient squares and $P(\\psi)=P(\\psi')$, the probe $\\psi_{avg}$ with amplitudes $\\sqrt{(|\\psi_x|^2+|\\psi'_x|^2)/2}$ satisfies $P(\\psi_{avg})<P(\\psi')$.",
+     "domains": "$n,k\\in\\mathbb N$; $\\theta,t\\in\\mathbb R$; probes are complex functions on $\\{0,1\\}^n$.",
+     "quantifiers": "For all $n\\ge3$, all $k$ with $1\\le k\\le n-1$, $k\\ne n-k$, all $\\theta\\in(0,\\pi)$: (the distributions $p^{(k)}\\ne p^{(n-k)}$) and (for all $t\\in[0,1]$, $P(D_k)=P(D_{n-k})=P(A_t)$) and (Conjecture 2 fails for this $n,\\theta$).",
+     "assumptions": "$n\\ge3$, $1\\le k\\le n-1$, $k\\ne n-k$, $0<\\theta<\\pi$, $0\\le t\\le1$. Equal priors $1/n$.",
+     "conclusions": "$p^{(k)}\\neq p^{(n-k)}$; $P(D_k)=P(D_{n-k})=P(A_t)$ for every $t\\in[0,1]$; consequently (taking $t=1/2$) Conjecture 2 is false for these $n,\\theta$.",
+     "boundaries": "Endpoints $t=0,1$ included (they give $D_{n-k}$, $D_k$). $k=n-k$ (central layer for even $n$) excluded since then the two distributions coincide. $\\theta\\in\\{0,\\pi\\}$ excluded.",
+     "nonvacuity": "The source gives $n=3$, $k=1$, $\\theta=\\pi/4$: $D_1,D_2,A_{1/2}$ all have Gram matrix $\\frac23I+\\frac13J$ and error $(14-4\\sqrt{10})/27$.",
+     "why_useful": "Refutes ZGH Section 5 Conjecture 2 with positive error, not a zero-error degenerate case; the counterexample even consists of globally optimal probes for odd $n$.",
+     "prerequisites": "Gram formula (eq. (gram)), the complementary-layer overlap $c_k=c_{n-k}$ (Skotiniotis et al. 2018 Eq. (8)), and the Gram Lemma (candidate c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Flat family of complementary Dicke probes refutes strict averaging",
+     "statement": "Model: $n$ qubit sensors; in the tensor eigenbasis of $U$ (with $U|u_\\pm\\rangle=e^{\\pm i\\theta}|u_\\pm\\rangle$) take basis words $x\\in\\{0,1\\}^n$ and $s_i(x)=2x_i-1$. A pure probe $\\psi=\\sum_x\\psi_x|x\\rangle$ yields the states $\\phi_i=U_i\\psi$, $(\\phi_i)_x=e^{i\\theta s_i(x)}\\psi_x$, with equal priors $1/n$. Its minimum error is $P(\\psi)=1-\\max_{M\\text{ POVM}}\\frac1n\\sum_i\\langle\\phi_i|M_i|\\phi_i\\rangle$. Let $p^{(k)}_x=\\binom nk^{-1}\\mathbf 1_{|x|=k}$, let $D_k$ be the probe with amplitudes $\\sqrt{p^{(k)}_x}$, and let $A_t$ have amplitudes $\\sqrt{t p^{(k)}_x+(1-t)p^{(n-k)}_x}$. Conjecture 2 (as formulated in the note): for normalized probes $\\psi,\\psi'$ with different coefficient squares and $P(\\psi)=P(\\psi')$, the probe $\\psi_{\\rm avg}$ with amplitudes $\\sqrt{(|\\psi_x|^2+|\\psi'_x|^2)/2}$ satisfies $P(\\psi_{\\rm avg})<P(\\psi')$. Theorem: for all $n\\ge3$, $1\\le k\\le n-1$ with $k\\ne n-k$, and $0<\\theta<\\pi$, we have $p^{(k)}\\ne p^{(n-k)}$ and $P(D_k)=P(D_{n-k})=P(A_t)$ for every $t\\in[0,1]$. In particular ($t=1/2$) Conjecture 2 is false for these $n,\\theta$.",
+     "motivation": "Zhan, Gupta and Hillery conjectured that averaging the coefficient squares of two different equal-error probes strictly lowers the error. This would give a route to optimal probes. The result shows the conjecture fails even at positive error, and that the counterexamples are globally optimal probes for odd $n$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture is from Zhan, Gupta and Hillery (2024). The overlap formula $c_k=c_{n-k}$ used in the proof is from Skotiniotis, Hotz, Calsamiglia and Muñoz-Tapia (2018, Eq. (8)) and Skotiniotis et al. (2024, Eq. (14)).",
+     "contribution": "The Gram matrix of the sensor states depends affinely on the coefficient squares. For the complementary layers $D_k$, $D_{n-k}$ the overlap is the same constant $c_k=c_{n-k}$, so every $A_t$ has the same Gram matrix. By the Gram lemma (c2) all of them have equal optimal error. Example: $n=3$, $k=1$, $\\theta=\\pi/4$ gives Gram matrix $\\frac23I+\\frac13J$ and error $(14-4\\sqrt{10})/27$."
+    },
+    "zh": {
+     "title": "互补 Dicke 探针的平坦族否定了严格平均改进",
+     "statement": "模型：$n$ 个量子比特传感器；在 $U$ 的张量本征基下（$U|u_\\pm\\rangle=e^{\\pm i\\theta}|u_\\pm\\rangle$），基向量为 $x\\in\\{0,1\\}^n$，$s_i(x)=2x_i-1$。纯探针 $\\psi=\\sum_x\\psi_x|x\\rangle$ 给出态 $\\phi_i=U_i\\psi$，$(\\phi_i)_x=e^{i\\theta s_i(x)}\\psi_x$，先验均为 $1/n$。其最小错误率为 $P(\\psi)=1-\\max_{M\\text{ POVM}}\\frac1n\\sum_i\\langle\\phi_i|M_i|\\phi_i\\rangle$。令 $p^{(k)}_x=\\binom nk^{-1}\\mathbf 1_{|x|=k}$，$D_k$ 为振幅 $\\sqrt{p^{(k)}_x}$ 的探针，$A_t$ 为振幅 $\\sqrt{t p^{(k)}_x+(1-t)p^{(n-k)}_x}$ 的探针。猜想 2（按该文的表述）：对系数平方不同且 $P(\\psi)=P(\\psi')$ 的归一化探针 $\\psi,\\psi'$，振幅为 $\\sqrt{(|\\psi_x|^2+|\\psi'_x|^2)/2}$ 的探针 $\\psi_{\\rm avg}$ 满足 $P(\\psi_{\\rm avg})<P(\\psi')$。定理：对所有 $n\\ge3$、$1\\le k\\le n-1$ 且 $k\\ne n-k$、$0<\\theta<\\pi$，有 $p^{(k)}\\ne p^{(n-k)}$，且对每个 $t\\in[0,1]$ 有 $P(D_k)=P(D_{n-k})=P(A_t)$。特别地（$t=1/2$），对这些 $n,\\theta$，猜想 2 不成立。",
+     "motivation": "Zhan、Gupta 和 Hillery 猜想：对两个错误率相同的不同探针，将其系数平方取平均会严格降低错误率，这将提供一条寻找最优探针的途径。本结果表明该猜想即使在错误率为正时也不成立，并且当 $n$ 为奇数时反例本身就是全局最优探针。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该猜想来自 Zhan、Gupta 和 Hillery（2024）。证明中使用的重叠公式 $c_k=c_{n-k}$ 来自 Skotiniotis、Hotz、Calsamiglia 和 Muñoz-Tapia（2018，式 (8)）以及 Skotiniotis 等（2024，式 (14)）。",
+     "contribution": "传感器态的 Gram 矩阵关于系数平方是仿射的。对互补层 $D_k$、$D_{n-k}$，重叠为同一常数 $c_k=c_{n-k}$，故每个 $A_t$ 具有相同的 Gram 矩阵。由 Gram 引理（c2），它们的最优错误率相等。例：$n=3$、$k=1$、$\\theta=\\pi/4$ 时 Gram 矩阵为 $\\frac23I+\\frac13J$，错误率为 $(14-4\\sqrt{10})/27$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete headline result, but it needs the Gram lemma and the overlap formula first.",
+     "zh": "这是具体的核心结果，但需要先掌握 Gram 引理和重叠公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-803a23855c9bcb388d13250b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The model is encoded faithfully: `sensorState` multiplies amplitude x by exp(iθ s_i(x)) with `sgn` = 2x_i-1, `minErr` is 1 minus the sSup of equal-prior (1/n) POVM success, which is eq. (error), and `dicke n k` is exactly p^{(k)}_x = binom(n,k)^{-1} 1_{|x|=k} defined from the source. The hypotheses `3 ≤ n`, `1 ≤ k`, `k ≤ n - 1`, `k ≠ n - k`, `0 < θ < π` match Theorem thm:flat; with k ≤ n-1, natural-number `n - k` is exact. The conclusion includes distinctness `dicke n k ≠ dicke n (n - k)`, the chain P(D_k)=P(D_{n-k})=P(A_t) for every t ∈ [0,1] (with A_t amplitudes √(t p^{(k)}+(1-t)p^{(n-k)})), and `¬ ZGHConj2 n θ`. `ZGHConj2` is exactly the note's reading of Conjecture 2 (lines 64-70): normalized probes, different coefficient squares, equal error ⇒ the eq. (average) probe has strictly smaller error. The statement is nonvacuous: for example n=3, k=1 satisfies every hypothesis."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "ac57a830cab1c92cfe3cd3aa4c5496d0f12d80dd569bb97f6230852acea2aad8",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "fc03442fa623af7732b342e464ce3a31760722f9b102edc32ec7d92efb8ee91a",
+    "audit_sha256": "36b4f251d31c1f0ffa58dc23a12214d17cef3e480607cad54787a93d774722ae"
+   }
+  },
+  {
+   "id": "direct-803a23855c9bcb388d13250b",
+   "candidate": "c2",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 4025..4210 sha256 18407eee09d6baeee493ccbad4523be685ffd5e3204829866e1c0bb3bc8a1e37"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs. -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- Lemma (Gram): labelled pure-state ensembles `φ` (in `ℂ^{d₁}`) and `ψ` (in `ℂ^{d₂}`)\nwith identical Gram matrices have the same attainable measurement probabilities, and the\nsame optimal minimum-error success for any fixed priors. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ) (d₁ d₂ : Type) [Fintype d₁] [DecidableEq d₁] [Fintype d₂] [DecidableEq d₂]\n    (φ : Fin m → d₁ → ℂ) (ψ : Fin m → d₂ → ℂ),\n    (∀ i, star (φ i) ⬝ᵥ φ i = 1) →\n    (∀ i j, star (φ i) ⬝ᵥ φ j = star (ψ i) ⬝ᵥ ψ j) →\n    (∀ r : ℕ, 0 < r → ∀ M : Fin r → Matrix d₁ d₁ ℂ, IsPOVM M →\n      ∃ N : Fin r → Matrix d₂ d₂ ℂ, IsPOVM N ∧\n        ∀ i o, expect (ψ i) (N o) = expect (φ i) (M o)) ∧\n    (∀ η : Fin m → ℝ, (∀ i, 0 ≤ η i) → ∑ i, η i = 1 → optSucc η φ = optSucc η ψ)\n",
+   "target_sha256": "8087730aa7dcb4c6231314649b7464e5c362323bda0b84be0370c808595e9fc3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8087730aa7dcb4c6231314649b7464e5c362323bda0b84be0370c808595e9fc3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:14:22.065690948Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A labelled pure-state ensemble is a family $\\phi_1,\\dots,\\phi_m$ of unit vectors in a finite-dimensional space $\\mathbb C^{d}$. Its Gram matrix is $G_{ij}=\\langle\\phi_i\\mid\\phi_j\\rangle$. A POVM with outcome set of size $r$ is a family of PSD matrices summing to $I$; outcome probabilities are $\\bra{\\phi_i}M_o\\ket{\\phi_i}$. Optimal minimum-error success for priors $\\eta$ is $\\max_M\\sum_i\\eta_i\\bra{\\phi_i}M_i\\ket{\\phi_i}$.",
+     "domains": "$m\\in\\mathbb N$; finite index types $d_1,d_2$ (ambient dimensions, possibly different); $\\phi_i\\in\\mathbb C^{d_1}$, $\\psi_i\\in\\mathbb C^{d_2}$; $r\\in\\mathbb N$; priors $\\eta\\in\\mathbb R^m$.",
+     "quantifiers": "For all $m,d_1,d_2,\\phi,\\psi$ with unit $\\phi_i$ and equal Gram matrices: (for every $r>0$ and every $r$-outcome POVM $M$ on $\\mathbb C^{d_1}$ there is an $r$-outcome POVM $N$ on $\\mathbb C^{d_2}$ with equal probabilities for every state and outcome) and (for every prior vector $\\eta$, the optimal successes coincide).",
+     "assumptions": "$\\langle\\phi_i\\mid\\phi_j\\rangle=\\langle\\psi_i\\mid\\psi_j\\rangle$ for all $i,j$; states normalized (pure states). Priors nonnegative and summing to one.",
+     "conclusions": "Every measurement statistics table attainable on one ensemble is attainable on the other (the converse is the same statement with roles swapped), and the optimal minimum-error successes coincide for every prior vector.",
+     "boundaries": "Outcome sets must be nonempty ($r>0$); a POVM with zero outcomes only exists in dimension $0$. Ambient dimensions may differ, including dimensions exceeding the span.",
+     "nonvacuity": "Used in the source with $D_k$, $D_{n-k}$, $A_t$ (identical Gram matrices $\\frac23I+\\frac13J$ for $n=3$, $\\theta=\\pi/4$), and with $B e_i$ in $\\mathbb C^n$, $B=\\sqrt G$.",
+     "why_useful": "This is the transport principle behind every reduction in the note (flat family, weak averaging, unambiguous discrimination, ancillas).",
+     "prerequisites": "Finite-dimensional linear algebra: isometries between spans with equal Gram matrices, compression of POVMs to a subspace."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equal Gram matrices give equal attainable measurement statistics",
+     "statement": "A labelled pure-state ensemble is a family of unit vectors $\\phi_1,\\dots,\\phi_m\\in\\mathbb C^{d_1}$, with Gram matrix $G_{ij}=\\langle\\phi_i|\\phi_j\\rangle$. A POVM with $r$ outcomes ($r>0$) is a family of PSD matrices $M_1,\\dots,M_r$ summing to the identity; its statistics are $\\langle\\phi_i|M_o|\\phi_i\\rangle$. Let $\\psi_1,\\dots,\\psi_m\\in\\mathbb C^{d_2}$ be another family with $\\langle\\phi_i|\\phi_j\\rangle=\\langle\\psi_i|\\psi_j\\rangle$ for all $i,j$; the dimensions $d_1,d_2$ may differ. Then (a) for every $r>0$ and every $r$-outcome POVM $M$ on $\\mathbb C^{d_1}$ there is an $r$-outcome POVM $N$ on $\\mathbb C^{d_2}$ with $\\langle\\phi_i|M_o|\\phi_i\\rangle=\\langle\\psi_i|N_o|\\psi_i\\rangle$ for all $i,o$ (and symmetrically with roles swapped); (b) for every prior vector $\\eta$ (nonnegative, summing to 1) the optimal minimum-error successes $\\max_M\\sum_i\\eta_i\\langle\\phi_i|M_i|\\phi_i\\rangle$ coincide for the two ensembles.",
+     "motivation": "Every reduction in the note (the flat family, weak averaging, unambiguous discrimination, ancillas) replaces one ensemble by another with the same Gram matrix. This lemma makes that replacement legitimate.",
+     "credit": "Stated and proved in the note by Haobo Ma and Wenlin Zhang as a standard Gram-matrix argument.",
+     "contribution": "Equal Gram matrices give a unitary (isometric) identification of the spans of the two families. A POVM on the ambient space is compressed to the span, transported across the isometry, and extended to the other space by adding a complementary effect. The outcome statistics are unchanged, and applying this in both directions gives equal optimal successes."
+    },
+    "zh": {
+     "title": "Gram 矩阵相同则可达测量统计相同",
+     "statement": "带标记的纯态系综是 $\\mathbb C^{d_1}$ 中的单位向量族 $\\phi_1,\\dots,\\phi_m$，其 Gram 矩阵为 $G_{ij}=\\langle\\phi_i|\\phi_j\\rangle$。具有 $r$ 个结果（$r>0$）的 POVM 是和为单位阵的半正定矩阵族 $M_1,\\dots,M_r$，其统计量为 $\\langle\\phi_i|M_o|\\phi_i\\rangle$。设 $\\psi_1,\\dots,\\psi_m\\in\\mathbb C^{d_2}$ 是另一族向量，满足对所有 $i,j$ 有 $\\langle\\phi_i|\\phi_j\\rangle=\\langle\\psi_i|\\psi_j\\rangle$；维数 $d_1,d_2$ 可以不同。则 (a) 对每个 $r>0$ 及 $\\mathbb C^{d_1}$ 上每个 $r$ 结果 POVM $M$，存在 $\\mathbb C^{d_2}$ 上的 $r$ 结果 POVM $N$，使对所有 $i,o$ 有 $\\langle\\phi_i|M_o|\\phi_i\\rangle=\\langle\\psi_i|N_o|\\psi_i\\rangle$（交换角色亦然）；(b) 对每个先验向量 $\\eta$（非负且和为 1），两个系综的最优最小错误成功概率 $\\max_M\\sum_i\\eta_i\\langle\\phi_i|M_i|\\phi_i\\rangle$ 相等。",
+     "motivation": "该文中的所有约化（平坦族、弱平均、无歧义判别、辅助系统）都是把一个系综换成具有相同 Gram 矩阵的另一个系综，本引理使这种替换合法。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在该文中作为标准的 Gram 矩阵论证陈述并证明。",
+     "contribution": "Gram 矩阵相同意味着两族向量的张成空间之间存在酉（等距）对应。将环境空间上的 POVM 压缩到张成空间，经等距搬运，再添加补效应扩张到另一空间。结果统计保持不变；双向应用即得最优成功概率相等。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained finite-dimensional linear algebra and every other result relies on it.",
+     "zh": "它是自洽的有限维线性代数，且其他结果都依赖于它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Equal Gram matrices are encoded as `star (φ i) ⬝ᵥ φ j = star (ψ i) ⬝ᵥ ψ j` for all i, j. Normalization is assumed for φ only, and it transfers to ψ through the diagonal. 'Same attainable measurement probabilities' becomes: every finite POVM on φ's space has a POVM on ψ's space giving the same ⟨ψ_i|N_o|ψ_i⟩ = ⟨φ_i|M_o|φ_i⟩. The converse direction follows because φ and ψ are universally quantified symmetrically. The optimal-success equality is stated for every probability vector η, which is the 'any fixed priors' of Lemma lem:gram, and ambient dimensions may differ as the proof allows."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "ee5bc19283bd390efc3fbc72e1a34d38d9276ae440b43ec2251007239cb85b7d",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "2fa616dbc9e80008d09a0ccf00cc853617f8d73490d25699698c2d09e09a85a2",
+    "audit_sha256": "565f0d9719d10ab8086c6abb69554ddcba74c44be77ad13532af825233c0a0bc"
+   }
+  },
+  {
+   "id": "direct-a1a3ff3a76f252c5009012f1",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 6674..6948 sha256 8aca7db3c5f28ddf33cb231db92cc1bc4b4365843d695dd3444213d4c97a6378"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs. -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- `F_n(c) = (√(1+(n-1)c) + (n-1)√(1-c))² / n²` (eq. (f) of the note). -/\nnoncomputable def Fn (n : ℕ) (c : ℝ) : ℝ :=\n  (Real.sqrt (1 + ((n : ℝ) - 1) * c) + ((n : ℝ) - 1) * Real.sqrt (1 - c)) ^ 2 / (n : ℝ) ^ 2\n\n/-- Lemma (symmetric): `n` equiprobable normalized pure states with Gram matrix\n`(1-c)I + cJ` have optimal success `F_n(c)`; `F_n` is nonincreasing on `[0,1]`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → ∀ c : ℝ, ∀ (d : Type) [Fintype d] [DecidableEq d] (φ : Fin n → d → ℂ),\n    (∀ i j, star (φ i) ⬝ᵥ φ j = if i = j then 1 else (c : ℂ)) →\n    optSucc (fun _ => (1 : ℝ) / n) φ = Fn n c) ∧\n  (∀ n : ℕ, 1 ≤ n → AntitoneOn (Fn n) (Set.Icc 0 1))\n",
+   "target_sha256": "c980ca1dc850f7bf5b63948f738aaf0d00dcd6556af55c8dddc33fa87e89d07b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c980ca1dc850f7bf5b63948f738aaf0d00dcd6556af55c8dddc33fa87e89d07b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:14:32.868133826Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_n(c)=\\bigl(\\sqrt{1+(n-1)c}+(n-1)\\sqrt{1-c}\\bigr)^2/n^2$. Optimal success = maximum over POVMs of $\\frac1n\\sum_i\\bra{\\phi_i}M_i\\ket{\\phi_i}$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $c\\in\\mathbb R$; states $\\phi_i\\in\\mathbb C^d$ for an arbitrary finite $d$.",
+     "quantifiers": "(For all $n\\ge1$, all real $c$, all finite $d$ and all $\\phi_1,\\dots,\\phi_n\\in\\mathbb C^d$ with $\\langle\\phi_i\\mid\\phi_j\\rangle=\\delta_{ij}+(1-\\delta_{ij})c$: optimal success $=F_n(c)$) and (for all $n\\ge1$, $F_n$ is antitone on $[0,1]$).",
+     "assumptions": "Gram matrix $(1-c)I+cJ$ (positive semidefiniteness is automatic for a Gram matrix, i.e. $-1/(n-1)\\le c\\le1$); equal priors $1/n$; there are $n\\ge1$ states.",
+     "conclusions": "Optimal success equals $F_n(c)$, including singular $G$; $F_n$ is nonincreasing on $[0,1]$.",
+     "boundaries": "Singular cases $c=1$ and $c=-1/(n-1)$ included; both endpoints $c=0,1$ of the monotonicity interval included.",
+     "nonvacuity": "Source: $n=3$, $c=1/3$ (from $D_1$ at $\\theta=\\pi/4$) gives success $(13+4\\sqrt{10})/27$; orthonormal states give $c=0$.",
+     "why_useful": "Computes the error of every layer-symmetric probe and shows smaller overlap is better, giving Conjecture 1.",
+     "prerequisites": "Square-root measurement (Eldar–Forney 2001), Cauchy–Schwarz in the PSD form of $\\sqrt G$; ZGH Lemma 2 for the equal-overlap formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Optimal success for equal-overlap ensembles is F_n(c), nonincreasing on [0,1]",
+     "statement": "Let $n\\ge1$ and let $\\phi_1,\\dots,\\phi_n\\in\\mathbb C^d$ ($d$ arbitrary finite) be unit vectors with $\\langle\\phi_i|\\phi_j\\rangle=c$ for all $i\\ne j$, i.e. Gram matrix $G=(1-c)I+cJ$ ($J$ the all-ones matrix). With equal priors $1/n$, the optimal success probability $\\max_M\\frac1n\\sum_i\\langle\\phi_i|M_i|\\phi_i\\rangle$ over POVMs equals $F_n(c)=\\frac{\\bigl(\\sqrt{1+(n-1)c}+(n-1)\\sqrt{1-c}\\bigr)^2}{n^2}$, including the singular cases $c=1$ and $c=-1/(n-1)$. Moreover, for every $n\\ge1$, $F_n$ is nonincreasing on $[0,1]$.",
+     "motivation": "Layer-symmetric probes produce equal-overlap ensembles, so this formula gives their exact error. Monotonicity shows that smaller overlap is better, which is what drives Conjecture 1.",
+     "credit": "The proof is written in the note by Haobo Ma and Wenlin Zhang. The square-root-measurement calculation is from Eldar and Forney (2001), and the equal-overlap formula appears in Zhan–Gupta–Hillery (Lemma 2) and in Skotiniotis et al.",
+     "contribution": "By the Gram lemma it suffices to treat the vectors $\\sqrt G e_i$ in $\\mathbb C^n$. The square-root measurement achieves $F_n(c)$, and optimality follows from a Cauchy–Schwarz bound in the PSD form of $\\sqrt G$. Monotonicity of $F_n$ on $[0,1]$ is then a direct calculus check."
+    },
+    "zh": {
+     "title": "等重叠系综的最优成功概率为 F_n(c)，且在 [0,1] 上不增",
+     "statement": "设 $n\\ge1$，$\\phi_1,\\dots,\\phi_n\\in\\mathbb C^d$（$d$ 为任意有限维）为单位向量，且对所有 $i\\ne j$ 有 $\\langle\\phi_i|\\phi_j\\rangle=c$，即 Gram 矩阵 $G=(1-c)I+cJ$（$J$ 为全 1 矩阵）。在等先验 $1/n$ 下，POVM 上的最优成功概率 $\\max_M\\frac1n\\sum_i\\langle\\phi_i|M_i|\\phi_i\\rangle$ 等于 $F_n(c)=\\frac{\\bigl(\\sqrt{1+(n-1)c}+(n-1)\\sqrt{1-c}\\bigr)^2}{n^2}$，包括奇异情形 $c=1$ 与 $c=-1/(n-1)$。此外，对每个 $n\\ge1$，$F_n$ 在 $[0,1]$ 上不增。",
+     "motivation": "层对称探针产生等重叠系综，该公式给出其精确错误率；单调性说明重叠越小越好，这正是猜想 1 的关键。",
+     "credit": "证明由 Haobo Ma 和 Wenlin Zhang 在该文中写出。平方根测量的计算来自 Eldar 和 Forney（2001），等重叠公式见于 Zhan–Gupta–Hillery（引理 2）及 Skotiniotis 等。",
+     "contribution": "由 Gram 引理，只需处理 $\\mathbb C^n$ 中的向量 $\\sqrt G e_i$。平方根测量达到 $F_n(c)$，其最优性由 $\\sqrt G$ 的半正定形式下的 Cauchy–Schwarz 界得到。$F_n$ 在 $[0,1]$ 上的单调性是直接的微积分验证。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A clean, explicit formula with a classical square-root-measurement proof; a good entry point after the Gram lemma.",
+     "zh": "公式明确，证明采用经典的平方根测量；是理解 Gram 引理之后很好的入口。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-803a23855c9bcb388d13250b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Fn` is copied exactly from eq. (f). The hypothesis `star (φ i) ⬝ᵥ φ j = if i = j then 1 else c` is precisely 'normalized states with Gram matrix (1-c)I+cJ'. G ⪰ 0 is automatic for a Gram matrix, so the hypothesis is satisfiable exactly for admissible c, and `Real.sqrt` truncation never fires there. The conclusion `optSucc (1/n) φ = Fn n c` covers singular G as the proof claims, and `AntitoneOn (Fn n) (Set.Icc 0 1)` is 'nonincreasing on 0 ≤ c ≤ 1' with both endpoints included. Allowing every n ≥ 1 is a harmless generalization: the lemma states no restriction on n, and n = 1 holds trivially."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "72bf59d193d044b0a2221d600ffb8b34b143a929fa65680b158ef6288e0402df",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "73491bd336c5d205e85b77c86f3c86724fe480d56544a23bcb0ffcb3b3409ab6",
+    "audit_sha256": "07b3630af8686eadd3b18fe3a9e1a751eda467c88cf2e9562c0ea144b9ad2390"
+   }
+  },
+  {
+   "id": "direct-8c0c046a470cf2e933459882",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 8355..8601 sha256 9aa9c546e90720fdd84d997ce4d8b278ec5f2d41f355e09ac80ffa158bf2bb10"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`\n(the measurements `M_i ⪰ 0, ∑ M_i = I` of eq. (error) of the note). -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`; `P(p)` of the note is `minErr n θ (probeOf p)`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Coefficient-square distribution on `{0,1}^n`. -/\ndef IsDist {n : ℕ} (p : (Fin n → Bool) → ℝ) : Prop := (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- Theorem (weak averaging): `P(tp+(1-t)q) ≤ tP(p)+(1-t)P(q)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n  ∀ p q : (Fin n → Bool) → ℝ, IsDist p → IsDist q →\n  ∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n    minErr n θ (probeOf (fun x => t * p x + (1 - t) * q x)) ≤\n      t * minErr n θ (probeOf p) + (1 - t) * minErr n θ (probeOf q)\n",
+   "target_sha256": "934387e974c30bba6a3caab2813fcbd549c9071b01f57cdb173f10bf71b7aae8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "934387e974c30bba6a3caab2813fcbd549c9071b01f57cdb173f10bf71b7aae8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:14:43.868729812Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P(p)$ is the equal-prior minimum error (eq. (error)) of the probe with amplitudes $\\sqrt{p_x}$ in the sensor model of c1. A coefficient-square distribution is $p:\\{0,1\\}^n\\to[0,\\infty)$ with $\\sum_xp_x=1$.",
+     "domains": "$n\\in\\mathbb N$, $\\theta,t\\in\\mathbb R$, $p,q:\\{0,1\\}^n\\to\\mathbb R$.",
+     "quantifiers": "For all $n\\ge3$, $\\theta\\in(0,\\pi)$, distributions $p,q$, and $t\\in[0,1]$.",
+     "assumptions": "Standing model assumptions $n\\ge3$, $0<\\theta<\\pi$; $p,q$ probability distributions; $0\\le t\\le1$.",
+     "conclusions": "$P(tp+(1-t)q)\\le tP(p)+(1-t)P(q)$.",
+     "boundaries": "$t=0,1$ included (trivial equalities). Equality can occur (c1), so strict improvement is not claimed.",
+     "nonvacuity": "Any two distributions, e.g. $p^{(1)},p^{(2)}$ for $n=3$ as in the source.",
+     "why_useful": "Corrected (weak) form of Conjecture 2; drives the permutation-averaging reduction to symmetric probes.",
+     "prerequisites": "Gram formula (affine in $p$), Gram Lemma (c2), block direct-sum POVM construction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weak averaging: minimum error is convex in the coefficient squares",
+     "statement": "In the sensor model of c1 (with $n\\ge3$, $0<\\theta<\\pi$, equal priors), let $P(p)$ denote the minimum error of the probe with amplitudes $\\sqrt{p_x}$, where $p:\\{0,1\\}^n\\to[0,\\infty)$ with $\\sum_xp_x=1$ is a coefficient-square distribution. Then for all distributions $p,q$ and all $t\\in[0,1]$: $P(tp+(1-t)q)\\le tP(p)+(1-t)P(q)$. In particular, two probes of equal error have an average of no larger error; strict improvement is not guaranteed (see c1).",
+     "motivation": "This is the corrected, weak form of Conjecture 2 of Zhan, Gupta and Hillery. It is what makes permutation averaging possible, reducing the search for optimal probes to symmetric ones.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in the note.",
+     "contribution": "The Gram matrix of the sensor states is affine in $p$. Optimal POVMs for $p$ and $q$ are combined as a block direct-sum measurement on a larger space whose Gram matrix equals that of the mixture. Gram transport (c2) then gives a measurement for the mixed probe whose success is at least the average of the two successes."
+    },
+    "zh": {
+     "title": "弱平均：最小错误率关于系数平方是凸的",
+     "statement": "在 c1 的传感器模型中（$n\\ge3$，$0<\\theta<\\pi$，等先验），记 $P(p)$ 为振幅 $\\sqrt{p_x}$ 的探针的最小错误率，其中 $p:\\{0,1\\}^n\\to[0,\\infty)$、$\\sum_xp_x=1$ 为系数平方分布。则对所有分布 $p,q$ 及所有 $t\\in[0,1]$：$P(tp+(1-t)q)\\le tP(p)+(1-t)P(q)$。特别地，两个错误率相同的探针，其平均的错误率不更大；不保证严格改进（见 c1）。",
+     "motivation": "这是 Zhan、Gupta 和 Hillery 猜想 2 的修正（弱）形式。它使置换平均成为可能，从而把最优探针的搜索约化为对称探针。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在该文中证明。",
+     "contribution": "传感器态的 Gram 矩阵关于 $p$ 是仿射的。将 $p$ 与 $q$ 的最优 POVM 组合为较大空间上的块直和测量，其 Gram 矩阵与混合探针的相同。再由 Gram 传输（c2），得到混合探针的一个测量，其成功概率至少为两者成功概率的平均。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short proof once the Gram lemma is known, and it unlocks the symmetry reduction.",
+     "zh": "掌握 Gram 引理后证明较短，并由此开启对称性约化。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-803a23855c9bcb388d13250b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "P(p) is `minErr n θ (probeOf p)`, the probe with amplitudes √p_x, which matches 'Write P(p) for (error) with amplitudes √p_x'. `IsDist` encodes coefficient-square distributions. The inequality `minErr(probeOf(t p + (1-t) q)) ≤ t minErr(probeOf p) + (1-t) minErr(probeOf q)` for t ∈ [0,1] is eq. (convex) verbatim, with endpoints included. The second sentence of the theorem is commentary, and it follows from this inequality together with c1."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "22f78b099f3b40d991a97e55153cc7287927d3b1c3d10c7838fce07ff54405c9",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "590d24d3a65579fa01f13150dc94f2a208858d5a931a606955055b0041137ac6",
+    "audit_sha256": "0d350de8254ca8fe10c9e43636ba9b7e364a67127ca524d8360b8c56afb9d987"
+   }
+  },
+  {
+   "id": "direct-ee54a26b11bb9c71a599a68b",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 9235..9342 sha256 76744c35813b19c7d6d0e4a54ded9c7dc5ea6e912ea84293e1eba97214d0e59d"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`\n(the measurements `M_i ⪰ 0, ∑ M_i = I` of eq. (error) of the note). -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Hamming weight `|x|`. -/\ndef wt {n : ℕ} (x : Fin n → Bool) : ℕ := (Finset.univ.filter (fun i => x i = true)).card\n\n/-- Coefficient-square distribution on `{0,1}^n`. -/\ndef IsDist {n : ℕ} (p : (Fin n → Bool) → ℝ) : Prop := (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- Corollary (symmetric optimum): for equal priors some optimal coefficient-square\ndistribution takes a single value on each Hamming-weight layer. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n    ∃ p : (Fin n → Bool) → ℝ, IsDist p ∧\n      (∀ x y : Fin n → Bool, wt x = wt y → p x = p y) ∧\n      ∀ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ → minErr n θ (probeOf p) ≤ minErr n θ ψ\n",
+   "target_sha256": "7da5876e6768497dcb11594f529c02846e9b225b6b7f7049fc5f87a1f74432cb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7da5876e6768497dcb11594f529c02846e9b225b6b7f7049fc5f87a1f74432cb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:14:54.839048250Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sensor model and $P$ as in c1. Hamming weight $|x|=\\#\\{i:x_i=1\\}$. A distribution is layer-symmetric if $p_x=p_y$ whenever $|x|=|y|$. Optimal means $P(p)\\le P(\\psi)$ for every normalized pure probe $\\psi$.",
+     "domains": "$n\\in\\mathbb N$, $\\theta\\in\\mathbb R$, $p:\\{0,1\\}^n\\to\\mathbb R$, $\\psi:\\{0,1\\}^n\\to\\mathbb C$.",
+     "quantifiers": "For all $n\\ge3$, $\\theta\\in(0,\\pi)$ there exists a distribution $p$, layer-symmetric, such that for all normalized $\\psi$, $P(\\sqrt p)\\le P(\\psi)$.",
+     "assumptions": "$n\\ge3$, $0<\\theta<\\pi$, equal priors.",
+     "conclusions": "Existence of a layer-symmetric globally optimal coefficient-square distribution.",
+     "boundaries": "Only existence; not every optimum is symmetric (c9).",
+     "nonvacuity": "Existential conclusion; the source's construction is the permutation average of an optimum, and for $c_{\\min}\\ge0$ a central Dicke layer is such an optimum.",
+     "why_useful": "Removes the symmetry assumption in the symmetric-probe calculation of Skotiniotis et al. and answers the ZGH symmetry question.",
+     "prerequisites": "Weak averaging (c4), permutation invariance of $P$, compactness of probe sphere and POVM set."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Existence of a layer-symmetric optimal probe",
+     "statement": "In the sensor model of c1 with $n\\ge3$, $0<\\theta<\\pi$ and equal priors, there exists a coefficient-square distribution $p$ on $\\{0,1\\}^n$ that is layer-symmetric (i.e. $p_x=p_y$ whenever $|x|=|y|$, $|x|$ the Hamming weight) and optimal: $P(\\sqrt p)\\le P(\\psi)$ for every normalized pure probe $\\psi$.",
+     "motivation": "Earlier analyses of symmetric probes assumed symmetry. This removes the assumption and answers a question on pure symmetric probes raised by Skotiniotis et al.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the qubit-unitary pure-symmetry question of Skotiniotis et al. (2024, Section V).",
+     "contribution": "Compactness of the probe sphere and the POVM set gives an optimal distribution. Weak convexity (c4) together with permutation invariance of $P$ shows that averaging an optimum over all coordinate permutations gives a distribution that is constant on Hamming layers and still optimal."
+    },
+    "zh": {
+     "title": "层对称最优探针的存在性",
+     "statement": "在 c1 的传感器模型中，设 $n\\ge3$、$0<\\theta<\\pi$、等先验，则存在 $\\{0,1\\}^n$ 上的系数平方分布 $p$，它是层对称的（即当 $|x|=|y|$ 时 $p_x=p_y$，$|x|$ 为 Hamming 重量）且最优：对每个归一化纯探针 $\\psi$ 有 $P(\\sqrt p)\\le P(\\psi)$。",
+     "motivation": "此前对对称探针的分析都假设了对称性。本结果去掉该假设，并回答了 Skotiniotis 等提出的关于纯对称探针的问题。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它回答了 Skotiniotis 等（2024，第 V 节）关于量子比特酉算符纯对称性的问题。",
+     "contribution": "探针球面与 POVM 集的紧性给出最优分布。弱凸性（c4）与 $P$ 的置换不变性表明，对最优分布按所有坐标置换取平均，得到在 Hamming 层上为常数且仍然最优的分布。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of c4 by compactness and symmetrization.",
+     "zh": "是 c4 通过紧性与对称化得到的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-8c0c046a470cf2e933459882"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts that some distribution exists which is layer-symmetric (`wt x = wt y → p x = p y`) and whose probe has minimum error at most that of every normalized complex probe. This is exactly 'there is an optimal coefficient-square distribution constant on each Hamming-weight layer' with equal priors. Optimality is measured against all normalized pure probes, the class the source optimizes over. The statement asserts existence only and not that every optimum is symmetric, matching the proof's closing caveat."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "9663049a67a5f8952b05e85a63ba5f406b7f7fbdeeb35cef83bb3f543c8292c2",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "8409735c23b9525853d30ac1c6c549e646ecf638e9da255ad9610ef6e261693d",
+    "audit_sha256": "a23d73e1c0677686faffd2241bf8d2c3b19dc4a20b0fcd344bd623bf8dae6364"
+   }
+  },
+  {
+   "id": "direct-11b5b5a9f8c1480d45787edc",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 9957..10282 sha256 0a236218cd3fd07511d0bc425588219a235cea01799697498a15d26eaa1afe9a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`\n(the measurements `M_i ⪰ 0, ∑ M_i = I` of eq. (error) of the note). -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Hamming weight `|x|`. -/\ndef wt {n : ℕ} (x : Fin n → Bool) : ℕ := (Finset.univ.filter (fun i => x i = true)).card\n\n/-- `p^{(k)}_x = binom(n,k)^{-1} 1_{|x|=k}`: coefficient squares of the uniform probe\n(Dicke state `D_k`) on layer `k`. -/\nnoncomputable def dicke (n k : ℕ) : (Fin n → Bool) → ℝ :=\n  fun x => if wt x = k then 1 / (n.choose k : ℝ) else 0\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- `c_k = 1 - 4k(n-k)/(n(n-1)) sin²θ` (eq. (ck)). -/\nnoncomputable def ck (n k : ℕ) (θ : ℝ) : ℝ :=\n  1 - 4 * (k : ℝ) * ((n : ℝ) - k) / ((n : ℝ) * ((n : ℝ) - 1)) * Real.sin θ ^ 2\n\n/-- `c_min = c_m` with `m = ⌊n/2⌋`. -/\nnoncomputable def cmin (n : ℕ) (θ : ℝ) : ℝ := ck n (n / 2) θ\n\n/-- `F_n(c) = (√(1+(n-1)c) + (n-1)√(1-c))² / n²` (eq. (f)). -/\nnoncomputable def Fn (n : ℕ) (c : ℝ) : ℝ :=\n  (Real.sqrt (1 + ((n : ℝ) - 1) * c) + ((n : ℝ) - 1) * Real.sqrt (1 - c)) ^ 2 / (n : ℝ) ^ 2\n\n/-- Corollary (Conjecture 1): the global minimum error over normalized pure probes is\n`1 - F_n(c_*)`, `c_* = max{0, c_min}`; if `c_min ≥ 0`, the uniform probe on any layer\nminimizing `c_k` is optimal. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n    (∀ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ →\n      1 - Fn n (max 0 (cmin n θ)) ≤ minErr n θ ψ) ∧\n    (∃ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ ∧\n      minErr n θ ψ = 1 - Fn n (max 0 (cmin n θ))) ∧\n    (0 ≤ cmin n θ → ∀ k : ℕ, k ≤ n → (∀ j : ℕ, j ≤ n → ck n k θ ≤ ck n j θ) →\n      minErr n θ (probeOf (dicke n k)) = 1 - Fn n (max 0 (cmin n θ)))\n",
+   "target_sha256": "1533b5a1dc6a1b4403e16d959fc2ba7eb4add7f01e60191bcdd14c11847a5b3f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1533b5a1dc6a1b4403e16d959fc2ba7eb4add7f01e60191bcdd14c11847a5b3f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:15:05.171899028Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sensor model and $P$ as in c1. $c_k=1-\\frac{4k(n-k)}{n(n-1)}\\sin^2\\theta$ (eq. (ck)); $m=\\lfloor n/2\\rfloor$, $c_{\\min}=c_m$, $c_*=\\max\\{0,c_{\\min}\\}$; $F_n$ as in c3. The uniform probe on layer $k$ is the Dicke probe $D_k$.",
+     "domains": "$n,k,j\\in\\mathbb N$, $\\theta\\in\\mathbb R$, probes $\\psi:\\{0,1\\}^n\\to\\mathbb C$.",
+     "quantifiers": "For all $n\\ge3$, $\\theta\\in(0,\\pi)$: (for all normalized $\\psi$, $P(\\psi)\\ge1-F_n(c_*)$) and (some normalized $\\psi$ attains it) and (if $c_{\\min}\\ge0$, for all $k\\le n$ with $c_k\\le c_j$ for all $j\\le n$, $P(D_k)=1-F_n(c_*)$).",
+     "assumptions": "$n\\ge3$, $0<\\theta<\\pi$, equal priors; for the last part $c_{\\min}\\ge0$ and $k$ minimizes $c_k$ over $0\\le k\\le n$.",
+     "conclusions": "The minimum over normalized pure probes of the error equals $1-F_n(c_*)$ (attained), and minimizing-layer Dicke probes attain it when $c_{\\min}\\ge0$.",
+     "boundaries": "$c_{\\min}=0$ included in the Dicke-optimal case. When $c_{\\min}<0$, the optimum is zero error ($F_n(0)=1$) attained by a mixture of a central layer with layer 0.",
+     "nonvacuity": "For $n=3$, $\\theta=\\pi/4$: $c_{\\min}=1/3\\ge0$ and $D_1$ is optimal with error $(14-4\\sqrt{10})/27$.",
+     "why_useful": "Proves ZGH Conjecture 1 without the symmetric-probe restriction and gives the exact optimal error.",
+     "prerequisites": "c3 (formula and monotonicity), c5 (symmetric optimum), $c_k$ formula of Skotiniotis et al. (2018)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Global minimum error 1 - F_n(c_*) and proof of ZGH Conjecture 1",
+     "statement": "In the sensor model of c1 with $n\\ge3$, $0<\\theta<\\pi$, equal priors, let $c_k=1-\\frac{4k(n-k)}{n(n-1)}\\sin^2\\theta$, $m=\\lfloor n/2\\rfloor$, $c_{\\min}=c_m$, $c_*=\\max\\{0,c_{\\min}\\}$, and $F_n$ as in c3. Then every normalized pure probe $\\psi$ has $P(\\psi)\\ge1-F_n(c_*)$, and some normalized probe attains this value, so the global minimum error is $1-F_n(c_*)$. Moreover, if $c_{\\min}\\ge0$, then for every layer $k\\in\\{0,\\dots,n\\}$ with $c_k\\le c_j$ for all $j\\in\\{0,\\dots,n\\}$, the Dicke probe $D_k$ (uniform on layer $k$) satisfies $P(D_k)=1-F_n(c_*)$.",
+     "motivation": "Zhan, Gupta and Hillery conjectured that uniform probes on suitable central Hamming layers are optimal (Conjecture 1). This proves it with no symmetry restriction and gives the exact optimal error.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The symmetric-probe formula and the $c_*=0$ construction are in Skotiniotis et al. (2018; 2024, Section III.B, Eqs. (16)–(17)). The conjecture is by Zhan, Gupta and Hillery (Section 5).",
+     "contribution": "By c5 an optimum may be taken layer-symmetric, and its Gram matrix then has equal off-diagonal overlap $c$ at least $c_*$. Since $F_n$ is nonincreasing on $[0,1]$ (c3), the error is at least $1-F_n(c_*)$. Attainment: when $c_{\\min}\\ge0$ a minimizing Dicke layer attains it, and when $c_{\\min}<0$ a mixture of a central layer with layer 0 reaches overlap $0$ and zero error."
+    },
+    "zh": {
+     "title": "全局最小错误率 1 - F_n(c_*) 与 ZGH 猜想 1 的证明",
+     "statement": "在 c1 的传感器模型中，设 $n\\ge3$、$0<\\theta<\\pi$、等先验，令 $c_k=1-\\frac{4k(n-k)}{n(n-1)}\\sin^2\\theta$，$m=\\lfloor n/2\\rfloor$，$c_{\\min}=c_m$，$c_*=\\max\\{0,c_{\\min}\\}$，$F_n$ 如 c3。则每个归一化纯探针 $\\psi$ 满足 $P(\\psi)\\ge1-F_n(c_*)$，且存在归一化探针达到该值，故全局最小错误率为 $1-F_n(c_*)$。此外，若 $c_{\\min}\\ge0$，则对每个满足对所有 $j\\in\\{0,\\dots,n\\}$ 有 $c_k\\le c_j$ 的层 $k\\in\\{0,\\dots,n\\}$，Dicke 探针 $D_k$（在第 $k$ 层上均匀）满足 $P(D_k)=1-F_n(c_*)$。",
+     "motivation": "Zhan、Gupta 和 Hillery 猜想（猜想 1）：在适当的中心 Hamming 层上的均匀探针是最优的。本结果在无对称性限制下证明了该猜想，并给出精确的最优错误率。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。对称探针公式与 $c_*=0$ 的构造见 Skotiniotis 等（2018；2024，第 III.B 节，式 (16)–(17)）。猜想由 Zhan、Gupta 和 Hillery 提出（第 5 节）。",
+     "contribution": "由 c5，最优探针可取层对称，其 Gram 矩阵的非对角重叠 $c$ 至少为 $c_*$。由于 $F_n$ 在 $[0,1]$ 上不增（c3），错误率至少为 $1-F_n(c_*)$。可达性：$c_{\\min}\\ge0$ 时，极小化的 Dicke 层达到该值；$c_{\\min}<0$ 时，中心层与第 0 层的混合使重叠为 $0$，错误率为零。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The paper's main theorem, combining the formula, symmetrization and an explicit attainment construction.",
+     "zh": "这是该文的主定理，综合了公式、对称化与显式的可达性构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a1a3ff3a76f252c5009012f1"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ee54a26b11bb9c71a599a68b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ck` reproduces eq. (ck) with real casts, so there is no ℕ-subtraction pitfall. `cmin n θ = ck n (n / 2) θ` uses ℕ floor division, which is exactly m = ⌊n/2⌋. The target is c_* = `max 0 (cmin n θ)`. 'The global minimum error over normalized pure probes is 1-F_n(c_*)' is encoded as a lower bound for every normalized probe plus attainment. 'If c_min ≥ 0, a uniform probe on any layer minimizing c_k is optimal' is encoded with k ranging over 0..n and `dicke n k` as the uniform layer probe. Nonvacuity: n=3, θ=π/4 gives c_min = 1/3."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "b274e59a2bdbc6cb12d9b15c83a9cf5e150bd107f27eced55ee699d09bc59c08",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "7e3610a843fd6dcf4251bac697a3cde64f03d2d08ac689e47c826f27b81567b3",
+    "audit_sha256": "49ad369b90d2bf11405da63e277ec0ed265abe3def90e5cd0da6fd10213163c3"
+   }
+  },
+  {
+   "id": "direct-c5e33159535546ed59b98538",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 12018..12339 sha256 06c39ce01a700a62ee12037cbdc9043543e734a81ba872e88785f47f2e679e6b; quote_2: bytes 11823..11984 sha256 3c8585b45a76239c721567d664a8722a7b63e86fedefd8bf95e6d33a0ae0bdd6"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- Unambiguous measurement (Section 4 of the note): outcomes `1,…,n,?` (`some i`, `none`),\nnever reporting `i` on state `j ≠ i`. -/\ndef IsUnambPOVM {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (φ : Fin m → d → ℂ)\n    (M : Option (Fin m) → Matrix d d ℂ) : Prop :=\n  IsPOVM M ∧ ∀ i j : Fin m, i ≠ j → expect (φ j) (M (some i)) = 0\n\n/-- Failure probability: the probability of the inconclusive outcome `?`. -/\nnoncomputable def udFail {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Option (Fin m) → Matrix d d ℂ) : ℝ :=\n  ∑ j, η j * expect (φ j) (M none)\n\n/-- Optimal unambiguous failure: infimum over unambiguous measurements. -/\nnoncomputable def optUDFail {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sInf {s | ∃ M : Option (Fin m) → Matrix d d ℂ, IsUnambPOVM φ M ∧ s = udFail η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- Optimal unambiguous failure of probe `ψ` for priors `η`. -/\nnoncomputable def udErr (n : ℕ) (θ : ℝ) (η : Fin n → ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  optUDFail η (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Hamming weight `|x|`. -/\ndef wt {n : ℕ} (x : Fin n → Bool) : ℕ := (Finset.univ.filter (fun i => x i = true)).card\n\n/-- `p^{(k)}_x = binom(n,k)^{-1} 1_{|x|=k}` (coefficient squares of `D_k`). -/\nnoncomputable def dicke (n k : ℕ) : (Fin n → Bool) → ℝ :=\n  fun x => if wt x = k then 1 / (n.choose k : ℝ) else 0\n\n/-- Coefficient-square distribution on `{0,1}^n`. -/\ndef IsDist {n : ℕ} (p : (Fin n → Bool) → ℝ) : Prop := (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- Fixed priors on the `n` sensors. -/\ndef IsPrior {n : ℕ} (η : Fin n → ℝ) : Prop := (∀ i, 0 ≤ η i) ∧ ∑ i, η i = 1\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- `c_k = 1 - 4k(n-k)/(n(n-1)) sin²θ` (eq. (ck)). -/\nnoncomputable def ck (n k : ℕ) (θ : ℝ) : ℝ :=\n  1 - 4 * (k : ℝ) * ((n : ℝ) - k) / ((n : ℝ) * ((n : ℝ) - 1)) * Real.sin θ ^ 2\n\n/-- `c_min = c_m` with `m = ⌊n/2⌋`. -/\nnoncomputable def cmin (n : ℕ) (θ : ℝ) : ℝ := ck n (n / 2) θ\n\n/-- `F_n(c) = (√(1+(n-1)c) + (n-1)√(1-c))² / n²` (eq. (f)). -/\nnoncomputable def Fn (n : ℕ) (c : ℝ) : ℝ :=\n  (Real.sqrt (1 + ((n : ℝ) - 1) * c) + ((n : ℝ) - 1) * Real.sqrt (1 - c)) ^ 2 / (n : ℝ) ^ 2\n\n/-- Corollary (unambiguous discrimination). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n    -- convexity in coefficient squares, any fixed priors\n    (∀ η : Fin n → ℝ, IsPrior η →\n      ∀ p q : (Fin n → Bool) → ℝ, IsDist p → IsDist q → ∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n        udErr n θ η (probeOf (fun x => t * p x + (1 - t) * q x)) ≤\n          t * udErr n θ η (probeOf p) + (1 - t) * udErr n θ η (probeOf q)) ∧\n    -- the flat family has one failure value along the whole segment, any fixed priors\n    (∀ η : Fin n → ℝ, IsPrior η →\n      ∀ k : ℕ, 1 ≤ k → k ≤ n - 1 → k ≠ n - k → ∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n        udErr n θ η (probeOf (fun x => t * dicke n k x + (1 - t) * dicke n (n - k) x)) =\n          udErr n θ η (probeOf (dicke n k))) ∧\n    -- equal priors: global optimum `c_*`\n    (∀ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ →\n      max 0 (cmin n θ) ≤ udErr n θ (fun _ => (1 : ℝ) / n) ψ) ∧\n    (∃ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ ∧\n      udErr n θ (fun _ => (1 : ℝ) / n) ψ = max 0 (cmin n θ)) ∧\n    -- a single probe attains both the minimum-error and the unambiguous optimum\n    (∃ ψ : (Fin n → Bool) → ℂ, IsUnitProbe ψ ∧\n      minErr n θ ψ = 1 - Fn n (max 0 (cmin n θ)) ∧\n      udErr n θ (fun _ => (1 : ℝ) / n) ψ = max 0 (cmin n θ))\n",
+   "target_sha256": "6f539b0fdb73888a1b5ff7b5fed6b0b5b6150e16f1ebe30a941a7a41074d355b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6f539b0fdb73888a1b5ff7b5fed6b0b5b6150e16f1ebe30a941a7a41074d355b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:15:16.087754772Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Unambiguous POVM: effects $M_1,\\dots,M_n,M_?$, PSD, summing to $I$, with $\\bra{\\phi_j}M_i\\ket{\\phi_j}=0$ for $i\\ne j$. Failure for priors $\\eta$: $\\sum_j\\eta_j\\bra{\\phi_j}M_?\\ket{\\phi_j}$; optimal failure is its infimum over unambiguous POVMs. Sensor model, $D_k$, $A_t$, $c_{\\min}$, $c_*$, $F_n$ as in c1, c6.",
+     "domains": "$n,k\\in\\mathbb N$, $\\theta,t\\in\\mathbb R$, priors $\\eta\\in\\mathbb R^n$, distributions on $\\{0,1\\}^n$, complex probes.",
+     "quantifiers": "For all $n\\ge3$, $\\theta\\in(0,\\pi)$: (i) for all priors $\\eta$, distributions $p,q$, $t\\in[0,1]$: convexity; (ii) for all priors $\\eta$, $k$ as in c1 and $t\\in[0,1]$: failure of $A_t$ equals failure of $D_k$; (iii) for all normalized $\\psi$, equal-prior failure $\\ge c_*$, and (iv) some normalized $\\psi$ attains $c_*$; (v) there is a normalized $\\psi$ with minimum error $1-F_n(c_*)$ and unambiguous failure $c_*$.",
+     "assumptions": "$n\\ge3$, $0<\\theta<\\pi$; priors nonnegative summing to 1 in (i),(ii); equal priors in (iii)–(v); in (ii) $1\\le k\\le n-1$, $k\\ne n-k$.",
+     "conclusions": "Convexity of optimal unambiguous failure in the coefficient squares; the flat family has a single failure value; equal-prior optimal failure is $c_*$; a single probe is optimal for both criteria.",
+     "boundaries": "$t\\in\\{0,1\\}$ included. When $c_{\\min}<0$ the optimum is $0$.",
+     "nonvacuity": "Source: for $n=3$, $\\theta=\\pi/4$, every member of the flat family has failure $1/3=c_{\\min}=c_*$.",
+     "why_useful": "Proves the unambiguous version of Conjecture 1 (ZGH Section 8.1(2)), refutes strict averaging for unambiguous discrimination (8.1(3)), and answers ZGH Section 9's final question (a common optimal probe).",
+     "prerequisites": "c2, c4 (block-measurement argument), c5/c6, residual-Gram characterization of feasible conclusive probabilities, ZGH Lemma 3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Unambiguous discrimination: convexity, flat family, and a common optimal probe",
+     "statement": "An unambiguous POVM for states $\\phi_1,\\dots,\\phi_n$ has PSD effects $M_1,\\dots,M_n,M_?$ summing to $I$ with $\\langle\\phi_j|M_i|\\phi_j\\rangle=0$ for $i\\ne j$. Its failure for priors $\\eta$ is $\\sum_j\\eta_j\\langle\\phi_j|M_?|\\phi_j\\rangle$, and the optimal failure is the infimum over such POVMs. In the sensor model of c1 with $n\\ge3$, $0<\\theta<\\pi$: (i) for all priors, all distributions $p,q$ and $t\\in[0,1]$, the optimal failure is convex in the coefficient squares; (ii) for all priors, $1\\le k\\le n-1$ with $k\\ne n-k$ and $t\\in[0,1]$, the failure of $A_t$ equals that of $D_k$; (iii) with equal priors every normalized probe has failure $\\ge c_*$; (iv) some normalized probe attains $c_*$; (v) there is a single normalized probe with minimum error $1-F_n(c_*)$ and unambiguous failure $c_*$. Here $c_*,F_n,D_k,A_t$ are as in c1, c3, c6.",
+     "motivation": "Zhan, Gupta and Hillery also studied unambiguous discrimination, with a conjecture on optimal probes (Section 8.1(2)), a strict-averaging claim (8.1(3)) and a final question (Section 9) on whether one probe is optimal for both criteria. This settles all three.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The symmetric case $c\\ge0$ recovers Zhan–Gupta–Hillery Lemma 3.",
+     "contribution": "Feasible conclusive probabilities are characterized through a residual Gram matrix, so the Gram lemma (c2) and the block direct-sum argument of c4 give convexity and constancy on the flat family. The optimum $c_*$ is obtained by the layer-symmetric reduction of c5 and c6. The same probe that is optimal for minimum error also attains it, giving one probe optimal for both criteria."
+    },
+    "zh": {
+     "title": "无歧义判别：凸性、平坦族与共同的最优探针",
+     "statement": "对态 $\\phi_1,\\dots,\\phi_n$，无歧义 POVM 由和为 $I$ 的半正定效应 $M_1,\\dots,M_n,M_?$ 构成，且对 $i\\ne j$ 有 $\\langle\\phi_j|M_i|\\phi_j\\rangle=0$。先验 $\\eta$ 下其失败概率为 $\\sum_j\\eta_j\\langle\\phi_j|M_?|\\phi_j\\rangle$，最优失败概率为在此类 POVM 上的下确界。在 c1 的传感器模型中，设 $n\\ge3$、$0<\\theta<\\pi$：(i) 对所有先验、所有分布 $p,q$ 及 $t\\in[0,1]$，最优失败概率关于系数平方是凸的；(ii) 对所有先验、$1\\le k\\le n-1$ 且 $k\\ne n-k$、$t\\in[0,1]$，$A_t$ 的失败概率等于 $D_k$ 的；(iii) 等先验下每个归一化探针的失败概率 $\\ge c_*$；(iv) 某个归一化探针达到 $c_*$；(v) 存在单个归一化探针，其最小错误率为 $1-F_n(c_*)$ 且无歧义失败概率为 $c_*$。其中 $c_*,F_n,D_k,A_t$ 如 c1、c3、c6。",
+     "motivation": "Zhan、Gupta 和 Hillery 还研究了无歧义判别，提出了关于最优探针的猜想（第 8.1(2) 节）、严格平均的论断（8.1(3)）以及第 9 节末尾的问题：是否存在对两种准则都最优的单个探针。本结果解决了这三点。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。对称情形 $c\\ge0$ 恢复了 Zhan–Gupta–Hillery 的引理 3。",
+     "contribution": "通过残余 Gram 矩阵刻画可行的确定性结果概率，于是 Gram 引理（c2）与 c4 的块直和论证给出凸性及平坦族上的常数性。最优值 $c_*$ 由 c5、c6 的层对称约化得到。对最小错误率最优的同一探针也达到该值，从而得到对两种准则都最优的单个探针。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Multi-part statement that needs the residual-Gram characterization and the earlier optimality results.",
+     "zh": "这是多部分的陈述，需要残余 Gram 刻画和前面的最优性结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-803a23855c9bcb388d13250b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-8c0c046a470cf2e933459882"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ee54a26b11bb9c71a599a68b"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-11b5b5a9f8c1480d45787edc"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsUnambPOVM` uses outcomes Option (Fin n), with `none` as the inconclusive outcome '?', and requires ⟨φ_j|M_i|φ_j⟩ = 0 for i ≠ j. Failure is the prior-weighted probability of '?', minimized by sInf over a nonempty, bounded-below set. This matches the definition on lines 265-267. The five conjuncts cover convexity for any fixed priors, the constant failure of the flat family for any fixed priors (same k-hypotheses as Theorem thm:flat), the equal-prior global optimum c_* as a lower bound plus attainment, and a common optimal probe. Each conjunct is satisfiable, and the source's n=3, θ=π/4 value 1/3 = c_* checks out."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "426ade3425e0a94b80d24cac80ffc90b2d937406e135c194ecc71e79e3184955",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "3defb81b40dbd4cd3b3d190324083a8717f9a15721c1c082821c06c1e2c5927b",
+    "audit_sha256": "2a5c8c2c84072fdfa8edbefbfbc6406c74bdac01021836517a1ba729bb037d9c"
+   }
+  },
+  {
+   "id": "direct-06c138989d96187a2b800ba6",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 14068..14311 sha256 dd8454b98ca1078015c1fdae0af4d4806ca75b9bf04ad017321c5f9d8aaab493"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_a η_a ⟨φ_a|M_a|φ_a⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs. -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- Unambiguous measurement: outcomes `some a` and inconclusive `none`, never reporting\n`a` on state `b ≠ a`. -/\ndef IsUnambPOVM {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (φ : Fin m → d → ℂ)\n    (M : Option (Fin m) → Matrix d d ℂ) : Prop :=\n  IsPOVM M ∧ ∀ i j : Fin m, i ≠ j → expect (φ j) (M (some i)) = 0\n\n/-- Failure probability: the probability of the inconclusive outcome. -/\nnoncomputable def udFail {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Option (Fin m) → Matrix d d ℂ) : ℝ :=\n  ∑ j, η j * expect (φ j) (M none)\n\n/-- Optimal unambiguous failure: infimum over unambiguous measurements. -/\nnoncomputable def optUDFail {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sInf {s | ∃ M : Option (Fin m) → Matrix d d ℂ, IsUnambPOVM φ M ∧ s = udFail η φ M}\n\n/-- Output states `V_a|ψ⟩` for diagonal unitaries `V_a|x⟩ = v_a(x)|x⟩`. -/\nnoncomputable def patState {X : Type} {r : ℕ} (v : Fin r → X → ℂ) (ψ : X → ℂ)\n    (a : Fin r) : X → ℂ :=\n  fun x => v a x * ψ x\n\n/-- Output states `(V_a ⊗ I)|Ψ⟩` for a probe entangled with an auxiliary system `Y`. -/\nnoncomputable def auxState {X Y : Type} {r : ℕ} (v : Fin r → X → ℂ) (Ψ : X × Y → ℂ)\n    (a : Fin r) : X × Y → ℂ :=\n  fun z => v a z.1 * Ψ z\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def sqrtProbe {X : Type} (p : X → ℝ) : X → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Corollary (diagonal impact patterns). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (X : Type) [Fintype X] [DecidableEq X] (r : ℕ) (v : Fin r → X → ℂ),\n    (∀ a x, ‖v a x‖ = 1) →\n    ∀ η : Fin r → ℝ, (∀ a, 0 ≤ η a) → ∑ a, η a = 1 →\n      -- convexity of minimum error and of unambiguous failure in coefficient squares\n      (∀ p q : X → ℝ, (∀ x, 0 ≤ p x) → ∑ x, p x = 1 → (∀ x, 0 ≤ q x) → ∑ x, q x = 1 →\n        ∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n          (1 - optSucc η (patState v (sqrtProbe (fun x => t * p x + (1 - t) * q x))) ≤\n            t * (1 - optSucc η (patState v (sqrtProbe p))) +\n              (1 - t) * (1 - optSucc η (patState v (sqrtProbe q)))) ∧\n          (optUDFail η (patState v (sqrtProbe (fun x => t * p x + (1 - t) * q x))) ≤\n            t * optUDFail η (patState v (sqrtProbe p)) +\n              (1 - t) * optUDFail η (patState v (sqrtProbe q)))) ∧\n      -- auxiliary systems do not improve either optimum\n      (∀ (Y : Type) [Fintype Y] [DecidableEq Y] (Ψ : X × Y → ℂ),\n        ∑ z, Complex.normSq (Ψ z) = 1 →\n        ∃ ψ : X → ℂ, ∑ x, Complex.normSq (ψ x) = 1 ∧\n          optSucc η (auxState v Ψ) ≤ optSucc η (patState v ψ) ∧\n          optUDFail η (patState v ψ) ≤ optUDFail η (auxState v Ψ))\n",
+   "target_sha256": "4e101c475edc8d0370e6ae7d0b76d8e5ce84b3e71a42141c33c2b07e65ef28fd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e101c475edc8d0370e6ae7d0b76d8e5ce84b3e71a42141c33c2b07e65ef28fd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:15:26.856917018Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Finite basis set $X$; diagonal unitaries $V_a\\ket x=v_a(x)\\ket x$, $|v_a(x)|=1$, $a=1..r$; priors $\\eta_a$. Output states $V_a\\psi$. Minimum error $1-\\max_M\\sum_a\\eta_a\\bra{\\phi_a}M_a\\ket{\\phi_a}$; unambiguous failure as in c7. With an auxiliary system $Y$: probe $\\Psi\\in\\mathbb C^{X\\times Y}$, states $(V_a\\otimes I)\\Psi$, measurements on $X\\times Y$.",
+     "domains": "$X,Y$ finite types; $r\\in\\mathbb N$; $v_a(x)\\in\\mathbb C$; $\\eta\\in\\mathbb R^r$; distributions on $X$; $t\\in\\mathbb R$.",
+     "quantifiers": "For all $X$, $r$, $v$ with $|v_a(x)|=1$, priors $\\eta$: (for all distributions $p,q$ on $X$ and $t\\in[0,1]$: both convexity inequalities) and (for all finite $Y$ and normalized $\\Psi$ on $X\\times Y$ there is a normalized $\\psi$ on $X$ whose optimal success is at least, and optimal unambiguous failure at most, that of $\\Psi$).",
+     "assumptions": "$|v_a(x)|=1$; priors nonnegative summing to 1; normalized probes.",
+     "conclusions": "Convexity of minimum error and of optimal unambiguous failure in the coefficient squares; ancilla-assisted pure probes do not beat ancilla-free probes for either criterion.",
+     "boundaries": "$t\\in\\{0,1\\}$ included; trivial $Y$ (one point) included.",
+     "nonvacuity": "The sensor model of c1 is an instance ($X=\\{0,1\\}^n$, $v_i(x)=e^{i\\theta s_i(x)}$, $\\eta=1/n$).",
+     "why_useful": "Extends the reduction to multiple affected sensors or commuting impact operators (ZGH Section 9) and generalizes the single-unitary ancilla result of Skotiniotis et al. (2024, App. A).",
+     "prerequisites": "c2 (Gram transport), direct-sum argument of c4; reduced Gram $p_x=\\langle a_x|a_x\\rangle$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Diagonal impact patterns: convexity of both criteria and uselessness of ancillas",
+     "statement": "Let $X$ be a finite set and $V_a|x\\rangle=v_a(x)|x\\rangle$ ($a=1,\\dots,r$) diagonal unitaries, $|v_a(x)|=1$, with fixed priors $\\eta_a$. A probe $\\psi\\in\\mathbb C^X$ gives states $\\phi_a=V_a\\psi$; the minimum error is $1-\\max_M\\sum_a\\eta_a\\langle\\phi_a|M_a|\\phi_a\\rangle$ and the unambiguous failure is as in c7. Then (a) both the minimum error and the optimal unambiguous failure are convex in the coefficient-square distribution on $X$: for all distributions $p,q$ and $t\\in[0,1]$ the value at $tp+(1-t)q$ is at most $t$ times the value at $p$ plus $(1-t)$ times the value at $q$. (b) For every finite auxiliary system $Y$ and normalized $\\Psi\\in\\mathbb C^{X\\times Y}$, with states $(V_a\\otimes I)\\Psi$ and measurements on $X\\times Y$, there is a normalized $\\psi\\in\\mathbb C^X$ whose optimal success is at least, and whose optimal unambiguous failure is at most, that of $\\Psi$.",
+     "motivation": "This extends the reduction beyond a single affected sensor to several affected sensors or commuting impact operators (Zhan–Gupta–Hillery, Section 9), and shows that ancillas do not help.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The single-unitary ancilla observation is from Skotiniotis et al. (2024, Appendix A).",
+     "contribution": "The Gram matrix depends only on the coefficient squares, and convexity follows from Gram transport (c2) and the direct-sum argument of c4. For an ancilla probe $\\Psi=\\sum_x|x\\rangle|a_x\\rangle$, the reduced Gram data are $p_x=\\langle a_x|a_x\\rangle$. The ancilla-free probe $\\sqrt p$ has the same Gram matrix, so both optima are unchanged."
+    },
+    "zh": {
+     "title": "对角影响模式：两种准则的凸性与辅助系统无用",
+     "statement": "设 $X$ 为有限集，$V_a|x\\rangle=v_a(x)|x\\rangle$（$a=1,\\dots,r$）为对角酉算符，$|v_a(x)|=1$，先验 $\\eta_a$ 固定。探针 $\\psi\\in\\mathbb C^X$ 给出态 $\\phi_a=V_a\\psi$；最小错误率为 $1-\\max_M\\sum_a\\eta_a\\langle\\phi_a|M_a|\\phi_a\\rangle$，无歧义失败概率如 c7。则 (a) 最小错误率与最优无歧义失败概率关于 $X$ 上的系数平方分布都是凸的：对所有分布 $p,q$ 及 $t\\in[0,1]$，在 $tp+(1-t)q$ 处的值不超过 $t$ 倍 $p$ 处的值加 $(1-t)$ 倍 $q$ 处的值。(b) 对每个有限辅助系统 $Y$ 及归一化 $\\Psi\\in\\mathbb C^{X\\times Y}$（态为 $(V_a\\otimes I)\\Psi$，测量作用于 $X\\times Y$），存在归一化 $\\psi\\in\\mathbb C^X$，其最优成功概率不小于、最优无歧义失败概率不大于 $\\Psi$ 的。",
+     "motivation": "这把约化从单个受影响传感器推广到多个受影响传感器或可交换的影响算符（Zhan–Gupta–Hillery，第 9 节），并表明辅助系统无益。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。单酉算符情形的辅助系统观察来自 Skotiniotis 等（2024，附录 A）。",
+     "contribution": "Gram 矩阵只依赖系数平方，凸性由 Gram 传输（c2）及 c4 的直和论证得到。对辅助系统探针 $\\Psi=\\sum_x|x\\rangle|a_x\\rangle$，约化的 Gram 数据为 $p_x=\\langle a_x|a_x\\rangle$。无辅助的探针 $\\sqrt p$ 具有相同的 Gram 矩阵，故两种最优值都不变。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A generalization of the same Gram-transport and direct-sum technique, once c2 and c4 are understood.",
+     "zh": "在理解 c2 和 c4 后，这是同一 Gram 传输与直和技术的推广。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-803a23855c9bcb388d13250b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-8c0c046a470cf2e933459882"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A diagonal unitary family is an arbitrary `v : Fin r → X → ℂ` with `‖v a x‖ = 1` acting by `patState`, and priors are an arbitrary probability vector. This matches 'any finite family of diagonal unitaries with fixed priors'. Both convexity inequalities, for minimum error (1 - optSucc) and for optimal unambiguous failure, are stated over distributions with t ∈ [0,1]. The ancilla clause matches every normalized Ψ on X × Y with a normalized ancilla-free ψ that is at least as good for both criteria, which implies neither optimum improves. The sensor model is an instance, so the statement is nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "11b9c7f52680102bd500fb506c0fd9973b883b6b1c738464c8dfdae23c925a4d",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "1f8b5e88d74d6dac82845cc8d8762421f16ac64f5446f7d8e3c617645b8c6688",
+    "audit_sha256": "49445864fd1d5e8d305b4482c62bfc9c20de78859d4dd73a0c66465881a57198"
+   }
+  },
+  {
+   "id": "direct-8c0a1e94969496a4f10a1c87",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 15749..15959 sha256 a9e8a926269d09903a90645d45e06fc2c1a5675cb92a643a54d53ea837def825"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Optimal minimum-error success: the maximum over all POVMs (eq. (error)). -/\nnoncomputable def optSucc {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sSup {s | ∃ M : Fin m → Matrix d d ℂ, IsPOVM M ∧ s = succProb η φ M}\n\n/-- Unambiguous measurement: outcomes `1,…,n,?` (`some i`, `none`), never reporting `i`\non state `j ≠ i`. -/\ndef IsUnambPOVM {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (φ : Fin m → d → ℂ)\n    (M : Option (Fin m) → Matrix d d ℂ) : Prop :=\n  IsPOVM M ∧ ∀ i j : Fin m, i ≠ j → expect (φ j) (M (some i)) = 0\n\n/-- Failure probability: the probability of the inconclusive outcome `?`. -/\nnoncomputable def udFail {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Option (Fin m) → Matrix d d ℂ) : ℝ :=\n  ∑ j, η j * expect (φ j) (M none)\n\n/-- Optimal unambiguous failure: infimum over unambiguous measurements. -/\nnoncomputable def optUDFail {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) : ℝ :=\n  sInf {s | ∃ M : Option (Fin m) → Matrix d d ℂ, IsUnambPOVM φ M ∧ s = udFail η φ M}\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Minimum error `P(ψ)` with equal priors `1/n` (eq. (error)). -/\nnoncomputable def minErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  1 - optSucc (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- Optimal equal-prior unambiguous failure of probe `ψ`. -/\nnoncomputable def udErr (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) : ℝ :=\n  optUDFail (fun _ => (1 : ℝ) / n) (sensorState n θ ψ)\n\n/-- The probe with amplitudes `√p_x`. -/\nnoncomputable def probeOf {n : ℕ} (p : (Fin n → Bool) → ℝ) : (Fin n → Bool) → ℂ :=\n  fun x => ((Real.sqrt (p x) : ℝ) : ℂ)\n\n/-- Hamming weight `|x|`. -/\ndef wt {n : ℕ} (x : Fin n → Bool) : ℕ := (Finset.univ.filter (fun i => x i = true)).card\n\n/-- Coefficient-square distribution on `{0,1}^n`. -/\ndef IsDist {n : ℕ} (p : (Fin n → Bool) → ℝ) : Prop := (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- `p_x = (1 + a(2x_1 - 1))/8` on `{0,1}^3` (`x_1` is coordinate `0`). -/\nnoncomputable def pa (a : ℝ) : (Fin 3 → Bool) → ℝ :=\n  fun x => (1 + a * sgn (x 0)) / 8\n\n/-- Corollary (necessity): for `n = 3`, `θ = π/2`, `0 < a < 1`, `pa a` is an optimum for both\ncriteria which is not layer-symmetric. -/\ndef wishpool_target_prop : Prop :=\n  ∀ a : ℝ, 0 < a → a < 1 →\n    IsDist (pa a) ∧\n    ¬ (∀ x y : Fin 3 → Bool, wt x = wt y → pa a x = pa a y) ∧\n    (∀ ψ : (Fin 3 → Bool) → ℂ, IsUnitProbe ψ →\n      minErr 3 (Real.pi / 2) (probeOf (pa a)) ≤ minErr 3 (Real.pi / 2) ψ) ∧\n    (∀ ψ : (Fin 3 → Bool) → ℂ, IsUnitProbe ψ →\n      udErr 3 (Real.pi / 2) (probeOf (pa a)) ≤ udErr 3 (Real.pi / 2) ψ)\n",
+   "target_sha256": "827e2ef96f37a44f9d12e481650cc32538aec54c2046aac8fabe75899155b8fd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "827e2ef96f37a44f9d12e481650cc32538aec54c2046aac8fabe75899155b8fd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:15:37.218922315Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sensor model as in c1 with $n=3$, $\\theta=\\pi/2$; equal-prior minimum error and unambiguous failure (c7). $p_x=(1+a(2x_1-1))/8$ on $\\{0,1\\}^3$.",
+     "domains": "$a\\in\\mathbb R$; probes $\\psi:\\{0,1\\}^3\\to\\mathbb C$.",
+     "quantifiers": "For all $a\\in(0,1)$: $p$ is a distribution, not layer-symmetric, and for all normalized $\\psi$ its errors under both criteria are $\\le$ those of $\\psi$.",
+     "assumptions": "$0<a<1$.",
+     "conclusions": "$p$ is a globally optimal probe for minimum error and for unambiguous discrimination, yet not constant on Hamming layers; hence optimality does not force layer symmetry.",
+     "boundaries": "$a=0$ (uniform, symmetric) and $a=1$ (zero entries) excluded.",
+     "nonvacuity": "Any $a\\in(0,1)$, e.g. $a=1/2$; the source checks thirteen rational values.",
+     "why_useful": "Shows Corollary c5 is only an existence statement.",
+     "prerequisites": "Gram formula; vanishing of nonconstant sign products under uniform signs."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A non-layer-symmetric optimum for three sensors at theta = pi/2",
+     "statement": "Take the sensor model of c1 with $n=3$, $\\theta=\\pi/2$ and equal priors. For $0<a<1$ let $p_x=(1+a(2x_1-1))/8$ for $x\\in\\{0,1\\}^3$. Then $p$ is a coefficient-square distribution that is not constant on Hamming-weight layers, and the probe $\\sqrt p$ is globally optimal for both criteria: its minimum error and its unambiguous failure are at most those of every normalized probe.",
+     "motivation": "Corollary c5 only asserts that some optimum is layer-symmetric. This example shows that optima need not be symmetric.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in the note.",
+     "contribution": "For $n=3$, $\\theta=\\pi/2$, the Gram matrix of $\\sqrt p$ is computed from the Gram formula. Nonconstant sign products vanish under uniform signs, so the Gram matrix is the same for every $a$ and equals that of the symmetric optimum. By the Gram lemma and the optimal values from c6 and c7, $\\sqrt p$ is optimal for both criteria. The note verifies thirteen rational values of $a$ explicitly."
+    },
+    "zh": {
+     "title": "$n=3$、$\\theta=\\pi/2$ 时的非层对称最优探针",
+     "statement": "取 c1 的传感器模型，$n=3$、$\\theta=\\pi/2$、等先验。对 $0<a<1$，令 $x\\in\\{0,1\\}^3$ 上 $p_x=(1+a(2x_1-1))/8$。则 $p$ 是系数平方分布，且在 Hamming 重量层上不为常数；探针 $\\sqrt p$ 对两种准则都是全局最优的：其最小错误率与无歧义失败概率都不超过任何归一化探针的。",
+     "motivation": "推论 c5 只断言存在层对称的最优探针。该例子表明最优探针不必是对称的。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在该文中证明。",
+     "contribution": "对 $n=3$、$\\theta=\\pi/2$，由 Gram 公式计算 $\\sqrt p$ 的 Gram 矩阵。在均匀符号下非常数的符号乘积消失，所以对所有 $a$ 其 Gram 矩阵相同，且等于对称最优探针的 Gram 矩阵。由 Gram 引理以及 c6、c7 中的最优值，$\\sqrt p$ 对两种准则都最优。该文还对十三个有理数 $a$ 进行了显式验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite computation, but it needs the optimal values of c6 and c7 to compare against.",
+     "zh": "这是具体的有限计算，但需要 c6、c7 中的最优值作为比较对象。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-11b5b5a9f8c1480d45787edc"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-c5e33159535546ed59b98538"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`pa a x = (1 + a * sgn (x 0)) / 8` is p_x = (1 + a(2x_1 - 1))/8, with x_1 taken as coordinate 0. n = 3, θ = π/2 and 0 < a < 1 match the source. The conclusion asserts that p is a distribution, that it is not constant on Hamming layers, and that its probe is globally optimal among normalized probes for both equal-prior minimum error and unambiguous failure. This is exactly 'a non-layer-symmetric optimum for both criteria'. At θ = π/2 the encoded Gram entries are E_p[s_i s_j], as in the proof, so the statement is true and not trivially so."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "585f7e9a9346526e5499007ad47d982fb7aa4830bc7ef08cbe617731b58e8d7c",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "0069c7e9c7acd3b4e771989de77ee8ad1d8c22afd28323e9624dec1a1b5f5c18",
+    "audit_sha256": "9617a424dba78e5b240d705a75e4bd0ba20dcffd1541e2cd0ace7e0569ff682d"
+   }
+  },
+  {
+   "id": "direct-06eb1820287004d942e8d999",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f44bd05790f9089fc326c6f039641cb9cf314664cc69abac177a063d344172a2",
+    "bytes": 23988,
+    "locator": "quote_1: bytes 16530..16735 sha256 9aff44d82c4ea4f01d9e9986a80c4ec4ec6572864165c1d5e4d88e67f32d6bcb"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- A POVM on `ℂ^d` with outcome set `ι`: positive semidefinite effects summing to `I`. -/\ndef IsPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  (∀ o, (M o).PosSemidef) ∧ ∑ o, M o = 1\n\n/-- A projective measurement: a POVM whose effects are (orthogonal) projectors. -/\ndef IsProjPOVM {d ι : Type} [Fintype d] [DecidableEq d] [Fintype ι]\n    (M : ι → Matrix d d ℂ) : Prop :=\n  IsPOVM M ∧ ∀ o, M o * M o = M o\n\n/-- `⟨v| A |v⟩` (real part; real anyway for positive semidefinite `A`). -/\nnoncomputable def expect {d : Type} [Fintype d] (v : d → ℂ) (A : Matrix d d ℂ) : ℝ :=\n  (star v ⬝ᵥ (A *ᵥ v)).re\n\n/-- Success probability `∑_i η_i ⟨φ_i|M_i|φ_i⟩`. -/\nnoncomputable def succProb {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Fin m → Matrix d d ℂ) : ℝ :=\n  ∑ i, η i * expect (φ i) (M i)\n\n/-- Unambiguous measurement: outcomes `1,…,n,?` (`some i`, `none`), never reporting `i`\non state `j ≠ i`. -/\ndef IsUnambPOVM {m : ℕ} {d : Type} [Fintype d] [DecidableEq d] (φ : Fin m → d → ℂ)\n    (M : Option (Fin m) → Matrix d d ℂ) : Prop :=\n  IsPOVM M ∧ ∀ i j : Fin m, i ≠ j → expect (φ j) (M (some i)) = 0\n\n/-- Failure probability: the probability of the inconclusive outcome `?`. -/\nnoncomputable def udFail {m : ℕ} {d : Type} [Fintype d] (η : Fin m → ℝ)\n    (φ : Fin m → d → ℂ) (M : Option (Fin m) → Matrix d d ℂ) : ℝ :=\n  ∑ j, η j * expect (φ j) (M none)\n\n/-- `s_i(x) = 2 x_i - 1`. -/\ndef sgn (b : Bool) : ℝ := if b then 1 else -1\n\n/-- Output states `|φ_i⟩ = U_i |ψ⟩` in the tensor eigenbasis of `U`\n(`U|u_±⟩ = e^{±iθ}|u_±⟩`), so `U_i |x⟩ = e^{iθ s_i(x)} |x⟩`. -/\nnoncomputable def sensorState (n : ℕ) (θ : ℝ) (ψ : (Fin n → Bool) → ℂ) (i : Fin n) :\n    (Fin n → Bool) → ℂ :=\n  fun x => Complex.exp (Complex.I * ((θ * sgn (x i) : ℝ) : ℂ)) * ψ x\n\n/-- Normalized pure probe. -/\ndef IsUnitProbe {n : ℕ} (ψ : (Fin n → Bool) → ℂ) : Prop := ∑ x, Complex.normSq (ψ x) = 1\n\n/-- Corollary (projective): in the equal-prior model, the joint optimum over normalized pure\nprobes and arbitrary measurements is attained with a global projective measurement, both\nfor minimum error and for unambiguous discrimination (with inconclusive outcome). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ θ : ℝ, 0 < θ → θ < Real.pi →\n    (∃ ψ : (Fin n → Bool) → ℂ, ∃ M : Fin n → Matrix (Fin n → Bool) (Fin n → Bool) ℂ,\n      IsUnitProbe ψ ∧ IsProjPOVM M ∧\n      ∀ ψ' : (Fin n → Bool) → ℂ, ∀ M' : Fin n → Matrix (Fin n → Bool) (Fin n → Bool) ℂ,\n        IsUnitProbe ψ' → IsPOVM M' →\n        succProb (fun _ => (1 : ℝ) / n) (sensorState n θ ψ') M' ≤\n          succProb (fun _ => (1 : ℝ) / n) (sensorState n θ ψ) M) ∧\n    (∃ ψ : (Fin n → Bool) → ℂ,\n      ∃ M : Option (Fin n) → Matrix (Fin n → Bool) (Fin n → Bool) ℂ,\n      IsUnitProbe ψ ∧ IsProjPOVM M ∧ IsUnambPOVM (sensorState n θ ψ) M ∧\n      ∀ ψ' : (Fin n → Bool) → ℂ,\n      ∀ M' : Option (Fin n) → Matrix (Fin n → Bool) (Fin n → Bool) ℂ,\n        IsUnitProbe ψ' → IsUnambPOVM (sensorState n θ ψ') M' →\n        udFail (fun _ => (1 : ℝ) / n) (sensorState n θ ψ) M ≤\n          udFail (fun _ => (1 : ℝ) / n) (sensorState n θ ψ') M')\n",
+   "target_sha256": "2a5d18cc33e54b88ea61fc625dc243de30539b11ba1d8babc86be550af9add34",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2a5d18cc33e54b88ea61fc625dc243de30539b11ba1d8babc86be550af9add34",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:15:47.511499326Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Projective measurement: POVM whose effects are projectors ($M_o^2=M_o$, PSD). For unambiguous discrimination the inconclusive effect is also a projector. Sensor model, success and failure as in c1, c7.",
+     "domains": "$n\\in\\mathbb N$, $\\theta\\in\\mathbb R$, probes on $\\{0,1\\}^n$, measurements on $\\mathbb C^{2^n}$.",
+     "quantifiers": "For all $n\\ge3$, $\\theta\\in(0,\\pi)$: there exist a normalized probe $\\psi$ and a projective measurement $M$ whose success is $\\ge$ that of every normalized probe with every POVM; and there exist $\\psi$ and a projective unambiguous measurement whose failure is $\\le$ that of every normalized probe with every unambiguous POVM.",
+     "assumptions": "$n\\ge3$, $0<\\theta<\\pi$, equal priors.",
+     "conclusions": "The joint optimum over probes and measurements is attained within global projective measurements, for both criteria.",
+     "boundaries": "Includes the $c_*=0$ regime (zero error).",
+     "nonvacuity": "Existential; the source constructs the projectors from the coordinate projectors of $\\sqrt G e_i$ and of $\\sqrt{1-c_*}e_i+\\sqrt{c_*}e_?$, using $2^n\\ge n+1$.",
+     "why_useful": "Answers the global-projective part of ZGH Section 9's measurement-restriction question.",
+     "prerequisites": "c3, c6, c7, isometric embedding of $\\mathbb C^n$ or $\\mathbb C^{n+1}$ into the sensor space."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Global projective measurements attain both equal-prior optima",
+     "statement": "In the sensor model of c1 with $n\\ge3$, $0<\\theta<\\pi$ and equal priors, a projective measurement is a POVM whose effects $M_o$ are projectors ($M_o^2=M_o$). Then (a) there exist a normalized probe $\\psi$ and a global projective measurement $M$ on $\\mathbb C^{2^n}$ whose success probability is at least that of every normalized probe with every POVM; (b) there exist a normalized probe $\\psi$ and a projective unambiguous measurement (all effects, including the inconclusive one, are projectors) whose failure is at most that of every normalized probe with every unambiguous POVM. Thus restricting to global projective measurements leaves both optimal values unchanged.",
+     "motivation": "This answers the global-projective part of the question in Zhan–Gupta–Hillery Section 9 on which measurements suffice to reach the optimum.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The minimum-error square-root measurement for symmetric probes is from Eldar and Forney and Skotiniotis et al.",
+     "contribution": "Using the optimal probe of c6/c7, the optimal measurements are realized by coordinate projectors on $\\sqrt G e_i$ (minimum error) and on $\\sqrt{1-c_*}\\,e_i+\\sqrt{c_*}\\,e_?$ (unambiguous), in $\\mathbb C^n$ or $\\mathbb C^{n+1}$. Since $2^n\\ge n+1$, these spaces embed isometrically into $\\mathbb C^{2^n}$, and the Gram lemma (c2) transports the projectors to the sensor space."
+    },
+    "zh": {
+     "title": "全局投影测量可达到两种等先验最优值",
+     "statement": "在 c1 的传感器模型中，设 $n\\ge3$、$0<\\theta<\\pi$、等先验，投影测量是效应 $M_o$ 均为投影算符（$M_o^2=M_o$）的 POVM。则 (a) 存在归一化探针 $\\psi$ 及 $\\mathbb C^{2^n}$ 上的全局投影测量 $M$，其成功概率不小于任何归一化探针配任何 POVM 的成功概率；(b) 存在归一化探针 $\\psi$ 及投影型无歧义测量（包括不确定结果在内的所有效应均为投影），其失败概率不大于任何归一化探针配任何无歧义 POVM 的失败概率。因此限制为全局投影测量不改变两种最优值。",
+     "motivation": "这回答了 Zhan–Gupta–Hillery 第 9 节中关于何种测量足以达到最优的问题中的全局投影部分。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。对称探针的最小错误率平方根测量来自 Eldar 和 Forney 及 Skotiniotis 等。",
+     "contribution": "取 c6/c7 的最优探针，最优测量可由 $\\mathbb C^n$ 或 $\\mathbb C^{n+1}$ 中 $\\sqrt G e_i$（最小错误）及 $\\sqrt{1-c_*}\\,e_i+\\sqrt{c_*}\\,e_?$（无歧义）上的坐标投影实现。由于 $2^n\\ge n+1$，这些空间可等距嵌入 $\\mathbb C^{2^n}$，再由 Gram 引理（c2）把投影搬运到传感器空间。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the exact optimal values and optimal Gram data of c3, c6 and c7, plus an explicit isometric embedding.",
+     "zh": "它需要 c3、c6、c7 的精确最优值与最优 Gram 数据，以及显式的等距嵌入。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a1a3ff3a76f252c5009012f1"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-11b5b5a9f8c1480d45787edc"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-c5e33159535546ed59b98538"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Projective measurements are POVMs with idempotent effects; PSD gives Hermitian, so these are orthogonal projectors. For unambiguous discrimination the inconclusive effect is projective too, which matches 'Unambiguous measurements include an inconclusive outcome'. 'Leaves both optimal values unchanged' is encoded as: some normalized probe together with a projective (respectively projective unambiguous) measurement is optimal among all normalized probes with all POVMs (respectively all unambiguous POVMs). Since projective measurements are a subclass, this is equivalent to equality of the restricted and unrestricted joint optima, which is what the proof establishes for the equal-prior model."
+   },
+   "provenance": {
+    "whole_key": "a81a9f12e930188cd4aa9816afa02a5a40a400a9b993a7cc675db42a96e94d3c",
+    "child_key": "c05aa2ad2ce7e51f4120f312fb1daba22ba4ee9a66aaedfce940abcc2a64131e",
+    "whole_proposal_sha256": "a8880365f8736cbda92c3dc4e9151e278fc589543bf96dec4e1a2bf599052fcb",
+    "whole_audit_sha256": "e511cbe8a11e5fa9c7d2f594ec0b77b55854d4987465d26a3401ff58c5b26633",
+    "proposal_sha256": "ff4f663326f634966ed176a5444b77e1ce4b0710b1e80a60d0ba17d9757dda05",
+    "audit_sha256": "03bd2ef97489151daf893b53ef04e6fc2cab0e305d90bab7c5eed9c682972833"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

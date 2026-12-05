@@ -1,0 +1,690 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "a374338-circle-vertices",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24483570-shannon-s-circle-vertex-conjecture-and-the-markey-pfoertner-seed-growth",
+  "revision": "15fe0df719e253d5d36e87049206fb24da01fe3f",
+  "tree": "eee90de267b64c82460bcde0431e51713136c642"
+ },
+ "archive_sha256": "9cd2d987d03b9bd24c6af2f34039cd43488c9903e54509c82dc4574a053b69bb",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24483570\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24483571\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 113442, \"sha256\": \"9cd2d987d03b9bd24c6af2f34039cd43488c9903e54509c82dc4574a053b69bb\", \"url\": \"/api/v1/collected-papers/a374338-circle-vertices/files/source?version=2\"}, \"work\": \"a374338-circle-vertices\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3b5c3ac09e30f09b04f61b1d",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 2730..2934 sha256 805c65aa99a16cab3a55adf9fe7c65d70deef1e5c353f23daa88fbafd07b5b16; quote_2: bytes 2998..3164 sha256 5aa16c96a8afc51296375e08c8a08bd9206bd56e8f9b517fc117b5274e3510a3; quote_3: bytes 3177..3355 sha256 b2fa537c0c18f36f76733f74e666c8e4995b764d3a186939fcb39f884da1d37e; quote_4: bytes 1770..1929 sha256 03bdc951e3a8a6982529f5974b8f596253267a9a61cfc3bde493d8a467981b9e; quote_5: bytes 2288..2492 sha256 3c0b8d4691bfc5291e6d2b17b1b49013e6988ba17606134edd8e18c201fc50eb"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 of note.tex: one step of the fixed-radius circle construction.\n-- V_{n+1} = V_n ∪ {p : |p-u| = |p-v| = R for distinct u,v ∈ V_n}; the plane is ℂ.\ndef circleStep (R : ℝ) (V : Set ℂ) : Set ℂ :=\n  V ∪ {p | ∃ u ∈ V, ∃ v ∈ V, u ≠ v ∧ ‖p - u‖ = R ∧ ‖p - v‖ = R}\n\n-- V_0 = {a, b}, R = |a - b|.\ndef circleV (a b : ℂ) : ℕ → Set ℂ\n  | 0 => {a, b}\n  | n + 1 => circleStep ‖a - b‖ (circleV a b n)\n\n-- The six axial directions D.\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S and adjoin each site with at least two distinct\n-- neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}, S_m(n+1) = growStep (S_m(n)).\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- s_m(n) = |S_m(n)|.\nnoncomputable def sCount (m n : ℕ) : ℕ := (seedGrowth m n).ncard\n\n-- (c_0, c_1, c_2) = (0, 4, 2)\ndef shannonC (r : ℕ) : ℚ := if r = 0 then 0 else if r = 1 then 4 else 2\n\ndef wishpool_target_prop : Prop :=\n  (∀ a b : ℂ, a ≠ b → ∀ n : ℕ,\n      (circleV a b n).ncard = sCount 2 n ∧\n      (1 ≤ n → ((circleV a b n).ncard : ℚ) =\n          (3 * (n : ℚ) ^ 2 + 5 * n + shannonC (n % 3)) / 3) ∧\n      (2 ≤ n → (sCount 5 n : ℚ) = (circleV a b n).ncard + 4 * n + 7)) ∧\n  (∀ n : ℕ, (sCount 3 n : ℤ) =\n      (n : ℤ) ^ 2 + 3 * n + (if 0 < n ∧ 3 ∣ n then 1 else 3)) ∧\n  (∀ n : ℕ, (sCount 4 n : ℚ) =\n      (3 * (n : ℚ) ^ 2 + 13 * n + 12 + 2 * ((n % 3 : ℕ) : ℚ)) / 3) ∧\n  sCount 5 0 = 5 ∧ sCount 5 1 = 13 ∧\n  (∀ n : ℕ, 2 ≤ n → (sCount 5 n : ℚ) =\n      (3 * (n : ℚ) ^ 2 + 17 * n + 25 - 2 * (((n - 1) % 3 : ℕ) : ℚ)) / 3)\n",
+   "target_sha256": "54f06b2c4e2b758418f80eb898b6132bf27061ae9d2f1b8a1d0055711cd889ba",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "54f06b2c4e2b758418f80eb898b6132bf27061ae9d2f1b8a1d0055711cd889ba",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:47.294480135Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Circle process: for distinct points $a\\ne b$ of the Euclidean plane (identified with $\\mathbb C$), $R=|a-b|$, $V_0=\\{a,b\\}$, $V_{n+1}=V_n\\cup\\{p: |p-u|=|p-v|=R$ for distinct $u,v\\in V_n\\}$, and $a(n)=|V_n|$. Lattice growth: axial coordinates $\\mathbb Z^2$, directions $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$; $S_m(0)=\\{(j,0):0\\le j<m\\}$; $S_m(n+1)$ = $S_m(n)$ together with every site $p$ having at least two distinct neighbors $p+d$ ($d\\in D$) in $S_m(n)$; $s_m(n)=|S_m(n)|$. $(c_0,c_1,c_2)=(0,4,2)$.",
+     "domains": "$a,b\\in\\mathbb C$ (the Euclidean plane); $n\\in\\mathbb N$; counts are natural numbers, formulas with division by 3 are read in $\\mathbb Q$ (they are integers).",
+     "quantifiers": "For all distinct $a,b$ and all $n\\ge0$: $a(n)=s_2(n)$; for $n\\ge1$ the Shannon formula holds. For all $n\\ge0$ the $s_3$ and $s_4$ formulas hold. $s_5(0)=5$, $s_5(1)=13$, and for all $n\\ge2$ the $s_5$ formula holds and $s_5(n)=a(n)+4n+7$.",
+     "assumptions": "$a\\ne b$ only (any pair of distinct starting points).",
+     "conclusions": "$a(n)=s_2(n)$ ($n\\ge0$); $a(n)=(3n^2+5n+c_{n\\bmod 3})/3$ ($n\\ge1$); $s_3(n)=n^2+3n+1$ if $n>0$ and $3\\mid n$, else $n^2+3n+3$ ($n\\ge0$); $s_4(n)=(3n^2+13n+12+2(n\\bmod3))/3$ ($n\\ge0$); $s_5(0)=5$, $s_5(1)=13$, and for $n\\ge2$, $s_5(n)=(3n^2+17n+25-2((n-1)\\bmod 3))/3=a(n)+4n+7$.",
+     "boundaries": "$n=0$ is excluded from the Shannon formula ($a(0)=2$ while the formula gives 0); $n=0$ is included in the $s_3$, $s_4$ formulas (with the $n>0$ exception for $s_3$); $s_5$ formula only for $n\\ge2$, with $s_5(0),s_5(1)$ given separately.",
+     "nonvacuity": "Any distinct $a,b$ (e.g. $0,1$) satisfy the hypothesis; the source lists $a(0)=2$, $a(1)=4$, $a(2)=8$, matching the formula at $n=1,2$.",
+     "why_useful": "Proves Shannon's conjectured formulas for A374338 and Markey's recorded formulas for A400699, A400700, A400701, including Pfoertner's observed relation $s_5(n)=a(n)+4n+7$.",
+     "prerequisites": "Lemma lem:circle (circle intersections lie in the lattice), Theorem thm:shape (hexagon shape), and the counting of $Q_L$ and $C(n)$ in Section 4; direct counts $s_m(0)=m$, $s_m(1)=3m-2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Shannon's circle-vertex formula and the 3-, 4-, 5-seed growth counts",
+     "statement": "Circle process: for distinct points $a\\ne b$ in the plane $\\mathbb C$, let $R=|a-b|$, $V_0=\\{a,b\\}$, $V_{n+1}=V_n\\cup\\{p:|p-u|=|p-v|=R \\text{ for distinct } u,v\\in V_n\\}$, and $a(n)=|V_n|$. Lattice growth: on $\\mathbb Z^2$ (axial coordinates) with directions $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$, let $S_m(0)=\\{(j,0):0\\le j<m\\}$ and let $S_m(n+1)$ be $S_m(n)$ together with every site having at least two distinct neighbors $p+d$ ($d\\in D$) in $S_m(n)$; put $s_m(n)=|S_m(n)|$. Let $(c_0,c_1,c_2)=(0,4,2)$. Then for all distinct $a,b$: $a(n)=s_2(n)$ for all $n\\ge0$; for $n\\ge1$, $a(n)=(3n^2+5n+c_{n\\bmod 3})/3$. For all $n\\ge0$: $s_3(n)=n^2+3n+1$ if $n>0$ and $3\\mid n$, and $s_3(n)=n^2+3n+3$ otherwise; $s_4(n)=(3n^2+13n+12+2(n\\bmod 3))/3$. Finally $s_5(0)=5$, $s_5(1)=13$, and for $n\\ge2$, $s_5(n)=(3n^2+17n+25-2((n-1)\\bmod 3))/3=a(n)+4n+7$. (The Shannon formula is not claimed at $n=0$, where $a(0)=2$.)",
+     "motivation": "Shannon conjectured closed formulas for the number of vertices in the iterated circle-intersection construction (OEIS A374338). Markey recorded formulas for related three-, four- and five-seed counts (A400699–A400701), and Pfoertner observed a relation between the five-seed count and the circle count. The paper proves all of these.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were conjectured by S. R. Shannon (A374338, 2024) and recorded by A. Markey (A400699–A400701, 2026); the five-seed relation was observed by H. Pfoertner; Xausa's zero-index correction for the three-seed formula is also used.",
+     "contribution": "The circle process is reduced to two-neighbor growth on the triangular lattice from two seeds (c2). The grown set is then described as a (strip-clipped) hexagon in sheared coordinates (c3, c4), and the lattice points of this hexagon are counted. Evaluating the counts for 2, 3, 4 and 5 seeds gives Shannon's formula and Markey's formulas, and comparing the 5-seed and 2-seed counts gives Pfoertner's relation."
+    },
+    "zh": {
+     "title": "Shannon 圆顶点公式及 3、4、5 个种子的增长计数",
+     "statement": "圆过程:对平面 $\\mathbb C$ 中不同的点 $a\\ne b$,令 $R=|a-b|$,$V_0=\\{a,b\\}$,$V_{n+1}=V_n\\cup\\{p:对 V_n 中某两个不同的点 u,v,有 |p-u|=|p-v|=R\\}$,并记 $a(n)=|V_n|$。格点增长:在 $\\mathbb Z^2$(轴坐标)上取方向集 $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$,令 $S_m(0)=\\{(j,0):0\\le j<m\\}$,$S_m(n+1)$ 为 $S_m(n)$ 加上所有在 $S_m(n)$ 中至少有两个不同邻点 $p+d$($d\\in D$)的格点;记 $s_m(n)=|S_m(n)|$。设 $(c_0,c_1,c_2)=(0,4,2)$。则对任意不同的 $a,b$:对所有 $n\\ge0$ 有 $a(n)=s_2(n)$;对 $n\\ge1$ 有 $a(n)=(3n^2+5n+c_{n\\bmod 3})/3$。对所有 $n\\ge0$:当 $n>0$ 且 $3\\mid n$ 时 $s_3(n)=n^2+3n+1$,否则 $s_3(n)=n^2+3n+3$;$s_4(n)=(3n^2+13n+12+2(n\\bmod 3))/3$。最后,$s_5(0)=5$,$s_5(1)=13$,且对 $n\\ge2$ 有 $s_5(n)=(3n^2+17n+25-2((n-1)\\bmod 3))/3=a(n)+4n+7$。(Shannon 公式不对 $n=0$ 断言,因为 $a(0)=2$。)",
+     "motivation": "Shannon 猜想了迭代圆交点构造中顶点数的封闭公式(OEIS A374338)。Markey 记录了相关的三、四、五个种子的计数公式(A400699–A400701),Pfoertner 观察到五种子计数与圆计数之间的一个关系。本文证明了所有这些结论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式由 S. R. Shannon 猜想(A374338,2024),并由 A. Markey 记录(A400699–A400701,2026);五种子关系由 H. Pfoertner 观察得到;三种子公式中还用到了 Xausa 对零下标的修正。",
+     "contribution": "先把圆过程化归为三角格上从两个种子出发的双邻点增长(c2);然后在剪切坐标下把增长所得集合刻画为(带条带截断的)六边形(c3、c4),并对该六边形中的格点计数。对 2、3、4、5 个种子计算即得 Shannon 公式和 Markey 公式,比较 5 种子与 2 种子的计数得到 Pfoertner 关系。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result, but its proof relies on the lattice reduction and the hexagon shape theorem, so it is better approached after those.",
+     "zh": "这是论文的主结果,但其证明依赖格点化归和六边形形状定理,宜在这些之后再处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-10c42758152d141e8c3b3b78"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-2fbc58562025ef985a74fd2d"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2f1acb43775602890d404e57"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The circle process `circleV` (V_0={a,b}, R=‖a-b‖, adjoin p with ‖p-u‖=‖p-v‖=R for distinct u,v ∈ V_n, retaining V_n) and `seedGrowth` (S_m(0)={(j,0):0≤j<m}, adjoin sites with two distinct D-neighbours) are defined from Section 1, not from the formulas; since D=-D, the encoding `q₁ - p ∈ axialDirs` is the same neighbour relation. Each clause of Theorem 1 is present with the source ranges: a(n)=s_2(n) for all n, Shannon's formula for 1≤n with c=(0,4,2) via `shannonC (n % 3)`, s_3 with the `0 < n ∧ 3 ∣ n` exception for all n, s_4 for all n, s_5(0)=5, s_5(1)=13, the s_5 closed form for n≥2 (the ℕ subtraction n-1 is exact there), and s_5(n)=a(n)+4n+7 for n≥2. The /3 formulas are read in ℚ, so there is no ℕ-division truncation. `ncard` is faithful because every V_n and S_m(n) is finite."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "97f719f89929155d3e39519f3477013e69ba105eaa2068e7a6e7dfd46491e711",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "91232e62d726675686157731d411c47f6cb61bbeec670a877fa23d75e611a1e7",
+    "audit_sha256": "03fdd1045812eed3cdd4535a01cd6dc112fd7a9fd1892bce6adc61b1867ff0e0"
+   }
+  },
+  {
+   "id": "direct-10c42758152d141e8c3b3b78",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 4890..5127 sha256 605d6814faab9f5ecbc1e45031f50faada2fbedf941da9670e76db529666a0c8; quote_2: bytes 4659..4815 sha256 8784d3eca135d998eac6cfaa99b83fbdbc0a45a00c97ba3f974e8d0668c7978d"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 of note.tex: one step of the fixed-radius circle construction.\ndef circleStep (R : ℝ) (V : Set ℂ) : Set ℂ :=\n  V ∪ {p | ∃ u ∈ V, ∃ v ∈ V, u ≠ v ∧ ‖p - u‖ = R ∧ ‖p - v‖ = R}\n\n-- V_0 = {a, b}, R = |a - b|.\ndef circleV (a b : ℂ) : ℕ → Set ℂ\n  | 0 => {a, b}\n  | n + 1 => circleStep ‖a - b‖ (circleV a b n)\n\n-- The six axial directions D.\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth on axial coordinates.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- ω = (1 + i√3)/2\nnoncomputable def omega : ℂ := (1 + Complex.I * (Real.sqrt 3 : ℂ)) / 2\n\n-- the embedding (x,y) ↦ x + y ω of ℤ² onto Λ\nnoncomputable def latEmb (q : ℤ × ℤ) : ℂ := (q.1 : ℂ) + (q.2 : ℂ) * omega\n\n-- Λ = {x + y ω : (x,y) ∈ ℤ²}\ndef inLambda (z : ℂ) : Prop := ∃ q : ℤ × ℤ, z = latEmb q\n\ndef wishpool_target_prop : Prop :=\n  (∀ u v p : ℂ, inLambda u → inLambda v → u ≠ v →\n      ‖p - u‖ = 1 → ‖p - v‖ = 1 →\n      inLambda p ∧ (∃ d ∈ axialDirs, p = u + latEmb d) ∧\n        (∃ d ∈ axialDirs, p = v + latEmb d)) ∧\n  (∀ a b : ℂ, a ≠ b → ∀ n : ℕ,\n      circleV a b n = (fun q => a + (b - a) * latEmb q) '' seedGrowth 2 n)\n",
+   "target_sha256": "d8829c1c8a15883a61331acde13411d09d885acc3c0ba4d86b751b59ff9b2e55",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d8829c1c8a15883a61331acde13411d09d885acc3c0ba4d86b751b59ff9b2e55",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:56.073395974Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\omega=(1+i\\sqrt3)/2$, $\\Lambda=\\{x+y\\omega:(x,y)\\in\\mathbb Z^2\\}$. A unit neighbor of a center $u$ is $u+(x+y\\omega)$ with $(x,y)\\in D$. $V_n$ (circle process from $a\\ne b$) and $S_2(n)$ (two-neighbor growth from $\\{(0,0),(1,0)\\}$) as in Section 1. The initial similarity is the map carrying $a\\mapsto0$, $b\\mapsto1$; its inverse sends $(x,y)\\mapsto a+(b-a)(x+y\\omega)$.",
+     "domains": "$u,v,p\\in\\mathbb C$; $a,b\\in\\mathbb C$; $n\\in\\mathbb N$.",
+     "quantifiers": "(i) For all $u,v\\in\\Lambda$ distinct and every $p$ with $|p-u|=|p-v|=1$: $p\\in\\Lambda$ and $p-u$, $p-v$ are both units $x+y\\omega$, $(x,y)\\in D$. (ii) For all distinct $a,b$ and all $n$: $V_n=\\{a+(b-a)(x+y\\omega):(x,y)\\in S_2(n)\\}$.",
+     "assumptions": "$u\\ne v$ in $\\Lambda$ with a common point on both unit circles; $a\\ne b$.",
+     "conclusions": "Every intersection point lies in $\\Lambda$ and is a unit lattice neighbor of both centers; $V_n$ is the image of $S_2(n)$ under the similarity $(x,y)\\mapsto a+(b-a)(x+y\\omega)$ for every $n$.",
+     "boundaries": "Tangent circles ($|u-v|=2$) are included (single intersection point). Circles that do not meet give no condition.",
+     "nonvacuity": "Centers $0,1$ meet at $\\omega,\\overline\\omega$ (source proof); any distinct $a,b$ work for (ii).",
+     "why_useful": "Converts the Euclidean circle construction into a combinatorial lattice-growth problem, the geometric bridge for Shannon's formula.",
+     "prerequisites": "Norm form $Q(x,y)=x^2+xy+y^2$, $4Q=(2x+y)^2+3y^2$; induction on $n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Unit-circle intersections of triangular-lattice points are lattice neighbors; the circle process equals two-seed growth",
+     "statement": "Let $\\omega=(1+i\\sqrt3)/2$ and $\\Lambda=\\{x+y\\omega:(x,y)\\in\\mathbb Z^2\\}$. A unit neighbor of $u$ is a point $u+(x+y\\omega)$ with $(x,y)\\in D$, where $D$ is the set of six directions $(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)$. (i) If $u\\ne v$ lie in $\\Lambda$ and $p$ satisfies $|p-u|=|p-v|=1$, then $p\\in\\Lambda$ and $p$ is a unit neighbor of both $u$ and $v$. (ii) For all distinct $a,b\\in\\mathbb C$ and all $n\\ge0$, the circle-process set $V_n$ equals $\\{a+(b-a)(x+y\\omega):(x,y)\\in S_2(n)\\}$, the image of the two-seed lattice growth set $S_2(n)$ (seeds $(0,0),(1,0)$) under the similarity $(x,y)\\mapsto a+(b-a)(x+y\\omega)$. Tangent circles are included in (i).",
+     "motivation": "It turns the Euclidean circle construction into a purely combinatorial lattice-growth problem, which is the geometric bridge needed to count vertices.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Normalizing by a similarity so that $a=0$, $b=1$, the proof uses the norm form $Q(x,y)=x^2+xy+y^2$ with $4Q=(2x+y)^2+3y^2$ to show any point on two distinct unit circles centered in $\\Lambda$ is again a lattice point at unit distance. An induction on $n$ then identifies $V_n$ with the image of $S_2(n)$."
+    },
+    "zh": {
+     "title": "三角格点的单位圆交点是格点邻点;圆过程等于双种子增长",
+     "statement": "令 $\\omega=(1+i\\sqrt3)/2$,$\\Lambda=\\{x+y\\omega:(x,y)\\in\\mathbb Z^2\\}$。$u$ 的单位邻点指 $u+(x+y\\omega)$,其中 $(x,y)\\in D$,$D$ 为六个方向 $(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)$。(i) 若 $u\\ne v$ 属于 $\\Lambda$ 且 $p$ 满足 $|p-u|=|p-v|=1$,则 $p\\in\\Lambda$,且 $p$ 同时是 $u$ 与 $v$ 的单位邻点。(ii) 对任意不同的 $a,b\\in\\mathbb C$ 及所有 $n\\ge0$,圆过程集合 $V_n$ 等于 $\\{a+(b-a)(x+y\\omega):(x,y)\\in S_2(n)\\}$,即双种子格点增长集 $S_2(n)$(种子 $(0,0),(1,0)$)在相似变换 $(x,y)\\mapsto a+(b-a)(x+y\\omega)$ 下的像。(i) 中包含相切的圆。",
+     "motivation": "它把欧氏平面上的圆构造化为纯组合的格点增长问题,是计数顶点所需的几何桥梁。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "先用相似变换使 $a=0$、$b=1$,再利用范数型 $Q(x,y)=x^2+xy+y^2$ 及 $4Q=(2x+y)^2+3y^2$,证明以 $\\Lambda$ 中点为圆心的两个不同单位圆的任一交点仍是距离为 1 的格点。然后对 $n$ 归纳,证明 $V_n$ 就是 $S_2(n)$ 的像。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained number-theoretic and geometric lemma, but it needs the lattice setup and an induction.",
+     "zh": "这是自含的数论与几何引理,但需要格点设定和归纳。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) quantifies over distinct lattice points u,v and every p on both unit circles. It concludes p ∈ Λ and p = u + latEmb d, p = v + latEmb d' with d,d' ∈ D, which is exactly 'all intersection points belong to Λ and are unit neighbours of both centres'; non-intersecting circles give no condition, as in the source. Part (ii) states V_n equals the image of S_2(n) under q ↦ a+(b-a)(q.1+q.2ω). This is the inverse of the similarity z ↦ (z-a)/(b-a) that sends a to 0 and b to 1, so it says the same thing as the source's 'image under the initial similarity', for every n and every a≠b."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "aec9119e7e450f1f02ea4b87dbb48421b7d1ce3962a9329b2973eb14dfb2ee9b",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "f80262eb38769d983ea80d1656d9ffbcbe9db24b5a5cc4649ecf2ae61d3f9826",
+    "audit_sha256": "af40c138069ba83610566c686764e72a02ad09fb24919db914e58875aac2afd6"
+   }
+  },
+  {
+   "id": "direct-2fbc58562025ef985a74fd2d",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 6581..6774 sha256 ea69a4c7a0325cbe518970cf0d608a03e7ad299f36dbb53085ba29eb1cb625b9; quote_2: bytes 6244..6335 sha256 78b380f7d709befd7620d07f848b2370cca48aa0ad3293fdfce6953c9f10db94; quote_3: bytes 6390..6438 sha256 d711f41454607783e7f4365373a86ecbcd7d7f817a4f9fbbbda5f6c48b6ca616"
+   },
+   "lean": "import Mathlib\n\n-- Section 3 of note.tex: H_{A,L} = {(u,v) ∈ ℤ² : 0 ≤ u,v ≤ L, A ≤ u+v ≤ 2L-A}.\ndef hexH (A L : ℤ) : Set (ℤ × ℤ) :=\n  {p | 0 ≤ p.1 ∧ p.1 ≤ L ∧ 0 ≤ p.2 ∧ p.2 ≤ L ∧ A ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ 2 * L - A}\n\n-- M = T(D) = {(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)}\ndef movesM : Set (ℤ × ℤ) := {(1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1)}\n\ndef wishpool_target_prop : Prop :=\n  ∀ A L : ℤ, 3 ≤ A → A + 2 ≤ L → ∀ p : ℤ × ℤ,\n    (p + (1, 1) ∈ hexH (A + 1) (L + 2) ↔\n      (p ∈ hexH A L ∨\n        ∃ d ∈ movesM, ∃ e ∈ movesM, d ≠ e ∧ p + d ∈ hexH A L ∧ p + e ∈ hexH A L))\n",
+   "target_sha256": "8fb8a4d3c95f05e71c7a456e335b4233e1d2af6dbcbc672901bd479f0909df68",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8fb8a4d3c95f05e71c7a456e335b4233e1d2af6dbcbc672901bd479f0909df68",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:06.135136812Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_{A,L}=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$; $M=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$ (image of $D$ under $T(x,y)=(x-y,x+2y)$).",
+     "domains": "$A,L\\in\\mathbb Z$; $p=(u,v)\\in\\mathbb Z^2$.",
+     "quantifiers": "For all integers $A,L$ with $A\\ge3$, $L\\ge A+2$, and all $p\\in\\mathbb Z^2$.",
+     "assumptions": "$A\\ge3$ and $L\\ge A+2$.",
+     "conclusions": "$p+(1,1)\\in H_{A+1,L+2}$ iff ($p\\in H_{A,L}$ or there are distinct $d,e\\in M$ with $p+d,p+e\\in H_{A,L}$).",
+     "boundaries": "Equality cases $A=3$, $L=A+2$ included.",
+     "nonvacuity": "Used in the proof of Theorem thm:shape with $A=n+1\\ge3$, $L=m-1+2n\\ge A+2$; e.g. $A=3$, $L=5$.",
+     "why_useful": "Shows one growth step maps the hexagon $H_{A,L}$ to the next hexagon $H_{A+1,L+2}$ (after translation), the induction engine of the shape theorem.",
+     "prerequisites": "None beyond integer inequalities; explicit witness table in the proof."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hexagon update lemma for two-neighbor growth in sheared coordinates",
+     "statement": "For integers $A,L$ let $H_{A,L}=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$, and let $M=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$ (the image of the six lattice directions under $T(x,y)=(x-y,x+2y)$). If $A\\ge3$ and $L\\ge A+2$, then for every $p=(u,v)\\in\\mathbb Z^2$: $p+(1,1)\\in H_{A+1,L+2}$ if and only if $p\\in H_{A,L}$ or there exist distinct $d,e\\in M$ with $p+d\\in H_{A,L}$ and $p+e\\in H_{A,L}$.",
+     "motivation": "It is the induction step of the shape theorem: one two-neighbor growth step carries the hexagon $H_{A,L}$ to the next hexagon $H_{A+1,L+2}$ (after a translation by $(1,1)$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The statement is a finite integer-inequality verification. The proof checks it by explicit case analysis with a table of witness pairs $d,e$, including the boundary cases $A=3$ and $L=A+2$."
+    },
+    "zh": {
+     "title": "剪切坐标下双邻点增长的六边形更新引理",
+     "statement": "对整数 $A,L$,令 $H_{A,L}=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$,并令 $M=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$(六个格点方向在 $T(x,y)=(x-y,x+2y)$ 下的像)。若 $A\\ge3$ 且 $L\\ge A+2$,则对每个 $p=(u,v)\\in\\mathbb Z^2$:$p+(1,1)\\in H_{A+1,L+2}$ 当且仅当 $p\\in H_{A,L}$,或存在不同的 $d,e\\in M$ 使 $p+d\\in H_{A,L}$ 且 $p+e\\in H_{A,L}$。",
+     "motivation": "它是形状定理的归纳步骤:一步双邻点增长把六边形 $H_{A,L}$ 映到下一个六边形 $H_{A+1,L+2}$(相差平移 $(1,1)$)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "该命题是有限的整数不等式验证。证明通过显式的情形分析,并给出见证对 $d,e$ 的表,包括边界情形 $A=3$ 与 $L=A+2$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a purely elementary statement about integer inequalities with no external prerequisites, so it is the most approachable entry point.",
+     "zh": "这是只涉及整数不等式的初等命题,无需外部前置知识,是最易上手的切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hexH A L` is literally {0≤u,v≤L, A≤u+v≤2L-A} over ℤ, and `movesM` is the list M from the source. The statement quantifies over all integers A≥3, L≥A+2 and all p∈ℤ². It gives the biconditional p+(1,1)∈H_{A+1,L+2} ↔ (p∈H_{A,L} ∨ ∃ distinct d,e∈M with p+d,p+e∈H_{A,L}), exactly as in Lemma 2 (lem:update). There are no ℕ pitfalls because everything is in ℤ, and the hypotheses are satisfiable (A=3, L=5)."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "b94c5e1a97dd0be52b78e76d865c4cfcfe71ae4b32c6041462e3563b6e3afd85",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "4ccb6a48cbfb97b2eff6dfebf59898735d7587031d0457fcb3bd85745bfcba6b",
+    "audit_sha256": "f060b2aab3ef72bf09df4bf2bb1178f56ca5f1beaf4eac5be21c58ba3d63828f"
+   }
+  },
+  {
+   "id": "direct-2f1acb43775602890d404e57",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 9076..9306 sha256 84d4709b684ca16fb75163bd33c9de3339cfe510dadb222abc9ae4be3c656705; quote_2: bytes 6339..6386 sha256 cf6b94edc3d853f84a3a2c8f195a5d7d0517316dda2a512990fc37dcc3d1ebc5; quote_3: bytes 6442..6498 sha256 da3005864687b71079f4057cd3b1a751da6afd1a2f5577dfebf6e6c64e6cedd5"
+   },
+   "lean": "import Mathlib\n\n-- The six axial directions D (Section 1 of note.tex).\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S, adjoin sites with at least two distinct neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- H_{A,L} (Section 3)\ndef hexH (A L : ℤ) : Set (ℤ × ℤ) :=\n  {p | 0 ≤ p.1 ∧ p.1 ≤ L ∧ 0 ≤ p.2 ∧ p.2 ≤ L ∧ A ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ 2 * L - A}\n\n-- T(x,y) = (x-y, x+2y)\ndef mapT (q : ℤ × ℤ) : ℤ × ℤ := (q.1 - q.2, q.1 + 2 * q.2)\n\n-- Γ = {(u,v) : u ≡ v (mod 3)}\ndef gammaSet : Set (ℤ × ℤ) := {p | p.1 ≡ p.2 [ZMOD 3]}\n\n-- the strip {(u,v) : |v-u| ≤ 3n}\ndef stripSet (n : ℤ) : Set (ℤ × ℤ) := {p | |p.2 - p.1| ≤ 3 * n}\n\ndef wishpool_target_prop : Prop :=\n  (∀ m n : ℕ, 2 ≤ m → 2 ≤ n →\n    (fun q => mapT q + ((n : ℤ), (n : ℤ))) '' seedGrowth m n =\n      hexH ((n : ℤ) + 1) ((m : ℤ) - 1 + 2 * n) ∩ gammaSet ∩ stripSet n) ∧\n  (∀ m n : ℕ, 2 ≤ m → 2 ≤ n →\n    (hexH ((n : ℤ) + 1) ((m : ℤ) - 1 + 2 * n) ∩ gammaSet ∩ stripSet n =\n        hexH ((n : ℤ) + 1) ((m : ℤ) - 1 + 2 * n) ∩ gammaSet ↔\n      (m : ℤ) - 3 ≤ n))\n",
+   "target_sha256": "7294ef61e0844be5eeef8b675fb9722c499c5d7f00e7d3760d01c26ea1664b99",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7294ef61e0844be5eeef8b675fb9722c499c5d7f00e7d3760d01c26ea1664b99",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:15.355040055Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_m(n)$: two-neighbor growth from $m$ collinear seeds (Section 1). $T(x,y)=(x-y,x+2y)$; $\\Gamma=\\{(u,v):u\\equiv v\\pmod 3\\}$; $H_{A,L}$ as in Lemma lem:update; strip $\\{(u,v):|v-u|\\le 3n\\}$.",
+     "domains": "$m,n\\in\\mathbb N$; sites in $\\mathbb Z^2$; $L=m-1+2n\\in\\mathbb Z$.",
+     "quantifiers": "For all $m\\ge2$, $n\\ge2$: the set identity. For all $m\\ge2$, $n\\ge2$: (strip redundant) iff $n\\ge m-3$.",
+     "assumptions": "$m\\ge2$, $n\\ge2$.",
+     "conclusions": "$\\{T(q)+(n,n):q\\in S_m(n)\\}=H_{n+1,L}\\cap\\Gamma\\cap\\{|v-u|\\le3n\\}$, and $H_{n+1,L}\\cap\\Gamma\\cap\\text{strip}=H_{n+1,L}\\cap\\Gamma$ exactly when $n\\ge m-3$.",
+     "boundaries": "$n=0,1$ excluded (the identity fails / is not claimed there). Threshold equality $n=m-3$ included in the redundant case.",
+     "nonvacuity": "Every $m\\ge2$, $n\\ge2$ qualifies; the source checks the base case $n=2$ via explicit row intervals, and gives $(0,3n+3)$ as a witness of non-redundancy when $2\\le n<m-3$.",
+     "why_useful": "Gives the exact shape of the grown set for every seed length, from which all count formulas and the stabilization time follow.",
+     "prerequisites": "Lemma lem:update (c3); explicit step-one and step-two row descriptions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strip-clipped hexagon shape of collinear-seed growth, with sharp unclipping threshold",
+     "statement": "Let $T(x,y)=(x-y,x+2y)$, $\\Gamma=\\{(u,v)\\in\\mathbb Z^2:u\\equiv v\\pmod 3\\}$ (the image of $T$), and $H_{A,L}$ as in the hexagon update lemma. For all $m\\ge2$ and $n\\ge2$, with $L=m-1+2n$: $\\{T(q)+(n,n):q\\in S_m(n)\\}=H_{n+1,L}\\cap\\Gamma\\cap\\{(u,v):|v-u|\\le3n\\}$. Moreover, for $n\\ge2$ the strip condition $|v-u|\\le 3n$ is redundant (i.e. $H_{n+1,L}\\cap\\Gamma\\cap\\text{strip}=H_{n+1,L}\\cap\\Gamma$) exactly when $n\\ge m-3$.",
+     "motivation": "It gives the exact shape of the grown set for every seed length, from which all count formulas and the stabilization time of the clipping follow.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The base case $n=2$ is checked from explicit row-interval descriptions of the first two growth steps. The inductive step applies the hexagon update lemma (c3), tracking the strip as well. Sharpness is shown by a witness, the point $(0,3n+3)$, which lies in the unclipped hexagon but outside the strip when $2\\le n<m-3$."
+    },
+    "zh": {
+     "title": "共线种子增长的带状截断六边形形状及其精确的去截断阈值",
+     "statement": "令 $T(x,y)=(x-y,x+2y)$,$\\Gamma=\\{(u,v)\\in\\mathbb Z^2:u\\equiv v\\pmod 3\\}$($T$ 的像),$H_{A,L}$ 同六边形更新引理。对所有 $m\\ge2$、$n\\ge2$,取 $L=m-1+2n$,有 $\\{T(q)+(n,n):q\\in S_m(n)\\}=H_{n+1,L}\\cap\\Gamma\\cap\\{(u,v):|v-u|\\le3n\\}$。并且对 $n\\ge2$,条带条件 $|v-u|\\le 3n$ 是冗余的(即 $H_{n+1,L}\\cap\\Gamma\\cap\\text{条带}=H_{n+1,L}\\cap\\Gamma$)当且仅当 $n\\ge m-3$。",
+     "motivation": "它给出了任意种子长度下增长集合的精确形状,由此可得所有计数公式以及截断消失的时间。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "基础情形 $n=2$ 由前两步增长的显式行区间描述验证。归纳步骤使用六边形更新引理(c3),同时跟踪条带。当 $2\\le n<m-3$ 时,点 $(0,3n+3)$ 属于未截断的六边形但在条带之外,由此说明阈值是精确的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the technical core: it needs the update lemma, explicit base-case row computations and a sharpness argument.",
+     "zh": "这是技术核心:需要更新引理、显式的基础情形行计算和阈值精确性的论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-2fbc58562025ef985a74fd2d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first conjunct says {T q+(n,n) : q∈S_m(n)} = H_{n+1,m-1+2n} ∩ Γ ∩ {|v-u|≤3n} for all m≥2, n≥2, with T(x,y)=(x-y,x+2y) and Γ the congruence class mod 3, all as in the source. L is formed in ℤ. The second conjunct reads 'the strip can be omitted' as equality of the clipped and unclipped sets, with the threshold m-3≤n stated in ℤ, which avoids truncated subtraction. Given the first part, this is equivalent to the source's sharp-threshold claim, so the boundary case n=m-3 is handled correctly."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "0e57111a93ab8f16c56145c0d078e427b3fe919dcb9ca30ce93cf3f7dd1b0e5c",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "04f6ebfea15091f9a2a33927528795923d3ec8b23fa8429b7b78792f5e994acf",
+    "audit_sha256": "a0274d17d4fbb8ea8cf35372ed22f359a11bb114e28f42b46ecad321403f24d4"
+   }
+  },
+  {
+   "id": "direct-d39cbf1694d019ba4871acd2",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 13740..14161 sha256 097d401a8fe44591d3128ea1d80f37a58a09af3419129541a3daa3054029f8ee"
+   },
+   "lean": "import Mathlib\n\n-- The six axial directions D (Section 1 of note.tex).\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S, adjoin sites with at least two distinct neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- s_m(n) = |S_m(n)|\nnoncomputable def sCount (m n : ℕ) : ℕ := (seedGrowth m n).ncard\n\n-- H_{A,L} (Section 3)\ndef hexH (A L : ℤ) : Set (ℤ × ℤ) :=\n  {p | 0 ≤ p.1 ∧ p.1 ≤ L ∧ 0 ≤ p.2 ∧ p.2 ≤ L ∧ A ≤ p.1 + p.2 ∧ p.1 + p.2 ≤ 2 * L - A}\n\n-- T(x,y) = (x-y, x+2y)\ndef mapT (q : ℤ × ℤ) : ℤ × ℤ := (q.1 - q.2, q.1 + 2 * q.2)\n\n-- Γ = {(u,v) : u ≡ v (mod 3)}\ndef gammaSet : Set (ℤ × ℤ) := {p | p.1 ≡ p.2 [ZMOD 3]}\n\ndef wishpool_target_prop : Prop :=\n  -- width-three difference\n  (∀ m n : ℕ, 2 ≤ m → max 2 m ≤ n →\n    (sCount (m + 3) n : ℤ) - sCount m n = 4 * n + 2 * m + 3) ∧\n  -- eventual quadratic quasi-polynomial of period dividing 3, leading coefficient 1\n  (∀ m : ℕ, 2 ≤ m → ∃ N : ℕ, ∃ b c : ℕ → ℚ, ∀ n : ℕ, N ≤ n →\n    (sCount m n : ℚ) = (n : ℚ) ^ 2 + b (n % 3) * n + c (n % 3)) ∧\n  -- six-seed obstruction at step two (m = 6, n = 2, L = 9, hexagon H_{3,9})\n  (hexH 3 9 ∩ gammaSet).ncard = 30 ∧\n  sCount 6 2 = 28 ∧\n  (1, 3) ∉ seedGrowth 6 2 ∧ (4, -3) ∉ seedGrowth 6 2 ∧\n  {q : ℤ × ℤ | mapT q + (2, 2) ∈ hexH 3 9 ∩ gammaSet} =\n    seedGrowth 6 2 ∪ {(1, 3), (4, -3)}\n",
+   "target_sha256": "10660d287b28aafd5695589449dbac0c5b00bd3a1f335ba67b14f4c282991301",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "10660d287b28aafd5695589449dbac0c5b00bd3a1f335ba67b14f4c282991301",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:25.607565312Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$s_m(n)=|S_m(n)|$ (Section 1); $H_{A,L}$, $\\Gamma$, $T$ as in Section 3. For $m=6$, $n=2$: $L=9$, the unclipped hexagon is $H_{3,9}\\cap\\Gamma$.",
+     "domains": "$m,n\\in\\mathbb N$; quasi-polynomial coefficients in $\\mathbb Q$.",
+     "quantifiers": "(i) For all $m\\ge2$, $n\\ge\\max(2,m)$. (ii) For each $m\\ge2$ there exist $N$ and functions $b,c$ of $n\\bmod 3$ with $s_m(n)=n^2+b(n\\bmod3)n+c(n\\bmod3)$ for all $n\\ge N$. (iii) Explicit statements for $m=6$, $n=2$.",
+     "assumptions": "$m\\ge2$; $n\\ge\\max(2,m)$ in (i).",
+     "conclusions": "(i) $s_{m+3}(n)-s_m(n)=4n+2m+3$. (ii) Eventually $s_m$ is a quadratic quasi-polynomial of period dividing 3 with leading coefficient 1. (iii) $|H_{3,9}\\cap\\Gamma|=30$, $s_6(2)=28$, and the axial sites whose image under $T+(2,2)$ lies in $H_{3,9}\\cap\\Gamma$ are exactly $S_6(2)\\cup\\{(1,3),(4,-3)\\}$ with $(1,3),(4,-3)\\notin S_6(2)$; so the unclipped hexagon formula fails at $m=6,n=2$.",
+     "boundaries": "$n=\\max(2,m)$ included in (i).",
+     "nonvacuity": "E.g. $m=2$, $n=2$ satisfies (i): $s_5(2)-s_2(2)=23-8=15=8+4+3$ (consistent with c1).",
+     "why_useful": "Extends the Markey–Pfoertner five-vs-two relation to all seed lengths and shows the sharpness of the threshold $n\\ge m-3$.",
+     "prerequisites": "Theorem thm:shape (c4) and the count formula $s_m(n)=Q_{m-1+2n}-2C(n)$ with $Q_{L+3}-Q_L=2L+5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width-three seed-count difference, eventual quasi-polynomiality, and the six-seed step-two obstruction",
+     "statement": "(i) For all $m\\ge2$ and $n\\ge\\max(2,m)$: $s_{m+3}(n)-s_m(n)=4n+2m+3$. (ii) For each $m\\ge2$, $s_m(n)$ is eventually a quadratic quasi-polynomial of period dividing 3 with leading coefficient 1: there are $N$ and rational $b(r),c(r)$ ($r\\in\\{0,1,2\\}$) with $s_m(n)=n^2+b(n\\bmod3)\\,n+c(n\\bmod3)$ for all $n\\ge N$. (iii) For $m=6$, $n=2$ (so $L=9$): the unclipped hexagon $H_{3,9}\\cap\\Gamma$ has 30 points, $s_6(2)=28$, and the axial sites whose image under $T+(2,2)$ lies in $H_{3,9}\\cap\\Gamma$ are exactly $S_6(2)\\cup\\{(1,3),(4,-3)\\}$, where $(1,3),(4,-3)\\notin S_6(2)$. So the unclipped hexagon formula fails at $m=6,n=2$.",
+     "motivation": "It extends the Markey–Pfoertner five-versus-two-seed relation to all seed lengths and shows that the threshold $n\\ge m-3$ cannot be dropped.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it generalizes the five-seed relation observed by Pfoertner and recorded by Markey. The paper notes that the unclipped formula at step two for every seed length is not asserted in the posing sources.",
+     "contribution": "Using the shape theorem (c4) the count is $s_m(n)=Q_{m-1+2n}-2C(n)$, where $Q_L$ counts hexagon points and $C(n)$ the corner correction. The identity $Q_{L+3}-Q_L=2L+5$ gives the width-three difference and the quasi-polynomial form. The six-seed obstruction is a direct count of the hexagon and of the growth set."
+    },
+    "zh": {
+     "title": "宽度为三的种子计数差、终极拟多项式性,以及六种子第二步的反例",
+     "statement": "(i) 对所有 $m\\ge2$ 与 $n\\ge\\max(2,m)$:$s_{m+3}(n)-s_m(n)=4n+2m+3$。(ii) 对每个 $m\\ge2$,$s_m(n)$ 终将是周期整除 3、首项系数为 1 的二次拟多项式:存在 $N$ 与有理数 $b(r),c(r)$($r\\in\\{0,1,2\\}$),使对所有 $n\\ge N$ 有 $s_m(n)=n^2+b(n\\bmod3)\\,n+c(n\\bmod3)$。(iii) 对 $m=6$、$n=2$(此时 $L=9$):未截断六边形 $H_{3,9}\\cap\\Gamma$ 含 30 个点,$s_6(2)=28$,且在 $T+(2,2)$ 下的像落在 $H_{3,9}\\cap\\Gamma$ 中的轴坐标格点恰为 $S_6(2)\\cup\\{(1,3),(4,-3)\\}$,其中 $(1,3),(4,-3)\\notin S_6(2)$。因此未截断六边形公式在 $m=6,n=2$ 处失效。",
+     "motivation": "它把 Markey–Pfoertner 的五种子对二种子关系推广到所有种子长度,并说明阈值 $n\\ge m-3$ 不能去掉。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它推广了 Pfoertner 观察到并由 Markey 记录的五种子关系。论文指出,对每个种子长度在第二步即成立的未截断公式并未出现在提出问题的来源中。",
+     "contribution": "利用形状定理(c4),计数为 $s_m(n)=Q_{m-1+2n}-2C(n)$,其中 $Q_L$ 为六边形格点数,$C(n)$ 为角点修正。恒等式 $Q_{L+3}-Q_L=2L+5$ 给出宽度为三的差分及拟多项式形式。六种子的反例则由对六边形与增长集合的直接计数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct counting consequence of the shape theorem, plus a concrete small counterexample that is easy to check.",
+     "zh": "这是形状定理的直接计数推论,另附一个容易验证的具体小反例。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2f1acb43775602890d404e57"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "(i) s_{m+3}(n)-s_m(n)=4n+2m+3 is stated in ℤ for m≥2 and max(2,m)≤n, matching Corollary 5 (cor:seedlength). (ii) 'Eventually a quadratic quasi-polynomial of period dividing three with leading coefficient one' becomes ∃N b c, ∀n≥N, s_m(n)=n²+b(n%3)n+c(n%3), which is a faithful reading. (iii) The six-seed obstruction is encoded as |H_{3,9}∩Γ|=30 (Q_9=34 minus 2C(2)=4), s_6(2)=28, and (1,3),(4,-3)∉S_6(2). It also states that the axial preimage of the hexagon is S_6(2)∪{(1,3),(4,-3)}; these two points map to (0,9) and (9,0) in H_{3,9}∩Γ. This matches 'hexagon contains 30 sites but growth has 28, omitting (1,3) and (4,-3)'. The remark that this is 'not asserted in the posing sources' is commentary and is correctly not formalized."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "c6fc2ec7b3b43734349644d75f150c271a17c281f67ff093a68970b9c01d38d8",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "8429e12ebe3143009301ee7a64cf8cc9595dc27a5c415e7ba3ab9e3adfba6b09",
+    "audit_sha256": "9a78c1c8d8b171190d5adff30cc0b495dcf89118b9e6343f19403b73864fa61a"
+   }
+  },
+  {
+   "id": "direct-8026f00fe8cf23ef49ab74c5",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 14674..14845 sha256 2327f4a26dcae999aefaab14635ae36a6d6670c1064055f0db2ca48b3cccc80c"
+   },
+   "lean": "import Mathlib\n\n-- The six axial directions D (Section 1 of note.tex).\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S, adjoin sites with at least two distinct neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- s_m(n) = |S_m(n)|\nnoncomputable def sCount (m n : ℕ) : ℕ := (seedGrowth m n).ncard\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 4 ≤ n →\n    (sCount 5 n : ℤ) - 2 * sCount 5 (n - 1) + sCount 5 (n - 2) =\n      (if n % 3 = 0 then 2 else if n % 3 = 1 then 4 else 0)\n",
+   "target_sha256": "d31f1f27cd7633f915dc0fb26f4e873d4c577b8c4f0e9b3c4076c3838392d540",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d31f1f27cd7633f915dc0fb26f4e873d4c577b8c4f0e9b3c4076c3838392d540",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:35.345590955Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$s_5(n)=|S_5(n)|$, two-neighbor growth from five collinear seeds (Section 1).",
+     "domains": "$n\\in\\mathbb N$; differences computed in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge4$.",
+     "assumptions": "$n\\ge4$.",
+     "conclusions": "$s_5(n)-2s_5(n-1)+s_5(n-2)$ equals $2,4,0$ according as $n\\equiv0,1,2\\pmod3$.",
+     "boundaries": "$n=4$ is the first index (all three indices then are $\\ge2$).",
+     "nonvacuity": "Any $n\\ge4$; e.g. $n=4$: from the five-seed formula $s_5(2)=23$, $s_5(3)=33$, $s_5(4)=47$, giving $47-66+23=4$.",
+     "why_useful": "Proves the periodic second-difference pattern observed by Markey in the A400701 history.",
+     "prerequisites": "Theorem thm:counts (c1): $s_5(j)=a(j)+4j+7$ and the Shannon formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Markey's periodic second differences of the five-seed count",
+     "statement": "For every $n\\ge4$, $s_5(n)-2s_5(n-1)+s_5(n-2)$ equals $2$ if $n\\equiv0\\pmod 3$, $4$ if $n\\equiv1\\pmod3$, and $0$ if $n\\equiv2\\pmod3$, where $s_5(n)$ is the size of the two-neighbor growth set from five collinear seeds on the triangular lattice.",
+     "motivation": "This is a periodic pattern observed by Markey in the comments of OEIS A400701, and the paper proves it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the pattern was recorded by A. Markey (A400701, revision 4).",
+     "contribution": "By the main counting theorem, $s_5(j)=a(j)+4j+7$ for $j\\ge2$, with $a(j)$ given by Shannon's closed formula. Taking second differences, the linear term contributes nothing, and the second difference of the quasi-quadratic $a(j)$ depends only on $n\\bmod 3$, giving $2,4,0$."
+    },
+    "zh": {
+     "title": "Markey 的五种子计数的周期二阶差分",
+     "statement": "对每个 $n\\ge4$,$s_5(n)-2s_5(n-1)+s_5(n-2)$ 当 $n\\equiv0\\pmod 3$ 时等于 $2$,当 $n\\equiv1\\pmod3$ 时等于 $4$,当 $n\\equiv2\\pmod3$ 时等于 $0$,其中 $s_5(n)$ 是三角格上从五个共线种子出发的双邻点增长集合的大小。",
+     "motivation": "这是 Markey 在 OEIS A400701 的评论中观察到的周期性规律,本文给出了证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;该规律由 A. Markey 记录(A400701,第 4 版)。",
+     "contribution": "由主计数定理,当 $j\\ge2$ 时 $s_5(j)=a(j)+4j+7$,其中 $a(j)$ 由 Shannon 封闭公式给出。取二阶差分时线性项不起作用,拟二次函数 $a(j)$ 的二阶差分只依赖于 $n\\bmod 3$,得到 $2,4,0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short computation once the main formula is available.",
+     "zh": "一旦有了主公式,这只是一个简短的计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3b5c3ac09e30f09b04f61b1d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The second difference s_5(n)-2s_5(n-1)+s_5(n-2) is computed in ℤ for n≥4, so the ℕ subtractions n-1 and n-2 are exact. It equals 2,4,0 for n mod 3 = 0,1,2, exactly as in Corollary 6 (cor:second). The values from the source formula give 4 at n=4 and 0 at n=5, consistent with the cases."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "adbb26b06a34dbda6188cb6e8f0c3cc675f4822574ee290babcb8819e0b283c3",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "6ddae4c309d89dc9e108d7b3a65dbab62361bd7760a5f38da76a585639055f36",
+    "audit_sha256": "5232b9290621faf946da93851d6d051cce72885327fd796e9738af1c2451bb42"
+   }
+  },
+  {
+   "id": "direct-db014b52e4552da322910fbb",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 15101..15216 sha256 70d0cbf97036419dea6b33a254c285c2f26f899a46fe9a9f6fd9aa1864faacf0; quote_2: bytes 15256..15360 sha256 110a7eb0d1b4b57b9ea9babdb26c424064ffed73c70333023bdc22eb323ce7a6; quote_3: bytes 15376..15479 sha256 c42b5040b53b976776f4911db8f3b1ec2c8d14e8e2ce4242b36f4bdee0c7ea80"
+   },
+   "lean": "import Mathlib\n\n-- The six axial directions D (Section 1 of note.tex).\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S, adjoin sites with at least two distinct neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- s_m(n) = |S_m(n)|\nnoncomputable def sCount (m n : ℕ) : ℕ := (seedGrowth m n).ncard\n\nopen PowerSeries in\n-- P(z) = (1-z)^2 (1-z^3)\nnoncomputable def denomP : PowerSeries ℤ := (1 - X) ^ 2 * (1 - X ^ 3)\n\nopen PowerSeries in\n-- the numerators N_m(z) of Corollary cor:gf\nnoncomputable def numerN : ℕ → PowerSeries ℤ\n  | 2 => 2 + 2 * X ^ 2 + 4 * X ^ 4 - 2 * X ^ 5\n  | 3 => 3 + X + 2 * X ^ 2 - 3 * X ^ 3 + 5 * X ^ 4 - 2 * X ^ 5\n  | 4 => 4 + 2 * X + 2 * X ^ 2 - 4 * X ^ 3 + 2 * X ^ 4\n  | 5 => 5 + 3 * X + 2 * X ^ 2 - 5 * X ^ 3 + X ^ 4 - 2 * X ^ 5 + 2 * X ^ 6\n  | _ => 0\n\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 2 ≤ m → m ≤ 5 →\n    PowerSeries.mk (fun n => (sCount m n : ℤ)) * denomP = numerN m) ∧\n  (∀ m n : ℕ, 2 ≤ m → m ≤ 5 → 7 ≤ n →\n    (sCount m n : ℤ) = 2 * sCount m (n - 1) - sCount m (n - 2) + sCount m (n - 3)\n      - 2 * sCount m (n - 4) + sCount m (n - 5))\n",
+   "target_sha256": "d88175838d163556392018152ea7ac104360f5e13f7bc3cc04a873995d0f2cc7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d88175838d163556392018152ea7ac104360f5e13f7bc3cc04a873995d0f2cc7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:46.185058930Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_m(z)=\\sum_{n\\ge0}s_m(n)z^n$ as a formal power series; $P(z)=(1-z)^2(1-z^3)$; $N_m$ the listed polynomials.",
+     "domains": "Formal power series over $\\mathbb Z$; $m\\in\\{2,3,4,5\\}$; $n\\in\\mathbb N$.",
+     "quantifiers": "For each $m$ with $2\\le m\\le5$; for all $n\\ge7$ in the recurrence.",
+     "assumptions": "$2\\le m\\le5$; $n\\ge7$ for the recurrence.",
+     "conclusions": "$F_m(z)P(z)=N_m(z)$ (equivalently $F_m=N_m/P$, since $P$ has constant coefficient 1), and $s_m(n)=2s_m(n-1)-s_m(n-2)+s_m(n-3)-2s_m(n-4)+s_m(n-5)$ for $n\\ge7$.",
+     "boundaries": "Recurrence only for $n\\ge7$ as stated (the numerator for $m=5$ has degree 6).",
+     "nonvacuity": "Concrete sequences; e.g. $m=2$: $(2,4,8,14,24,\\dots)$ times $P$ gives $2+0z+2z^2+0z^3+4z^4+\\dots$, matching $N_2$.",
+     "why_useful": "Gives geometric justification of Irvine's recorded generating functions for A400699-A400701 and the generating function used to relate to Barker's series.",
+     "prerequisites": "Theorem thm:counts (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational generating functions and an order-5 recurrence for $s_2,\\dots,s_5$",
+     "statement": "For $2\\le m\\le5$ let $F_m(z)=\\sum_{n\\ge0}s_m(n)z^n$ and $P(z)=(1-z)^2(1-z^3)$. Then $F_m(z)=N_m(z)/P(z)$ as formal power series, where $N_2=2+2z^2+4z^4-2z^5$, $N_3=3+z+2z^2-3z^3+5z^4-2z^5$, $N_4=4+2z+2z^2-4z^3+2z^4$, $N_5=5+3z+2z^2-5z^3+z^4-2z^5+2z^6$. In particular, for $n\\ge7$ and $2\\le m\\le5$: $s_m(n)=2s_m(n-1)-s_m(n-2)+s_m(n-3)-2s_m(n-4)+s_m(n-5)$.",
+     "motivation": "It gives a geometric justification of the generating functions recorded in OEIS for A400699–A400701 and provides the generating function needed to compare with Barker's series.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the numerators for $m=3,4,5$ agree with generating functions recorded by S. A. Irvine in OEIS.",
+     "contribution": "The closed formulas for $s_2,\\dots,s_5$ from the main counting theorem are quasi-quadratic with period 3. Multiplying their series by $P(z)$ yields polynomials of degree at most 6, which are the listed numerators. The recurrence follows by reading off coefficients beyond degree 6."
+    },
+    "zh": {
+     "title": "$s_2,\\dots,s_5$ 的有理母函数与五阶递推",
+     "statement": "对 $2\\le m\\le5$,令 $F_m(z)=\\sum_{n\\ge0}s_m(n)z^n$,$P(z)=(1-z)^2(1-z^3)$。则作为形式幂级数有 $F_m(z)=N_m(z)/P(z)$,其中 $N_2=2+2z^2+4z^4-2z^5$,$N_3=3+z+2z^2-3z^3+5z^4-2z^5$,$N_4=4+2z+2z^2-4z^3+2z^4$,$N_5=5+3z+2z^2-5z^3+z^4-2z^5+2z^6$。特别地,对 $n\\ge7$ 与 $2\\le m\\le5$:$s_m(n)=2s_m(n-1)-s_m(n-2)+s_m(n-3)-2s_m(n-4)+s_m(n-5)$。",
+     "motivation": "它为 OEIS 中 A400699–A400701 记录的母函数提供了几何解释,并给出与 Barker 级数比较所需的母函数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;$m=3,4,5$ 的分子与 S. A. Irvine 在 OEIS 中记录的母函数一致。",
+     "contribution": "主计数定理给出的 $s_2,\\dots,s_5$ 是周期为 3 的拟二次函数。将其级数乘以 $P(z)$ 得到次数不超过 6 的多项式,即所列分子。递推式由读取次数超过 6 的系数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A routine generating-function verification from the closed formulas.",
+     "zh": "这是由封闭公式出发的常规母函数验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3b5c3ac09e30f09b04f61b1d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F_m=N_m/P is encoded as mk(s_m)·P = N_m in PowerSeries ℤ. This is equivalent because P=(1-z)²(1-z³) has constant coefficient 1 and so is a unit. The numerators are transcribed exactly from the table; I checked that m=2 reproduces 2,0,2,0,4,-2,0 from a(0..6)=2,4,8,14,24,34,46. The order-5 recurrence is stated in ℤ for 2≤m≤5 and n≥7, where every ℕ subtraction n-k with k≤5 is exact, as in the source."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "5ecbd976825c9af5492a35fb113d42f13488bd0a42652cb7ea78604f3a3433f5",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "196b874c1a0e8bf8e8a9b127820ecbc359726c0099205605f07c6ba84ac0d433",
+    "audit_sha256": "245a20a3b59de8a222f7b634c3f56510d1d824d712257e14af12d424ac762bc5"
+   }
+  },
+  {
+   "id": "direct-3cac8a5f355ed0a87a3fe8c5",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6247559adcaf913ed8813b4a76923cb580c5629d4d85d90e8631e160ae180fd7",
+    "bytes": 25317,
+    "locator": "quote_1: bytes 17221..17445 sha256 8d1cb3f030ac949532f1bb9c506160edded79a929a7e5079ff3897449f831def"
+   },
+   "lean": "import Mathlib\n\n-- The six axial directions D (Section 1 of note.tex).\ndef axialDirs : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- Two-neighbor growth: retain S, adjoin sites with at least two distinct neighbors in S.\ndef growStep (S : Set (ℤ × ℤ)) : Set (ℤ × ℤ) :=\n  S ∪ {p | ∃ q₁ ∈ S, ∃ q₂ ∈ S, q₁ ≠ q₂ ∧ q₁ - p ∈ axialDirs ∧ q₂ - p ∈ axialDirs}\n\n-- S_m(0) = {(j,0) : 0 ≤ j < m}\ndef seedGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | ∃ j : ℕ, j < m ∧ p = ((j : ℤ), 0)}\n  | n + 1 => growStep (seedGrowth m n)\n\n-- s_m(n) = |S_m(n)|\nnoncomputable def sCount (m n : ℕ) : ℕ := (seedGrowth m n).ncard\n\nopen PowerSeries in\n-- Barker's petal series C(z) = z(1+5z+6z^2+11z^3-5z^4) / ((1-z)^2 (1-z^3)),\n-- as a formal power series over ℚ (the denominator has z^0-coefficient 1, so it is a unit).\nnoncomputable def petalSeries : PowerSeries ℚ :=\n  X * (1 + 5 * X + 6 * X ^ 2 + 11 * X ^ 3 - 5 * X ^ 4) * ((1 - X) ^ 2 * (1 - X ^ 3))⁻¹\n\n-- c(j) = coefficient of z^j in C(z)\nnoncomputable def petalC (j : ℕ) : ℚ := PowerSeries.coeff j petalSeries\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 2 ≤ n → petalC (n + 3) = 3 * (sCount 5 n : ℚ) - 2) ∧\n  (∀ j : ℕ, 3 ≤ j →\n    petalC j - 2 * petalC (j - 1) + petalC (j - 2) =\n      (if j % 3 = 0 then 6 else if j % 3 = 1 then 12 else 0))\n",
+   "target_sha256": "6612bbb96708e45941d98e11cb6edc2fb46f3acaeccb7038e66be182ad657ea7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6612bbb96708e45941d98e11cb6edc2fb46f3acaeccb7038e66be182ad657ea7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:56.231042470Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c(j)$ is the $j$-th coefficient of the formal power series $C(z)=z(1+5z+6z^2+11z^3-5z^4)/((1-z)^2(1-z^3))$ (Barker's displayed series); $s_5(n)=|S_5(n)|$.",
+     "domains": "Formal power series over $\\mathbb Q$; $n,j\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge2$; for all $j\\ge3$.",
+     "assumptions": "$n\\ge2$; $j\\ge3$.",
+     "conclusions": "$c(n+3)=3s_5(n)-2$; $c(j)-2c(j-1)+c(j-2)=6,12,0$ for $j\\equiv0,1,2\\pmod 3$.",
+     "boundaries": "$n=2$ and $j=3$ included.",
+     "nonvacuity": "$c(5)=67=3\\cdot23-2$ with $s_5(2)=23$; $c(3)-2c(2)+c(1)=19-14+1=6$.",
+     "why_useful": "Proves the series form of Pfoertner's petal relation and Ngaokrajang's cyclic second differences (A265676).",
+     "prerequisites": "Corollary cor:gf (c7), numerator $N_5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's petal series: $c(n+3)=3s_5(n)-2$ and periodic second differences",
+     "statement": "Let $C(z)=\\sum_{j\\ge0}c(j)z^j=\\dfrac{z(1+5z+6z^2+11z^3-5z^4)}{(1-z)^2(1-z^3)}$. Then $c(n+3)=3s_5(n)-2$ for every $n\\ge2$. Also, for all $j\\ge3$, $c(j)-2c(j-1)+c(j-2)$ equals $6,12,0$ according as $j\\equiv0,1,2\\pmod3$.",
+     "motivation": "It proves the series form of Pfoertner's petal relation and the cyclic second differences noted by Ngaokrajang (A265676).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the series is due to C. Barker (A265676, 2015), the relation was observed by H. Pfoertner, and the pattern noted by K. Ngaokrajang.",
+     "contribution": "The proof compares Barker's rational function with the five-seed generating function $N_5/P$ from c7. A short series manipulation gives $c(n+3)=3s_5(n)-2$ for $n\\ge2$, and the periodic second differences follow from those of $s_5$."
+    },
+    "zh": {
+     "title": "Barker 花瓣级数:$c(n+3)=3s_5(n)-2$ 及周期二阶差分",
+     "statement": "令 $C(z)=\\sum_{j\\ge0}c(j)z^j=\\dfrac{z(1+5z+6z^2+11z^3-5z^4)}{(1-z)^2(1-z^3)}$。则对每个 $n\\ge2$ 有 $c(n+3)=3s_5(n)-2$。并且对所有 $j\\ge3$,$c(j)-2c(j-1)+c(j-2)$ 在 $j\\equiv0,1,2\\pmod3$ 时分别等于 $6,12,0$。",
+     "motivation": "它证明了 Pfoertner 花瓣关系的级数形式,以及 Ngaokrajang 注意到的循环二阶差分(A265676)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;该级数来自 C. Barker(A265676,2015),关系由 H. Pfoertner 观察到,规律由 K. Ngaokrajang 指出。",
+     "contribution": "证明把 Barker 的有理函数与 c7 中的五种子母函数 $N_5/P$ 作比较。经简短的级数运算得到 $n\\ge2$ 时 $c(n+3)=3s_5(n)-2$,周期二阶差分则由 $s_5$ 的二阶差分推出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of the five-seed generating function, with a concrete series identity to check.",
+     "zh": "这是五种子母函数的简短推论,有具体的级数恒等式可供验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-db014b52e4552da322910fbb"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3b5c3ac09e30f09b04f61b1d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "c(j) is defined as the j-th coefficient of Barker's displayed series z(1+5z+6z²+11z³-5z⁴)·((1-z)²(1-z³))⁻¹ in PowerSeries ℚ. Over a field the Mathlib inverse is the true inverse when the constant coefficient is nonzero, which holds here, so c is defined from the series as the source specifies. The two conclusions match Corollary 8 (cor:petal) with the same ranges: c(n+3)=3s_5(n)-2 for n≥2, and second differences 6,12,0 by j mod 3 for j≥3, with exact ℕ subtraction. A spot check gives c(5)=67=3·23-2."
+   },
+   "provenance": {
+    "whole_key": "04b05ee08d895db91a31242025c06b2622aa690a92b568a9e2eb79393933c236",
+    "child_key": "41b69dc78dc678f2a6106c3e18e12a28a883497701b0913dec104d0291218a3e",
+    "whole_proposal_sha256": "2f4026ea50d9ef47d596403732e9c7f62ed4a30ab95307335b6bd0b2a7d929de",
+    "whole_audit_sha256": "0aa891f9a4e8fe5c94aa75ca34c472a21360585a2fe72c9e91bf336f387938c7",
+    "proposal_sha256": "e2461888c30ab6a04ac1369e4bb6963e1e7cd639a48ba9c8b640daffdeda2bd2",
+    "audit_sha256": "c3b5bc0dc5979a940129b22857fa9c1518583432b78659e855487afa82e14450"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

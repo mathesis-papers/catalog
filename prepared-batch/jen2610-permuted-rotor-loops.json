@@ -1,0 +1,770 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "jen2610-permuted-rotor-loops",
+ "version": 5,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24404941-permuted-rotor-loops-beyond-jenzer-2026-resolving-remark-5-5-arxiv-2610",
+  "revision": "e1d4a341654ce8b907e1d32d39387021119e0377",
+  "tree": "7d95e3239796efcb2078fa57260ca3e5e1cb5901"
+ },
+ "archive_sha256": "15776f3aa3e48392b337412d3bda4d39cf1a959887c18cdb0c3d6d69305c45d2",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24404941\", \"current_version\": 5, \"doi\": \"10.5281/zenodo.24404942\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19217, \"sha256\": \"15776f3aa3e48392b337412d3bda4d39cf1a959887c18cdb0c3d6d69305c45d2\", \"url\": \"/api/v1/collected-papers/jen2610-permuted-rotor-loops/files/source?version=5\"}, \"work\": \"jen2610-permuted-rotor-loops\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-23e3bac88902d6fe093c1359",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 3117..3267 sha256 99a2669150df26bd01200a299d59c09b5e4b2b7c812383749f1e0ba5796fa0a3; quote_2: bytes 3828..4171 sha256 5c73c51702abfd7505f3572b45d8a0a22b8f02986da41f87896545b7aa150ceb"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 of a real Clifford algebra element (note.tex §1, \"Write\n-- $t(x)=\\scal{x}$ for its scalar part\"): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2 (note.tex §1, grade conventions of [LS, §2.3]).\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- ι(τ,S) = card {(i,j) ∈ S² : i<j, τ⁻¹(i) > τ⁻¹(j)} (note.tex §1).\ndef invCount {k : ℕ} (τ : Equiv.Perm (Fin k)) (S : Finset (Fin k)) : ℕ :=\n  ((S ×ˢ S).filter (fun p => p.1 < p.2 ∧ τ.symm p.2 < τ.symm p.1)).card\n\n-- Θ_k(τ) = (U_1 ⋯ U_k)(Ũ_{τ(1)} ⋯ Ũ_{τ(k)}), with ~ the Clifford reversion (note.tex §1).\nnoncomputable def loop {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (U : Fin k → CliffordAlgebra Q) (τ : Equiv.Perm (Fin k)) : CliffordAlgebra Q :=\n  (List.ofFn U).prod * (List.ofFn (fun j => CliffordAlgebra.reverse (U (τ j)))).prod\n\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → CliffordAlgebra Q),\n    (∀ i, IsBivector Q (B i)) → (∀ i, B i * B i = -1) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n  ∀ (θ : Fin k → ℝ) (τ : Equiv.Perm (Fin k)),\n    scal Q (loop (fun i => algebraMap ℝ _ (Real.cos (θ i / 2)) + Real.sin (θ i / 2) • B i) τ) =\n      ∑ S : Finset (Fin k), (-1 : ℝ) ^ (S.card * (S.card + 3) / 2) * (-1 : ℝ) ^ invCount τ S *\n        (∏ i ∈ S, Real.sin (θ i / 2) ^ 2) * ∏ i ∈ Sᶜ, (1 - Real.sin (θ i / 2) ^ 2)\n",
+   "target_sha256": "ca0b62403077aea685ad1ccd472fd1a3f8a9db52d8e5bf746ac8b939ea357e43",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ca0b62403077aea685ad1ccd472fd1a3f8a9db52d8e5bf746ac8b939ea357e43",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:24:18.988801451Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$V$ a finite-dimensional real vector space with a nondegenerate quadratic form $q$ of any signature; $\\mathcal C=\\mathrm{Cl}(V,q)$; $t(x)=\\langle x\\rangle_0$ the scalar part; $\\widetilde x$ reversion; a bivector is a grade-2 element. $I=\\{1,\\dots,k\\}$. $c_i=\\cos(\\theta_i/2)$, $s_i=\\sin(\\theta_i/2)$, $w_i=s_i^2$, $U_i=c_i+s_iB_i$, $\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$ ($\\tau$ lists the return order). $\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2:i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$, $\\eta(m)=(-1)^{m(m+3)/2}$.",
+     "domains": "$k\\in\\mathbb N$, $k\\ge1$; $B_i\\in\\mathrm{Cl}(V,q)$; $\\theta\\in\\mathbb R^k$; $\\tau$ a permutation of $I$; $S$ ranges over subsets of $I$.",
+     "quantifiers": "For all $V,q$ (nondegenerate), all $k\\ge1$, all families $B$ satisfying (family), all real $\\theta$, all permutations $\\tau$: the identity holds.",
+     "assumptions": "$B_i$ bivectors with $B_i^2=-1$ and $B_iB_j=-B_jB_i$ for $i\\ne j$. No star condition.",
+     "conclusions": "$\\langle\\Theta_k(\\tau)\\rangle_0=\\sum_{S\\subseteq I}\\eta(|S|)(-1)^{\\iota(\\tau,S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$.",
+     "boundaries": "All real $\\theta_i$, so zeros of $s_i$ or $c_i$ are included (the proof divides by no trigonometric coefficient). $S=\\varnothing$ contributes $\\prod(1-w_i)$. $k\\ge1$ as in the source.",
+     "nonvacuity": "The source's example: Jenzer's triangle in $\\mathrm{Cl}_{0,3}$, $B_1=e_1e_2$, $B_2=e_1e_3$, $B_3=e_2e_3$ (pairwise anticommuting bivectors with $B_i^2=-1$, non-star since $B_1B_2B_3=-1$); the formula holds for all six permutations.",
+     "why_useful": "Resolves Jenzer's Remark 5.5 by removing the star condition from his Theorem 5.5 for every return permutation; basis of all corollaries of the note.",
+     "prerequisites": "Traciality of the Clifford scalar part; Lemma trace (c3); Lemma balanced (c4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Permuted rotor-loop subset formula without the star condition",
+     "statement": "Let $(V,q)$ be a finite-dimensional real quadratic space with nondegenerate $q$ (any signature), $\\mathcal C=\\mathrm{Cl}(V,q)$, and $t(x)=\\langle x\\rangle_0$ the scalar part. Let $k\\ge1$, $I=\\{1,\\dots,k\\}$, and let $B_1,\\dots,B_k\\in\\mathcal C$ be bivectors with $B_i^2=-1$ and $B_iB_j=-B_jB_i$ for $i\\ne j$. For real $\\theta_i$ put $c_i=\\cos(\\theta_i/2)$, $s_i=\\sin(\\theta_i/2)$, $w_i=s_i^2$, $U_i=c_i+s_iB_i$. For a permutation $\\tau$ of $I$ (the return order) let $\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$, where $\\widetilde{\\ }$ is reversion. Define $\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2: i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$ and $\\eta(m)=(-1)^{m(m+3)/2}$. Then for every $\\theta\\in\\mathbb R^k$ and every $\\tau$, $\\langle\\Theta_k(\\tau)\\rangle_0=\\sum_{S\\subseteq I}\\eta(|S|)(-1)^{\\iota(\\tau,S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$. No star condition on the $B_i$ is assumed.",
+     "motivation": "Jenzer's Remark 5.5 asked whether his subset formula for the scalar part of a rotor loop (out along $U_1\\cdots U_k$, back in some order) survives without the star condition. The formula gives a closed expression for the scalar part in terms of the squared sines only.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the question in Remark 5.5 of N. Jenzer (arXiv:2610.21593v1) and extends his Theorems 5.2 and 5.5. The cancellation ingredients have prior forms in Shirokov (2015, Theorem 3.2), Diehl–Reizenstein (2018, Lemma 22) and de Bruijn (1955, Section 4), as the note states.",
+     "contribution": "Expanding the product, the scalar part is a sum over pairs of subsets of terms $t(B_D)$ times signs. Conjugation invariance of the scalar part kills every off-diagonal term except complementary subsets when $k$ is odd (the trace-support lemma). Those remaining terms sum to zero because a balanced word in an exterior algebra has no odd-degree part. What is left is the diagonal sum, which is the stated formula."
+    },
+    "zh": {
+     "title": "无星条件的置换转子环子集公式",
+     "statement": "设 $(V,q)$ 为有限维实二次空间,$q$ 非退化(任意符号差),$\\mathcal C=\\mathrm{Cl}(V,q)$,$t(x)=\\langle x\\rangle_0$ 为标量部分。设 $k\\ge1$,$I=\\{1,\\dots,k\\}$,$B_1,\\dots,B_k\\in\\mathcal C$ 为二重向量,满足 $B_i^2=-1$ 且 $B_iB_j=-B_jB_i$($i\\ne j$)。对实数 $\\theta_i$ 令 $c_i=\\cos(\\theta_i/2)$,$s_i=\\sin(\\theta_i/2)$,$w_i=s_i^2$,$U_i=c_i+s_iB_i$。对 $I$ 的置换 $\\tau$(返回顺序)令 $\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$,其中 $\\widetilde{\\ }$ 为反转。定义 $\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2: i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$,$\\eta(m)=(-1)^{m(m+3)/2}$。则对任意 $\\theta\\in\\mathbb R^k$ 与任意 $\\tau$,$\\langle\\Theta_k(\\tau)\\rangle_0=\\sum_{S\\subseteq I}\\eta(|S|)(-1)^{\\iota(\\tau,S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$。不对 $B_i$ 假设星条件。",
+     "motivation": "Jenzer 的注记 5.5 问:转子环(沿 $U_1\\cdots U_k$ 前进,再按某一顺序返回)标量部分的子集公式在没有星条件时是否仍成立。该公式仅用正弦平方给出标量部分的闭式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 N. Jenzer(arXiv:2610.21593v1)注记 5.5 中的问题,并推广其定理 5.2 与 5.5。正如该文所述,相消所用的成分在 Shirokov(2015,定理 3.2)、Diehl–Reizenstein(2018,引理 22)与 de Bruijn(1955,第 4 节)中已有先前形式。",
+     "contribution": "展开乘积后,标量部分是若干 $t(B_D)$ 乘符号之和。标量部分的共轭不变性使得除 $k$ 为奇数时的互补子集外,所有非对角项均为零(迹支撑引理)。剩余项之和为零,因为外代数中的平衡字没有奇次分量。余下的对角和即所述公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main theorem of the note, but its proof needs both lemmas and Clifford-algebra encoding; better after c3 and c4.",
+     "zh": "本文主定理,但其证明需要两个引理及 Clifford 代数的设置,宜在 c3、c4 之后。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-455bf95e631372d97c88a13c"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-428730b231d553130d5c9dd6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies over finite-dimensional real V with nondegenerate Q (`(QuadraticMap.associated Q).Nondegenerate`), k ≥ 1, grade-2 B with `B i * B i = -1` and pairwise anticommutation, all real θ and all τ. This is exactly the standing hypothesis (family) and the quantifiers of Theorem main. `scal` is the grade-0 coefficient under the Chevalley isomorphism. On orthogonal blades this agrees with the scalar part ⟨·⟩_0, and `IsBivector` is the corresponding grade-2 condition. `loop` multiplies U_1⋯U_k by reverse(U_{τ j}) for j in increasing order, which matches Θ_k(τ). `invCount` counts pairs i<j in S with τ⁻¹ j < τ⁻¹ i, exactly ι(τ,S). η is (-1)^(m(m+3)/2) with exact ℕ division, because m(m+3) is even. With w_i = sin²(θ_i/2) and the factor 1-w_i, the right-hand side is the source formula verbatim, with no star condition. The hypotheses are satisfiable (Jenzer's triangle in Cl_{0,3}), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "34c8c59e4ea94a2bd2f76f40fe8991c005db89bafb7d0351fd19a1a89522e871",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "79a81cc7f41c029ed6e667608612c501fef6b2aa4b248506fe01c669dbe9539a",
+    "audit_sha256": "39219669001074b3108868ebeef88e3dae4144dca029cfaddadda0573c015e5c"
+   }
+  },
+  {
+   "id": "direct-fafa2dd9202c144d184ce21e",
+   "candidate": "c2",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 9140..9571 sha256 2aa1cc3718f9ff40119e83cb990c80dfda25765539c47a9b5f86626199e8ed32; quote_2: bytes 8421..8550 sha256 b859a6df337925d365aa8b3a5f121bfac5e3bed81d0c58cc766f1a3d09dccdd7"
+   },
+   "lean": "import Mathlib\n\n-- ι(τ,S) = card {(i,j) ∈ S² : i<j, τ⁻¹(i) > τ⁻¹(j)} (note.tex §1).\ndef invCount {k : ℕ} (τ : Equiv.Perm (Fin k)) (S : Finset (Fin k)) : ℕ :=\n  ((S ×ˢ S).filter (fun p => p.1 < p.2 ∧ τ.symm p.2 < τ.symm p.1)).card\n\n-- Corollary (tracial): unital associative real algebra A, linear t with t(1)=1, t(xy)=t(yx),\n-- pairwise anticommuting B_i with B_i^2 = ε_i ∈ {-1,1}; formula (mixedformula) for\n-- (c_1+s_1B_1)⋯(c_k+s_kB_k)(c_{τ(1)}-s_{τ(1)}B_{τ(1)})⋯(c_{τ(k)}-s_{τ(k)}B_{τ(k)}).\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [Ring A] [Algebra ℝ A] (t : A →ₗ[ℝ] ℝ), t 1 = 1 →\n    (∀ x y : A, t (x * y) = t (y * x)) →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → A) (ε : Fin k → ℝ),\n    (∀ i, ε i = 1 ∨ ε i = -1) → (∀ i, B i * B i = algebraMap ℝ A (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n  ∀ (c s : Fin k → ℝ) (τ : Equiv.Perm (Fin k)),\n    t ((List.ofFn (fun i => algebraMap ℝ A (c i) + s i • B i)).prod *\n        (List.ofFn (fun j => algebraMap ℝ A (c (τ j)) - s (τ j) • B (τ j))).prod) =\n      ∑ S : Finset (Fin k), (-1 : ℝ) ^ (S.card * (S.card + 1) / 2 + invCount τ S) *\n        (∏ i ∈ S, (ε i * s i ^ 2)) * ∏ i ∈ Sᶜ, c i ^ 2\n",
+   "target_sha256": "054885acb1f03b48f46bc4fa879195a976f263c78576709dc647a5e463e79423",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "054885acb1f03b48f46bc4fa879195a976f263c78576709dc647a5e463e79423",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:24:29.610645914Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2:i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$, $I=\\{1,\\dots,k\\}$. No Clifford notions are needed: $A$ is an arbitrary unital associative real algebra and $t$ a linear functional.",
+     "domains": "$A$ unital associative $\\mathbb R$-algebra; $t:A\\to\\mathbb R$ linear; $k\\ge1$; $B_i\\in A$; $\\varepsilon_i\\in\\{-1,1\\}$; $c,s\\in\\mathbb R^k$; $\\tau$ a permutation of $I$.",
+     "quantifiers": "For all $A,t$ with $t(1)=1$ and $t(xy)=t(yx)$; all $k\\ge1$; all $B,\\varepsilon$ satisfying the hypotheses; all real $c,s$; all $\\tau$.",
+     "assumptions": "$t(1)=1$; $t(xy)=t(yx)$ for all $x,y\\in A$; $B_iB_j=-B_jB_i$ for $i\\ne j$; $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$.",
+     "conclusions": "$t\\big((c_1+s_1B_1)\\cdots(c_k+s_kB_k)(c_{\\tau(1)}-s_{\\tau(1)}B_{\\tau(1)})\\cdots(c_{\\tau(k)}-s_{\\tau(k)}B_{\\tau(k)})\\big)=\\sum_{S\\subseteq I}(-1)^{|S|(|S|+1)/2+\\iota(\\tau,S)}\\prod_{i\\in S}(\\varepsilon_is_i^2)\\prod_{i\\notin S}c_i^2$.",
+     "boundaries": "$c_i,s_i$ arbitrary reals (no normalization, zeros allowed). $k\\ge1$ is the note's standing hypothesis ($k=0$ would read $1=1$).",
+     "nonvacuity": "The source names normalized matrix trace as an instance; the Clifford scalar part on Jenzer's triangle in $\\mathrm{Cl}_{0,3}$ (tracial by note §2) is another.",
+     "why_useful": "Extends Jenzer's Remark 5.2 observation to every return order in any normalized tracial algebra; contains Theorem main and Corollary mixed (arbitrary-permutation extensions of Jenzer's Theorems 6.8 and 6.10).",
+     "prerequisites": "Trace-support lemma (uses only cyclicity and $B_i^{-1}=\\varepsilon_iB_i$); the exterior identity of Lemma balanced (c4); $t(1)=1$ for the diagonal terms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Subset formula in any normalized tracial real algebra, mixed signs",
+     "statement": "Let $A$ be a unital associative real algebra and $t:A\\to\\mathbb R$ linear with $t(1)=1$ and $t(xy)=t(yx)$. Let $k\\ge1$, $I=\\{1,\\dots,k\\}$, and $B_i\\in A$ pairwise anticommuting with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$. For a permutation $\\tau$ of $I$ let $\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2:i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$. Then for all real $c_i,s_i$, $t\\big((c_1+s_1B_1)\\cdots(c_k+s_kB_k)(c_{\\tau(1)}-s_{\\tau(1)}B_{\\tau(1)})\\cdots(c_{\\tau(k)}-s_{\\tau(k)}B_{\\tau(k)})\\big)=\\sum_{S\\subseteq I}(-1)^{|S|(|S|+1)/2+\\iota(\\tau,S)}\\prod_{i\\in S}(\\varepsilon_is_i^2)\\prod_{i\\notin S}c_i^2$. No dimension, grading or involution is needed.",
+     "motivation": "The cancellation mechanism behind the main theorem uses only cyclicity of a normalized functional, so it should hold in any such algebra and with both signs of $B_i^2$; this contains the Clifford mixed-sign case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it extends Jenzer's (2026) Remark 5.2 and Theorems 5.5, 6.8 and 6.10 to every return order and to mixed signs.",
+     "contribution": "The same expansion is used as in c1, with the trace-support lemma applied using only cyclicity of $t$ and $B_i^{-1}=\\varepsilon_iB_i$. The surviving complementary-subset terms are cancelled by the exterior-algebra identity, and the diagonal terms give the stated sum using $t(1)=1$."
+    },
+    "zh": {
+     "title": "任意归一化迹实代数中的子集公式(混合符号)",
+     "statement": "设 $A$ 为含幺结合实代数,$t:A\\to\\mathbb R$ 为线性泛函,满足 $t(1)=1$ 且 $t(xy)=t(yx)$。设 $k\\ge1$,$I=\\{1,\\dots,k\\}$,$B_i\\in A$ 两两反交换且 $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$。对 $I$ 的置换 $\\tau$ 令 $\\iota(\\tau,S)=\\#\\{(i,j)\\in S^2:i<j,\\ \\tau^{-1}(i)>\\tau^{-1}(j)\\}$。则对所有实数 $c_i,s_i$,$t\\big((c_1+s_1B_1)\\cdots(c_k+s_kB_k)(c_{\\tau(1)}-s_{\\tau(1)}B_{\\tau(1)})\\cdots(c_{\\tau(k)}-s_{\\tau(k)}B_{\\tau(k)})\\big)=\\sum_{S\\subseteq I}(-1)^{|S|(|S|+1)/2+\\iota(\\tau,S)}\\prod_{i\\in S}(\\varepsilon_is_i^2)\\prod_{i\\notin S}c_i^2$。无需维数、分次或对合。",
+     "motivation": "主定理背后的相消机制只用到归一化泛函的循环性,因此应在任何此类代数中、对 $B_i^2$ 的两种符号都成立;这包含 Clifford 代数的混合符号情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它把 Jenzer(2026)的注记 5.2 与定理 5.5、6.8、6.10 推广到任意返回顺序与混合符号。",
+     "contribution": "展开方式与 c1 相同,迹支撑引理只用到 $t$ 的循环性与 $B_i^{-1}=\\varepsilon_iB_i$。剩余的互补子集项由外代数恒等式相消,对角项借助 $t(1)=1$ 给出所述和式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A generalization of c1 in which the algebra is abstract; clean to state but the proof uses the same two lemmas.",
+     "zh": "c1 的推广,代数为抽象代数;叙述简洁,但证明用到同样的两个引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-455bf95e631372d97c88a13c"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-428730b231d553130d5c9dd6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A is an arbitrary `Ring` with `Algebra ℝ A`, which is exactly a unital associative real algebra. t is a linear map with the hypotheses `t 1 = 1` and `t (x*y) = t (y*x)`, and B satisfies `B i * B i = algebraMap ℝ A (ε i)` with ε i ∈ {±1} and pairwise anticommutation. These are exactly the source hypotheses, with no grading or involution. The evaluated word is `∏ (c i + s i • B i)` followed by `∏_j (c (τ j) - s (τ j) • B (τ j))`, the displayed product. The right side is (-1)^(|S|(|S|+1)/2 + ι(τ,S)) ∏_S ε_i s_i² ∏_{Sᶜ} c_i², which is (mixedformula) with the same ι convention as c1. The condition t(1)=1 excludes the zero algebra, and the Clifford scalar part and normalized matrix trace are instances, so the statement is not vacuous. k ≥ 1 is the note's standing assumption."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "408a0f7e69c846ab3ee4188ecc6cf8d818327dde59510cd4c87794e4b7056e96",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "1119ceb4e19c6b9cd3dfaf4ed840f329d191899b44f6c320c76abe45a6a55710",
+    "audit_sha256": "0f1cfe4c4f11149e53b0cf800b3215dac413d64f629b2a9bc1ab0a328c8b17e6"
+   }
+  },
+  {
+   "id": "direct-455bf95e631372d97c88a13c",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 4516..4658 sha256 ed6fd96478bbf67189c9e8f81a02aae0112bdc927ec39d24af60970cdb7d1bd9"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- B_S = B_{i_1} ⋯ B_{i_m} for S = {i_1 < ⋯ < i_m}, B_∅ = 1 (note.tex §1).\nnoncomputable def blade {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (B : Fin k → CliffordAlgebra Q) (S : Finset (Fin k)) : CliffordAlgebra Q :=\n  ((S.sort (· ≤ ·)).map B).prod\n\n-- Lemma (trace support), in its general form B_i^2 = ε_i ∈ {-1,1} (which contains the\n-- case B_i^2 = -1 of (family)).\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → CliffordAlgebra Q) (ε : Fin k → ℝ),\n    (∀ i, IsBivector Q (B i)) → (∀ i, ε i = 1 ∨ ε i = -1) →\n    (∀ i, B i * B i = algebraMap ℝ _ (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n  ∀ D : Finset (Fin k), D.Nonempty → ¬ (D = Finset.univ ∧ Odd k) →\n    scal Q (blade B D) = 0\n",
+   "target_sha256": "f0a3a596b7b319505735fbac15c7125853eaf3e902aba0d6a74562efdd4aa407",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f0a3a596b7b319505735fbac15c7125853eaf3e902aba0d6a74562efdd4aa407",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:24:40.102943706Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathrm{Cl}(V,q)$, scalar part $t$ and bivectors as in c1. For $S=\\{i_1<\\dots<i_m\\}\\subseteq I$, $B_S=B_{i_1}\\cdots B_{i_m}$.",
+     "domains": "$k\\ge1$; $B_i\\in\\mathrm{Cl}(V,q)$; $\\varepsilon_i\\in\\{-1,1\\}$; $D\\subseteq I$.",
+     "quantifiers": "For all $V,q,k$, all families $B$ with signs $\\varepsilon$, all nonempty $D$ other than ($D=I$ with $k$ odd).",
+     "assumptions": "$B_i$ pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$ (this contains the main case $B_i^2=-1$ of (family)).",
+     "conclusions": "$t(B_D)=0$ unless $D=I$ and $k$ is odd.",
+     "boundaries": "$D=\\varnothing$ excluded ($t(B_\\varnothing)=1$). The case $D=I$, $k$ odd is excluded and can be nonzero (triangle: $t(B_I)=-1$).",
+     "nonvacuity": "Jenzer's triangle in $\\mathrm{Cl}_{0,3}$ (note §3) and its subfamilies satisfy the hypotheses.",
+     "why_useful": "Eliminates every off-diagonal scalar contribution except complementary subsets for odd $k$; also gives the chain formula and the star-condition analysis.",
+     "prerequisites": "Traciality of the scalar part, hence $t(gxg^{-1})=t(x)$; prior form: Shirokov (2015), Theorem 3.2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Trace support of products of anticommuting bivectors",
+     "statement": "Let $(V,q)$ be a finite-dimensional real quadratic space with nondegenerate $q$, $\\mathcal C=\\mathrm{Cl}(V,q)$, $t(x)=\\langle x\\rangle_0$ the scalar part. Let $B_1,\\dots,B_k\\in\\mathcal C$ ($k\\ge1$) be pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$, $I=\\{1,\\dots,k\\}$, and for $D=\\{i_1<\\dots<i_m\\}\\subseteq I$ let $B_D=B_{i_1}\\cdots B_{i_m}$. If $D\\ne\\varnothing$ then $t(B_D)=0$ unless $D=I$ and $k$ is odd.",
+     "motivation": "It eliminates all off-diagonal scalar contributions in the rotor-loop expansion except complementary subsets for odd $k$, and it also drives the chain formula and the star-condition analysis.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the note cites conjugation averaging in Shirokov (2015, Theorem 3.2) as a prior form.",
+     "contribution": "Conjugating by a suitable $B_j$ (using that the scalar part is tracial, so $t(gxg^{-1})=t(x)$) flips the sign of $B_D$ whenever the parities of $|D|$ and of $j\\in D$ allow it, forcing $t(B_D)=0$. Only the case where no $B_j$ gives a sign flip, namely $D=I$ with $k$ odd, survives."
+    },
+    "zh": {
+     "title": "反交换二重向量乘积的迹支撑",
+     "statement": "设 $(V,q)$ 为有限维实二次空间,$q$ 非退化,$\\mathcal C=\\mathrm{Cl}(V,q)$,$t(x)=\\langle x\\rangle_0$ 为标量部分。设 $B_1,\\dots,B_k\\in\\mathcal C$($k\\ge1$)为两两反交换的二重向量,$B_i^2=\\varepsilon_i\\in\\{-1,1\\}$,$I=\\{1,\\dots,k\\}$;对 $D=\\{i_1<\\dots<i_m\\}\\subseteq I$ 令 $B_D=B_{i_1}\\cdots B_{i_m}$。若 $D\\ne\\varnothing$,则 $t(B_D)=0$,除非 $D=I$ 且 $k$ 为奇数。",
+     "motivation": "它消去转子环展开中除 $k$ 为奇数时的互补子集外的所有非对角标量贡献,并且支撑链公式及星条件的分析。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;该文引用 Shirokov(2015,定理 3.2)中的共轭平均作为先前形式。",
+     "contribution": "用适当的 $B_j$ 共轭(利用标量部分的迹性质 $t(gxg^{-1})=t(x)$),当 $|D|$ 与 $j\\in D$ 的奇偶性允许时,$B_D$ 变号,从而 $t(B_D)=0$。仅当没有 $B_j$ 能使其变号,即 $D=I$ 且 $k$ 为奇数时,该项才可能保留。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained Clifford-algebra computation, but it requires the sign bookkeeping of conjugation.",
+     "zh": "自成一体的 Clifford 代数计算,但需要处理共轭的符号。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`blade B D` is the product of B over D sorted increasingly, which is B_D. The conclusion `D.Nonempty → ¬(D = univ ∧ Odd k) → scal Q (blade B D) = 0` is exactly 'if ∅≠D⊆I then t(B_D)=0 unless D=I and k is odd'. The statement is given for general ε_i ∈ {±1}. That form covers both the B_i²=-1 case and the lemma's remark 'remains true if B_i²=ε_i', with the bivector and Clifford setting kept. The hypotheses are satisfiable (the triangle and its subfamilies), and the excluded case is genuinely an exception (t(B_I) = -1 for the triangle)."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "a9fb6a22a53e2cecd152dfa5aeac7d0149204d9921d4e0573fbe3d21da34b6f9",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "193526402eabd6bb671ca4df11980792a352dfae32d6b3c3be206c8e9fa42c84",
+    "audit_sha256": "a46119ab3084d414649b23bcc17f35aa935ec0e22efcb3f99a26556d75ea3e9d"
+   }
+  },
+  {
+   "id": "direct-428730b231d553130d5c9dd6",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 5061..5217 sha256 7954a9a2df224f92dd9cf40680137a731c1e47851459829c7c61d0f6bfb35172"
+   },
+   "lean": "import Mathlib\n\n-- Lemma (balanced): in the real exterior algebra on generators e_1,…,e_k\n-- (e_i = ι(standard basis vector i) in ⋀(ℝ^k)),\n-- W_τ = (1+e_1)⋯(1+e_k)(1-e_{τ(1)})⋯(1-e_{τ(k)}) has no odd-degree component.\ndef wishpool_target_prop : Prop :=\n  ∀ (k : ℕ) (τ : Equiv.Perm (Fin k)),\n    let e : Fin k → ExteriorAlgebra ℝ (Fin k → ℝ) :=\n      fun i => ExteriorAlgebra.ι ℝ (Pi.single i (1 : ℝ))\n    let W : ExteriorAlgebra ℝ (Fin k → ℝ) :=\n      (List.ofFn (fun i => 1 + e i)).prod * (List.ofFn (fun j => 1 - e (τ j))).prod\n    ∀ n : ℕ, Odd n →\n      ((DirectSum.decompose (fun i : ℕ => ⋀[ℝ]^i (Fin k → ℝ)) W) n :\n        ExteriorAlgebra ℝ (Fin k → ℝ)) = 0\n",
+   "target_sha256": "3582599f58f1f87899b7bfc0621ae58fc6c9650cedcd3683d7226c24d0bb705f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3582599f58f1f87899b7bfc0621ae58fc6c9650cedcd3683d7226c24d0bb705f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:24:49.812164987Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Exterior algebra on generators $e_1,\\dots,e_k$, i.e. $\\bigwedge(\\mathbb R^k)$ with $e_i$ the standard basis vectors, graded by degree.",
+     "domains": "$k\\in\\mathbb N$; $\\tau$ a permutation of $\\{1,\\dots,k\\}$; $n\\in\\mathbb N$.",
+     "quantifiers": "For all $k$, all $\\tau$, all odd $n$.",
+     "assumptions": "None beyond $\\tau$ being a permutation.",
+     "conclusions": "The degree-$n$ component of $W_\\tau=(1+e_1)\\cdots(1+e_k)(1-e_{\\tau(1)})\\cdots(1-e_{\\tau(k)})$ vanishes for every odd $n$.",
+     "boundaries": "$k=0$ gives $W=1$ (trivially true, harmlessly included). Coefficients in $\\mathbb R$, the note's ambient field.",
+     "nonvacuity": "For odd $k$ the top coefficient is a nontrivial signed sum over complementary subsets (the sum in (correction)); individual terms are $\\pm1$, so the vanishing is a genuine cancellation.",
+     "why_useful": "Cancels the complementary-subset term for odd $k$ in Theorem main and kills the $B_I$ coefficient for $k=3$ in Corollary powers.",
+     "prerequisites": "Identity $(1+x)(1+y)=(1+2xy)(1+y)(1+x)$ for exterior generators; prior forms Diehl–Reizenstein Lemma 22 and de Bruijn (1955)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Balanced exterior word has no odd-degree component",
+     "statement": "In the exterior algebra over $\\mathbb R$ on generators $e_1,\\dots,e_k$, for every permutation $\\tau$ of $\\{1,\\dots,k\\}$ the element $W_\\tau=(1+e_1)\\cdots(1+e_k)(1-e_{\\tau(1)})\\cdots(1-e_{\\tau(k)})$ has zero component in every odd degree.",
+     "motivation": "This kills the complementary-subset term that survives for odd family size in the rotor-loop formula, and the top coefficient for $k=3$ in the power law.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; prior forms are in Diehl–Reizenstein (2018, Section 3.3, Lemma 22) and de Bruijn (1955, Section 4), as the note states.",
+     "contribution": "Using $(1+x)(1+y)=(1+2xy)(1+y)(1+x)$ for exterior generators, the word can be rearranged step by step into a form in which the odd-degree parts visibly cancel, so $W_\\tau$ is even."
+    },
+    "zh": {
+     "title": "平衡外代数字无奇次分量",
+     "statement": "在 $\\mathbb R$ 上以 $e_1,\\dots,e_k$ 为生成元的外代数中,对 $\\{1,\\dots,k\\}$ 的任意置换 $\\tau$,元素 $W_\\tau=(1+e_1)\\cdots(1+e_k)(1-e_{\\tau(1)})\\cdots(1-e_{\\tau(k)})$ 在每个奇次的分量均为零。",
+     "motivation": "它消去转子环公式中 $k$ 为奇数时残留的互补子集项,以及幂律中 $k=3$ 的最高次系数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;先前形式见 Diehl–Reizenstein(2018,第 3.3 节,引理 22)与 de Bruijn(1955,第 4 节),如该文所述。",
+     "contribution": "利用外代数生成元满足 $(1+x)(1+y)=(1+2xy)(1+y)(1+x)$,可逐步重排该字,使奇次部分显然相消,故 $W_\\tau$ 为偶元素。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Pure exterior-algebra statement with no Clifford setup; the most self-contained target.",
+     "zh": "纯外代数命题,无需 Clifford 设置;最自成一体的目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement works in `ExteriorAlgebra ℝ (Fin k → ℝ)` with e_i = ι(Pi.single i 1), the exterior algebra on k generators. It forms W = ∏(1+e_i)·∏_j(1-e_{τ j}) and asserts that for every odd n the degree-n component under Mathlib's grading by ⋀^n vanishes. That is exactly 'W_τ has no odd-degree component'. Allowing k=0 is harmless, since the lemma has no lower bound on k. For odd k the top coefficient is a genuine signed cancellation, so the statement is not trivial."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "591e8c49618d8f777548d8fe6af4aaa1bd87649fce58795eacca45ec8f950f18",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "6cfa60cc67d363f7177930a9620ac0111c95ba952901eac8a1d5d09ca6c37118",
+    "audit_sha256": "c98addcd5d632550732707c728649002f0601e894b9e5a235bf6ed3d81f8a27c"
+   }
+  },
+  {
+   "id": "direct-0f63d031001d1e445e7b751a",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 10103..10881 sha256 954669933b96009c595bff41157b2b5c7a1160bd5f53a9f5940fdb7fd4a5fcc8"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- Θ_k(τ) = (U_1 ⋯ U_k)(Ũ_{τ(1)} ⋯ Ũ_{τ(k)}), with ~ the Clifford reversion (note.tex §1).\nnoncomputable def loop {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (U : Fin k → CliffordAlgebra Q) (τ : Equiv.Perm (Fin k)) : CliffordAlgebra Q :=\n  (List.ofFn U).prod * (List.ofFn (fun j => CliffordAlgebra.reverse (U (τ j)))).prod\n\n-- U_i = c_i + s_i B_i (Corollary mixed).\nnoncomputable def rotor {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (B : Fin k → CliffordAlgebra Q) (c s : Fin k → ℝ) : Fin k → CliffordAlgebra Q :=\n  fun i => algebraMap ℝ _ (c i) + s i • B i\n\n-- Corollary (mixedpolar). z_i = 1+ε_i w_i + i ε_i w_i, ρ_i = |z_i|,\n-- α_i = atan2(ε_i w_i, 1+ε_i w_i) = arg z_i (z_i ≠ 0).\ndef wishpool_target_prop : Prop :=\n  (∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → CliffordAlgebra Q) (ε : Fin k → ℝ),\n    (∀ i, IsBivector Q (B i)) → (∀ i, ε i = 1 ∨ ε i = -1) →\n    (∀ i, B i * B i = algebraMap ℝ _ (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n    (∀ (c s : Fin k → ℝ), (∀ i, c i ^ 2 - ε i * s i ^ 2 = 1) →\n      let w : Fin k → ℝ := fun i => s i ^ 2\n      let z : Fin k → ℂ := fun i => ⟨1 + ε i * w i, ε i * w i⟩\n      let ρ : Fin k → ℝ := fun i => Real.sqrt ((1 + ε i * w i) ^ 2 + w i ^ 2)\n      let α : Fin k → ℝ := fun i => Complex.arg (z i)\n      scal Q (loop (rotor B c s) (Equiv.refl _)) = ((1 + Complex.I) * ∏ i, z i).re ∧\n      ((1 + Complex.I) * ∏ i, z i).re =\n        Real.sqrt 2 * (∏ i, ρ i) * Real.cos (Real.pi / 4 + ∑ i, α i) ∧\n      (scal Q (loop (rotor B c s) (Equiv.refl _)) = 0 ↔\n        ∃ n : ℤ, ∑ i, α i = Real.pi / 4 + Real.pi * n)) ∧\n    ((∃ (c s : Fin k → ℝ), (∀ i, c i ^ 2 - ε i * s i ^ 2 = 1) ∧\n        scal Q (loop (rotor B c s) (Equiv.refl _)) = 0) ↔\n      ∃ i j, i ≠ j ∧ ε i = ε j)) ∧\n  (∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (B : Fin 2 → CliffordAlgebra Q) (ε : Fin 2 → ℝ),\n    (∀ i, IsBivector Q (B i)) → (∀ i, ε i = 1 ∨ ε i = -1) →\n    (∀ i, B i * B i = algebraMap ℝ _ (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) → ε 0 ≠ ε 1 →\n    ∀ (c s : Fin 2 → ℝ), (∀ i, c i ^ 2 - ε i * s i ^ 2 = 1) →\n      scal Q (loop (rotor B c s) (Equiv.refl _)) = 1 + 2 * s 0 ^ 2 * s 1 ^ 2 ∧\n      scal Q (loop (rotor B c s) (Equiv.refl _)) ≠ 0)\n",
+   "target_sha256": "360570ff93a9a6d4a88688e869cec47d18c2059a7ebb126471767d49252f5c26",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "360570ff93a9a6d4a88688e869cec47d18c2059a7ebb126471767d49252f5c26",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:25:00.363313623Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting of Corollary mixed: $\\mathrm{Cl}(V,q)$, $t$, reversion, bivectors as in c1; $U_i=c_i+s_iB_i$, $\\Theta_k(\\mathrm{id})=U_1\\cdots U_k\\widetilde U_1\\cdots\\widetilde U_k$. $w_i=s_i^2$, $z_i=1+\\varepsilon_iw_i+\\mathrm i\\varepsilon_iw_i$, $\\rho_i=\\sqrt{(1+\\varepsilon_iw_i)^2+w_i^2}$, $\\alpha_i=\\operatorname{atan2}(\\varepsilon_iw_i,1+\\varepsilon_iw_i)$.",
+     "domains": "$k\\ge1$; $\\varepsilon_i\\in\\{-1,1\\}$; $c,s\\in\\mathbb R^k$ with $c_i^2-\\varepsilon_is_i^2=1$.",
+     "quantifiers": "For all $V,q,k$ and families $B$ with signs $\\varepsilon$: (i) for all normalized $c,s$, the polar formula and the zero criterion; (ii) [there exist normalized $c,s$ with $t(\\Theta_k(\\mathrm{id}))=0$] iff [there exist $i\\ne j$ with $\\varepsilon_i=\\varepsilon_j$]; (iii) for every two-factor family with $\\varepsilon_1\\ne\\varepsilon_2$ and all normalized $c,s$, the scalar is $1+2w_1w_2$ and nonzero.",
+     "assumptions": "$B_i$ pairwise anticommuting bivectors, $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$; $c_i^2-\\varepsilon_is_i^2=1$; identity return order.",
+     "conclusions": "$t(\\Theta_k(\\mathrm{id}))=\\operatorname{Re}[(1+\\mathrm i)\\prod_iz_i]=\\sqrt2\\prod_i\\rho_i\\cos(\\pi/4+\\sum_i\\alpha_i)$; it vanishes iff $\\sum_i\\alpha_i\\in\\pi/4+\\pi\\mathbb Z$; zeros exist for some parameters iff at least two signs agree; a two-factor opposite-square loop has scalar part $1+2w_1w_2\\ne0$.",
+     "boundaries": "Elliptic endpoints $w_i=1$ ($c_i=0$) are included (the reason for atan2). $k=1$: scalar is $1$, no zeros.",
+     "nonvacuity": "Jenzer's triangle in $\\mathrm{Cl}_{0,3}$ gives all-negative families; the proof's explicit zero: two equal signs with weights $1/\\sqrt2$, others zero, giving $1-2w_1w_2=0$.",
+     "why_useful": "Mixed-sign extension of Jenzer's compact form and zero discussion (Sections 6.3–6.4, after Theorem 6.10), correcting the omitted endpoint of the half-open elliptic angle interval.",
+     "prerequisites": "Corollary mixed (Clifford case of c2); $(-1)^{m(m+1)/2}=\\operatorname{Re}[(1+\\mathrm i)\\mathrm i^m]$; $z_i\\ne0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mixed-sign compact polar formula and zero criterion for identity order",
+     "statement": "Let $\\mathcal C=\\mathrm{Cl}(V,q)$ with $q$ nondegenerate, $t$ the scalar part. Let $B_i$ ($1\\le i\\le k$) be pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$, and $c_i,s_i$ real with $c_i^2-\\varepsilon_is_i^2=1$. Put $U_i=c_i+s_iB_i$, $\\Theta_k(\\mathrm{id})=U_1\\cdots U_k\\widetilde U_1\\cdots\\widetilde U_k$, $w_i=s_i^2$, $z_i=1+\\varepsilon_iw_i+\\mathrm i\\varepsilon_iw_i=\\rho_ie^{\\mathrm i\\alpha_i}$ with $\\rho_i=\\sqrt{(1+\\varepsilon_iw_i)^2+w_i^2}$ and $\\alpha_i=\\operatorname{atan2}(\\varepsilon_iw_i,1+\\varepsilon_iw_i)$. Then $t(\\Theta_k(\\mathrm{id}))=\\operatorname{Re}[(1+\\mathrm i)\\prod_iz_i]=\\sqrt2\\prod_i\\rho_i\\cos(\\pi/4+\\sum_i\\alpha_i)$, which vanishes iff $\\sum_i\\alpha_i\\in\\pi/4+\\pi\\mathbb Z$. For a given family, parameters with $t(\\Theta_k(\\mathrm{id}))=0$ exist iff at least two of the signs $\\varepsilon_i$ agree. For two factors with opposite squares the scalar part is $1+2w_1w_2$, never zero.",
+     "motivation": "A compact closed form turns the zero question for the scalar part of the loop into an angle condition, extending the all-negative case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it extends Jenzer (2026), Sections 6.3–6.4 and his compact all-negative form, and corrects the omitted endpoint of the half-open elliptic angle interval.",
+     "contribution": "Specialize the mixed-sign subset formula (c2) to the identity order, where the sign exponent becomes $m(m+1)/2$ and $(-1)^{m(m+1)/2}=\\operatorname{Re}[(1+\\mathrm i)\\mathrm i^m]$. The sum then factors as a product of the $z_i$. The zero criterion follows from the cosine form, and an explicit zero uses two equal signs with weights $1/\\sqrt2$."
+    },
+    "zh": {
+     "title": "恒等顺序下的混合符号紧致极坐标公式与零点判据",
+     "statement": "设 $\\mathcal C=\\mathrm{Cl}(V,q)$,$q$ 非退化,$t$ 为标量部分。设 $B_i$($1\\le i\\le k$)为两两反交换的二重向量,$B_i^2=\\varepsilon_i\\in\\{-1,1\\}$,实数 $c_i,s_i$ 满足 $c_i^2-\\varepsilon_is_i^2=1$。令 $U_i=c_i+s_iB_i$,$\\Theta_k(\\mathrm{id})=U_1\\cdots U_k\\widetilde U_1\\cdots\\widetilde U_k$,$w_i=s_i^2$,$z_i=1+\\varepsilon_iw_i+\\mathrm i\\varepsilon_iw_i=\\rho_ie^{\\mathrm i\\alpha_i}$,其中 $\\rho_i=\\sqrt{(1+\\varepsilon_iw_i)^2+w_i^2}$,$\\alpha_i=\\operatorname{atan2}(\\varepsilon_iw_i,1+\\varepsilon_iw_i)$。则 $t(\\Theta_k(\\mathrm{id}))=\\operatorname{Re}[(1+\\mathrm i)\\prod_iz_i]=\\sqrt2\\prod_i\\rho_i\\cos(\\pi/4+\\sum_i\\alpha_i)$,它为零当且仅当 $\\sum_i\\alpha_i\\in\\pi/4+\\pi\\mathbb Z$。对给定的族,存在使 $t(\\Theta_k(\\mathrm{id}))=0$ 的参数当且仅当至少有两个符号 $\\varepsilon_i$ 相同。两因子且平方符号相反时标量部分为 $1+2w_1w_2$,恒不为零。",
+     "motivation": "紧致的闭式把环的标量部分是否为零转化为角度条件,推广了全负号情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;推广 Jenzer(2026)第 6.3–6.4 节及其全负号紧致形式,并更正了半开椭圆角区间中遗漏的端点。",
+     "contribution": "把混合符号子集公式(c2)特化到恒等顺序,此时符号指数为 $m(m+1)/2$,且 $(-1)^{m(m+1)/2}=\\operatorname{Re}[(1+\\mathrm i)\\mathrm i^m]$,于是和式分解为 $z_i$ 之积。零点判据由余弦形式得出,显式零点取两个同号因子、权重为 $1/\\sqrt2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete corollary of c2; approachable once the subset formula is available.",
+     "zh": "c2 的具体推论;有了子集公式后易于入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-fafa2dd9202c144d184ce21e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first block takes the mixed-sign Clifford setting with the normalization c_i² - ε_i s_i² = 1 and identity return order. It defines z_i = ⟨1+ε_i w_i, ε_i w_i⟩, ρ_i = √((1+ε_i w_i)²+w_i²) and α_i = arg z_i. Since z_i ≠ 0, α_i coincides with atan2(ε_i w_i, 1+ε_i w_i), including the endpoint w_i = 1. The block then asserts both equalities of (polar) and the zero criterion ∃ n:ℤ, Σα = π/4 + πn. The existence clause is stated per family: ∃ normalized (c,s) with zero scalar ⟺ ∃ i≠j with ε_i = ε_j, which is the source's 'zeros exist for some parameters exactly when two signs agree'. The two-factor clause with ε₀ ≠ ε₁ gives scalar 1+2w₁w₂ ≠ 0. I re-derived this value from (mixedformula): (1+ε₀w₀)(1+ε₁w₁) - ε₀w₀c₁² - ε₁w₁c₀² + w₀w₁ = 1+2w₀w₁. No hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "633441462fb8f5c73f63c020a45616c0aa4f9f4f95b1ff1661ccff2b34fe5e51",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "8641a608b04bb84191f9bfb49dfcb53809959c29b520c05dc44180f25a59438c",
+    "audit_sha256": "88692099511d06e9ec6f582b524f747428c104c5c662c9abdf66e206266b851c"
+   }
+  },
+  {
+   "id": "direct-b35c5c64c50a633b788073b8",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 11928..12280 sha256 3de8c46030c29866fb4dfe5108d4277c6f66666fe59ac6d43940969cb3a75933"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- B_S = B_{i_1} ⋯ B_{i_m} for S = {i_1 < ⋯ < i_m}, B_∅ = 1 (note.tex §1).\nnoncomputable def blade {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (B : Fin k → CliffordAlgebra Q) (S : Finset (Fin k)) : CliffordAlgebra Q :=\n  ((S.sort (· ≤ ·)).map B).prod\n\n-- Star condition: t(B_S) = 0 for every nonempty S (note.tex §1).\ndef StarCond {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (B : Fin k → CliffordAlgebra Q) : Prop :=\n  ∀ S : Finset (Fin k), S.Nonempty → scal Q (blade B S) = 0\n\n-- Corollary (chaincor) for the mixed-sign families of Corollary (mixed).\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → CliffordAlgebra Q) (ε : Fin k → ℝ),\n    (∀ i, IsBivector Q (B i)) → (∀ i, ε i = 1 ∨ ε i = -1) →\n    (∀ i, B i * B i = algebraMap ℝ _ (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n    (∀ (c s : Fin k → ℝ),\n      scal Q (List.ofFn (fun i => algebraMap ℝ _ (c i) + s i • B i)).prod =\n        if Even k then ∏ i, c i\n        else (∏ i, c i) + scal Q (blade B Finset.univ) * ∏ i, s i) ∧\n    (k % 4 ≠ 3 → StarCond B) ∧\n    (k % 4 = 3 → (StarCond B ↔ scal Q (blade B Finset.univ) = 0))\n",
+   "target_sha256": "a7cc6ed9df09bb933e41253ef379bd0830af0e54b3e397961d39bf0fe7a9f49b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a7cc6ed9df09bb933e41253ef379bd0830af0e54b3e397961d39bf0fe7a9f49b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:25:10.768482477Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c3: $\\mathrm{Cl}(V,q)$, $t$, bivectors, $B_S$ ordered products, $U_i=c_i+s_iB_i$. Star condition: $t(B_S)=0$ for every nonempty $S\\subseteq I$.",
+     "domains": "$k\\ge1$; $\\varepsilon_i\\in\\{-1,1\\}$; $c,s\\in\\mathbb R^k$ arbitrary.",
+     "quantifiers": "For all $V,q,k$ and mixed-sign families $B$: the chain formula for all real $c,s$; the star statements for the family.",
+     "assumptions": "Pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$ (Corollary mixed).",
+     "conclusions": "$t(U_1\\cdots U_k)=\\prod_ic_i$ if $k$ even, $\\prod_ic_i+t(B_I)\\prod_is_i$ if $k$ odd; if $k\\not\\equiv3\\pmod 4$ the star condition holds; if $k\\equiv3\\pmod4$ the star condition is equivalent to $t(B_I)=0$.",
+     "boundaries": "$c,s$ unrestricted reals; all $k\\ge1$ residues mod 4 covered.",
+     "nonvacuity": "Jenzer's triangle ($k=3$): $B_1B_2B_3=-1$, so the chain formula gives $c_1c_2c_3-s_1s_2s_3$ and the star condition fails (note §3).",
+     "why_useful": "Exact chain correction for Jenzer's Theorem 4.2 / Remark 4.2 and the scalar obstruction in his OF 1.",
+     "prerequisites": "Lemma trace (c3); $\\widetilde{B_I}=(-1)^{k(k+1)/2}B_I$ and reversion fixes scalar parts."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact chain formula and when the star condition is automatic",
+     "statement": "Let $\\mathcal C=\\mathrm{Cl}(V,q)$ with $q$ nondegenerate, $t$ the scalar part. Let $B_i$ ($1\\le i\\le k$) be pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$, $B_I=B_1\\cdots B_k$, $U_i=c_i+s_iB_i$ with arbitrary real $c_i,s_i$. Then $t(U_1\\cdots U_k)=\\prod_ic_i$ if $k$ is even and $\\prod_ic_i+t(B_I)\\prod_is_i$ if $k$ is odd. Moreover, the star condition ($t(B_S)=0$ for every nonempty $S\\subseteq I$) holds automatically if $k\\not\\equiv3\\pmod4$, and for $k\\equiv3\\pmod4$ it is equivalent to $t(B_I)=0$.",
+     "motivation": "The chain scalar is the one-way analogue of the loop; the formula corrects Jenzer's chain statement and says exactly when his star condition can fail.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it gives the exact chain correction for Jenzer's Theorem 4.2 / Remark 4.2. The triangle case is the classical XYZ quaternion formula (Henderson 1977), as the note states.",
+     "contribution": "By the trace-support lemma only $D=\\varnothing$ and, for odd $k$, $D=I$ contribute to the expansion. For the star condition, reversion gives $\\widetilde{B_I}=(-1)^{k(k+1)/2}B_I$ and reversion fixes scalar parts, so $t(B_I)=0$ is forced unless $k\\equiv3\\pmod 4$; proper subsets vanish by the lemma."
+    },
+    "zh": {
+     "title": "精确链公式及星条件何时自动成立",
+     "statement": "设 $\\mathcal C=\\mathrm{Cl}(V,q)$,$q$ 非退化,$t$ 为标量部分。设 $B_i$($1\\le i\\le k$)为两两反交换的二重向量,$B_i^2=\\varepsilon_i\\in\\{-1,1\\}$,$B_I=B_1\\cdots B_k$,$U_i=c_i+s_iB_i$,$c_i,s_i$ 为任意实数。则 $k$ 为偶数时 $t(U_1\\cdots U_k)=\\prod_ic_i$,$k$ 为奇数时 $t(U_1\\cdots U_k)=\\prod_ic_i+t(B_I)\\prod_is_i$。此外,星条件(对每个非空 $S\\subseteq I$ 有 $t(B_S)=0$)在 $k\\not\\equiv3\\pmod4$ 时自动成立,而在 $k\\equiv3\\pmod4$ 时等价于 $t(B_I)=0$。",
+     "motivation": "链的标量部分是环的单程类比;该公式修正了 Jenzer 的链命题,并精确指出其星条件何时可能失效。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;给出 Jenzer 定理 4.2 / 注记 4.2 的精确链修正。三因子情形是经典的 XYZ 四元数公式(Henderson 1977),如该文所述。",
+     "contribution": "由迹支撑引理,展开式中只有 $D=\\varnothing$ 以及($k$ 为奇数时)$D=I$ 有贡献。对星条件,反转给出 $\\widetilde{B_I}=(-1)^{k(k+1)/2}B_I$,且反转保持标量部分,故除非 $k\\equiv3\\pmod 4$,$t(B_I)=0$ 被迫成立;真子集由引理为零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c3 with a clean case split.",
+     "zh": "c3 的简短推论,情形划分清晰。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-455bf95e631372d97c88a13c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The chain formula is stated for all real c and s with an `if Even k` split. It gives ∏c_i for even k and ∏c_i + t(B_I)∏s_i otherwise, matching (chain), and follows from Lemma trace applied to Σ a_S B_S. `StarCond B` is defined as t(B_S)=0 for all nonempty S, the source's definition. The clauses `k % 4 ≠ 3 → StarCond B` and `k % 4 = 3 → (StarCond B ↔ t(B_I)=0)` are exactly 'automatic unless k≡3 (mod 4); otherwise equivalent to t(B_I)=0'. The mod-4 claim checks out: reversion gives B̃_I = (-1)^{k(k+1)/2} B_I, and the exponent is odd for k ≡ 1 (mod 4). The triangle shows the k ≡ 3 case is non-trivial."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "702cf3814174320a2a895cbe339a8bd958e9e320d3f20d1aa7997efdcab7aee6",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "471ef0f83847b22cb85ba63d1c929e68a74ecbfd08bf8aebad829346b644df28",
+    "audit_sha256": "04d994f7d37ca0eb6deb050313d09c854ce3516f2b6e22a7cfa17b319bfdda9d"
+   }
+  },
+  {
+   "id": "direct-3c50e0603a9ba46420e1c308",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 13244..13629 sha256 88e9cf9caa041c9b5db2436a68b388f9c638d52467f3d24378d60a1e282af584"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- \"simple bivector or zero\": K = u ∧ v for vectors u, v (u ∧ 0 = 0 covers zero).\ndef IsSimpleOrZero {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  ∃ u v : V, @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x =\n    ExteriorAlgebra.ι ℝ u * ExteriorAlgebra.ι ℝ v\n\n-- Θ_k(τ) = (U_1 ⋯ U_k)(Ũ_{τ(1)} ⋯ Ũ_{τ(k)}), with ~ the Clifford reversion (note.tex §1).\nnoncomputable def loop {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (U : Fin k → CliffordAlgebra Q) (τ : Equiv.Perm (Fin k)) : CliffordAlgebra Q :=\n  (List.ofFn U).prod * (List.ofFn (fun j => CliffordAlgebra.reverse (U (τ j)))).prod\n\n-- T_0(x)=1, T_1(x)=x, T_{n+1}(x) = 2x T_n(x) - T_{n-1}(x) (note.tex, eq. (cheb)).\ndef cheb : ℕ → ℝ → ℝ\n  | 0, _ => 1\n  | 1, x => x\n  | (n + 2), x => 2 * x * cheb (n + 1) x - cheb n x\n\n-- Corollary (powers).\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → k ≤ 3 → ∀ (B : Fin k → CliffordAlgebra Q) (ε : Fin k → ℝ),\n    (∀ i, IsBivector Q (B i)) → (∀ i, ε i = 1 ∨ ε i = -1) →\n    (∀ i, B i * B i = algebraMap ℝ _ (ε i)) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n  ∀ (c s : Fin k → ℝ), (∀ i, c i ^ 2 - ε i * s i ^ 2 = 1) →\n  ∀ τ : Equiv.Perm (Fin k),\n    let R := loop (fun i => algebraMap ℝ _ (c i) + s i • B i) τ\n    let a := scal Q R\n    (∃ K : CliffordAlgebra Q, R = algebraMap ℝ _ a + K ∧ IsSimpleOrZero Q K ∧\n        K * K = algebraMap ℝ _ (a ^ 2 - 1)) ∧\n    ∀ n : ℕ, scal Q (R ^ n) = cheb n a\n",
+   "target_sha256": "f4c156023cabd9adf65d8ea28ec88f131dc694dc1686ff37ddb7e5c6273f0ffa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f4c156023cabd9adf65d8ea28ec88f131dc694dc1686ff37ddb7e5c6273f0ffa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:25:22.478649290Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 with mixed signs: $U_i=c_i+s_iB_i$, $\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$. Simple bivector or zero: $K=u\\wedge v$ for vectors $u,v$. $T_0=1$, $T_1=x$, $T_{n+1}=2xT_n-T_{n-1}$.",
+     "domains": "$1\\le k\\le3$; $\\varepsilon_i\\in\\{-1,1\\}$; $c,s\\in\\mathbb R^k$ normalized; $\\tau$ a permutation; $n\\in\\mathbb N$.",
+     "quantifiers": "For all families, normalized parameters and permutations $\\tau$: there exists $K$ simple or zero with $R=a+K$, $K^2=a^2-1$; and for all $n\\ge0$, $t(R^n)=T_n(a)$.",
+     "assumptions": "Pairwise anticommuting bivectors (setting of Corollary mixed), $B_i^2=\\varepsilon_i$, $c_i^2-\\varepsilon_is_i^2=1$, $k\\le3$.",
+     "conclusions": "$R=a+K$ with $a=t(R)$, $K$ a simple bivector or zero, $K^2=a^2-1$; $t(R^n)=T_n(a)$ for every $n\\ge0$.",
+     "boundaries": "$k=1,2,3$ and $n=0$ included. The bound $k\\le3$ is sharp (c9).",
+     "nonvacuity": "Jenzer's triangle in $\\mathrm{Cl}_{0,3}$ with $c_i=\\cos(\\theta_i/2)$, $s_i=\\sin(\\theta_i/2)$ satisfies all hypotheses.",
+     "why_useful": "Proves the three-factor observations OF 2 and OF 3 of Jenzer's Section 8.4 and extends the two-factor power identity to all return orders and mixed signs.",
+     "prerequisites": "Lemma balanced (c4); decomposability criterion $K\\wedge K=0$ (Lundholm–Svensson, Example 3.1); $R^2-2aR+1=0$; Chebyshev recurrence (classical; Brandi–Ricci 2020)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Loops of at most three factors: scalar plus simple bivector, Chebyshev powers",
+     "statement": "Let $\\mathcal C=\\mathrm{Cl}(V,q)$ with $q$ nondegenerate, $t$ the scalar part. Let $1\\le k\\le3$, $B_i$ pairwise anticommuting bivectors with $B_i^2=\\varepsilon_i\\in\\{-1,1\\}$, $c_i^2-\\varepsilon_is_i^2=1$, $U_i=c_i+s_iB_i$, and $\\tau$ any permutation. Then $R=\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$ has the form $R=a+K$ with $a=t(R)$ and $K$ a simple bivector (of the form $u\\wedge v$) or zero, with $K^2=a^2-1$. For every integer $n\\ge0$, $t(R^n)=T_n(a)$, where $T_0=1$, $T_1(x)=x$, $T_{n+1}=2xT_n-T_{n-1}$.",
+     "motivation": "Small loops behave like a single rotation: their scalar powers follow the Chebyshev law, as in two-factor results of Jenzer.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it proves Jenzer's observations OF 2 and OF 3 (Section 8.4) and extends the two-factor power identity to all return orders and mixed signs. The Chebyshev consequence is classical (Brandi–Ricci 2020, Theorem 2).",
+     "contribution": "For $k\\le3$ the balanced exterior word forces the loop to have only scalar and bivector parts, and the vanishing of $K\\wedge K$ shows $K$ is simple. Then $R^2-2aR+1=0$, which gives the Chebyshev recurrence for $t(R^n)$. The bound $k\\le3$ is sharp (c9)."
+    },
+    "zh": {
+     "title": "至多三因子的环:标量加简单二重向量,Chebyshev 幂",
+     "statement": "设 $\\mathcal C=\\mathrm{Cl}(V,q)$,$q$ 非退化,$t$ 为标量部分。设 $1\\le k\\le3$,$B_i$ 为两两反交换的二重向量,$B_i^2=\\varepsilon_i\\in\\{-1,1\\}$,$c_i^2-\\varepsilon_is_i^2=1$,$U_i=c_i+s_iB_i$,$\\tau$ 为任意置换。则 $R=\\Theta_k(\\tau)=(U_1\\cdots U_k)(\\widetilde U_{\\tau(1)}\\cdots\\widetilde U_{\\tau(k)})$ 具有形式 $R=a+K$,其中 $a=t(R)$,$K$ 为简单二重向量(形如 $u\\wedge v$)或零,且 $K^2=a^2-1$。对每个整数 $n\\ge0$,$t(R^n)=T_n(a)$,其中 $T_0=1$,$T_1(x)=x$,$T_{n+1}=2xT_n-T_{n-1}$。",
+     "motivation": "小的环行为类似单个旋转:其标量幂服从 Chebyshev 律,正如 Jenzer 的两因子结果。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;证明了 Jenzer(第 8.4 节)的观察 OF 2 与 OF 3,并把两因子幂恒等式推广到所有返回顺序与混合符号。Chebyshev 推论是经典的(Brandi–Ricci 2020,定理 2)。",
+     "contribution": "当 $k\\le3$ 时,平衡外代数字迫使环仅含标量与二重向量部分,而 $K\\wedge K=0$ 说明 $K$ 为简单的。于是 $R^2-2aR+1=0$,由此得到 $t(R^n)$ 的 Chebyshev 递推。界 $k\\le3$ 是尖锐的(见 c9)。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the exterior-word lemma with decomposability and a recurrence; several steps beyond the subset formula.",
+     "zh": "把外代数字引理与可分解性及递推结合,在子集公式之外还有多个步骤。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-428730b231d553130d5c9dd6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For 1 ≤ k ≤ 3, mixed signs, normalized parameters and every τ, R = loop(...) and a = scal R. The statement asserts ∃ K with R = a + K, K simple or zero, and K*K = a²-1, plus scal(R^n) = cheb n a for every n. `cheb` is defined by the source recurrence, not taken from Mathlib. 'Simple bivector or zero' is encoded as a Chevalley image equal to ι u * ι v = u∧v, which covers zero and forces grade 2, so it faithfully encodes 'a simple bivector or zero'. The conclusions K² = a²-1 and the Chebyshev powers match the source, and the hypotheses are satisfiable (the triangle with cos and sin of half-angles)."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "1a490498675705a40093c18e1eb5d1a546dede5bffc83b68589a92f425b3e9b1",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "806d26dce4d9feb426dd85723107f5c254395872aa7a3c10d2bf2c3853152473",
+    "audit_sha256": "6860667135fe3c6958fdf5700691be02f6d2f1b0de9918e094afac4d3f6ac086"
+   }
+  },
+  {
+   "id": "direct-ccd51e8a9d6fa966a169499a",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 15605..16308 sha256 a735df6f74a8d76ae9bc15b3c6451c54cdea028b98e55620063a678882dae02c"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- Θ_k(τ) = (U_1 ⋯ U_k)(Ũ_{τ(1)} ⋯ Ũ_{τ(k)}), with ~ the Clifford reversion (note.tex §1).\nnoncomputable def loop {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (U : Fin k → CliffordAlgebra Q) (τ : Equiv.Perm (Fin k)) : CliffordAlgebra Q :=\n  (List.ofFn U).prod * (List.ofFn (fun j => CliffordAlgebra.reverse (U (τ j)))).prod\n\n-- Edge {i,j} of G_τ: i<j and τ⁻¹(i) < τ⁻¹(j) (Corollary graph).\ndef Adj {k : ℕ} (τ : Equiv.Perm (Fin k)) (i j : Fin k) : Prop :=\n  (i < j ∧ τ.symm i < τ.symm j) ∨ (j < i ∧ τ.symm j < τ.symm i)\n\n-- e_τ(S): number of edges of G_τ induced by S.\ndef edgeCount {k : ℕ} (τ : Equiv.Perm (Fin k)) (S : Finset (Fin k)) : ℕ :=\n  ((S ×ˢ S).filter (fun p => p.1 < p.2 ∧ τ.symm p.1 < τ.symm p.2)).card\n\n-- Block sum over the variables in P: Σ_{S ⊆ P} (-1)^{e_τ(S)} Π_{S} w_i Π_{P∖S} (1-w_i).\n-- For P = I this is the right side of (graphformula).\nnoncomputable def blockSum {k : ℕ} (τ : Equiv.Perm (Fin k)) (P : Finset (Fin k))\n    (w : Fin k → ℝ) : ℝ :=\n  ∑ S ∈ P.powerset, (-1 : ℝ) ^ edgeCount τ S * (∏ i ∈ S, w i) * ∏ i ∈ P \\ S, (1 - w i)\n\n-- F_τ(w) (identified with t(Θ_k(τ)) by the first conjunct).\nnoncomputable def Fτ {k : ℕ} (τ : Equiv.Perm (Fin k)) (w : Fin k → ℝ) : ℝ :=\n  blockSum τ Finset.univ w\n\ndef cube (k : ℕ) : Set (Fin k → ℝ) := {w | ∀ i, 0 ≤ w i ∧ w i ≤ 1}\n\n-- Corollary (graph).\ndef wishpool_target_prop : Prop :=\n  (∀ (V : Type) [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]\n    (Q : QuadraticForm ℝ V), (QuadraticMap.associated Q).Nondegenerate →\n  ∀ (k : ℕ), 1 ≤ k → ∀ (B : Fin k → CliffordAlgebra Q),\n    (∀ i, IsBivector Q (B i)) → (∀ i, B i * B i = -1) →\n    (∀ i j, i ≠ j → B i * B j = -(B j * B i)) →\n  ∀ (θ : Fin k → ℝ) (τ : Equiv.Perm (Fin k)),\n    scal Q (loop (fun i => algebraMap ℝ _ (Real.cos (θ i / 2)) + Real.sin (θ i / 2) • B i) τ) =\n      Fτ τ (fun i => Real.sin (θ i / 2) ^ 2)) ∧\n  (∀ (k : ℕ), 1 ≤ k → ∀ τ : Equiv.Perm (Fin k),\n    (τ = Fin.revPerm → Fτ τ '' cube k = {1}) ∧\n    (τ ≠ Fin.revPerm → Fτ τ '' cube k = Set.Icc (-1) 1 ∧ ∃ w ∈ cube k, Fτ τ w = 0) ∧\n    (∀ P : Finset (Fin k), (∀ i ∈ P, ∀ j ∉ P, ¬ Adj τ i j) →\n      ∀ w ∈ cube k, Fτ τ w = blockSum τ P w * blockSum τ Pᶜ w) ∧\n    (∀ P : Finset (Fin k), (∃ i ∈ P, ∃ j ∉ P, Adj τ i j) →\n      ¬ ∃ f g : (Fin k → ℝ) → ℝ,\n        (∀ w w' : Fin k → ℝ, (∀ i ∈ P, w i = w' i) → f w = f w') ∧\n        (∀ w w' : Fin k → ℝ, (∀ i ∉ P, w i = w' i) → g w = g w') ∧\n        ∀ w ∈ cube k, Fτ τ w = f w * g w) ∧\n    ((∃ f : Fin k → ℝ → ℝ, ∀ w ∈ cube k, Fτ τ w = ∏ i, f i (w i)) ↔ τ = Fin.revPerm))\n",
+   "target_sha256": "3d348748c720aa937785468c8e4bd96113d5a8d1a962984b62efcf96ba082ea7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3d348748c720aa937785468c8e4bd96113d5a8d1a962984b62efcf96ba082ea7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:25:34.496371809Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Square-minus-one setting of c1 ($B_i^2=-1$, $c_i=\\cos(\\theta_i/2)$, $s_i=\\sin(\\theta_i/2)$, $w_i=s_i^2$). $G_\\tau$: graph on $I$ with edge $\\{i,j\\}$ when $i<j$ and $\\tau^{-1}(i)<\\tau^{-1}(j)$; $e_\\tau(S)$ = number of edges induced by $S$. $F_\\tau(w)=t(\\Theta_k(\\tau))$. Reverse return order: $\\tau(j)=k+1-j$.",
+     "domains": "$k\\ge1$; $\\tau$ a permutation of $I$; $w\\in[0,1]^k$; partitions of $I$.",
+     "quantifiers": "For all families and $\\theta$: the graph formula. For all $k\\ge1$, $\\tau$: range statements; for every bipartition with no crossing edge, factorization; for every bipartition with a crossing edge, no factorization $f(w_P)g(w_{P^c})$; full separability iff reverse order.",
+     "assumptions": "$B_i$ pairwise anticommuting bivectors with $B_i^2=-1$.",
+     "conclusions": "$F_\\tau(w)=\\sum_S(-1)^{e_\\tau(S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$; reverse order: range $\\{1\\}$; any other order: range on $[0,1]^k$ equals $[-1,1]$ and $F_\\tau$ has a zero; $F_\\tau$ factors across the connected components of $G_\\tau$; it cannot factor across any partition cutting an edge; it is a product of single-variable functions iff $\\tau$ is the reverse order.",
+     "boundaries": "Closed cube $[0,1]^k$ (endpoints included). $k=1$: the only permutation is the reverse order.",
+     "nonvacuity": "Families: Jenzer's triangle in $\\mathrm{Cl}_{0,3}$. Non-reverse orders exist for $k\\ge2$ (e.g. identity); the proof's zero $(w_i,w_j)=(1,1/2)$ on an edge.",
+     "why_useful": "Extends Jenzer's same-order bound, zero existence and non-separability (Sections 6.2–6.4) to every return order.",
+     "prerequisites": "Theorem main (c1); parity $m(m+3)/2\\equiv\\binom m2 \\pmod 2$; continuity; cut-rank criterion of Hein–Eisert–Briegel for comparison."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Permutation-graph form: range, zeros and exact separability",
+     "statement": "In the setting of c1 ($B_i^2=-1$, $w_i=\\sin^2(\\theta_i/2)$), let $G_\\tau$ be the graph on $I$ with an edge $\\{i,j\\}$ when $i<j$ and $\\tau^{-1}(i)<\\tau^{-1}(j)$; let $e_\\tau(S)$ be the number of edges induced by $S$ and $F_\\tau(w)=\\langle\\Theta_k(\\tau)\\rangle_0$. Then $F_\\tau(w)=\\sum_{S\\subseteq I}(-1)^{e_\\tau(S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$. For the reverse return order $\\tau(j)=k+1-j$ the range of $F_\\tau$ on $[0,1]^k$ is $\\{1\\}$; for every other order the range is exactly $[-1,1]$ and $F_\\tau$ has a zero. $F_\\tau$ factors across the connected components of $G_\\tau$, cannot factor across any partition that cuts an edge, and is a product of single-variable functions exactly for the reverse order.",
+     "motivation": "Reading the signs through a graph explains which return orders behave like independent rotations and which entangle the parameters.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it extends Jenzer's same-order bound, zero existence and non-separability (Sections 6.2–6.4) to every return order. The graph factorization has a prior proof by Hein–Eisert–Briegel (2003; published 2004), as the note states.",
+     "contribution": "A parity identity $m(m+3)/2\\equiv\\binom m2\\pmod2$ turns the sign in c1 into the number of induced edges. Range and zeros follow from continuity and explicit evaluation, e.g. at $(w_i,w_j)=(1,1/2)$ on an edge. Factorization over components is immediate from the sum, and non-factorization across a cut edge is shown by a cut-rank style argument."
+    },
+    "zh": {
+     "title": "置换图形式:值域、零点与精确可分性",
+     "statement": "在 c1 的设定下($B_i^2=-1$,$w_i=\\sin^2(\\theta_i/2)$),令 $G_\\tau$ 为 $I$ 上的图:当 $i<j$ 且 $\\tau^{-1}(i)<\\tau^{-1}(j)$ 时 $\\{i,j\\}$ 为边;$e_\\tau(S)$ 为 $S$ 所诱导的边数,$F_\\tau(w)=\\langle\\Theta_k(\\tau)\\rangle_0$。则 $F_\\tau(w)=\\sum_{S\\subseteq I}(-1)^{e_\\tau(S)}\\prod_{i\\in S}w_i\\prod_{i\\notin S}(1-w_i)$。对反向返回顺序 $\\tau(j)=k+1-j$,$F_\\tau$ 在 $[0,1]^k$ 上的值域为 $\\{1\\}$;对其他任何顺序,值域恰为 $[-1,1]$ 且 $F_\\tau$ 有零点。$F_\\tau$ 可沿 $G_\\tau$ 的连通分支分解,不能沿任何割断一条边的划分分解,且恰当 $\\tau$ 为反向顺序时才是单变量函数之积。",
+     "motivation": "通过图来读符号,可解释哪些返回顺序表现为独立旋转,哪些使参数纠缠。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;把 Jenzer 的同序界、零点存在性与不可分性(第 6.2–6.4 节)推广到所有返回顺序。如该文所述,图分解先前已有 Hein–Eisert–Briegel(2003;2004 年发表)的证明。",
+     "contribution": "奇偶恒等式 $m(m+3)/2\\equiv\\binom m2\\pmod2$ 把 c1 中的符号化为诱导边数。值域与零点由连续性及显式取值得出,例如在一条边上取 $(w_i,w_j)=(1,1/2)$。沿连通分支的分解可由和式直接得到,割断边时的不可分性由割秩式论证给出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs c1 plus a combinatorial and analytic argument (range, cut-rank non-separability).",
+     "zh": "需要 c1,外加组合与分析论证(值域、割秩不可分性)。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-23e3bac88902d6fe093c1359"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`edgeCount` counts pairs p.1<p.2 with τ⁻¹ p.1 < τ⁻¹ p.2, the edges of G_τ induced by S, and `Adj` is the symmetric edge relation. The first conjunct identifies t(Θ_k(τ)) with Fτ at w = sin²(θ/2) under the square-minus-one hypotheses. That is (graphformula), and sin² ranges exactly over [0,1]. The range claims are: {1} for `Fin.revPerm` (τ(j)=k+1-j), and Icc(-1,1) with a zero otherwise, both on the closed cube. Component factorization is stated for every vertex set P closed under adjacency, which gives the factorization across connected components. Non-factorization is stated for bipartitions with f depending only on P-coordinates and g only on the rest. This is equivalent to the source's 'any partition', because a factorization over a finer partition coarsens to the bipartition {block containing i, rest}. Full separability ⟺ reverse order matches the last sentence, and all clauses hold by the source's argument via 1-2w_iw_j."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "9f9822be8db9ace0aae6c474444c24067f19822534451a364396fcf4ae33007d",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "29479b629d6b8c0674db80a6ac98c8c55008cba599b473b6c543b517eb94ee05",
+    "audit_sha256": "1e6fcf3b7572612f0b2d2ce228ca8c31fdad4062e22eea731cb936ba6c16ec1d"
+   }
+  },
+  {
+   "id": "direct-fd12329cd7c21d70ee3d979e",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v5/manuscript/note.tex",
+    "sha256": "9698bf554baa80566aea5717eb2215823b239754a85cf8445a35a51d797ed8ef",
+    "bytes": 25042,
+    "locator": "quote_1: bytes 14791..15040 sha256 d4945d8e6e18cce720f4f83c79e401dd55503056d8ae24155c8e81d2140fb8e8; quote_2: bytes 15260..15327 sha256 3ea6fd9fd4e16d014d21fc850b5e9caf9b5d536aa5f90ef53f5f8486886efabc"
+   },
+   "lean": "import Mathlib\n\n-- Scalar part t(x) = <x>_0 (note.tex §1): grade-0 component under the canonical\n-- (Chevalley) linear isomorphism Cl(V,q) ≃ ⋀V.\nnoncomputable def scal {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : ℝ :=\n  ExteriorAlgebra.algebraMapInv (@CliffordAlgebra.equivExterior ℝ _ V _ _ Q\n    (invertibleOfNonzero two_ne_zero) x)\n\n-- \"bivector\": an element of grade 2.\ndef IsBivector {V : Type} [AddCommGroup V] [Module ℝ V] (Q : QuadraticForm ℝ V)\n    (x : CliffordAlgebra Q) : Prop :=\n  @CliffordAlgebra.equivExterior ℝ _ V _ _ Q (invertibleOfNonzero two_ne_zero) x ∈ ⋀[ℝ]^2 V\n\n-- Θ_k(τ) = (U_1 ⋯ U_k)(Ũ_{τ(1)} ⋯ Ũ_{τ(k)}), with ~ the Clifford reversion (note.tex §1).\nnoncomputable def loop {V : Type} [AddCommGroup V] [Module ℝ V] {Q : QuadraticForm ℝ V}\n    {k : ℕ} (U : Fin k → CliffordAlgebra Q) (τ : Equiv.Perm (Fin k)) : CliffordAlgebra Q :=\n  (List.ofFn U).prod * (List.ofFn (fun j => CliffordAlgebra.reverse (U (τ j)))).prod\n\n-- Cl_{0,5}: V = ℝ^5 with q(v) = -Σ v_i^2, basis e_0,…,e_4 with e_i^2 = -1.\nnoncomputable def Q05 : QuadraticForm ℝ (Fin 5 → ℝ) :=\n  QuadraticMap.weightedSumSquares ℝ (fun _ : Fin 5 => (-1 : ℝ))\n\nnoncomputable def e05 (i : Fin 5) : CliffordAlgebra Q05 :=\n  CliffordAlgebra.ι Q05 (Pi.single i 1)\n\n-- B_i = e_0 e_i, 1 ≤ i ≤ 4 (indexed here by i : Fin 4 ↦ e_0 e_{i+1}).\nnoncomputable def B4 (i : Fin 4) : CliffordAlgebra Q05 := e05 0 * e05 i.succ\n\n-- Four-factor obstruction: the family satisfies all hypotheses of Corollary (powers) except\n-- k ≤ 3, yet with c_i = s_i = 1/√2 and identity return order, R = Θ_4(id) has\n-- t(R) = -1/4 and t(R^2) = -1/4 ≠ T_2(-1/4) = -7/8.\ndef wishpool_target_prop : Prop :=\n  (QuadraticMap.associated Q05).Nondegenerate ∧\n  (∀ i, IsBivector Q05 (B4 i)) ∧ (∀ i, B4 i * B4 i = -1) ∧\n  (∀ i j, i ≠ j → B4 i * B4 j = -(B4 j * B4 i)) ∧\n  (let c : ℝ := 1 / Real.sqrt 2\n   let s : ℝ := 1 / Real.sqrt 2\n   let R := loop (fun i => algebraMap ℝ _ c + s • B4 i) (Equiv.refl (Fin 4))\n   c ^ 2 + s ^ 2 = 1 ∧ scal Q05 R = -1 / 4 ∧ scal Q05 (R ^ 2) = -1 / 4 ∧\n   scal Q05 (R ^ 2) ≠ 2 * (scal Q05 R) ^ 2 - 1)\n",
+   "target_sha256": "993c3d03983a8ca5e0d0bbfd011d5e9f3f0bcbe1c0b9b5b705269a27f5c202d7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "993c3d03983a8ca5e0d0bbfd011d5e9f3f0bcbe1c0b9b5b705269a27f5c202d7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:25:45.729432548Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathrm{Cl}_{0,5}$: $V=\\mathbb R^5$, $q(v)=-\\sum v_i^2$, orthonormal basis $e_0,\\dots,e_4$ with $e_i^2=-1$. $B_i=e_0e_i$ ($1\\le i\\le4$), $c_i=s_i=1/\\sqrt2$, $R=\\Theta_4(\\mathrm{id})=2^{-4}\\prod_{i=1}^4(1+B_i)\\prod_{i=1}^4(1-B_i)$. Scalar part as in c1.",
+     "domains": "A single concrete instance.",
+     "quantifiers": "None (closed concrete statement).",
+     "assumptions": "None; the hypotheses of Corollary powers other than $k\\le3$ are asserted as conjuncts.",
+     "conclusions": "$q$ is nondegenerate; the $B_i$ are pairwise anticommuting bivectors with $B_i^2=-1$; $c^2+s^2=1$; $t(R)=-1/4$ and $t(R^2)=-1/4\\ne T_2(t(R))=-7/8$.",
+     "boundaries": "Shows that the restriction $k\\le3$ in Corollary powers (c7) is necessary.",
+     "nonvacuity": "Concrete explicit instance from note §3.",
+     "why_useful": "Exhibits the four-factor obstruction to the Chebyshev power law (Jenzer's OF 3 beyond three factors).",
+     "prerequisites": "Direct expansion; for even elements of $\\mathrm{Cl}_{0,5}$ the scalar of $R\\widetilde R$ is the sum of squared blade coefficients."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Four-factor counterexample to the Chebyshev power law",
+     "statement": "In $\\mathrm{Cl}_{0,5}$ ($V=\\mathbb R^5$, $q(v)=-\\sum v_i^2$, orthonormal basis $e_0,\\dots,e_4$ with $e_i^2=-1$), take $B_i=e_0e_i$ for $1\\le i\\le4$ (pairwise anticommuting bivectors with $B_i^2=-1$), $c_i=s_i=1/\\sqrt2$ and identity return order, so $R=\\Theta_4(\\mathrm{id})=2^{-4}\\prod_{i=1}^4(1+B_i)\\prod_{i=1}^4(1-B_i)$. Then $t(R)=-1/4$ and $t(R^2)=-1/4\\ne T_2(t(R))=-7/8$, where $T_2(x)=2x^2-1$.",
+     "motivation": "It shows the three-factor restriction in the Chebyshev power law (c7) cannot be dropped.",
+     "credit": "Shown by Haobo Ma and Wenlin Zhang in this note; it bears on Jenzer's observation OF 3 beyond three factors.",
+     "contribution": "Direct expansion gives $t(R)=-1/4$ and a nonzero grade-4 part of $R$. For even elements of $\\mathrm{Cl}_{0,5}$ the scalar part of $R\\widetilde R$ is a sum of squared blade coefficients, so $t(R^2)=2t(R)^2-1+2\\|\\langle R\\rangle_4\\|^2=-1/4$, differing from $T_2(-1/4)=-7/8$."
+    },
+    "zh": {
+     "title": "四因子对 Chebyshev 幂律的反例",
+     "statement": "在 $\\mathrm{Cl}_{0,5}$ 中($V=\\mathbb R^5$,$q(v)=-\\sum v_i^2$,标准正交基 $e_0,\\dots,e_4$,$e_i^2=-1$),取 $B_i=e_0e_i$($1\\le i\\le4$,两两反交换且 $B_i^2=-1$ 的二重向量),$c_i=s_i=1/\\sqrt2$,返回顺序为恒等,故 $R=\\Theta_4(\\mathrm{id})=2^{-4}\\prod_{i=1}^4(1+B_i)\\prod_{i=1}^4(1-B_i)$。则 $t(R)=-1/4$,且 $t(R^2)=-1/4\\ne T_2(t(R))=-7/8$,其中 $T_2(x)=2x^2-1$。",
+     "motivation": "它说明 Chebyshev 幂律(c7)中的三因子限制不能去掉。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中给出;涉及 Jenzer 观察 OF 3 在三因子之外的情形。",
+     "contribution": "直接展开得 $t(R)=-1/4$,且 $R$ 有非零的 4 次部分。对 $\\mathrm{Cl}_{0,5}$ 的偶元素,$R\\widetilde R$ 的标量部分是各基刀片系数平方之和,故 $t(R^2)=2t(R)^2-1+2\\|\\langle R\\rangle_4\\|^2=-1/4$,与 $T_2(-1/4)=-7/8$ 不同。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A single explicit computation in a concrete algebra, checkable by hand or by machine.",
+     "zh": "在具体代数中的一次显式计算,可手算或机器验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Q05 = weightedSumSquares with weights −1 gives Cl_{0,5}, and B4 i = e_0 e_{i+1} are the source's B_i = e_0 e_i for 1≤i≤4. I checked that these anticommute, square to −1 and are bivectors, and the statement asserts all of this together with nondegeneracy. With c = s = 1/√2 and the identity return order, R is 2^{-4}∏(1+B_i)∏(1−B_i). The statement asserts t(R) = −1/4, t(R²) = −1/4 and t(R²) ≠ 2t(R)²−1. I recomputed t(R) from (mixedformula): (1+4−6−4+1)/16 = −1/4. t(R²) = 2/16 − 1 + 10/16 = −1/4 also matches. This is a faithful closed encoding of the source's four-factor obstruction, which shows that k ≤ 3 is needed in Corollary powers; `other_result` is an acceptable role."
+   },
+   "provenance": {
+    "whole_key": "ac28132fa289b38009356623b75350b39cc4ce04d7c086f1f5ea47cb532c62d2",
+    "child_key": "714fb0e180b450310ee5e2ab5c79aba138dfdd119abae4a0423d3efff6704240",
+    "whole_proposal_sha256": "b73bd1152676fa364a3e4bece97508a25a66ce8d0cb307f3b3b146ba54607624",
+    "whole_audit_sha256": "3c32705840bba60feabb69f294a2216740380d097ff005f01e32904f47ce21ad",
+    "proposal_sha256": "61882f368a4cb3021811626f866afdda018d6db773adaff3f6d7ed3264dfe311",
+    "audit_sha256": "74a4bfe06365479f87b6281b7d367e3df69afb5fe31b8eb1f2cb624979550bd7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Mixed-sign subset formula in Clifford algebras (Corollary mixed)",
+   "reason": "trivial_specialization_of:c2 — the Clifford scalar part is a normalized tracial functional (note §2) and reversion negates bivectors, so Corollary mixed is the Clifford instance of Corollary tracial (c2)."
+  }
+ ]
+}

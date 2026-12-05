@@ -1,0 +1,185 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bohac-2025-qram-count-statistic-insufficiency",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24695147-resolving-bohac-s-plus-count-sufficiency-question-for-exact-weight-qram",
+  "revision": "4fa932ce3e625c0f57a691d9d8a0ec2cdacc7912",
+  "tree": "c643967632d460eb4ce4dc7bcb1b23a18da59e5d"
+ },
+ "archive_sha256": "4c7e0560ca5aa42eccd58390242cc66382915530b2ebc167e5ad3b1b35b4915f",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24695147\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24695148\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12254, \"sha256\": \"4c7e0560ca5aa42eccd58390242cc66382915530b2ebc167e5ad3b1b35b4915f\", \"url\": \"/api/v1/collected-papers/bohac-2025-qram-count-statistic-insufficiency/files/source?version=3\"}, \"work\": \"bohac-2025-qram-count-statistic-insufficiency\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d6fe8e7b5eea5397d7c41f01",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0925e3d35b4cf84a28161ef05d102c96ffd2cf3f084b8f6200dd66faaab93464",
+    "bytes": 13846,
+    "locator": "quote_1: bytes 3397..3766 sha256 938ffcc89222f2994fb82ea3e5eaa1fc49aad9bf94b0fbdbb71b22b7dc1d6767; quote_2: bytes 2349..2523 sha256 8c985fea9d25c06830fae913c11db7eb9fa44ab4859c1e208b04ac8d9c4f84b1"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Source §1: $\\mathcal F_m$, the Boolean functions on the $N$ addresses\n`{0,…,N-1}` with exactly `m` ones. -/\ndef weightClass (N m : ℕ) : Finset (Fin N → Bool) :=\n  Finset.univ.filter (fun f => (Finset.univ.filter (fun x => f x = true)).card = m)\n\n/-- Source eq. (model): $|\\psi_f\\rangle = N^{-1/2}\\sum_x (-1)^{f(x)}|x\\rangle$. -/\nnoncomputable def psi (N : ℕ) (f : Fin N → Bool) : Fin N → ℂ :=\n  fun x => (if f x then (-1 : ℂ) else 1) / ((Real.sqrt N : ℝ) : ℂ)\n\n/-- Source eq. (model): $\\rho_m^{(t)} = \\binom Nm^{-1}\\sum_{f\\in\\mathcal F_m}\n(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$ (persistent memory: one `f` for all\n`t` copies), as a matrix indexed by words `Fin t → Fin N`. -/\nnoncomputable def rho (N m t : ℕ) : Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  fun x y => (1 / (Nat.choose N m : ℂ)) *\n    ∑ f ∈ weightClass N m, ∏ i, (psi N f (x i) * star (psi N f (y i)))\n\n/-- Tensor product of `t` single-register operators. -/\ndef tensorOp {N t : ℕ} (M : Fin t → Matrix (Fin N) (Fin N) ℂ) :\n    Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  fun x y => ∏ i, M i (x i) (y i)\n\n/-- Source §1: $P = |+\\rangle\\langle+|$ with $|+\\rangle = N^{-1/2}\\sum_x|x\\rangle$. -/\nnoncomputable def plusProj (N : ℕ) : Matrix (Fin N) (Fin N) ℂ :=\n  fun _ _ => 1 / (N : ℂ)\n\n/-- Projector onto the event \"plus-count `K = k`\" when `{P, I-P}` is measured on\neach of the `t` copies. -/\nnoncomputable def countProj (N t k : ℕ) : Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  ∑ S ∈ (Finset.univ : Finset (Finset (Fin t))).filter (fun S => S.card = k),\n    tensorOp (fun i => if i ∈ S then plusProj N else 1 - plusProj N)\n\n/-- $\\Pr(K = k \\mid m)$ for $N = 4$. -/\nnoncomputable def countProb (m t k : ℕ) : ℝ :=\n  (Matrix.trace (rho 4 m t * countProj 4 t k)).re\n\n/-- Equal-prior success (hypotheses `m = 1`, `m = 2`, `N = 4`, `t = 2`) of the\nrandomized count-only rule choosing weight one with probability `q k` when\n`K = k` (source: $S(q)$ with $q_k\\in[0,1]$). -/\nnoncomputable def countSuccess (q : Fin 3 → ℝ) : ℝ :=\n  (1 / 2) * ∑ k : Fin 3, q k * countProb 1 2 k +\n  (1 / 2) * ∑ k : Fin 3, (1 - q k) * countProb 2 2 k\n\n/-- Source proof of Prop. 1: Walsh basis $h_0,\\dots,h_3$ on addresses `0,1,2,3`. -/\nnoncomputable def walsh : Fin 4 → Fin 4 → ℂ :=\n  fun j x => (![![1, 1, 1, 1], ![1, -1, 1, -1], ![1, 1, -1, -1], ![1, -1, -1, 1]] j x : ℂ) / 2\n\n/-- Product Walsh vector $h_{w_1}\\otimes\\cdots\\otimes h_{w_t}$. -/\nnoncomputable def walshWord {t : ℕ} (w : Fin t → Fin 4) : (Fin t → Fin 4) → ℂ :=\n  fun x => ∏ i, walsh (w i) (x i)\n\n/-- Probability of the ordered Walsh label word `w` under hypothesis `m`. -/\nnoncomputable def walshProb (m t : ℕ) (w : Fin t → Fin 4) : ℝ :=\n  (∑ x, ∑ y, star (walshWord w x) * rho 4 m t x y * walshWord w y).re\n\ndef wishpool_target_prop : Prop :=\n  -- maximum count-only success (randomized rules included) is 23/32\n  IsGreatest {s : ℝ | ∃ q : Fin 3 → ℝ, (∀ k, 0 ≤ q k ∧ q k ≤ 1) ∧ s = countSuccess q}\n      (23 / 32) ∧\n  -- the Walsh vectors form an orthonormal basis (so the product measurement is valid)\n  (∀ j k : Fin 4, ∑ x, star (walsh j x) * walsh k x = if j = k then (1 : ℂ) else 0) ∧\n  -- a deterministic decision rule (choose weight two iff the label pair is in `D`)\n  -- after the product Walsh measurement has success 29/32\n  (∃ D : Finset (Fin 2 → Fin 4),\n      (1 / 2) * ∑ w ∈ Dᶜ, walshProb 1 2 w + (1 / 2) * ∑ w ∈ D, walshProb 2 2 w\n        = 29 / 32)\n",
+   "target_sha256": "8b131fa0ac2dcebc4b643240e6c5ab7f0ca4d765c5e188126ddb77f612e20d4e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8b131fa0ac2dcebc4b643240e6c5ab7f0ca4d765c5e188126ddb77f612e20d4e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:30:53.248712522Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal F_m$ = functions $f:\\{0,\\dots,N-1\\}\\to\\{0,1\\}$ with exactly $m$ ones. Persistent-memory model: $|\\psi_f\\rangle=N^{-1/2}\\sum_x(-1)^{f(x)}|x\\rangle$, $\\rho_m^{(t)}=\\binom Nm^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$ (one $f$ shared by all copies, not $(\\rho_m^{(1)})^{\\otimes t}$). $P=|+\\rangle\\langle+|$, $|+\\rangle=N^{-1/2}\\sum_x|x\\rangle$. The plus-count $K$ is the number of $P$ outcomes when $\\{P,I-P\\}$ is measured on each copy; $\\Pr(K=k\\mid m)=\\mathrm{Tr}(\\rho_m^{(t)}\\Pi_k)$ with $\\Pi_k=\\sum_{|S|=k}\\bigotimes_i(P\\text{ if }i\\in S\\text{ else }I-P)$. A count-only rule chooses weight one with probability $q_k\\in[0,1]$ given $K=k$. Walsh basis $h_0=(1,1,1,1)/2$, $h_1=(1,-1,1,-1)/2$, $h_2=(1,1,-1,-1)/2$, $h_3=(1,-1,-1,1)/2$; product Walsh measurement measures each register in this basis, giving labels $(Y,Z)$.",
+     "domains": "$N=4$, $t=2$, hypotheses $m\\in\\{1,2\\}$ with prior $1/2$ each; $q\\in[0,1]^3$ indexed by $k\\in\\{0,1,2\\}$; label pairs $(Y,Z)\\in\\{0,1,2,3\\}^2$; decision sets $D\\subseteq\\{0,1,2,3\\}^2$.",
+     "quantifiers": "(i) The value $23/32$ is the maximum of $S(q)$ over all $q\\in[0,1]^3$ (attained, and an upper bound for every $q$). (ii) There exists a deterministic decision set $D$ of Walsh label pairs whose success is $29/32$.",
+     "assumptions": "Equal priors on $m=1$ and $m=2$; $N=4$; $t=2$; persistent memory sampled uniformly within its weight class.",
+     "conclusions": "$\\max_{q\\in[0,1]^3}S(q)=23/32$ where $S(q)=\\frac12\\sum_kq_k\\Pr(K=k\\mid1)+\\frac12\\sum_k(1-q_k)\\Pr(K=k\\mid2)$; there is a product Walsh measurement plus deterministic rule with success $29/32$ (the rule: weight two iff $Y=Z\\ne0$). Hence count-only rules are strictly suboptimal (gap $3/16$).",
+     "boundaries": "Randomized rules included (closed cube $[0,1]^3$); maximum attained at $(q_0,q_1,q_2)=(0,1,1)$.",
+     "nonvacuity": "All objects are concrete finite matrices; the set of count-only rules is nonempty (any $q\\in[0,1]^3$). The source gives the count laws $(9/16,6/16,1/16)$ and $(1,0,0)$ and the explicit rule $Y=Z\\ne0$.",
+     "why_useful": "Answers negatively the sufficiency part of Bohac's Remark 5.3: the plus-count statistic discards information (agreement of nonzero Walsh labels across copies) useful for discrimination.",
+     "prerequisites": "Bohac Theorem 5.1 (count law Binomial$(t,(1-2m/N)^2)$); orthonormality of the Walsh basis; table of weight-two states $\\pm h_j$; $\\rho_2^{(2)}=R/3$ with $R$ the projector onto $h_j\\otimes h_j$. Builds on the two-copy Lean witness in the cited trureturing repository."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Count-only versus Walsh discrimination of weight-1 and weight-2 memories on four addresses (two copies)",
+     "statement": "For $N=4$ addresses and a Boolean function $f:\\{0,1,2,3\\}\\to\\{0,1\\}$, let $|\\psi_f\\rangle=\\tfrac12\\sum_x(-1)^{f(x)}|x\\rangle$. Let $\\mathcal F_m$ be the functions with exactly $m$ ones and $\\rho_m^{(t)}=\\binom4m^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$ (one memory $f$ shared by all $t$ copies). Take $t=2$ and equal priors on $m=1,2$. Let $P=|+\\rangle\\langle+|$ with $|+\\rangle=\\tfrac12\\sum_x|x\\rangle$; the plus-count $K\\in\\{0,1,2\\}$ is the number of $P$ outcomes when $\\{P,I-P\\}$ is measured on each copy. A count-only rule says 'weight one' with probability $q_k\\in[0,1]$ when $K=k$, with success probability $S(q)=\\tfrac12\\sum_kq_k\\Pr(K=k\\mid1)+\\tfrac12\\sum_k(1-q_k)\\Pr(K=k\\mid2)$. Claim: (i) $\\max_{q\\in[0,1]^3}S(q)=23/32$ (attained); (ii) with the Walsh basis $h_0=(1,1,1,1)/2$, $h_1=(1,-1,1,-1)/2$, $h_2=(1,1,-1,-1)/2$, $h_3=(1,-1,-1,1)/2$ (orthonormal) measured on each register to give labels $(Y,Z)$, there is a deterministic decision set $D$ of label pairs (decide weight two iff $(Y,Z)\\in D$) whose success probability is exactly $29/32$ (e.g. $Y=Z\\neq0$). Hence count-only rules are strictly suboptimal.",
+     "motivation": "Bohac's Remark 5.3 asked whether the plus-count is a sufficient statistic for optimally discriminating exact-weight classes of a persistent QRAM memory. This instance answers the sufficiency part.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers the question in Remark 5.3 of Bohac (arXiv:2512.17503v1); the two-copy witness and constants 29/32 and 23/32 are reused from the upstream trureturing Lean source QramCountStatisticInsufficiency.",
+     "contribution": "The count laws are $(9/16,6/16,1/16)$ under weight one and $(1,0,0)$ under weight two, which gives the optimal count-only rule $(q_0,q_1,q_2)=(0,1,1)$ and value $23/32$. Under weight two, $\\rho_2^{(2)}=R/3$ with $R$ the projector onto the span of $h_j\\otimes h_j$, while weight one gives the uniform Walsh law $1/16$; the rule 'weight two iff $Y=Z\\neq0$' then succeeds with probability $29/32$."
+    },
+    "zh": {
+     "title": "四个地址上权重 1 与权重 2 存储的仅计数判别与 Walsh 判别(两份拷贝)",
+     "statement": "取 $N=4$ 个地址和布尔函数 $f:\\{0,1,2,3\\}\\to\\{0,1\\}$,令 $|\\psi_f\\rangle=\\tfrac12\\sum_x(-1)^{f(x)}|x\\rangle$。记 $\\mathcal F_m$ 为恰有 $m$ 个 1 的函数集合,$\\rho_m^{(t)}=\\binom4m^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$(所有 $t$ 份拷贝共享同一个存储 $f$)。取 $t=2$,两个假设 $m=1,2$ 先验各为 $1/2$。令 $P=|+\\rangle\\langle+|$,$|+\\rangle=\\tfrac12\\sum_x|x\\rangle$;在每份拷贝上测量 $\\{P,I-P\\}$,$K\\in\\{0,1,2\\}$ 为得到 $P$ 的次数(plus-count)。仅计数规则:当 $K=k$ 时以概率 $q_k\\in[0,1]$ 判为权重 1,其成功概率为 $S(q)=\\tfrac12\\sum_kq_k\\Pr(K=k\\mid1)+\\tfrac12\\sum_k(1-q_k)\\Pr(K=k\\mid2)$。结论:(i) $\\max_{q\\in[0,1]^3}S(q)=23/32$(可取到);(ii) 对每个寄存器用 Walsh 基 $h_0=(1,1,1,1)/2$、$h_1=(1,-1,1,-1)/2$、$h_2=(1,1,-1,-1)/2$、$h_3=(1,-1,-1,1)/2$(标准正交)测量得到标签 $(Y,Z)$,存在标签对的确定性判决集 $D$(当且仅当 $(Y,Z)\\in D$ 时判为权重 2),其成功概率恰为 $29/32$(例如 $Y=Z\\neq0$)。因此仅计数规则严格次优。",
+     "motivation": "Bohac 的 Remark 5.3 问 plus-count 是否是最优判别持久 QRAM 存储的精确权重类的充分统计量。该实例对充分性部分给出否定回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本笔记中证明。它回答 Bohac(arXiv:2512.17503v1)Remark 5.3 的问题;两份拷贝的见证及常数 29/32、23/32 沿用上游 trureturing Lean 源码 QramCountStatisticInsufficiency。",
+     "contribution": "计数分布在权重 1 下为 $(9/16,6/16,1/16)$,在权重 2 下为 $(1,0,0)$,由此得最优仅计数规则 $(q_0,q_1,q_2)=(0,1,1)$,值为 $23/32$。权重 2 下 $\\rho_2^{(2)}=R/3$,$R$ 为到 $h_j\\otimes h_j$ 张成子空间的投影;权重 1 下 Walsh 标签分布均匀(各 $1/16$)。判决规则“$Y=Z\\neq0$ 则判权重 2”的成功概率为 $29/32$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A finite, explicit two-copy computation with concrete matrices; the most self-contained entry point.",
+     "zh": "有限、显式的两份拷贝计算,矩阵具体,是最自足的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions reproduce the source model exactly: `weightClass N m` is F_m, `psi` has entries (-1)^{f(x)}/sqrt N, and `rho N m t` has (x,y)-entry binom(N,m)^{-1} Σ_f ∏_i ψ_f(x_i) conj ψ_f(y_i), i.e. the persistent mixture of (|ψ_f><ψ_f|)^{⊗t} rather than (ρ^{(1)})^{⊗t}; `plusProj` is |+><+| (all entries 1/N) and `countProj N t k` sums tensor products of P / I-P over k-subsets, which is precisely the event K=k of the per-copy {P,I-P} measurement. `countSuccess q` is the source's S(q) with q_k the probability of choosing weight one at K=k, and `IsGreatest {…, q ∈ [0,1]^3} (23/32)` states both attainment and the upper bound over all randomized count-only rules, matching 'maximum count-only success probability is 23/32, including randomized decisions'. The Walsh vectors match h_0..h_3 in address order 0..3, `walshProb` is the Born probability <h_Y⊗h_Z|ρ_m|h_Y⊗h_Z>, and the existential over a deterministic decision set D with equal-prior success exactly 29/32 is the source's 'there is a product Walsh measurement and a deterministic decision rule with success 29/32' (witness D = {(j,j): j≠0}); the value is a specific nontrivial number so the existential is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "40b18954c0c5aacba38d792cd05d581fb73bce87c0c0133775c87ba891dd5179",
+    "child_key": "92861e8351b64abbd8549b63f0e275d5f46f11e1a062d394338bf8c17e360138",
+    "whole_proposal_sha256": "e6964acfbfbe23126ea83e39d13a259e26c94ba67ebfe4aab0aee7d951cdafb8",
+    "whole_audit_sha256": "6ce3a9c8327476edf09a03f60366f7b9057641b26cd52809d7db10171ca0a4e7",
+    "proposal_sha256": "3463f5ed089e96cc4a3dd546b0333791a0afb2d099b0f5d59edbeb975d7ae7ac",
+    "audit_sha256": "51ba2dc724e46b71d546a2dd5f2407d9e9266a60fab407ad3f271589beae728b"
+   }
+  },
+  {
+   "id": "direct-dafd0f49bfe73f1731528ff0",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0925e3d35b4cf84a28161ef05d102c96ffd2cf3f084b8f6200dd66faaab93464",
+    "bytes": 13846,
+    "locator": "quote_1: bytes 6846..7280 sha256 fde32c98d1a5357900bc6dffa63ec90e03b8132347de115f768da7b2db1fed45; quote_2: bytes 6547..6803 sha256 723880bd93c2fcdea9eb5d1d11cb6404b9442a0549b28bf4e2afb467b29cadaa; quote_3: bytes 7968..8093 sha256 d442e3a343f02d5084cd7ed5e6f3688bc38c6c92ff5878e7eb9e7acb1bd6a093"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Filter Topology\nopen scoped ComplexOrder\n\n/-- Source §1: $\\mathcal F_m$, the Boolean functions on the $N$ addresses\n`{0,…,N-1}` with exactly `m` ones. -/\ndef weightClass (N m : ℕ) : Finset (Fin N → Bool) :=\n  Finset.univ.filter (fun f => (Finset.univ.filter (fun x => f x = true)).card = m)\n\n/-- Source eq. (model): $|\\psi_f\\rangle = N^{-1/2}\\sum_x (-1)^{f(x)}|x\\rangle$. -/\nnoncomputable def psi (N : ℕ) (f : Fin N → Bool) : Fin N → ℂ :=\n  fun x => (if f x then (-1 : ℂ) else 1) / ((Real.sqrt N : ℝ) : ℂ)\n\n/-- Source eq. (model): $\\rho_m^{(t)} = \\binom Nm^{-1}\\sum_{f\\in\\mathcal F_m}\n(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$ (persistent memory: one `f` for all\n`t` copies), as a matrix indexed by words `Fin t → Fin N`. -/\nnoncomputable def rho (N m t : ℕ) : Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  fun x y => (1 / (Nat.choose N m : ℂ)) *\n    ∑ f ∈ weightClass N m, ∏ i, (psi N f (x i) * star (psi N f (y i)))\n\n/-- Tensor product of `t` single-register operators. -/\ndef tensorOp {N t : ℕ} (M : Fin t → Matrix (Fin N) (Fin N) ℂ) :\n    Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  fun x y => ∏ i, M i (x i) (y i)\n\n/-- Source §1: $P = |+\\rangle\\langle+|$ with $|+\\rangle = N^{-1/2}\\sum_x|x\\rangle$. -/\nnoncomputable def plusProj (N : ℕ) : Matrix (Fin N) (Fin N) ℂ :=\n  fun _ _ => 1 / (N : ℂ)\n\n/-- Projector onto the event \"plus-count `K = k`\" when `{P, I-P}` is measured on\neach of the `t` copies. -/\nnoncomputable def countProj (N t k : ℕ) : Matrix (Fin t → Fin N) (Fin t → Fin N) ℂ :=\n  ∑ S ∈ (Finset.univ : Finset (Finset (Fin t))).filter (fun S => S.card = k),\n    tensorOp (fun i => if i ∈ S then plusProj N else 1 - plusProj N)\n\n/-- $\\Pr(K = k \\mid m)$ for $N = 4$. -/\nnoncomputable def countProb (m t k : ℕ) : ℝ :=\n  (Matrix.trace (rho 4 m t * countProj 4 t k)).re\n\n/-- Error (equal priors on `m = 1`, `m = 2`) of the randomized count-only rule\nthat chooses weight one with probability `q k` when `K = k`. -/\nnoncomputable def countError (t : ℕ) (q : Fin (t + 1) → ℝ) : ℝ :=\n  (1 / 2) * ∑ k : Fin (t + 1), (1 - q k) * countProb 1 t k +\n  (1 / 2) * ∑ k : Fin (t + 1), q k * countProb 2 t k\n\n/-- $P_{\\mathrm{count}}(t)$: minimum count-only error over randomized rules. -/\nnoncomputable def Pcount (t : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ q : Fin (t + 1) → ℝ, (∀ k, 0 ≤ q k ∧ q k ≤ 1) ∧ e = countError t q}\n\n/-- Source proof of Prop. 1: Walsh basis $h_0,\\dots,h_3$ on addresses `0,1,2,3`. -/\nnoncomputable def walsh : Fin 4 → Fin 4 → ℂ :=\n  fun j x => (![![1, 1, 1, 1], ![1, -1, 1, -1], ![1, 1, -1, -1], ![1, -1, -1, 1]] j x : ℂ) / 2\n\n/-- Product Walsh vector $h_{w_1}\\otimes\\cdots\\otimes h_{w_t}$. -/\nnoncomputable def walshWord {t : ℕ} (w : Fin t → Fin 4) : (Fin t → Fin 4) → ℂ :=\n  fun x => ∏ i, walsh (w i) (x i)\n\n/-- Probability of the Walsh label word `w` under hypothesis `m`. -/\nnoncomputable def walshProb (m t : ℕ) (w : Fin t → Fin 4) : ℝ :=\n  (∑ x, ∑ y, star (walshWord w x) * rho 4 m t x y * walshWord w y).re\n\n/-- Local Walsh rule: choose weight two exactly when all `t` labels are equal and\nnonzero. -/\ndef walshAccept (t : ℕ) : Finset (Fin t → Fin 4) :=\n  Finset.univ.filter (fun w => ∃ j : Fin 4, j ≠ 0 ∧ ∀ i, w i = j)\n\n/-- $P_{\\mathrm W}(t)$: equal-prior error of the local Walsh rule. -/\nnoncomputable def PW (t : ℕ) : ℝ :=\n  (1 / 2) * ∑ w ∈ walshAccept t, walshProb 1 t w +\n  (1 / 2) * ∑ w ∈ (walshAccept t)ᶜ, walshProb 2 t w\n\n/-- $P_*(t)$: minimum equal-prior error over all measurements on the `t` address\nregisters; a binary decision is a two-outcome POVM `{E, I - E}` with `E`\n(\"choose weight two\") satisfying `0 ≤ E ≤ I`. -/\nnoncomputable def Pstar (t : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ E : Matrix (Fin t → Fin 4) (Fin t → Fin 4) ℂ,\n    E.PosSemidef ∧ (1 - E).PosSemidef ∧\n    e = (1 / 2) * (Matrix.trace (rho 4 1 t * E)).re +\n        (1 / 2) * (Matrix.trace (rho 4 2 t * (1 - E))).re}\n\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℕ, 2 ≤ t →\n      Pcount t = (1 / 2) * (3 / 4 : ℝ) ^ t ∧\n      PW t = (3 / 2) * (1 / 4 : ℝ) ^ t ∧\n      (1 / 4) * (1 / 4 : ℝ) ^ t ≤ Pstar t ∧\n      Pstar t ≤ (3 / 2) * (1 / 4 : ℝ) ^ t) ∧\n  Tendsto (fun t : ℕ => -(1 / (t : ℝ)) * Real.log (Pstar t)) atTop (𝓝 (Real.log 4)) ∧\n  Tendsto (fun t : ℕ => -(1 / (t : ℝ)) * Real.log (Pcount t)) atTop\n    (𝓝 (Real.log (4 / 3))) ∧\n  Tendsto (fun t : ℕ => -(1 / (t : ℝ)) * Real.log (PW t)) atTop (𝓝 (Real.log 4))\n",
+   "target_sha256": "c61daf886101d21039f7974bd4c4b00b04f4cf876bf5ca2cb9a8f0a5991b2a3c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c61daf886101d21039f7974bd4c4b00b04f4cf876bf5ca2cb9a8f0a5991b2a3c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:31:02.532058115Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Model as in c1 with $N=4$: $\\rho_m^{(t)}=\\binom4m^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$. $P_{\\mathrm{count}}(t)$ = minimum equal-prior error over randomized count-only rules ($q\\in[0,1]^{t+1}$, $q_k$ = probability of choosing weight one at plus-count $K=k$). $P_{\\mathrm W}(t)$ = equal-prior error of the local Walsh rule: measure each register in the Walsh basis $h_0..h_3$, choose weight two iff all $t$ labels are equal and nonzero. $P_*(t)$ = minimum equal-prior error over all measurements on the $t$ registers, i.e. over effects $0\\le E\\le I$ (E = choose weight two), error $\\frac12\\mathrm{Tr}(\\rho_1E)+\\frac12\\mathrm{Tr}(\\rho_2(I-E))$.",
+     "domains": "$t\\in\\mathbb N$, $t\\ge2$ for the formulas; $t\\to\\infty$ over naturals for the limits; logarithms natural, real-valued.",
+     "quantifiers": "For every integer $t\\ge2$: the three error relations hold. Additionally the sequences $-t^{-1}\\ln P_*(t)$, $-t^{-1}\\ln P_{\\mathrm{count}}(t)$ (and $-t^{-1}\\ln P_{\\mathrm W}(t)$) converge to $\\ln4$, $\\ln(4/3)$ (and $\\ln 4$).",
+     "assumptions": "$N=4$, hypotheses exact weights 1 and 2, equal priors, persistent memory uniformly sampled in its class.",
+     "conclusions": "$P_{\\mathrm{count}}(t)=\\frac12(3/4)^t$, $P_{\\mathrm W}(t)=\\frac32 4^{-t}$, $\\frac14 4^{-t}\\le P_*(t)\\le\\frac32 4^{-t}$ for all $t\\ge2$; $\\lim -\\frac1t\\ln P_*(t)=\\ln4$; $\\lim-\\frac1t\\ln P_{\\mathrm{count}}(t)=\\ln(4/3)$; local Walsh measurements attain the optimal exponent $\\ln 4$.",
+     "boundaries": "$t=0,1$ excluded from the formulas (at $t=1$ the strategies tie, per REBUILD.md); limits concern only large $t$. Randomized count rules included.",
+     "nonvacuity": "Effects $E=0$, $E=I$ and any $q\\in[0,1]^{t+1}$ exist, so the infima are over nonempty sets; all errors are nonnegative. The source checks the formulas exactly for $1\\le t\\le64$ in verify.py.",
+     "why_useful": "Determines the optimal collective error exponent of this instance (answering Bohac's exponent question here) and shows count-only discrimination is exponentially suboptimal (ln(4/3) vs ln 4), while no entangling measurement is needed.",
+     "prerequisites": "Bohac Theorem 5.1 (count law; $\\xi_{\\mathrm{cl}}$), the c1 Walsh computations, decompositions of $\\rho_1^{(t)},\\rho_2^{(t)}$ into twelve pure terms with overlaps $2^{-t}$, strong concavity of fidelity (Watrous Cor. 3.26), Fuchs–van de Graaf inequality, Holevo–Helstrom theorem (Watrous Thm 3.4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Optimal error exponent ln 4 versus count exponent ln(4/3) for all t ≥ 2",
+     "statement": "Use the model of the previous target with $N=4$: $\\rho_m^{(t)}=\\binom4m^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$, equal priors on $m=1,2$. Let $P_{\\rm count}(t)$ be the minimum error over randomized count-only rules ($q\\in[0,1]^{t+1}$, $q_k$ the probability of answering weight one when the plus-count is $k$); $P_{\\rm W}(t)$ the error of measuring every register in the Walsh basis $h_0,\\dots,h_3$ and answering weight two iff all $t$ labels are equal and nonzero; and $P_*(t)$ the minimum error over all measurements on the $t$ registers, i.e. over effects $0\\le E\\le I$, with error $\\tfrac12\\mathrm{Tr}(\\rho_1^{(t)}E)+\\tfrac12\\mathrm{Tr}(\\rho_2^{(t)}(I-E))$. Claim: for every integer $t\\ge2$, $P_{\\rm count}(t)=\\tfrac12(3/4)^t$, $P_{\\rm W}(t)=\\tfrac32\\,4^{-t}$, and $\\tfrac14 4^{-t}\\le P_*(t)\\le\\tfrac32 4^{-t}$. Consequently $-\\tfrac1t\\ln P_*(t)\\to\\ln4$, $-\\tfrac1t\\ln P_{\\rm W}(t)\\to\\ln 4$ and $-\\tfrac1t\\ln P_{\\rm count}(t)\\to\\ln(4/3)$.",
+     "motivation": "Bohac's Remark 5.3 also asked for the optimal error exponent of exact-weight discrimination; the count statistic only gives the classical exponent $\\xi_{\\rm cl}=\\ln(4/3)$. This instance determines the true exponent.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, extending the two-copy witness. It answers the exponent part of Remark 5.3 of Bohac (arXiv:2512.17503v1) for this instance, identifying $\\ln(4/3)$ with Bohac's $\\xi_{\\rm cl}$ (Theorem 5.1(c)). It uses Watrous's strong concavity of fidelity and the Holevo–Helstrom theorem, and the Fuchs–van de Graaf inequality. The general characterization of the optimal exponent remains open.",
+     "contribution": "The count and Walsh errors are computed exactly from the count law and from decompositions of $\\rho_1^{(t)},\\rho_2^{(t)}$ into twelve pure terms with overlaps $2^{-t}$. The lower bound $\\tfrac14 4^{-t}$ for every measurement comes from a fidelity bound combined with Fuchs–van de Graaf (via strong concavity of fidelity). Matching upper and lower bounds give exponent $\\ln 4$, attained by local Walsh measurements, strictly above the count exponent."
+    },
+    "zh": {
+     "title": "对所有 t ≥ 2,最优误差指数 ln 4 与仅计数指数 ln(4/3)",
+     "statement": "沿用上一目标中 $N=4$ 的模型:$\\rho_m^{(t)}=\\binom4m^{-1}\\sum_{f\\in\\mathcal F_m}(|\\psi_f\\rangle\\langle\\psi_f|)^{\\otimes t}$,两假设 $m=1,2$ 先验各为 $1/2$。令 $P_{\\rm count}(t)$ 为随机化仅计数规则($q\\in[0,1]^{t+1}$,$q_k$ 为 plus-count 为 $k$ 时回答权重 1 的概率)的最小误差;$P_{\\rm W}(t)$ 为对每个寄存器用 Walsh 基 $h_0,\\dots,h_3$ 测量、当且仅当 $t$ 个标签全相等且非零时回答权重 2 的误差;$P_*(t)$ 为对 $t$ 个寄存器所有测量的最小误差,即对效应算子 $0\\le E\\le I$ 取最小,误差为 $\\tfrac12\\mathrm{Tr}(\\rho_1^{(t)}E)+\\tfrac12\\mathrm{Tr}(\\rho_2^{(t)}(I-E))$。结论:对每个整数 $t\\ge2$,$P_{\\rm count}(t)=\\tfrac12(3/4)^t$,$P_{\\rm W}(t)=\\tfrac32\\,4^{-t}$,且 $\\tfrac14 4^{-t}\\le P_*(t)\\le\\tfrac32 4^{-t}$。因此 $-\\tfrac1t\\ln P_*(t)\\to\\ln4$,$-\\tfrac1t\\ln P_{\\rm W}(t)\\to\\ln 4$,$-\\tfrac1t\\ln P_{\\rm count}(t)\\to\\ln(4/3)$。",
+     "motivation": "Bohac 的 Remark 5.3 还问了精确权重判别的最优误差指数;仅计数统计量只给出经典指数 $\\xi_{\\rm cl}=\\ln(4/3)$。该实例确定了真实指数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本笔记中证明,是两份拷贝见证的推广。它对该实例回答了 Bohac(arXiv:2512.17503v1)Remark 5.3 的指数部分,其中 $\\ln(4/3)$ 即 Bohac 的 $\\xi_{\\rm cl}$(Theorem 5.1(c))。证明使用 Watrous 的保真度强凹性、Holevo–Helstrom 定理和 Fuchs–van de Graaf 不等式。最优指数的一般刻画仍是开放问题。",
+     "contribution": "计数误差与 Walsh 误差由计数分布以及把 $\\rho_1^{(t)},\\rho_2^{(t)}$ 分解为重叠为 $2^{-t}$ 的十二个纯态项精确算出。对任意测量的下界 $\\tfrac14 4^{-t}$ 来自保真度界,结合 Fuchs–van de Graaf(借助保真度强凹性)。上下界匹配给出指数 $\\ln 4$,由局部 Walsh 测量达到,严格大于计数指数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs all-$t$ exact computations plus a fidelity-based lower bound over arbitrary collective measurements.",
+     "zh": "需要对所有 $t$ 的精确计算,以及针对任意集体测量的基于保真度的下界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d6fe8e7b5eea5397d7c41f01"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared model definitions are identical to c1 and faithful; `countError t q` is (1/2)Σ(1-q_k)Pr(K=k|1) + (1/2)Σ q_k Pr(K=k|2), the equal-prior error of a randomized count-only rule, and `Pcount` is its sInf over q ∈ [0,1]^{t+1}, a nonempty set bounded below by 0, so it is the source's 'minimum count-only error'. `PW t` uses `walshAccept t` = words whose labels all equal a common nonzero j, exactly 'choose weight two exactly when all t labels are equal and nonzero', with Born probabilities of product Walsh words; `Pstar t` is the sInf of (1/2)Tr(ρ_1 E)+(1/2)Tr(ρ_2(I-E)) over 0 ≤ E ≤ I (PosSemidef includes Hermiticity), which equals the minimum error over all measurements on the t registers followed by a binary decision. The quantifier `∀ t, 2 ≤ t →` and the formulas (1/2)(3/4)^t, (3/2)(1/4)^t, (1/4)(1/4)^t ≤ P_* ≤ (3/2)(1/4)^t match eq. (errors) with 4^{-t} = (1/4)^t, and the three Tendsto statements match the two stated limits plus the Walsh attainment sentence; nothing is weakened, and the bounds make P_* positive so the logarithms are meaningful."
+   },
+   "provenance": {
+    "whole_key": "40b18954c0c5aacba38d792cd05d581fb73bce87c0c0133775c87ba891dd5179",
+    "child_key": "d2ac8fbcb68d96acaab25a601b96626b12aa92d1633b2ab4535bee78e65fb7db",
+    "whole_proposal_sha256": "e6964acfbfbe23126ea83e39d13a259e26c94ba67ebfe4aab0aee7d951cdafb8",
+    "whole_audit_sha256": "6ce3a9c8327476edf09a03f60366f7b9057641b26cd52809d7db10171ca0a4e7",
+    "proposal_sha256": "81a10afd93c439c1afac6f5e01da70b6739a12e265c93e360d64d28b1b8154eb",
+    "audit_sha256": "ba9fc34835ded188dbdca2e4b1659921330e264e7e26a3738118b5e1a6d01501"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

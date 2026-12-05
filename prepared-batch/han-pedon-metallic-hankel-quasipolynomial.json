@@ -1,0 +1,530 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "han-pedon-metallic-hankel-quasipolynomial",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24404937-extending-han-pedon-2026-proof-of-conjecture-c-for-metallic-hankel",
+  "revision": "9aa332dbff6df9f093722f18bf9d04d8fe0ff58e",
+  "tree": "500cfde6e1db6dced7a7eded4b2fd18022fa1f8b"
+ },
+ "archive_sha256": "5d016ba17216f66ed84de92dc8d64622e72832afd35f0449f14e781e6dc25607",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24404937\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24404938\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 22518, \"sha256\": \"5d016ba17216f66ed84de92dc8d64622e72832afd35f0449f14e781e6dc25607\", \"url\": \"/api/v1/collected-papers/han-pedon-metallic-hankel-quasipolynomial/files/source?version=2\"}, \"work\": \"han-pedon-metallic-hankel-quasipolynomial\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-01e3614db2cd407720a1d117",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 3471..3927 sha256 72e9e0b08f7810b3b1caf70339f0b807bb90d37dde6692a3abe8c779daf30959; quote_2: bytes 2835..3038 sha256 61fdd55aea6c3343101542645482899626b054370b6e0a3ead6881a3d305d04a"
+   },
+   "lean": "import Mathlib\n\n/-- $[n]_q = 1 + q + \\cdots + q^{n-1}$ (note.tex, §1). -/\nnoncomputable def qInt (n : ℕ) : PowerSeries ℤ :=\n  ∑ i ∈ Finset.range n, PowerSeries.X ^ i\n\n/-- `f` is the coefficient sequence of $\\Phi_n=\\sum f_m q^m\\in\\mathbb Z[[q]]$ with\n$q\\Phi_n^2+((1+q^n)(1-q)-q[n]_q)\\Phi_n=1$, $f_0=1$ (note.tex, eq. (quadratic)). -/\ndef IsMetallic (n : ℕ) (f : ℕ → ℤ) : Prop :=\n  f 0 = 1 ∧\n  PowerSeries.X * (PowerSeries.mk f) ^ 2 +\n    ((1 + PowerSeries.X ^ n) * (1 - PowerSeries.X) - PowerSeries.X * qInt n) *\n      PowerSeries.mk f = 1\n\n/-- $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$, with $\\Delta_0^{(\\ell)}=1$\n(the empty determinant). -/\ndef shiftedHankel (f : ℕ → ℤ) (ℓ j : ℕ) : ℤ :=\n  Matrix.det (Matrix.of fun i k : Fin j => f (ℓ + (i : ℕ) + (k : ℕ)))\n\n/-- $\\rho=2n(n+1)$ for even $n$, $4n(n+1)$ for odd $n$. -/\ndef metallicPeriod (n : ℕ) : ℕ :=\n  if Even n then 2 * n * (n + 1) else 4 * n * (n + 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ ℓ : ℕ, n + 3 ≤ ℓ → ∀ f : ℕ → ℤ, IsMetallic n f →\n    ∀ r : ℕ, r < metallicPeriod n →\n      ∃ Q : Polynomial ℚ,\n        (∀ m : ℕ, ((shiftedHankel f ℓ (r + m * metallicPeriod n) : ℤ) : ℚ) = Q.eval (m : ℚ)) ∧\n        (∀ z : ℤ, ∃ y : ℤ, Q.eval (z : ℚ) = (y : ℚ)) ∧\n        (let a : ℤ := (ℓ : ℤ) - ((n : ℤ) + 1)\n         let ρ : ℤ := (metallicPeriod n : ℤ)\n         let K₀ : ℤ := ⌈(((r : ℤ) + a : ℤ) : ℚ) / (ρ : ℚ)⌉\n         let t : ℤ := K₀ * ρ - (r : ℤ)\n         (Q.natDegree : ℤ) ≤ t * (t - a) + a * (a - 1) ∧ a ≤ t ∧ t ≤ a + ρ - 1)\n",
+   "target_sha256": "1cf68e8be150cf725bed7539c2d5d93e30b3b7d2661564bfc52b11b36d7601b1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1cf68e8be150cf725bed7539c2d5d93e30b3b7d2661564bfc52b11b36d7601b1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:34:50.956145634Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$[n]_q=1+q+\\cdots+q^{n-1}$. $\\Phi_n=\\sum_{m\\ge0}f_mq^m\\in\\mathbb Z[[q]]$ is the solution of $q\\Phi_n^2+((1+q^n)(1-q)-q[n]_q)\\Phi_n=1$ with $f_0=1$ (unique, as the coefficient of $f_m$ in degree $m$ is 1). $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$, $\\Delta_0^{(\\ell)}=1$. $\\rho=2n(n+1)$ for even $n$, $\\rho=4n(n+1)$ for odd $n$. $a=\\ell-(n+1)$, $K_0=\\lceil (r+a)/\\rho\\rceil$, $t=K_0\\rho-r$.",
+     "domains": "$n,\\ell,r,m\\in\\mathbb N$; $f:\\mathbb N\\to\\mathbb Z$; $Q_{\\ell,r}\\in\\mathbb Q[X]$; $z\\in\\mathbb Z$; $a,K_0,t$ integers.",
+     "quantifiers": "For all $n\\ge1$, all $\\ell\\ge n+3$, (the metallic series $f$), all $0\\le r<\\rho$, there exists $Q\\in\\mathbb Q[X]$ such that for all $m\\ge0$, $\\Delta^{(\\ell)}_{r+m\\rho}=Q(m)$, for all $z\\in\\mathbb Z$, $Q(z)\\in\\mathbb Z$, and $\\deg Q\\le t(t-a)+a(a-1)$, with $a\\le t\\le a+\\rho-1$.",
+     "assumptions": "$n\\ge1$; $\\ell\\ge n+3$; $f$ is the coefficient sequence of $\\Phi_n$; $0\\le r<\\rho$.",
+     "conclusions": "Existence of the residue polynomial $Q_{\\ell,r}$ with $\\Delta^{(\\ell)}_{r+m\\rho}=Q_{\\ell,r}(m)$ for every $m\\ge0$ (including $m=0$), $Q_{\\ell,r}(\\mathbb Z)\\subseteq\\mathbb Z$, $\\deg Q_{\\ell,r}\\le t(t-a)+a(a-1)$ (the zero polynomial counts as satisfying it), and $a\\le t\\le a+\\rho-1$.",
+     "boundaries": "$m=0$ is included (first term of each residue). $r=0$ included. The smallest shift $\\ell=n+3$ ($a=2$) is included. For the zero polynomial the degree bound is vacuous (natDegree 0).",
+     "nonvacuity": "The series exists for every $n$ (recursive determination of $f_m$; the paper's Lean declaration ResiduePolynomials.result proves existence). For $n=1$, $\\ell=4$ the table in the paper gives e.g. $\\Delta_r^{(4)}=1,2,0,-2,-3,-4,0,4$ and $\\Delta_{r+8}^{(4)}=5,6,0,\\dots$, with nonconstant residue laws $1+4m$ etc.",
+     "why_useful": "Proves Han–Pedon's Conjecture C (arXiv:2610.36132v1, p. 6) in full, from the first term and with integer values on all integers, and gives an explicit degree bound used for the modular periods, generating functions and the golden affine laws.",
+     "prerequisites": "Inherited $(n+1)$-shift Hankel continued fraction (Han–Pedon Theorem 7.3; Ovsienko–Pedon §3.3), Han's normal-index determinant formula (Han 2016, Theorem 2.1), Lemma jets (endpoint coefficients polynomial in $K$), Lemma inverse (Bezout formula for $H^{-1}$), Jacobi's complementary-minor identity, Newton expansion of integer-valued polynomials."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quasi-polynomiality of higher-shift q-metallic Hankel determinants (Han–Pedon Conjecture C)",
+     "statement": "Let $[n]_q=1+q+\\cdots+q^{n-1}$ and let $\\Phi_n(q)=\\sum_{m\\ge0}f_mq^m\\in\\mathbb Z[[q]]$ be the series with $f_0=1$ and $q\\Phi_n^2+((1+q^n)(1-q)-q[n]_q)\\Phi_n=1$. Put $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$ (with $\\Delta_0^{(\\ell)}=1$), and $\\rho=2n(n+1)$ for even $n$, $\\rho=4n(n+1)$ for odd $n$. For every $n\\ge1$, every $\\ell\\ge n+3$ and every $0\\le r<\\rho$ there is a polynomial $Q_{\\ell,r}\\in\\mathbb Q[X]$ with $\\Delta^{(\\ell)}_{r+m\\rho}=Q_{\\ell,r}(m)$ for all $m\\ge0$ (including $m=0$), and $Q_{\\ell,r}(z)\\in\\mathbb Z$ for all $z\\in\\mathbb Z$. Moreover, with $a=\\ell-(n+1)$, $K_0=\\lceil (r+a)/\\rho\\rceil$ and $t=K_0\\rho-r$, one has $a\\le t\\le a+\\rho-1$ and $\\deg Q_{\\ell,r}\\le t(t-a)+a(a-1)$ (the zero polynomial satisfies any nonnegative bound).",
+     "motivation": "Han and Pedon studied Hankel determinants of the q-metallic series and conjectured (Conjecture C) that at every shift $\\ell\\ge n+3$ they are quasi-polynomial in the size $j$. This extends the periodic behaviour known at lower shifts and gives a complete description from the first term.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statement is Conjecture C of Han and Pedon (arXiv:2610.36132v1, p. 6). The proof uses Han–Pedon's continued fractions (Theorem 7.3 of arXiv:2502.05993), Ovsienko–Pedon §3.3, and Han's Hankel continued fraction determinant formula (Adv. Math. 2016, Theorem 2.1).",
+     "contribution": "The large Hankel determinant at a normal index is reduced, via Jacobi's complementary-minor identity, to a fixed-size minor of the inverse Hankel matrix. A Bezout-type formula for the inverse expresses its entries through endpoint coefficients of two continuants, which are polynomial in the number of continued-fraction periods. This gives polynomiality in each residue class with an explicit degree bound; integer-valuedness follows from a Newton expansion of integer-valued polynomials."
+    },
+    "zh": {
+     "title": "高位移 q-metallic Hankel 行列式的拟多项式性（Han–Pedon 猜想 C）",
+     "statement": "设 $[n]_q=1+q+\\cdots+q^{n-1}$，$\\Phi_n(q)=\\sum_{m\\ge0}f_mq^m\\in\\mathbb Z[[q]]$ 为满足 $f_0=1$ 及 $q\\Phi_n^2+((1+q^n)(1-q)-q[n]_q)\\Phi_n=1$ 的幂级数。记 $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$（$\\Delta_0^{(\\ell)}=1$），并令 $n$ 为偶数时 $\\rho=2n(n+1)$，$n$ 为奇数时 $\\rho=4n(n+1)$。则对每个 $n\\ge1$、每个 $\\ell\\ge n+3$ 及每个 $0\\le r<\\rho$，存在多项式 $Q_{\\ell,r}\\in\\mathbb Q[X]$，使得对所有 $m\\ge0$（包括 $m=0$）有 $\\Delta^{(\\ell)}_{r+m\\rho}=Q_{\\ell,r}(m)$，且对所有 $z\\in\\mathbb Z$ 有 $Q_{\\ell,r}(z)\\in\\mathbb Z$。此外，令 $a=\\ell-(n+1)$，$K_0=\\lceil (r+a)/\\rho\\rceil$，$t=K_0\\rho-r$，则 $a\\le t\\le a+\\rho-1$ 且 $\\deg Q_{\\ell,r}\\le t(t-a)+a(a-1)$（零多项式满足任何非负次数界）。",
+     "motivation": "Han 与 Pedon 研究了 q-metallic 级数的 Hankel 行列式，并猜想（猜想 C）在每个位移 $\\ell\\ge n+3$ 处，它们关于阶数 $j$ 是拟多项式。这推广了低位移处已知的周期性，并给出从第一项起的完整描述。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该命题即 Han 与 Pedon 的猜想 C（arXiv:2610.36132v1，第 6 页）。证明使用了 Han–Pedon 的连分式（arXiv:2502.05993 定理 7.3）、Ovsienko–Pedon §3.3，以及 Han 的 Hankel 连分式行列式公式（Adv. Math. 2016，定理 2.1）。",
+     "contribution": "借助 Jacobi 补子式恒等式，将正规指标处的大 Hankel 行列式化为逆 Hankel 矩阵的一个固定大小的子式。逆矩阵的 Bezout 型公式用两个连分式分子的端点系数表示其元素，这些系数关于连分式周期数是多项式。由此得到每个剩余类上的多项式性及显式次数界；整值性来自整值多项式的 Newton 展开。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem of the paper and the hardest to attack: it combines continued-fraction machinery, complementary minors and a degree analysis.",
+     "zh": "本文的主定理，也是最难的一个：它结合了连分式工具、补子式和次数分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b7803e1afcac29f9b2cf8594"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsMetallic n f` encodes exactly eq. (quadratic): `X * (mk f)^2 + ((1 + X^n) * (1 - X) - X * qInt n) * mk f = 1` with f 0 = 1 and qInt n = sum_{i<n} X^i = [n]_q. The solution exists and is unique, as the paper notes, so quantifying over all solutions is equivalent to speaking of Phi_n. `shiftedHankel f l j = det (f (l+i+k))_{Fin j}` matches Delta_j^(l), and the empty determinant gives 1 at j=0. `metallicPeriod` matches rho. The quantifiers (n>=1, l>=n+3, r<rho, exists Q in Q[X]) match Theorem main, as do the residue identity for every m:N including m=0 and integer values at every z:Z. The degree data a, rho, K0 = ceil((r+a)/rho) and t = K0*rho - r are computed in Z/Q, so nothing is truncated. `natDegree` gives 0 for the zero polynomial, which matches the source convention that a zero polynomial satisfies any nonnegative bound. The side conditions a <= t <= a+rho-1 appear as conclusions, as in the display. I found no dropped or added hypotheses, and the role main_result is correct."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "8db3e40bf9f9080f28112ee013e369ec173dcfb9117294d770a66d8e32983f71",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "ba113053ff4d0d2ea3a538ca0198119f36e3afbf5b38f77c53c791fa145dbb57",
+    "audit_sha256": "d16dbe7b24f1487316bca6cc7744eef63d4418cbd9ad5aecdfa59d74e419190a"
+   }
+  },
+  {
+   "id": "direct-b7803e1afcac29f9b2cf8594",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 10522..10800 sha256 ee37791bcfdc8ceff2af676b8c917b64383bd883671f4a503419b21a2bd7e73d; quote_2: bytes 7930..8007 sha256 0bb9d22ffe2abbbb8960d472f1514f28819e7106961c37a9d3e24bf67db778b3"
+   },
+   "lean": "import Mathlib\n\n/-- The linear functional $\\mathcal L(x^v)=g_v$ applied to $p(x)x^v$:\n$\\mathcal L(p\\,x^v)=\\sum_i p_i g_{i+v}$ (note.tex, §2). The sum is over all\ncoefficients of `p` (its support). -/\nnoncomputable def momentL {R : Type} [CommRing R] (g : ℕ → R) (p : Polynomial R) (v : ℕ) : R :=\n  p.sum fun i a => a * g (i + v)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (R : Type) [CommRing R] (N : ℕ) (g : ℕ → R) (c d : Polynomial R),\n    -- $H=(g_{i+k})_{i,k<N}$ has determinant 1\n    (Matrix.of fun i k : Fin N => g ((i : ℕ) + (k : ℕ))).det = 1 →\n    -- $c$ monic of degree $N$, $\\deg d < N$\n    c.Monic → c.natDegree = N → d.degree < (N : WithBot ℕ) →\n    -- (orth): $\\mathcal L(cx^v)=0$ and $\\mathcal L(dx^v)=-\\mathbf 1_{v=N-1}$ for $v<N$\n    (∀ v : ℕ, v < N → momentL g c v = 0) →\n    (∀ v : ℕ, v < N → momentL g d v = if v = N - 1 then -1 else 0) →\n    ∀ i k : Fin N,\n      (Matrix.of fun i k : Fin N => g ((i : ℕ) + (k : ℕ)))⁻¹ i k =\n        -∑ v ∈ Finset.range ((k : ℕ) + 1),\n          (c.coeff ((i : ℕ) + (k : ℕ) + 1 - v) * d.coeff v -\n            d.coeff ((i : ℕ) + (k : ℕ) + 1 - v) * c.coeff v)\n",
+   "target_sha256": "45863c4fa16d17dfbf155f3236d6893662c37cb73b9b6388c75d4f1b734bc803",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "45863c4fa16d17dfbf155f3236d6893662c37cb73b9b6388c75d4f1b734bc803",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:35:11.746528415Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal L$ is the linear functional on polynomials with $\\mathcal L(x^v)=g_v$, so $\\mathcal L(p\\,x^v)=\\sum_i p_i g_{i+v}$. $H=(g_{i+k})_{0\\le i,k<N}$. Coefficients $c_m,d_m$ are zero outside the support.",
+     "domains": "$N\\in\\mathbb N$; $g:\\mathbb N\\to R$ for a commutative ring $R$ (the paper uses integer moments $g_s=f_{n+1+s}$; the proof is ring-independent); $c,d\\in R[x]$; $0\\le i,k<N$.",
+     "quantifiers": "For all $R$, $N$, $g$, $c$, $d$ satisfying the hypotheses, for all $i,k<N$, the displayed identity holds.",
+     "assumptions": "$\\det H=1$; $c$ monic of degree $N$; $\\deg d<N$; $\\mathcal L(cx^v)=0$ for $v<N$; $\\mathcal L(dx^v)=-\\mathbf 1_{v=N-1}$ for $v<N$.",
+     "conclusions": "$(H^{-1})_{ik}=-\\sum_{v=0}^{k}(c_{i+k+1-v}d_v-d_{i+k+1-v}c_v)$ for all $0\\le i,k<N$.",
+     "boundaries": "$N=1$ is covered (the paper notes this). $N=0$ is vacuous (no entries). $v$ ranges over $0..k$ inclusive.",
+     "nonvacuity": "In the paper, for $p=K\\nu L$ the normal index $N=K\\rho$ gives $\\Delta_N^{(n+1)}=1$, $c=C_p$, $d=C_{p-1}$ satisfying (orth). Elementary instance: $N=1$, $g_0=1$, $c=x-g_1$, $d=-1$.",
+     "why_useful": "Expresses every entry of $H_N^{-1}$ through the two normal polynomials, so the complementary minor in Jacobi's identity has entries depending only on endpoint coefficients of $c,d$; this is the fixed-size reduction behind the main theorem.",
+     "prerequisites": "Only the moment relations (orth) and the Bezout polynomial $B(x,y)=-(c(x)d(y)-d(x)c(y))/(x-y)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bezout formula for the inverse of a unimodular Hankel matrix",
+     "statement": "Let $R$ be a commutative ring, $g:\\mathbb N\\to R$, and $\\mathcal L$ the linear functional on $R[x]$ with $\\mathcal L(x^v)=g_v$, so $\\mathcal L(p\\,x^v)=\\sum_i p_ig_{i+v}$. Let $H=(g_{i+k})_{0\\le i,k<N}$ with $\\det H=1$. Let $c,d\\in R[x]$ with $c$ monic of degree $N$, $\\deg d<N$, $\\mathcal L(cx^v)=0$ for $v<N$, and $\\mathcal L(dx^v)=-\\mathbf 1_{v=N-1}$ for $v<N$. Extending coefficients by zero, for all $0\\le i,k<N$: $(H^{-1})_{ik}=-\\sum_{v=0}^{k}(c_{i+k+1-v}d_v-d_{i+k+1-v}c_v)$.",
+     "motivation": "It expresses every entry of the inverse Hankel matrix through the two normal polynomials, so that the complementary minor in Jacobi's identity involves only endpoint coefficients of these polynomials. This is the fixed-size reduction behind the main theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Lemma inverse in the paper); it is a Bezoutian/Christoffel–Darboux type formula.",
+     "contribution": "One forms the Bezout polynomial $B(x,y)=-(c(x)d(y)-d(x)c(y))/(x-y)$ and uses the moment relations for $c$ and $d$ to show that applying $\\mathcal L$ in the appropriate variable to $B$ reproduces the identity matrix, i.e. $BH=I$. Comparing coefficients gives the displayed formula. The argument is independent of the ring."
+    },
+    "zh": {
+     "title": "酉模 Hankel 矩阵逆的 Bezout 公式",
+     "statement": "设 $R$ 为交换环，$g:\\mathbb N\\to R$，$\\mathcal L$ 为 $R[x]$ 上满足 $\\mathcal L(x^v)=g_v$ 的线性泛函，即 $\\mathcal L(p\\,x^v)=\\sum_i p_ig_{i+v}$。设 $H=(g_{i+k})_{0\\le i,k<N}$ 且 $\\det H=1$。设 $c,d\\in R[x]$，$c$ 为 $N$ 次首一多项式，$\\deg d<N$，且对 $v<N$ 有 $\\mathcal L(cx^v)=0$、$\\mathcal L(dx^v)=-\\mathbf 1_{v=N-1}$。系数在支撑之外取零，则对所有 $0\\le i,k<N$：$(H^{-1})_{ik}=-\\sum_{v=0}^{k}(c_{i+k+1-v}d_v-d_{i+k+1-v}c_v)$。",
+     "motivation": "它用两个正规多项式表示逆 Hankel 矩阵的每个元素，使 Jacobi 恒等式中的补子式只涉及这些多项式的端点系数。这是主定理背后的固定大小约化。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（文中的 Lemma inverse）；属于 Bezoutian/Christoffel–Darboux 型公式。",
+     "contribution": "构造 Bezout 多项式 $B(x,y)=-(c(x)d(y)-d(x)c(y))/(x-y)$，利用 $c,d$ 的矩关系证明对 $B$ 的相应变量作用 $\\mathcal L$ 得到单位矩阵，即 $BH=I$。比较系数即得所述公式。该论证与环无关。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short, self-contained linear-algebra identity over any commutative ring, needing no continued-fraction background.",
+     "zh": "这是一个简短、自含的任意交换环上的线性代数恒等式，不需要连分式背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses match Lemma inverse exactly. They are det H = 1, c monic with natDegree N, d.degree < N, and both parts of (orth): `momentL g c v = 0` and `momentL g d v = if v = N-1 then -1 else 0` for v<N. Here `momentL g p v = sum_i p_i g_{i+v}` is L(p x^v) with L(x^v) = g_v. The conclusion gives `H⁻¹ i k` as minus the sum over v in range (k+1) of (c_{i+k+1-v} d_v - d_{i+k+1-v} c_v). The natural-number subtraction is never truncated because v <= k, and `Polynomial.coeff` supplies the extension by zero. Mathlib's inverse equals the true inverse when det = 1. I checked the sign on the case N=1, g0=1, c=x-g1, d=-1: both sides equal 1. Calling it a key lemma is right, since it drives the fixed-size reduction."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "3acfa808b103db1898afcaf8070ca068f0112200d7ff1ea6b7c55737c99c79c4",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "c2b007375a30f66fddce7a4ad8aed850f4f023930bbe840f310fa07ad6e1cab1",
+    "audit_sha256": "f0aaaecfbe32e641297e30868fffdd1ccdcc6b4d1b8379b569b62bc437e8760e"
+   }
+  },
+  {
+   "id": "direct-9010a7ad86f7a20a95a41c57",
+   "candidate": "c3",
+   "claims": [
+    "s4",
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 14410..14761 sha256 d9909edd94bca1cfe491bfae50ccabb7b7b756b5895097ead748b4084c641b2a; quote_2: bytes 15461..15724 sha256 b5c7ac9e1f3f4759871e659f6102315c0654852ec5c6e4fdf939c99def69525b"
+   },
+   "lean": "import Mathlib\n\n/-- $[n]_q = 1 + q + \\cdots + q^{n-1}$ (note.tex, §1). -/\nnoncomputable def qInt (n : ℕ) : PowerSeries ℤ :=\n  ∑ i ∈ Finset.range n, PowerSeries.X ^ i\n\n/-- `f` is the coefficient sequence of $\\Phi_n$ (note.tex, eq. (quadratic)). -/\ndef IsMetallic (n : ℕ) (f : ℕ → ℤ) : Prop :=\n  f 0 = 1 ∧\n  PowerSeries.X * (PowerSeries.mk f) ^ 2 +\n    ((1 + PowerSeries.X ^ n) * (1 - PowerSeries.X) - PowerSeries.X * qInt n) *\n      PowerSeries.mk f = 1\n\n/-- $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$, $\\Delta_0^{(\\ell)}=1$. -/\ndef shiftedHankel (f : ℕ → ℤ) (ℓ j : ℕ) : ℤ :=\n  Matrix.det (Matrix.of fun i k : Fin j => f (ℓ + (i : ℕ) + (k : ℕ)))\n\n/-- $\\rho=2n(n+1)$ for even $n$, $4n(n+1)$ for odd $n$. -/\ndef metallicPeriod (n : ℕ) : ℕ :=\n  if Even n then 2 * n * (n + 1) else 4 * n * (n + 1)\n\n/-- $L_d=\\operatorname{lcm}(1,\\ldots,\\max(1,d))$ (Corollary `modular`). -/\ndef lcmUpTo (d : ℕ) : ℕ := (Finset.Icc 1 (max 1 d)).lcm id\n\n/-- \"d bounds the degrees of all residue polynomials\": for every residue\n$0\\le r<\\rho$ some $Q\\in\\mathbb Q[X]$ of degree $\\le d$ has\n$\\Delta^{(\\ell)}_{r+m\\rho}=Q(m)$ for all $m\\ge0$. -/\ndef ResidueDegreeBound (n ℓ : ℕ) (f : ℕ → ℤ) (d : ℕ) : Prop :=\n  ∀ r : ℕ, r < metallicPeriod n →\n    ∃ Q : Polynomial ℚ, Q.natDegree ≤ d ∧\n      ∀ m : ℕ, ((shiftedHankel f ℓ (r + m * metallicPeriod n) : ℤ) : ℚ) = Q.eval (m : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ ℓ : ℕ, ∀ f : ℕ → ℤ, IsMetallic n f →\n    -- lower shifts (Corollary `allshifts`): period ρ modulo every M ≥ 1\n    (ℓ ≤ n + 2 → ∀ M : ℤ, 1 ≤ M → ∀ j : ℕ,\n        shiftedHankel f ℓ (j + metallicPeriod n) ≡ shiftedHankel f ℓ j [ZMOD M]) ∧\n    -- higher shifts (Corollary `modular`)\n    (n + 3 ≤ ℓ →\n      (∀ d : ℕ, ResidueDegreeBound n ℓ f d → ∀ M : ℕ, 1 ≤ M → ∀ j : ℕ,\n        shiftedHankel f ℓ (j + metallicPeriod n * M * lcmUpTo d) ≡\n            shiftedHankel f ℓ j [ZMOD (M : ℤ)] ∧\n        shiftedHankel f ℓ (j + metallicPeriod n * M * Nat.factorial d) ≡\n            shiftedHankel f ℓ j [ZMOD (M : ℤ)]) ∧\n      -- explicit bound $d=a(a-1)+(a+\\rho-1)(\\rho-1)$, $a=\\ell-(n+1)$ (here $a\\ge2$, $\\rho\\ge8$)\n      ResidueDegreeBound n ℓ f\n        ((ℓ - (n + 1)) * (ℓ - (n + 1) - 1) +\n          (ℓ - (n + 1) + metallicPeriod n - 1) * (metallicPeriod n - 1)))\n",
+   "target_sha256": "75872ed72f45f72d627cf77ea46671b59bf81a8f688aad4b42e0c3b67e6d15be",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "75872ed72f45f72d627cf77ea46671b59bf81a8f688aad4b42e0c3b67e6d15be",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:35:21.638007158Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f,\\Delta_j^{(\\ell)},\\rho$ as in c1. $a=\\ell-(n+1)$. $L_d=\\operatorname{lcm}(1,\\dots,\\max(1,d))$. \"$d$ bounds the degrees of all residue polynomials\": for every $0\\le r<\\rho$ there is $Q\\in\\mathbb Q[X]$ of degree $\\le d$ with $\\Delta^{(\\ell)}_{r+m\\rho}=Q(m)$ for all $m\\ge0$. A sequence has period $p$ modulo $M$ from $j=0$ if $u_{j+p}\\equiv u_j\\pmod M$ for all $j\\ge0$.",
+     "domains": "$n,\\ell,j,d\\in\\mathbb N$; $M$ a positive integer.",
+     "quantifiers": "For all $n\\ge1$, $\\ell\\ge0$: (i) if $\\ell\\le n+2$, for all $M\\ge1$ and all $j$, $\\Delta^{(\\ell)}_{j+\\rho}\\equiv\\Delta^{(\\ell)}_j\\pmod M$; (ii) if $\\ell\\ge n+3$: for every $d$ bounding the residue degrees, all $M\\ge1$, all $j$: $\\Delta_{j+\\rho ML_d}\\equiv\\Delta_j$ and $\\Delta_{j+\\rho M d!}\\equiv\\Delta_j\\pmod M$; and $d=a(a-1)+(a+\\rho-1)(\\rho-1)$ bounds the residue degrees.",
+     "assumptions": "$n\\ge1$; $f$ the metallic coefficient sequence; $M\\ge1$; for (ii) $\\ell\\ge n+3$ and $d$ a residue degree bound.",
+     "conclusions": "Periodicity from $j=0$ modulo every $M\\ge1$ with the stated periods $\\rho$ (lower shifts), $\\rho ML_d$ and $\\rho Md!$ (higher shifts), and validity of the explicit bound $d=a(a-1)+(a+\\rho-1)(\\rho-1)$.",
+     "boundaries": "$j=0$ included; $M=1$ trivial; $d=0$ handled by $\\max(1,d)$, $L_0=1$; $\\ell=n+2$ and $\\ell=n+3$ both included in their respective cases.",
+     "nonvacuity": "For $n=1,\\ell=4$ the residue laws are affine (Corollary golden), so $d=1$ is a bound and the period is $8M$; the paper refines it to $8M/\\gcd(M,4)$.",
+     "why_useful": "Strengthens the ultimate prime-modulus periodicity of Han–Pedon's Theorem F to every modulus, from the first term, at every shift.",
+     "prerequisites": "Theorem main (c1), integer Newton expansion, Vandermonde's identity; for $\\ell\\le n+2$ Han–Pedon Theorem B (arXiv:2502.05993 and arXiv:2610.36132) and Ovsienko–Pedon Theorem 1.6."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Periodicity of q-metallic Hankel determinants modulo every integer at every shift",
+     "statement": "With $f,\\Delta_j^{(\\ell)},\\rho$ as in the main theorem, let $L_d=\\operatorname{lcm}(1,\\dots,\\max(1,d))$. Fix $n\\ge1$ and $M\\ge1$. (i) If $\\ell\\le n+2$, then $\\Delta^{(\\ell)}_{j+\\rho}\\equiv\\Delta^{(\\ell)}_j\\pmod M$ for all $j\\ge0$. (ii) If $\\ell\\ge n+3$, and $d\\ge0$ is such that for every $0\\le r<\\rho$ some $Q\\in\\mathbb Q[X]$ of degree $\\le d$ satisfies $\\Delta^{(\\ell)}_{r+m\\rho}=Q(m)$ for all $m\\ge0$, then $\\Delta^{(\\ell)}_{j+\\rho ML_d}\\equiv\\Delta^{(\\ell)}_j$ and $\\Delta^{(\\ell)}_{j+\\rho M d!}\\equiv\\Delta^{(\\ell)}_j\\pmod M$ for all $j\\ge0$. Moreover, with $a=\\ell-(n+1)$, the value $d=a(a-1)+(a+\\rho-1)(\\rho-1)$ is such a bound.",
+     "motivation": "Han and Pedon proved only ultimate periodicity modulo primes (their Theorem F). Here periodicity is obtained from the first term, modulo every positive integer, at every shift.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The lower-shift case uses Han–Pedon's Theorem B (in both of their papers) and Ovsienko–Pedon's Theorem 1.6. The result strengthens Han–Pedon's Theorem F.",
+     "contribution": "By the main theorem each residue class is an integer-valued polynomial of degree at most $d$, hence an integer combination of binomial coefficients $\\binom mv$ (Newton expansion). Vandermonde's identity shows that shifting $m$ by a multiple of $M L_d$ changes the polynomial's values only by multiples of $M$. The explicit degree bound follows from the bound in the main theorem."
+    },
+    "zh": {
+     "title": "任意位移下 q-metallic Hankel 行列式模任意整数的周期性",
+     "statement": "沿用主定理中的 $f,\\Delta_j^{(\\ell)},\\rho$，令 $L_d=\\operatorname{lcm}(1,\\dots,\\max(1,d))$。固定 $n\\ge1$ 与 $M\\ge1$。(i) 若 $\\ell\\le n+2$，则对所有 $j\\ge0$ 有 $\\Delta^{(\\ell)}_{j+\\rho}\\equiv\\Delta^{(\\ell)}_j\\pmod M$。(ii) 若 $\\ell\\ge n+3$，且 $d\\ge0$ 满足：对每个 $0\\le r<\\rho$ 存在次数 $\\le d$ 的 $Q\\in\\mathbb Q[X]$ 使得对所有 $m\\ge0$ 有 $\\Delta^{(\\ell)}_{r+m\\rho}=Q(m)$，则对所有 $j\\ge0$ 有 $\\Delta^{(\\ell)}_{j+\\rho ML_d}\\equiv\\Delta^{(\\ell)}_j$ 且 $\\Delta^{(\\ell)}_{j+\\rho M d!}\\equiv\\Delta^{(\\ell)}_j\\pmod M$。此外，令 $a=\\ell-(n+1)$，则 $d=a(a-1)+(a+\\rho-1)(\\rho-1)$ 即是这样的一个界。",
+     "motivation": "Han 与 Pedon 只证明了模素数的最终周期性（其定理 F）。这里得到了从第一项起、模任意正整数、在任意位移下的周期性。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。低位移情形使用 Han–Pedon 的定理 B（两篇论文中均有）与 Ovsienko–Pedon 的定理 1.6。该结果加强了 Han–Pedon 的定理 F。",
+     "contribution": "由主定理，每个剩余类上是次数至多为 $d$ 的整值多项式，因而是二项式系数 $\\binom mv$ 的整系数组合（Newton 展开）。Vandermonde 恒等式表明，将 $m$ 平移 $ML_d$ 的倍数只改变该多项式值 $M$ 的倍数。显式次数界来自主定理中的次数界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of the main theorem, but it needs its integer-valuedness and degree bound.",
+     "zh": "这是主定理的直接推论，但需要用到其整值性与次数界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-01e3614db2cd407720a1d117"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For l <= n+2, the Lean statement asserts Delta_{j+rho} ≡ Delta_j mod M for every M>=1 and every j>=0. That is periodicity from j=0 with period rho, as in Corollary allshifts. For l >= n+3 it quantifies over every d with `ResidueDegreeBound n l f d`. The residue polynomials are uniquely determined by their values, so this is exactly 'd bounds the degrees of all residue polynomials'. It then asserts both periods, rho*M*L_d (with `lcmUpTo d = lcm(Icc 1 (max 1 d))`) and rho*M*d!, and states that the explicit d = a(a-1)+(a+rho-1)(rho-1) is a valid bound. The natural-number subtractions in that bound are safe because a >= 2 and rho >= 8 there. The bound equals max over a<=t<=a+rho-1 of t(t-a)+a(a-1), attained at t=a+rho-1, as the proof states."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "48adb75c210c574eefc4596dcc530e0e439775610d7df7d223563744bd97b772",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "74f14cd150795a50c74bd33b5788a29bfce41d7aedbc40d287d0b2acf2100249",
+    "audit_sha256": "da5d8c03fbe0460d655b54feb661c0257b59983e197a2440221ee1f99d0eb688"
+   }
+  },
+  {
+   "id": "direct-da70ec378004212da2201e6a",
+   "candidate": "c4",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 16232..16606 sha256 de0dba5af59b6ee15b269eaf577985d219508e1afecc0d43c76b64eed7cc39e1"
+   },
+   "lean": "import Mathlib\n\n/-- $[n]_q = 1 + q + \\cdots + q^{n-1}$ (note.tex, §1). -/\nnoncomputable def qInt (n : ℕ) : PowerSeries ℤ :=\n  ∑ i ∈ Finset.range n, PowerSeries.X ^ i\n\n/-- `f` is the coefficient sequence of $\\Phi_n$ (note.tex, eq. (quadratic)). -/\ndef IsMetallic (n : ℕ) (f : ℕ → ℤ) : Prop :=\n  f 0 = 1 ∧\n  PowerSeries.X * (PowerSeries.mk f) ^ 2 +\n    ((1 + PowerSeries.X ^ n) * (1 - PowerSeries.X) - PowerSeries.X * qInt n) *\n      PowerSeries.mk f = 1\n\n/-- $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$, $\\Delta_0^{(\\ell)}=1$. -/\ndef shiftedHankel (f : ℕ → ℤ) (ℓ j : ℕ) : ℤ :=\n  Matrix.det (Matrix.of fun i k : Fin j => f (ℓ + (i : ℕ) + (k : ℕ)))\n\n/-- $\\rho=2n(n+1)$ for even $n$, $4n(n+1)$ for odd $n$. -/\ndef metallicPeriod (n : ℕ) : ℕ :=\n  if Even n then 2 * n * (n + 1) else 4 * n * (n + 1)\n\n/-- The choice of $d$ in Corollary `rational`: $0$ for $\\ell\\le n+2$, otherwise the\nexplicit degree bound $a(a-1)+(a+\\rho-1)(\\rho-1)$, $a=\\ell-(n+1)$, of Corollary `modular`. -/\ndef rationalDeg (n ℓ : ℕ) : ℕ :=\n  if ℓ ≤ n + 2 then 0 else\n    (ℓ - (n + 1)) * (ℓ - (n + 1) - 1) +\n      (ℓ - (n + 1) + metallicPeriod n - 1) * (metallicPeriod n - 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ ℓ : ℕ, ∀ f : ℕ → ℤ, IsMetallic n f →\n    let ρ := metallicPeriod n\n    let d := rationalDeg n ℓ\n    (∃ R : Polynomial ℤ, R.natDegree < ρ * (d + 1) ∧\n      PowerSeries.mk (fun j => shiftedHankel f ℓ j) * (1 - PowerSeries.X ^ ρ) ^ (d + 1) =\n        (R : PowerSeries ℤ)) ∧\n    (∀ j : ℕ, ∑ i ∈ Finset.range (d + 2),\n        (-1 : ℤ) ^ (d + 1 - i) * (Nat.choose (d + 1) i : ℤ) * shiftedHankel f ℓ (j + i * ρ) = 0)\n",
+   "target_sha256": "3acadad0776ccb432aecf89d832ca8a88266325b40fabfe6bebd19053a48cd0a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3acadad0776ccb432aecf89d832ca8a88266325b40fabfe6bebd19053a48cd0a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:35:30.708710891Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f,\\Delta_j^{(\\ell)},\\rho$ as in c1. The degree bound of Corollary modular is $d=a(a-1)+(a+\\rho-1)(\\rho-1)$, $a=\\ell-(n+1)$. $E$ is the shift $(Eu)_j=u_{j+1}$, so $(E^\\rho-1)^{d+1}u_j=\\sum_{i=0}^{d+1}(-1)^{d+1-i}\\binom{d+1}{i}u_{j+i\\rho}$.",
+     "domains": "$n,\\ell,j\\in\\mathbb N$; $R\\in\\mathbb Z[z]$; generating function in $\\mathbb Z[[z]]$.",
+     "quantifiers": "For all $n\\ge1$, $\\ell\\ge0$, with $d=0$ if $\\ell\\le n+2$ and $d=a(a-1)+(a+\\rho-1)(\\rho-1)$ otherwise: there exists $R\\in\\mathbb Z[z]$ with $\\deg R<\\rho(d+1)$ and $\\sum_j\\Delta_j^{(\\ell)}z^j\\,(1-z^\\rho)^{d+1}=R(z)$; and for all $j\\ge0$, $(E^\\rho-1)^{d+1}\\Delta^{(\\ell)}_j=0$.",
+     "assumptions": "$n\\ge1$; $f$ the metallic coefficient sequence.",
+     "conclusions": "The generating function is $R(z)/(1-z^\\rho)^{d+1}$ with integral $R$ of degree $<\\rho(d+1)$, and the sequence satisfies the constant-coefficient recurrence $(E^\\rho-1)^{d+1}\\Delta=0$, with the specific admissible $d$.",
+     "boundaries": "$\\ell=0$ allowed; $j=0$ included in the recurrence; $R=0$ is not excluded (degree convention natDegree).",
+     "nonvacuity": "The series exists for every $n$; e.g. $n=1,\\ell=4$ gives a nonperiodic sequence with affine residues, whose generating function has denominator $(1-z^8)^2$ dividing $(1-z^8)^{d+1}$.",
+     "why_useful": "Gives rational generating functions and linear recurrences for all shifts, contrasting with the bilinear recurrences studied by Han–Pedon.",
+     "prerequisites": "Lower-shift $\\rho$-periodicity (Han–Pedon Theorem B; Ovsienko–Pedon), Theorem main (c1) with the explicit degree bound of Corollary modular (c3), identity $\\sum_m\\binom mv u^m=u^v/(1-u)^{v+1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational generating functions and linear recurrences for q-metallic Hankel determinants",
+     "statement": "Fix $n\\ge1$ and $\\ell\\ge0$. Let $d=0$ if $\\ell\\le n+2$ and, for $\\ell\\ge n+3$ with $a=\\ell-(n+1)$, $d=a(a-1)+(a+\\rho-1)(\\rho-1)$. Then there is $R\\in\\mathbb Z[z]$ with $\\deg R<\\rho(d+1)$ such that $\\sum_{j\\ge0}\\Delta_j^{(\\ell)}z^j=R(z)/(1-z^\\rho)^{d+1}$ in $\\mathbb Z[[z]]$. Equivalently, with $(Eu)_j=u_{j+1}$, $(E^\\rho-1)^{d+1}\\Delta^{(\\ell)}_j=\\sum_{i=0}^{d+1}(-1)^{d+1-i}\\binom{d+1}{i}\\Delta^{(\\ell)}_{j+i\\rho}=0$ for every $j\\ge0$.",
+     "motivation": "Han and Pedon studied bilinear recurrences for these determinants; here the sequences are shown to satisfy constant-coefficient linear recurrences and have rational generating functions at all shifts.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The lower-shift case relies on Han–Pedon's Theorem B and Ovsienko–Pedon.",
+     "contribution": "For $\\ell\\le n+2$ the sequence is $\\rho$-periodic, giving $d=0$. For $\\ell\\ge n+3$ the main theorem with the degree bound shows each residue class is a polynomial of degree $\\le d$ in $m$; summing with the identity $\\sum_m\\binom mv u^m=u^v/(1-u)^{v+1}$ yields the denominator $(1-z^\\rho)^{d+1}$ and the recurrence."
+    },
+    "zh": {
+     "title": "q-metallic Hankel 行列式的有理母函数与线性递推",
+     "statement": "固定 $n\\ge1$，$\\ell\\ge0$。若 $\\ell\\le n+2$ 取 $d=0$；若 $\\ell\\ge n+3$，令 $a=\\ell-(n+1)$，取 $d=a(a-1)+(a+\\rho-1)(\\rho-1)$。则存在 $R\\in\\mathbb Z[z]$，$\\deg R<\\rho(d+1)$，使得在 $\\mathbb Z[[z]]$ 中 $\\sum_{j\\ge0}\\Delta_j^{(\\ell)}z^j=R(z)/(1-z^\\rho)^{d+1}$。等价地，记 $(Eu)_j=u_{j+1}$，则对每个 $j\\ge0$ 有 $(E^\\rho-1)^{d+1}\\Delta^{(\\ell)}_j=\\sum_{i=0}^{d+1}(-1)^{d+1-i}\\binom{d+1}{i}\\Delta^{(\\ell)}_{j+i\\rho}=0$。",
+     "motivation": "Han 与 Pedon 研究了这些行列式的双线性递推；这里证明在所有位移下它们满足常系数线性递推并具有有理母函数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。低位移情形依赖 Han–Pedon 的定理 B 与 Ovsienko–Pedon。",
+     "contribution": "当 $\\ell\\le n+2$ 时序列以 $\\rho$ 为周期，故 $d=0$。当 $\\ell\\ge n+3$ 时，由带次数界的主定理，每个剩余类关于 $m$ 是次数 $\\le d$ 的多项式；利用恒等式 $\\sum_m\\binom mv u^m=u^v/(1-u)^{v+1}$ 求和，得到分母 $(1-z^\\rho)^{d+1}$ 及递推关系。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A consequence of the main theorem and its degree bound; mostly a generating-function computation.",
+     "zh": "主定理及其次数界的推论，主要是母函数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-01e3614db2cd407720a1d117"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-9010a7ad86f7a20a95a41c57"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says 'there are d>=0 and R ... One can take d=0 for l<=n+2, and the degree bound of Corollary modular otherwise'. The Lean statement fixes exactly that d (`rationalDeg`), which implies the existential form and also encodes the 'one can take' clause. It uses the same d for the generating function and for the recurrence, as the source does. The identity sum Delta_j z^j = R/(1-z^rho)^{d+1} is encoded multiplicatively in Z[[z]], which is equivalent because 1-z^rho is a unit. It requires R in Z[z] with natDegree R < rho(d+1). The recurrence (E^rho-1)^{d+1} Delta_j = 0 is expanded correctly as sum_{i=0}^{d+1} (-1)^{d+1-i} C(d+1,i) Delta_{j+i*rho} = 0 for every j>=0. The statement covers every l>=0 and n>=1."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "46be7a5f50b858c9c5162e8a1b9ee9cd68313edc97e331f68c65c232827ce927",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "578700caaa6c1a735741ff0b2ed7ba2c443858420474c534c6d5fa68f7a22d45",
+    "audit_sha256": "9e12604f35ccb32fd5a020444b87dfec22f1284f748908b31560f4bc3043216c"
+   }
+  },
+  {
+   "id": "direct-7127f1ee9b9baf7edd5ccbc2",
+   "candidate": "c5",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 17270..17593 sha256 0f6e09e815628667a0b39b047d9afadd42901eab0beeb1273182223e940f3e98"
+   },
+   "lean": "import Mathlib\n\n/-- $[n]_q = 1 + q + \\cdots + q^{n-1}$ (note.tex, §1). -/\nnoncomputable def qInt (n : ℕ) : PowerSeries ℤ :=\n  ∑ i ∈ Finset.range n, PowerSeries.X ^ i\n\n/-- `f` is the coefficient sequence of $\\Phi_n$ (note.tex, eq. (quadratic)). -/\ndef IsMetallic (n : ℕ) (f : ℕ → ℤ) : Prop :=\n  f 0 = 1 ∧\n  PowerSeries.X * (PowerSeries.mk f) ^ 2 +\n    ((1 + PowerSeries.X ^ n) * (1 - PowerSeries.X) - PowerSeries.X * qInt n) *\n      PowerSeries.mk f = 1\n\n/-- $\\Delta_j^{(\\ell)}=\\det(f_{\\ell+i+k})_{0\\le i,k<j}$, $\\Delta_0^{(\\ell)}=1$. -/\ndef shiftedHankel (f : ℕ → ℤ) (ℓ j : ℕ) : ℤ :=\n  Matrix.det (Matrix.of fun i k : Fin j => f (ℓ + (i : ℕ) + (k : ℕ)))\n\n/-- The eight affine laws $Q_{4,r}(m)$ of Corollary `golden`. -/\ndef goldenLaw (r : ℕ) (m : ℤ) : ℤ :=\n  match r with\n  | 0 => 1 + 4 * m\n  | 1 => 2 + 4 * m\n  | 2 => 0\n  | 3 => -2 - 4 * m\n  | 4 => -3 - 4 * m\n  | 5 => -4 - 4 * m\n  | 6 => 0\n  | _ => 4 + 4 * m\n\ndef wishpool_target_prop : Prop :=\n  ∀ f : ℕ → ℤ, IsMetallic 1 f →\n    -- here $\\rho=4\\cdot1\\cdot2=8$\n    (∀ r : ℕ, r < 8 → ∀ m : ℕ, shiftedHankel f 4 (r + m * 8) = goldenLaw r m) ∧\n    (∀ B : ℤ, ∃ j : ℕ, B < |shiftedHankel f 4 j|) ∧\n    (¬ ∃ p : ℕ, 0 < p ∧ ∃ J : ℕ, ∀ j : ℕ, J ≤ j →\n        shiftedHankel f 4 (j + p) = shiftedHankel f 4 j) ∧\n    (∀ M : ℕ, 1 ≤ M → ∀ j : ℕ,\n        shiftedHankel f 4 (j + 8 * M / Nat.gcd M 4) ≡ shiftedHankel f 4 j [ZMOD (M : ℤ)])\n",
+   "target_sha256": "f52b4b9c11b0b62ec5a414c4bbd8493f380a97c3d1144cf3febd3e10b4fa4e38",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f52b4b9c11b0b62ec5a414c4bbd8493f380a97c3d1144cf3febd3e10b4fa4e38",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:35:41.801517445Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f$ is the coefficient sequence of $\\Phi_1$: $q\\Phi_1^2+((1+q)(1-q)-q)\\Phi_1=1$, $f_0=1$; $\\Delta^{(4)}_j=\\det(f_{4+i+k})_{i,k<j}$; $\\rho=8$ for $n=1$.",
+     "domains": "$r\\in\\{0,\\dots,7\\}$, $m,j,p,J\\in\\mathbb N$, $M\\ge1$ integer, $B\\in\\mathbb Z$.",
+     "quantifiers": "For all $r<8$ and $m\\ge0$: $\\Delta^{(4)}_{r+8m}=Q_{4,r}(m)$ (table). For every $B$ there is $j$ with $|\\Delta_j^{(4)}|>B$. There are no $p>0$, $J$ with $\\Delta_{j+p}=\\Delta_j$ for all $j\\ge J$. For all $M\\ge1$ and $j\\ge0$: $\\Delta_{j+8M/\\gcd(M,4)}\\equiv\\Delta_j\\pmod M$.",
+     "assumptions": "$n=1$, $\\ell=4$, $f$ the golden metallic series.",
+     "conclusions": "$Q_{4,r}(m)=1+4m,\\ 2+4m,\\ 0,\\ -2-4m,\\ -3-4m,\\ -4-4m,\\ 0,\\ 4+4m$ for $r=0,\\dots,7$; unboundedness; not eventually periodic over $\\mathbb Z$; period $8M/\\gcd(M,4)$ modulo $M$.",
+     "boundaries": "$m=0$ included ($\\Delta_0^{(4)}=1$); $M=1$ included.",
+     "nonvacuity": "$\\Phi_1$ exists; the paper lists direct values $\\Delta_r^{(4)}=1,2,0,-2,-3,-4,0,4$, $\\Delta_{r+8}^{(4)}=5,6,0,-6,-7,-8,0,8$.",
+     "why_useful": "Completes the golden shift-4 pattern of Ovsienko–Pedon (2023/2025, (1.18)) to all indices and reproves Han–Pedon's Conjecture E(2) in the case $n=1,\\ell=4$.",
+     "prerequisites": "Theorem main (c1) with degree bound $d_r=t(t-2)+2$, the 220 exact finite identities in checks.json (evaluated by verify.py)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Golden shift-4 affine laws for Hankel determinants",
+     "statement": "Let $n=1$ (so $\\rho=8$), $f$ the coefficients of $\\Phi_1$ ($q\\Phi_1^2+((1+q)(1-q)-q)\\Phi_1=1$, $f_0=1$), and $\\Delta_j^{(4)}=\\det(f_{4+i+k})_{0\\le i,k<j}$. For all $m\\ge0$, $\\Delta^{(4)}_{r+8m}=Q_{4,r}(m)$ where for $r=0,\\dots,7$, $Q_{4,r}(m)=1+4m,\\ 2+4m,\\ 0,\\ -2-4m,\\ -3-4m,\\ -4-4m,\\ 0,\\ 4+4m$. Consequently $(\\Delta^{(4)}_j)$ is unbounded and not eventually periodic over $\\mathbb Z$, and for every $M\\ge1$ it is periodic modulo $M$ with period $8M/\\gcd(M,4)$.",
+     "motivation": "Ovsienko and Pedon observed a golden-ratio shift-4 pattern in these determinants; this target gives the pattern for all indices and confirms Han–Pedon's Conjecture E(2) in the case $n=1,\\ell=4$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The pattern begins in Ovsienko–Pedon (Adv. Appl. Math. 2025, p. 8, (1.18)).",
+     "contribution": "The main theorem with degree bound $d_r=t(t-2)+2$ confines each residue class to a polynomial of bounded degree, so finitely many exact identities (220, checked by the paper's verification script) determine every polynomial, and they turn out to be affine. Unboundedness, non-periodicity and the modular period follow from the table."
+    },
+    "zh": {
+     "title": "黄金比位移 4 的 Hankel 行列式仿射律",
+     "statement": "取 $n=1$（此时 $\\rho=8$），$f$ 为 $\\Phi_1$ 的系数（$q\\Phi_1^2+((1+q)(1-q)-q)\\Phi_1=1$，$f_0=1$），$\\Delta_j^{(4)}=\\det(f_{4+i+k})_{0\\le i,k<j}$。对所有 $m\\ge0$，$\\Delta^{(4)}_{r+8m}=Q_{4,r}(m)$，其中 $r=0,\\dots,7$ 时 $Q_{4,r}(m)=1+4m,\\ 2+4m,\\ 0,\\ -2-4m,\\ -3-4m,\\ -4-4m,\\ 0,\\ 4+4m$。因此 $(\\Delta^{(4)}_j)$ 无界，且在 $\\mathbb Z$ 上不是最终周期的；对每个 $M\\ge1$，它模 $M$ 以 $8M/\\gcd(M,4)$ 为周期。",
+     "motivation": "Ovsienko 与 Pedon 在这些行列式中观察到黄金比位移 4 的规律；本目标对所有指标给出该规律，并在 $n=1,\\ell=4$ 情形确认了 Han–Pedon 的猜想 E(2)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该规律始于 Ovsienko–Pedon（Adv. Appl. Math. 2025，第 8 页，(1.18)）。",
+     "contribution": "带次数界 $d_r=t(t-2)+2$ 的主定理把每个剩余类限制为有界次数的多项式，因此有限个精确恒等式（220 个，由论文的验证脚本核对）即可确定每个多项式，结果均为仿射的。无界性、非周期性及模周期由该表得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete, explicit statement a newcomer can test numerically, though its full proof relies on the main theorem.",
+     "zh": "这是一个具体明确、新手可数值检验的命题，但完整证明依赖主定理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-01e3614db2cd407720a1d117"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For n=1 we have rho=8, and `IsMetallic 1 f` is q*Phi^2 + (1-q-q^2)*Phi = 1. I checked that this is consistent with the paper's Phi_1 = 1+q-qA(-q): f1=0, f2=1, f3=-1, f4=2, so Delta_1^(4) = 2, as in the table. The match-defined `goldenLaw` reproduces the eight entries 1+4m, 2+4m, 0, -2-4m, -3-4m, -4-4m, 0, 4+4m. The default branch is reached only at r=7 under r<8. The four conjuncts match Corollary golden: the residue laws for every m>=0, unboundedness (for every B there is j with B < |Delta_j|), failure of eventual periodicity over Z (no p>0 and J), and period `8*M / gcd M 4` modulo M. That division parses as (8M)/gcd(M,4) and is exact."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "df143d0c190523f91cd4c347105a819dabbd2fedf8e481de8a4d40d24d852f8f",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "007eae811eafeac96db18f23322c811dc065b9d109d2d4fb5ec82c57708f642b",
+    "audit_sha256": "abd95136fa2df5676bc2cf018456a298ff6f05864bb231766cdd710a8401c1aa"
+   }
+  },
+  {
+   "id": "direct-cb1a1c17d80919e73c85b7d2",
+   "candidate": "c6",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "276fadd2c49fc00b93e8894cf65c0f683d4f8c7aa9430ba9c50e19edd5532207",
+    "bytes": 33778,
+    "locator": "quote_1: bytes 18773..19124 sha256 8adf1ded6c5faaeed24f582802ad8528f5d1085820f54b0e8aeb5859b3b6715a"
+   },
+   "lean": "import Mathlib\n\n/-- The eight affine laws $Q_{4,r}(m)$ of Corollary `golden`. -/\ndef goldenLaw (r : ℕ) (m : ℤ) : ℤ :=\n  match r with\n  | 0 => 1 + 4 * m\n  | 1 => 2 + 4 * m\n  | 2 => 0\n  | 3 => -2 - 4 * m\n  | 4 => -3 - 4 * m\n  | 5 => -4 - 4 * m\n  | 6 => 0\n  | _ => 4 + 4 * m\n\n/-- `a` is the coefficient sequence of the RNA secondary-structure series\n$A(x)=\\sum a_s x^s$ (OEIS A004148): $a_0=1$ and $x^2A^2-(1-x+x^2)A+1=0$\n(Corollary `rna`). -/\ndef IsRNASeries (a : ℕ → ℤ) : Prop :=\n  a 0 = 1 ∧\n  PowerSeries.X ^ 2 * (PowerSeries.mk a) ^ 2 -\n    (1 - PowerSeries.X + PowerSeries.X ^ 2) * PowerSeries.mk a + 1 = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ a : ℕ → ℤ, IsRNASeries a →\n    ∀ r : ℕ, r < 8 → ∀ m : ℕ,\n      Matrix.det (Matrix.of fun i k : Fin (r + 8 * m) => a (3 + (i : ℕ) + (k : ℕ))) =\n        goldenLaw r m\n",
+   "target_sha256": "c28b4915ea9070faa3495cada98b00af7f78c4798db0ed5791b836a2dac88574",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c28b4915ea9070faa3495cada98b00af7f78c4798db0ed5791b836a2dac88574",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:35:50.981384616Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A(x)=\\sum a_sx^s\\in\\mathbb Z[[x]]$ with $a_0=1$ and $x^2A^2-(1-x+x^2)A+1=0$ (OEIS A004148; the equation determines $a_s$ recursively). $Q_{4,r}(m)$ are the eight affine laws $1+4m,2+4m,0,-2-4m,-3-4m,-4-4m,0,4+4m$ ($r=0..7$).",
+     "domains": "$a:\\mathbb N\\to\\mathbb Z$; $r\\in\\{0,\\dots,7\\}$; $m\\in\\mathbb N$.",
+     "quantifiers": "For all $r<8$ and all $m\\ge0$: $\\det(a_{3+i+k})_{0\\le i,k<r+8m}=Q_{4,r}(m)$.",
+     "assumptions": "$a$ is the A004148 coefficient sequence, characterized by the quadratic and $a_0=1$.",
+     "conclusions": "$\\det(a_{3+i+k})_{0\\le i,k<r+8m}=Q_{4,r}(m)$ for all $r<8$, $m\\ge0$.",
+     "boundaries": "Size $0$ ($r=m=0$) gives the empty determinant $1=Q_{4,0}(0)$.",
+     "nonvacuity": "A004148 exists ($1,1,1,2,4,8,17,\\dots$) and satisfies the quadratic.",
+     "why_useful": "Evaluates the $T(j+2,j)$ diagonal of the number wall A123634 in closed form, which was not posed in that OEIS entry.",
+     "prerequisites": "Corollary golden (c5) and the identity $\\Phi_1(q)=1+q-qA(-q)$, giving $f_{4+i+k}=(-1)^{i+k}a_{3+i+k}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Shifted Hankel determinants of the RNA secondary-structure numbers (A004148)",
+     "statement": "Let $A(x)=\\sum_{s\\ge0}a_sx^s\\in\\mathbb Z[[x]]$ with $a_0=1$ and $x^2A^2-(1-x+x^2)A+1=0$ (OEIS A004148). Then for all $0\\le r<8$ and $m\\ge0$, $\\det(a_{3+i+k})_{0\\le i,k<r+8m}=Q_{4,r}(m)$, where $Q_{4,r}(m)=1+4m,\\ 2+4m,\\ 0,\\ -2-4m,\\ -3-4m,\\ -4-4m,\\ 0,\\ 4+4m$ for $r=0,\\dots,7$.",
+     "motivation": "It evaluates in closed form a family of Hankel determinants of a well-known combinatorial sequence, equivalently the diagonal $T(j+2,j)$ of the number wall A123634, which was not posed in that OEIS entry.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Number-wall data are due to M. Somos (OEIS A123634); the identity $\\Phi_1=1+q-qA(-q)$ also appears in Pedon (arXiv:2604.19898).",
+     "contribution": "Using $\\Phi_1(q)=1+q-qA(-q)$ one gets $f_{4+i+k}=(-1)^{i+k}a_{3+i+k}$, so the two Hankel determinants coincide (the sign factors cancel in the determinant). The claim then follows from the golden shift-4 laws."
+    },
+    "zh": {
+     "title": "RNA 二级结构数（A004148）的移位 Hankel 行列式",
+     "statement": "设 $A(x)=\\sum_{s\\ge0}a_sx^s\\in\\mathbb Z[[x]]$，$a_0=1$，且 $x^2A^2-(1-x+x^2)A+1=0$（OEIS A004148）。则对所有 $0\\le r<8$ 与 $m\\ge0$，$\\det(a_{3+i+k})_{0\\le i,k<r+8m}=Q_{4,r}(m)$，其中 $r=0,\\dots,7$ 时 $Q_{4,r}(m)=1+4m,\\ 2+4m,\\ 0,\\ -2-4m,\\ -3-4m,\\ -4-4m,\\ 0,\\ 4+4m$。",
+     "motivation": "它给出了一个著名组合序列的一族 Hankel 行列式的闭式，等价于数墙 A123634 的对角线 $T(j+2,j)$，该问题在该 OEIS 条目中并未提出。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。数墙数据来自 M. Somos（OEIS A123634）；恒等式 $\\Phi_1=1+q-qA(-q)$ 亦见于 Pedon（arXiv:2604.19898）。",
+     "contribution": "利用 $\\Phi_1(q)=1+q-qA(-q)$ 得 $f_{4+i+k}=(-1)^{i+k}a_{3+i+k}$，两个 Hankel 行列式相等（符号因子在行列式中抵消）。结论于是由黄金比位移 4 的仿射律得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the golden affine laws first; once those are known it is a short sign-change argument.",
+     "zh": "需要先有黄金比仿射律；之后只是一个简短的符号变换论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-7127f1ee9b9baf7edd5ccbc2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A004148 is defined from its source characterization, x^2A^2-(1-x+x^2)A+1=0 with a_0=1, not from a value table. The equation determines the a_s recursively, and I checked that it gives 1,1,1,2,... . The conclusion det(a(3+i+k))_{Fin (r+8m)} = goldenLaw r m for r<8 and every m>=0 is exactly Corollary rna. This includes the empty determinant at r=m=0, where 1 = Q_{4,0}(0)."
+   },
+   "provenance": {
+    "whole_key": "72bce0c104f1ac5f5afe94684fc24bd731acaa0d64a0566dc6391572cace6d75",
+    "child_key": "bfcbaa7fccdcc4856683177b1984f8dfc93b1fa6cc5e956018135e826a4dd446",
+    "whole_proposal_sha256": "2d8f4e8b434ed6bd32463105cb7d4f279cb2a22102daa3f7e15b7876327d232a",
+    "whole_audit_sha256": "a472789959064b87050f4fad80fce09b4ca147d93da04052019ba250ccef4ecf",
+    "proposal_sha256": "eb2cae1c6a3460331ecae7489fc40adbc99489eed97e65e60c8b4582bdd3f1b8",
+    "audit_sha256": "5fca426b5fb67047981fe781b4c9fda0c7aa895ff0183f23377821bd53dbb992"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Endpoint coefficients of the normal continuants are polynomial in K",
+   "reason": "supporting_only: technical proof ingredient of Theorem main (c1), stated for the specific continuants c=C_p, d=C_{p-1} built from the paper's cyclic continued-fraction state table; it has no independent use outside that proof."
+  }
+ ]
+}

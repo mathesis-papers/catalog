@@ -1,0 +1,687 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ekene-accumulated-sparse-errors",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24487342-counterexamples-to-ekene-e-s-accumulated-sparse-error-conjectures-and-a",
+  "revision": "fb7de62e01f4ba2393147cf84b4dfbcf782168c7",
+  "tree": "3cc64a4aa63d8db8ed9b7b0873e2801f4b9c33bc"
+ },
+ "archive_sha256": "110418a75086b697c68b0909a9c9971cb17393329849248bd7c31df364065f68",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24487342\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24487343\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 110013, \"sha256\": \"110418a75086b697c68b0909a9c9971cb17393329849248bd7c31df364065f68\", \"url\": \"/api/v1/collected-papers/ekene-accumulated-sparse-errors/files/source?version=2\"}, \"work\": \"ekene-accumulated-sparse-errors\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a1b70b78a5a91f2b312ba18f",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 3717..4955 sha256 4499a5c098afd42db927cdd6c3ae25d723a68011a36aef7f2f1e1724896e5db5"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- Theorem 1: K_{m,ρ} = (a I_m + ρ J_m)/m with a = 1 - ρ.\nnoncomputable def Kmat (m : ℕ) (ρ : ℝ) : Matrix (Fin m) (Fin m) ℝ :=\n  fun i j => ((1 - ρ) * (if i = j then 1 else 0) + ρ) / (m : ℝ)\n\n-- Theorem 1: x_m = (1,...,1)/√m.\nnoncomputable def xvec (m : ℕ) : Fin m → ℝ := fun _ => 1 / Real.sqrt (m : ℝ)\n\n-- Theorem 1, eq. (eq:error): t_{m,d}(ρ) = a C (m-d) / (m^2 D_d), C = a + mρ, D_d = a + dρ.\nnoncomputable def tval (m d : ℕ) (ρ : ℝ) : ℝ :=\n  (1 - ρ) * ((1 - ρ) + (m : ℝ) * ρ) * ((m : ℝ) - (d : ℝ)) /\n    ((m : ℝ) ^ 2 * ((1 - ρ) + (d : ℝ) * ρ))\n\n-- Theorem 1, eq. (eq:total): S_m(ρ) = a(m+b)/m^2 ((m+b) Σ_{d=1}^m 1/(d+b) - m), b = a/ρ.\nnoncomputable def Stot (m : ℕ) (ρ : ℝ) : ℝ :=\n  (1 - ρ) * ((m : ℝ) + (1 - ρ) / ρ) / (m : ℝ) ^ 2 *\n    (((m : ℝ) + (1 - ρ) / ρ) * ∑ d ∈ Finset.Icc 1 m, 1 / ((d : ℝ) + (1 - ρ) / ρ) - (m : ℝ))\n\n-- Theorem 1: atoms a_i = √ρ e_0 + √a e_i in ℝ^{m+1} (coordinates e_0,...,e_m).\nnoncomputable def atom (m : ℕ) (ρ : ℝ) (i : Fin m) : EuclideanSpace ℝ (Fin (m + 1)) :=\n  Real.sqrt ρ • EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ) +\n    Real.sqrt (1 - ρ) • EuclideanSpace.single i.succ (1 : ℝ)\n\n-- Theorem 1: μ_{m,ρ} = (1/m) Σ δ_{a_i}.\nnoncomputable def muEx (m : ℕ) (ρ : ℝ) : Measure (EuclideanSpace ℝ (Fin (m + 1))) :=\n  (m : ENNReal)⁻¹ • ∑ i : Fin m, Measure.dirac (atom m ρ i)\n\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 1 ≤ m → ∀ ρ : ℝ, 0 < ρ → ρ < 1 →\n    Admissible m (Kmat m ρ) (xvec m) ∧\n    (∀ d : ℕ, 1 ≤ d → d ≤ m →\n      tauSq m (Kmat m ρ) (xvec m) d = tval m d ρ ∧\n      ∀ S : Finset (Fin m), S.card = d →\n        (xvec m - fun i => if i ∈ S then\n            ((1 - ρ) + (m : ℝ) * ρ) / (Real.sqrt (m : ℝ) * ((1 - ρ) + (d : ℝ) * ρ)) else 0) ⬝ᵥ\n          (Kmat m ρ *ᵥ (xvec m - fun i => if i ∈ S then\n            ((1 - ρ) + (m : ℝ) * ρ) / (Real.sqrt (m : ℝ) * ((1 - ρ) + (d : ℝ) * ρ)) else 0))\n          = tval m d ρ) ∧\n    IsProbabilityMeasure (muEx m ρ) ∧\n    (∀ i, ‖atom m ρ i‖ = 1) ∧\n    (∀ d : ℕ, 1 ≤ d → d ≤ m → sigmaSq (muEx m ρ) d = tval m d ρ) ∧\n    (∀ d : ℕ, m ≤ d → sigmaSq (muEx m ρ) d = 0) ∧\n    ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m (Kmat m ρ) (xvec m) d = Stot m ρ ∧\n    HasSum (fun d : ℕ => sigmaSq (muEx m ρ) (d + 1)) (Stot m ρ)) ∧\n  (∀ ρ : ℝ, 0 < ρ → ρ < 1 →\n    ∃ C : ℝ, ∀ m : ℕ, 1 ≤ m → |Stot m ρ - (1 - ρ) * Real.log (m : ℝ)| ≤ C) ∧\n  (∀ M : ℝ,\n    (∃ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ),\n      Admissible m K x ∧ M < ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m K x d) ∧\n    (∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℝ E)\n      (_ : CompleteSpace E) (_ : MeasurableSpace E) (_ : BorelSpace E) (μ : Measure E) (N : ℕ),\n      IsProbabilityMeasure μ ∧ μ (Metric.closedBall (0 : E) 1)ᶜ = 0 ∧\n      M < ∑ d ∈ Finset.Icc 1 N, sigmaSq μ d))\n",
+   "target_sha256": "4fb64e1be9d249402fe3e477f6515c97a4e4873f4ab544f3121a5f90aa4bae6a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4fb64e1be9d249402fe3e477f6515c97a4e4873f4ab544f3121a5f90aa4bae6a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:20:39.619458271Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible pair (eq:hyp): $K$ a real symmetric positive semidefinite $m\\times m$ matrix with Euclidean operator norm $\\le1$, and $x\\in\\R^m$ with $x_i\\ge0$, $\\|x\\|_2=1$, $K_{ii}\\le x_i^2$. $\\tau_d(K,x)^2=\\min_{z\\in\\R^m,|\\supp z|\\le d}(x-z)^\\top K(x-z)$. For a probability measure $\\mu$ on the unit ball of a real Hilbert space with Bochner barycenter $v=\\int a\\,d\\mu$, $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\supp\\mu, c_j\\in\\R\\}$ with $\\supp\\mu$ the topological support (repetitions allowed). $J_m$ is the all-ones matrix. $a=1-\\rho$, $C=a+m\\rho$, $D_d=a+d\\rho$, $b=a/\\rho$, $t_{m,d}(\\rho)=aC(m-d)/(m^2D_d)$, $S_m(\\rho)$ as in (eq:total). $K_{m,\\rho}=(aI_m+\\rho J_m)/m$, $x_m=(1,\\dots,1)/\\sqrt m$, $a_i=\\sqrt\\rho e_0+\\sqrt a e_i\\in\\R^{m+1}$, $\\mu_{m,\\rho}=\\frac1m\\sum\\delta_{a_i}$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge1$; $\\rho\\in\\R$, $0<\\rho<1$; $d\\in\\mathbb N$; $z\\in\\R^m$; Hilbert space $\\R^{m+1}$ (Euclidean).",
+     "quantifiers": "For all $m\\ge1$ and $0<\\rho<1$: admissibility of $(K_{m,\\rho},x_m)$; for all $1\\le d\\le m$, $\\tau_d^2=t_{m,d}(\\rho)$ and, for every $d$-element support, the stated $z$ attains it; $\\sigma_d(v_m)^2=t_{m,d}$ for $1\\le d\\le m$ and $=0$ for $d\\ge m$; both accumulated sums equal $S_m(\\rho)$. For every $\\rho\\in(0,1)$ there is $C_\\rho$ with $|S_m(\\rho)-(1-\\rho)\\log m|\\le C_\\rho$ for all $m\\ge1$. For every real $M$ there exist an admissible pair, and a Hilbert-ball probability measure, with accumulated error $>M$.",
+     "assumptions": "$m\\ge1$, $0<\\rho<1$, $1\\le d\\le m$ for the exact formula (and $d\\ge m$ for the vanishing Hilbert errors).",
+     "conclusions": "(i) $(K_{m,\\rho},x_m)$ satisfies (eq:hyp), is PSD and has operator norm $\\le1$; (ii) $\\tau_d(K_{m,\\rho},x_m)^2=t_{m,d}(\\rho)$ attained by $z_i=C/(\\sqrt mD_d)$ on any $d$-set; (iii) $\\sigma_d(v_m)^2=t_{m,d}(\\rho)$ for $1\\le d\\le m$, $0$ for $d\\ge m$; (iv) $\\sum_{d=1}^{m-1}\\tau_d^2=\\sum_{d\\ge1}\\sigma_d(v_m)^2=S_m(\\rho)$; (v) $S_m(\\rho)=(1-\\rho)\\log m+O_\\rho(1)$; (vi) neither conjectured bound holds with any universal finite constant.",
+     "boundaries": "$m=1$: empty sum, $S_1=0$ (the source notes this). $d=m$: $t_{m,m}=0$. Endpoints $\\rho=0,1$ excluded. $d=0$ not covered.",
+     "nonvacuity": "Any $m\\ge1$ and $\\rho\\in(0,1)$, e.g. $m=64$, $\\rho=1/2$ (Corollary 2) satisfy the hypotheses.",
+     "why_useful": "Gives exact closed forms for sparse quadratic and Hilbert approximation errors in an explicit family, refuting both conjectures with logarithmic growth and providing the lower bounds used for the sharp pointwise envelope and sharp log constant.",
+     "prerequisites": "Cauchy–Schwarz on the support ($q\\ge s^2/d$), completing the square (eq:completion), Gram identity (eq:hilbert), consolidation of repeated atoms, integral comparison for $\\sum1/(d+b)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact sparse errors and totals for the equicorrelated family",
+     "statement": "An admissible pair is a real symmetric positive semidefinite $m\\times m$ matrix $K$ with operator norm $\\le 1$ together with $x\\in\\mathbb R^m$, $x_i\\ge0$, $\\|x\\|_2=1$, $K_{ii}\\le x_i^2$. Put $\\tau_d(K,x)^2=\\min\\{(x-z)^\\top K(x-z): z\\in\\mathbb R^m,\\ |\\mathrm{supp}\\,z|\\le d\\}$. For a Borel probability measure $\\mu$ on the closed unit ball of a real Hilbert space with barycenter $v=\\int a\\,d\\mu$, put $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$ (topological support, repetitions allowed). For $m\\ge1$ and $0<\\rho<1$ let $a=1-\\rho$, $C=a+m\\rho$, $D_d=a+d\\rho$, $b=a/\\rho$, $K_{m,\\rho}=(aI_m+\\rho J_m)/m$ ($J_m$ the all-ones matrix), $x_m=(1,\\dots,1)/\\sqrt m$. Then $(K_{m,\\rho},x_m)$ is admissible and for $1\\le d\\le m$, $\\tau_d^2=t_{m,d}(\\rho):=aC(m-d)/(m^2D_d)$, attained by $z_i=C/(\\sqrt m D_d)$ on any $d$-element support and $z_i=0$ elsewhere. In $\\mathbb R^{m+1}$ with orthonormal $e_0,\\dots,e_m$ let $a_i=\\sqrt\\rho e_0+\\sqrt a e_i$, $\\mu_{m,\\rho}=\\frac1m\\sum_{i}\\delta_{a_i}$, $v_m$ its barycenter. Then $\\sigma_d(v_m)^2=t_{m,d}(\\rho)$ for $1\\le d\\le m$ and $\\sigma_d(v_m)^2=0$ for $d\\ge m$. Both accumulated errors $\\sum_{d=1}^{m-1}\\tau_d^2$ and $\\sum_{d\\ge1}\\sigma_d(v_m)^2$ equal $S_m(\\rho)=\\frac{a(m+b)}{m^2}\\big((m+b)\\sum_{d=1}^m\\frac1{d+b}-m\\big)$, and for fixed $\\rho$, $S_m(\\rho)=(1-\\rho)\\log m+O_\\rho(1)$. Consequently neither the matrix bound $\\sum_{d=1}^{m-1}\\tau_d^2\\le 1$ nor the Hilbert bound $\\sum_{d\\ge1}\\sigma_d^2\\le1$ holds with any universal finite constant.",
+     "motivation": "The two conjectures assert that accumulated best $d$-sparse squared errors are bounded by 1, for admissible matrix pairs and for barycenters of probability measures on the unit ball. A fully explicit family in which every error has a closed form decides the question and supplies the lower bounds used elsewhere in the note.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The conjectures were posed by Ekene E. (MathOverflow question 509794, revision 2, paragraphs 1–2).",
+     "contribution": "Cauchy–Schwarz on the support reduces the sparse minimization to a one-parameter problem solved by completing the square, and the equicorrelated symmetry gives the exact minimizer. A Gram-matrix identity transfers the same errors to the atomic Hilbert measure, after consolidating repeated atoms. Summing $t_{m,d}$ and comparing $\\sum 1/(d+b)$ with an integral gives the logarithmic growth."
+    },
+    "zh": {
+     "title": "等相关族的精确稀疏误差与总和",
+     "statement": "称 $(K,x)$ 为可容许对：$K$ 为实对称半正定 $m\\times m$ 矩阵且算子范数 $\\le1$，$x\\in\\mathbb R^m$，$x_i\\ge0$，$\\|x\\|_2=1$，$K_{ii}\\le x_i^2$。令 $\\tau_d(K,x)^2=\\min\\{(x-z)^\\top K(x-z): z\\in\\mathbb R^m,\\ |\\mathrm{supp}\\,z|\\le d\\}$。对实 Hilbert 空间闭单位球上的 Borel 概率测度 $\\mu$，设重心 $v=\\int a\\,d\\mu$，令 $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$（拓扑支撑，允许重复）。对 $m\\ge1$、$0<\\rho<1$，令 $a=1-\\rho$，$C=a+m\\rho$，$D_d=a+d\\rho$，$b=a/\\rho$，$K_{m,\\rho}=(aI_m+\\rho J_m)/m$（$J_m$ 为全 1 矩阵），$x_m=(1,\\dots,1)/\\sqrt m$。则 $(K_{m,\\rho},x_m)$ 可容许，且当 $1\\le d\\le m$ 时 $\\tau_d^2=t_{m,d}(\\rho):=aC(m-d)/(m^2D_d)$，在任意 $d$ 元支撑上取 $z_i=C/(\\sqrt m D_d)$、其余分量为 $0$ 时取到。在 $\\mathbb R^{m+1}$（标准正交基 $e_0,\\dots,e_m$）中令 $a_i=\\sqrt\\rho e_0+\\sqrt a e_i$，$\\mu_{m,\\rho}=\\frac1m\\sum_i\\delta_{a_i}$，$v_m$ 为其重心。则 $1\\le d\\le m$ 时 $\\sigma_d(v_m)^2=t_{m,d}(\\rho)$，$d\\ge m$ 时 $\\sigma_d(v_m)^2=0$。两个累积误差 $\\sum_{d=1}^{m-1}\\tau_d^2$ 与 $\\sum_{d\\ge1}\\sigma_d(v_m)^2$ 都等于 $S_m(\\rho)=\\frac{a(m+b)}{m^2}\\big((m+b)\\sum_{d=1}^m\\frac1{d+b}-m\\big)$，且固定 $\\rho$ 时 $S_m(\\rho)=(1-\\rho)\\log m+O_\\rho(1)$。因此矩阵界 $\\sum_{d=1}^{m-1}\\tau_d^2\\le 1$ 与 Hilbert 界 $\\sum_{d\\ge1}\\sigma_d^2\\le1$ 都不能用任何普适有限常数来替代。",
+     "motivation": "两个猜想断言：对可容许矩阵对以及单位球上概率测度的重心，累积的最佳 $d$-稀疏平方误差以 1 为界。一个所有误差都有闭式的显式族即可判定该问题，并提供本文其他处所用的下界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。相关猜想由 Ekene E. 提出（MathOverflow 问题 509794，第 2 版，第 1–2 段）。",
+     "contribution": "利用支撑上的 Cauchy–Schwarz 不等式把稀疏极小化化为单参数问题并配方求解，等相关对称性给出精确极小点。Gram 矩阵恒等式（合并重复原子后）把同样的误差转移到原子型 Hilbert 测度上。对 $t_{m,d}$ 求和并将 $\\sum 1/(d+b)$ 与积分比较，得到对数增长。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Closed-form errors and an elementary proof, but it is the base on which most other targets rest.",
+     "zh": "误差有闭式、证明初等，但它是多数其他目标的基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Kmat` is ((1-ρ)δ_ij+ρ)/m = (aI+ρJ)/m and `xvec` is (1,…,1)/√m. `tval` is aC(m-d)/(m²D_d) in real arithmetic, `Stot` is a(m+b)/m²((m+b)Σ_{d=1}^m 1/(d+b) − m) with b=(1-ρ)/ρ, and the atoms √ρ e_0+√(1-ρ) e_{i} in EuclideanSpace ℝ (Fin (m+1)) are exactly as in Theorem 1. The proposition states every part of Theorem 1 under the same quantifiers m≥1, 0<ρ<1, 1≤d≤m: admissibility, the exact minima, attainment by the stated z on every d-set, σ_d=t_{m,d} and σ_d=0 for d≥m, the sum over Icc 1 (m-1) (no truncation problem since m≥1), HasSum of the d≥1 Hilbert series to S_m, the O_ρ(1) asymptotic as a uniform bound over m≥1, and unboundedness for both conjectures. `tauSq` (sInf over z with #{z_i≠0}≤d), `topSupport`, and `sigmaSq` (sInf over d-tuples in the support with real coefficients, using the Bochner barycenter) match the Section 1 definitions, including repetitions and arbitrary signs."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "f52b417e45d36137093b2b4a25ca3d32d7c87dab9cfe626c07a7b361576767cc",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "758345b032475acfa2408749d0dcda6fe1d450e4958663a24c3b759c7368d6bf",
+    "audit_sha256": "59af86051367bfb6bcd884fac6dfe18a2f78fa836529abf1b5ef882c351f9706"
+   }
+  },
+  {
+   "id": "direct-5bd896f2f2b06791033c91cb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 7713..7776 sha256 203aa0ba83f8b880645ed6f527ad7978f8bfed7e980d9c13635b7cb4cad9a3a5; quote_2: bytes 8166..8239 sha256 b5e69b448d42923bcdef8c51fac810fa4e6897fd4511e43fd06a37516d4a0e5f; quote_3: bytes 1909..2005 sha256 eb28e1041677fe078ce71cf308535ce7a297aa53b8c0cc4226c88ac0818ceb0c; quote_4: bytes 2337..2437 sha256 656d8b3e59cf69d956a35f684ed918c6e1fb1169781635760892806913127865"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- Theorem 1: K_{m,ρ} = ((1-ρ) I_m + ρ J_m)/m.\nnoncomputable def Kmat (m : ℕ) (ρ : ℝ) : Matrix (Fin m) (Fin m) ℝ :=\n  fun i j => ((1 - ρ) * (if i = j then 1 else 0) + ρ) / (m : ℝ)\n\n-- Theorem 1: x_m = (1,...,1)/√m.\nnoncomputable def xvec (m : ℕ) : Fin m → ℝ := fun _ => 1 / Real.sqrt (m : ℝ)\n\n-- Theorem 1: atoms a_i = √ρ e_0 + √(1-ρ) e_i in ℝ^{m+1}.\nnoncomputable def atom (m : ℕ) (ρ : ℝ) (i : Fin m) : EuclideanSpace ℝ (Fin (m + 1)) :=\n  Real.sqrt ρ • EuclideanSpace.single (0 : Fin (m + 1)) (1 : ℝ) +\n    Real.sqrt (1 - ρ) • EuclideanSpace.single i.succ (1 : ℝ)\n\n-- Theorem 1: μ_{m,ρ} = (1/m) Σ δ_{a_i}.\nnoncomputable def muEx (m : ℕ) (ρ : ℝ) : Measure (EuclideanSpace ℝ (Fin (m + 1))) :=\n  (m : ENNReal)⁻¹ • ∑ i : Fin m, Measure.dirac (atom m ρ i)\n\n-- Corollary 2 (m = 64, ρ = 1/2): explicit witnesses and the negations of both conjectures.\ndef wishpool_target_prop : Prop :=\n  Admissible 64 (Kmat 64 (1 / 2)) (xvec 64) ∧\n  (1431 / 1000 : ℝ) < ∑ d ∈ Finset.Icc 1 63, tauSq 64 (Kmat 64 (1 / 2)) (xvec 64) d ∧\n  ∑ d ∈ Finset.Icc 1 63, tauSq 64 (Kmat 64 (1 / 2)) (xvec 64) d < (1432 / 1000 : ℝ) ∧\n  IsProbabilityMeasure (muEx 64 (1 / 2)) ∧\n  (∀ i, ‖atom 64 (1 / 2) i‖ = 1) ∧\n  (1 : ℝ) < ∑ d ∈ Finset.Icc 1 63, sigmaSq (muEx 64 (1 / 2)) d ∧\n  ¬ (∀ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ),\n      Admissible m K x → ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m K x d ≤ 1) ∧\n  ¬ (∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]\n      [MeasurableSpace E] [BorelSpace E] (μ : Measure E), IsProbabilityMeasure μ →\n      μ (Metric.closedBall (0 : E) 1)ᶜ = 0 →\n      ∀ N : ℕ, ∑ d ∈ Finset.Icc 1 N, sigmaSq μ d ≤ 1)\n",
+   "target_sha256": "a751975e3b4393e5736d395463747f347047c7d3cf8470b824ae56300fb01d46",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a751975e3b4393e5736d395463747f347047c7d3cf8470b824ae56300fb01d46",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:20:49.132311521Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: admissible pairs (eq:hyp), $\\tau_d$, topological support, $\\sigma_d$, $K_{64,1/2}=(\\frac12I+\\frac12J)/64$, $x_{64}=(1,\\dots,1)/8$, atoms $a_i=(e_0+e_i)/\\sqrt2\\in\\R^{65}$, $\\mu=\\frac1{64}\\sum\\delta_{a_i}$.",
+     "domains": "Fixed $m=64$, $\\rho=1/2$; the negated conjectures quantify over all $m\\in\\mathbb N$, real matrices/vectors, and all real Hilbert spaces with Borel probability measures on the closed unit ball.",
+     "quantifiers": "Concrete instance; then ¬∀ (m,K,x) admissible, $\\sum_{d=1}^{m-1}\\tau_d^2\\le1$; and ¬∀ Hilbert $E$, ∀ probability μ on the unit ball, ∀N, $\\sum_{d=1}^N\\sigma_d^2\\le1$.",
+     "assumptions": "None beyond the explicit instance.",
+     "conclusions": "$(K_{64,1/2},x_{64})$ is admissible, $1.431<\\sum_{d=1}^{63}\\tau_d^2<1.432$; $\\mu_{64,1/2}$ is a probability measure on unit vectors with $\\sum_{d=1}^{63}\\sigma_d^2>1$; hence both conjectures are false.",
+     "boundaries": "Strict inequalities; no endpoint issues.",
+     "nonvacuity": "Fully explicit instance.",
+     "why_useful": "Concrete, finite, checkable refutation of the two posed conjectures (the paper references Lean declarations for this case).",
+     "prerequisites": "Theorem 1 (c1) at $m=64,\\rho=1/2$; $H_{64}\\ge4$; exact rational summation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit 64-dimensional counterexample to both conjectures",
+     "statement": "Use the definitions of admissible pair, $\\tau_d$, $\\sigma_d$ and topological support as in the equicorrelated-family theorem: admissible means $K$ real symmetric PSD with operator norm $\\le1$, $x_i\\ge0$, $\\|x\\|_2=1$, $K_{ii}\\le x_i^2$; $\\tau_d^2=\\min_{|\\mathrm{supp}\\,z|\\le d}(x-z)^\\top K(x-z)$; $\\sigma_d(v)^2=\\inf\\|v-\\sum_{j\\le d}c_ja_j\\|^2$ over $a_j\\in\\mathrm{supp}\\,\\mu$, $c_j\\in\\mathbb R$. Take $m=64$, $\\rho=1/2$: $K=(\\frac12I+\\frac12J)/64$, $x=(1,\\dots,1)/8$, atoms $a_i=(e_0+e_i)/\\sqrt2\\in\\mathbb R^{65}$, $\\mu=\\frac1{64}\\sum_i\\delta_{a_i}$. Then $(K,x)$ is admissible with $1.431<\\sum_{d=1}^{63}\\tau_d(K,x)^2<1.432$, and $\\mu$ is a probability measure on unit vectors with $\\sum_{d=1}^{63}\\sigma_d^2>1$. Hence both conjectures are false: not every admissible $(m,K,x)$ has $\\sum_{d=1}^{m-1}\\tau_d^2\\le1$, and not every Borel probability measure on a Hilbert unit ball has $\\sum_{d=1}^N\\sigma_d^2\\le1$ for all $N$.",
+     "motivation": "It gives a concrete, finite, checkable refutation of the two conjectures as posed.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The refuted conjectures are Ekene E.'s (MathOverflow 509794, paragraphs 1 and 2).",
+     "contribution": "Specialize the exact formulas of the equicorrelated family to $m=64$, $\\rho=1/2$. Exact rational summation then gives $1431/1000<S_{64}(1/2)<1432/1000$, and the same number is the accumulated error of the atomic measure."
+    },
+    "zh": {
+     "title": "同时否定两个猜想的 64 维显式反例",
+     "statement": "沿用等相关族定理中的定义：可容许指 $K$ 为实对称半正定、算子范数 $\\le1$，$x_i\\ge0$，$\\|x\\|_2=1$，$K_{ii}\\le x_i^2$；$\\tau_d^2=\\min_{|\\mathrm{supp}\\,z|\\le d}(x-z)^\\top K(x-z)$；$\\sigma_d(v)^2=\\inf\\|v-\\sum_{j\\le d}c_ja_j\\|^2$（$a_j\\in\\mathrm{supp}\\,\\mu$，$c_j\\in\\mathbb R$）。取 $m=64$，$\\rho=1/2$：$K=(\\frac12I+\\frac12J)/64$，$x=(1,\\dots,1)/8$，原子 $a_i=(e_0+e_i)/\\sqrt2\\in\\mathbb R^{65}$，$\\mu=\\frac1{64}\\sum_i\\delta_{a_i}$。则 $(K,x)$ 可容许且 $1.431<\\sum_{d=1}^{63}\\tau_d(K,x)^2<1.432$；$\\mu$ 是单位向量上的概率测度，且 $\\sum_{d=1}^{63}\\sigma_d^2>1$。因此两个猜想都不成立：并非每个可容许 $(m,K,x)$ 都有 $\\sum_{d=1}^{m-1}\\tau_d^2\\le1$，也并非 Hilbert 单位球上每个 Borel 概率测度都对所有 $N$ 满足 $\\sum_{d=1}^N\\sigma_d^2\\le1$。",
+     "motivation": "它给出对两个猜想（按原样陈述）的具体、有限、可检验的否定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。被否定的猜想出自 Ekene E.（MathOverflow 509794，第 1、2 段）。",
+     "contribution": "把等相关族的精确公式特化到 $m=64$、$\\rho=1/2$，再用精确有理数求和得到 $1431/1000<S_{64}(1/2)<1432/1000$；原子测度的累积误差是同一个数。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A single concrete instance requiring only a finite computation; the most self-contained entry point.",
+     "zh": "单个具体实例，仅需有限计算，是最自足的入门目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a1b70b78a5a91f2b312ba18f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts that (K_{64,1/2},x_64) is admissible, that 1431/1000 < Σ_{d=1}^{63}τ_d² < 1432/1000, and that μ_{64,1/2} is a probability measure on unit vectors whose σ-sum exceeds 1. It then negates both conjectures exactly as phrased in Section 1: Σ_{d=1}^{m-1}τ_d²≤1 over all admissible pairs, and all partial sums ≤1 over all Borel probability measures on closed unit balls of real Hilbert spaces. Because σ_d² ≥ 0 (sInf of nonnegatives, or 0 for an empty set), 'all partial sums ≤ 1' is equivalent to the series bound. I checked the numbers independently: S_64(1/2) = (65/8192)(65H_64 − 128) ≈ 1.43102, which lies in the stated interval."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "6ff7aec22923ce50f032b9e6a56dd1bb015ef5fc49fa73102c0e2d1f5cba416b",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "51cfd3c1a21d5a672e7f649741ab3379394bfea19a8b689bf337ffdeddfb93a5",
+    "audit_sha256": "542cd6bfbe439ba983eae901c420b21fb0f1d0083ff4293b7e6e0f921cd4024d"
+   }
+  },
+  {
+   "id": "direct-a35af70bf9ba2ce928b5e10d",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 8289..8489 sha256 6bf1a75c1e96fc3804a5949d331828377550e7fcae0c6bb3d01ae0aaf623d174"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- Corollary 4 (finite-to-Hilbert realization).\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ), Admissible m K x →\n    ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℝ E)\n      (_ : CompleteSpace E) (_ : MeasurableSpace E) (_ : BorelSpace E)\n      (μ : Measure E) (S : Finset E),\n      IsProbabilityMeasure μ ∧ (↑S : Set E) ⊆ Metric.closedBall (0 : E) 1 ∧\n      μ (↑S : Set E)ᶜ = 0 ∧\n      ∀ d : ℕ, 1 ≤ d → sigmaSq μ d = tauSq m K x d\n",
+   "target_sha256": "09bda7a5f5bdda288fb74f10018ea501686861290ad7e8363aca701cdee8b3cd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "09bda7a5f5bdda288fb74f10018ea501686861290ad7e8363aca701cdee8b3cd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:00.394814869Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible pairs, $\\tau_d$, topological support, $\\sigma_d$ as in c1.",
+     "domains": "$m\\in\\mathbb N$, $K\\in\\R^{m\\times m}$, $x\\in\\R^m$; existential real Hilbert space $E$ with Borel σ-algebra; $d\\in\\mathbb N$.",
+     "quantifiers": "∀ m K x admissible, ∃ Hilbert space E, ∃ probability μ on E, ∃ finite S ⊆ closed unit ball with μ(S^c)=0, ∀ d ≥ 1, σ_d(μ)² = τ_d(K,x)².",
+     "assumptions": "(K,x) satisfies (eq:hyp) with K symmetric PSD of operator norm ≤ 1.",
+     "conclusions": "Existence of such a finitely supported measure with identical best d-term errors for all d ≥ 1.",
+     "boundaries": "All d ≥ 1 including d ≥ m.",
+     "nonvacuity": "Admissible pairs exist, e.g. $(K_{m,\\rho},x_m)$ of Theorem 1.",
+     "why_useful": "Transfers all finite-dimensional lower bounds to Hilbert measures and connects the pointwise $1/d$ claim to Barron's lemma.",
+     "prerequisites": "Square root $B=K^{1/2}$; atoms $Be_i/x_i$ with masses $x_i^2$; consolidation and zero padding."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite admissible instances are realized by finite atomic Hilbert measures",
+     "statement": "Admissible pairs $(K,x)$, $\\tau_d$ and $\\sigma_d$ are as in the equicorrelated-family theorem ($K$ real symmetric PSD with operator norm $\\le1$, $x_i\\ge0$, $\\|x\\|_2=1$, $K_{ii}\\le x_i^2$). For every admissible $(K,x)$ there exist a real Hilbert space $E$ and a probability measure $\\mu$ on $E$ concentrated on a finite subset of the closed unit ball such that $\\sigma_d(\\mu)^2=\\tau_d(K,x)^2$ for every $d\\ge1$.",
+     "motivation": "It transfers every finite-dimensional lower bound for $\\tau_d$ to Hilbert measures and connects the pointwise $1/d$ claim to Barron's lemma.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "Take $B=K^{1/2}$ and atoms $Be_i/x_i$ with masses $x_i^2$, so the barycenter corresponds to $x$ and Hilbert distances become $K$-quadratic forms. Repeated atoms are consolidated, and zero padding handles $d\\ge m$."
+    },
+    "zh": {
+     "title": "有限可容许实例可由有限原子型 Hilbert 测度实现",
+     "statement": "可容许对 $(K,x)$、$\\tau_d$ 与 $\\sigma_d$ 的定义同等相关族定理（$K$ 实对称半正定、算子范数 $\\le1$，$x_i\\ge0$，$\\|x\\|_2=1$，$K_{ii}\\le x_i^2$）。对每个可容许对 $(K,x)$，存在实 Hilbert 空间 $E$ 及 $E$ 上集中于闭单位球某有限子集的概率测度 $\\mu$，使对所有 $d\\ge1$ 都有 $\\sigma_d(\\mu)^2=\\tau_d(K,x)^2$。",
+     "motivation": "它把 $\\tau_d$ 的所有有限维下界转移到 Hilbert 测度上，并把逐点 $1/d$ 断言与 Barron 引理联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "取 $B=K^{1/2}$，原子为 $Be_i/x_i$、质量为 $x_i^2$，使重心对应于 $x$，Hilbert 距离化为 $K$-二次型。合并重复原子，并用补零处理 $d\\ge m$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short and self-contained, but a bridging lemma rather than a headline result.",
+     "zh": "简短且自足，但属于桥接引理而非主要结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every admissible (m,K,x), the statement gives a complete real inner-product space E with Borel σ-algebra, a probability measure μ, and a Finset S inside the closed unit ball with μ(Sᶜ)=0, such that sigmaSq μ d = tauSq m K x d for every d≥1. This is exactly 'realized by a probability measure on a finite subset of the Hilbert unit ball, with exactly the same best d-term squared errors for every d≥1'. No hypothesis is added or dropped. The existential E is not forced to be separable, but the source does not require that either."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "c12ae39e04011205193746ac3f7c5e8fd499c021d236c9deae3f7e85cb3d47b8",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "028c83f5fff4d04720b8d0de8132e2cbd7ee02ac371dde5b7c097e66b75a87cc",
+    "audit_sha256": "cbcf0cece6524f1a14c42915e5f82db9eaa27372cc6b33a857e768af467b7d97"
+   }
+  },
+  {
+   "id": "direct-3c4aae114312a9cc65a35c29",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 9244..9380 sha256 e37b7cc859d2eaf1d2b043ef00cddbba1033c8d049949716ef31f66fedbe8a0d"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- Corollary 5: a Borel probability measure on the unit sphere of a separable real Hilbert\n-- space whose series Σ_{d ≥ 1} σ_d(v)^2 (of nonnegative terms) diverges to +∞.\ndef wishpool_target_prop : Prop :=\n  ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℝ E)\n    (_ : CompleteSpace E) (_ : MeasurableSpace E) (_ : BorelSpace E)\n    (_ : TopologicalSpace.SeparableSpace E) (μ : Measure E),\n    IsProbabilityMeasure μ ∧ μ (Metric.sphere (0 : E) 1)ᶜ = 0 ∧\n    ∀ M : ℝ, ∃ N : ℕ, M < ∑ d ∈ Finset.Icc 1 N, sigmaSq μ d\n",
+   "target_sha256": "658c0e7a710991cef058eb3042b3adc5b2bb0e5c712917e8e95ea0756d678ad4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "658c0e7a710991cef058eb3042b3adc5b2bb0e5c712917e8e95ea0756d678ad4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:09.131551203Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Topological support and $\\sigma_d$ as in c1 with $v$ the Bochner barycenter.",
+     "domains": "Existential separable real Hilbert space with Borel σ-algebra, Borel probability measure μ.",
+     "quantifiers": "∃ E, ∃ μ, μ concentrated on the unit sphere and ∀ M ∈ ℝ, ∃ N, $\\sum_{d=1}^N\\sigma_d^2>M$.",
+     "assumptions": "None (existence statement).",
+     "conclusions": "The nonnegative series $\\sum_{d\\ge1}\\sigma_d(v)^2$ diverges to $+\\infty$.",
+     "boundaries": "N/A.",
+     "nonvacuity": "Existential statement; the source constructs it in $\\bigoplus_n\\R^{m_n+1}$ with $m_n=2^{n4^n}$, weights $2^{-n}$.",
+     "why_useful": "Shows the Hilbert conjecture fails not only quantitatively but qualitatively: the series need not even converge.",
+     "prerequisites": "Theorem 1 at ρ=1/2, $S_m(1/2)\\ge\\frac12\\log m-2$, projection onto blocks."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A separable Hilbert measure with divergent accumulated error series",
+     "statement": "For a Borel probability measure $\\mu$ on the unit ball of a real Hilbert space with barycenter $v=\\int a\\,d\\mu$, let $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$ (topological support). There exist a separable real Hilbert space and a Borel probability measure $\\mu$ on its unit sphere such that $\\sum_{d=1}^\\infty\\sigma_d(v)^2=+\\infty$, i.e. the partial sums are unbounded.",
+     "motivation": "It shows that the Hilbert-space conjecture fails qualitatively: the accumulated series need not even converge.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it refutes the Hilbert-space conjecture of Ekene E. (MathOverflow 509794).",
+     "contribution": "The measure lives in $\\bigoplus_n\\mathbb R^{m_n+1}$ with $m_n=2^{n4^n}$ and is a direct sum, with weights $2^{-n}$, of the equicorrelated measures at $\\rho=1/2$. Using $S_m(1/2)\\ge\\frac12\\log m-2$ and projections onto the blocks, each block contributes a non-negligible amount to the series, which therefore diverges."
+    },
+    "zh": {
+     "title": "可分 Hilbert 空间中累积误差级数发散的测度",
+     "statement": "对实 Hilbert 空间单位球上的 Borel 概率测度 $\\mu$（重心 $v=\\int a\\,d\\mu$），令 $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$（拓扑支撑）。存在可分实 Hilbert 空间及其单位球面上的 Borel 概率测度 $\\mu$，使 $\\sum_{d=1}^\\infty\\sigma_d(v)^2=+\\infty$，即部分和无界。",
+     "motivation": "它说明 Hilbert 空间猜想在定性上也不成立：累积级数甚至可以不收敛。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；它否定了 Ekene E. 的 Hilbert 空间猜想（MathOverflow 509794）。",
+     "contribution": "测度位于 $\\bigoplus_n\\mathbb R^{m_n+1}$（$m_n=2^{n4^n}$）中，是 $\\rho=1/2$ 的等相关测度按权重 $2^{-n}$ 作的直和。利用 $S_m(1/2)\\ge\\frac12\\log m-2$ 及向各块的投影，每一块对级数都有不可忽略的贡献，因此级数发散。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs a direct-sum construction, support and projection arguments in infinite dimensions, and careful parameter bookkeeping.",
+     "zh": "需要直和构造、无限维中的支撑与投影论证，以及细致的参数处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a1b70b78a5a91f2b312ba18f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement gives a separable complete real inner-product space with Borel σ-algebra and a probability measure with μ(sphere 0 1)ᶜ=0, which is 'a Borel probability measure on the unit sphere of a separable real Hilbert space'. Divergence of Σσ_d² to +∞ is encoded as unbounded partial sums. Since the terms are nonnegative, this is equivalent to the source's claim and avoids tsum junk values."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "1820050eba32fb09604e0e11d9cc17b9773a7c66799656bc6ae790c092ccc482",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "19626f73ca576d233c8d97c79b76a091105046453ccaae11d8d0c1757cfedb46",
+    "audit_sha256": "fc25341b80a3f3c73f40ef9a6b933c1cbffd5a3d06989ea1f917b6b7df340eb0"
+   }
+  },
+  {
+   "id": "direct-790e0db700c64525fab9bb63",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 10860..11366 sha256 10926ad452cef6458fb04b8cbed03c48b6a8e2cf2d3ca56820eca7959a1de69e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- H_n = Σ_{j=1}^n 1/j, H_0 = 0 (note.tex, Section 2).\nnoncomputable def harm (n : ℕ) : ℝ := ∑ j ∈ Finset.Icc 1 n, 1 / (j : ℝ)\n\n-- Proposition 6.\ndef wishpool_target_prop : Prop :=\n  (∀ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ), Admissible m K x →\n    ∀ d : ℕ, 1 ≤ d →\n      tauSq m K x d ≤ (K.trace - x ⬝ᵥ (K *ᵥ x)) / (d : ℝ) ∧\n      (K.trace - x ⬝ᵥ (K *ᵥ x)) / (d : ℝ) ≤ 1 / (d : ℝ)) ∧\n  (∀ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ), Admissible m K x → 2 ≤ m →\n      ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m K x d ≤ (K.trace - x ⬝ᵥ (K *ᵥ x)) * harm (m - 1) ∧\n      (K.trace - x ⬝ᵥ (K *ᵥ x)) * harm (m - 1) ≤ harm (m - 1)) ∧\n  (∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]\n      [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.SeparableSpace E]\n      (μ : Measure E), IsProbabilityMeasure μ → μ (Metric.closedBall (0 : E) 1)ᶜ = 0 →\n      ∀ d : ℕ, 1 ≤ d →\n        sigmaSq μ d ≤ ((∫ a, ‖a‖ ^ 2 ∂μ) - ‖∫ a, a ∂μ‖ ^ 2) / (d : ℝ) ∧\n        ((∫ a, ‖a‖ ^ 2 ∂μ) - ‖∫ a, a ∂μ‖ ^ 2) / (d : ℝ) ≤ 1 / (d : ℝ))\n",
+   "target_sha256": "fb26f98a39d988a886d35f5d2625ef5f3a7feb6acb75086205ef7712dbff2e8b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fb26f98a39d988a886d35f5d2625ef5f3a7feb6acb75086205ef7712dbff2e8b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:18.229389641Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible pairs, $\\tau_d$, $\\sigma_d$, topological support as in c1; $H_n=\\sum_{j=1}^n1/j$, $H_0=0$.",
+     "domains": "$m\\in\\mathbb N$, $K\\in\\R^{m\\times m}$, $x\\in\\R^m$, $d\\in\\mathbb N$; separable real Hilbert space with Borel probability measure.",
+     "quantifiers": "∀ admissible (m,K,x), ∀ d ≥ 1: two inequalities; ∀ admissible with m ≥ 2: harmonic bound; ∀ separable Hilbert E, ∀ Borel probability μ on the closed unit ball, ∀ d ≥ 1: two inequalities.",
+     "assumptions": "(eq:hyp) with K symmetric PSD, operator norm ≤1; for the sum, m ≥ 2; for Hilbert, separability, Borel probability, closed unit ball.",
+     "conclusions": "$\\tau_d^2\\le(\\operatorname{tr}K-x^\\top Kx)/d\\le1/d$; $\\sum_{d=1}^{m-1}\\tau_d^2\\le(\\operatorname{tr}K-x^\\top Kx)H_{m-1}\\le H_{m-1}$; $\\sigma_d(v)^2\\le(\\int\\|a\\|^2d\\mu-\\|v\\|^2)/d\\le1/d$.",
+     "boundaries": "d ≥ 1 only; m ≥ 2 for the sum.",
+     "nonvacuity": "Theorem 1 pairs and measures satisfy the hypotheses.",
+     "why_useful": "Corrected (dimension-dependent) replacement for the refuted accumulated bound; reproves the weaker $1/d$ claim with variance.",
+     "prerequisites": "Maurey's empirical method (Pisier 1981), Barron 1993 Lemma 1; full measure of support in separable spaces."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maurey–Barron variance bounds and the harmonic accumulated bound",
+     "statement": "Admissible pairs, $\\tau_d$ and $\\sigma_d$ are as in the equicorrelated-family theorem. Let $H_n=\\sum_{j=1}^n1/j$. For every admissible $(K,x)$ and every integer $d\\ge1$, $\\tau_d(K,x)^2\\le(\\operatorname{tr}K-x^\\top Kx)/d\\le1/d$. Consequently, for $m\\ge2$, $\\sum_{d=1}^{m-1}\\tau_d(K,x)^2\\le(\\operatorname{tr}K-x^\\top Kx)H_{m-1}\\le H_{m-1}$. For a Borel probability measure $\\mu$ on the closed unit ball of a separable real Hilbert space with barycenter $v$ and every $d\\ge1$, $\\sigma_d(v)^2\\le(\\int\\|a\\|^2d\\mu(a)-\\|v\\|^2)/d\\le1/d$.",
+     "motivation": "It is the corrected, dimension-dependent replacement for the refuted accumulated bound, and it recovers the pointwise $1/d$ rate with the variance as the natural constant.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, building on Maurey's empirical method (Pisier 1981, Lemma 2) and Barron (1993, Lemma 1); Barron–Cohen–Dahmen–DeVore give related greedy bounds.",
+     "contribution": "Sample $d$ points independently from the underlying probability distribution and average them; the expected squared error is the variance divided by $d$, so some realization does at least as well. In separable spaces the support has full measure, so sampled atoms lie in the support. Summing over $d$ gives the harmonic bound."
+    },
+    "zh": {
+     "title": "Maurey–Barron 方差界与调和累积界",
+     "statement": "可容许对、$\\tau_d$ 与 $\\sigma_d$ 的定义同等相关族定理。记 $H_n=\\sum_{j=1}^n1/j$。对每个可容许对 $(K,x)$ 与任意整数 $d\\ge1$，$\\tau_d(K,x)^2\\le(\\operatorname{tr}K-x^\\top Kx)/d\\le1/d$。因此当 $m\\ge2$ 时，$\\sum_{d=1}^{m-1}\\tau_d(K,x)^2\\le(\\operatorname{tr}K-x^\\top Kx)H_{m-1}\\le H_{m-1}$。对可分实 Hilbert 空间闭单位球上的 Borel 概率测度 $\\mu$（重心 $v$）与任意 $d\\ge1$，$\\sigma_d(v)^2\\le(\\int\\|a\\|^2d\\mu(a)-\\|v\\|^2)/d\\le1/d$。",
+     "motivation": "它是被否定的累积界的修正版（依赖于维数），并以方差为自然常数重新得到逐点 $1/d$ 速率。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，基于 Maurey 经验方法（Pisier 1981, Lemma 2）与 Barron（1993, Lemma 1）；Barron–Cohen–Dahmen–DeVore 给出了相关的贪心界。",
+     "contribution": "从相应的概率分布中独立抽取 $d$ 个点并取平均，期望平方误差为方差除以 $d$，故必有某个实现不差于它。在可分空间中支撑具有全测度，所以抽到的原子落在支撑内。对 $d$ 求和即得调和界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A standard sampling argument, but a key input to the sharp results; a natural second step.",
+     "zh": "标准的抽样论证，但是后续尖锐结果的关键输入，适合作为第二步。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All three parts of Proposition 6 appear with their source hypotheses. (1) For admissible pairs and d≥1, τ_d² ≤ (tr K − xᵀKx)/d ≤ 1/d. (2) For m≥2, Σ_{d=1}^{m-1}τ_d² ≤ (tr K − xᵀKx)H_{m-1} ≤ H_{m-1}, with `harm` matching H_n and H_0=0. (3) For a separable complete Borel space and a probability measure on the closed unit ball, σ_d² ≤ (∫‖a‖² − ‖∫a‖²)/d ≤ 1/d. Division by real d≥1 avoids any ℕ pitfall, and the Bochner integrals are well defined because the space is complete and the integrands are bounded."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "e182a3c7758917a93b76305452b56040303af7537fafbef4d0bb08b1d305af45",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "e98c351d17760b27693fde2f1cf3c85b1c066bd31e41ad00ab5907be09996650",
+    "audit_sha256": "7317d94ea4c71a6b34bde918567d8a4376f9e5af37e61d4b44e8f6ec2bc0f43e"
+   }
+  },
+  {
+   "id": "direct-8cfcba416d7fa7d33fbe1f60",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 12579..12807 sha256 3a336328db0a0521695f864d43878f34b9d4962e26aefea2b1bfeca4aec35563"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- Corollary 7: for each d ≥ 1 the supremum (least upper bound) of the pointwise errors is\n-- 1/(1+√d)^2, both over all admissible finite pairs and over Borel probability measures on\n-- closed unit balls of separable real Hilbert spaces.\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d →\n    IsLUB {r : ℝ | ∃ (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ),\n        Admissible m K x ∧ r = tauSq m K x d}\n      (1 / (1 + Real.sqrt (d : ℝ)) ^ 2) ∧\n    IsLUB {r : ℝ | ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℝ E)\n        (_ : CompleteSpace E) (_ : MeasurableSpace E) (_ : BorelSpace E)\n        (_ : TopologicalSpace.SeparableSpace E) (μ : Measure E),\n        IsProbabilityMeasure μ ∧ μ (Metric.closedBall (0 : E) 1)ᶜ = 0 ∧ r = sigmaSq μ d}\n      (1 / (1 + Real.sqrt (d : ℝ)) ^ 2)\n",
+   "target_sha256": "6df55f7eefb24d96774fc4cd59b9a464181bfb179b8dd69da356f4b2bb1eeec2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6df55f7eefb24d96774fc4cd59b9a464181bfb179b8dd69da356f4b2bb1eeec2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:27.908907370Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible pairs, $\\tau_d$, $\\sigma_d$, topological support as in c1.",
+     "domains": "$d\\in\\mathbb N$; all $m\\in\\mathbb N$ and admissible pairs; all separable real Hilbert spaces with Borel probability measures on the closed unit ball.",
+     "quantifiers": "∀ d ≥ 1: sup{τ_d(K,x)² : m, (K,x) admissible} = 1/(1+√d)² and sup{σ_d(μ)² : E, μ} = 1/(1+√d)².",
+     "assumptions": "d ≥ 1.",
+     "conclusions": "Both suprema equal $1/(1+\\sqrt d)^2$ (least upper bounds; attainment not claimed).",
+     "boundaries": "d=1: value 1/4.",
+     "nonvacuity": "Sets nonempty: Theorem 1 examples.",
+     "why_useful": "Gives the optimal pointwise constant improving the $1/d$ bound.",
+     "prerequisites": "Proposition 6 (c5) with a scalar rescaling λ; Theorem 1 with ρ=1/(1+√d), m→∞; Corollary 4 for the Hilbert lower bound."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp pointwise envelope $1/(1+\\sqrt d)^2$",
+     "statement": "Admissible pairs, $\\tau_d$ and $\\sigma_d$ are as in the equicorrelated-family theorem. For each fixed integer $d\\ge1$, the supremum of $\\tau_d(K,x)^2$ over all $m$ and all admissible pairs $(K,x)$ equals $1/(1+\\sqrt d)^2$. The supremum of $\\sigma_d(v)^2$ over Borel probability measures on closed unit balls of separable real Hilbert spaces is also $1/(1+\\sqrt d)^2$. These are least upper bounds; attainment is not claimed.",
+     "motivation": "It gives the optimal pointwise constant, improving the $1/d$ bound that follows from Barron's lemma.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it sharpens the pointwise bound of Barron (1993, Lemma 1).",
+     "contribution": "The upper bound applies the variance bound together with an optimized scalar rescaling $\\lambda$. Sharpness uses the equicorrelated family with $\\rho=1/(1+\\sqrt d)$ and $m\\to\\infty$, where $t_{m,d}(\\rho)\\to1/(1+\\sqrt d)^2$, and the Hilbert case follows by realizing these examples as finite atomic measures."
+    },
+    "zh": {
+     "title": "尖锐的逐点包络 $1/(1+\\sqrt d)^2$",
+     "statement": "可容许对、$\\tau_d$ 与 $\\sigma_d$ 的定义同等相关族定理。对每个固定整数 $d\\ge1$，$\\tau_d(K,x)^2$ 在所有 $m$ 与所有可容许对 $(K,x)$ 上的上确界等于 $1/(1+\\sqrt d)^2$。$\\sigma_d(v)^2$ 在可分实 Hilbert 空间闭单位球上 Borel 概率测度范围内的上确界也是 $1/(1+\\sqrt d)^2$。这些都是最小上界，不断言可以取到。",
+     "motivation": "它给出最优的逐点常数，改进了由 Barron 引理得到的 $1/d$ 界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；它加强了 Barron（1993, Lemma 1）的逐点界。",
+     "contribution": "上界部分把方差界与优化的标量缩放 $\\lambda$ 结合；尖锐性部分取 $\\rho=1/(1+\\sqrt d)$、$m\\to\\infty$ 的等相关族，此时 $t_{m,d}(\\rho)\\to1/(1+\\sqrt d)^2$，Hilbert 情形则通过把这些例子实现为有限原子测度得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires both an optimized upper bound and a limiting lower-bound computation, using several other results.",
+     "zh": "需要优化的上界与极限下界计算两部分，并用到多个其他结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a1b70b78a5a91f2b312ba18f"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a35af70bf9ba2ce928b5e10d"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-790e0db700c64525fab9bb63"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For each d≥1, the supremum is encoded as IsLUB of {τ_d(K,x)² : m, admissible (K,x)} with value 1/(1+√d)². The same is done for {σ_d² : separable complete Borel E, probability μ on the closed unit ball}. This states 'supremum equals' without claiming attainment and without sSup junk. The sets are nonempty, so the statement is not vacuous, and all dimensions m are allowed, as the source requires."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "dc6b87b65e377c8982aabe80ebe8d56f889b1790adc6344da7357362e3562be0",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "d2063fc1c839525a7646e8236e59ac5dba9002062202be13e13843a0ff1df6a1",
+    "audit_sha256": "314c10efbd0e4e957e88c557a090acf625ae22beb65f0ef1930c529d0698d9bd"
+   }
+  },
+  {
+   "id": "direct-5cadbaebc87adc1f847aa70a",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 14040..14459 sha256 17381ac8fdeb578dd25e06e9c62d0ed36530b3ce3f8ab6ccaf088d600eeae824"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory Filter Topology\n\n-- note.tex, eq. (eq:hyp) and the preceding sentence: K real symmetric PSD with Euclidean\n-- operator norm at most one, x_i ≥ 0, ‖x‖₂ = 1, K_ii ≤ x_i^2.\ndef Admissible (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) : Prop :=\n  K.PosSemidef ∧ (∀ y : Fin m → ℝ, ∑ i, (K *ᵥ y) i ^ 2 ≤ ∑ i, y i ^ 2) ∧\n  (∀ i, 0 ≤ x i) ∧ ∑ i, x i ^ 2 = 1 ∧ ∀ i, K i i ≤ x i ^ 2\n\n-- note.tex, Section 1: τ_d(K,x)^2 = min over z ∈ ℝ^m with |supp z| ≤ d of (x-z)^T K (x-z).\nnoncomputable def tauSq (m : ℕ) (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ z : Fin m → ℝ, (Finset.univ.filter (fun i => z i ≠ 0)).card ≤ d ∧\n    e = (x - z) ⬝ᵥ (K *ᵥ (x - z))}\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- H_n = Σ_{j=1}^n 1/j, H_0 = 0 (note.tex, Section 2).\nnoncomputable def harm (n : ℕ) : ℝ := ∑ j ∈ Finset.Icc 1 n, 1 / (j : ℝ)\n\n-- Corollary 8: R_m = sup of Σ_{d=1}^{m-1} τ_d(K,x)^2 over admissible m-dimensional pairs.\nnoncomputable def Rsup (m : ℕ) : ℝ :=\n  sSup {r : ℝ | ∃ (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ),\n    Admissible m K x ∧ r = ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m K x d}\n\n-- the variance ∫‖a‖² dμ - ‖v‖² of a measure.\nnoncomputable def variance {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) : ℝ :=\n  (∫ a, ‖a‖ ^ 2 ∂μ) - ‖∫ a, a ∂μ‖ ^ 2\n\ndef wishpool_target_prop : Prop :=\n  -- R_m ≤ H_{m-1} (every element of the defining set is ≤ H_{m-1})\n  (∀ m : ℕ, 2 ≤ m → ∀ (K : Matrix (Fin m) (Fin m) ℝ) (x : Fin m → ℝ), Admissible m K x →\n      ∑ d ∈ Finset.Icc 1 (m - 1), tauSq m K x d ≤ harm (m - 1)) ∧\n  -- lim R_m / log m = 1\n  Tendsto (fun m : ℕ => Rsup m / Real.log (m : ℝ)) atTop (𝓝 1) ∧\n  -- the lower examples are finite atomic Hilbert measures: finitely supported Borel\n  -- probability measures on unit balls of ℝ^{m+1} whose prefix totals, divided by log m,\n  -- tend to one\n  (∃ μ : (m : ℕ) → Measure (EuclideanSpace ℝ (Fin (m + 1))),\n      (∀ m, IsProbabilityMeasure (μ m)) ∧\n      (∀ m, ∃ S : Finset (EuclideanSpace ℝ (Fin (m + 1))),\n        (↑S : Set (EuclideanSpace ℝ (Fin (m + 1)))) ⊆ Metric.closedBall 0 1 ∧\n        μ m (↑S : Set (EuclideanSpace ℝ (Fin (m + 1))))ᶜ = 0) ∧\n      Tendsto (fun m : ℕ => (∑ d ∈ Finset.Icc 1 (m - 1), sigmaSq (μ m) d) / Real.log (m : ℝ))\n        atTop (𝓝 1)) ∧\n  -- every finite Hilbert prefix is bounded by the variance times H_N\n  (∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]\n      [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.SeparableSpace E]\n      (μ : Measure E), IsProbabilityMeasure μ → μ (Metric.closedBall (0 : E) 1)ᶜ = 0 →\n      ∀ N : ℕ, ∑ d ∈ Finset.Icc 1 N, sigmaSq μ d ≤ variance μ * harm N) ∧\n  -- the leading coefficient one cannot be decreased: for no c < 1 (and no additive offset C)\n  -- does Σ_{d=1}^N σ_d^2 ≤ c · variance · H_N + C hold for all such measures and N\n  (∀ c : ℝ, c < 1 → ∀ C : ℝ,\n    ∃ (E : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℝ E)\n      (_ : CompleteSpace E) (_ : MeasurableSpace E) (_ : BorelSpace E)\n      (_ : TopologicalSpace.SeparableSpace E) (μ : Measure E) (N : ℕ),\n      IsProbabilityMeasure μ ∧ μ (Metric.closedBall (0 : E) 1)ᶜ = 0 ∧\n      c * variance μ * harm N + C < ∑ d ∈ Finset.Icc 1 N, sigmaSq μ d)\n",
+   "target_sha256": "7d0a18e5355d8efe0b843be25002b73bdcf31d1eaa93d7a9f5fe4eed2d3ecd65",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7d0a18e5355d8efe0b843be25002b73bdcf31d1eaa93d7a9f5fe4eed2d3ecd65",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:36.557393904Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible pairs, $\\tau_d$, $\\sigma_d$ as in c1; $H_n$; $R_m=\\sup\\{\\sum_{d=1}^{m-1}\\tau_d(K,x)^2\\}$ over admissible m-dimensional pairs; variance $\\int\\|a\\|^2d\\mu-\\|v\\|^2$.",
+     "domains": "$m,N\\in\\mathbb N$; separable real Hilbert spaces with Borel probabilities on the closed unit ball; reals c, C.",
+     "quantifiers": "∀ m ≥ 2, every admissible sum ≤ H_{m-1}; R_m/log m → 1; ∃ finitely supported measures μ_m on unit balls of ℝ^{m+1} with Σ_{d=1}^{m-1}σ_d(μ_m)²/log m → 1; ∀ E, μ, N: Σ_{d=1}^N σ_d² ≤ Var·H_N; ∀ c<1, ∀ C, ∃ E, μ, N with Σ_{d=1}^Nσ_d² > c·Var·H_N + C.",
+     "assumptions": "m ≥ 2 for R_m; Hilbert: separable, Borel probability on closed unit ball.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "Limit statement for m→∞ (values at m ≤ 1 irrelevant).",
+     "nonvacuity": "Theorem 1 with ρ=1/⌈log m⌉ gives the lower examples.",
+     "why_useful": "Determines the exact leading constant of the corrected accumulated bound.",
+     "prerequisites": "c5, c1 with ρ=1/k, k=⌈log m⌉; integral comparison."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp logarithmic leading constant of the accumulated bound",
+     "statement": "Admissible pairs, $\\tau_d$ and $\\sigma_d$ are as in the equicorrelated-family theorem; $H_n=\\sum_{j\\le n}1/j$. For $m\\ge2$ let $R_m$ be the supremum of $\\sum_{d=1}^{m-1}\\tau_d(K,x)^2$ over admissible $m$-dimensional pairs. Then $R_m\\le H_{m-1}$ and $R_m/\\log m\\to1$. There are finitely supported probability measures $\\mu_m$ on unit balls of $\\mathbb R^{m+1}$ with $\\sum_{d=1}^{m-1}\\sigma_d(\\mu_m)^2/\\log m\\to1$. For every Borel probability measure on a closed unit ball of a separable real Hilbert space and every $N$, $\\sum_{d=1}^N\\sigma_d^2\\le\\mathrm{Var}\\cdot H_N$ with $\\mathrm{Var}=\\int\\|a\\|^2d\\mu-\\|v\\|^2$; and the leading constant one cannot be decreased uniformly: for no $c<1$ and real $C$ does $\\sum_{d=1}^N\\sigma_d^2\\le c\\,\\mathrm{Var}\\,H_N+C$ hold for all such measures and all $N$.",
+     "motivation": "It determines the exact leading constant of the corrected accumulated bound, showing the harmonic bound cannot be improved at leading order.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it shows sharp the harmonic bound obtained from Barron's pointwise lemma (Barron 1993, Lemma 1).",
+     "contribution": "The upper bound is the harmonic bound of the Maurey–Barron proposition. For the lower bound, take the equicorrelated family with $\\rho=1/\\lceil\\log m\\rceil$, so $S_m(\\rho)=(1-\\rho)\\log m+O(1)$ with controlled error and $\\rho\\to0$; integral comparison gives $S_m/\\log m\\to1$. The variance tends to 1 along these examples, which yields the Hilbert statement."
+    },
+    "zh": {
+     "title": "累积界中对数首项常数的尖锐性",
+     "statement": "可容许对、$\\tau_d$ 与 $\\sigma_d$ 的定义同等相关族定理；$H_n=\\sum_{j\\le n}1/j$。对 $m\\ge2$，令 $R_m$ 为 $\\sum_{d=1}^{m-1}\\tau_d(K,x)^2$ 在所有 $m$ 维可容许对上的上确界。则 $R_m\\le H_{m-1}$ 且 $R_m/\\log m\\to1$。存在 $\\mathbb R^{m+1}$ 单位球上的有限支撑概率测度 $\\mu_m$，使 $\\sum_{d=1}^{m-1}\\sigma_d(\\mu_m)^2/\\log m\\to1$。对可分实 Hilbert 空间闭单位球上的任意 Borel 概率测度及任意 $N$，有 $\\sum_{d=1}^N\\sigma_d^2\\le\\mathrm{Var}\\cdot H_N$，其中 $\\mathrm{Var}=\\int\\|a\\|^2d\\mu-\\|v\\|^2$；且首项常数 1 不能一致地减小：不存在 $c<1$ 与实数 $C$，使 $\\sum_{d=1}^N\\sigma_d^2\\le c\\,\\mathrm{Var}\\,H_N+C$ 对所有此类测度和所有 $N$ 成立。",
+     "motivation": "它确定了修正后累积界的精确首项常数，表明调和界在首项上不可改进。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；它表明由 Barron 逐点引理（Barron 1993, Lemma 1）得到的调和界是尖锐的。",
+     "contribution": "上界即 Maurey–Barron 命题中的调和界。下界取 $\\rho=1/\\lceil\\log m\\rceil$ 的等相关族，使 $S_m(\\rho)=(1-\\rho)\\log m+O(1)$ 的误差可控且 $\\rho\\to0$；积分比较得 $S_m/\\log m\\to1$。这些例子的方差趋于 1，由此得到 Hilbert 版本。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the harmonic upper bound with an asymptotic analysis uniform in $\\rho$; the hardest of the sharpness results.",
+     "zh": "结合调和上界与关于 $\\rho$ 一致的渐近分析，是尖锐性结果中最难的。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a1b70b78a5a91f2b312ba18f"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a35af70bf9ba2ce928b5e10d"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-790e0db700c64525fab9bb63"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R_m ≤ H_{m-1} is stated elementwise for m≥2, which is equivalent because the defining set is nonempty. `Rsup` uses sSup of a nonempty bounded set for m≥2, so lim R_m/log m = 1 via Tendsto is faithful; the junk values at m≤1 do not affect the limit. The variance prefix bound Σ_{d=1}^N σ_d² ≤ Var·H_N for separable Hilbert measures on the closed ball matches the source, and the sharpness clauses are faithful to the source's argument."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "b503731852c02206c06821fa945f7d3928fa9d70b0dd4410be3cdfb0c0496a7e",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "0229ccd0230b74ba14f7366bd38d9d8a1dcc5462550f895c9443d6c611fa925b",
+    "audit_sha256": "782dd6a0e3edcddd64a743247b6a8b9568146590f73936c252f8a111fb71c06c"
+   }
+  },
+  {
+   "id": "direct-17c106671e4a6b6fd538bd1d",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccc6062ecacc3a34937f5f46112a9e778642544a82266a65917c9f50864ef617",
+    "bytes": 20061,
+    "locator": "quote_1: bytes 13711..14003 sha256 70ba2cdbf1346901703888db2227601da659a563e325a76bcfbc1910f476ebcc"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n-- topological support of a measure: points all of whose neighbourhoods have positive mass.\ndef topSupport {E : Type} [TopologicalSpace E] [MeasurableSpace E] (μ : Measure E) : Set E :=\n  {a | ∀ U ∈ nhds a, 0 < μ U}\n\n-- note.tex, Section 1: σ_d(v)^2 = inf over a_1..a_d ∈ supp μ, c_1..c_d ∈ ℝ of\n-- ‖v - Σ c_j a_j‖^2, where v = ∫ a dμ(a) is the Bochner barycenter.\nnoncomputable def sigmaSq {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    [MeasurableSpace E] (μ : Measure E) (d : ℕ) : ℝ :=\n  sInf {e : ℝ | ∃ (a : Fin d → E) (c : Fin d → ℝ), (∀ j, a j ∈ topSupport μ) ∧\n    e = ‖(∫ y, y ∂μ) - ∑ j, c j • a j‖ ^ 2}\n\n-- H_n = Σ_{j=1}^n 1/j, H_0 = 0 (note.tex, Section 2).\nnoncomputable def harm (n : ℕ) : ℝ := ∑ j ∈ Finset.Icc 1 n, 1 / (j : ℝ)\n\n-- Remark after Corollary 7: for a measure on M distinct support points, σ_d(v) = 0 for\n-- d ≥ M and Σ_{d≥1} σ_d(v)^2 ≤ (∫‖a‖² dμ - ‖v‖²) H_{M-1}.\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]\n    [MeasurableSpace E] [BorelSpace E] [TopologicalSpace.SeparableSpace E]\n    (μ : Measure E), IsProbabilityMeasure μ → μ (Metric.closedBall (0 : E) 1)ᶜ = 0 →\n    ∀ S : Finset E, topSupport μ = (↑S : Set E) →\n      (∀ d : ℕ, S.card ≤ d → sigmaSq μ d = 0) ∧\n      HasSum (fun d : ℕ => sigmaSq μ (d + 1))\n        (∑ d ∈ Finset.Icc 1 (S.card - 1), sigmaSq μ d) ∧\n      ∑ d ∈ Finset.Icc 1 (S.card - 1), sigmaSq μ d ≤\n        ((∫ a, ‖a‖ ^ 2 ∂μ) - ‖∫ a, a ∂μ‖ ^ 2) * harm (S.card - 1)\n",
+   "target_sha256": "01c1903d4bd3b1d82e1b20bb04330f8f7da6b575b2e8496d53d97516ce7416d6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01c1903d4bd3b1d82e1b20bb04330f8f7da6b575b2e8496d53d97516ce7416d6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:21:45.687852324Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Topological support, $\\sigma_d$, $H_n$ as in c1/c5.",
+     "domains": "Separable real Hilbert space E, Borel probability μ on the closed unit ball, finite set S of support points, $d\\in\\mathbb N$.",
+     "quantifiers": "∀ E, μ, ∀ finite S with supp μ = S: σ_d=0 for d ≥ |S|, the series Σ_{d≥1}σ_d² converges to its finite prefix up to |S|-1, and that total ≤ Var·H_{|S|-1}.",
+     "assumptions": "Separable Hilbert, Borel probability on the closed unit ball (needed for (eq:hilbert-upper)), support equal to a finite set of M points.",
+     "conclusions": "$\\sigma_d(v)=0$ for $d\\ge M$ and $\\sum_{d\\ge1}\\sigma_d(v)^2\\le(\\int\\|a\\|^2d\\mu-\\|v\\|^2)H_{M-1}$.",
+     "boundaries": "M=1: H_0 = 0, all errors vanish.",
+     "nonvacuity": "μ_{m,ρ} of Theorem 1 has support of m points.",
+     "why_useful": "The corrected replacement for the refuted Hilbert conjecture listed in the coverage table.",
+     "prerequisites": "Proposition 6 (c5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected total bound for finitely supported measures",
+     "statement": "Let $\\mu$ be a Borel probability measure on the closed unit ball of a separable real Hilbert space whose topological support is a finite set of $M$ points, with barycenter $v$. Then $\\sigma_d(v)=0$ for $d\\ge M$, and $\\sum_{d=1}^\\infty\\sigma_d(v)^2\\le\\big(\\int\\|a\\|^2d\\mu(a)-\\|v\\|^2\\big)H_{M-1}$, where $H_n=\\sum_{j=1}^n1/j$ and $H_0=0$. Here $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$.",
+     "motivation": "It is the corrected replacement for the refuted Hilbert-space conjecture, with the total controlled by the size of the support.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it corrects a conjecture of Ekene E. (MathOverflow 509794).",
+     "contribution": "The barycenter is a linear combination of the $M$ support points, so $\\sigma_d=0$ for $d\\ge M$. The series therefore truncates at $d=M-1$, and the variance bound of the Maurey–Barron proposition supplies the factor $H_{M-1}$."
+    },
+    "zh": {
+     "title": "有限支撑测度的修正总和界",
+     "statement": "设 $\\mu$ 为可分实 Hilbert 空间闭单位球上的 Borel 概率测度，其拓扑支撑为 $M$ 个点的有限集，重心为 $v$。则 $d\\ge M$ 时 $\\sigma_d(v)=0$，且 $\\sum_{d=1}^\\infty\\sigma_d(v)^2\\le\\big(\\int\\|a\\|^2d\\mu(a)-\\|v\\|^2\\big)H_{M-1}$，其中 $H_n=\\sum_{j=1}^n1/j$，$H_0=0$。这里 $\\sigma_d(v)^2=\\inf\\{\\|v-\\sum_{j=1}^d c_ja_j\\|^2: a_j\\in\\mathrm{supp}\\,\\mu,\\ c_j\\in\\mathbb R\\}$。",
+     "motivation": "它是被否定的 Hilbert 空间猜想的修正版，总和由支撑点数控制。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；它修正了 Ekene E. 的猜想（MathOverflow 509794）。",
+     "contribution": "重心是这 $M$ 个支撑点的线性组合，故 $d\\ge M$ 时 $\\sigma_d=0$。因此级数在 $d=M-1$ 处截断，再由 Maurey–Barron 命题的方差界得到因子 $H_{M-1}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the variance bound.",
+     "zh": "方差界的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-790e0db700c64525fab9bb63"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With topSupport μ equal to a Finset S of M=S.card points, the statement asserts σ_d=0 for d≥M, HasSum of the d≥1 series to its prefix up to M−1, and that prefix ≤ (∫‖a‖² − ‖v‖²)H_{M−1}. This is exactly the remark's 'corrected total bound'. The ℕ subtraction S.card−1 is harmless because S is nonempty for a probability measure on a separable metric space."
+   },
+   "provenance": {
+    "whole_key": "8dcf71ca6a4f798df2d960b5e7f60b779ce2d2789bd5e555a1809c03302328f1",
+    "child_key": "1a873485d6d619bd9d186f933a3a16f84588e60eb9ef6682f126e77293813544",
+    "whole_proposal_sha256": "7c3ee1cb173d146a946d437fa4a146246b0abbbd99966feeb596e0c32d721931",
+    "whole_audit_sha256": "e2f6e4a9cb53f4d14fa6829ed65e2692582cce30253db299791280c69314b4ca",
+    "proposal_sha256": "ec656d7a72a56d55ade947f523f76a26a0b055fbbf5d6b2b88c2bb1434692c35",
+    "audit_sha256": "088cdabb93eb9294152eafac4bff2b730455ed741fc081dd10bf63e0b650fcb3"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

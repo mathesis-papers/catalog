@@ -1,0 +1,353 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "xu-et-al-2023-noisy-ghz-witness-bound-gap",
+ "version": 1,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23919078-a-strict-gap-in-the-noisy-ghz-equality-question-of-xu-et-al-section-4-2",
+  "revision": "d5505f91621162a7c68fd76b42d6833da8c7f456",
+  "tree": "3b9f42161eb112f0ab7ee50baaaf0e9ea806119a"
+ },
+ "archive_sha256": "c4335e273e615af20ffbd3f336bbdbb35f8fc6ce1b20713ac48000a4bd6b6ffc",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23919078\", \"current_version\": 1, \"doi\": \"10.5281/zenodo.23919079\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 10796, \"sha256\": \"c4335e273e615af20ffbd3f336bbdbb35f8fc6ce1b20713ac48000a4bd6b6ffc\", \"url\": \"/api/v1/collected-papers/xu-et-al-2023-noisy-ghz-witness-bound-gap/files/source?version=1\"}, \"work\": \"xu-et-al-2023-noisy-ghz-witness-bound-gap\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-75b5813e27dfdb09bb2da496",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "27b8d6e9e87091fc2c89a500c8c3a6c55120b2f81846bf6a725a45d040d0db78",
+    "bytes": 13738,
+    "locator": "quote_1: bytes 4236..4264 sha256 b8e2b68f2a12d54a16a744d703448f08f1e9e02618bcd94da637a230c97a8599; quote_2: bytes 4286..4313 sha256 ec00314ba539a66a7e88c5f35bec2e04c1c1bf1c5d84f9b8351f4a7e4beb31c6; quote_3: bytes 4314..4344 sha256 765074c47624c7327bf947c0076c773c647f4866cb685bfaca6c6d352e9e810b; quote_4: bytes 4345..4374 sha256 48f9c9b74df1ac145c5203324c109b06795fd1335a820b7d63b212555d9a06f6; quote_5: bytes 4399..4464 sha256 6983c01895cbffafbcb7bcbacc960e89dd52b215e1eb466ae0754b7f720d3a7b; quote_6: bytes 4496..4551 sha256 c5445e7eafd140e8a22fc061bb81be1743051f36f2970b6ad4be49ad99a23d63; quote_7: bytes 4606..4654 sha256 7bc071a08afdc33a2e7b18d578d81932a9acf5b0faff67c6e9526f849a94ef69; quote_8: bytes 4689..4728 sha256 7651c5850bc0390c0057e9437902ce98435c968b235be382ad11064b2eaa1f1e; quote_9: bytes 2940..2974 sha256 3ae7b1744e0ec0ecee8a861f50b34350d62660b91bbbf13cd03162e88ebcd250; quote_10: bytes 3015..3054 sha256 86fb63b1c4410ae38fa5cd642c429bb896d8e9fdcd81351e36c1ffef719f9eb7"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Computational words of `n` parties with local dimension `d`; the Hilbert\nspace `(ℂ^d)^{⊗ n}` is identified with `Word n d → ℂ` (note, Section 1). -/\nabbrev Word (n d : ℕ) := Fin n → Fin d\n\n/-- Vectors of `𝓗 = (ℂ^d)^{⊗ n}` in the computational basis. -/\nabbrev Vec (n d : ℕ) := Word n d → ℂ\n\n/-- Operators on `𝓗`. -/\nabbrev Op (n d : ℕ) := Matrix (Word n d) (Word n d) ℂ\n\n/-- Inner product `⟨φ, ψ⟩`, conjugate-linear in the first slot. -/\nnoncomputable def ip {n d : ℕ} (φ ψ : Vec n d) : ℂ := ∑ x, star (φ x) * ψ x\n\n/-- Unit norm: `‖φ‖ = 1`. -/\ndef IsUnitVec {n d : ℕ} (φ : Vec n d) : Prop := ∑ x, ‖φ x‖ ^ 2 = 1\n\n/-- Expectation value `Re ⟨ψ, A ψ⟩`. -/\nnoncomputable def expect {n d : ℕ} (A : Op n d) (ψ : Vec n d) : ℝ :=\n  (ip ψ (A *ᵥ ψ)).re\n\n/-- Biseparable vector (note, proof of Lemma 1): there is a nonempty proper cut\n`A | Aᶜ` with `φ = u ⊗ v`; encoded as a pointwise product of a function of the\n`A`-coordinates and a function of the `Aᶜ`-coordinates. -/\ndef IsBisep {n d : ℕ} (φ : Vec n d) : Prop :=\n  ∃ A : Finset (Fin n), A.Nonempty ∧ A ≠ Finset.univ ∧\n    ∃ u v : Vec n d,\n      (∀ x y : Word n d, (∀ i ∈ A, x i = y i) → u x = u y) ∧\n      (∀ x y : Word n d, (∀ i, i ∉ A → x i = y i) → v x = v y) ∧\n      ∀ x, φ x = u x * v x\n\nopen Classical in\n/-- GHZ vector `|g⟩ = d^{-1/2} ∑_j |j⟩^{⊗ n}`. -/\nnoncomputable def ghz (n d : ℕ) : Vec n d :=\n  fun x => if ∃ j : Fin d, ∀ i, x i = j then ((1 / Real.sqrt d : ℝ) : ℂ) else 0\n\n/-- `G = |g⟩⟨g|`. -/\nnoncomputable def Gop (n d : ℕ) : Op n d :=\n  Matrix.of fun x y => ghz n d x * star (ghz n d y)\n\nopen Classical in\n/-- `P`: diagonal projector onto words containing at most two distinct symbols. -/\nnoncomputable def Pop (n d : ℕ) : Op n d :=\n  Matrix.diagonal fun x => if (Finset.univ.image x).card ≤ 2 then 1 else 0\n\n/-- The witness `W = P/d - G` (eq. (1)). -/\nnoncomputable def Wop (n d : ℕ) : Op n d :=\n  ((1 / (d : ℝ) : ℝ) : ℂ) • Pop n d - Gop n d\n\n/-- Noisy GHZ state `ρ(p) = (p/M) I + (1-p) G`, `M = d^n`. -/\nnoncomputable def rho (n d : ℕ) (p : ℝ) : Op n d :=\n  ((p / (d : ℝ) ^ n : ℝ) : ℂ) • (1 : Op n d) + ((1 - p : ℝ) : ℂ) • Gop n d\n\n/-- Pure-state geometric measure relative to biseparable unit vectors:\n`E_G(ψ) = 1 - max_{φ biseparable, ‖φ‖=1} |⟨φ,ψ⟩|²`. -/\nnoncomputable def EGpure {n d : ℕ} (ψ : Vec n d) : ℝ :=\n  1 - sSup {r : ℝ | ∃ φ : Vec n d, IsBisep φ ∧ IsUnitVec φ ∧ r = ‖ip φ ψ‖ ^ 2}\n\n/-- Convex roof over finite ensembles of unit vectors with nonnegative weights\nsumming to one. -/\nnoncomputable def EG {n d : ℕ} (ρ : Op n d) : ℝ :=\n  sInf {e : ℝ | ∃ (m : ℕ) (t : Fin m → ℝ) (ψ : Fin m → Vec n d),\n    (∀ i, 0 ≤ t i) ∧ ∑ i, t i = 1 ∧ (∀ i, IsUnitVec (ψ i)) ∧\n    ρ = ∑ i, ((t i : ℝ) : ℂ) • Matrix.of (fun x y => ψ i x * star (ψ i y)) ∧\n    e = ∑ i, t i * EGpure (ψ i)}\n\n/-- `Ê(rW) = sup_{‖ψ‖=1} { r ⟨ψ, W ψ⟩ - E_G(ψ) }`. -/\nnoncomputable def Ehat (n d : ℕ) (r : ℝ) : ℝ :=\n  sSup {v : ℝ | ∃ ψ : Vec n d, IsUnitVec ψ ∧ v = r * expect (Wop n d) ψ - EGpure ψ}\n\n/-- `ε(w) = sup_{r ∈ ℝ} { r w - Ê(rW) }`. -/\nnoncomputable def epsW (n d : ℕ) (w : ℝ) : ℝ :=\n  sSup {v : ℝ | ∃ r : ℝ, v = r * w - Ehat n d r}\n\n/-- `w(p) = Tr(ρ(p) W)`. -/\nnoncomputable def wfun (n d : ℕ) (p : ℝ) : ℝ :=\n  (Matrix.trace (rho n d p * Wop n d)).re\n\n/-- Optimized witness bound `ε_o^{n,d}(p) = ε(w(p))`. -/\nnoncomputable def epsO (n d : ℕ) (p : ℝ) : ℝ := epsW n d (wfun n d p)\n\nopen Classical in\n/-- `R = Tr P`: number of words with at most two distinct symbols (eq. (2)). -/\nnoncomputable def Rk (n d : ℕ) : ℕ :=\n  (Finset.univ.filter fun x : Word n d => (Finset.univ.image x).card ≤ 2).card\n\n/-- Theorem 1, including its `n = d = 3` specialization. -/\ndef wishpool_target_prop : Prop :=\n  (∀ n d : ℕ, 3 ≤ n → 3 ≤ d →\n    let T : ℝ := (d : ℝ) ^ 2 - 3 * d + 3\n    let M : ℝ := (d : ℝ) ^ n\n    let R : ℝ := (Rk n d : ℝ)\n    let k : ℝ := ((d : ℝ) - 1) / d + (R / d - 1) / M\n    let wstar : ℝ := -(2 * (d : ℝ) - 3) / (d * T)\n    let pstar : ℝ := ((d : ℝ) - 2) ^ 2 / (T * k)\n    let estar : ℝ := 1 / (((d : ℝ) - 1) ^ 3 + 1)\n    let h : ℝ := 1 / ((d : ℝ) ^ 2 * ((d : ℝ) - 2))\n    0 < pstar ∧ pstar < 1 ∧ wfun n d pstar = wstar ∧\n      epsO n d pstar = estar ∧\n      estar < estar + h * pstar * (1 - R / M) ∧\n      estar + h * pstar * (1 - R / M) ≤ EG (rho n d pstar) ∧\n      (n = 3 → d = 3 → pstar = 3 / 8)) ∧\n  (epsO 3 3 (3 / 8) = 1 / 9 ∧ (1 : ℝ) / 9 = 12 / 108 ∧ (12 : ℝ) / 108 < 13 / 108 ∧\n    (13 : ℝ) / 108 ≤ EG (rho 3 3 (3 / 8)))\n",
+   "target_sha256": "c953f409d5a05ed0bb8e065bea1322df060e26fbaad6a452178b4ad95c23905f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c953f409d5a05ed0bb8e065bea1322df060e26fbaad6a452178b4ad95c23905f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:51:48.672627508Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal H=(\\mathbb C^d)^{\\otimes n}$ with computational basis of words $x\\in\\{0,..,d-1\\}^n$, $M=d^n$. $|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$, $G=|g\\rangle\\langle g|$, $\\rho(p)=\\frac pM I+(1-p)G$. $P$ = diagonal projector onto words with at most two distinct symbols, $Q=I-P$, $W=P/d-G$, $R=\\mathrm{Tr}P$, $k=\\frac{d-1}d+\\frac{R/d-1}{M}$, $w(p)=\\mathrm{Tr}(\\rho(p)W)$. A unit vector is biseparable if it is a product $u\\otimes v$ across some nonempty proper cut $A|A^c$ of the parties. $E_G(\\psi)=1-\\max_{\\phi\\text{ bisep},\\|\\phi\\|=1}|\\langle\\phi,\\psi\\rangle|^2$; $E_G(\\rho)=\\inf\\sum_it_iE_G(\\psi_i)$ over finite decompositions $\\rho=\\sum_i t_i|\\psi_i\\rangle\\langle\\psi_i|$ with $t_i\\geq0$, $\\sum t_i=1$, unit $\\psi_i$. $\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$, $\\epsilon(w)=\\sup_{r\\in\\mathbb R}\\{rw-\\widehat E(rW)\\}$, $\\epsilon_o^{n,d}(p)=\\epsilon(w(p))$. $T=d^2-3d+3$, $w_*=-(2d-3)/(dT)$, $p_*=(d-2)^2/(Tk)$, $e_*=1/((d-1)^3+1)$, $h=1/(d^2(d-2))$.",
+     "domains": "$n,d$ natural numbers; $p$ real; vectors complex-valued functions on words; operators complex matrices indexed by words.",
+     "quantifiers": "For all natural $n\\geq3$ and $d\\geq3$ (with the derived constants), the conjunction holds; separately the $n=d=3$, $p=3/8$ instance.",
+     "assumptions": "$n\\geq3$, $d\\geq3$. No other hypotheses.",
+     "conclusions": "$0<p_*<1$; $w(p_*)=w_*$; $\\epsilon_o^{n,d}(p_*)=e_*$; $e_*<e_*+hp_*(1-R/M)\\leq E_G(\\rho(p_*))$. For $n=d=3$: $p_*=3/8$, $\\epsilon_o^{3,3}(3/8)=1/9=12/108<13/108\\leq E_G(\\rho_{3,3}(3/8))$.",
+     "boundaries": "$d=2$ is excluded (there $P=I$ and the bounds coincide; also $h$ is undefined). $n,d\\geq3$ guarantees $Q\\neq0$ so the strict inequality holds.",
+     "nonvacuity": "The only hypotheses are $n,d\\geq3$, satisfied e.g. by $n=d=3$ (the explicit three-qutrit instance with $R=21$, $M=27$, $k=8/9$).",
+     "why_useful": "Refutes the equality question of Xu et al., Section 4.2, for every $n,d\\geq3$ and computes the optimized witness value exactly at $p_*$, showing single-witness data loses information carried by $\\mathrm{Tr}(\\rho Q)$.",
+     "prerequisites": "Lemma 1 (biseparable overlap inequality, c2), the two-observable certificate (c4), the state $\\chi$ with Schmidt-coefficient computation of $E_G(\\chi)=e_*$, and the averaging argument $\\epsilon(w(p))\\leq E_G(\\rho(p))$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Noisy GHZ states: the optimized witness bound is strictly below the convex-roof geometric measure",
+     "statement": "Let $\\mathcal H=(\\mathbb C^d)^{\\otimes n}$ with computational basis of words $x\\in\\{0,\\dots,d-1\\}^n$, $M=d^n$, $|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$, $G=|g\\rangle\\langle g|$, and $\\rho(p)=\\frac pM I+(1-p)G$. $P$ is the diagonal projector onto words with at most two distinct symbols, $Q=I-P$, $W=P/d-G$, $R=\\mathrm{Tr}\\,P$. A unit vector is biseparable if it is a product $u\\otimes v$ across some nonempty proper cut $A|A^c$ of the parties. $E_G(\\psi)=1-\\max_{\\phi\\ \\mathrm{bisep},\\|\\phi\\|=1}|\\langle\\phi,\\psi\\rangle|^2$, and $E_G(\\rho)=\\inf\\sum_i t_iE_G(\\psi_i)$ over finite decompositions $\\rho=\\sum_i t_i|\\psi_i\\rangle\\langle\\psi_i|$ (convex roof). Put $\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$, $\\epsilon(w)=\\sup_{r\\in\\mathbb R}\\{rw-\\widehat E(rW)\\}$, $w(p)=\\mathrm{Tr}(\\rho(p)W)$, and $\\epsilon_o^{n,d}(p)=\\epsilon(w(p))$ (the optimized witness bound). Let $T=d^2-3d+3$, $k=\\frac{d-1}d+\\frac{R/d-1}M$, $w_*=-\\frac{2d-3}{dT}$, $p_*=\\frac{(d-2)^2}{Tk}$, $e_*=\\frac1{(d-1)^3+1}$, $h=\\frac1{d^2(d-2)}$. Claim: for all $n\\ge3$, $d\\ge3$, $0<p_*<1$, $w(p_*)=w_*$, $\\epsilon_o^{n,d}(p_*)=e_*$, and $e_*<e_*+hp_*(1-R/M)\\le E_G(\\rho(p_*))$. For $n=d=3$: $p_*=3/8$ and $\\epsilon_o^{3,3}(3/8)=\\tfrac19=\\tfrac{12}{108}<\\tfrac{13}{108}\\le E_G(\\rho_{3,3}(3/8))$.",
+     "motivation": "Xu et al. (Section 4.2) ask whether the optimized single-witness lower bound for noisy GHZ states equals the convex-roof geometric measure of genuine multipartite entanglement. The answer decides whether one witness value Tr(ρW) captures all the entanglement information the state carries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the equality question of Xu et al., arXiv:2211.05563v1, Sec. 4.2 (Eqs. (21)-(26)), which uses the same witness; the witness-optimization method is that of Gühne, Reimpell and Werner.",
+     "contribution": "The proof builds an explicit state χ (a combination of |0…0⟩ and the constant words) whose geometric measure is exactly e_* and which saturates the one-witness Legendre bound, giving ε_o(p_*)=e_*. The lower bound on E_G(ρ(p_*)) comes from the two-observable inequality (c4), which also sees the population Tr(ρQ) outside the witness support; this uses the biseparable overlap inequality (c2). Since Q≠0 for n,d≥3, the gap is strict."
+    },
+    "zh": {
+     "title": "含噪 GHZ 态:优化见证界严格小于凸顶几何测度",
+     "statement": "设 $\\mathcal H=(\\mathbb C^d)^{\\otimes n}$,其计算基为字 $x\\in\\{0,\\dots,d-1\\}^n$,$M=d^n$,$|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$,$G=|g\\rangle\\langle g|$,$\\rho(p)=\\frac pM I+(1-p)G$。$P$ 为投影到至多含两个不同符号的字上的对角投影,$Q=I-P$,$W=P/d-G$,$R=\\mathrm{Tr}\\,P$。若单位向量在某个非空真划分 $A|A^c$ 下可写成乘积 $u\\otimes v$,则称其为双可分的。$E_G(\\psi)=1-\\max_{\\phi\\ \\text{双可分},\\|\\phi\\|=1}|\\langle\\phi,\\psi\\rangle|^2$,$E_G(\\rho)=\\inf\\sum_i t_iE_G(\\psi_i)$,下确界取遍所有有限分解 $\\rho=\\sum_i t_i|\\psi_i\\rangle\\langle\\psi_i|$(凸顶)。令 $\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$,$\\epsilon(w)=\\sup_{r\\in\\mathbb R}\\{rw-\\widehat E(rW)\\}$,$w(p)=\\mathrm{Tr}(\\rho(p)W)$,$\\epsilon_o^{n,d}(p)=\\epsilon(w(p))$(优化见证界)。令 $T=d^2-3d+3$,$k=\\frac{d-1}d+\\frac{R/d-1}M$,$w_*=-\\frac{2d-3}{dT}$,$p_*=\\frac{(d-2)^2}{Tk}$,$e_*=\\frac1{(d-1)^3+1}$,$h=\\frac1{d^2(d-2)}$。结论:对所有 $n\\ge3$、$d\\ge3$,有 $0<p_*<1$,$w(p_*)=w_*$,$\\epsilon_o^{n,d}(p_*)=e_*$,且 $e_*<e_*+hp_*(1-R/M)\\le E_G(\\rho(p_*))$。当 $n=d=3$ 时,$p_*=3/8$,$\\epsilon_o^{3,3}(3/8)=\\tfrac19=\\tfrac{12}{108}<\\tfrac{13}{108}\\le E_G(\\rho_{3,3}(3/8))$。",
+     "motivation": "Xu 等人(第 4.2 节)问:含噪 GHZ 态的优化单见证下界是否等于真多体纠缠的凸顶几何测度。答案决定了单个见证值 Tr(ρW) 是否包含态所携带的全部纠缠信息。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Xu 等人 arXiv:2211.05563v1 第 4.2 节(式 (21)-(26))提出的相等性问题(使用相同的见证);见证优化方法来自 Gühne、Reimpell 与 Werner。",
+     "contribution": "证明构造了显式态 χ(|0…0⟩ 与常值字的组合),其几何测度恰为 e_*,并使单见证 Legendre 界取等,从而 ε_o(p_*)=e_*。E_G(ρ(p_*)) 的下界来自双观测量不等式(c4),它还利用了见证支撑之外的布居 Tr(ρQ),并依赖双可分重叠不等式(c2)。由于 n,d≥3 时 Q≠0,间隙是严格的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem; it combines the overlap lemma, the two-observable bound and an explicit extremal state.",
+     "zh": "主定理;综合了重叠引理、双观测量下界与显式极值态。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-f17bbeb26dd80c9135cd6bcd"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2a0314cc89ceb6adb8d4a536"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every definition matches Section 1 of note.tex. `ghz` has amplitude 1/√d on constant words. `Pop` is diagonal with `(univ.image x).card ≤ 2`, i.e. at most two distinct symbols. `Wop = (1/d)•P − G`, `rho = (p/d^n)•I + (1−p)•G`, `wfun = Re Tr(ρW)` (the trace, not the closed form), and `Rk` counts words with at most two symbols, so it equals Tr P. `IsBisep` is a pointwise product u·v, with u depending only on coordinates in A and v only on coordinates outside A, for A nonempty and proper; this is exactly φ = u⊗v across the cut A|Aᶜ. `EGpure`, the finite-ensemble convex roof `EG`, `Ehat` and `epsW` follow the source formulas literally. The constants T, w_*, p_*, e_*, h, k and M are all real-valued with d ≥ 3, so there is no ℕ-subtraction or division pitfall. The conclusion lists every conjunct of Theorem 1: 0<p_*<1, w(p_*)=w_*, ε_o(p_*)=e_*, the strict inequality and the lower bound by E_G(ρ(p_*)), and the n=d=3 specialization (p_*=3/8, ε_o^{3,3}(3/8)=1/9=12/108<13/108≤E_G). I re-derived the key identities and they hold: w(p)=−(d−1)/d+kp, D=(1+h)I+sW−hQ, −s·w_*−h=e_*, and for n=d=3, R=21, k=8/9, p_*=3/8, plus 1/9+1/108=13/108. So the statement is true as encoded and is neither weaker nor stronger than the source."
+   },
+   "provenance": {
+    "whole_key": "73f9bd05a1d47b73cf8bf469bbcdb33543a2405ca8a0c41c99b96678b2afe3e0",
+    "child_key": "eb279249d8ba3df1216fcb74f3123f90f311433743fa193618cb63be73c8d342",
+    "whole_proposal_sha256": "9ee79668ba4efcdb7cbbe17c0077339bd04c9782e122a53675c97056c7cf386c",
+    "whole_audit_sha256": "90e89e5f4dfc52e16e70c775d31b11cd4ffdbef3ac70029f89a78d280c2de81e",
+    "proposal_sha256": "00921edfba86ab6327b99ce76a6174e551163d87c5c067aa80ef3af01451afb6",
+    "audit_sha256": "6a89c57bd4da29d72fec8b8293e5cb19615978cbc20fba62810a793187d440b0"
+   }
+  },
+  {
+   "id": "direct-f17bbeb26dd80c9135cd6bcd",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "27b8d6e9e87091fc2c89a500c8c3a6c55120b2f81846bf6a725a45d040d0db78",
+    "bytes": 13738,
+    "locator": "quote_1: bytes 4990..5088 sha256 42e9eb069aed88faff639b6f0f7b548341e3f2062d242b144993f496c0792bc4; quote_2: bytes 2551..2667 sha256 c01632c51de8834fb4172542cbff0506ea775b58b8614a6a789b372584dd9524"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Computational words of `n` parties with local dimension `d`; the Hilbert\nspace `(ℂ^d)^{⊗ n}` is identified with `Word n d → ℂ` (note, Section 1). -/\nabbrev Word (n d : ℕ) := Fin n → Fin d\n\n/-- Vectors of `𝓗 = (ℂ^d)^{⊗ n}` in the computational basis. -/\nabbrev Vec (n d : ℕ) := Word n d → ℂ\n\n/-- Operators on `𝓗`. -/\nabbrev Op (n d : ℕ) := Matrix (Word n d) (Word n d) ℂ\n\n/-- Inner product `⟨φ, ψ⟩`, conjugate-linear in the first slot. -/\nnoncomputable def ip {n d : ℕ} (φ ψ : Vec n d) : ℂ := ∑ x, star (φ x) * ψ x\n\n/-- Unit norm: `‖φ‖ = 1`. -/\ndef IsUnitVec {n d : ℕ} (φ : Vec n d) : Prop := ∑ x, ‖φ x‖ ^ 2 = 1\n\n/-- Expectation value `Re ⟨ψ, A ψ⟩`. -/\nnoncomputable def expect {n d : ℕ} (A : Op n d) (ψ : Vec n d) : ℝ :=\n  (ip ψ (A *ᵥ ψ)).re\n\n/-- Biseparable vector (note, proof of Lemma 1): there is a nonempty proper cut\n`A | Aᶜ` with `φ = u ⊗ v`; encoded as a pointwise product of a function of the\n`A`-coordinates and a function of the `Aᶜ`-coordinates. -/\ndef IsBisep {n d : ℕ} (φ : Vec n d) : Prop :=\n  ∃ A : Finset (Fin n), A.Nonempty ∧ A ≠ Finset.univ ∧\n    ∃ u v : Vec n d,\n      (∀ x y : Word n d, (∀ i ∈ A, x i = y i) → u x = u y) ∧\n      (∀ x y : Word n d, (∀ i, i ∉ A → x i = y i) → v x = v y) ∧\n      ∀ x, φ x = u x * v x\n\nopen Classical in\n/-- GHZ vector `|g⟩ = d^{-1/2} ∑_j |j⟩^{⊗ n}`. -/\nnoncomputable def ghz (n d : ℕ) : Vec n d :=\n  fun x => if ∃ j : Fin d, ∀ i, x i = j then ((1 / Real.sqrt d : ℝ) : ℂ) else 0\n\n/-- `G = |g⟩⟨g|`. -/\nnoncomputable def Gop (n d : ℕ) : Op n d :=\n  Matrix.of fun x y => ghz n d x * star (ghz n d y)\n\nopen Classical in\n/-- `P`: diagonal projector onto words containing at most two distinct symbols. -/\nnoncomputable def Pop (n d : ℕ) : Op n d :=\n  Matrix.diagonal fun x => if (Finset.univ.image x).card ≤ 2 then 1 else 0\n\n/-- Lemma 1: for every biseparable unit vector φ, d⟨φ,Gφ⟩ ≤ ⟨φ,Pφ⟩. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n d : ℕ, ∀ φ : Vec n d, IsBisep φ → IsUnitVec φ →\n    (d : ℝ) * expect (Gop n d) φ ≤ expect (Pop n d) φ\n",
+   "target_sha256": "4fe829f4ae23813d686bcf7eada742dc3ec04286793a20dda73a64f52cbdacd1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4fe829f4ae23813d686bcf7eada742dc3ec04286793a20dda73a64f52cbdacd1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:51:58.085293639Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal H=(\\mathbb C^d)^{\\otimes n}$; $G=|g\\rangle\\langle g|$ with $|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$; $P$ the diagonal projector onto computational words with at most two distinct symbols. A unit vector $\\phi$ is biseparable if $\\phi=u\\otimes v$ across some nonempty proper cut $A|A^c$ of the $n$ parties.",
+     "domains": "$n,d$ natural numbers; $\\phi$ a complex vector on $(\\mathbb C^d)^{\\otimes n}$.",
+     "quantifiers": "For all $n,d$ and all biseparable unit $\\phi$.",
+     "assumptions": "$\\phi$ biseparable and $\\|\\phi\\|=1$.",
+     "conclusions": "$d\\langle\\phi,G\\phi\\rangle\\leq\\langle\\phi,P\\phi\\rangle$.",
+     "boundaries": "For $n\\leq1$ there are no nonempty proper cuts so the statement is vacuous there; for $d=2$, $P=I$. The inequality is not strict in general (equality e.g. for $\\phi=|0\\rangle^{\\otimes n}$).",
+     "nonvacuity": "For $n\\geq2$, $d\\geq1$, $|0\\rangle^{\\otimes n}$ is a biseparable unit vector (product across any cut); the note applies the lemma to all $n,d\\geq3$.",
+     "why_useful": "It is 'the reason that the same certificate works in all dimensions and party counts': it gives $\\langle\\phi,D^{-1}\\phi\\rangle\\leq1$ and hence the two-observable bound.",
+     "prerequisites": "Cauchy–Schwarz; words constant on each side of a cut use at most two symbols."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Biseparable overlap inequality with the GHZ projector",
+     "statement": "Let $\\mathcal H=(\\mathbb C^d)^{\\otimes n}$, $|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$, $G=|g\\rangle\\langle g|$, and $P$ the diagonal projector onto computational words with at most two distinct symbols. Claim: for every biseparable unit vector $\\phi$ (a product $u\\otimes v$ across some nonempty proper cut $A|A^c$), $d\\,\\langle\\phi,G\\phi\\rangle\\le\\langle\\phi,P\\phi\\rangle$.",
+     "motivation": "It is the reason the same certificate works in every dimension and party count: it bounds how much GHZ overlap a biseparable vector can have relative to its weight on words with at most two symbols.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note (Lemma 1); no prior result is claimed for it.",
+     "contribution": "Words that are constant on each side of a cut use at most two symbols, and the GHZ overlap of u⊗v only sees such words. A Cauchy–Schwarz estimate then bounds d⟨φ,Gφ⟩ by the weight of φ on P. Equality holds, e.g., for |0⟩^{⊗n}."
+    },
+    "zh": {
+     "title": "含 GHZ 投影的双可分重叠不等式",
+     "statement": "设 $\\mathcal H=(\\mathbb C^d)^{\\otimes n}$,$|g\\rangle=d^{-1/2}\\sum_j|j\\rangle^{\\otimes n}$,$G=|g\\rangle\\langle g|$,$P$ 为投影到至多含两个不同符号的计算基字上的对角投影。结论:对每个双可分单位向量 $\\phi$(在某个非空真划分 $A|A^c$ 下为乘积 $u\\otimes v$),有 $d\\,\\langle\\phi,G\\phi\\rangle\\le\\langle\\phi,P\\phi\\rangle$。",
+     "motivation": "这是同一证书适用于所有维数与方数的原因:它限制了双可分向量相对于其在至多两个符号的字上的权重所能具有的 GHZ 重叠。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明(引理 1);未声称有先前结果。",
+     "contribution": "在划分两侧各为常值的字至多使用两个符号,而 u⊗v 的 GHZ 重叠只涉及这类字。再用 Cauchy–Schwarz 估计即得 d⟨φ,Gφ⟩ 不超过 φ 在 P 上的权重。等号例如在 |0⟩^{⊗n} 处成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, self-contained linear-algebra inequality with a Cauchy–Schwarz proof; it is the base of the other results.",
+     "zh": "简短且自洽的线性代数不等式,证明只用 Cauchy–Schwarz;是其他结果的基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement is Lemma 1 written as d·Re⟨φ,Gφ⟩ ≤ Re⟨φ,Pφ⟩ for every biseparable unit φ, with G, P and biseparability defined exactly as in the source. The expectation values are real because G and P are Hermitian, so taking `.re` loses nothing. The hypotheses are satisfiable, for example by φ = |0…0⟩ with n ≥ 2, and that vector gives equality."
+   },
+   "provenance": {
+    "whole_key": "73f9bd05a1d47b73cf8bf469bbcdb33543a2405ca8a0c41c99b96678b2afe3e0",
+    "child_key": "5ff61c89be9f6224ba45182622ff7cf7f0b10d50cd2fcf6556852dae81741c2d",
+    "whole_proposal_sha256": "9ee79668ba4efcdb7cbbe17c0077339bd04c9782e122a53675c97056c7cf386c",
+    "whole_audit_sha256": "90e89e5f4dfc52e16e70c775d31b11cd4ffdbef3ac70029f89a78d280c2de81e",
+    "proposal_sha256": "415d999c08ce00a74616a9edcb55c323994c7e49c86f1f54d1917e1bbaeb832b",
+    "audit_sha256": "7b8df2e57ec258fb13da038369136b70fe2b165309645f9cb1e858ef30f828a4"
+   }
+  },
+  {
+   "id": "direct-a4742f4624e6594e7d9a4271",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "27b8d6e9e87091fc2c89a500c8c3a6c55120b2f81846bf6a725a45d040d0db78",
+    "bytes": 13738,
+    "locator": "quote_1: bytes 8894..8995 sha256 70a09073ba78200f739cff17a79318283fbf4c585efcfba52f52a162f7c0c782"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Computational words of `n` parties with local dimension `d`; the Hilbert\nspace `(ℂ^d)^{⊗ n}` is identified with `Word n d → ℂ` (note, Section 1). -/\nabbrev Word (n d : ℕ) := Fin n → Fin d\n\n/-- Vectors of `𝓗 = (ℂ^d)^{⊗ n}` in the computational basis. -/\nabbrev Vec (n d : ℕ) := Word n d → ℂ\n\n/-- Operators on `𝓗`. -/\nabbrev Op (n d : ℕ) := Matrix (Word n d) (Word n d) ℂ\n\n/-- Inner product `⟨φ, ψ⟩`, conjugate-linear in the first slot. -/\nnoncomputable def ip {n d : ℕ} (φ ψ : Vec n d) : ℂ := ∑ x, star (φ x) * ψ x\n\n/-- Unit norm: `‖φ‖ = 1`. -/\ndef IsUnitVec {n d : ℕ} (φ : Vec n d) : Prop := ∑ x, ‖φ x‖ ^ 2 = 1\n\n/-- Expectation value `Re ⟨ψ, A ψ⟩`. -/\nnoncomputable def expect {n d : ℕ} (A : Op n d) (ψ : Vec n d) : ℝ :=\n  (ip ψ (A *ᵥ ψ)).re\n\n/-- Biseparable vector (note, proof of Lemma 1): there is a nonempty proper cut\n`A | Aᶜ` with `φ = u ⊗ v`; encoded as a pointwise product of a function of the\n`A`-coordinates and a function of the `Aᶜ`-coordinates. -/\ndef IsBisep {n d : ℕ} (φ : Vec n d) : Prop :=\n  ∃ A : Finset (Fin n), A.Nonempty ∧ A ≠ Finset.univ ∧\n    ∃ u v : Vec n d,\n      (∀ x y : Word n d, (∀ i ∈ A, x i = y i) → u x = u y) ∧\n      (∀ x y : Word n d, (∀ i, i ∉ A → x i = y i) → v x = v y) ∧\n      ∀ x, φ x = u x * v x\n\nopen Classical in\n/-- GHZ vector `|g⟩ = d^{-1/2} ∑_j |j⟩^{⊗ n}`. -/\nnoncomputable def ghz (n d : ℕ) : Vec n d :=\n  fun x => if ∃ j : Fin d, ∀ i, x i = j then ((1 / Real.sqrt d : ℝ) : ℂ) else 0\n\n/-- `G = |g⟩⟨g|`. -/\nnoncomputable def Gop (n d : ℕ) : Op n d :=\n  Matrix.of fun x y => ghz n d x * star (ghz n d y)\n\nopen Classical in\n/-- `P`: diagonal projector onto words containing at most two distinct symbols. -/\nnoncomputable def Pop (n d : ℕ) : Op n d :=\n  Matrix.diagonal fun x => if (Finset.univ.image x).card ≤ 2 then 1 else 0\n\n/-- The witness `W = P/d - G` (eq. (1)). -/\nnoncomputable def Wop (n d : ℕ) : Op n d :=\n  ((1 / (d : ℝ) : ℝ) : ℂ) • Pop n d - Gop n d\n\n/-- Noisy GHZ state `ρ(p) = (p/M) I + (1-p) G`, `M = d^n`. -/\nnoncomputable def rho (n d : ℕ) (p : ℝ) : Op n d :=\n  ((p / (d : ℝ) ^ n : ℝ) : ℂ) • (1 : Op n d) + ((1 - p : ℝ) : ℂ) • Gop n d\n\n/-- Pure-state geometric measure relative to biseparable unit vectors:\n`E_G(ψ) = 1 - max_{φ biseparable, ‖φ‖=1} |⟨φ,ψ⟩|²`. -/\nnoncomputable def EGpure {n d : ℕ} (ψ : Vec n d) : ℝ :=\n  1 - sSup {r : ℝ | ∃ φ : Vec n d, IsBisep φ ∧ IsUnitVec φ ∧ r = ‖ip φ ψ‖ ^ 2}\n\n/-- Convex roof over finite ensembles of unit vectors with nonnegative weights\nsumming to one. -/\nnoncomputable def EG {n d : ℕ} (ρ : Op n d) : ℝ :=\n  sInf {e : ℝ | ∃ (m : ℕ) (t : Fin m → ℝ) (ψ : Fin m → Vec n d),\n    (∀ i, 0 ≤ t i) ∧ ∑ i, t i = 1 ∧ (∀ i, IsUnitVec (ψ i)) ∧\n    ρ = ∑ i, ((t i : ℝ) : ℂ) • Matrix.of (fun x y => ψ i x * star (ψ i y)) ∧\n    e = ∑ i, t i * EGpure (ψ i)}\n\n/-- `Ê(rW) = sup_{‖ψ‖=1} { r ⟨ψ, W ψ⟩ - E_G(ψ) }`. -/\nnoncomputable def Ehat (n d : ℕ) (r : ℝ) : ℝ :=\n  sSup {v : ℝ | ∃ ψ : Vec n d, IsUnitVec ψ ∧ v = r * expect (Wop n d) ψ - EGpure ψ}\n\n/-- `ε(w) = sup_{r ∈ ℝ} { r w - Ê(rW) }`. -/\nnoncomputable def epsW (n d : ℕ) (w : ℝ) : ℝ :=\n  sSup {v : ℝ | ∃ r : ℝ, v = r * w - Ehat n d r}\n\n/-- `w(p) = Tr(ρ(p) W)`. -/\nnoncomputable def wfun (n d : ℕ) (p : ℝ) : ℝ :=\n  (Matrix.trace (rho n d p * Wop n d)).re\n\n/-- Optimized witness bound `ε_o^{n,d}(p) = ε(w(p))`. -/\nnoncomputable def epsO (n d : ℕ) (p : ℝ) : ℝ := epsW n d (wfun n d p)\n\n/-- Corollary 1: for three qutrits, `ε_o^{3,3}(p) < E_G(ρ_{3,3}(p))`\nthroughout `27/74 < p < 9/22`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℝ, 27 / 74 < p → p < 9 / 22 → epsO 3 3 p < EG (rho 3 3 p)\n",
+   "target_sha256": "9f92c2f242f2d150c1e43f2ad37039c0662b90d38417788630245c1877ecafae",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9f92c2f242f2d150c1e43f2ad37039c0662b90d38417788630245c1877ecafae",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:52:06.824056903Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 with $n=d=3$: $\\rho_{3,3}(p)=\\frac p{27}I+(1-p)G$, $W=P/3-G$, $w(p)=\\mathrm{Tr}(\\rho(p)W)$, $\\epsilon_o^{3,3}(p)=\\epsilon(w(p))$ with $\\epsilon(w)=\\sup_r\\{rw-\\widehat E(rW)\\}$, $\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$, and $E_G$ the biseparable geometric measure and its convex roof.",
+     "domains": "$p$ real.",
+     "quantifiers": "For all real $p$ with $27/74<p<9/22$.",
+     "assumptions": "$27/74<p<9/22$.",
+     "conclusions": "$\\epsilon_o^{3,3}(p)<E_G(\\rho_{3,3}(p))$.",
+     "boundaries": "Open interval; endpoints $27/74$ and $9/22$ excluded. Contains $p=3/8$.",
+     "nonvacuity": "The interval is nonempty: $27/74\\approx0.365<3/8<9/22\\approx0.409$.",
+     "why_useful": "Shows the strict gap is not an isolated phenomenon at $p_*$ but holds on an interval of noise levels for three qutrits.",
+     "prerequisites": "The certificate (c4) giving $E_G(\\rho(p))\\geq1/3-46p/81$; explicit mixtures of $G$, $|\\chi\\rangle\\langle\\chi|$ and $|000\\rangle\\langle000|$ bounding $\\epsilon(w(p))$; $E_G(g)=2/3$, $E_G(\\chi)=1/9$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three-qutrit strict gap on an interval of noise",
+     "statement": "With $n=d=3$ and the notation of the main result ($\\rho_{3,3}(p)=\\frac p{27}I+(1-p)G$, $W=P/3-G$, $w(p)=\\mathrm{Tr}(\\rho_{3,3}(p)W)$, $\\epsilon_o^{3,3}(p)=\\epsilon(w(p))$ with $\\epsilon(w)=\\sup_r\\{rw-\\widehat E(rW)\\}$ and $\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$, and $E_G$ the convex-roof geometric measure relative to biseparable states): for every real $p$ with $27/74<p<9/22$, $\\epsilon_o^{3,3}(p)<E_G(\\rho_{3,3}(p))$.",
+     "motivation": "It shows the separation is not an isolated coincidence at p_*=3/8 but persists for a whole range of noise levels for three qutrits.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (corollary of this note), extending their three-qutrit result at p=3/8 for the question of Xu et al., Sec. 4.2.",
+     "contribution": "The two-observable bound (c4) gives E_G(ρ(p)) ≥ 1/3 − 46p/81. Explicit mixtures of G, χ and |000⟩⟨000| give an upper bound on ε(w(p)), using E_G(g)=2/3 and E_G(χ)=1/9. Comparing the two bounds yields the strict inequality exactly on 27/74<p<9/22."
+    },
+    "zh": {
+     "title": "三个 qutrit 在一段噪声区间上的严格间隙",
+     "statement": "取 $n=d=3$,记号同主结果($\\rho_{3,3}(p)=\\frac p{27}I+(1-p)G$,$W=P/3-G$,$w(p)=\\mathrm{Tr}(\\rho_{3,3}(p)W)$,$\\epsilon_o^{3,3}(p)=\\epsilon(w(p))$,其中 $\\epsilon(w)=\\sup_r\\{rw-\\widehat E(rW)\\}$,$\\widehat E(rW)=\\sup_{\\|\\psi\\|=1}\\{r\\langle\\psi,W\\psi\\rangle-E_G(\\psi)\\}$,$E_G$ 为相对双可分态的凸顶几何测度):对每个满足 $27/74<p<9/22$ 的实数 $p$,有 $\\epsilon_o^{3,3}(p)<E_G(\\rho_{3,3}(p))$。",
+     "motivation": "它表明这种分离并非仅在 p_*=3/8 处偶然出现,而是在三个 qutrit 的一整段噪声水平上持续存在。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明(本文推论),将其在 p=3/8 处的三 qutrit 结果推广,针对 Xu 等人第 4.2 节的问题。",
+     "contribution": "双观测量下界(c4)给出 E_G(ρ(p)) ≥ 1/3 − 46p/81。用 G、χ 与 |000⟩⟨000| 的显式混合给出 ε(w(p)) 的上界,并用到 E_G(g)=2/3、E_G(χ)=1/9。比较两个界即得严格不等式在 27/74<p<9/22 上成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete numerical corollary once the two-observable bound is understood.",
+     "zh": "在理解双观测量下界之后的具体数值推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2a0314cc89ceb6adb8d4a536"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement `∀ p : ℝ, 27/74 < p → p < 9/22 → epsO 3 3 p < EG (rho 3 3 p)` is Corollary 1 exactly, with the same open interval and the same definitions as c1. I re-checked the source proof: L(p) = 1/3 − 46p/81 follows from the certificate. The mixtures G/χ (weight 8p/3 on χ) and χ/|000⟩ (weight 2−8p/3 on χ) are valid for p ≤ 3/8 and 3/8 ≤ p ≤ 3/4 respectively, have witness mean w(p), and give U_− = 2/3 − 40p/27 and U_+ = 2/9 − 8p/27. Then L − U_− > 0 for p > 27/74 and L − U_+ > 0 for p < 9/22. The interval contains 3/8, so the statement is non-vacuous, and the sSup/sInf encodings are well-founded because p ∈ (0,1)."
+   },
+   "provenance": {
+    "whole_key": "73f9bd05a1d47b73cf8bf469bbcdb33543a2405ca8a0c41c99b96678b2afe3e0",
+    "child_key": "1e8f9428e73e77c5f48aec19337e73ed862c6c51c1503842a4de51cf09360529",
+    "whole_proposal_sha256": "9ee79668ba4efcdb7cbbe17c0077339bd04c9782e122a53675c97056c7cf386c",
+    "whole_audit_sha256": "90e89e5f4dfc52e16e70c775d31b11cd4ffdbef3ac70029f89a78d280c2de81e",
+    "proposal_sha256": "486d9b87b7f4cfebfd2ee879319a99bf591b75b3b2ca98a6fcfc27f0536d3709",
+    "audit_sha256": "1e2471be539de4a14d797d091485c114623afca69c8f7a4b82d08ddff349ae07"
+   }
+  },
+  {
+   "id": "direct-2a0314cc89ceb6adb8d4a536",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "27b8d6e9e87091fc2c89a500c8c3a6c55120b2f81846bf6a725a45d040d0db78",
+    "bytes": 13738,
+    "locator": "quote_1: bytes 6711..6766 sha256 0ce44cbf417cc0e8e9976897c740c3b9c7504e8dc3840b3cb5dc68347ca6a2ee; quote_2: bytes 6782..6856 sha256 590ac3dd95ebd642790603f072cffdc4b7de518faab3af6ba80ce0cc198d2cc2; quote_3: bytes 5795..5826 sha256 68291afd6c13a68907610f3ee76ed64878625bb94636972b8c1c4b09b002b56a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Computational words of `n` parties with local dimension `d`; the Hilbert\nspace `(ℂ^d)^{⊗ n}` is identified with `Word n d → ℂ` (note, Section 1). -/\nabbrev Word (n d : ℕ) := Fin n → Fin d\n\n/-- Vectors of `𝓗 = (ℂ^d)^{⊗ n}` in the computational basis. -/\nabbrev Vec (n d : ℕ) := Word n d → ℂ\n\n/-- Operators on `𝓗`. -/\nabbrev Op (n d : ℕ) := Matrix (Word n d) (Word n d) ℂ\n\n/-- Inner product `⟨φ, ψ⟩`, conjugate-linear in the first slot. -/\nnoncomputable def ip {n d : ℕ} (φ ψ : Vec n d) : ℂ := ∑ x, star (φ x) * ψ x\n\n/-- Unit norm: `‖φ‖ = 1`. -/\ndef IsUnitVec {n d : ℕ} (φ : Vec n d) : Prop := ∑ x, ‖φ x‖ ^ 2 = 1\n\n/-- Biseparable vector (note, proof of Lemma 1): there is a nonempty proper cut\n`A | Aᶜ` with `φ = u ⊗ v`; encoded as a pointwise product of a function of the\n`A`-coordinates and a function of the `Aᶜ`-coordinates. -/\ndef IsBisep {n d : ℕ} (φ : Vec n d) : Prop :=\n  ∃ A : Finset (Fin n), A.Nonempty ∧ A ≠ Finset.univ ∧\n    ∃ u v : Vec n d,\n      (∀ x y : Word n d, (∀ i ∈ A, x i = y i) → u x = u y) ∧\n      (∀ x y : Word n d, (∀ i, i ∉ A → x i = y i) → v x = v y) ∧\n      ∀ x, φ x = u x * v x\n\nopen Classical in\n/-- GHZ vector `|g⟩ = d^{-1/2} ∑_j |j⟩^{⊗ n}`. -/\nnoncomputable def ghz (n d : ℕ) : Vec n d :=\n  fun x => if ∃ j : Fin d, ∀ i, x i = j then ((1 / Real.sqrt d : ℝ) : ℂ) else 0\n\n/-- `G = |g⟩⟨g|`. -/\nnoncomputable def Gop (n d : ℕ) : Op n d :=\n  Matrix.of fun x y => ghz n d x * star (ghz n d y)\n\nopen Classical in\n/-- `P`: diagonal projector onto words containing at most two distinct symbols. -/\nnoncomputable def Pop (n d : ℕ) : Op n d :=\n  Matrix.diagonal fun x => if (Finset.univ.image x).card ≤ 2 then 1 else 0\n\n/-- `Q = I - P`. -/\nnoncomputable def Qop (n d : ℕ) : Op n d := 1 - Pop n d\n\n/-- The witness `W = P/d - G` (eq. (1)). -/\nnoncomputable def Wop (n d : ℕ) : Op n d :=\n  ((1 / (d : ℝ) : ℝ) : ℂ) • Pop n d - Gop n d\n\n/-- Pure-state geometric measure relative to biseparable unit vectors:\n`E_G(ψ) = 1 - max_{φ biseparable, ‖φ‖=1} |⟨φ,ψ⟩|²`. -/\nnoncomputable def EGpure {n d : ℕ} (ψ : Vec n d) : ℝ :=\n  1 - sSup {r : ℝ | ∃ φ : Vec n d, IsBisep φ ∧ IsUnitVec φ ∧ r = ‖ip φ ψ‖ ^ 2}\n\n/-- Convex roof over finite ensembles of unit vectors with nonnegative weights\nsumming to one. -/\nnoncomputable def EG {n d : ℕ} (ρ : Op n d) : ℝ :=\n  sInf {e : ℝ | ∃ (m : ℕ) (t : Fin m → ℝ) (ψ : Fin m → Vec n d),\n    (∀ i, 0 ≤ t i) ∧ ∑ i, t i = 1 ∧ (∀ i, IsUnitVec (ψ i)) ∧\n    ρ = ∑ i, ((t i : ℝ) : ℂ) • Matrix.of (fun x y => ψ i x * star (ψ i y)) ∧\n    e = ∑ i, t i * EGpure (ψ i)}\n\n/-- Two-observable certificate (boxed equation (certificate)): for every density\noperator `ρ`, `E_G(ρ) ≥ -s Tr(ρW) + h Tr(ρQ) - h` with\n`s = (d-1)/(d(d-2))`, `h = 1/(d²(d-2))`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n d : ℕ, 2 ≤ n → 3 ≤ d → ∀ ρ : Op n d, ρ.PosSemidef → Matrix.trace ρ = 1 →\n    let s : ℝ := ((d : ℝ) - 1) / ((d : ℝ) * ((d : ℝ) - 2))\n    let h : ℝ := 1 / ((d : ℝ) ^ 2 * ((d : ℝ) - 2))\n    EG ρ ≥ -s * (Matrix.trace (ρ * Wop n d)).re + h * (Matrix.trace (ρ * Qop n d)).re - h\n",
+   "target_sha256": "46d4f54aae4cffcd7616ffcab8e3ae3a561c14d7f7e53655f51d146901af7cec",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "46d4f54aae4cffcd7616ffcab8e3ae3a561c14d7f7e53655f51d146901af7cec",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:52:16.962661910Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $W=P/d-G$, $Q=I-P$, $E_G(\\rho)$ the convex roof of the biseparable geometric measure; $s=\\frac{d-1}{d(d-2)}$, $h=\\frac1{d^2(d-2)}$.",
+     "domains": "$n,d$ natural; $\\rho$ a complex matrix on $(\\mathbb C^d)^{\\otimes n}$.",
+     "quantifiers": "For all $n\\geq2$, $d\\geq3$ and every density operator $\\rho$.",
+     "assumptions": "$d\\geq3$ (needed for $s,h$ to be defined); $n\\geq2$ (so a nonempty proper cut exists; the note works in the regime $n,d\\geq3$); $\\rho\\succeq0$, $\\mathrm{Tr}\\rho=1$.",
+     "conclusions": "$E_G(\\rho)\\geq-s\\,\\mathrm{Tr}(\\rho W)+h\\,\\mathrm{Tr}(\\rho Q)-h$.",
+     "boundaries": "Equality is attained by $\\rho=|\\chi\\rangle\\langle\\chi|$ (where $\\mathrm{Tr}(\\rho Q)=0$).",
+     "nonvacuity": "Any density operator, e.g. $\\rho(p)$ for $p\\in[0,1]$ or $|0\\rangle\\langle0|^{\\otimes n}$, satisfies the hypotheses.",
+     "why_useful": "It 'displays information that is absent when only $\\mathrm{Tr}(\\rho W)$ is specified' and is the inequality from which the gap in Theorem 1 and Corollary 1 follow.",
+     "prerequisites": "Lemma 1 (c2), positive definite $D=aG+b(P-G)+Q$ and weighted Cauchy–Schwarz, convex-roof averaging."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-observable lower bound on the geometric measure",
+     "statement": "Let $d\\ge3$, $n\\ge2$, $s=\\frac{d-1}{d(d-2)}$, $h=\\frac1{d^2(d-2)}$, $W=P/d-G$, $Q=I-P$ as above. Claim: for every density operator $\\rho$ on $(\\mathbb C^d)^{\\otimes n}$, $E_G(\\rho)\\ge -s\\,\\mathrm{Tr}(\\rho W)+h\\,\\mathrm{Tr}(\\rho Q)-h$, where $E_G$ is the convex-roof geometric measure relative to biseparable states.",
+     "motivation": "It displays information absent when only Tr(ρW) is specified: the population Tr(ρQ) outside the witness support also bounds entanglement. It is the inequality behind the strict gap.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it builds on the witness-optimization framework of Gühne, Reimpell and Werner and the witness of Xu et al.",
+     "contribution": "Using the overlap inequality (c2), a positive-definite operator D=aG+b(P−G)+Q is shown to satisfy ⟨φ,D^{-1}φ⟩≤1 for biseparable φ. A weighted Cauchy–Schwarz inequality gives the bound for pure states, and convex-roof averaging extends it to all density operators. Equality holds for the extremal state χ."
+    },
+    "zh": {
+     "title": "几何测度的双观测量下界",
+     "statement": "设 $d\\ge3$,$n\\ge2$,$s=\\frac{d-1}{d(d-2)}$,$h=\\frac1{d^2(d-2)}$,$W=P/d-G$,$Q=I-P$ 同前。结论:对 $(\\mathbb C^d)^{\\otimes n}$ 上每个密度算符 $\\rho$,有 $E_G(\\rho)\\ge -s\\,\\mathrm{Tr}(\\rho W)+h\\,\\mathrm{Tr}(\\rho Q)-h$,其中 $E_G$ 为相对双可分态的凸顶几何测度。",
+     "motivation": "它展示了只给定 Tr(ρW) 时缺失的信息:见证支撑之外的布居 Tr(ρQ) 同样限制纠缠。它是严格间隙背后的不等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;建立在 Gühne、Reimpell 与 Werner 的见证优化框架及 Xu 等人的见证之上。",
+     "contribution": "利用重叠不等式(c2),证明正定算符 D=aG+b(P−G)+Q 对双可分 φ 满足 ⟨φ,D^{-1}φ⟩≤1。加权 Cauchy–Schwarz 不等式给出纯态的界,再经凸顶平均推广到所有密度算符。极值态 χ 处取等。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Core estimate used by both the main theorem and the interval corollary; needs the overlap lemma first.",
+     "zh": "主定理与区间推论共用的核心估计;需先理解重叠引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-f17bbeb26dd80c9135cd6bcd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement `EG ρ ≥ −s·Re Tr(ρW) + h·Re Tr(ρQ) − h` for every PSD ρ with trace 1 is exactly the boxed inequality, with s = (d−1)/(d(d−2)) and h = 1/(d²(d−2)). I re-derived the source's identity D = (1+h)I + sW − hQ and the bound ⟨φ,D⁻¹φ⟩ ≤ 1, so the encoded inequality is true. It is non-vacuous (any ρ(p) qualifies) and tight at ρ = |χ⟩⟨χ|."
+   },
+   "provenance": {
+    "whole_key": "73f9bd05a1d47b73cf8bf469bbcdb33543a2405ca8a0c41c99b96678b2afe3e0",
+    "child_key": "2be773d76ee19339f9441a57f4b74bfa97f2ebf7521886a9b28b5c8c113c93e7",
+    "whole_proposal_sha256": "9ee79668ba4efcdb7cbbe17c0077339bd04c9782e122a53675c97056c7cf386c",
+    "whole_audit_sha256": "90e89e5f4dfc52e16e70c775d31b11cd4ffdbef3ac70029f89a78d280c2de81e",
+    "proposal_sha256": "cd7d6ff04873a16e15a69ed287cb3cc1e1d901911a131e56069aff8f1cb61405",
+    "audit_sha256": "8b8bd3ddf00b24a6731c5ba37bccee17b3a623eef4fe5170710611b74285c475"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

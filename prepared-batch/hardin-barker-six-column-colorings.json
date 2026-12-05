@@ -1,0 +1,519 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin-barker-six-column-colorings",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24484264-hardin-and-barker-s-strip-coloring-formulas-an-extension-of-britnell-and",
+  "revision": "9bb008f55aa17677863a6f8ce3f5301fd928f71a",
+  "tree": "54bfb24bdc8a806b8fe7ff09f5612a6a573611ec"
+ },
+ "archive_sha256": "d04cd7a79ccb29cd3f71ee0ab49646b077a4b2bef97ac4987eb343104444aa38",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24484264\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24484265\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 22474, \"sha256\": \"d04cd7a79ccb29cd3f71ee0ab49646b077a4b2bef97ac4987eb343104444aa38\", \"url\": \"/api/v1/collected-papers/hardin-barker-six-column-colorings/files/source?version=2\"}, \"work\": \"hardin-barker-six-column-colorings\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3303b07a5a6bcca6ef420d59",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 1356..1832 sha256 e1d5e0763509c210f6bb30a433dc84ad81a86ddc17bc281f285317babe9e893a; quote_2: bytes 2731..3144 sha256 9c2fbd5604c997775cc2b1d57010f84f688366235a5c76173f02b47b9d213411"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source, Section 1: an `n × w` array `c r j ∈ {0,…,5}` (rows `r`, columns `j`).\n-- Horizontally adjacent entries differ and do not sum to 5; the same rule holds\n-- between `c_{r,j+1}` and `c_{r+1,j}`. In row-major order the first entry is 0;\n-- each occurrence of 2, 3 or 4 has an earlier 1, and each 3 has an earlier 2.\ndef HBArray (n w : ℕ) (c : Fin n → Fin w → Fin 6) : Prop :=\n  (∀ r : Fin n, ∀ j j' : Fin w, j'.val = j.val + 1 →\n      c r j ≠ c r j' ∧ (c r j).val + (c r j').val ≠ 5) ∧\n  (∀ r r' : Fin n, ∀ j j' : Fin w, r'.val = r.val + 1 → j'.val = j.val + 1 →\n      c r j' ≠ c r' j ∧ (c r j').val + (c r' j).val ≠ 5) ∧\n  (∀ r : Fin n, ∀ j : Fin w, r.val = 0 → j.val = 0 → c r j = 0) ∧\n  (∀ r : Fin n, ∀ j : Fin w, (c r j = 2 ∨ c r j = 3 ∨ c r j = 4) →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 1) ∧\n  (∀ r : Fin n, ∀ j : Fin w, c r j = 3 →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 2)\n\n-- `a_{n,w}`: number of such arrays (source: `a_{n,w}`; `a_n = a_{n,6}`).\nnoncomputable def hbCount (n w : ℕ) : ℕ :=\n  Nat.card {c : Fin n → Fin w → Fin 6 // HBArray n w c}\n\n-- `∑_{n ≥ 1} a_n x^n` over `ℚ` (source sets `a_0 = 0`).\nnoncomputable def hbGF6 : PowerSeries ℚ :=\n  PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (hbCount n 6 : ℚ))\n\ndef wishpool_target_prop : Prop :=\n  ((1 - 64 * X) * (1 - 1600 * X + 368640 * X ^ 2 - 21233664 * X ^ 3) * hbGF6 =\n      8 * X * (17 - 7488 * X + 974848 * X ^ 2 - 40108032 * X ^ 3)) ∧\n  (∀ n : ℕ, 5 ≤ n →\n      (hbCount n 6 : ℤ) = 1664 * (hbCount (n - 1) 6 : ℤ) - 471040 * (hbCount (n - 2) 6 : ℤ)\n        + 44826624 * (hbCount (n - 3) 6 : ℤ) - 1358954496 * (hbCount (n - 4) 6 : ℤ)) ∧\n  hbCount 1 6 = 136 ∧ hbCount 2 6 = 166400 ∧ hbCount 3 6 = 220626944 ∧\n  hbCount 4 6 = 294517735424\n",
+   "target_sha256": "ccca7439606ecefc82e71bba87389d66a364d9ecf536db4cb78afe02572ccf34",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ccca7439606ecefc82e71bba87389d66a364d9ecf536db4cb78afe02572ccf34",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:51.396391978Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ is the number of $n\\times 6$ arrays $c_{r,j}\\in\\{0,\\dots,5\\}$ ($1\\le r\\le n$, $1\\le j\\le 6$) such that: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to 5; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$ ($r<n$, $j<6$); no vertical or main-diagonal restriction; in row-major order the first entry is 0, each occurrence of 2, 3 or 4 has an earlier (row-major) entry equal to 1, and each 3 has an earlier entry equal to 2. $a_0=0$.",
+     "domains": "$n\\in\\mathbb N$; array entries in $\\{0,\\dots,5\\}$; the generating function lives in $\\mathbb Q[[x]]$; the recurrence is an identity of integers.",
+     "quantifiers": "The power-series identity is a single closed statement; the recurrence holds for all $n\\ge5$; four explicit initial values.",
+     "assumptions": "None beyond the definition of $a_n$ (width fixed at 6).",
+     "conclusions": "$(1-64x)(1-1600x+368640x^2-21233664x^3)\\sum_{n\\ge1}a_nx^n = 8x(17-7488x+974848x^2-40108032x^3)$ in $\\mathbb Q[[x]]$ (equivalent to the displayed quotient since the denominator has constant term 1); $a_n=1664a_{n-1}-471040a_{n-2}+44826624a_{n-3}-1358954496a_{n-4}$ for $n\\ge5$; $a_1=136$, $a_2=166400$, $a_3=220626944$, $a_4=294517735424$.",
+     "boundaries": "$a_0=0$ by convention (the GF starts at $n=1$). The source notes the recurrence does not hold at $n=4$ with $a_0=0$, so the range $n\\ge5$ is sharp.",
+     "nonvacuity": "The arrays exist: e.g. for $n=1$ the row $0,1,0,1,0,1$ satisfies every rule; the source states $a_1=136$.",
+     "why_useful": "Proves Colin Barker's empirical generating function in OEIS A233254 for every height, via the normalization lemma and an eight-state transfer matrix.",
+     "prerequisites": "Normalization lemma (c2) giving $a_n=64^n(p_n+6)/48$ with $p_n$ the number of proper 3-colorings of the array graph; the explicit 8x8 transfer matrix $T$ and identity $p_n=12\\,\\mathbf 1^T T^{n-1}\\mathbf 1$; the annihilation identity $Td=0$, $\\mathbf 1^Td=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's generating function for six-column arrays",
+     "statement": "Call an $n\\times w$ array $c_{r,j}\\in\\{0,\\dots,5\\}$ admissible if: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to $5$; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$; there are no vertical or main-diagonal restrictions; in row-major order the first entry is $0$, every occurrence of $2$, $3$ or $4$ has an earlier entry equal to $1$, and every $3$ has an earlier entry equal to $2$. Let $a_{n,w}$ be the number of admissible $n\\times w$ arrays, and write $a_n=a_{n,6}$, $a_0=0$. Then in $\\mathbb Q[[x]]$, $(1-64x)(1-1600x+368640x^2-21233664x^3)\\sum_{n\\ge1}a_nx^n=8x(17-7488x+974848x^2-40108032x^3)$. Consequently $a_1=136$, $a_2=166400$, $a_3=220626944$, $a_4=294517735424$, and for all $n\\ge5$, $a_n=1664a_{n-1}-471040a_{n-2}+44826624a_{n-3}-1358954496a_{n-4}$.",
+     "motivation": "The arrays are those of R. H. Hardin's OEIS table A233256, where the six-column sequence A233254 had only an empirical generating function found by Colin Barker. The result turns this empirical formula into a theorem valid at every height.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The generating function was conjectured empirically by Colin Barker (OEIS A233254, FORMULA entry of 11 October 2018, revision 8) for Hardin's arrays. The method extends Britnell and Wildon's marked-partition enumeration (2015, Proposition 8.1).",
+     "contribution": "The normalization formula (c2) gives $a_n=64^n(p_n+6)/48$, where $p_n$ is the number of proper 3-colorings of the array graph. An eight-state transfer matrix $T$ gives $p_n=12\\,\\mathbf 1^TT^{n-1}\\mathbf 1$, and a finite integer-matrix identity yields the recurrence and the generating function. The range $n\\ge5$ is sharp: the recurrence fails at $n=4$ with $a_0=0$."
+    },
+    "zh": {
+     "title": "巴克的六列数组生成函数",
+     "statement": "称 $n\\times w$ 数组 $c_{r,j}\\in\\{0,\\dots,5\\}$ 为可容许的,若:水平相邻项 $c_{r,j},c_{r,j+1}$ 不相等且和不为 $5$;反对角相邻对 $c_{r,j+1},c_{r+1,j}$ 同样满足此条件;对竖直及主对角方向无限制;按行优先顺序,第一个元素为 $0$,每个出现的 $2$、$3$ 或 $4$ 之前都有取值为 $1$ 的元素,每个 $3$ 之前都有取值为 $2$ 的元素。记 $a_{n,w}$ 为可容许的 $n\\times w$ 数组的个数,并记 $a_n=a_{n,6}$,$a_0=0$。则在 $\\mathbb Q[[x]]$ 中 $(1-64x)(1-1600x+368640x^2-21233664x^3)\\sum_{n\\ge1}a_nx^n=8x(17-7488x+974848x^2-40108032x^3)$。因此 $a_1=136$,$a_2=166400$,$a_3=220626944$,$a_4=294517735424$,且对所有 $n\\ge5$,$a_n=1664a_{n-1}-471040a_{n-2}+44826624a_{n-3}-1358954496a_{n-4}$。",
+     "motivation": "这些数组即 R. H. Hardin 的 OEIS 表 A233256 中的数组,其中六列序列 A233254 此前只有 Colin Barker 经验发现的生成函数。本结果把这一经验公式变成对所有高度都成立的定理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该生成函数由 Colin Barker 针对 Hardin 的数组经验性地猜出(OEIS A233254,2018 年 10 月 11 日 FORMULA 条目,第 8 版)。方法推广了 Britnell 与 Wildon 的标记划分计数(2015,命题 8.1)。",
+     "contribution": "由归一化公式(c2)得 $a_n=64^n(p_n+6)/48$,其中 $p_n$ 为数组图的真 3 染色数。八状态转移矩阵 $T$ 给出 $p_n=12\\,\\mathbf 1^TT^{n-1}\\mathbf 1$,再由有限的整数矩阵恒等式得到递推式与生成函数。范围 $n\\ge5$ 是精确的:取 $a_0=0$ 时递推在 $n=4$ 处不成立。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the paper's main result, requiring both the normalization lemma and an eight-state transfer-matrix computation.",
+     "zh": "这是本文的主要结果,既需要归一化引理,又需要八状态转移矩阵的计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-84f72cee062625fbf02aec33"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`HBArray n w c` encodes the source definition literally: horizontal pairs `c r j`, `c r j'` with `j'.val = j.val + 1` differ and do not sum to 5; antidiagonal pairs `c r j'`, `c r' j` with r'=r+1, j'=j+1 match the source's (c_{r,j+1}, c_{r+1,j}); there are no vertical constraints; entry (0,0) is 0; and the row-major 'earlier' relation `r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)` correctly implements the first-occurrence rules for 2,3,4 (needs an earlier 1) and 3 (needs an earlier 2). `hbGF6` forces coefficient 0 at n=0, which matches the source's a_0=0 (the empty array would otherwise count 1). The denominator-multiplied identity is equivalent in ℚ[[x]] because the denominator has constant term 1. The recurrence for n≥5 only uses indices n-4≥1, so ℕ subtraction is harmless, and the four initial values match the source exactly. I checked that a_1=64·102/48=136 and that the expanded denominator gives 1664 and 471040."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "3bcd20f9f81cd5af5578a6e4a85fdb7256fba872c47c8a5e07b09bfe53c83949",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "5ebf55764d03ea6c53632bda1389b39eedf4ecd9f4b361ee7e275868fb7b2132",
+    "audit_sha256": "1c1fe53efe961b0ec9afd019c9ad01465d53851a73cbaca1de95387878a1418c"
+   }
+  },
+  {
+   "id": "direct-84f72cee062625fbf02aec33",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 3206..3498 sha256 d4c75e32fe95d4875de6eefeb048024be88cecbb6e1a444e5b1bc2edf7ccad7f; quote_2: bytes 3539..3791 sha256 d6fbadd9defbad86f23f5944369693f941057fe598ee80f246fb002af2f0fa67"
+   },
+   "lean": "import Mathlib\n\n-- Source, Lemma (normalization): six-colorings of an ordered simple graph on\n-- `N ≥ 1` vertices (order = order of `Fin N`) with equal or complementary\n-- (summing to 5) colors excluded on every edge, and the first-occurrence rules:\n-- the first vertex has color 0; each occurrence of 2, 3, 4 has an earlier 1;\n-- each 3 has an earlier 2.\ndef NormColoring (N : ℕ) (G : SimpleGraph (Fin N)) (c : Fin N → Fin 6) : Prop :=\n  (∀ u v : Fin N, G.Adj u v → c u ≠ c v ∧ (c u).val + (c v).val ≠ 5) ∧\n  (∀ u : Fin N, u.val = 0 → c u = 0) ∧\n  (∀ u : Fin N, (c u = 2 ∨ c u = 3 ∨ c u = 4) → ∃ v : Fin N, v < u ∧ c v = 1) ∧\n  (∀ u : Fin N, c u = 3 → ∃ v : Fin N, v < u ∧ c v = 2)\n\n-- `A(G)`: number of normalized colorings.\nnoncomputable def normCount (N : ℕ) (G : SimpleGraph (Fin N)) : ℕ :=\n  Nat.card {c : Fin N → Fin 6 // NormColoring N G c}\n\n-- `P_G(q)`: number of proper colorings with `q` available colors.\nnoncomputable def chromCount (N : ℕ) (G : SimpleGraph (Fin N)) (q : ℕ) : ℕ :=\n  Nat.card {c : Fin N → Fin q // ∀ u v : Fin N, G.Adj u v → c u ≠ c v}\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 1 ≤ N → ∀ G : SimpleGraph (Fin N),\n    ((normCount N G : ℚ) = (2 : ℚ) ^ N / 48 *\n        ((chromCount N G 3 : ℚ) + 3 * (chromCount N G 2 : ℚ) + 15 * (chromCount N G 1 : ℚ))) ∧\n    (G.Connected → G.Colorable 2 → G.edgeSet.Nonempty →\n      (normCount N G : ℚ) = (2 : ℚ) ^ N * ((chromCount N G 3 : ℚ) + 6) / 48)\n",
+   "target_sha256": "eaed59b86744b88d26a2f25b6892cd3d1fdb6ecd8ecaf3ec9e5f2211a78fae67",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eaed59b86744b88d26a2f25b6892cd3d1fdb6ecd8ecaf3ec9e5f2211a78fae67",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:54:00.351451997Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite simple graph $G$ on a linearly ordered vertex set of size $N\\ge1$: $P_G(q)$ is the number of proper colorings with $q$ colors. A normalized coloring is a map $c:V\\to\\{0,\\dots,5\\}$ such that adjacent vertices get colors that are neither equal nor complementary (sum 5), the first vertex gets 0, every vertex colored 2, 3 or 4 has an earlier vertex colored 1, and every vertex colored 3 has an earlier vertex colored 2. $A(G)$ is their number.",
+     "domains": "$N\\ge1$ natural; vertex set $\\{0,\\dots,N-1\\}$ with its natural order; $G$ any simple graph on it; values compared in $\\mathbb Q$.",
+     "quantifiers": "For all $N\\ge1$ and all simple graphs $G$ on the ordered $N$-set: the general formula holds; and if moreover $G$ is connected, bipartite and has an edge, the special formula holds.",
+     "assumptions": "Vertex set nonempty and ordered. Second part: $G$ connected, bipartite (2-colorable), at least one edge.",
+     "conclusions": "$A(G)=\\frac{2^N}{48}(P_G(3)+3P_G(2)+15P_G(1))$; under the extra hypotheses $A(G)=2^N(P_G(3)+6)/48$.",
+     "boundaries": "$N=1$ (single vertex, edgeless) included: $A=1$, $P(q)=q$, giving $2(3+6+15)/48=1$. Edgeless graphs are allowed in the first part.",
+     "nonvacuity": "Any graph works, e.g. the path on two vertices (connected bipartite with an edge): $A=1$ (colors 0,1), $P(3)=6$, $2^2(6+6)/48=1$. The source applies it to the array graphs $G_n$.",
+     "why_useful": "Removes the color normalization: reduces Hardin's normalized six-color counts to chromatic-polynomial values at 1,2,3 for any graph, enabling transfer-matrix proofs of all the table's formulas.",
+     "prerequisites": "Partition of vertices into independent sets by complementary color pairs; counting proper colorings by nonempty color classes ($P(1)=b_1$, $P(2)=2b_1+2b_2$, $P(3)=3b_1+6b_2+6b_3$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Normalization formula for first-occurrence six-colorings of an ordered graph",
+     "statement": "Let $G$ be a finite simple graph on a linearly ordered vertex set of size $N\\ge1$, and let $P_G(q)$ be its number of proper colorings with $q$ colors. A normalized coloring is a map $c:V\\to\\{0,\\dots,5\\}$ such that adjacent vertices receive colors that are neither equal nor summing to $5$, the first vertex gets $0$, every vertex colored $2$, $3$ or $4$ has an earlier vertex colored $1$, and every vertex colored $3$ has an earlier vertex colored $2$. Let $A(G)$ be the number of normalized colorings. Then $A(G)=\\frac{2^N}{48}\\bigl(P_G(3)+3P_G(2)+15P_G(1)\\bigr)$. If moreover $G$ is connected, bipartite and has at least one edge, then $A(G)=2^N(P_G(3)+6)/48$.",
+     "motivation": "Hardin's normalized six-color counts are awkward to attack directly. This formula reduces them to chromatic-polynomial values at $1,2,3$, so transfer-matrix methods for proper 3-colorings apply.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, as an ordered-graph version of Britnell and Wildon's marked-partition enumeration (2015, Proposition 8.1).",
+     "contribution": "Complementary color pairs $\\{0,5\\},\\{1,4\\},\\{2,3\\}$ turn a coloring into a partition of the vertices into independent sets together with a choice within each pair. The first-occurrence rules fix the labeling of the classes. Counting proper colorings by the number of nonempty color classes ($P(1)=b_1$, $P(2)=2b_1+2b_2$, $P(3)=3b_1+6b_2+6b_3$) gives the formula. In the connected bipartite case the one- and two-class counts are determined, giving the $+6$ form."
+    },
+    "zh": {
+     "title": "有序图上首次出现规则的六染色归一化公式",
+     "statement": "设 $G$ 是顶点集有线性序、大小为 $N\\ge1$ 的有限简单图,$P_G(q)$ 为其用 $q$ 种颜色的真染色数。归一化染色是映射 $c:V\\to\\{0,\\dots,5\\}$,满足:相邻顶点的颜色既不相等也不和为 $5$;第一个顶点的颜色为 $0$;每个染成 $2$、$3$ 或 $4$ 的顶点之前都有染成 $1$ 的顶点;每个染成 $3$ 的顶点之前都有染成 $2$ 的顶点。记 $A(G)$ 为归一化染色的个数。则 $A(G)=\\frac{2^N}{48}\\bigl(P_G(3)+3P_G(2)+15P_G(1)\\bigr)$。若 $G$ 还是连通二部图且至少有一条边,则 $A(G)=2^N(P_G(3)+6)/48$。",
+     "motivation": "Hardin 的归一化六色计数难以直接处理。该公式把它们化为色多项式在 $1,2,3$ 处的取值,从而可以用真 3 染色的转移矩阵方法。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,是 Britnell 与 Wildon 标记划分计数(2015,命题 8.1)的有序图版本。",
+     "contribution": "互补颜色对 $\\{0,5\\},\\{1,4\\},\\{2,3\\}$ 使染色化为顶点集的独立集划分加上每对内的选择。首次出现规则确定各类的标号。按非空色类个数计数真染色($P(1)=b_1$,$P(2)=2b_1+2b_2$,$P(3)=3b_1+6b_2+6b_3$)即得公式。连通二部情形下一类与两类的计数是确定的,得到 $+6$ 形式。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained statement about graphs and colorings with no large computation, and every other target uses it.",
+     "zh": "它是关于图与染色的自包含命题,无需大型计算,且其余目标都用到它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The vertex set `Fin N` with N≥1 and its natural order is a faithful WLOG for 'a finite simple graph with an ordered, nonempty vertex set of size N'. `NormColoring` excludes equal and complementary (sum 5) colors on every edge and imposes exactly the source's first-occurrence rules, with `v < u` meaning earlier. `chromCount N G q` counts maps to `Fin q` that are proper on G, so it is P_G(q). The general formula is stated with no extra hypotheses, as in the source. The special case assumes `G.Connected`, `G.Colorable 2` (bipartite) and `G.edgeSet.Nonempty` (at least one edge), which is exactly the source's hypothesis set. Sanity checks hold: N=1 gives 1 = 2·24/48, and two isolated vertices give 3 = 4·36/48."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "cb539d3191e2eee409277a617a284f4271c3c0897b561e64bb3e8fffc4a4ef15",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "2675a7065ab320cfd8bf8e9feb99e058c825cf32a3365a4cb89ac5474c7bd9cc",
+    "audit_sha256": "34fa90376d13640e452eb691c015a125206807c25594b6341aa8bfd2ab6d30d4"
+   }
+  },
+  {
+   "id": "direct-37f54e08245146b1e5ec7bfd",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 8825..9295 sha256 428e6c602e5f5915becb495d18d1edcf40707aad5812c1e776e333cb2e72014e; quote_2: bytes 9751..9810 sha256 34fa70fb94b0856fdbb4caff3acc64892ecc5fde50391bd377076345d2b9d28c"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source, Section 1 (and Section 2 for general width `w`): an `n × w` array\n-- `c r j ∈ {0,…,5}`. Horizontally adjacent entries differ and do not sum to 5;\n-- the same rule holds between `c_{r,j+1}` and `c_{r+1,j}`. In row-major order the\n-- first entry is 0; each 2, 3 or 4 has an earlier 1, and each 3 has an earlier 2.\ndef HBArray (n w : ℕ) (c : Fin n → Fin w → Fin 6) : Prop :=\n  (∀ r : Fin n, ∀ j j' : Fin w, j'.val = j.val + 1 →\n      c r j ≠ c r j' ∧ (c r j).val + (c r j').val ≠ 5) ∧\n  (∀ r r' : Fin n, ∀ j j' : Fin w, r'.val = r.val + 1 → j'.val = j.val + 1 →\n      c r j' ≠ c r' j ∧ (c r j').val + (c r' j).val ≠ 5) ∧\n  (∀ r : Fin n, ∀ j : Fin w, r.val = 0 → j.val = 0 → c r j = 0) ∧\n  (∀ r : Fin n, ∀ j : Fin w, (c r j = 2 ∨ c r j = 3 ∨ c r j = 4) →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 1) ∧\n  (∀ r : Fin n, ∀ j : Fin w, c r j = 3 →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 2)\n\n-- `a_{n,w}`: number of such arrays.\nnoncomputable def hbCount (n w : ℕ) : ℕ :=\n  Nat.card {c : Fin n → Fin w → Fin 6 // HBArray n w c}\n\n-- `∑_{n ≥ 1} a_{n,w} x^n` over `ℚ`.\nnoncomputable def colGF (w : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (hbCount n w : ℚ))\n\ndef wishpool_target_prop : Prop :=\n  -- width 3\n  (∀ n : ℕ, 1 ≤ n → (hbCount n 3 : ℚ) = (8 : ℚ) ^ (n - 1) * ((6 : ℚ) ^ n + 3) / 3) ∧\n  ((1 - 8 * X) * (1 - 48 * X) * colGF 3 = X * (3 - 64 * X)) ∧\n  (∀ n : ℕ, 3 ≤ n →\n      (hbCount n 3 : ℤ) = 56 * (hbCount (n - 1) 3 : ℤ) - 384 * (hbCount (n - 2) 3 : ℤ)) ∧\n  -- width 4\n  (∀ n : ℕ, 1 ≤ n →\n      (hbCount n 4 : ℚ) = (2 : ℚ) ^ (4 * n - 3) * (4 * (9 : ℚ) ^ n + 9) / 9) ∧\n  ((1 - 16 * X) * (1 - 144 * X) * colGF 4 = 2 * X * (5 - 208 * X)) ∧\n  (∀ n : ℕ, 3 ≤ n →\n      (hbCount n 4 : ℤ) = 160 * (hbCount (n - 1) 4 : ℤ) - 2304 * (hbCount (n - 2) 4 : ℤ)) ∧\n  -- width 5\n  ((1 - 32 * X) * (1 - 480 * X + 18432 * X ^ 2) * colGF 5 =\n      4 * X * (9 - 1120 * X + 30720 * X ^ 2)) ∧\n  (∀ n : ℕ, 4 ≤ n →\n      (hbCount n 5 : ℤ) = 512 * (hbCount (n - 1) 5 : ℤ) - 33792 * (hbCount (n - 2) 5 : ℤ)\n        + 589824 * (hbCount (n - 3) 5 : ℤ))\n",
+   "target_sha256": "5329fd73008e51212b04b90004baeb34f776b3604d8f7acb17d0ee2bfad4d6fd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5329fd73008e51212b04b90004baeb34f776b3604d8f7acb17d0ee2bfad4d6fd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:54:09.967465998Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_{n,w}$ counts $n\\times w$ arrays over $\\{0,\\dots,5\\}$ with the same rules as for $a_n$ (horizontal and antidiagonal neighbours neither equal nor summing to 5; row-major first entry 0; each 2,3,4 preceded by a 1; each 3 preceded by a 2).",
+     "domains": "$n\\ge1$ natural; values in $\\mathbb Q$ (closed forms), $\\mathbb Q[[x]]$ (GFs), $\\mathbb Z$ (recurrences).",
+     "quantifiers": "For all $n\\ge1$ (closed forms); GF identities closed; recurrences for all $n\\ge3,3,4$ respectively.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "$a_{n,3}=8^{n-1}(6^n+3)/3$, $a_{n,4}=2^{4n-3}(4\\cdot9^n+9)/9$ for $n\\ge1$; $(1-8x)(1-48x)\\sum a_{n,3}x^n=x(3-64x)$, $(1-16x)(1-144x)\\sum a_{n,4}x^n=2x(5-208x)$, $(1-32x)(1-480x+18432x^2)\\sum a_{n,5}x^n=4x(9-1120x+30720x^2)$; homogeneous recurrences (expanded denominators, coefficient lists from the source table) $a_{n,3}=56a_{n-1,3}-384a_{n-2,3}$ ($n\\ge3$), $a_{n,4}=160a_{n-1,4}-2304a_{n-2,4}$ ($n\\ge3$), $a_{n,5}=512a_{n-1,5}-33792a_{n-2,5}+589824a_{n-3,5}$ ($n\\ge4$).",
+     "boundaries": "$n=0$ excluded (GF coefficient 0 by convention); recurrences start at the stated $n$.",
+     "nonvacuity": "Closed forms give $a_{1,3}=3$ (rows 010, 012, 015), $a_{1,4}=10$; the counts are positive.",
+     "why_useful": "Proves Barker's conjectured formulas in OEIS A233251-A233253.",
+     "prerequisites": "Normalization lemma (c2) with $a_{n,w}=2^{nw}(p_{n,w}+6)/48$; transfer matrices $T_3=(6)$, $T_4$, $T_5$ and the identities $p_{n,3}=12\\cdot6^{n-1}$, $p_{n,4}=24\\cdot9^{n-1}$, $T_5^2\\mathbf1-15T_5\\mathbf1+18\\mathbf1=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's formulas for widths 3, 4 and 5",
+     "statement": "Call an $n\\times w$ array $c_{r,j}\\in\\{0,\\dots,5\\}$ admissible if: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to $5$; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$; there are no vertical or main-diagonal restrictions; in row-major order the first entry is $0$, every occurrence of $2$, $3$ or $4$ has an earlier entry equal to $1$, and every $3$ has an earlier entry equal to $2$. Let $a_{n,w}$ be the number of admissible $n\\times w$ arrays. For all $n\\ge1$: $a_{n,3}=8^{n-1}(6^n+3)/3$ and $a_{n,4}=2^{4n-3}(4\\cdot9^n+9)/9$. In $\\mathbb Q[[x]]$: $(1-8x)(1-48x)\\sum_{n\\ge1}a_{n,3}x^n=x(3-64x)$, $(1-16x)(1-144x)\\sum_{n\\ge1}a_{n,4}x^n=2x(5-208x)$, and $(1-32x)(1-480x+18432x^2)\\sum_{n\\ge1}a_{n,5}x^n=4x(9-1120x+30720x^2)$. Hence $a_{n,3}=56a_{n-1,3}-384a_{n-2,3}$ and $a_{n,4}=160a_{n-1,4}-2304a_{n-2,4}$ for $n\\ge3$, and $a_{n,5}=512a_{n-1,5}-33792a_{n-2,5}+589824a_{n-3,5}$ for $n\\ge4$.",
+     "motivation": "These are the narrower analogues of the six-column case, listed in OEIS A233251–A233253 with only empirical formulas.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were conjectured by Colin Barker in OEIS A233251, A233252 and A233253 for R. H. Hardin's arrays.",
+     "contribution": "By the normalization lemma $a_{n,w}=2^{nw}(p_{n,w}+6)/48$. For widths 3 and 4 the transfer matrices are small enough to give $p_{n,3}=12\\cdot6^{n-1}$ and $p_{n,4}=24\\cdot9^{n-1}$ directly. Width 5 uses a transfer matrix $T_5$ satisfying $T_5^2\\mathbf1-15T_5\\mathbf1+18\\mathbf1=0$."
+    },
+    "zh": {
+     "title": "巴克的三、四、五列公式",
+     "statement": "称 $n\\times w$ 数组 $c_{r,j}\\in\\{0,\\dots,5\\}$ 为可容许的,若:水平相邻项 $c_{r,j},c_{r,j+1}$ 不相等且和不为 $5$;反对角相邻对 $c_{r,j+1},c_{r+1,j}$ 同样满足此条件;对竖直及主对角方向无限制;按行优先顺序,第一个元素为 $0$,每个出现的 $2$、$3$ 或 $4$ 之前都有取值为 $1$ 的元素,每个 $3$ 之前都有取值为 $2$ 的元素。记 $a_{n,w}$ 为可容许的 $n\\times w$ 数组的个数。对所有 $n\\ge1$:$a_{n,3}=8^{n-1}(6^n+3)/3$,$a_{n,4}=2^{4n-3}(4\\cdot9^n+9)/9$。在 $\\mathbb Q[[x]]$ 中:$(1-8x)(1-48x)\\sum_{n\\ge1}a_{n,3}x^n=x(3-64x)$,$(1-16x)(1-144x)\\sum_{n\\ge1}a_{n,4}x^n=2x(5-208x)$,$(1-32x)(1-480x+18432x^2)\\sum_{n\\ge1}a_{n,5}x^n=4x(9-1120x+30720x^2)$。因此对 $n\\ge3$ 有 $a_{n,3}=56a_{n-1,3}-384a_{n-2,3}$ 与 $a_{n,4}=160a_{n-1,4}-2304a_{n-2,4}$,对 $n\\ge4$ 有 $a_{n,5}=512a_{n-1,5}-33792a_{n-2,5}+589824a_{n-3,5}$。",
+     "motivation": "这些是六列情形的较窄类比,列于 OEIS A233251–A233253,此前只有经验公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式由 Colin Barker 针对 R. H. Hardin 的数组在 OEIS A233251、A233252、A233253 中猜出。",
+     "contribution": "由归一化引理 $a_{n,w}=2^{nw}(p_{n,w}+6)/48$。宽度 3 与 4 的转移矩阵很小,直接给出 $p_{n,3}=12\\cdot6^{n-1}$ 与 $p_{n,4}=24\\cdot9^{n-1}$。宽度 5 用转移矩阵 $T_5$,满足 $T_5^2\\mathbf1-15T_5\\mathbf1+18\\mathbf1=0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Small transfer matrices make these approachable once the normalization lemma is known, but they need more bookkeeping than c2.",
+     "zh": "掌握归一化引理后,小型转移矩阵使其易于处理,但比 c2 需要更多计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-84f72cee062625fbf02aec33"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "This uses the same literal array definition, now at widths 3, 4 and 5. The closed forms 8^{n-1}(6^n+3)/3 and 2^{4n-3}(4·9^n+9)/9 are stated in ℚ for n≥1, where the ℕ exponents n-1 and 4n-3 are exact. The three generating functions are given in denominator-multiplied form with coefficient 0 at n=0, as in the source's sums over n≥1. The 'homogeneous recurrences beginning at n=3,3,4' use the coefficient lists from the source's column table. These lists equal the expanded denominators: (1-8x)(1-48x)=1-56x+384x², (1-16x)(1-144x)=1-160x+2304x², and (1-32x)(1-480x+18432x²)=1-512x+33792x²-589824x³. Their start indices keep every index ≥1, so the spurious hbCount 0 w = 1 never enters. I also checked a_{1,3}=3 and a_{1,4}=10."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "ed2a817eb13cf10ef8f1bee5cea82b176752bed179bef0b3d91efbc9c8231d78",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "763e1278fc561dbf53dea954417e2a25d147e4f7cfe8967e5945138142accd9c",
+    "audit_sha256": "e9d8f22428c2547857690a406d25cca845ab7b2866c20ecea03d3f39798c1e7d"
+   }
+  },
+  {
+   "id": "direct-2985f8d24941874a53033e9f",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 10989..11381 sha256 1cd484f67fba5e2c8b7039c18e13664c981cc2949440bc0a3b4aa40fd77bb4eb"
+   },
+   "lean": "import Mathlib\n\n-- Source, Section 1 (and Section 2 for general width `w`): an `n × w` array\n-- `c r j ∈ {0,…,5}`. Horizontally adjacent entries differ and do not sum to 5;\n-- the same rule holds between `c_{r,j+1}` and `c_{r+1,j}`. In row-major order the\n-- first entry is 0; each 2, 3 or 4 has an earlier 1, and each 3 has an earlier 2.\ndef HBArray (n w : ℕ) (c : Fin n → Fin w → Fin 6) : Prop :=\n  (∀ r : Fin n, ∀ j j' : Fin w, j'.val = j.val + 1 →\n      c r j ≠ c r j' ∧ (c r j).val + (c r j').val ≠ 5) ∧\n  (∀ r r' : Fin n, ∀ j j' : Fin w, r'.val = r.val + 1 → j'.val = j.val + 1 →\n      c r j' ≠ c r' j ∧ (c r j').val + (c r' j).val ≠ 5) ∧\n  (∀ r : Fin n, ∀ j : Fin w, r.val = 0 → j.val = 0 → c r j = 0) ∧\n  (∀ r : Fin n, ∀ j : Fin w, (c r j = 2 ∨ c r j = 3 ∨ c r j = 4) →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 1) ∧\n  (∀ r : Fin n, ∀ j : Fin w, c r j = 3 →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 2)\n\n-- `a_{n,w}`: number of such arrays.\nnoncomputable def hbCount (n w : ℕ) : ℕ :=\n  Nat.card {c : Fin n → Fin w → Fin 6 // HBArray n w c}\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 6 ≤ n →\n      (hbCount n 7 : ℤ) = 5504 * (hbCount (n - 1) 7 : ℤ) - 6438912 * (hbCount (n - 2) 7 : ℤ)\n        + 2774532096 * (hbCount (n - 3) 7 : ℤ) - 478351982592 * (hbCount (n - 4) 7 : ℤ)\n        + 27831388078080 * (hbCount (n - 5) 7 : ℤ)) ∧\n  hbCount 1 7 = 528 ∧ hbCount 2 7 = 1992704 ∧ hbCount 3 7 = 8050180096 ∧\n  hbCount 4 7 = 32835998056448 ∧ hbCount 5 7 = 134179300927602688\n",
+   "target_sha256": "e42448fb989dfb6c712fc04766be0cef39557e2a9ebd1fef51f89020c06d8c45",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e42448fb989dfb6c712fc04766be0cef39557e2a9ebd1fef51f89020c06d8c45",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:54:18.855067905Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_{n,7}$ counts $n\\times7$ arrays over $\\{0,\\dots,5\\}$ with Hardin's rules (as in c1 with width 7).",
+     "domains": "$n$ natural; identity in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge6$; plus five explicit values $n=1,\\dots,5$.",
+     "assumptions": "None.",
+     "conclusions": "$a_{n,7}=5504a_{n-1,7}-6438912a_{n-2,7}+2774532096a_{n-3,7}-478351982592a_{n-4,7}+27831388078080a_{n-5,7}$ for $n\\ge6$, and $a_{1,7}=528$, $a_{2,7}=1992704$, $a_{3,7}=8050180096$, $a_{4,7}=32835998056448$, $a_{5,7}=134179300927602688$.",
+     "boundaries": "Starts at $n=6$ (uses $a_{1,7},\\dots,a_{5,7}$; $a_{0,7}$ never used).",
+     "nonvacuity": "The counts are positive; $a_{1,7}=528$ per the source.",
+     "why_useful": "Proves Hardin's empirical recurrence in OEIS A233255 and the column-seven recurrence of A233256.",
+     "prerequisites": "Normalization lemma (c2); 16-state transfer matrix $T_7$ with $(T_7^4-42T_7^3+351T_7^2-972T_7+810I)\\mathbf1=0$, verified by exact integer computation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Order-five recurrence for seven-column arrays",
+     "statement": "Call an $n\\times w$ array $c_{r,j}\\in\\{0,\\dots,5\\}$ admissible if: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to $5$; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$; there are no vertical or main-diagonal restrictions; in row-major order the first entry is $0$, every occurrence of $2$, $3$ or $4$ has an earlier entry equal to $1$, and every $3$ has an earlier entry equal to $2$. Let $a_{n,w}$ be the number of admissible $n\\times w$ arrays. Then $a_{1,7}=528$, $a_{2,7}=1992704$, $a_{3,7}=8050180096$, $a_{4,7}=32835998056448$, $a_{5,7}=134179300927602688$, and for all $n\\ge6$: $a_{n,7}=5504a_{n-1,7}-6438912a_{n-2,7}+2774532096a_{n-3,7}-478351982592a_{n-4,7}+27831388078080a_{n-5,7}$.",
+     "motivation": "Hardin's empirical recurrence in OEIS A233255 (and the column-seven recurrence in A233256) had no proof.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence was found empirically by R. H. Hardin (OEIS A233255, revision 9, and A233256).",
+     "contribution": "Using the normalization lemma, the count reduces to a 16-state transfer matrix $T_7$. The paper verifies by exact integer computation that $(T_7^4-42T_7^3+351T_7^2-972T_7+810I)\\mathbf1=0$. This yields the order-five recurrence for $n\\ge6$."
+    },
+    "zh": {
+     "title": "七列数组的五阶递推",
+     "statement": "称 $n\\times w$ 数组 $c_{r,j}\\in\\{0,\\dots,5\\}$ 为可容许的,若:水平相邻项 $c_{r,j},c_{r,j+1}$ 不相等且和不为 $5$;反对角相邻对 $c_{r,j+1},c_{r+1,j}$ 同样满足此条件;对竖直及主对角方向无限制;按行优先顺序,第一个元素为 $0$,每个出现的 $2$、$3$ 或 $4$ 之前都有取值为 $1$ 的元素,每个 $3$ 之前都有取值为 $2$ 的元素。记 $a_{n,w}$ 为可容许的 $n\\times w$ 数组的个数。则 $a_{1,7}=528$,$a_{2,7}=1992704$,$a_{3,7}=8050180096$,$a_{4,7}=32835998056448$,$a_{5,7}=134179300927602688$,且对所有 $n\\ge6$:$a_{n,7}=5504a_{n-1,7}-6438912a_{n-2,7}+2774532096a_{n-3,7}-478351982592a_{n-4,7}+27831388078080a_{n-5,7}$。",
+     "motivation": "OEIS A233255 中 Hardin 的经验递推(以及 A233256 中的七列递推)此前没有证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该递推由 R. H. Hardin 经验性地发现(OEIS A233255 第 9 版及 A233256)。",
+     "contribution": "借助归一化引理,计数化为 16 状态转移矩阵 $T_7$。论文通过精确整数计算验证 $(T_7^4-42T_7^3+351T_7^2-972T_7+810I)\\mathbf1=0$,由此得到 $n\\ge6$ 的五阶递推。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The proof rests on a large exact integer-matrix computation that has to be checked mechanically.",
+     "zh": "证明依赖于需要机器验证的大型精确整数矩阵计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-84f72cee062625fbf02aec33"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The order-five recurrence with coefficients 5504, -6438912, 2774532096, -478351982592 and 27831388078080 is copied exactly from the source and stated over ℤ for n≥6, so n-5≥1 and no truncation or a_0 artefact occurs. The five initial values 528, 1992704, 8050180096, 32835998056448 and 134179300927602688 match the source. The first one agrees with 2^7(3·2^6+6)/48=528. The counted object is the literal width-7 array, as the corollary requires."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "02e315e3b58ebb9876e82febd30b756a8ce0c35ee424f240387f81636629cc7f",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "4051cccb38c0d82e556a582c6bf3517a371e18f13c5a126a2fc942b42b23c5c1",
+    "audit_sha256": "f84c02070c74e390356b5b66a4586b1e7ccb334c54f3c3e17e198c8ea53df569"
+   }
+  },
+  {
+   "id": "direct-1eb3008e8271e3b9066593ea",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 15658..16226 sha256 fc5df84e0c01e6f6bbad875a83b4c7372481d8cd6373d981b05afa7daae90468; quote_2: bytes 13127..13224 sha256 be06c122e0f58e99df63cdc59ba765c48596c4bf60b7b2c2e2ca793482be467e; quote_3: bytes 15382..15497 sha256 25425ec056346b054d514c505cfc07b8be78db517e1ff2ca38d98dfb5fc519de"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source, Section 1 (and Section 2 for general width `w`): an `n × w` array\n-- `c r j ∈ {0,…,5}`. Horizontally adjacent entries differ and do not sum to 5;\n-- the same rule holds between `c_{r,j+1}` and `c_{r+1,j}`. In row-major order the\n-- first entry is 0; each 2, 3 or 4 has an earlier 1, and each 3 has an earlier 2.\ndef HBArray (n w : ℕ) (c : Fin n → Fin w → Fin 6) : Prop :=\n  (∀ r : Fin n, ∀ j j' : Fin w, j'.val = j.val + 1 →\n      c r j ≠ c r j' ∧ (c r j).val + (c r j').val ≠ 5) ∧\n  (∀ r r' : Fin n, ∀ j j' : Fin w, r'.val = r.val + 1 → j'.val = j.val + 1 →\n      c r j' ≠ c r' j ∧ (c r j').val + (c r' j).val ≠ 5) ∧\n  (∀ r : Fin n, ∀ j : Fin w, r.val = 0 → j.val = 0 → c r j = 0) ∧\n  (∀ r : Fin n, ∀ j : Fin w, (c r j = 2 ∨ c r j = 3 ∨ c r j = 4) →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 1) ∧\n  (∀ r : Fin n, ∀ j : Fin w, c r j = 3 →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 2)\n\n-- `a_{h,w}`: number of such arrays of height `h` and width `w`.\nnoncomputable def hbCount (n w : ℕ) : ℕ :=\n  Nat.card {c : Fin n → Fin w → Fin 6 // HBArray n w c}\n\n-- `F_h(x) = ∑_{w ≥ 1} a_{h,w} x^w` over `ℚ`.\nnoncomputable def rowGF (h : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun w => if w = 0 then (0 : ℚ) else (hbCount h w : ℚ))\n\n-- Polynomial with the listed coefficients in increasing degree.\nnoncomputable def polyOfList (l : List ℤ) : Polynomial ℤ :=\n  ∑ i : Fin l.length, Polynomial.C (l.get i) * Polynomial.X ^ (i : ℕ)\n\n-- Source coefficient lists of `g_5`, `g_6`, `g_7` (increasing degree).\ndef g5list : List ℤ := [1, -16, 64, -76, -17, 84, -48, 8]\ndef g6list : List ℤ := [1, -30, 283, -1038, 573, 6705, -21056, 27636, -17216, 4128]\ndef g7list : List ℤ :=\n  [1, -55, 1066, -8965, 19778, 225541, -2020719,\n   6851286, -7381301, -20655503, 79401996, -80882723, -65337447, 222811374,\n   -135953338, -120111164, 197698384, -43440564, -76879396, 52839536, 1810608,\n   -13170096, 4166800, 433792, -532928, 126464, -13056, 512]\n\n-- `R_5 = g_5`, `R_6 = (1-z) g_6`, `R_7 = (1-z) g_7` (source table).\nnoncomputable def R5 : Polynomial ℤ := polyOfList g5list\nnoncomputable def R6 : Polynomial ℤ := (1 - Polynomial.X) * polyOfList g6list\nnoncomputable def R7 : Polynomial ℤ := (1 - Polynomial.X) * polyOfList g7list\n\n-- `∑_{j=0}^k r_j 2^{h j} a_{h,w-j} = 0`, i.e. `a_{h,w} = -∑_{j=1}^k r_j 2^{hj} a_{h,w-j}`.\nnoncomputable def rowRec (R : Polynomial ℤ) (h k w0 : ℕ) : Prop :=\n  ∀ w : ℕ, w0 ≤ w →\n    ∑ j ∈ Finset.range (k + 1), R.coeff j * (2 : ℤ) ^ (h * j) * (hbCount h (w - j) : ℤ) = 0\n\ndef wishpool_target_prop : Prop :=\n  ((1 - 4 * X) * (1 - 12 * X) * rowGF 2 = X * (3 - 38 * X + 88 * X ^ 2)) ∧\n  ((1 - 8 * X) * (1 - 40 * X + 128 * X ^ 2) * rowGF 3 =\n      X * (11 - 392 * X + 3072 * X ^ 2 - 8192 * X ^ 3 + 16384 * X ^ 4)) ∧\n  (∀ w : ℕ, 9 ≤ w →\n      (hbCount 4 w : ℤ) = 160 * (hbCount 4 (w - 1) : ℤ) - 6144 * (hbCount 4 (w - 2) : ℤ)\n        + 86016 * (hbCount 4 (w - 3) : ℤ) - 393216 * (hbCount 4 (w - 4) : ℤ)) ∧\n  (∀ w : ℕ, 2 ≤ w →\n      (hbCount 2 w : ℚ) = (2 : ℚ) ^ (2 * w - 3) * (4 * (3 : ℚ) ^ w + 9) / 9) ∧\n  rowRec R5 5 7 12 ∧ rowRec R6 6 10 17 ∧ rowRec R7 7 28 35\n",
+   "target_sha256": "3435d42564e9423fa823b32bdc0ee23e2d6e1ba8052205032c148e8dbc21de5c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3435d42564e9423fa823b32bdc0ee23e2d6e1ba8052205032c148e8dbc21de5c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:54:28.518575254Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_{h,w}$ counts $h\\times w$ arrays with Hardin's rules (as in c1). $F_h(x)=\\sum_{w\\ge1}a_{h,w}x^w$. Polynomials $g_5,g_6,g_7\\in\\mathbb Z[z]$ have the coefficient lists printed in the source (increasing degree; $g_7$ of degree 27 given in four blocks). $R_5=g_5$, $R_6=(1-z)g_6$, $R_7=(1-z)g_7$, of orders $k=7,10,28$.",
+     "domains": "$w$ natural; $F_h\\in\\mathbb Q[[x]]$; recurrences in $\\mathbb Z$.",
+     "quantifiers": "GF identities closed; $a_{4,w}$ recurrence for all $w\\ge9$; $a_{2,w}$ closed form for all $w\\ge2$; for $h=5,6,7$ the recurrence for all $w\\ge12,17,35$ respectively.",
+     "assumptions": "None.",
+     "conclusions": "$(1-4x)(1-12x)F_2=x(3-38x+88x^2)$; $(1-8x)(1-40x+128x^2)F_3=x(11-392x+3072x^2-8192x^3+16384x^4)$; $a_{4,w}=160a_{4,w-1}-6144a_{4,w-2}+86016a_{4,w-3}-393216a_{4,w-4}$ ($w\\ge9$); $a_{2,w}=2^{2w-3}(4\\cdot3^w+9)/9$ ($w\\ge2$); and for $h\\in\\{5,6,7\\}$ with $R_h=\\sum_{j=0}^k r_jz^j$: $\\sum_{j=0}^k r_j2^{hj}a_{h,w-j}=0$ (i.e. $a_{h,w}=-\\sum_{j\\ge1}r_j2^{hj}a_{h,w-j}$, as $r_0=1$) for $w\\ge12,17,35$ respectively, which are the remaining row recurrences of A233256.",
+     "boundaries": "$w=0$ excluded from $F_h$ (coefficient 0); $w=1$ excluded from the $a_{2,w}$ closed form (the source's $w>1$); recurrence starts as stated in the source table.",
+     "nonvacuity": "Initial terms $(3,10,104)$ of $F_2$ and $(11,136,4672,\\dots)$ of $F_3$ are positive (source proof).",
+     "why_useful": "Proves Barker's conjectured formulas in A233257 and A233258, Hardin's recurrence in A233259, and every empirical row recurrence (rows 2-7) of A233256.",
+     "prerequisites": "Normalization lemma (c2); column transfer matrices $S_h$ and finite integer identities $S_h^{t_h}g_h^*(S_h)\\mathbf1=0$ for $h\\le7$ (up to $365$ states); first-column formula $a_{h,1}=2^h(3^h+3\\cdot2^h+15)/48$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row formulas and recurrences for heights 2 to 7",
+     "statement": "Call an $n\\times w$ array $c_{r,j}\\in\\{0,\\dots,5\\}$ admissible if: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to $5$; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$; there are no vertical or main-diagonal restrictions; in row-major order the first entry is $0$, every occurrence of $2$, $3$ or $4$ has an earlier entry equal to $1$, and every $3$ has an earlier entry equal to $2$. Let $a_{h,w}$ be the number of admissible $h\\times w$ arrays and $F_h(x)=\\sum_{w\\ge1}a_{h,w}x^w$. Then $(1-4x)(1-12x)F_2=x(3-38x+88x^2)$; $(1-8x)(1-40x+128x^2)F_3=x(11-392x+3072x^2-8192x^3+16384x^4)$; $a_{2,w}=2^{2w-3}(4\\cdot3^w+9)/9$ for $w\\ge2$; and $a_{4,w}=160a_{4,w-1}-6144a_{4,w-2}+86016a_{4,w-3}-393216a_{4,w-4}$ for $w\\ge9$. For $h=5,6,7$ let $R_5=g_5$, $R_6=(1-z)g_6$, $R_7=(1-z)g_7$ with the integer polynomials $g_h$ listed in the paper, and write $R_h(z)=\\sum_{j=0}^kr_jz^j$ with $r_0=1$ (so $k=7,10,28$). Then $\\sum_{j=0}^kr_j2^{hj}a_{h,w-j}=0$, i.e. $a_{h,w}=-\\sum_{j=1}^kr_j2^{hj}a_{h,w-j}$, for all $w\\ge12,17,35$ respectively.",
+     "motivation": "These are the empirical row recurrences in the FORMULA block of Hardin's table A233256 (revision 6), including Barker's formulas in A233257 and A233258 and Hardin's in A233259.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were conjectured by Colin Barker (OEIS A233257, A233258, revision 8) and R. H. Hardin (A233259, revision 6, and A233256).",
+     "contribution": "The normalization lemma reduces each height $h$ to a column transfer matrix $S_h$ (up to 365 states for $h\\le7$), with first-column count $a_{h,1}=2^h(3^h+3\\cdot2^h+15)/48$. The paper then checks finite integer identities $S_h^{t_h}g_h^*(S_h)\\mathbf1=0$ by exact computation, which gives the recurrences on the stated ranges."
+    },
+    "zh": {
+     "title": "高度 2 至 7 的行公式与递推",
+     "statement": "称 $n\\times w$ 数组 $c_{r,j}\\in\\{0,\\dots,5\\}$ 为可容许的,若:水平相邻项 $c_{r,j},c_{r,j+1}$ 不相等且和不为 $5$;反对角相邻对 $c_{r,j+1},c_{r+1,j}$ 同样满足此条件;对竖直及主对角方向无限制;按行优先顺序,第一个元素为 $0$,每个出现的 $2$、$3$ 或 $4$ 之前都有取值为 $1$ 的元素,每个 $3$ 之前都有取值为 $2$ 的元素。记 $a_{h,w}$ 为可容许的 $h\\times w$ 数组的个数,$F_h(x)=\\sum_{w\\ge1}a_{h,w}x^w$。则 $(1-4x)(1-12x)F_2=x(3-38x+88x^2)$;$(1-8x)(1-40x+128x^2)F_3=x(11-392x+3072x^2-8192x^3+16384x^4)$;对 $w\\ge2$ 有 $a_{2,w}=2^{2w-3}(4\\cdot3^w+9)/9$;对 $w\\ge9$ 有 $a_{4,w}=160a_{4,w-1}-6144a_{4,w-2}+86016a_{4,w-3}-393216a_{4,w-4}$。对 $h=5,6,7$,令 $R_5=g_5$,$R_6=(1-z)g_6$,$R_7=(1-z)g_7$,其中整系数多项式 $g_h$ 见论文,并写 $R_h(z)=\\sum_{j=0}^kr_jz^j$,$r_0=1$(此时 $k=7,10,28$)。则对 $w\\ge12,17,35$(分别对应 $h=5,6,7$)有 $\\sum_{j=0}^kr_j2^{hj}a_{h,w-j}=0$,即 $a_{h,w}=-\\sum_{j=1}^kr_j2^{hj}a_{h,w-j}$。",
+     "motivation": "这些是 Hardin 表 A233256(第 6 版)FORMULA 部分中的经验行递推,包括 A233257、A233258 中 Barker 的公式和 A233259 中 Hardin 的公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式由 Colin Barker(OEIS A233257、A233258,第 8 版)与 R. H. Hardin(A233259 第 6 版及 A233256)猜出。",
+     "contribution": "归一化引理把每个高度 $h$ 化为列转移矩阵 $S_h$($h\\le7$ 时至多 365 个状态),首列计数为 $a_{h,1}=2^h(3^h+3\\cdot2^h+15)/48$。论文再用精确计算验证有限整数恒等式 $S_h^{t_h}g_h^*(S_h)\\mathbf1=0$,从而在所述范围内得到递推。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Heights 5 to 7 require very large transfer matrices and long polynomial data, so this is the most computation-heavy target.",
+     "zh": "高度 5 至 7 需要很大的转移矩阵和很长的多项式数据,是计算量最大的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-84f72cee062625fbf02aec33"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-7b2e88ba960108140e639e52"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F_2 and F_3 are stated as denominator-multiplied power-series identities with the source numerators and denominators, and coefficient 0 at w=0. The a_{4,w} recurrence for w≥9 and the closed form a_{2,w}=2^{2w-3}(4·3^w+9)/9 for w≥2 are verbatim. The a_{4,w} coefficients agree with (1-z)g_4(16x), since 160, 6144, 86016 and 393216 equal 10·16, 24·256, 21·4096 and 6·65536. The coefficient lists g5list, g6list and g7list match the source digit for digit (g7 has 28 entries, degree 27). R5=g5, R6=(1-z)g6 and R7=(1-z)g7 follow the table, and g5(1)=0 is consistent with the source omitting the (1-z) factor. `rowRec` states ∑_{j=0}^k r_j 2^{hj} a_{h,w-j}=0 with k = 7, 10, 28 = deg R_h. Because r_0=1, this is the source's a_{h,w}=-∑_{j≥1} r_j 2^{hj} a_{h,w-j}. The start values w0 = 12, 17, 35 are greater than k, so no ℕ-subtraction or a_{h,0} artefact arises."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "f36c7dd1d8be171570973a100545c256359ba5ebeb72d872e6e085ef120660d5",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "57177cc7a55cedf5bfc9cf717b8ed4397d45aabb4f2e275e38193a1ae5736a6c",
+    "audit_sha256": "58cc8d162b73533aabab82fab1f067e33d9af887722bc0969c049d0c07dbb691"
+   }
+  },
+  {
+   "id": "direct-7b2e88ba960108140e639e52",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aee2b4a7c12487f24209aa9e4630fd8ad1bab6c12dd75998679943b8f47884c5",
+    "bytes": 24857,
+    "locator": "quote_1: bytes 9441..9492 sha256 13e1ae236fa5ca64143be2c6d85d1a3bd201f7391946190461f0823da19324e4; quote_2: bytes 18058..18081 sha256 bafb12f3162780e5ccb63fe298ff8328c53598d0f023bc0eb572004c2e6afb7d; quote_3: bytes 10277..10340 sha256 37d525360952356a11199826af3f5c48adfe6c52b53b5882bab428c8ade0c31d"
+   },
+   "lean": "import Mathlib\n\n-- Source, Section 1 (and Section 2 for general width `w`): an `n × w` array\n-- `c r j ∈ {0,…,5}`. Horizontally adjacent entries differ and do not sum to 5;\n-- the same rule holds between `c_{r,j+1}` and `c_{r+1,j}`. In row-major order the\n-- first entry is 0; each 2, 3 or 4 has an earlier 1, and each 3 has an earlier 2.\ndef HBArray (n w : ℕ) (c : Fin n → Fin w → Fin 6) : Prop :=\n  (∀ r : Fin n, ∀ j j' : Fin w, j'.val = j.val + 1 →\n      c r j ≠ c r j' ∧ (c r j).val + (c r j').val ≠ 5) ∧\n  (∀ r r' : Fin n, ∀ j j' : Fin w, r'.val = r.val + 1 → j'.val = j.val + 1 →\n      c r j' ≠ c r' j ∧ (c r j').val + (c r' j).val ≠ 5) ∧\n  (∀ r : Fin n, ∀ j : Fin w, r.val = 0 → j.val = 0 → c r j = 0) ∧\n  (∀ r : Fin n, ∀ j : Fin w, (c r j = 2 ∨ c r j = 3 ∨ c r j = 4) →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 1) ∧\n  (∀ r : Fin n, ∀ j : Fin w, c r j = 3 →\n      ∃ r' : Fin n, ∃ j' : Fin w,\n        (r'.val < r.val ∨ (r'.val = r.val ∧ j'.val < j.val)) ∧ c r' j' = 2)\n\n-- `a_{n,w}`: number of such arrays.\nnoncomputable def hbCount (n w : ℕ) : ℕ :=\n  Nat.card {c : Fin n → Fin w → Fin 6 // HBArray n w c}\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n →\n      (hbCount n 1 : ℚ) = ((6 : ℚ) ^ n + 3 * (4 : ℚ) ^ n + 15 * (2 : ℚ) ^ n) / 48) ∧\n  (∀ n : ℕ, 1 ≤ n → (hbCount n 2 : ℚ) = (16 : ℚ) ^ n / 32 + (4 : ℚ) ^ n / 8) ∧\n  (∀ w : ℕ, 2 ≤ w → (hbCount 1 w : ℚ) = (4 : ℚ) ^ w / 32 + (2 : ℚ) ^ w / 8)\n",
+   "target_sha256": "e7c836c2b69e46447a05ae7933e296a2746a09d946c36b023e361f3b02d832ac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e7c836c2b69e46447a05ae7933e296a2746a09d946c36b023e361f3b02d832ac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:54:37.601626224Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_{n,w}$ counts $n\\times w$ arrays with Hardin's rules (as in c1).",
+     "domains": "$n,w$ natural; identities in $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge1$ (columns one and two); for all $w\\ge2$ (row one).",
+     "assumptions": "None.",
+     "conclusions": "$a_{n,1}=(6^n+3\\cdot4^n+15\\cdot2^n)/48$ ($n\\ge1$); $a_{n,2}=16^n/32+4^n/8$ ($n\\ge1$); $a_{1,w}=4^w/32+2^w/8$ ($w\\ge2$).",
+     "boundaries": "$n=0$ / $w\\le1$ for row one excluded as in the source ($a_{1,1}=1\\neq 4/32+2/8$).",
+     "nonvacuity": "$a_{1,1}=1$, $a_{1,2}=1$, $a_{1,3}=3$: counts are positive and the formulas give integers.",
+     "why_useful": "Proves the column-one and column-two (A233256 columns; identification of column two with A026244 shifted) and row-one (A007582 shifted) formulas, giving the column-1, column-2 and row-1 recurrences of A233256.",
+     "prerequisites": "Normalization lemma (c2): column one is an edgeless graph; for width 2, $p_{n,2}=6\\cdot4^{n-1}$; for one row, $p_{1,w}=3\\cdot2^{w-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed forms for column one, column two and row one",
+     "statement": "Call an $n\\times w$ array $c_{r,j}\\in\\{0,\\dots,5\\}$ admissible if: horizontally adjacent entries $c_{r,j},c_{r,j+1}$ differ and do not sum to $5$; the same holds for the antidiagonal pairs $c_{r,j+1},c_{r+1,j}$; there are no vertical or main-diagonal restrictions; in row-major order the first entry is $0$, every occurrence of $2$, $3$ or $4$ has an earlier entry equal to $1$, and every $3$ has an earlier entry equal to $2$. Let $a_{n,w}$ be the number of admissible $n\\times w$ arrays. Then $a_{n,1}=(6^n+3\\cdot4^n+15\\cdot2^n)/48$ for $n\\ge1$; $a_{n,2}=16^n/32+4^n/8$ for $n\\ge1$; and $a_{1,w}=4^w/32+2^w/8$ for $w\\ge2$.",
+     "motivation": "These give the column-one, column-two and row-one entries of Hardin's table A233256, and relate column two and row one to the shifted sequences A026244 and A007582.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The sequences A026244 and A007582 have previously recorded formulas, cited in the paper.",
+     "contribution": "With the normalization lemma, column one is an edgeless graph, so only $P(q)=q^n$ is needed. For width 2 the paper uses $p_{n,2}=6\\cdot4^{n-1}$, and for a single row $p_{1,w}=3\\cdot2^{w-1}$. Substituting into the formula gives each closed form. The case $w=1$ of the row formula is excluded because $a_{1,1}=1$."
+    },
+    "zh": {
+     "title": "第一列、第二列与第一行的闭式",
+     "statement": "称 $n\\times w$ 数组 $c_{r,j}\\in\\{0,\\dots,5\\}$ 为可容许的,若:水平相邻项 $c_{r,j},c_{r,j+1}$ 不相等且和不为 $5$;反对角相邻对 $c_{r,j+1},c_{r+1,j}$ 同样满足此条件;对竖直及主对角方向无限制;按行优先顺序,第一个元素为 $0$,每个出现的 $2$、$3$ 或 $4$ 之前都有取值为 $1$ 的元素,每个 $3$ 之前都有取值为 $2$ 的元素。记 $a_{n,w}$ 为可容许的 $n\\times w$ 数组的个数。则对 $n\\ge1$ 有 $a_{n,1}=(6^n+3\\cdot4^n+15\\cdot2^n)/48$;对 $n\\ge1$ 有 $a_{n,2}=16^n/32+4^n/8$;对 $w\\ge2$ 有 $a_{1,w}=4^w/32+2^w/8$。",
+     "motivation": "它们给出 Hardin 表 A233256 中第一列、第二列和第一行的条目,并把第二列、第一行与平移后的序列 A026244、A007582 联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。序列 A026244 与 A007582 此前已有记载的公式,论文中已引用。",
+     "contribution": "借助归一化引理,第一列对应无边图,只需 $P(q)=q^n$。宽度为 2 时论文使用 $p_{n,2}=6\\cdot4^{n-1}$,单行时使用 $p_{1,w}=3\\cdot2^{w-1}$。代入公式即得各闭式。行公式不含 $w=1$,因为 $a_{1,1}=1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "These are short explicit counts from the normalization lemma with tiny transfer matrices, ideal for a first attempt.",
+     "zh": "这些是由归一化引理和极小转移矩阵得到的简短显式计数,适合作为入门。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-84f72cee062625fbf02aec33"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The three closed forms a_{n,1}=(6^n+3·4^n+15·2^n)/48 (n≥1), a_{n,2}=16^n/32+4^n/8 and a_{1,w}=4^w/32+2^w/8 (w≥2) are taken verbatim from the source and stated in ℚ with their source ranges. The a_{1,w} boundary w≥2 is necessary and correctly kept, since a_{1,1}=1≠1/8+1/4. a_{n,2} is stated for n≥1, which matches the source's identification with A026244 and agrees with eq. (width) via p_{n,2}=6·4^{n-1}. These formulas imply the width-1, width-2 and row-1 recurrences listed in the source."
+   },
+   "provenance": {
+    "whole_key": "fe350bc723799a98567a6989c9064427b15b8977801d4de460ba287954264730",
+    "child_key": "54f1132b570d0a629b7201ec09a83ec2e975ae37f02bfbf77196aaee59fe5474",
+    "whole_proposal_sha256": "ccfbc4caa3ef428a717dd13de0ab9a773a11981e8bb59ece6c5aff4230cf31f7",
+    "whole_audit_sha256": "b61882a3c98472ac3aa46e6e47a95b4e4ec67875fdb912bb86bec9458f8c000f",
+    "proposal_sha256": "c84eae99fe2619634c9c2cfa936f787e686086c1522e27d23f4e904f53cbf46c",
+    "audit_sha256": "f69af64438840c0aa3989d8e1fb0c71ff51679a48949848fa51503a20c7787fc"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

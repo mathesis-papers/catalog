@@ -1,0 +1,261 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "occil-convex-bernstein-corrections",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24663755-sharp-corrections-for-occil-s-bernstein-question-beyond-taylor-s",
+  "revision": "5310f6683315afa0cd6709f5d9387c67230401cf",
+  "tree": "7013047af797fe1a00b3cdb93afafcbf1a428f90"
+ },
+ "archive_sha256": "18f42b50c3b4bda119120f735f9f4a511c09a036bfc0b6f2add75645324443c9",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24663755\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24663756\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7392, \"sha256\": \"18f42b50c3b4bda119120f735f9f4a511c09a036bfc0b6f2add75645324443c9\", \"url\": \"/api/v1/collected-papers/occil-convex-bernstein-corrections/files/source?version=2\"}, \"work\": \"occil-convex-bernstein-corrections\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-05c06fb2abb61b5a39c943dd",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be37b0909bc2f8de00ab5fdd66cbbdeec6d1cf920815bfda1303448e0aaeb8b2",
+    "bytes": 10192,
+    "locator": "quote_1: bytes 3648..3845 sha256 6a122ac6b794b8e0094fa01933e84e30aa6d8b4d055d6cb72d5331ae1ac98068; quote_2: bytes 3877..3932 sha256 330ea120034d0f487ccde3887804eff170dae709be938fa933d4eed94fd76f01; quote_3: bytes 3933..3963 sha256 538872e5bfac34a469f8bdc7bcb4c33007a044e995968ab7e175414ed43433f4; quote_4: bytes 3979..4087 sha256 239b4d460f0d9e0abe3ec037d690014e9df19e478f5c7d485bd38b7ae1f9af83; quote_5: bytes 4121..4164 sha256 4e14db1bc47621b0ecf7619c8a0b8c75d6d895c9f83869d521d7a1859ba23396; quote_6: bytes 4180..4300 sha256 844c8b4d7168a5e7c40f78412c090da34f4465a237e157211130106335e7f6f9; quote_7: bytes 3494..3528 sha256 32ceafcc35254e5f6a2760de892fffa0fd18cbae1b6c923176af024cea319d76"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ (here $j \\le d$, so ℕ subtraction is exact).\nnoncomputable def occilBasis (d j : ℕ) (x : ℝ) : ℝ :=\n  (d.choose j : ℝ) * x ^ j * (1 - x) ^ (d - j)\n\n-- Source §1: $B_nf=\\sum_{k=0}^n f(k/n)p_{n,k}$ (real division k/n).\nnoncomputable def occilBern (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  ∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / (n : ℝ)) * occilBasis n k x\n\n-- `β` is a degree-`d` Bernstein coefficient vector of the function `P` on [0,1]:\n-- $\\sum_{j=0}^d \\beta_j p_{d,j} = P$.  (The basis is linearly independent, so such a\n-- vector is unique when it exists; \"the degree-d coefficient at j\" is `β j`.)\ndef occilIsCoeffRep (d : ℕ) (β : ℕ → ℝ) (P : ℝ → ℝ) : Prop :=\n  ∀ x ∈ Set.Icc (0 : ℝ) 1, ∑ j ∈ Finset.range (d + 1), β j * occilBasis d j x = P x\n\n-- Source Theorem: $f$ convex on $[0,1]$ with $M$-Lipschitz derivative\n-- (one-sided derivative at the endpoints, i.e. derivative within [0,1]).\ndef occilCurvClass (M : ℝ) (f : ℝ → ℝ) : Prop :=\n  ConvexOn ℝ (Set.Icc (0 : ℝ) 1) f ∧\n  ∃ f' : ℝ → ℝ, (∀ x ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' x) (Set.Icc (0 : ℝ) 1) x) ∧\n    ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, |f' x - f' y| ≤ M * |x - y|\n\n-- Source: $g_n = B_nf - c/n$.\nnoncomputable def occilG (c : ℝ) (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  occilBern n f x - c / (n : ℝ)\n\n-- Every degree-`d` coefficient of `P` is nonnegative.\ndef occilCoeffNonneg (d : ℕ) (P : ℝ → ℝ) : Prop :=\n  ∀ β : ℕ → ℝ, occilIsCoeffRep d β P → ∀ j ≤ d, 0 ≤ β j\n\ndef wishpool_target_prop : Prop :=\n  ∀ M : ℝ, 0 ≤ M →\n  -- (1) coefficient gap bound (eq:gap)\n  (∀ f : ℝ → ℝ, occilCurvClass M f →\n    ∀ n m : ℕ, 0 < n → n < m →\n    ∀ β : ℕ → ℝ, occilIsCoeffRep m β (fun x => occilBern n f x - occilBern m f x) →\n    ∀ j ≤ m,\n      0 ≤ β j ∧\n      β j ≤ M / 2 * (1 / (n : ℝ) - 1 / (m : ℝ)) *\n        ((j : ℝ) * ((m : ℝ) - (j : ℝ)) / ((m : ℝ) * ((m : ℝ) - 1)))) ∧\n  -- (2) least admissible c over the whole class (eq:sharp), for each n < m\n  (∀ n m : ℕ, 0 < n → n < m →\n    IsLeast {c : ℝ | ∀ f : ℝ → ℝ, occilCurvClass M f →\n        occilCoeffNonneg m (fun x => occilG c m f x - occilG c n f x)}\n      (M * ((m ^ 2 / 4 : ℕ) : ℝ) / (2 * (m : ℝ) * ((m : ℝ) - 1)))) ∧\n  -- (3) exactness for each curvature-M quadratic, for each n < m\n  (∀ p q : ℝ, ∀ n m : ℕ, 0 < n → n < m →\n    IsLeast {c : ℝ |\n        occilCoeffNonneg m (fun x =>\n          occilG c m (fun y => M / 2 * y ^ 2 + p * y + q) x -\n          occilG c n (fun y => M / 2 * y ^ 2 + p * y + q) x)}\n      (M * ((m ^ 2 / 4 : ℕ) : ℝ) / (2 * (m : ℝ) * ((m : ℝ) - 1)))) ∧\n  -- (4) uniform lower approximation when c ≥ M/8\n  (∀ f : ℝ → ℝ, occilCurvClass M f → ∀ c : ℝ, M / 8 ≤ c → ∀ n : ℕ, 0 < n →\n    ∀ x ∈ Set.Icc (0 : ℝ) 1,\n      0 ≤ f x - occilG c n f x ∧ f x - occilG c n f x ≤ c / (n : ℝ))\n",
+   "target_sha256": "eca7d7ffb8683a27887f598ea247a0b77fd38fb4049722959315b70e683aa0cd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eca7d7ffb8683a27887f598ea247a0b77fd38fb4049722959315b70e683aa0cd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:35.516889235Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ and $B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$. The degree-$m$ coefficients of a polynomial $P$ of degree $\\le m$ are the unique reals $\\beta_0,\\dots,\\beta_m$ with $\\sum_j\\beta_jp_{m,j}=P$ (uniqueness by linear independence of the basis, as the source notes). $A_{n,m,j}$ is the $j$-th degree-$m$ coefficient of $B_nf-B_mf$. For real $c$, $g_n=B_nf-c/n$. The class: $f$ convex on $[0,1]$ whose derivative on $[0,1]$ (one-sided at endpoints) is $M$-Lipschitz.",
+     "domains": "$M\\in\\mathbb R$, $M\\ge0$; $f:[0,1]\\to\\mathbb R$ (real-valued); $n,m$ positive integers; $j\\in\\{0,\\dots,m\\}$; $c\\in\\mathbb R$; $x\\in[0,1]$; quadratic parameters $p,q\\in\\mathbb R$.",
+     "quantifiers": "For all $M\\ge0$: (1) for all $f$ in the class, all $0<n<m$, all $j\\le m$: the bound (eq:gap). (2) For all $0<n<m$: $c_m$ is the least $c$ such that for all $f$ in the class every degree-$m$ coefficient of $g_m-g_n$ is $\\ge0$. (3) For all $p,q$ and $0<n<m$: for the quadratic $f=Mx^2/2+px+q$ alone, $c_m$ is still the least such $c$. (4) For all $f$ in the class, all $c\\ge M/8$, all $n\\ge1$, all $x\\in[0,1]$: $0\\le f(x)-g_n(x)\\le c/n$.",
+     "assumptions": "$M\\ge0$; $f$ convex on $[0,1]$ with $M$-Lipschitz derivative; $n,m$ positive integers with $n<m$; for (4), $c\\ge M/8$ and $n\\ge1$.",
+     "conclusions": "$0\\le A_{n,m,j}\\le\\frac M2(\\frac1n-\\frac1m)\\frac{j(m-j)}{m(m-1)}$ for all $0\\le j\\le m$; the least $c$ making every degree-$m$ coefficient of $g_m-g_n$ nonnegative for every $f$ in the class is $c_m=M\\lfloor m^2/4\\rfloor/[2m(m-1)]$ (independent of $n$), and this threshold is attained by every curvature-$M$ quadratic for each $n<m$; if $c\\ge M/8$ then $0\\le f-g_n\\le c/n$ on $[0,1]$.",
+     "boundaries": "$n<m$ strictly, so $m\\ge2$ and $m(m-1)>0$. Endpoint indices $j=0,m$ give $A=0$. $M=0$ is included (affine $f$, $c_m=0$). Equality in (eq:gap) holds for quadratics of curvature $M$. In (4) $c=M/8$ is included.",
+     "nonvacuity": "The class is nonempty for every $M\\ge0$: e.g. $f(x)=(M/2)x^2$, the source's curvature-$M$ quadratic; the source's verify.py checks the bound for five functions and all $1\\le n<m\\le18$. Degree-$m$ representations exist for every polynomial of degree $\\le m$, so the universally quantified coefficient vectors are not vacuous.",
+     "why_useful": "Gives the exact worst-case correction for coefficientwise monotone lower Bernstein approximants of convex functions with bounded curvature at arbitrary pairs of degrees, yielding sharp dyadic constants and uniform convergence from below (used for Occil's lower-polynomial construction question).",
+     "prerequisites": "Degree elevation of Bernstein polynomials (coefficient = hypergeometric expectation), variance of sampling without replacement, Jensen's inequality for $f$ and for $Mx^2/2-f$, binomial variance $x(1-x)/n$. Related: Nacu–Peres Lemmas 4 and 6(ii)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp coefficient gap and least correction constant for degree elevation of convex functions with Lipschitz derivative",
+     "statement": "Throughout, $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ and $B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$. The degree-$m$ coefficients of a polynomial $P$ of degree $\\le m$ are the unique reals $\\beta_j$ with $\\sum_{j\\le m}\\beta_jp_{m,j}=P$. Fix $M\\ge0$ and let $f$ be convex on $[0,1]$ with $M$-Lipschitz derivative. For positive integers $n<m$ let $A_{n,m,j}$ be the $j$-th degree-$m$ coefficient of $B_nf-B_mf$. (1) For all $0\\le j\\le m$: $0\\le A_{n,m,j}\\le \\frac M2\\left(\\frac1n-\\frac1m\\right)\\frac{j(m-j)}{m(m-1)}$. (2) For real $c$ put $g_n=B_nf-c/n$. The least $c$ such that, for every such $f$, all degree-$m$ coefficients of $g_m-g_n$ are $\\ge0$ is $c_m=\\frac{M\\lfloor m^2/4\\rfloor}{2m(m-1)}$, independent of $n$. (3) This threshold is already exact for each single quadratic $f=Mx^2/2+px+q$ and each $n<m$. (4) If $c\\ge M/8$ then $0\\le f-g_n\\le c/n$ on $[0,1]$ for all $n\\ge1$.",
+     "motivation": "Occil asked for lower polynomial approximants of a convex function obtained by shifting Bernstein polynomials, with nonnegative Bernstein coefficients in the increments between degrees (as needed in Bernoulli factory constructions). Taylor's counterexample shows the naive shifts fail, so one needs the exact correction size that works.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It builds on Nacu and Peres (2005, Lemmas 4 and 6(ii)) and on Occil's supplemental notes (the $M/(7n)$ offset, Theorem 3), and answers Occil's question on lower Bernstein approximants.",
+     "contribution": "The degree-$m$ coefficient of $B_nf-B_mf$ is written as a hypergeometric expectation, i.e. sampling without replacement. Jensen's inequality for $f$ and for $Mx^2/2-f$ gives the two-sided bound, with the variance of sampling without replacement producing the factor $j(m-j)/(m(m-1))$. Maximizing over $j$ gives $\\lfloor m^2/4\\rfloor$, and quadratics of curvature $M$ attain equality, so the constant is sharp. Part (4) follows from $0\\le B_nf-f\\le M/(8n)$."
+    },
+    "zh": {
+     "title": "凸且导数为Lipschitz的函数升阶时的尖锐系数间隙与最小修正常数",
+     "statement": "全文中，$p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$，$B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$。次数 $\\le m$ 的多项式 $P$ 的 $m$ 次系数是满足 $\\sum_{j\\le m}\\beta_jp_{m,j}=P$ 的唯一实数 $\\beta_j$。固定 $M\\ge0$，设 $f$ 在 $[0,1]$ 上凸且导数为 $M$-Lipschitz。对正整数 $n<m$，令 $A_{n,m,j}$ 为 $B_nf-B_mf$ 的第 $j$ 个 $m$ 次系数。(1) 对所有 $0\\le j\\le m$：$0\\le A_{n,m,j}\\le \\frac M2\\left(\\frac1n-\\frac1m\\right)\\frac{j(m-j)}{m(m-1)}$。(2) 对实数 $c$ 令 $g_n=B_nf-c/n$。使得对每个这样的 $f$，$g_m-g_n$ 的所有 $m$ 次系数都 $\\ge0$ 的最小 $c$ 为 $c_m=\\frac{M\\lfloor m^2/4\\rfloor}{2m(m-1)}$，与 $n$ 无关。(3) 对每个二次函数 $f=Mx^2/2+px+q$ 及每个 $n<m$，该阈值已经是精确的。(4) 若 $c\\ge M/8$，则对所有 $n\\ge1$，在 $[0,1]$ 上 $0\\le f-g_n\\le c/n$。",
+     "motivation": "Occil 询问能否通过平移 Bernstein 多项式得到凸函数的下逼近多项式，并使各次数之间增量的 Bernstein 系数非负（这是 Bernoulli factory 构造所需）。Taylor 的反例说明朴素的平移不成立，因此需要确定真正有效的精确修正量。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。其依赖 Nacu 与 Peres (2005, 引理 4 与 6(ii)) 以及 Occil 的补充笔记（$M/(7n)$ 偏移，定理 3），并回答了 Occil 关于 Bernstein 下逼近的问题。",
+     "contribution": "将 $B_nf-B_mf$ 的 $m$ 次系数写成超几何期望，即不放回抽样。对 $f$ 和 $Mx^2/2-f$ 应用 Jensen 不等式得到双侧界，其中不放回抽样的方差给出因子 $j(m-j)/(m(m-1))$。对 $j$ 取最大得到 $\\lfloor m^2/4\\rfloor$，曲率为 $M$ 的二次函数取到等号，因此常数是尖锐的。(4) 由 $0\\le B_nf-f\\le M/(8n)$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main theorem and the technical core, needing sampling without replacement and Jensen arguments.",
+     "zh": "这是主定理与技术核心，需要不放回抽样和 Jensen 不等式的论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match the source: `occilBasis d j x = choose d j * x^j * (1-x)^(d-j)` is p_{d,j}, and `occilBern` is B_nf = Σ f(k/n) p_{n,k}. The degree-m coefficient is encoded by quantifying over every β with Σ_{j≤m} β j p_{m,j} = P on [0,1]. This is faithful because B_nf − B_mf and g_m − g_n are polynomials of degree ≤ m, so a representation exists. Agreement on [0,1] forces equality as polynomials, and the Bernstein basis is independent, so the representation is unique. The universal quantifier therefore picks out exactly A_{n,m,j}, and the statement is not vacuous. `occilCurvClass` (ConvexOn on Icc 0 1, plus a derivative within Icc that is M-Lipschitz on [0,1]) is the source's class 'convex on [0,1] with M-Lipschitz derivative'. Values of f outside [0,1] never enter B_nf. Conjunct (1) is eq. (gap) with 0<n<m and j≤m; since m≥2, the factor (m:ℝ)−1 is nonzero. Conjunct (2) is IsLeast of the admissible-c set over the full class for each n<m, with value M*((m^2/4 : ℕ):ℝ)/(2m(m−1)). The ℕ division is exactly ⌊m²/4⌋, and this matches eq. (sharp), which by the proof is independent of n. Conjunct (3) covers every curvature-M quadratic My²/2+py+q, each of which is in the class. It states the threshold is exact for each such f and each n<m, which matches 'For curvature-M quadratics this threshold is exact for each n<m'; M=0 is also correct (least c = 0). Conjunct (4) encodes 0 ≤ f − g_n ≤ c/n on [0,1] for c ≥ M/8 and n ≥ 1. This follows from 0 ≤ B_nf − f ≤ M/(8n) and is exactly the source's last sentence. No hypothesis is dropped or added, and the fields and quotes are accurate."
+   },
+   "provenance": {
+    "whole_key": "5f245bdfb977cc780d7e1c6b12fb6f8c015c84abd95c8a4fb209efb22418d2f0",
+    "child_key": "714fd938ce06da6815f88c1f11eab2ac50f0d1028128ae59de4c24f5ff6c29b1",
+    "whole_proposal_sha256": "1f16578f7b7190b05602d048adf049b29f9bc3509ba2c623c3901b01cba284d7",
+    "whole_audit_sha256": "7a7cc0f45f569962d190d225fd46c5cc55b3dde5ef821f29ea0401bbb3523a6d",
+    "proposal_sha256": "c50704578496c594fa65cc4201bb584156564347e72580f9854894cff0600af6",
+    "audit_sha256": "f7a8fdedc4ad5a4b22254a67e463cfe7160ad2f23344f17ed9c08c4ddb77de04"
+   }
+  },
+  {
+   "id": "direct-af89a186546d44f9899477c9",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be37b0909bc2f8de00ab5fdd66cbbdeec6d1cf920815bfda1303448e0aaeb8b2",
+    "bytes": 10192,
+    "locator": "quote_1: bytes 5867..6194 sha256 d4b7d2b75f1d253428a43efeaa4c146d6681947c014b6690ba5290f39448e2d3"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ (here $j \\le d$, so ℕ subtraction is exact).\nnoncomputable def occilBasis (d j : ℕ) (x : ℝ) : ℝ :=\n  (d.choose j : ℝ) * x ^ j * (1 - x) ^ (d - j)\n\n-- Source §1: $B_nf=\\sum_{k=0}^n f(k/n)p_{n,k}$ (real division k/n).\nnoncomputable def occilBern (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  ∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / (n : ℝ)) * occilBasis n k x\n\n-- `β` is a degree-`d` Bernstein coefficient vector of `P` on [0,1].\ndef occilIsCoeffRep (d : ℕ) (β : ℕ → ℝ) (P : ℝ → ℝ) : Prop :=\n  ∀ x ∈ Set.Icc (0 : ℝ) 1, ∑ j ∈ Finset.range (d + 1), β j * occilBasis d j x = P x\n\n-- Source Theorem: convex on $[0,1]$ with $M$-Lipschitz derivative.\ndef occilCurvClass (M : ℝ) (f : ℝ → ℝ) : Prop :=\n  ConvexOn ℝ (Set.Icc (0 : ℝ) 1) f ∧\n  ∃ f' : ℝ → ℝ, (∀ x ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (f' x) (Set.Icc (0 : ℝ) 1) x) ∧\n    ∀ x ∈ Set.Icc (0 : ℝ) 1, ∀ y ∈ Set.Icc (0 : ℝ) 1, |f' x - f' y| ≤ M * |x - y|\n\n-- Source Corollary: the restricted class of symmetric $f:[0,1]\\to(0,1]$.\ndef occilSymUnit (f : ℝ → ℝ) : Prop :=\n  (∀ x ∈ Set.Icc (0 : ℝ) 1, f (1 - x) = f x) ∧\n  (∀ x ∈ Set.Icc (0 : ℝ) 1, 0 < f x ∧ f x ≤ 1)\n\n-- Source: $g_n = B_nf - c/n$.\nnoncomputable def occilG (c : ℝ) (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  occilBern n f x - c / (n : ℝ)\n\ndef occilCoeffNonneg (d : ℕ) (P : ℝ → ℝ) : Prop :=\n  ∀ β : ℕ → ℝ, occilIsCoeffRep d β P → ∀ j ≤ d, 0 ≤ β j\n\n-- Admissible c for the doubling n ↦ 2n, over the functions satisfying `cls`.\ndef occilDoublingOK (cls : (ℝ → ℝ) → Prop) (M : ℝ) (c : ℝ) (n : ℕ) : Prop :=\n  ∀ f : ℝ → ℝ, occilCurvClass M f → cls f →\n    occilCoeffNonneg (2 * n) (fun x => occilG c (2 * n) f x - occilG c n f x)\n\n-- `cls` is either the trivial restriction (full class) or symmetric (0,1]-valued\n-- functions (only when 0 < M < 8).\ndef occilCorollaryFor (cls : (ℝ → ℝ) → Prop) (M : ℝ) : Prop :=\n  -- common c on all dyadic doublings starting at n₀ = 2^e\n  (∀ e : ℕ,\n    IsLeast {c : ℝ | ∀ k : ℕ, occilDoublingOK cls M c (2 ^ e * 2 ^ k)}\n      (M * ((2 ^ e : ℕ) : ℝ) / (4 * (2 * ((2 ^ e : ℕ) : ℝ) - 1)))) ∧\n  -- single doubling threshold (with M = 2a this is a n / [2(2n-1)])\n  (∀ n : ℕ, 0 < n →\n    IsLeast {c : ℝ | occilDoublingOK cls M c n}\n      (M * (n : ℝ) / (4 * (2 * (n : ℝ) - 1))))\n\ndef wishpool_target_prop : Prop :=\n  ∀ M : ℝ, 0 ≤ M →\n    occilCorollaryFor (fun _ => True) M ∧\n    (M * 1 / (4 * (2 * 1 - 1)) = M / 4 ∧ M * 2 / (4 * (2 * 2 - 1)) = M / 6 ∧\n      M * 4 / (4 * (2 * 4 - 1)) = M / 7) ∧\n    (∀ a : ℝ, M = 2 * a → ∀ n : ℕ, 0 < n →\n      IsLeast {c : ℝ | occilDoublingOK (fun _ => True) M c n}\n        (a * (n : ℝ) / (2 * (2 * (n : ℝ) - 1)))) ∧\n    (0 < M → M < 8 → occilCorollaryFor occilSymUnit M)\n",
+   "target_sha256": "7214a761c6128ef0f60c6d4f9167ff919e7bb7387481db3ac4a4b3bf2ef9c5ae",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7214a761c6128ef0f60c6d4f9167ff919e7bb7387481db3ac4a4b3bf2ef9c5ae",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:45.006132884Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: Bernstein basis $p_{d,j}$, $B_nf$, degree-$d$ coefficients (unique representation in the degree-$d$ Bernstein basis), $g_n=B_nf-c/n$, and the class of convex $f$ on $[0,1]$ with $M$-Lipschitz derivative. A dyadic doubling is the step $n\\mapsto2n$, coefficients taken in degree $2n$; the doublings starting at dyadic $n_0=2^e$ are $n=n_0 2^k$, $k\\ge0$. Symmetric: $f(1-x)=f(x)$ on $[0,1]$; range condition $0<f\\le1$ on $[0,1]$.",
+     "domains": "$M\\ge0$ real; $e,k\\in\\mathbb N$; $n\\ge1$ integer; $c,a\\in\\mathbb R$; $f:[0,1]\\to\\mathbb R$.",
+     "quantifiers": "For all $M\\ge0$: for every $e$, the least $c$ such that for all $f$ in the class and all $k$, every degree-$2n$ coefficient of $g_{2n}-g_n$ ($n=2^{e+k}$) is $\\ge0$, equals $Mn_0/[4(2n_0-1)]$ with $n_0=2^e$; for every $n\\ge1$ the least $c$ for the single doubling $n\\mapsto2n$ is $Mn/[4(2n-1)]$ (i.e. $an/[2(2n-1)]$ when $M=2a$); and if $0<M<8$ both statements remain true with the class restricted to symmetric $(0,1]$-valued $f$.",
+     "assumptions": "$M\\ge0$; $f$ convex with $M$-Lipschitz derivative; for the restricted sharpness, $0<M<8$ and $f$ symmetric with values in $(0,1]$.",
+     "conclusions": "Least common constant $Mn_0/[4(2n_0-1)]$, equal to $M/4,M/6,M/7$ for $n_0=1,2,4$; single-doubling threshold $an/[2(2n-1)]$ for $M=2a$; same constants are least within symmetric $(0,1]$-valued functions when $0<M<8$.",
+     "boundaries": "$n_0=1$ ($e=0$) included. $M=0$ gives constant $0$. The restricted statement requires strict $0<M<8$ (so that $b+M/8\\le1$ with $b>0$ is possible).",
+     "nonvacuity": "Source witness: for $0<M<8$, $f(x)=b+(M/2)(x-1/2)^2$ with $0<b\\le1-M/8$ is symmetric, $(0,1]$-valued and has curvature $M$; Example: $a=1,b=1/4,n=2$.",
+     "why_useful": "Gives the sharp offset $M/6$ for dyadic doublings from $n=2$ and shows Occil's $M/7$ offset at $n\\ge4$ is optimal; used for Occil's lower-polynomial construction question for convex functions with Lipschitz derivative.",
+     "prerequisites": "Theorem (c1): exact threshold $c_m$, here with $m=2n$ even giving $Mm/[8(m-1)]$, nonincreasing in $m$; equality for curvature-$M$ quadratics."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp common correction constant for dyadic doublings",
+     "statement": "Throughout, $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ and $B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$. Fix $M\\ge0$, let $g_n=B_nf-c/n$, and consider $f$ convex on $[0,1]$ with $M$-Lipschitz derivative. For a dyadic $n_0=2^e$ ($e\\ge0$), the least $c$ such that for every such $f$ and every $n=n_02^k$ ($k\\ge0$) all degree-$2n$ Bernstein coefficients of $g_{2n}-g_n$ are $\\ge0$ equals $Mn_0/[4(2n_0-1)]$; this is $M/4$, $M/6$, $M/7$ for $n_0=1,2,4$. For a single doubling $n\\mapsto2n$ the least $c$ is $Mn/[4(2n-1)]$, i.e. $an/[2(2n-1)]$ when $M=2a$. If $0<M<8$, both statements remain true when $f$ is restricted to symmetric functions ($f(1-x)=f(x)$) with values in $(0,1]$.",
+     "motivation": "Occil's lower-polynomial construction uses dyadic degrees $n\\mapsto 2n$ and a correction offset. Knowing the best possible offset shows how far Occil's $M/7$ can be improved and when it is optimal.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It recovers Occil's $M/7$ offset (2021 supplemental notes, Theorem 3) and shows it is optimal for $n_0=4$.",
+     "contribution": "Apply the exact threshold of the main theorem with $m=2n$, which gives $Mn/[4(2n-1)]$. This is nonincreasing in $n$, so the least common constant over a dyadic chain is its value at $n_0$. Sharpness within symmetric $(0,1]$-valued functions uses $f(x)=b+(M/2)(x-1/2)^2$ with $0<b\\le1-M/8$, which has curvature $M$."
+    },
+    "zh": {
+     "title": "二进倍增的尖锐公共修正常数",
+     "statement": "全文中，$p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$，$B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$。固定 $M\\ge0$，令 $g_n=B_nf-c/n$，并考虑 $[0,1]$ 上凸且导数为 $M$-Lipschitz 的 $f$。对二进数 $n_0=2^e$（$e\\ge0$），使得对每个这样的 $f$ 及每个 $n=n_02^k$（$k\\ge0$），$g_{2n}-g_n$ 的所有 $2n$ 次 Bernstein 系数都 $\\ge0$ 的最小 $c$ 等于 $Mn_0/[4(2n_0-1)]$；当 $n_0=1,2,4$ 时分别为 $M/4$、$M/6$、$M/7$。对单次倍增 $n\\mapsto2n$，最小 $c$ 为 $Mn/[4(2n-1)]$，即当 $M=2a$ 时为 $an/[2(2n-1)]$。若 $0<M<8$，将 $f$ 限制为对称（$f(1-x)=f(x)$）且取值于 $(0,1]$ 的函数时，上述两个结论仍然成立。",
+     "motivation": "Occil 的下多项式构造使用二进次数 $n\\mapsto 2n$ 和一个修正偏移量。知道最优偏移量就能说明 Occil 的 $M/7$ 还能改进多少，以及何时它是最优的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它重新得到 Occil 的 $M/7$ 偏移（2021 年补充笔记，定理 3），并说明它在 $n_0=4$ 时是最优的。",
+     "contribution": "对主定理的精确阈值取 $m=2n$，得到 $Mn/[4(2n-1)]$。它关于 $n$ 非增，所以二进链上的最小公共常数就是 $n_0$ 处的值。对称且取值于 $(0,1]$ 的函数类中的尖锐性使用 $f(x)=b+(M/2)(x-1/2)^2$（$0<b\\le1-M/8$），其曲率为 $M$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of c1 once the main theorem is available; the arithmetic is simple but sharpness within the restricted class needs care.",
+     "zh": "在主定理基础上是直接推论；算术简单，但受限函数类中的尖锐性需要细致处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05c06fb2abb61b5a39c943dd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Dyadic starting points n_0 = 2^e (e ≥ 0, so n_0 = 1 is included) and the doublings n = 2^e·2^k for all k encode 'all dyadic doublings n↦2n starting at a dyadic n_0'. `occilDoublingOK` requires every degree-2n coefficient of g_{2n} − g_n to be nonnegative for every f in the class. The least common value Mn_0/[4(2n_0−1)] follows from Theorem 1: with m = 2n, eq. (sharp) gives Mn/[4(2n−1)], which is nonincreasing in n. This also gives the single-doubling IsLeast conjunct and its M = 2a reparametrisation a n/[2(2n−1)]. The restricted-class assertion (`occilCorollaryFor occilSymUnit M` under 0<M<8) keeps the hypotheses exactly: f(1−x)=f(x) and 0<f≤1 on [0,1]. It applies to both the common and the single-doubling constants ('these constants'). It is true and nontrivial, witnessed by the source's b+(M/2)(x−1/2)² with 0<b≤1−M/8. The roles, fields and source quote agree with Corollary 2."
+   },
+   "provenance": {
+    "whole_key": "5f245bdfb977cc780d7e1c6b12fb6f8c015c84abd95c8a4fb209efb22418d2f0",
+    "child_key": "b4b72beb56ddd5e76e99f99cd9b1c19b574b05d28b4395243b79b877ae622cfb",
+    "whole_proposal_sha256": "1f16578f7b7190b05602d048adf049b29f9bc3509ba2c623c3901b01cba284d7",
+    "whole_audit_sha256": "7a7cc0f45f569962d190d225fd46c5cc55b3dde5ef821f29ea0401bbb3523a6d",
+    "proposal_sha256": "07065fd587a4a5820c26773beefcd47c2bbd9023fe1d46c62d93a99767c475c8",
+    "audit_sha256": "909ab96e2c497816f1fb5f765cbee44280dd35defd68ec91810af90cc4c2729e"
+   }
+  },
+  {
+   "id": "direct-8ca976d8674c09d41120295a",
+   "candidate": "c3",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be37b0909bc2f8de00ab5fdd66cbbdeec6d1cf920815bfda1303448e0aaeb8b2",
+    "bytes": 10192,
+    "locator": "quote_1: bytes 1152..1287 sha256 42bfe36aea5d7343e240be6811bec3216ca861f06f5ff9b5acb1bd2035b6f7f7; quote_2: bytes 2048..2337 sha256 849f0c21a6adac4da020ba08a35965a1a13a93b1e7196c59bb5a34adf0e754b3; quote_3: bytes 2428..2572 sha256 ba692fe2214b6a01c2b12795d6facc193d97377bea861d13f890413d82f9caae; quote_4: bytes 2761..2875 sha256 03c85e47d640a7eb84dc91c8fe1eeaf33147f40473def5b054a637bc08239577"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ (here $j \\le d$, so ℕ subtraction is exact).\nnoncomputable def occilBasis (d j : ℕ) (x : ℝ) : ℝ :=\n  (d.choose j : ℝ) * x ^ j * (1 - x) ^ (d - j)\n\n-- Source §1: $B_nf=\\sum_{k=0}^n f(k/n)p_{n,k}$ (real division k/n).\nnoncomputable def occilBern (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  ∑ k ∈ Finset.range (n + 1), f ((k : ℝ) / (n : ℝ)) * occilBasis n k x\n\n-- `β` is a degree-`d` Bernstein coefficient vector of `P` on [0,1].\ndef occilIsCoeffRep (d : ℕ) (β : ℕ → ℝ) (P : ℝ → ℝ) : Prop :=\n  ∀ x ∈ Set.Icc (0 : ℝ) 1, ∑ j ∈ Finset.range (d + 1), β j * occilBasis d j x = P x\n\n-- Occil's first recipe: subtract the maximum of $|B_nf-f|$ over [0,1].\nnoncomputable def occilMaxRecipe (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  occilBern n f x - sSup ((fun y => |occilBern n f y - f y|) '' Set.Icc (0 : ℝ) 1)\n\n-- Occil's second recipe (symmetric f): subtract the absolute error at 1/2.\nnoncomputable def occilMidRecipe (n : ℕ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=\n  occilBern n f x - |occilBern n f (1 / 2) - f (1 / 2)|\n\n-- The increment `P` has a degree-`d` representation with all coefficients nonnegative.\ndef occilHasNonnegRep (d : ℕ) (P : ℝ → ℝ) : Prop :=\n  ∃ β : ℕ → ℝ, occilIsCoeffRep d β P ∧ ∀ j ≤ d, 0 ≤ β j\n\ndef wishpool_target_prop : Prop :=\n  ∀ a b : ℝ, 0 < a → 0 < b → b + a / 4 ≤ 1 →\n  ∀ n : ℕ, 0 < n → ∀ d : ℕ, 2 ≤ d →\n    ¬ occilHasNonnegRep d (fun x =>\n        occilMaxRecipe (2 * n) (fun y => b + a * (y - 1 / 2) ^ 2) x -\n        occilMaxRecipe n (fun y => b + a * (y - 1 / 2) ^ 2) x) ∧\n    ¬ occilHasNonnegRep d (fun x =>\n        occilMidRecipe (2 * n) (fun y => b + a * (y - 1 / 2) ^ 2) x -\n        occilMidRecipe n (fun y => b + a * (y - 1 / 2) ^ 2) x)\n",
+   "target_sha256": "9d10a9028309c7d66e8b429dca7e01cc9c25f1555fb084aa898e526d7d28180d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9d10a9028309c7d66e8b429dca7e01cc9c25f1555fb084aa898e526d7d28180d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:54.829014388Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$p_{d,j}$, $B_nf$ as in c1. Recipe 1: $h_n=B_nf-\\max_{[0,1]}|B_nf-f|$. Recipe 2 (symmetric $f$): $h_n=B_nf-|B_nf(1/2)-f(1/2)|$. The dyadic increment is $h_{2n}-h_n$; a degree-$d$ representation is a vector $\\beta_0..\\beta_d$ with $\\sum\\beta_jp_{d,j}=h_{2n}-h_n$ on $[0,1]$.",
+     "domains": "$a,b$ real; $n\\ge1$ integer; $d\\ge2$ integer; $x\\in[0,1]$.",
+     "quantifiers": "For all $a,b>0$ with $b+a/4\\le1$, all $n\\ge1$, all $d\\ge2$: for each recipe, there is no degree-$d$ representation of the increment with all coefficients nonnegative.",
+     "assumptions": "$f(x)=b+a(x-1/2)^2$ with $a>0$, $b>0$, $b+a/4\\le1$ (so $f:[0,1]\\to(0,1]$, convex and symmetric); $n\\ge1$; $d\\ge2$.",
+     "conclusions": "For both recipes the increment $h_{2n}-h_n=a(x-1/2)^2/(2n)$ has a negative coefficient in every degree $d\\ge2$ (no nonnegative representation exists), refuting both of Occil's proposed corrections.",
+     "boundaries": "$d\\ge2$ is exactly the range where the quadratic increment is representable; $a>0$ strict (for $a=0$ the increment is $0$).",
+     "nonvacuity": "Source instances: Taylor's $1/2+(x-1/2)^2$ ($a=1,b=1/2$) and Example with $a=1,b=1/4,n=2$ giving degree-four vector $(1/16,0,-1/48,0,1/16)$.",
+     "why_useful": "Settles (negatively) Occil's question for both recipes and shows the obstruction is an interior zero of the increment, not a representation-degree issue; motivates the sharp curvature correction of c1.",
+     "prerequisites": "Binomial variance $B_n[(x-1/2)^2]=(x-1/2)^2+x(1-x)/n$; positivity of $p_{d,j}(1/2)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Occil's two corrections fail for every symmetric strictly convex quadratic in every degree",
+     "statement": "Throughout, $p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$ and $B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$. Let $f(x)=b+a(x-1/2)^2$ with $a,b>0$ and $b+a/4\\le1$, so $f:[0,1]\\to(0,1]$ is convex and symmetric. Recipe 1 sets $h_n=B_nf-\\max_{[0,1]}|B_nf-f|$. Recipe 2 sets $h_n=B_nf-|B_nf(1/2)-f(1/2)|$. For every $n\\ge1$ and every degree $d\\ge2$, for either recipe there is no representation $h_{2n}-h_n=\\sum_{j\\le d}\\beta_jp_{d,j}$ on $[0,1]$ with all $\\beta_j\\ge0$.",
+     "motivation": "Occil asked whether, for convex $f:[0,1]\\to(0,1]$, subtracting the maximum Bernstein error (or the error at $1/2$ for symmetric $f$) gives lower approximants whose dyadic increments have nonnegative coefficients in degree $2n$. Taylor gave a counterexample for $1/2+(x-1/2)^2$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends Jessica Taylor's counterexample $1/2+(x-1/2)^2$, credited by Occil, to both of Occil's proposed corrections and to every degree.",
+     "contribution": "The binomial variance formula gives $B_nf-f=a\\,x(1-x)/n$, so both recipes subtract $a/(4n)$. The increment is then $a(x-1/2)^2/(2n)$, which vanishes at $1/2$. Every $p_{d,j}(1/2)$ is positive, so a representation with all coefficients nonnegative would be positive at $1/2$ (if some coefficient is positive) or identically zero, and neither is possible for $d\\ge2$ and $a>0$."
+    },
+    "zh": {
+     "title": "Occil 的两种修正对每个对称严格凸二次函数在任意次数下都失败",
+     "statement": "全文中，$p_{d,j}(x)=\\binom dj x^j(1-x)^{d-j}$，$B_nf(x)=\\sum_{k=0}^n f(k/n)p_{n,k}(x)$。设 $f(x)=b+a(x-1/2)^2$，其中 $a,b>0$ 且 $b+a/4\\le1$，故 $f:[0,1]\\to(0,1]$ 是凸的且对称。方案一取 $h_n=B_nf-\\max_{[0,1]}|B_nf-f|$。方案二取 $h_n=B_nf-|B_nf(1/2)-f(1/2)|$。对每个 $n\\ge1$ 和每个次数 $d\\ge2$，对任一方案，都不存在在 $[0,1]$ 上满足 $h_{2n}-h_n=\\sum_{j\\le d}\\beta_jp_{d,j}$ 且所有 $\\beta_j\\ge0$ 的表示。",
+     "motivation": "Occil 询问，对凸函数 $f:[0,1]\\to(0,1]$，减去 Bernstein 误差的最大值（对称 $f$ 则减去 $1/2$ 处的误差）是否给出下逼近，且其二进增量在 $2n$ 次下系数非负。Taylor 对 $1/2+(x-1/2)^2$ 给出了反例。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它把 Jessica Taylor 的反例 $1/2+(x-1/2)^2$（由 Occil 引用）推广到 Occil 提出的两种修正以及所有次数。",
+     "contribution": "二项分布方差公式给出 $B_nf-f=a\\,x(1-x)/n$，因此两种方案都减去 $a/(4n)$。增量为 $a(x-1/2)^2/(2n)$，在 $1/2$ 处为零。每个 $p_{d,j}(1/2)$ 都为正，所以系数全部非负的表示若有某个系数为正，则在 $1/2$ 处为正，否则恒为零；当 $d\\ge2$ 且 $a>0$ 时两者都不可能。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary: an explicit quadratic and a positivity argument.",
+     "zh": "自成一体且初等：只涉及一个显式二次函数和一个正性论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For f = b + a(y−1/2)², B_nf − f = a x(1−x)/n. `occilMaxRecipe` therefore subtracts sSup of |B_nf − f| over [0,1], which is a/(4n). That supremum is well-defined because the image is compact and nonempty. `occilMidRecipe` subtracts |B_nf(1/2) − f(1/2)| = a/(4n). Both increments are a(x−1/2)²/(2n), exactly as in the source. The Lean statement asserts that, for all n ≥ 1 and d ≥ 2, neither increment has a degree-d Bernstein representation with all coefficients nonnegative. For d ≥ 2 a representation exists and is unique, so this is equivalent to the source's 'cannot have all coefficients nonnegative in any degree d≥2' and to the abstract's 'a negative Bernstein coefficient in every representation degree'. The statement is not vacuous (a>0 makes the increment nonzero), the source's hypotheses are kept exactly, and the dyadic doubling n↦2n is encoded as in Occil's question."
+   },
+   "provenance": {
+    "whole_key": "5f245bdfb977cc780d7e1c6b12fb6f8c015c84abd95c8a4fb209efb22418d2f0",
+    "child_key": "c00f454635e8ad2b5f38f3c038eb9d888f750470aec18e38a5376da2400d96c5",
+    "whole_proposal_sha256": "1f16578f7b7190b05602d048adf049b29f9bc3509ba2c623c3901b01cba284d7",
+    "whole_audit_sha256": "7a7cc0f45f569962d190d225fd46c5cc55b3dde5ef821f29ea0401bbb3523a6d",
+    "proposal_sha256": "947e1b303ff31fa42ea0510af7099efc72d44549e6b9c9a48ec1c48b609631ab",
+    "audit_sha256": "2e05c1e7c27fd9b59f6fb5871a629953954406beab0c2334f309d01f606ebea7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

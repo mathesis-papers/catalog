@@ -1,0 +1,620 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "das-et-al-2025-onb-tomography-holevo-ratio",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24408304-fixed-purity-holevo-minima-extending-das-et-al-2025-a-spectral-proof-of-the",
+  "revision": "b1fb08014608e14122694905d1bad7931700c83c",
+  "tree": "eacc4a6318b5e288c591e0eadc217856e1bb9a5e"
+ },
+ "archive_sha256": "e997bbc2bdc2f1e64904f588d3da397b61ce9b20c424719bb83c51d320f37964",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24408304\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24408305\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17579, \"sha256\": \"e997bbc2bdc2f1e64904f588d3da397b61ce9b20c424719bb83c51d320f37964\", \"url\": \"/api/v1/collected-papers/das-et-al-2025-onb-tomography-holevo-ratio/files/source?version=3\"}, \"work\": \"das-et-al-2025-onb-tomography-holevo-ratio\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-6e51d3dfcf36bc8996ca3257",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 4980..5389 sha256 6ec80391d147729ea15c7d340394c1f5411f3e8bb96eda27f9747a850ab001d5; quote_2: bytes 4262..4319 sha256 7a943d485c522ed4bf6fbda6a699df85f7019c982a3520331b1de5b57798d354; quote_3: bytes 4486..4613 sha256 af40b622ab3905406480ea09a7eba3cb4cc673604d412a3a457c6f5a04ccef9b"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}` (an orthonormal family of `d^2-1`\nelements in the `(d^2-1)`-dimensional real space is automatically a basis). -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)` (coordinates of `ρ = I/d + ∑ θ_j B_j`). -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm `‖A‖_1` (sum of singular values) of a real square matrix:\n`∑_i √(eigenvalue_i (Aᵀ A))`. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): identity-weight Holevo cost\n`C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2` (Im entrywise). -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Source Eq. (nh): feasibility in the Nagaoka–Hayashi program:\n`L_{jk} = L_{kj} = L_{jk}^†` and the block matrix `[L_{jk} - B_j B_k]_{j,k} ⪰ 0`\nacting on `ℂ^n ⊗ ℂ^d`. -/\ndef NHFeasible (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (L : Fin (d ^ 2 - 1) → Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j k, L j k = L k j) ∧ (∀ j k, (L j k).IsHermitian) ∧\n    (Matrix.of fun (p : Fin (d ^ 2 - 1) × Fin d) (q : Fin (d ^ 2 - 1) × Fin d) =>\n      (L p.1 q.1 - B p.1 * B q.1) p.2 q.2).PosSemidef\n\n/-- Source Eq. (nh): `C_NH = inf_L ∑_j tr(ρ L_jj) - ∑_j θ_j^2`. -/\nnoncomputable def nhCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ L, NHFeasible d B L ∧\n    x = (∑ j, (ρ * L j j).trace.re) - ∑ j, (theta d B ρ j) ^ 2}\n\n/-- The maximally mixed state `I_d / d`. -/\nnoncomputable def maxMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((d : ℂ)⁻¹) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Theorem (main): `C_H ≥ (d-1)(1+P)`, `C_NH ≤ d^2+d-1-P`,\n`C_NH/C_H ≤ (d^2+d-1-P)/((d-1)(1+P)) ≤ d+1`, the second inequality strict unless\n`ρ = I/d`, and at `ρ = I/d` the ratio equals `d+1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ →\n      ((d : ℝ) - 1) * (1 + purity ρ) ≤ holevoCost d B ρ ∧\n      nhCost d B ρ ≤ (d : ℝ) ^ 2 + d - 1 - purity ρ ∧\n      nhCost d B ρ / holevoCost d B ρ ≤\n        ((d : ℝ) ^ 2 + d - 1 - purity ρ) / (((d : ℝ) - 1) * (1 + purity ρ)) ∧\n      ((d : ℝ) ^ 2 + d - 1 - purity ρ) / (((d : ℝ) - 1) * (1 + purity ρ)) ≤ (d : ℝ) + 1 ∧\n      (ρ ≠ maxMixed d →\n        ((d : ℝ) ^ 2 + d - 1 - purity ρ) / (((d : ℝ) - 1) * (1 + purity ρ)) < (d : ℝ) + 1) ∧\n      (ρ = maxMixed d → nhCost d B ρ / holevoCost d B ρ = (d : ℝ) + 1)\n",
+   "target_sha256": "73218e45825faadb82b5df4a975c2e28b51fd6f35d968b80020b2974a0abdf77",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "73218e45825faadb82b5df4a975c2e28b51fd6f35d968b80020b2974a0abdf77",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:06:44.561801130Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Fix $d\\ge2$, $n=d^2-1$ and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$ (a full traceless Hermitian ONB). A density matrix $\\rho$ is PSD with trace 1; $\\theta_j=\\operatorname{tr}(\\rho B_j)$ so $\\rho=I/d+\\sum\\theta_jB_j$; purity $P=\\operatorname{tr}\\rho^2$. $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$. Identity-weight Holevo cost (source Eq. (costs)): $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$, Im entrywise, $\\|\\cdot\\|_1$ the sum of singular values. Nagaoka-Hayashi cost (source Eq. (nh)): $C_{NH}=\\inf_L\\sum_j\\operatorname{tr}(\\rho L_{jj})-\\sum_j\\theta_j^2$ over families of $d\\times d$ matrices $L_{jk}=L_{kj}=L_{jk}^\\dagger$ with block matrix $[L_{jk}-B_jB_k]_{j,k}\\succeq0$ on $\\mathbb C^n\\otimes\\mathbb C^d$. Singular $\\rho$ are included as algebraic values of these formulas (source Sec. 1).",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $B:\\{1..n\\}\\to M_d(\\mathbb C)$; $\\rho\\in M_d(\\mathbb C)$; costs and $P$ real.",
+     "quantifiers": "For all $d\\ge2$, for all ONBs $B$, for all density matrices $\\rho$: the listed inequalities hold.",
+     "assumptions": "$d\\ge2$; $B$ a traceless Hermitian ONB with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$; $\\rho\\succeq0$, $\\operatorname{tr}\\rho=1$.",
+     "conclusions": "(i) $C_H\\ge(d-1)(1+P)$; (ii) $C_{NH}\\le d^2+d-1-P$; (iii) $C_{NH}/C_H\\le (d^2+d-1-P)/((d-1)(1+P))$; (iv) $(d^2+d-1-P)/((d-1)(1+P))\\le d+1$, strictly if $\\rho\\ne I/d$; (v) at $\\rho=I/d$, $C_{NH}/C_H=d+1$.",
+     "boundaries": "Singular (PSD, not PD) states included, as the source states. $P=1/d$ iff $\\rho=I/d$ (the equality case). Pure states $P=1$ included.",
+     "nonvacuity": "Generalized Gell-Mann matrices scaled to unit HS norm give an ONB for every $d\\ge2$ (source cites Haber); $\\rho=I/d$ is a density matrix, where the source computes $C_H=(d^2-1)/d$ and $C_{NH}=(d^2-1)(d+1)/d$.",
+     "why_useful": "Proves the full-ONB conjecture of Das et al. (Sec. 3.2.1 after Theorem 3) that the NH bound is at most d+1 times the Holevo bound, improving their d+2 Theorem 3, with sharpness exactly at the maximally mixed state.",
+     "prerequisites": "Lemma (spectral formula, c2) for the first bound; the feasible NH blocks $L^*_{jk}=c(B_jB_k+B_kB_j+\\delta_{jk}I)$, $c=(d+1)/(d+2)$, of Das et al. Eq. (37) with the positivity argument via $T_{jk}=B_kB_j-rB_jB_k$, $T^2=I$; completeness identity $\\sum_jB_jAB_j=\\operatorname{tr}(A)I-A/d$; the matching NH value at $I/d$ from Das et al. Lemma 3, Eq. (38)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Full-ONB tomography: the Nagaoka–Hayashi cost is at most d+1 times the Holevo cost",
+     "statement": "Fix $d\\ge2$, $n=d^2-1$, and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$ (a full traceless Hermitian ONB). For a density matrix $\\rho$ (PSD, trace 1) put $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$. The identity-weight Holevo cost is $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ (entrywise imaginary part; $\\|\\cdot\\|_1$ = sum of singular values). The Nagaoka–Hayashi cost is $C_{NH}=\\inf_L\\sum_j\\operatorname{tr}(\\rho L_{jj})-\\sum_j\\theta_j^2$ over $d\\times d$ matrices $L_{jk}=L_{kj}=L_{jk}^\\dagger$ with block matrix $[L_{jk}-B_jB_k]_{j,k}\\succeq0$ on $\\mathbb C^n\\otimes\\mathbb C^d$. Claim: for every $d\\ge2$, every such ONB and every density matrix $\\rho$ (singular ones included), (i) $C_H\\ge(d-1)(1+P)$; (ii) $C_{NH}\\le d^2+d-1-P$; hence (iii) $C_{NH}/C_H\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}$, and (iv) this bound is $\\le d+1$, strictly unless $\\rho=I/d$; (v) at $\\rho=I/d$ the ratio equals $d+1$.",
+     "motivation": "Das et al. conjectured (after their Theorem 3, Sec. 3.2.1) that for full-ONB qudit tomography the NH bound is at most $d+1$ times the Holevo bound, and reduced it (Sec. 5.4) to minimality of the Holevo cost at the maximally mixed state. This settles it and sharpens their $d+2$ bound.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It completes the reduction of Das et al. (Quantum 9, 1867, 2025, Sec. 5.4) and uses their feasible NH blocks (Eq. (37)) and their NH value at the maximally mixed state (Lemma 3); the Holevo = RLD equality is from D-invariant theory (Suzuki 2019).",
+     "contribution": "The lower bound on $C_H$ comes from the spectral formula (the second candidate). The upper bound on $C_{NH}$ is obtained by exhibiting the feasible blocks $L_{jk}=c(B_jB_k+B_kB_j+\\delta_{jk}I)$, $c=(d+1)/(d+2)$, and checking positivity with the completeness identity $\\sum_jB_jAB_j=\\operatorname{tr}(A)I-A/d$. Combining the two, and using $P\\ge1/d$ with equality only at $I/d$, gives the ratio bound and its equality case."
+    },
+    "zh": {
+     "title": "完整 ONB 层析:Nagaoka–Hayashi 代价至多为 Holevo 代价的 d+1 倍",
+     "statement": "固定 $d\\ge2$,$n=d^2-1$,以及满足 $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$ 的厄米无迹矩阵 $B_1,\\dots,B_n\\in M_d(\\mathbb C)$(完整的无迹厄米标准正交基,ONB)。对密度矩阵 $\\rho$(半正定、迹为1),记 $\\theta_j=\\operatorname{tr}(\\rho B_j)$,$P=\\operatorname{tr}\\rho^2$,$Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$。单位权重 Holevo 代价为 $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$(Im 为逐项虚部,$\\|\\cdot\\|_1$ 为奇异值之和)。Nagaoka–Hayashi 代价为 $C_{NH}=\\inf_L\\sum_j\\operatorname{tr}(\\rho L_{jj})-\\sum_j\\theta_j^2$,下确界取遍满足 $L_{jk}=L_{kj}=L_{jk}^\\dagger$ 且分块矩阵 $[L_{jk}-B_jB_k]_{j,k}\\succeq0$(作用于 $\\mathbb C^n\\otimes\\mathbb C^d$)的 $d\\times d$ 矩阵族。断言:对每个 $d\\ge2$、每个此类 ONB 及每个密度矩阵 $\\rho$(含奇异态),(i) $C_H\\ge(d-1)(1+P)$;(ii) $C_{NH}\\le d^2+d-1-P$;从而 (iii) $C_{NH}/C_H\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}$,且 (iv) 该上界 $\\le d+1$,除非 $\\rho=I/d$ 否则严格小于;(v) 在 $\\rho=I/d$ 处比值恰为 $d+1$。",
+     "motivation": "Das 等人在其定理3之后(第3.2.1节)猜想:对完整 ONB 的 qudit 层析,NH 界至多为 Holevo 界的 $d+1$ 倍,并在第5.4节把它归约为 Holevo 代价在最大混合态处取最小。本结果证明了该猜想,并改进了其 $d+2$ 的界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它完成了 Das 等人(Quantum 9, 1867, 2025,第5.4节)的归约,并使用了其可行 NH 分块(式(37))及最大混合态处的 NH 值(引理3);Holevo = RLD 等式来自 D-不变理论(Suzuki 2019)。",
+     "contribution": "$C_H$ 的下界来自谱公式(第二个候选)。$C_{NH}$ 的上界通过给出可行分块 $L_{jk}=c(B_jB_k+B_kB_j+\\delta_{jk}I)$,$c=(d+1)/(d+2)$,并借助完备性恒等式 $\\sum_jB_jAB_j=\\operatorname{tr}(A)I-A/d$ 验证正定性得到。结合二者以及 $P\\ge1/d$(仅在 $I/d$ 处取等),即得比值界及其取等情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result, but its proof uses the spectral formula, so it is best read after that lemma.",
+     "zh": "这是主结果,但证明用到谱公式,宜在读完该引理之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-791aaffe74bfd8317fd3ec53"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are d ≥ 2, a traceless Hermitian family of d^2-1 matrices with tr(B_jB_k)=δ_jk, and ρ PSD with trace 1. These are exactly the source's 'every full traceless Hermitian ONB, and every density matrix ρ as above', and the Lean statement keeps singular states as the source does. The NH feasibility (L_jk=L_kj Hermitian, block matrix indexed by Fin n × Fin d with entries (L_jk − B_jB_k)_{ab} PSD) matches Eq. (nh). The six conjuncts match the source: the two bounds, the ratio chain, strictness when ρ ≠ I/d, and ratio = d+1 at I/d. Real division is harmless because C_H ≥ (d-1)(1+P) > 0."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "5cd04a19fb9ac7036b6c410f6bb9e84a91b6a848f6a98815ecd21c02d8f9c0d5",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "bd522659a86308e2f364d06d588e5b5e0feeeb8e13b22be78947c4395555725a",
+    "audit_sha256": "4d6483f3198601dc8cf9568752d418ba63f8f9cc6cfb55a19be4ce9238035fcf"
+   }
+  },
+  {
+   "id": "direct-791aaffe74bfd8317fd3ec53",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 5439..5634 sha256 fdb09c78933dc020d1ca6b85e049dbb2d68419e6c904742d34db52e34d58a5df; quote_2: bytes 4262..4319 sha256 7a943d485c522ed4bf6fbda6a699df85f7019c982a3520331b1de5b57798d354"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}` (an orthonormal family of `d^2-1`\nelements in the `(d^2-1)`-dimensional real space is automatically a basis). -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)` (coordinates of `ρ = I/d + ∑ θ_j B_j`). -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm `‖A‖_1` (sum of singular values) of a real square matrix:\n`∑_i √(eigenvalue_i (Aᵀ A))`. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): identity-weight Holevo cost\n`C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2` (Im entrywise). -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Lemma (spectral formula): `C_H = d - P + ∑_{a<b} |λ_a - λ_b|`, and in particular\n`C_H ≥ (d-1)(1+P)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ hρ : ρ.PosSemidef, ρ.trace = 1 →\n      holevoCost d B ρ = (d : ℝ) - purity ρ +\n        ∑ a : Fin d, ∑ b : Fin d,\n          (if a < b then |hρ.isHermitian.eigenvalues a - hρ.isHermitian.eigenvalues b| else 0)\n      ∧ ((d : ℝ) - 1) * (1 + purity ρ) ≤ holevoCost d B ρ\n",
+   "target_sha256": "c7a86a406f24bd61903a90320cef8e597eafa25c2bae24f9cd6ae54da3e3d2b6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c7a86a406f24bd61903a90320cef8e597eafa25c2bae24f9cd6ae54da3e3d2b6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:06:53.089857349Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: traceless Hermitian ONB $B_1..B_n$ ($n=d^2-1$, $\\operatorname{tr}B_jB_k=\\delta_{jk}$), $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ with $\\|\\cdot\\|_1$ the sum of singular values.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $B_j\\in M_d(\\mathbb C)$; $\\rho\\in M_d(\\mathbb C)$ PSD with trace 1; eigenvalues $\\lambda_a\\in\\mathbb R$.",
+     "quantifiers": "For all $d\\ge2$, all ONBs $B$, all density matrices $\\rho$ (with eigenvalues $\\lambda_1..\\lambda_d$ in any order).",
+     "assumptions": "$d\\ge2$; $B$ a traceless Hermitian ONB; $\\rho\\succeq0$, $\\operatorname{tr}\\rho=1$.",
+     "conclusions": "$C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$, and $C_H\\ge(d-1)(1+P)$.",
+     "boundaries": "Includes singular PSD states (the source says its proof covers PSD boundary states). Formula symmetric in the eigenvalue ordering.",
+     "nonvacuity": "Generalized Gell-Mann ONBs exist for every $d\\ge2$; $\\rho=I/d$ or any pure state is a density matrix (source Cor. depolarized evaluates both).",
+     "why_useful": "Gives the Holevo cost in closed spectral form; it yields minimality at $I/d$ (the sufficient condition identified by Das et al.), the exact fixed-purity minimum, and the global range.",
+     "prerequisites": "Completeness (Fierz) identities $\\sum_j(B_j)_{ab}(B_j)_{ce}=\\delta_{ae}\\delta_{bc}-\\delta_{ab}\\delta_{ce}/d$ (Haber 2021); orthogonal/unitary invariance of the trace norm; the inequality $\\sum_{a<b}|\\lambda_a-\\lambda_b|\\ge\\sum_{a<b}(\\lambda_a-\\lambda_b)^2=dP-1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Spectral formula for the full-ONB Holevo cost",
+     "statement": "Fix $d\\ge2$, $n=d^2-1$, and Hermitian traceless $B_1,\\dots,B_n\\in M_d(\\mathbb C)$ with $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$. For a density matrix $\\rho$ (PSD, trace 1) put $\\theta_j=\\operatorname{tr}(\\rho B_j)$, $P=\\operatorname{tr}\\rho^2$, $Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$, and $C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$ (entrywise imaginary part; $\\|\\cdot\\|_1$ = sum of singular values). Claim: if $\\lambda_1,\\dots,\\lambda_d$ are the eigenvalues of $\\rho$, then $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$. In particular $C_H\\ge(d-1)(1+P)$.",
+     "motivation": "The defining formula for $C_H$ depends on the ONB and on an $n\\times n$ trace norm. A closed form in the spectrum alone makes minimization of the Holevo cost tractable, which is what Das et al. needed at the maximally mixed state.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a direct evaluation within established D-invariant Holevo/RLD theory (Suzuki 2019, Sec. 4.1.2, Prop. 2), using completeness identities for traceless Hermitian ONBs from Haber (2021).",
+     "contribution": "The proof uses the completeness (Fierz) identity $\\sum_j(B_j)_{ab}(B_j)_{ce}=\\delta_{ae}\\delta_{bc}-\\delta_{ab}\\delta_{ce}/d$ to compute $\\operatorname{tr}Z$ and $\\sum_j\\theta_j^2$ and to identify $\\operatorname{Im}Z$, up to an orthogonal change of basis, with a matrix whose trace norm is $\\sum_{a<b}|\\lambda_a-\\lambda_b|$. The bound follows from $\\sum_{a<b}|\\lambda_a-\\lambda_b|\\ge\\sum_{a<b}(\\lambda_a-\\lambda_b)^2=dP-1$."
+    },
+    "zh": {
+     "title": "完整 ONB Holevo 代价的谱公式",
+     "statement": "固定 $d\\ge2$,$n=d^2-1$,以及满足 $\\operatorname{tr}(B_jB_k)=\\delta_{jk}$ 的厄米无迹矩阵 $B_1,\\dots,B_n\\in M_d(\\mathbb C)$。对密度矩阵 $\\rho$(半正定、迹为1),记 $\\theta_j=\\operatorname{tr}(\\rho B_j)$,$P=\\operatorname{tr}\\rho^2$,$Z_{jk}=\\operatorname{tr}(\\rho B_jB_k)$,$C_H=\\operatorname{tr}Z+\\|\\operatorname{Im}Z\\|_1-\\sum_j\\theta_j^2$(Im 为逐项虚部,$\\|\\cdot\\|_1$ 为奇异值之和)。断言:若 $\\lambda_1,\\dots,\\lambda_d$ 为 $\\rho$ 的特征值,则 $C_H=d-P+\\sum_{a<b}|\\lambda_a-\\lambda_b|$。特别地 $C_H\\ge(d-1)(1+P)$。",
+     "motivation": "$C_H$ 的定义式依赖于 ONB 及一个 $n\\times n$ 的迹范数。仅用谱表示的闭式使 Holevo 代价的极小化变得可处理,而这正是 Das 等人在最大混合态处所需要的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在已有的 D-不变 Holevo/RLD 理论(Suzuki 2019,第4.1.2节,命题2)框架内直接计算得到,并使用 Haber(2021)关于无迹厄米 ONB 的完备性恒等式。",
+     "contribution": "证明利用完备性(Fierz)恒等式 $\\sum_j(B_j)_{ab}(B_j)_{ce}=\\delta_{ae}\\delta_{bc}-\\delta_{ab}\\delta_{ce}/d$ 计算 $\\operatorname{tr}Z$ 与 $\\sum_j\\theta_j^2$,并将 $\\operatorname{Im}Z$ 在正交基变换下化为迹范数为 $\\sum_{a<b}|\\lambda_a-\\lambda_b|$ 的矩阵。下界由 $\\sum_{a<b}|\\lambda_a-\\lambda_b|\\ge\\sum_{a<b}(\\lambda_a-\\lambda_b)^2=dP-1$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained linear-algebra computation whose statement needs no NH or POVM machinery; every other target builds on it.",
+     "zh": "这是一个自足的线性代数计算,陈述不涉及 NH 或 POVM 机制;其他目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement says that for every density ρ (PSD, trace 1) and every ONB, holevoCost equals d − P + ∑_{a<b}|λ_a−λ_b|. The λ are Mathlib's eigenvalues of the Hermitian ρ, and since the pair sum is symmetric their ordering does not matter. It also gives the consequence C_H ≥ (d−1)(1+P). This is exactly the Lemma, with the same definitions as c1 and nothing dropped or added."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "ce77870521921de2cbd83fdf550c572bdd51875f163168b7e1821a9e0924a287",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "70340ef2b440d84c50e011233c722b4cb93533ca2aa2b28f492b8d51afb54d08",
+    "audit_sha256": "e30607da002d8e6c83fd0ba2508c53578f92a1da1b51068074937d98b5074eb0"
+   }
+  },
+  {
+   "id": "direct-c18cc41e17f9648adde1bc9b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 9133..9382 sha256 4935b3f90c004e65997e490c6a6a3228bcb73d987a09252dbfbe381976174de0"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}`. -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)`. -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm (sum of singular values) of a real square matrix. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): `C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2`. -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- The maximally mixed state `I_d / d`. -/\nnoncomputable def maxMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((d : ℂ)⁻¹) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source Cor. (depolarized): `ρ = p |ψ⟩⟨ψ| + (1-p) I_d / d`. -/\nnoncomputable def depol {d : ℕ} (ψ : Fin d → ℂ) (p : ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (p : ℂ) • Matrix.vecMulVec ψ (star ψ) + (((1 - p) / d : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Corollary (depolarized pure states): the Holevo cost formula, the pure-state\nvalue `2(d-1)`, and `I/d` as the unique minimizer of `C_H` over density matrices. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n      (∀ ψ : Fin d → ℂ, star ψ ⬝ᵥ ψ = 1 → ∀ p : ℝ, 0 ≤ p → p ≤ 1 →\n        holevoCost d B (depol ψ p) =\n          ((d : ℝ) ^ 2 - 1) / d + ((d : ℝ) - 1) * p - ((d : ℝ) - 1) / d * p ^ 2) ∧\n      (∀ ψ : Fin d → ℂ, star ψ ⬝ᵥ ψ = 1 →\n        holevoCost d B (Matrix.vecMulVec ψ (star ψ)) = 2 * ((d : ℝ) - 1)) ∧\n      (∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ →\n        holevoCost d B (maxMixed d) ≤ holevoCost d B ρ ∧\n        (holevoCost d B ρ = holevoCost d B (maxMixed d) → ρ = maxMixed d))\n",
+   "target_sha256": "922c8d88aabb8b5b13895d813efa2176220eeb31a8ee9d77bd99241f9582d98f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "922c8d88aabb8b5b13895d813efa2176220eeb31a8ee9d77bd99241f9582d98f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:01.918200326Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "C_H as in c1 (source Eq. (costs)). Depolarized pure state $\\rho=p|\\psi\\rangle\\langle\\psi|+(1-p)I_d/d$ with unit vector $\\psi\\in\\mathbb C^d$. Pure state: $|\\psi\\rangle\\langle\\psi|$ with $\\psi$ a unit vector.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\psi\\in\\mathbb C^d$; $p\\in\\mathbb R$; $\\rho\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge2$ and all ONBs $B$: (a) for all unit $\\psi$ and all $p\\in[0,1]$ the formula holds; (b) for all unit $\\psi$, $C_H(|\\psi\\rangle\\langle\\psi|)=2(d-1)$; (c) for all density matrices $\\rho$, $C_H(I/d)\\le C_H(\\rho)$ with equality only if $\\rho=I/d$.",
+     "assumptions": "$d\\ge2$; $B$ a traceless Hermitian ONB; $\\|\\psi\\|=1$; $0\\le p\\le1$; $\\rho$ PSD of trace 1.",
+     "conclusions": "$C_H=(d^2-1)/d+(d-1)p-\\frac{d-1}{d}p^2$; $C_H=2(d-1)$ for pure states; $I/d$ is the unique minimizer of $C_H$ over all density matrices.",
+     "boundaries": "$p=0$ gives $I/d$, $p=1$ gives pure states; both endpoints included.",
+     "nonvacuity": "Any unit vector, e.g. a standard basis vector, and any $p\\in[0,1]$; source evaluates eigenvalues $(1+(d-1)p)/d$ and $(1-p)/d$.",
+     "why_useful": "Reproves Das et al. Eq. (18) and establishes the minimality of the Holevo cost at the maximally mixed state, the sufficient condition Das et al. identified (Sec. 5.4 after Fig. 5).",
+     "prerequisites": "Lemma spectral formula (c2) and the bound $C_H\\ge(d-1)(1+P)\\ge(d^2-1)/d$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Holevo cost of depolarized pure states; the maximally mixed state is the unique minimizer",
+     "statement": "With $C_H$ as in the spectral-formula target (full traceless Hermitian ONB, $d\\ge2$): for a unit vector $\\psi\\in\\mathbb C^d$ and $p\\in[0,1]$, the state $\\rho=p|\\psi\\rangle\\langle\\psi|+(1-p)I/d$ has $C_H=\\frac{d^2-1}{d}+(d-1)p-\\frac{d-1}{d}p^2$. For every pure state $|\\psi\\rangle\\langle\\psi|$, $C_H=2(d-1)$. Over all density matrices, $C_H(I/d)\\le C_H(\\rho)$ with equality only if $\\rho=I/d$.",
+     "motivation": "Das et al. (Eq. (18)) computed the Holevo cost for such states and observed that minimality at $I/d$ would suffice for their ratio conjecture. This result confirms the minimality.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the depolarized formula is already in Das et al. (2025), Eq. (18).",
+     "contribution": "The depolarized state has eigenvalues $(1+(d-1)p)/d$ once and $(1-p)/d$ with multiplicity $d-1$, so the spectral formula evaluates directly to the stated quadratic in $p$ (and $2(d-1)$ at $p=1$). Global minimality follows from $C_H\\ge(d-1)(1+P)\\ge(d^2-1)/d$, with equality iff $P=1/d$, i.e. $\\rho=I/d$."
+    },
+    "zh": {
+     "title": "退极化纯态的 Holevo 代价;最大混合态是唯一极小点",
+     "statement": "$C_H$ 如谱公式目标中所定义(完整无迹厄米 ONB,$d\\ge2$):对单位向量 $\\psi\\in\\mathbb C^d$ 与 $p\\in[0,1]$,态 $\\rho=p|\\psi\\rangle\\langle\\psi|+(1-p)I/d$ 满足 $C_H=\\frac{d^2-1}{d}+(d-1)p-\\frac{d-1}{d}p^2$。对每个纯态 $|\\psi\\rangle\\langle\\psi|$,$C_H=2(d-1)$。在所有密度矩阵中,$C_H(I/d)\\le C_H(\\rho)$,且仅当 $\\rho=I/d$ 时取等。",
+     "motivation": "Das 等人(式(18))计算了此类态的 Holevo 代价,并指出在 $I/d$ 处取最小即足以推出其比值猜想。本结果确认了该极小性。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 重新证明;退极化公式已见于 Das 等人(2025)式(18)。",
+     "contribution": "退极化态的特征值为 $(1+(d-1)p)/d$(一重)与 $(1-p)/d$($d-1$ 重),故谱公式直接给出关于 $p$ 的二次式($p=1$ 时为 $2(d-1)$)。全局极小性由 $C_H\\ge(d-1)(1+P)\\ge(d^2-1)/d$ 得出,当且仅当 $P=1/d$,即 $\\rho=I/d$ 时取等。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the spectral formula with explicit computations; a good second exercise.",
+     "zh": "谱公式的简短推论,计算明确,适合作为第二个练习。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-791aaffe74bfd8317fd3ec53"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`depol ψ p = p•|ψ⟩⟨ψ| + ((1−p)/d)•I` for a unit ψ (`star ψ ⬝ᵥ ψ = 1`) and p ∈ [0,1] is exactly the source's depolarized pure state, and the Lean formula reproduces (d²−1)/d + (d−1)p − (d−1)p²/d. Pure states are encoded as |ψ⟩⟨ψ| with value 2(d−1). The minimizer clause is stated with both the inequality and uniqueness. All three assertions are faithful, and none is vacuous."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "825ee05ae8c10e652b7f96686a91d37143d14030f968f3b84e86885643cae961",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "4965e3ae10de04c6b6f891734a1beda5592bc56a879eabbd27e34f987a8ba938",
+    "audit_sha256": "3139e7e89322a9fec678b34ef189721af08a621e9760b15d214b2043ec5b71dc"
+   }
+  },
+  {
+   "id": "direct-4be582a621fcc1b8ca563c63",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 9741..10396 sha256 e6b4ef128d3ec3202200812347e9f28c2460539232ebc1ebb306021b0e6245ec; quote_2: bytes 11259..11398 sha256 6c0ec7f30119afe45520c9f90dda608f7e2311e6249b373298a89b30f673b5fd"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}`. -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)`. -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm (sum of singular values) of a real square matrix. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): `C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2`. -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Source Eq. (nh): Nagaoka–Hayashi feasibility. -/\ndef NHFeasible (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (L : Fin (d ^ 2 - 1) → Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j k, L j k = L k j) ∧ (∀ j k, (L j k).IsHermitian) ∧\n    (Matrix.of fun (p : Fin (d ^ 2 - 1) × Fin d) (q : Fin (d ^ 2 - 1) × Fin d) =>\n      (L p.1 q.1 - B p.1 * B q.1) p.2 q.2).PosSemidef\n\n/-- Source Eq. (nh): `C_NH = inf_L ∑_j tr(ρ L_jj) - ∑_j θ_j^2`. -/\nnoncomputable def nhCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ L, NHFeasible d B L ∧\n    x = (∑ j, (ρ * L j j).trace.re) - ∑ j, (theta d B ρ j) ^ 2}\n\n/-- Source Cor. (depolarized): `ρ = p |ψ⟩⟨ψ| + (1-p) I_d / d`. -/\nnoncomputable def depol {d : ℕ} (ψ : Fin d → ℂ) (p : ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (p : ℂ) • Matrix.vecMulVec ψ (star ψ) + (((1 - p) / d : ℝ) : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source Eq. (envelope): `m_d(P) = d - P + √((d-1)(dP-1))`. -/\nnoncomputable def mEnv (d : ℕ) (P : ℝ) : ℝ :=\n  (d : ℝ) - P + Real.sqrt (((d : ℝ) - 1) * ((d : ℝ) * P - 1))\n\n/-- Source Eq. (sharpratio): `F_d(P) = (d^2+d-1-P)/m_d(P)`. -/\nnoncomputable def Fenv (d : ℕ) (P : ℝ) : ℝ :=\n  ((d : ℝ) ^ 2 + d - 1 - P) / mEnv d P\n\n/-- Depolarized spectrum: one eigenvalue `(1+(d-1)p)/d`, `d-1` eigenvalues `(1-p)/d`. -/\nnoncomputable def spec1 (d : ℕ) (p : ℝ) : Fin d → ℝ :=\n  fun i => if i.val = 0 then (1 + ((d : ℝ) - 1) * p) / d else (1 - p) / d\n\n/-- Second minimizing spectrum: `((1+q)/d, …, (1+q)/d, (1-(d-1)q)/d)`. -/\nnoncomputable def spec2 (d : ℕ) (q : ℝ) : Fin d → ℝ :=\n  fun i => if i.val = 0 then (1 - ((d : ℝ) - 1) * q) / d else (1 + q) / d\n\n/-- Corollary (fixed purity): exact minimum `m_d(P)`, attainment, equality spectra,\nexistence condition `P ≤ 1/(d-1)`, the ratio chain, and strict decrease of `F_d`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d →\n    (∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ, IsTracelessHermitianONB d B →\n      ∀ P : ℝ, 1 / (d : ℝ) ≤ P → P ≤ 1 →\n        -- minimum over states of purity `P`\n        (∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ → purity ρ = P →\n          mEnv d P ≤ holevoCost d B ρ) ∧\n        -- attained by depolarized pure states with `p = √((dP-1)/(d-1))`\n        (∀ ψ : Fin d → ℂ, star ψ ⬝ᵥ ψ = 1 →\n          purity (depol ψ (Real.sqrt (((d : ℝ) * P - 1) / ((d : ℝ) - 1)))) = P ∧\n          holevoCost d B (depol ψ (Real.sqrt (((d : ℝ) * P - 1) / ((d : ℝ) - 1)))) = mEnv d P) ∧\n        -- for `P > 1/d`: all minimizing spectra, and when the second family exists\n        (1 / (d : ℝ) < P →\n          (∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ hρ : ρ.PosSemidef, ρ.trace = 1 → purity ρ = P →\n            (holevoCost d B ρ = mEnv d P ↔\n              ∃ σ : Equiv.Perm (Fin d),\n                hρ.isHermitian.eigenvalues ∘ σ =\n                    spec1 d (Real.sqrt (((d : ℝ) * P - 1) / ((d : ℝ) - 1))) ∨\n                hρ.isHermitian.eigenvalues ∘ σ =\n                    spec2 d (Real.sqrt (((d : ℝ) * P - 1) / ((d : ℝ) - 1))))) ∧\n          ((∃ ρ : Matrix (Fin d) (Fin d) ℂ, ∃ hρ : ρ.PosSemidef, ρ.trace = 1 ∧\n              purity ρ = P ∧ holevoCost d B ρ = mEnv d P ∧\n              ∃ σ : Equiv.Perm (Fin d), hρ.isHermitian.eigenvalues ∘ σ =\n                spec2 d (Real.sqrt (((d : ℝ) * P - 1) / ((d : ℝ) - 1)))) ↔\n            P ≤ 1 / ((d : ℝ) - 1))) ∧\n        -- ratio chain\n        (∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ → purity ρ = P →\n          nhCost d B ρ / holevoCost d B ρ ≤ Fenv d P) ∧\n        Fenv d P ≤ ((d : ℝ) ^ 2 + d - 1 - P) / (((d : ℝ) - 1) * (1 + P)) ∧\n        ((d : ℝ) ^ 2 + d - 1 - P) / (((d : ℝ) - 1) * (1 + P)) ≤ (d : ℝ) + 1) ∧\n    StrictAntiOn (Fenv d) (Set.Icc (1 / (d : ℝ)) 1)\n",
+   "target_sha256": "87e0a93e058541b37e2991f08541499f127f8af322743b73ed790bf4a5cc6b54",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "87e0a93e058541b37e2991f08541499f127f8af322743b73ed790bf4a5cc6b54",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:10.828610249Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "C_H, C_NH, ONB, purity as in c1. $m_d(P)=d-P+\\sqrt{(d-1)(dP-1)}$, $F_d(P)=(d^2+d-1-P)/m_d(P)$. Depolarized pure state $p|\\psi\\rangle\\langle\\psi|+(1-p)I/d$ (spectrum $(1+(d-1)p)/d$ once and $(1-p)/d$ with multiplicity $d-1$). Second spectrum (source proof): $(1+q)/d$ with multiplicity $d-1$ and $(1-(d-1)q)/d$ once, $q=\\sqrt{(dP-1)/(d-1)}$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $P\\in\\mathbb R$; $\\rho\\in M_d(\\mathbb C)$; $\\psi\\in\\mathbb C^d$.",
+     "quantifiers": "For all $d\\ge2$: [for all ONBs $B$ and all $P\\in[1/d,1]$: (a) all density $\\rho$ with purity $P$ have $C_H\\ge m_d(P)$; (b) every depolarized pure state with $p=\\sqrt{(dP-1)/(d-1)}$ has purity $P$ and $C_H=m_d(P)$; (c) if $P>1/d$, a density $\\rho$ of purity $P$ attains $m_d(P)$ iff its spectrum is a permutation of the depolarized spectrum or of the second spectrum, and a minimizer with the second spectrum exists iff $P\\le1/(d-1)$; (d) for all density $\\rho$ of purity $P$, $C_{NH}/C_H\\le F_d(P)\\le (d^2+d-1-P)/((d-1)(1+P))\\le d+1$] and $F_d$ is strictly decreasing on $[1/d,1]$.",
+     "assumptions": "$d\\ge2$; $B$ traceless Hermitian ONB; $1/d\\le P\\le1$; $\\rho$ density with $\\operatorname{tr}\\rho^2=P$; $\\psi$ unit vector. Strict-purity hypothesis $P>1/d$ only for the equality description, as in the source.",
+     "conclusions": "Exact minimum $\\min\\{C_H(\\rho):\\operatorname{tr}\\rho^2=P\\}=m_d(P)$, attained by depolarized pure states; classification of minimizing spectra for $P>1/d$ with existence of the second family exactly when $P\\le1/(d-1)$; the chain $C_{NH}/C_H\\le F_d(P)\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}\\le d+1$; $F_d$ strictly decreasing on $[1/d,1]$.",
+     "boundaries": "Endpoints $P=1/d$ ($p=0$, $\\rho=I/d$) and $P=1$ ($p=1$, pure) included. For $d=2$ the two minimizing families coincide up to permutation, and $1/(d-1)=1$. Strict decrease includes the endpoints by continuity.",
+     "nonvacuity": "For every $P\\in[1/d,1]$ the depolarized state with $p=\\sqrt{(dP-1)/(d-1)}\\in[0,1]$ has purity $P$ (source: $P=(1+(d-1)p^2)/d$).",
+     "why_useful": "Gives the exact state-independent increasing minimum Holevo cost at fixed purity and a strictly stronger purity-dependent ratio envelope than the main theorem; clarifies the 'increasing Holevo cost' discussion of Das et al. Sec. 5.4.",
+     "prerequisites": "Spectral formula (c2); main theorem NH bound $C_{NH}\\le d^2+d-1-P$ (c1); depolarized formula (c3); decomposition of $\\lambda-\\mathbf 1/d$ along the vectors $v^{(k)}$ and the triangle inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact fixed-purity Holevo minimum and a sharper decreasing ratio envelope",
+     "statement": "With $C_H$, $C_{NH}$, $P$ as in the main-theorem target (full traceless Hermitian ONB, $d\\ge2$), let $m_d(P)=d-P+\\sqrt{(d-1)(dP-1)}$ and $F_d(P)=\\frac{d^2+d-1-P}{m_d(P)}$. For $P\\in[1/d,1]$: (a) every density $\\rho$ with $\\operatorname{tr}\\rho^2=P$ has $C_H\\ge m_d(P)$; (b) the depolarized pure state with $p=\\sqrt{(dP-1)/(d-1)}$ has purity $P$ and $C_H=m_d(P)$; (c) for $P>1/d$, a state of purity $P$ attains $m_d(P)$ iff its spectrum is a permutation of the depolarized spectrum or of the spectrum with $(1+q)/d$ of multiplicity $d-1$ and $(1-(d-1)q)/d$ once, $q=\\sqrt{(dP-1)/(d-1)}$, and a minimizer of the second kind exists iff $P\\le1/(d-1)$; (d) $C_{NH}/C_H\\le F_d(P)\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}\\le d+1$. Moreover $F_d$ is strictly decreasing on $[1/d,1]$.",
+     "motivation": "Das et al. (Sec. 5.4) spoke of the Holevo cost increasing with purity. The exact minimum at each fixed purity quantifies this and yields a purity-dependent ratio bound stronger than $d+1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it builds on the NH blocks of Das et al. (2025) through the NH bound of the main theorem.",
+     "contribution": "Minimizing $\\sum_{a<b}|\\lambda_a-\\lambda_b|$ at fixed $\\sum\\lambda_a^2=P$ is done by decomposing $\\lambda-\\mathbf 1/d$ along suitable vectors and applying the triangle inequality, which gives $m_d(P)$ and characterizes the extremal spectra. Attainment follows from the depolarized formula. The ratio chain combines $C_{NH}\\le d^2+d-1-P$ with $C_H\\ge m_d(P)\\ge(d-1)(1+P)$, and monotonicity of $F_d$ is a calculus check."
+    },
+    "zh": {
+     "title": "固定纯度下 Holevo 代价的精确最小值与更强的递减比值包络",
+     "statement": "$C_H$、$C_{NH}$、$P$ 如主定理目标中所定义(完整无迹厄米 ONB,$d\\ge2$)。令 $m_d(P)=d-P+\\sqrt{(d-1)(dP-1)}$,$F_d(P)=\\frac{d^2+d-1-P}{m_d(P)}$。对 $P\\in[1/d,1]$:(a) 每个满足 $\\operatorname{tr}\\rho^2=P$ 的密度矩阵 $\\rho$ 都有 $C_H\\ge m_d(P)$;(b) 取 $p=\\sqrt{(dP-1)/(d-1)}$ 的退极化纯态纯度为 $P$ 且 $C_H=m_d(P)$;(c) 当 $P>1/d$ 时,纯度为 $P$ 的态取到 $m_d(P)$ 当且仅当其谱是退极化谱的置换,或是「$(1+q)/d$ 出现 $d-1$ 次、$(1-(d-1)q)/d$ 出现一次」(其中 $q=\\sqrt{(dP-1)/(d-1)}$)这一谱的置换;第二类极小点存在当且仅当 $P\\le1/(d-1)$;(d) $C_{NH}/C_H\\le F_d(P)\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}\\le d+1$。此外 $F_d$ 在 $[1/d,1]$ 上严格递减。",
+     "motivation": "Das 等人(第5.4节)提到 Holevo 代价随纯度增加。固定纯度下的精确最小值对此作了定量刻画,并给出强于 $d+1$ 的、依赖纯度的比值界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它通过主定理中的 NH 上界建立在 Das 等人(2025)的 NH 分块之上。",
+     "contribution": "在固定 $\\sum\\lambda_a^2=P$ 下极小化 $\\sum_{a<b}|\\lambda_a-\\lambda_b|$,方法是将 $\\lambda-\\mathbf 1/d$ 沿适当向量分解并用三角不等式,得到 $m_d(P)$ 并刻画极值谱。可达性由退极化公式给出。比值链由 $C_{NH}\\le d^2+d-1-P$ 与 $C_H\\ge m_d(P)\\ge(d-1)(1+P)$ 结合而得,$F_d$ 的单调性为微积分验证。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the spectral formula, the main theorem and the depolarized corollary, plus a careful extremal analysis of spectra.",
+     "zh": "需要谱公式、主定理与退极化推论,并需对谱做细致的极值分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6e51d3dfcf36bc8996ca3257"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-791aaffe74bfd8317fd3ec53"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c18cc41e17f9648adde1bc9b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For all P ∈ [1/d,1] the Lean statement gives four things. It gives the lower bound m_d(P) ≤ C_H over densities of purity P. It gives attainment by depolarized states with p = √((dP−1)/(d−1)), including the purity identity. For P > 1/d it gives the exact classification of minimizing spectra and the existence condition. It gives the full chain C_NH/C_H ≤ F_d(P) ≤ (d²+d−1−P)/((d−1)(1+P)) ≤ d+1. Separately it states StrictAntiOn F_d on [1/d,1]. `mEnv` and `Fenv` are the source formulas verbatim, and the endpoint cases (d=2, where the families coincide; P=1/d; P=1) behave as in the source."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "5772e22a9501e7918803f3eea18049b3a55b92f271d67e90e8104a107e0d2353",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "abfd6bfbfa7cee12012e9019e448ddf0797897791df1899854bc5495024cee62",
+    "audit_sha256": "c83ae347ee8731b32a331f9e637f5a30ff3826f0fe747f4f08403fb44b1e5b6a"
+   }
+  },
+  {
+   "id": "direct-c6f65c3f8b7c2d1a01ef9d57",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 11892..12345 sha256 a3049acb50ded351a33eff0f4cbda5def4ee0b90967c97d2842ff81fc77ab54d; quote_2: bytes 14456..14558 sha256 ce1a7d973b7945666764987c36653f0fddc1807686abb9d238f92cdda0595ac4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}`. -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)`. -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm (sum of singular values) of a real square matrix. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): `C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2`. -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Source Eq. (nh): Nagaoka–Hayashi feasibility. -/\ndef NHFeasible (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (L : Fin (d ^ 2 - 1) → Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j k, L j k = L k j) ∧ (∀ j k, (L j k).IsHermitian) ∧\n    (Matrix.of fun (p : Fin (d ^ 2 - 1) × Fin d) (q : Fin (d ^ 2 - 1) × Fin d) =>\n      (L p.1 q.1 - B p.1 * B q.1) p.2 q.2).PosSemidef\n\n/-- Source Eq. (nh): `C_NH = inf_L ∑_j tr(ρ L_jj) - ∑_j θ_j^2`. -/\nnoncomputable def nhCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ L, NHFeasible d B L ∧\n    x = (∑ j, (ρ * L j j).trace.re) - ∑ j, (theta d B ρ j) ^ 2}\n\n/-- A finite-outcome POVM: positive semidefinite effects summing to the identity. -/\ndef IsPOVM {d m : ℕ} (M : Fin m → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ s, (M s).PosSemidef) ∧ ∑ s, M s = 1\n\n/-- Classical Fisher matrix of the POVM `M` for the model\n`ρ_θ = I/d + ∑_j θ_j B_j` at `ρ`: `p_s = tr(ρ M_s)`, `∂_j p_s = tr(B_j M_s)`,\n`J_{jk} = ∑_s ∂_j p_s ∂_k p_s / p_s`. -/\nnoncomputable def fisherPOVM (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) {m : ℕ} (M : Fin m → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℝ :=\n  Matrix.of fun j k =>\n    ∑ s, (B j * M s).trace.re * (B k * M s).trace.re / (ρ * M s).trace.re\n\n/-- Source (Das et al. Eq. (3)): optimal individual-measurement cost with identity\nweight, `C_MI = inf_M tr J_M^{-1}` over (finite-outcome) POVMs with nonsingular\nclassical Fisher matrix. -/\nnoncomputable def miCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ (m : ℕ) (M : Fin m → Matrix (Fin d) (Fin d) ℂ), IsPOVM M ∧\n    IsUnit (fisherPOVM d B ρ M).det ∧ x = ((fisherPOVM d B ρ M)⁻¹).trace}\n\n/-- SLD Fisher matrix `J_S{jk} = Re tr(ρ L_j L_k)` built from SLDs `L_j`\n(solutions of `(ρ L_j + L_j ρ)/2 = B_j`). -/\nnoncomputable def sldFisher {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (Ls : Fin n → Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin n) (Fin n) ℝ :=\n  Matrix.of fun j k => (ρ * Ls j * Ls k).trace.re\n\nopen Classical in\n/-- `tr J^{-1/2}` for a symmetric positive definite real matrix (sum of inverse square\nroots of its eigenvalues); the `else` branch is never used for SLD Fisher matrices,\nwhich are symmetric. -/\nnoncomputable def invSqrtTrace {m : ℕ} (J : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  if h : J.IsHermitian then ∑ i, 1 / Real.sqrt (h.eigenvalues i) else 0\n\n/-- Gill–Massar bound with identity weight: `C_GM = (tr J_S^{-1/2})^2 / (d-1)`. -/\nnoncomputable def gmCost (d : ℕ) {n : ℕ} (J : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  (invSqrtTrace J) ^ 2 / ((d : ℝ) - 1)\n\n/-- The maximally mixed state `I_d / d`. -/\nnoncomputable def maxMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((d : ℂ)⁻¹) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source Eq. (envelope): `m_d(P) = d - P + √((d-1)(dP-1))`. -/\nnoncomputable def mEnv (d : ℕ) (P : ℝ) : ℝ :=\n  (d : ℝ) - P + Real.sqrt (((d : ℝ) - 1) * ((d : ℝ) * P - 1))\n\n/-- Source Eq. (sharpratio): `F_d(P) = (d^2+d-1-P)/m_d(P)`. -/\nnoncomputable def Fenv (d : ℕ) (P : ℝ) : ℝ :=\n  ((d : ℝ) ^ 2 + d - 1 - P) / mEnv d P\n\n/-- Corollary (individual measurements): for full-rank `ρ`,\n`C_NH ≤ C_MI ≤ d^2+d-1-P`, `C_MI/C_H ≤ F_d(P) ≤ d+1`, the ratio equals `d+1`\nexactly at `I/d`; and the Gill–Massar ratio has the same envelope and unique maximizer. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ρ.PosDef → ρ.trace = 1 →\n      nhCost d B ρ ≤ miCost d B ρ ∧\n      miCost d B ρ ≤ (d : ℝ) ^ 2 + d - 1 - purity ρ ∧\n      miCost d B ρ / holevoCost d B ρ ≤ Fenv d (purity ρ) ∧\n      Fenv d (purity ρ) ≤ (d : ℝ) + 1 ∧\n      (miCost d B ρ / holevoCost d B ρ = (d : ℝ) + 1 ↔ ρ = maxMixed d) ∧\n      (∀ Ls : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n        (∀ j, (Ls j).IsHermitian ∧ ρ * Ls j + Ls j * ρ = (2 : ℂ) • B j) →\n          gmCost d (sldFisher ρ Ls) / holevoCost d B ρ ≤ Fenv d (purity ρ) ∧\n          (gmCost d (sldFisher ρ Ls) / holevoCost d B ρ = (d : ℝ) + 1 ↔ ρ = maxMixed d))\n",
+   "target_sha256": "274aa02753ad408b8555940c41471d6c9589ea2fd4aa26a4d774f6eafb8b60dc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "274aa02753ad408b8555940c41471d6c9589ea2fd4aa26a4d774f6eafb8b60dc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:19.185001095Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "ONB, $P$, $C_H$, $C_{NH}$, $m_d$, $F_d$ as in c1/c4. $C_{MI}$ (Das et al. Eq. (3)): the optimal individual-measurement cost $\\inf_M\\operatorname{tr}J_M^{-1}$ over POVMs $M$, where $J_M$ is the classical Fisher matrix $J_{jk}=\\sum_s\\partial_jp_s\\partial_kp_s/p_s$ of the outcome distribution $p_s=\\operatorname{tr}(\\rho M_s)$ in the model $\\rho_\\theta=I/d+\\sum\\theta_jB_j$, so $\\partial_jp_s=\\operatorname{tr}(B_jM_s)$. $C_{GM}$ (Gill-Massar, identity weight): $(\\operatorname{tr}J_S^{-1/2})^2/(d-1)$ with SLD Fisher matrix $J_{S,jk}=\\operatorname{Re}\\operatorname{tr}(\\rho L_jL_k)$, $L_j$ Hermitian SLDs solving $(\\rho L_j+L_j\\rho)/2=B_j$ (consistent with the source value $C_{GM}=n^2/[d(d-1)]$ at $J_S=dI_n$).",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\rho\\in M_d(\\mathbb C)$ positive definite with trace 1; POVMs with finitely many outcomes; SLDs $L_j\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge2$, all ONBs $B$, all full-rank density matrices $\\rho$ (and all SLD families $L$ for $\\rho$): the inequalities and characterizations hold.",
+     "assumptions": "$d\\ge2$; $B$ traceless Hermitian ONB; $\\rho\\succ0$, $\\operatorname{tr}\\rho=1$ (full rank, as the source requires).",
+     "conclusions": "$C_{NH}\\le C_{MI}\\le d^2+d-1-P$; $C_{MI}/C_H\\le F_d(P)\\le d+1$; $C_{MI}/C_H=d+1$ iff $\\rho=I/d$; $C_{GM}/C_H\\le F_d(P)$ and $C_{GM}/C_H=d+1$ iff $\\rho=I/d$. (No SIC-POVM existence is assumed.)",
+     "boundaries": "Only full-rank states (PD); the maximally mixed state is the unique equality case. $P=1$ is excluded by full rank.",
+     "nonvacuity": "$\\rho=I/d$ is full rank; the source builds a finite weighted projective 2-design POVM $M_s=dw_sQ_s$ giving a finite cost, and computes $C_{GM}=(d^2-1)(d+1)/d$ there.",
+     "why_useful": "Improves Das et al. Theorem 5 (MICRB d+2 bound) to the sharp d+1 with a purity envelope, without SIC-existence; transfers the envelope to the Gill-Massar bound.",
+     "prerequisites": "Fixed-purity minimum (c4); NH relaxation $C_{NH}\\le C_{MI}$ (Das et al. Eq. (8)); GM $\\le$ MI (Das et al. Eq. (158)); Scott (2006) Prop. 13, Eqs. (101)-(103) linear-estimator variance; Caratheodory for a finite weighted 2-design; classical Cramer-Rao; Das et al. Lemma 3 for the value at $I/d$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Individual-measurement and Gill–Massar costs: ratio to Holevo at most F_d(P) ≤ d+1",
+     "statement": "With the ONB setup, $C_H$, $C_{NH}$, $P$, $F_d$ as in the previous targets, let $C_{MI}=\\inf_M\\operatorname{tr}J_M^{-1}$ be the optimal individual-measurement cost over finite-outcome POVMs $M$, where $J_M$ is the classical Fisher matrix of $p_s=\\operatorname{tr}(\\rho M_s)$ in the model $I/d+\\sum_j\\theta_jB_j$. Let $\\rho$ be a full-rank density matrix. Then $C_{NH}\\le C_{MI}\\le d^2+d-1-P$ and $C_{MI}/C_H\\le F_d(P)\\le d+1$, with $C_{MI}/C_H=d+1$ iff $\\rho=I/d$. The Gill–Massar cost $C_{GM}=(\\operatorname{tr}J_S^{-1/2})^2/(d-1)$, with $J_S$ the SLD Fisher matrix $\\operatorname{Re}\\operatorname{tr}(\\rho L_jL_k)$ and $(\\rho L_j+L_j\\rho)/2=B_j$, satisfies $C_{GM}/C_H\\le F_d(P)$, with ratio $d+1$ iff $\\rho=I/d$. No SIC-POVM existence is assumed.",
+     "motivation": "Das et al. bounded the individual-measurement cost by $d+2$ times the Holevo cost (Theorem 5, using SICs). Improving this to the sharp $d+1$ without SIC assumptions shows how little is lost by individual measurements in full-ONB tomography.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, combining Scott's (2006) two-design estimator variance formula with the spectral Holevo minimum. The NH relaxation $C_{NH}\\le C_{MI}$, the Gill–Massar bound and the maximally mixed NH value are from Das et al. (2025).",
+     "contribution": "The upper bound $C_{MI}\\le d^2+d-1-P$ is obtained by using a finite weighted projective 2-design POVM (via Carathéodory) with a linear estimator whose variance is given by Scott's formula and the Cramér–Rao bound. The lower bound comes from the NH relaxation, and $C_{GM}\\le C_{MI}$ transfers the envelope to Gill–Massar. The fixed-purity minimum $m_d(P)$ then gives the $F_d(P)$ envelope, and the value at $I/d$ shows equality there."
+    },
+    "zh": {
+     "title": "个体测量与 Gill–Massar 代价:与 Holevo 代价之比至多为 F_d(P) ≤ d+1",
+     "statement": "ONB 设定及 $C_H$、$C_{NH}$、$P$、$F_d$ 同前。令 $C_{MI}=\\inf_M\\operatorname{tr}J_M^{-1}$ 为最优个体测量代价,下确界取遍有限结果 POVM $M$,其中 $J_M$ 为模型 $I/d+\\sum_j\\theta_jB_j$ 中分布 $p_s=\\operatorname{tr}(\\rho M_s)$ 的经典 Fisher 矩阵。设 $\\rho$ 为满秩密度矩阵。则 $C_{NH}\\le C_{MI}\\le d^2+d-1-P$,且 $C_{MI}/C_H\\le F_d(P)\\le d+1$,$C_{MI}/C_H=d+1$ 当且仅当 $\\rho=I/d$。Gill–Massar 代价 $C_{GM}=(\\operatorname{tr}J_S^{-1/2})^2/(d-1)$(其中 $J_S$ 为 SLD Fisher 矩阵 $\\operatorname{Re}\\operatorname{tr}(\\rho L_jL_k)$,$(\\rho L_j+L_j\\rho)/2=B_j$)满足 $C_{GM}/C_H\\le F_d(P)$,且比值为 $d+1$ 当且仅当 $\\rho=I/d$。不需要假设 SIC-POVM 存在。",
+     "motivation": "Das 等人(定理5,利用 SIC)将个体测量代价界为 Holevo 代价的 $d+2$ 倍。在不假设 SIC 的情况下改进到尖锐的 $d+1$,说明完整 ONB 层析中个体测量损失很小。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,结合了 Scott(2006)的二设计估计量方差公式与谱 Holevo 极小值。NH 松弛 $C_{NH}\\le C_{MI}$、Gill–Massar 界及最大混合态处的 NH 值来自 Das 等人(2025)。",
+     "contribution": "上界 $C_{MI}\\le d^2+d-1-P$ 通过(借助 Carathéodory 定理)取有限加权射影二设计 POVM,配合线性估计量,其方差由 Scott 公式及 Cramér–Rao 界给出。下界来自 NH 松弛,$C_{GM}\\le C_{MI}$ 将包络转移到 Gill–Massar 代价。固定纯度最小值 $m_d(P)$ 给出 $F_d(P)$ 包络,$I/d$ 处的取值说明该处取等。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires quantum-estimation machinery (POVM Fisher information, 2-designs, Scott's formula) on top of the earlier results.",
+     "zh": "在前述结果之上还需要量子估计工具(POVM Fisher 信息、二设计、Scott 公式)。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6e51d3dfcf36bc8996ca3257"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-4be582a621fcc1b8ca563c63"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are full rank (`ρ.PosDef`) and trace 1, as the corollary requires. The Lean conclusions match the source: C_NH ≤ C_MI ≤ d²+d−1−P; C_MI/C_H ≤ F_d(P) ≤ d+1; C_MI/C_H = d+1 iff ρ = I/d; and the same envelope with the same unique maximizer for C_GM/C_H. The SLD family is quantified universally but is unique and exists for PD ρ, so the GM clause is not vacuous. The 'no SIC assumption' remark is reflected by the absence of any such hypothesis."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "053b3324f004e8a9bc5245c6a82884bc9da88a7ac9737b89312061c8e2f7961d",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "f3db358034e7a99aeeb2364e9aa0ac67638aa142d1d3149adb4647fb7e77cb5e",
+    "audit_sha256": "025d0f79b34d2610fbed5ece7b613cefc461766f849fa81cdcd628de5415c434"
+   }
+  },
+  {
+   "id": "direct-f03e3e6c8d6725fa8ee473bf",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 14643..14919 sha256 f0bd1c9a411e4017c559d37be40740b5c897dcf1e656d193b69ceb2969b43090; quote_2: bytes 15397..15461 sha256 0727ba432efdde61ba3b71eb2f3694e29385b4752dfa58c7970d1b0b70bc3d6e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}`. -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)`. -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm (sum of singular values) of a real square matrix. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): `C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2`. -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- The maximally mixed state `I_d / d`. -/\nnoncomputable def maxMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((d : ℂ)⁻¹) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Corollary (global range): `(d^2-1)/d ≤ C_H ≤ 2(d-1)`, lower endpoint exactly at\n`I/d`, upper endpoint exactly at pure (rank-one) states; and purity does not order\nHolevo costs: in dimension three there are full-rank states `ρ_A, ρ_B` with\n`P_A < P_B` but `C_H(ρ_A) > C_H(ρ_B)`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ →\n      ((d : ℝ) ^ 2 - 1) / d ≤ holevoCost d B ρ ∧\n      holevoCost d B ρ ≤ 2 * ((d : ℝ) - 1) ∧\n      (holevoCost d B ρ = ((d : ℝ) ^ 2 - 1) / d ↔ ρ = maxMixed d) ∧\n      (holevoCost d B ρ = 2 * ((d : ℝ) - 1) ↔ ρ.rank = 1)) ∧\n  (∀ B : Fin (3 ^ 2 - 1) → Matrix (Fin 3) (Fin 3) ℂ, IsTracelessHermitianONB 3 B →\n    ∃ ρA ρB : Matrix (Fin 3) (Fin 3) ℂ,\n      ρA.PosDef ∧ ρA.trace = 1 ∧ ρB.PosDef ∧ ρB.trace = 1 ∧\n      purity ρA < purity ρB ∧ holevoCost 3 B ρB < holevoCost 3 B ρA)\n",
+   "target_sha256": "c195e7a007083a898c2790c12b3db2cb5eb8f0c0f189ccce0517f49886f71076",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c195e7a007083a898c2790c12b3db2cb5eb8f0c0f189ccce0517f49886f71076",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:28.941384262Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "ONB, purity and $C_H$ as in c1. Pure state: density matrix of rank one.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\rho\\in M_d(\\mathbb C)$; for the counterexample $d=3$ and $\\rho_A,\\rho_B\\in M_3(\\mathbb C)$.",
+     "quantifiers": "(i) For all $d\\ge2$, all ONBs $B$, all density $\\rho$: range and endpoint characterizations. (ii) For every ONB $B$ in dimension 3 there exist full-rank density matrices $\\rho_A,\\rho_B$ with $P_A<P_B$ and $C_H(\\rho_A)>C_H(\\rho_B)$.",
+     "assumptions": "$d\\ge2$; $B$ traceless Hermitian ONB; $\\rho$ PSD with trace 1.",
+     "conclusions": "$(d^2-1)/d\\le C_H\\le2(d-1)$; $C_H=(d^2-1)/d$ iff $\\rho=I/d$; $C_H=2(d-1)$ iff $\\rho$ has rank one; and in $d=3$ there are full-rank states with larger purity but smaller Holevo cost (source: spectra $(3/4,1/5,1/20)$ and $(4/5,1/10,1/10)$, $P_A=121/200<33/50=P_B$, $C_H^A=759/200>187/50=C_H^B$).",
+     "boundaries": "Both endpoints included and characterized; counterexample states are full rank (positive definite).",
+     "nonvacuity": "Any ONB in $d=3$ (Gell-Mann matrices / $\\sqrt2$); the explicit diagonal states with the above spectra are full-rank density matrices.",
+     "why_useful": "Gives the exact global range of the Holevo cost and shows that the 'increasing Holevo cost' language of Das et al. Sec. 5.4 cannot be a universal ordering by purity.",
+     "prerequisites": "Spectral formula (c2); depolarized corollary (c3); the identity $\\sum_{a<b}|\\lambda_a-\\lambda_b|=d-1-2\\sum_{a<b}\\min(\\lambda_a,\\lambda_b)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Global range of the Holevo cost and failure of purity ordering for qutrits",
+     "statement": "With $C_H$ and $P$ as in the ONB setup (full traceless Hermitian ONB): for every $d\\ge2$ and every density matrix, $\\frac{d^2-1}{d}\\le C_H\\le2(d-1)$; the lower endpoint holds exactly at $\\rho=I/d$ and the upper exactly for rank-one $\\rho$. Nevertheless, for $d=3$ and every ONB there are full-rank density matrices $\\rho_A,\\rho_B$ with purity $P_A<P_B$ but $C_H(\\rho_A)>C_H(\\rho_B)$; e.g. diagonal states with spectra $(3/4,1/5,1/20)$ and $(4/5,1/10,1/10)$, where $P_A=121/200<33/50=P_B$ and $C_H^A=759/200>187/50=C_H^B$.",
+     "motivation": "Das et al. (Sec. 5.4) used the language of Holevo cost increasing with purity. This result gives the exact range of $C_H$ and shows purity alone does not order Holevo costs of individual full-rank states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The range follows from the spectral formula, the lower bound $(d-1)(1+P)\\ge(d^2-1)/d$ and the evaluation $2(d-1)$ at pure states. For the upper bound one uses $\\sum_{a<b}|\\lambda_a-\\lambda_b|=d-1-2\\sum_{a<b}\\min(\\lambda_a,\\lambda_b)$. The counterexample is checked by evaluating the spectral formula on the two explicit spectra."
+    },
+    "zh": {
+     "title": "Holevo 代价的全局范围及三维情形下纯度排序的失效",
+     "statement": "$C_H$ 与 $P$ 如 ONB 设定中所定义(完整无迹厄米 ONB):对每个 $d\\ge2$ 及每个密度矩阵,$\\frac{d^2-1}{d}\\le C_H\\le2(d-1)$;下端点恰在 $\\rho=I/d$ 处取到,上端点恰对秩一的 $\\rho$ 取到。然而,对 $d=3$ 和每个 ONB,存在满秩密度矩阵 $\\rho_A,\\rho_B$,纯度 $P_A<P_B$ 但 $C_H(\\rho_A)>C_H(\\rho_B)$;例如谱为 $(3/4,1/5,1/20)$ 与 $(4/5,1/10,1/10)$ 的对角态,其中 $P_A=121/200<33/50=P_B$,$C_H^A=759/200>187/50=C_H^B$。",
+     "motivation": "Das 等人(第5.4节)使用了 Holevo 代价随纯度增加的说法。本结果给出 $C_H$ 的精确范围,并说明仅凭纯度不能对满秩态的 Holevo 代价排序。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "范围由谱公式、下界 $(d-1)(1+P)\\ge(d^2-1)/d$ 及纯态处的取值 $2(d-1)$ 得出;上界利用恒等式 $\\sum_{a<b}|\\lambda_a-\\lambda_b|=d-1-2\\sum_{a<b}\\min(\\lambda_a,\\lambda_b)$。反例通过在两个显式谱上计算谱公式验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary once the spectral formula is known, with a concrete numerical counterexample.",
+     "zh": "在掌握谱公式后较为初等,并带有具体数值反例。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-791aaffe74bfd8317fd3ec53"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c18cc41e17f9648adde1bc9b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The range (d²−1)/d ≤ C_H ≤ 2(d−1), lower equality iff ρ = I/d, and upper equality iff rank ρ = 1 encode the source's 'lower endpoint exactly at I/d, upper endpoint exactly at pure states' over all density matrices. The purity non-monotonicity is stated with full-rank (PosDef) trace-one qutrit states where P_A < P_B and C_H(ρ_B) < C_H(ρ_A), which is exactly the source's claim."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "d25bb5af63494d14ce6d239dec2f790770aae153a95a8aa60ed3f30b097d876f",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "1542374d23a478cf1588ce1baa851cc8367120a085ea75969e5977df8f911d57",
+    "audit_sha256": "f15bec9575a9c5e3c732a8a14707353b4ddc0a0ee7e04880b418d8cb939e1264"
+   }
+  },
+  {
+   "id": "direct-a69ab4ead6d10a1bcf1d5fd9",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "139c4b6846ef57b31d125b791315aee3a18c58867bad8fdb38db1caa8e99f3de",
+    "bytes": 22217,
+    "locator": "quote_1: bytes 16174..16394 sha256 fc0f8042910d16d2bbacc0c9b5dab7bd74bb6bc03b237b25039f7b3cf5eca708"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source Sec. 1: a basis `B_1,…,B_n`, `n = d^2-1`, of the traceless Hermitian\n`d×d` matrices with `tr(B_j B_k) = δ_{jk}`. -/\ndef IsTracelessHermitianONB (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j, (B j).IsHermitian) ∧ (∀ j, (B j).trace = 0) ∧\n    (∀ j k, (B j * B k).trace = if j = k then 1 else 0)\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source Sec. 1: `θ_j = tr(ρ B_j)`. -/\nnoncomputable def theta (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) (j : Fin (d ^ 2 - 1)) : ℝ :=\n  (ρ * B j).trace.re\n\n/-- Source Sec. 1: purity `P = tr(ρ^2)`. -/\nnoncomputable def purity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (ρ * ρ).trace.re\n\n/-- Source Sec. 1: `Z_{jk} = tr(ρ B_j B_k)`. -/\nnoncomputable def Zmat (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℂ :=\n  Matrix.of fun j k => (ρ * B j * B k).trace\n\n/-- Trace norm (sum of singular values) of a real square matrix. -/\nnoncomputable def traceNormReal {m : ℕ} (A : Matrix (Fin m) (Fin m) ℝ) : ℝ :=\n  ∑ i, Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Source Eq. (costs): `C_H = tr Z + ‖Im Z‖_1 - ∑_j θ_j^2`. -/\nnoncomputable def holevoCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (∑ j, (Zmat d B ρ j j).re) + traceNormReal ((Zmat d B ρ).map Complex.im)\n    - ∑ j, (theta d B ρ j) ^ 2\n\n/-- Source Eq. (nh): Nagaoka–Hayashi feasibility. -/\ndef NHFeasible (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (L : Fin (d ^ 2 - 1) → Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ j k, L j k = L k j) ∧ (∀ j k, (L j k).IsHermitian) ∧\n    (Matrix.of fun (p : Fin (d ^ 2 - 1) × Fin d) (q : Fin (d ^ 2 - 1) × Fin d) =>\n      (L p.1 q.1 - B p.1 * B q.1) p.2 q.2).PosSemidef\n\n/-- Source Eq. (nh): `C_NH = inf_L ∑_j tr(ρ L_jj) - ∑_j θ_j^2`. -/\nnoncomputable def nhCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ L, NHFeasible d B L ∧\n    x = (∑ j, (ρ * L j j).trace.re) - ∑ j, (theta d B ρ j) ^ 2}\n\n/-- A finite-outcome POVM: positive semidefinite effects summing to the identity. -/\ndef IsPOVM {d m : ℕ} (M : Fin m → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ s, (M s).PosSemidef) ∧ ∑ s, M s = 1\n\n/-- Classical Fisher matrix of the POVM `M` for the model `ρ_θ = I/d + ∑_j θ_j B_j`:\n`J_{jk} = ∑_s tr(B_j M_s) tr(B_k M_s) / tr(ρ M_s)`. -/\nnoncomputable def fisherPOVM (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) {m : ℕ} (M : Fin m → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin (d ^ 2 - 1)) (Fin (d ^ 2 - 1)) ℝ :=\n  Matrix.of fun j k =>\n    ∑ s, (B j * M s).trace.re * (B k * M s).trace.re / (ρ * M s).trace.re\n\n/-- Source (Das et al. Eq. (3)): `C_MI = inf_M tr J_M^{-1}` over (finite-outcome)\nPOVMs with nonsingular classical Fisher matrix. -/\nnoncomputable def miCost (d : ℕ) (B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sInf {x : ℝ | ∃ (m : ℕ) (M : Fin m → Matrix (Fin d) (Fin d) ℂ), IsPOVM M ∧\n    IsUnit (fisherPOVM d B ρ M).det ∧ x = ((fisherPOVM d B ρ M)⁻¹).trace}\n\n/-- The maximally mixed state `I_d / d`. -/\nnoncomputable def maxMixed (d : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((d : ℂ)⁻¹) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Squared Hilbert–Schmidt distance `‖ρ - I/d‖_HS^2 = tr((ρ - I/d)^2)`. -/\nnoncomputable def hsDistSqToMaxMixed {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  ((ρ - maxMixed d) * (ρ - maxMixed d)).trace.re\n\n/-- Stability statement for a ratio `R` at purity `P`. -/\ndef StabilityFor (d : ℕ) (ρ : Matrix (Fin d) (Fin d) ℂ) (R : ℝ) : Prop :=\n  (d : ℝ) * ((d : ℝ) * purity ρ - 1) / (((d : ℝ) - 1) * (1 + purity ρ)) ≤ (d : ℝ) + 1 - R ∧\n  ∀ ε : ℝ, (d : ℝ) + 1 - ε ≤ R →\n    hsDistSqToMaxMixed ρ ≤ 2 * ((d : ℝ) - 1) * ε / (d : ℝ) ^ 2\n\n/-- Corollary (stability): for `R = C_NH/C_H` (all states) and `R = C_MI/C_H`\n(full-rank states), `d+1-R ≥ d(dP-1)/((d-1)(1+P))`, and `R ≥ d+1-ε` implies\n`‖ρ - I/d‖_HS^2 ≤ 2(d-1)ε/d^2`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ B : Fin (d ^ 2 - 1) → Matrix (Fin d) (Fin d) ℂ,\n    IsTracelessHermitianONB d B →\n      (∀ ρ : Matrix (Fin d) (Fin d) ℂ, IsDensity ρ →\n        StabilityFor d ρ (nhCost d B ρ / holevoCost d B ρ)) ∧\n      (∀ ρ : Matrix (Fin d) (Fin d) ℂ, ρ.PosDef → ρ.trace = 1 →\n        StabilityFor d ρ (miCost d B ρ / holevoCost d B ρ))\n",
+   "target_sha256": "7dbdf87ceac2d470356c9c9fe60353d02448ef1ab27ec8a108925caac49b42be",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7dbdf87ceac2d470356c9c9fe60353d02448ef1ab27ec8a108925caac49b42be",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:37.301397163Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "ONB, $P$, $C_H$, $C_{NH}$ as in c1; $C_{MI}$ as in c5; $\\|X\\|_{HS}^2=\\operatorname{tr}(X^\\dagger X)$, here $\\operatorname{tr}((\\rho-I/d)^2)$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\rho\\in M_d(\\mathbb C)$; $\\varepsilon\\in\\mathbb R$.",
+     "quantifiers": "For all $d\\ge2$, ONBs $B$: for all density $\\rho$ with $R=C_{NH}/C_H$, and for all full-rank density $\\rho$ with $R=C_{MI}/C_H$: the inequality holds, and for all real $\\varepsilon$, $R\\ge d+1-\\varepsilon$ implies the HS bound.",
+     "assumptions": "$d\\ge2$; $B$ traceless Hermitian ONB; $\\rho$ density (full rank for the MI ratio).",
+     "conclusions": "$d+1-R\\ge d(dP-1)/((d-1)(1+P))$ and $R\\ge d+1-\\varepsilon\\Rightarrow\\|\\rho-I/d\\|_{HS}^2\\le2(d-1)\\varepsilon/d^2$.",
+     "boundaries": "At $\\rho=I/d$ both sides of the first inequality vanish; negative $\\varepsilon$ makes the hypothesis impossible.",
+     "nonvacuity": "Any density matrix, e.g. $I/d$ or the depolarized states of the source.",
+     "why_useful": "A robust (stability) form of the uniqueness of the maximizer: ratios close to $d+1$ force the state close to maximally mixed in Hilbert-Schmidt distance.",
+     "prerequisites": "Main theorem ratio bound (c1) and its MI analogue (c5); $P-1/d=\\|\\rho-I/d\\|_{HS}^2$; $1+P\\le2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quantitative stability: a near-maximal ratio forces closeness to the maximally mixed state",
+     "statement": "With the ONB setup, $C_H$, $C_{NH}$, $C_{MI}$ and $P$ as in the previous targets, let $R$ be $C_{NH}/C_H$ (any density $\\rho$) or $C_{MI}/C_H$ (full-rank $\\rho$). Then $d+1-R\\ge\\frac{d(dP-1)}{(d-1)(1+P)}$. Consequently, if $R\\ge d+1-\\varepsilon$ then $\\|\\rho-I/d\\|_{HS}^2=\\operatorname{tr}((\\rho-I/d)^2)\\le\\frac{2(d-1)\\varepsilon}{d^2}$.",
+     "motivation": "The main theorem says the ratio $d+1$ occurs only at $I/d$. A stability version says that ratios close to $d+1$ force the state to be close to $I/d$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Subtract the ratio bound $R\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}$ (NH case from the main theorem, MI case from the individual-measurement result) from $d+1$, which gives the displayed inequality. Then use $P-1/d=\\|\\rho-I/d\\|_{HS}^2$ and $1+P\\le2$ to turn it into the Hilbert–Schmidt estimate."
+    },
+    "zh": {
+     "title": "定量稳定性:接近最大的比值迫使态接近最大混合态",
+     "statement": "ONB 设定及 $C_H$、$C_{NH}$、$C_{MI}$、$P$ 同前。设 $R$ 为 $C_{NH}/C_H$(任意密度矩阵 $\\rho$)或 $C_{MI}/C_H$(满秩 $\\rho$)。则 $d+1-R\\ge\\frac{d(dP-1)}{(d-1)(1+P)}$。因此,若 $R\\ge d+1-\\varepsilon$,则 $\\|\\rho-I/d\\|_{HS}^2=\\operatorname{tr}((\\rho-I/d)^2)\\le\\frac{2(d-1)\\varepsilon}{d^2}$。",
+     "motivation": "主定理说明比值 $d+1$ 仅在 $I/d$ 处出现。稳定性版本说明,比值接近 $d+1$ 时态必接近 $I/d$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "用 $d+1$ 减去比值界 $R\\le\\frac{d^2+d-1-P}{(d-1)(1+P)}$(NH 情形来自主定理,MI 情形来自个体测量结果),得到所列不等式。再利用 $P-1/d=\\|\\rho-I/d\\|_{HS}^2$ 与 $1+P\\le2$ 得到 Hilbert–Schmidt 估计。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short algebraic corollary once the ratio bounds of the main theorems are available.",
+     "zh": "在得到主定理的比值界之后,这是一个简短的代数推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6e51d3dfcf36bc8996ca3257"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-c6f65c3f8b7c2d1a01ef9d57"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`StabilityFor` encodes two parts: d+1−R ≥ d(dP−1)/((d−1)(1+P)), and, for every real ε, R ≥ d+1−ε implies tr((ρ−I/d)²) ≤ 2(d−1)ε/d². It is applied to R = C_NH/C_H for all densities and to R = C_MI/C_H for full-rank densities, exactly as in the source. The definitions are shared with c1 and c5, and the HS distance is the real trace of the square of the Hermitian difference."
+   },
+   "provenance": {
+    "whole_key": "ee5181857d859070dda3e05cca5b4c0e38d8e1ebf73e6d95b266bccb243af76f",
+    "child_key": "c5c0a6933d062953a77e484a1ad9f91895f50e3c8ca66f15bc6164c2bbb31600",
+    "whole_proposal_sha256": "e811ad45ec6b29b6918cb81b2cfa8344942877541e80c7f9fff339fb56ac7dc0",
+    "whole_audit_sha256": "4264c63dc8dd4b813292430727b3d26d80c43813807175892d081210791e3411",
+    "proposal_sha256": "e98c2470d505b779a73d65fffd94dffc471143fd651c4291f950200331123929",
+    "audit_sha256": "a6eb648213885d77a9c74798ddedc73185c6945ac1e06a79a72d4dc512ca0aff"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

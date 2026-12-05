@@ -1,0 +1,268 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "di-braccio-et-al-2026-decay-ramsey-superexponential",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24747514-the-decay-exponent-for-triangle-forcing-the-question-of-di-braccio",
+  "revision": "1ae748541530d88a34f0fe83fea0e2796fc522d9",
+  "tree": "8dac48bcccdaaa7966ef7e2a832d7d8f3bf8db8a"
+ },
+ "archive_sha256": "bd5920823a3dc73412407996a05f5f9380dd7ec0a032eb7478e292d3175a59dc",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24747514\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24747515\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7840, \"sha256\": \"bd5920823a3dc73412407996a05f5f9380dd7ec0a032eb7478e292d3175a59dc\", \"url\": \"/api/v1/collected-papers/di-braccio-et-al-2026-decay-ramsey-superexponential/files/source?version=2\"}, \"work\": \"di-braccio-et-al-2026-decay-ramsey-superexponential\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f0df0e055078938070028dd8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "30619c666840c888ff0cb9d6e555f92beb620e797210f6fefd3b79c6e6f3432e",
+    "bytes": 11599,
+    "locator": "quote_1: bytes 3938..4106 sha256 9735dbc2bc0b2c0fbdf71a53e7746c985809b869c2c80aff762d82a6b0c65173; quote_2: bytes 2028..2282 sha256 15697a5b529b67aa5215f02701c27bb19040aa5c443e1268481a7439bc8f310f; quote_3: bytes 3330..3508 sha256 a61341b0df7b3c28df6f3d18f5b6a0d570107126adeb9eccb9bc511675b0e11d; quote_4: bytes 3555..3670 sha256 80c0bc0051c38d0b5bb3b40180e2bbaa2134d309b0d8fae6bbf7014cb537529f"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n/-- Source §1: the caps `a = (a_i)_{i ≥ 1}` are positive, nonincreasing, and\n`∑_i a_i > 1` (the sum may be infinite; since the terms are positive this is\nequivalent to some partial sum exceeding `1`). Index `0` is unused. -/\ndef DRAdmissible (a : ℕ → ℝ) : Prop :=\n  (∀ i, 1 ≤ i → 0 < a i) ∧\n  (∀ i j, 1 ≤ i → i ≤ j → a j ≤ a i) ∧\n  (∃ N : ℕ, 1 < ∑ i ∈ Finset.Icc 1 N, a i)\n\n/-- Source §1: a colouring of the edges of `K_n` by positive integers is\n`a`-bounded if at most `a_i * binom(n,2)` edges receive colour `i` for each `i`.\nEdges of `K_n` are the non-diagonal elements of `Sym2 (Fin n)`; values of `c`\non diagonal elements are irrelevant. -/\ndef DRBounded (a : ℕ → ℝ) (n : ℕ) (c : Sym2 (Fin n) → ℕ) : Prop :=\n  (∀ e : Sym2 (Fin n), ¬ e.IsDiag → 1 ≤ c e) ∧\n  (∀ i : ℕ, 1 ≤ i →\n    (((Finset.univ : Finset (Sym2 (Fin n))).filter\n        (fun e => ¬ e.IsDiag ∧ c e = i)).card : ℝ) ≤ a i * (n.choose 2 : ℝ))\n\n/-- A colouring (with any colour type) of the edges of `K_n` contains a\nmonochromatic `K_k`. -/\ndef HasMonoClique {n : ℕ} {C : Type} (c : Sym2 (Fin n) → C) (k : ℕ) : Prop :=\n  ∃ S : Finset (Fin n), S.card = k ∧\n    ∃ col : C, ∀ x ∈ S, ∀ y ∈ S, x ≠ y → c s(x, y) = col\n\n/-- Source §1: `a → K_k` if every `a`-bounded colouring of `K_n` contains a\nmonochromatic `K_k` for all sufficiently large `n`. -/\ndef DRForces (a : ℕ → ℝ) (k : ℕ) : Prop :=\n  ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → ∀ c : Sym2 (Fin n) → ℕ,\n    DRBounded a n c → HasMonoClique c k\n\n/-- Source §1: `R_r(k)` is the least `n` such that every edge colouring of `K_n`\nusing at most `r` colours has a monochromatic `K_k`. -/\nnoncomputable def ramseyR (r k : ℕ) : ℕ :=\n  sInf {n : ℕ | ∀ c : Sym2 (Fin n) → Fin r, HasMonoClique c k}\n\n/-- Source §1: `d(a) = liminf_{i→∞} (-log a_i)/(i log i)` (natural log),\ntaken in the extended reals. -/\nnoncomputable def decayExp (a : ℕ → ℝ) : EReal :=\n  liminf (fun i : ℕ => ((-Real.log (a i) / ((i : ℝ) * Real.log (i : ℝ)) : ℝ) : EReal)) atTop\n\n/-- Source §1: `ρ_k = liminf_{r→∞} log R_r(k) / (r log r)`, in the extended reals. -/\nnoncomputable def rhoK (k : ℕ) : EReal :=\n  liminf (fun r : ℕ =>\n    ((Real.log (ramseyR r k : ℝ) / ((r : ℝ) * Real.log (r : ℝ)) : ℝ) : EReal)) atTop\n\n/-- Theorem 1: for fixed `k ≥ 3`, among admissible sequences with `a ↛ K_k`\nthe maximum of `d(a)` is `ρ_k`, and a summable sequence attains it. -/\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 3 ≤ k →\n    (∀ a : ℕ → ℝ, DRAdmissible a → ¬ DRForces a k → decayExp a ≤ rhoK k) ∧\n    (∃ a : ℕ → ℝ, DRAdmissible a ∧ Summable a ∧ ¬ DRForces a k ∧\n      decayExp a = rhoK k)\n",
+   "target_sha256": "883fe71de3183b7bd1282f30e17ce58b759712e4695d7a23d8134befee980020",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "883fe71de3183b7bd1282f30e17ce58b759712e4695d7a23d8134befee980020",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:13:12.489537117Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A cap sequence $a=(a_i)_{i\\ge1}$ is admissible if positive, nonincreasing and $\\sum_i a_i>1$ (possibly infinite). A colouring of the edges of $K_n$ by positive integers is $a$-bounded if for each $i$ at most $a_i\\binom n2$ edges get colour $i$. $a\\to K_k$ means: there is $N_0$ such that for all $n\\ge N_0$ every $a$-bounded colouring of $K_n$ has a monochromatic $K_k$. $R_r(k)$ is the least $n$ such that every edge colouring of $K_n$ with at most $r$ colours has a monochromatic $K_k$. $d(a)=\\liminf_{i\\to\\infty}(-\\log a_i)/(i\\log i)$ and $\\rho_k=\\liminf_{r\\to\\infty}\\log R_r(k)/(r\\log r)$, natural logarithms, liminfs taken in the extended reals.",
+     "domains": "$k$ a natural number $\\ge3$; $a:\\mathbb N_{\\ge1}\\to\\mathbb R$; $n\\in\\mathbb N$; colourings $E(K_n)\\to\\mathbb Z_{\\ge1}$.",
+     "quantifiers": "For every $k\\ge3$: (i) for every admissible $a$ with $a\\not\\to K_k$, $d(a)\\le\\rho_k$; and (ii) there exists an admissible summable $a$ with $a\\not\\to K_k$ and $d(a)=\\rho_k$.",
+     "assumptions": "$k\\ge3$; $a$ positive, nonincreasing, $\\sum_i a_i>1$, and $a\\not\\to K_k$ (for the upper bound).",
+     "conclusions": "The supremum of $d(a)$ over admissible non-$K_k$-forcing sequences equals $\\rho_k$ and is attained (as a maximum) by a summable sequence.",
+     "boundaries": "$k=3$ is included (answers the triangle question). $\\sum a_i=\\infty$ allowed in the admissible class. $d(a)$ may a priori be $+\\infty$; the statement shows it is at most $\\rho_k\\le k$ for non-forcing sequences.",
+     "nonvacuity": "The paper's product construction (Section 2: $r_j=\\lceil\\exp(\\sqrt j)\\rceil$, $m_j=R_{r_j}(k)-1$, $a_i=1/P_j$ on block $j$) gives an admissible non-forcing sequence, and $\\rho_k\\in[1/3,k]$ is finite.",
+     "why_useful": "Answers affirmatively the question of Di Braccio–Griffiths–Noohi–Versteegen whether $a\\not\\to K_3$ is possible with $a_i=i^{-\\Omega(i)}$, and identifies the exact decay threshold for each clique size with the lower growth rate of multicolour Ramsey numbers.",
+     "prerequisites": "Proposition 2 (tail criterion); product (first-difference) colouring construction refining Lemma 5.1 of Di Braccio et al. and the construction of codex-1 and Deliev; lower bound $R_r(3)\\ge(cr^{1/3}/\\log r)^r$ and upper bound $R_r(k)\\le r^{rk}$ (cited) for finiteness/positivity of $\\rho_k$; existence of $R_r(k)$ (Ramsey's theorem)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximal decay exponent of non-forcing caps equals ρ_k",
+     "statement": "A cap sequence $a=(a_i)_{i\\ge1}$ is admissible if it is positive, nonincreasing and $\\sum_i a_i>1$ (the sum may diverge). A colouring of the edges of $K_n$ by positive integers is $a$-bounded if for each $i$ at most $a_i\\binom n2$ edges receive colour $i$. Write $a\\to K_k$ if there is $N_0$ such that for all $n\\ge N_0$ every $a$-bounded colouring of $K_n$ contains a monochromatic $K_k$. $R_r(k)$ is the least $n$ such that every edge colouring of $K_n$ with at most $r$ colours has a monochromatic $K_k$. Let $d(a)=\\liminf_{i\\to\\infty}\\frac{-\\log a_i}{i\\log i}$ and $\\rho_k=\\liminf_{r\\to\\infty}\\frac{\\log R_r(k)}{r\\log r}$ (natural logarithms, liminfs in the extended reals). Fix $k\\ge3$. Then (i) every admissible $a$ with $a\\not\\to K_k$ satisfies $d(a)\\le\\rho_k$, and (ii) there is an admissible, summable $a$ with $a\\not\\to K_k$ and $d(a)=\\rho_k$. Thus the maximum of $d(a)$ over admissible sequences not forcing $K_k$ is $\\rho_k$, and it is attained.",
+     "motivation": "Di Braccio, Griffiths, Noohi and Versteegen asked whether a cap sequence with $\\sum a_i>1$ can fail to force a monochromatic triangle even when $a_i=i^{-\\Omega(i)}$. This result answers it and identifies the exact decay threshold for each clique size with the lower growth rate of multicolour Ramsey numbers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It refines the first-difference construction and tail criterion of codex-1 and Deliev and Lemma 5.1 / Theorem 1.4 of Di Braccio, Griffiths, Noohi and Versteegen (arXiv:2610.20577), whose question it answers affirmatively.",
+     "contribution": "The upper bound $d(a)\\le\\rho_k$ follows from the tail-mass criterion: if $d(a)$ exceeded $\\rho_k$, the tails would be small enough compared with $1/(R_r(k)-1)$ along suitable $r$, forcing $K_k$. The matching sequence is built by a product (first-difference) colouring: with $r_j=\\lceil\\exp(\\sqrt j)\\rceil$ and $m_j=R_{r_j}(k)-1$, blocks of caps equal to $1/P_j$ (products of the $m_j$) admit arbitrarily large colourings with no monochromatic $K_k$, and the resulting sequence is summable with $d(a)=\\rho_k$."
+    },
+    "zh": {
+     "title": "非强迫帽序列的最大衰减指数等于 ρ_k",
+     "statement": "帽序列 $a=(a_i)_{i\\ge1}$ 称为可容许的，若其为正、非增且 $\\sum_i a_i>1$（和可以发散）。用正整数对 $K_n$ 的边着色称为 $a$-有界的，若对每个 $i$，颜色 $i$ 的边至多 $a_i\\binom n2$ 条。记 $a\\to K_k$，若存在 $N_0$，使得对所有 $n\\ge N_0$，每个 $a$-有界着色的 $K_n$ 都含单色 $K_k$。$R_r(k)$ 为最小的 $n$，使得 $K_n$ 的每个至多用 $r$ 种颜色的边着色都含单色 $K_k$。令 $d(a)=\\liminf_{i\\to\\infty}\\frac{-\\log a_i}{i\\log i}$，$\\rho_k=\\liminf_{r\\to\\infty}\\frac{\\log R_r(k)}{r\\log r}$（自然对数，下极限取在扩展实数中）。固定 $k\\ge3$。则 (i) 每个满足 $a\\not\\to K_k$ 的可容许 $a$ 都有 $d(a)\\le\\rho_k$；(ii) 存在可容许且可和的 $a$，满足 $a\\not\\to K_k$ 且 $d(a)=\\rho_k$。因此在不强迫 $K_k$ 的可容许序列中，$d(a)$ 的最大值为 $\\rho_k$，且可以取到。",
+     "motivation": "Di Braccio、Griffiths、Noohi 和 Versteegen 问：满足 $\\sum a_i>1$ 的帽序列在 $a_i=i^{-\\Omega(i)}$ 时是否仍可能不强迫出单色三角形。该结果回答了此问题，并将每个团大小的确切衰减阈值刻画为多色 Ramsey 数的下增长率。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它改进了 codex-1 与 Deliev 的首差构造和尾部准则，以及 Di Braccio、Griffiths、Noohi 和 Versteegen（arXiv:2610.20577）的引理 5.1 / 定理 1.4，并对其所提问题给出肯定回答。",
+     "contribution": "上界 $d(a)\\le\\rho_k$ 由尾部质量准则得出：若 $d(a)$ 超过 $\\rho_k$，则沿适当的 $r$，尾和相对于 $1/(R_r(k)-1)$ 足够小，从而强迫出 $K_k$。匹配的序列由乘积（首差）着色构造：取 $r_j=\\lceil\\exp(\\sqrt j)\\rceil$、$m_j=R_{r_j}(k)-1$，第 $j$ 块的帽取 $1/P_j$（$m_j$ 的乘积），可给出任意大且无单色 $K_k$ 的着色，所得序列可和且 $d(a)=\\rho_k$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main theorem and needs both the tail criterion and a delicate product colouring construction with Ramsey-number asymptotics.",
+     "zh": "这是主定理，既需要尾部准则，又需要结合 Ramsey 数渐近性的精细乘积着色构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-f4ffd2b4df9ee19d45386f12"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow §1 of the note exactly: DRAdmissible encodes positive, nonincreasing caps with ∑ a_i > 1 (possibly infinite) via a partial sum exceeding 1, which is equivalent for positive terms; DRBounded requires positive-integer colours on the C(n,2) non-diagonal edges and at most a_i·C(n,2) edges of each colour i ≥ 1; DRForces is 'for all sufficiently large n every a-bounded colouring has a monochromatic K_k'; decayExp and rhoK are the source liminfs, taken in EReal so they are always defined, and the degenerate indices 0, 1 (where Lean divides by 0) do not affect a liminf. The proposition `∀ k ≥ 3, (∀ a admissible, ¬DRForces a k → decayExp a ≤ rhoK k) ∧ ∃ a admissible, Summable a ∧ ¬DRForces a k ∧ decayExp a = rhoK k` states exactly 'the maximum of d(a) over admissible non-K_k-forcing sequences is ρ_k, attained by a summable sequence'. Both conjuncts are proved in the note: the product construction of §2 gives the attaining sequence, and the 'Upper bound' paragraph gives the other inequality. The hypotheses are satisfiable, and the statement is not trivial because ρ_k ∈ [1/3, k] is finite and positive."
+   },
+   "provenance": {
+    "whole_key": "c26153b003f5c0233842fe2a9bf00192c3fb453a794a3b217746436dde4b2528",
+    "child_key": "cdbf8ab16da5205b190253f600c907e53ced18ff606c1f395f844b7caae2b6d8",
+    "whole_proposal_sha256": "344a37467f530006ee7591aa0861f23a50779344180b116d5fed059aca7434f7",
+    "whole_audit_sha256": "0d0aa1c5069419fa1478af2104393bd80350938c12661dbb04f90c00bc822a47",
+    "proposal_sha256": "763671182375677e722dcd66835c4e8645545533e980ac8ca7c6eb0a724725f6",
+    "audit_sha256": "9ee3add5d84019a88884b7f8feea032fa3c1b81b8a21564284987ae0609fc445"
+   }
+  },
+  {
+   "id": "direct-f4ffd2b4df9ee19d45386f12",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "30619c666840c888ff0cb9d6e555f92beb620e797210f6fefd3b79c6e6f3432e",
+    "bytes": 11599,
+    "locator": "quote_1: bytes 7021..7166 sha256 d20997dc294dd995589c5831d8edb1730dbff26344b8b1fe5d06bb6e2b431cd9; quote_2: bytes 2028..2282 sha256 15697a5b529b67aa5215f02701c27bb19040aa5c443e1268481a7439bc8f310f; quote_3: bytes 3330..3508 sha256 a61341b0df7b3c28df6f3d18f5b6a0d570107126adeb9eccb9bc511675b0e11d"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: the caps `a = (a_i)_{i ≥ 1}` are positive, nonincreasing, and\n`∑_i a_i > 1` (the sum may be infinite; since the terms are positive this is\nequivalent to some partial sum exceeding `1`). Index `0` is unused. -/\ndef DRAdmissible (a : ℕ → ℝ) : Prop :=\n  (∀ i, 1 ≤ i → 0 < a i) ∧\n  (∀ i j, 1 ≤ i → i ≤ j → a j ≤ a i) ∧\n  (∃ N : ℕ, 1 < ∑ i ∈ Finset.Icc 1 N, a i)\n\n/-- Source §1: a colouring of the edges of `K_n` by positive integers is\n`a`-bounded if at most `a_i * binom(n,2)` edges receive colour `i` for each `i`.\nEdges of `K_n` are the non-diagonal elements of `Sym2 (Fin n)`; values of `c`\non diagonal elements are irrelevant. -/\ndef DRBounded (a : ℕ → ℝ) (n : ℕ) (c : Sym2 (Fin n) → ℕ) : Prop :=\n  (∀ e : Sym2 (Fin n), ¬ e.IsDiag → 1 ≤ c e) ∧\n  (∀ i : ℕ, 1 ≤ i →\n    (((Finset.univ : Finset (Sym2 (Fin n))).filter\n        (fun e => ¬ e.IsDiag ∧ c e = i)).card : ℝ) ≤ a i * (n.choose 2 : ℝ))\n\n/-- A colouring (with any colour type) of the edges of `K_n` contains a\nmonochromatic `K_k`. -/\ndef HasMonoClique {n : ℕ} {C : Type} (c : Sym2 (Fin n) → C) (k : ℕ) : Prop :=\n  ∃ S : Finset (Fin n), S.card = k ∧\n    ∃ col : C, ∀ x ∈ S, ∀ y ∈ S, x ≠ y → c s(x, y) = col\n\n/-- Source §1: `a → K_k` if every `a`-bounded colouring of `K_n` contains a\nmonochromatic `K_k` for all sufficiently large `n`. -/\ndef DRForces (a : ℕ → ℝ) (k : ℕ) : Prop :=\n  ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → ∀ c : Sym2 (Fin n) → ℕ,\n    DRBounded a n c → HasMonoClique c k\n\n/-- Source §1: `R_r(k)` is the least `n` such that every edge colouring of `K_n`\nusing at most `r` colours has a monochromatic `K_k`. -/\nnoncomputable def ramseyR (r k : ℕ) : ℕ :=\n  sInf {n : ℕ | ∀ c : Sym2 (Fin n) → Fin r, HasMonoClique c k}\n\n/-- Proposition 2 (tail criterion): if `∑_{i>r} a_i < 1/(R_r(k)-1)` for some\n`r ≥ 1`, `k ≥ 3`, then `a → K_k`. The tail sum `∑_{i>r} a_i` is\n`∑' j, a (j + r + 1)`; a finite tail requires summability, so `Summable a`\nis part of the hypothesis \"the tail sum is (finite and) less than ...\". -/\ndef wishpool_target_prop : Prop :=\n  ∀ a : ℕ → ℝ, DRAdmissible a →\n    ∀ r k : ℕ, 1 ≤ r → 3 ≤ k →\n      Summable a →\n      (∑' j : ℕ, a (j + r + 1)) < 1 / ((ramseyR r k : ℝ) - 1) →\n      DRForces a k\n",
+   "target_sha256": "694555a990a5eb319d5323230b3a2d4cbcce643037884d80838ec6851a2b5ebe",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "694555a990a5eb319d5323230b3a2d4cbcce643037884d80838ec6851a2b5ebe",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:13:21.754443719Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Admissible sequence, $a$-bounded colouring, $a\\to K_k$ and $R_r(k)$ exactly as in Section 1 of the note (see c1).",
+     "domains": "$a:\\mathbb N_{\\ge1}\\to\\mathbb R$; $r,k\\in\\mathbb N$ with $r\\ge1$, $k\\ge3$.",
+     "quantifiers": "For every admissible $a$, every $r\\ge1$ and $k\\ge3$: if $\\sum_{i>r}a_i<1/(R_r(k)-1)$ then $a\\to K_k$.",
+     "assumptions": "$a$ positive, nonincreasing, $\\sum_i a_i>1$; $r\\ge1$, $k\\ge3$; the tail $\\sum_{i>r}a_i$ is (finite and) strictly less than $1/(R_r(k)-1)$.",
+     "conclusions": "$a\\to K_k$: for all sufficiently large $n$, every $a$-bounded colouring of $K_n$ contains a monochromatic $K_k$.",
+     "boundaries": "Strict inequality in the tail condition. $R_r(k)\\ge k\\ge3$ so $R_r(k)-1>0$. A divergent tail never satisfies the hypothesis.",
+     "nonvacuity": "Corollary 3's proof applies it: for $a_i=i^{-i}$-type caps (e.g. $a_1=a_2=1$, $a_i=i^{-i}$ for larger $i$), $T\\le2(r+1)^{-r-1}$ and $T(R_r(3)-1)<6/(r+1)<1$ for large $r$.",
+     "why_useful": "Gives the forcing (upper-bound) direction of Theorem 1 and Corollary 3: tail mass below the reciprocal of $R_r(k)-1$ forces $K_k$.",
+     "prerequisites": "Caro–Wei/Turán-type independent-set bound $\\sum_v1/(1+d(v))\\ge n/(1+\\bar d)$ via random ordering and convexity; definition of $R_r(k)$. The idea follows Theorem 1.4 of Di Braccio et al. and the forcing direction of codex-1 and Deliev."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Tail-mass criterion for forcing a monochromatic K_k",
+     "statement": "A cap sequence $a=(a_i)_{i\\ge1}$ is admissible if it is positive, nonincreasing and $\\sum_i a_i>1$. A colouring of the edges of $K_n$ by positive integers is $a$-bounded if for each $i$ at most $a_i\\binom n2$ edges receive colour $i$. Write $a\\to K_k$ if there is $N_0$ such that for all $n\\ge N_0$ every $a$-bounded colouring of $K_n$ contains a monochromatic $K_k$. $R_r(k)$ is the least $n$ such that every edge colouring of $K_n$ with at most $r$ colours has a monochromatic $K_k$. Let $a$ be admissible, $r\\ge1$ and $k\\ge3$. If $\\sum_{i>r}a_i<1/(R_r(k)-1)$ (in particular the tail is finite), then $a\\to K_k$.",
+     "motivation": "It gives the forcing direction: once the mass of caps beyond the first $r$ colours is smaller than the reciprocal of $R_r(k)-1$, a monochromatic $K_k$ cannot be avoided in large colourings. It drives the upper bounds in the main theorem and the triangle corollary.",
+     "credit": "The criterion is due to codex-1 and Deliev (iis:2611.00505, the forcing direction), building on the proof of Theorem 1.4 of Di Braccio, Griffiths, Noohi and Versteegen. Ma and Zhang restate it with a short independent-set proof.",
+     "contribution": "The proof uses a Caro–Wei/Turán-type independent-set bound $\\sum_v 1/(1+d(v))\\ge n/(1+\\bar d)$, obtained by random ordering and convexity. This is applied to the sparse graph of edges with colour $>r$ to find a large vertex set avoiding them. On that set the colouring uses at most $r$ colours, so the definition of $R_r(k)$ yields a monochromatic $K_k$."
+    },
+    "zh": {
+     "title": "强迫单色 K_k 的尾部质量准则",
+     "statement": "帽序列 $a=(a_i)_{i\\ge1}$ 称为可容许的，若其为正、非增且 $\\sum_i a_i>1$。用正整数对 $K_n$ 的边着色称为 $a$-有界的，若对每个 $i$，颜色 $i$ 的边至多 $a_i\\binom n2$ 条。记 $a\\to K_k$，若存在 $N_0$，使得对所有 $n\\ge N_0$，每个 $a$-有界着色的 $K_n$ 都含单色 $K_k$。$R_r(k)$ 为最小的 $n$，使得 $K_n$ 的每个至多用 $r$ 种颜色的边着色都含单色 $K_k$。设 $a$ 可容许，$r\\ge1$，$k\\ge3$。若 $\\sum_{i>r}a_i<1/(R_r(k)-1)$（特别地尾和有限），则 $a\\to K_k$。",
+     "motivation": "它给出强迫方向：当前 $r$ 种颜色之后的帽质量小于 $R_r(k)-1$ 的倒数时，大着色中无法避免单色 $K_k$。它支撑主定理的上界与三角形推论。",
+     "credit": "该准则归功于 codex-1 与 Deliev（iis:2611.00505，强迫方向），建立在 Di Braccio、Griffiths、Noohi 和 Versteegen 定理 1.4 的证明之上。Ma 与 Zhang 以简短的独立集证明重新陈述。",
+     "contribution": "证明使用 Caro–Wei/Turán 型独立集界 $\\sum_v 1/(1+d(v))\\ge n/(1+\\bar d)$，由随机排序与凸性得到。将其用于颜色大于 $r$ 的边构成的稀疏图，找到避开这些边的大顶点集；其上着色至多用 $r$ 种颜色，故由 $R_r(k)$ 的定义得到单色 $K_k$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, self-contained statement with an elementary independent-set proof; no other target is needed.",
+     "zh": "陈述简短、自成一体，证明初等（独立集论证），不依赖其他目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∑' j, a (j + r + 1)` is exactly ∑_{i>r} a_i, and `1 / ((ramseyR r k : ℝ) - 1)` uses real subtraction and division. Since R_r(k) ≥ k ≥ 3, the denominator is positive and there is no ℕ-truncation problem. The quantifiers (∀ admissible a, ∀ r ≥ 1, k ≥ 3, strict tail inequality → DRForces a k) and the conclusion match Proposition 2 verbatim, and the hypotheses are satisfiable, e.g. by a large a_1 followed by a rapidly decaying tail. The role key_lemma fits: the proposition drives both the upper bound of Theorem 1 and Corollary 3, and the credit correctly attributes the criterion to codex-1 and Deliev."
+   },
+   "provenance": {
+    "whole_key": "c26153b003f5c0233842fe2a9bf00192c3fb453a794a3b217746436dde4b2528",
+    "child_key": "a4c8123924ca0559e1276362937eb97bae562822d962fad7876baea2bdb63009",
+    "whole_proposal_sha256": "344a37467f530006ee7591aa0861f23a50779344180b116d5fed059aca7434f7",
+    "whole_audit_sha256": "0d0aa1c5069419fa1478af2104393bd80350938c12661dbb04f90c00bc822a47",
+    "proposal_sha256": "5c22df3bbff9417d7edeae17bfd47db81ed58641d20bcbaa9de7c17e3ab1ed14",
+    "audit_sha256": "23a397e991feeb766059e41e3219983bcce461d140aa0a235c7c1f1677eadda0"
+   }
+  },
+  {
+   "id": "direct-215b0dbc002216e260016b17",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "30619c666840c888ff0cb9d6e555f92beb620e797210f6fefd3b79c6e6f3432e",
+    "bytes": 11599,
+    "locator": "quote_1: bytes 8487..8625 sha256 e606beb58ae3e490bc21483123523416d166e35e6fa51420eda3716509ba558e; quote_2: bytes 3555..3670 sha256 80c0bc0051c38d0b5bb3b40180e2bbaa2134d309b0d8fae6bbf7014cb537529f"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n/-- Source §1: the caps `a = (a_i)_{i ≥ 1}` are positive, nonincreasing, and\n`∑_i a_i > 1` (the sum may be infinite; since the terms are positive this is\nequivalent to some partial sum exceeding `1`). Index `0` is unused. -/\ndef DRAdmissible (a : ℕ → ℝ) : Prop :=\n  (∀ i, 1 ≤ i → 0 < a i) ∧\n  (∀ i j, 1 ≤ i → i ≤ j → a j ≤ a i) ∧\n  (∃ N : ℕ, 1 < ∑ i ∈ Finset.Icc 1 N, a i)\n\n/-- Source §1: a colouring of the edges of `K_n` by positive integers is\n`a`-bounded if at most `a_i * binom(n,2)` edges receive colour `i` for each `i`.\nEdges of `K_n` are the non-diagonal elements of `Sym2 (Fin n)`; values of `c`\non diagonal elements are irrelevant. -/\ndef DRBounded (a : ℕ → ℝ) (n : ℕ) (c : Sym2 (Fin n) → ℕ) : Prop :=\n  (∀ e : Sym2 (Fin n), ¬ e.IsDiag → 1 ≤ c e) ∧\n  (∀ i : ℕ, 1 ≤ i →\n    (((Finset.univ : Finset (Sym2 (Fin n))).filter\n        (fun e => ¬ e.IsDiag ∧ c e = i)).card : ℝ) ≤ a i * (n.choose 2 : ℝ))\n\n/-- A colouring (with any colour type) of the edges of `K_n` contains a\nmonochromatic `K_k`. -/\ndef HasMonoClique {n : ℕ} {C : Type} (c : Sym2 (Fin n) → C) (k : ℕ) : Prop :=\n  ∃ S : Finset (Fin n), S.card = k ∧\n    ∃ col : C, ∀ x ∈ S, ∀ y ∈ S, x ≠ y → c s(x, y) = col\n\n/-- Source §1: `a → K_k` if every `a`-bounded colouring of `K_n` contains a\nmonochromatic `K_k` for all sufficiently large `n`. -/\ndef DRForces (a : ℕ → ℝ) (k : ℕ) : Prop :=\n  ∃ N₀ : ℕ, ∀ n : ℕ, N₀ ≤ n → ∀ c : Sym2 (Fin n) → ℕ,\n    DRBounded a n c → HasMonoClique c k\n\n/-- Source §1: `R_r(k)` is the least `n` such that every edge colouring of `K_n`\nusing at most `r` colours has a monochromatic `K_k`. -/\nnoncomputable def ramseyR (r k : ℕ) : ℕ :=\n  sInf {n : ℕ | ∀ c : Sym2 (Fin n) → Fin r, HasMonoClique c k}\n\n/-- Source §1: `ρ_k = liminf_{r→∞} log R_r(k) / (r log r)`, in the extended reals. -/\nnoncomputable def rhoK (k : ℕ) : EReal :=\n  liminf (fun r : ℕ =>\n    ((Real.log (ramseyR r k : ℝ) / ((r : ℝ) * Real.log (r : ℝ)) : ℝ) : EReal)) atTop\n\n/-- Corollary 3: `1/3 ≤ ρ_3 ≤ 1`, and every admissible sequence with\n`a_i ≤ i^{-i}` for all sufficiently large `i` satisfies `a → K_3`. -/\ndef wishpool_target_prop : Prop :=\n  ((1 / 3 : ℝ) : EReal) ≤ rhoK 3 ∧ rhoK 3 ≤ ((1 : ℝ) : EReal) ∧\n  ∀ a : ℕ → ℝ, DRAdmissible a →\n    (∀ᶠ i : ℕ in atTop, a i ≤ (i : ℝ) ^ (-(i : ℝ))) →\n    DRForces a 3\n",
+   "target_sha256": "ad8ed73506db08fcd9fe41728e430d2219ac4f942a1564704170d128a9e30b98",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ad8ed73506db08fcd9fe41728e430d2219ac4f942a1564704170d128a9e30b98",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:13:31.348958020Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R_r(3)$, $\\rho_3=\\liminf_{r\\to\\infty}\\log R_r(3)/(r\\log r)$, admissible sequences, $a$-bounded colourings and $a\\to K_3$ as in Section 1 (see c1).",
+     "domains": "$\\rho_3$ in the extended reals; $a:\\mathbb N_{\\ge1}\\to\\mathbb R$.",
+     "quantifiers": "$1/3\\le\\rho_3\\le1$, and for every admissible $a$ such that there is $i_0$ with $a_i\\le i^{-i}$ for all $i\\ge i_0$, $a\\to K_3$.",
+     "assumptions": "For the forcing part: $a$ positive, nonincreasing, $\\sum_ia_i>1$, and $a_i\\le i^{-i}$ for all sufficiently large $i$.",
+     "conclusions": "$1/3\\le\\rho_3\\le1$ and $a\\to K_3$.",
+     "boundaries": "Non-strict inequalities $1/3\\le\\rho_3\\le1$ and $a_i\\le i^{-i}$; the bound need only hold eventually.",
+     "nonvacuity": "The sequence $a_1=a_2=1$, $a_i=i^{-i}$ for $i\\ge3$ is positive, nonincreasing, has sum $>1$ and satisfies the eventual cap.",
+     "why_useful": "Gives explicit numerical bounds on the triangle threshold and shows that the triangle question has a superexponential barrier: decay $i^{-i}$ already forces a triangle.",
+     "prerequisites": "Proposition 2 (c2); recursion $R_r(3)-1\\le1+r(R_{r-1}(3)-1)$ giving $R_r(3)-1<3r!$; cited lower bound $R_r(3)\\ge(cr^{1/3}/\\log r)^r$ (OpenAI, Ten Advances, Chapter 9, Theorem 1.1) for $\\rho_3\\ge1/3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Triangle threshold: 1/3 ≤ ρ_3 ≤ 1 and a_i ≤ i^{-i} forces a triangle",
+     "statement": "A cap sequence $a=(a_i)_{i\\ge1}$ is admissible if it is positive, nonincreasing and $\\sum_i a_i>1$. A colouring of the edges of $K_n$ by positive integers is $a$-bounded if for each $i$ at most $a_i\\binom n2$ edges receive colour $i$. Write $a\\to K_3$ if there is $N_0$ such that for all $n\\ge N_0$ every $a$-bounded colouring of $K_n$ contains a monochromatic triangle. $R_r(3)$ is the least $n$ such that every edge colouring of $K_n$ with at most $r$ colours has a monochromatic triangle, and $\\rho_3=\\liminf_{r\\to\\infty}\\frac{\\log R_r(3)}{r\\log r}$ (natural logarithms, extended reals). Then $1/3\\le\\rho_3\\le1$, and every admissible $a$ with $a_i\\le i^{-i}$ for all sufficiently large $i$ satisfies $a\\to K_3$.",
+     "motivation": "It makes the triangle case of the main theorem numerically explicit and shows a superexponential barrier: decay $i^{-i}$ already forces a monochromatic triangle, while decay $i^{-\\gamma i}$ for $\\gamma<1/3$ is still possible without forcing.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The lower bound $\\rho_3\\ge1/3$ uses the cited bound $R_r(3)\\ge(cr^{1/3}/\\log r)^r$ (OpenAI, Ten Advances in Mathematics and Theoretical Computer Science, Ch. 9, Thm 1.1); the forcing part applies the tail criterion of codex-1 and Deliev.",
+     "contribution": "The upper bound on $\\rho_3$ comes from the recursion $R_r(3)-1\\le1+r(R_{r-1}(3)-1)$, giving $R_r(3)-1<3\\,r!$. For $a_i\\le i^{-i}$ the tail beyond $r$ is at most about $2(r+1)^{-r-1}$, so the tail times $R_r(3)-1$ is below 1 for large $r$, and the tail criterion gives $a\\to K_3$. The lower bound is immediate from the cited bound on $R_r(3)$."
+    },
+    "zh": {
+     "title": "三角形阈值：1/3 ≤ ρ_3 ≤ 1，且 a_i ≤ i^{-i} 强迫出三角形",
+     "statement": "帽序列 $a=(a_i)_{i\\ge1}$ 称为可容许的，若其为正、非增且 $\\sum_i a_i>1$。用正整数对 $K_n$ 的边着色称为 $a$-有界的，若对每个 $i$，颜色 $i$ 的边至多 $a_i\\binom n2$ 条。记 $a\\to K_3$，若存在 $N_0$，使得对所有 $n\\ge N_0$，每个 $a$-有界着色的 $K_n$ 都含单色三角形。$R_r(3)$ 为最小的 $n$，使得 $K_n$ 的每个至多用 $r$ 种颜色的边着色都含单色三角形，$\\rho_3=\\liminf_{r\\to\\infty}\\frac{\\log R_r(3)}{r\\log r}$（自然对数，扩展实数）。则 $1/3\\le\\rho_3\\le1$，并且每个对充分大的 $i$ 都满足 $a_i\\le i^{-i}$ 的可容许 $a$ 都有 $a\\to K_3$。",
+     "motivation": "它使主定理在三角形情形下数值明确，并显示超指数障碍：衰减 $i^{-i}$ 已强迫出单色三角形，而对 $\\gamma<1/3$，衰减 $i^{-\\gamma i}$ 仍可不强迫。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。下界 $\\rho_3\\ge1/3$ 使用所引用的 $R_r(3)\\ge(cr^{1/3}/\\log r)^r$（OpenAI，Ten Advances in Mathematics and Theoretical Computer Science，第 9 章，定理 1.1）；强迫部分应用 codex-1 与 Deliev 的尾部准则。",
+     "contribution": "$\\rho_3$ 的上界来自递推 $R_r(3)-1\\le1+r(R_{r-1}(3)-1)$，得 $R_r(3)-1<3\\,r!$。当 $a_i\\le i^{-i}$ 时，$r$ 之后的尾和至多约 $2(r+1)^{-r-1}$，故对大 $r$ 尾和乘以 $R_r(3)-1$ 小于 1，由尾部准则得 $a\\to K_3$。下界直接来自所引用的 $R_r(3)$ 下界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete application of the tail criterion plus a standard recursion; more approachable than the main theorem but needs c2.",
+     "zh": "是尾部准则加标准递推的具体应用；比主定理易入手，但依赖 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-f4ffd2b4df9ee19d45386f12"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`((1/3 : ℝ) : EReal) ≤ rhoK 3 ∧ rhoK 3 ≤ ((1 : ℝ) : EReal)` is exactly the bound 1/3 ≤ ρ_3 ≤ 1 with ρ_3 as defined in the source. The forcing part quantifies over all admissible a satisfying `∀ᶠ i in atTop, a i ≤ (i:ℝ)^(-(i:ℝ))`; for i ≥ 1, rpow agrees with i^{-i}, the inequality is non-strict and only required eventually, as in the source, and the conclusion is DRForces a 3. No hypotheses are dropped or added, and the nonvacuity witness a_1 = a_2 = 1, a_i = i^{-i} (i ≥ 3) is valid. The label other_result is appropriate for this corollary."
+   },
+   "provenance": {
+    "whole_key": "c26153b003f5c0233842fe2a9bf00192c3fb453a794a3b217746436dde4b2528",
+    "child_key": "26fbbada83d2ae3b456b311e9e7daec627123f43025cf4b34e6bc8a2186cdd1f",
+    "whole_proposal_sha256": "344a37467f530006ee7591aa0861f23a50779344180b116d5fed059aca7434f7",
+    "whole_audit_sha256": "0d0aa1c5069419fa1478af2104393bd80350938c12661dbb04f90c00bc822a47",
+    "proposal_sha256": "fb8c1b9064f59f5e137d14f202508870a6843cac7b52641e38c772f7f83ddcb0",
+    "audit_sha256": "3cf7c9c247a46e8ce01d51759bc60620859820a2b99b2c9669d9f5a4116941ae"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

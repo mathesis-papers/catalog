@@ -115,6 +115,19 @@ pub fn work_dir(cfg: &Config, work: &str) -> Result<PathBuf> {
     Ok(cfg.state.join("work").join(work))
 }
 
+/// The edition's source archive in a paper repository: at the root, or under
+/// the current version (directly or in its `publication/`) for repositories
+/// that keep only versioned copies. Its digest must be the edition's.
+pub fn edition_archive(repo: &Path, w: &Value) -> Option<Vec<u8>> {
+    let versioned = w["current_version"].as_u64().into_iter().flat_map(|v| {
+        ["", "publication/"].map(|sub| repo.join(format!("versions/v{v}/{sub}source.archive")))
+    });
+    std::iter::once(repo.join("source.archive"))
+        .chain(versioned)
+        .filter_map(|p| fs::read(p).ok())
+        .find(|b| sha(b) == s(&w["source"]["sha256"]))
+}
+
 /// The paper repository clone, replaced when its archive is not the edition
 /// `works.json` names.
 pub fn fetch(cfg: &Config, w: &Value) -> Result<PathBuf> {
@@ -124,11 +137,8 @@ pub fn fetch(cfg: &Config, w: &Value) -> Result<PathBuf> {
         "work has no valid paper repository",
     )?;
     let dest = cfg.state.join("papers").join(repo);
-    let current = |d: &Path| {
-        d.join("formalization/nodes.json").is_file()
-            && fs::read(d.join("source.archive"))
-                .is_ok_and(|b| sha(&b) == s(&w["source"]["sha256"]))
-    };
+    let current =
+        |d: &Path| d.join("formalization/nodes.json").is_file() && edition_archive(d, w).is_some();
     if !current(&dest) {
         let _ = fs::remove_dir_all(&dest);
         fs::create_dir_all(cfg.state.join("papers"))?;

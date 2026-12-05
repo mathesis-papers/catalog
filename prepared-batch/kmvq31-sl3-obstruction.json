@@ -1,0 +1,781 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kmvq31-sl3-obstruction",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23957572-a-negative-answer-to-question-31-section-2-2-5-page-24-arxiv-2610-22248v1",
+  "revision": "e993242152508098716abeef73309dd57b8d22cc",
+  "tree": "9c550fc1dc0be3079d5e5fad714a57d24e22259d"
+ },
+ "archive_sha256": "82a80ae1f631b524c826460904f6274a15763516fc59277dea73f95c1234bf2e",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23957572\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23957573\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18925, \"sha256\": \"82a80ae1f631b524c826460904f6274a15763516fc59277dea73f95c1234bf2e\", \"url\": \"/api/v1/collected-papers/kmvq31-sl3-obstruction/files/source?version=2\"}, \"work\": \"kmvq31-sl3-obstruction\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-11c37a0f8df1d515bc474f95",
+   "candidate": "c1",
+   "claims": [
+    "s1",
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 3260..3559 sha256 93060154f0c3bf844e9f5ff15dbe8231245dd61fe6c3fb47cb0ddabd7749a3dd; quote_2: bytes 15188..15452 sha256 8faa0db75ea7a392f16cf1dd918e41da7dd02a422654ad09d3190be18d81ff35; quote_3: bytes 2437..2571 sha256 5936d99e4dd686be61eb1fc7f557ea67260c5fff8e3d1c48af8da80c3c55307c; quote_4: bytes 2796..2829 sha256 deea3a86b85e4c34e3fbe640fb3824a97077f45312a8fc642c7e059508d4d444"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- The base change `A ⊗_k R` of `A = (ι → k, mul)`: the `R`-bilinear product on `ι → R` with the\nsame structure constants `(e_i e_j)_l`. -/\ndef bcMul {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (R : Type) [CommRing R] [Algebra k R] (x y : ι → R) : ι → R :=\n  fun l => ∑ i, ∑ j, x i * y j * algebraMap k R (mul (Pi.single i 1) (Pi.single j 1) l)\n\n/-- note.tex §1: `Aut(A)(R) = Aut_R(A ⊗_k R)`, the invertible `R`-linear maps (matrices) of\n`ι → R` preserving the base-changed product. -/\ndef autSet {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (R : Type) [CommRing R] [Algebra k R] : Set (Matrix ι ι R) :=\n  {M | IsUnit M ∧ ∀ x y, M *ᵥ bcMul mul R x y = bcMul mul R (M *ᵥ x) (M *ᵥ y)}\n\n/-- The automorphism group functor of `A` on commutative `k`-algebras is isomorphic, as a\ngroup-valued functor (i.e. as an affine group scheme), to the matrix group functor `G`:\nthere are bijections `Aut(A)(R) ≃ G(R)` that are multiplicative and natural in `R`. -/\ndef AutFunctorIso {k ι κ : Type} [Field k] [Fintype ι] [DecidableEq ι] [Fintype κ]\n    [DecidableEq κ] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (G : ∀ (R : Type) [CommRing R] [Algebra k R], Set (Matrix κ κ R)) : Prop :=\n  ∃ φ : ∀ (R : Type) [CommRing R] [Algebra k R], autSet mul R ≃ G R,\n    (∀ (R : Type) [CommRing R] [Algebra k R] (g h : autSet mul R)\n        (hgh : g.1 * h.1 ∈ autSet mul R),\n        (φ R ⟨g.1 * h.1, hgh⟩).1 = (φ R g).1 * (φ R h).1) ∧\n    (∀ (R S : Type) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S] (f : R →ₐ[k] S)\n        (g : autSet mul R) (hg : g.1.map f ∈ autSet mul S),\n        (φ S ⟨g.1.map f, hg⟩).1 = (φ R g).1.map f)\n\n/-- Corollary `cor:speciallinear` (which contains Theorem `thm:main` as the case `n = 3`). -/\ndef wishpool_target_prop : Prop :=\n  (∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (n : ℕ), 2 ≤ n →\n    ((∃ (d : ℕ) (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n        IsEvolution mul ∧\n        Nonempty (evoDer mul ≃ₗ⁅k⁆ LieAlgebra.SpecialLinear.sl (Fin n) k)) ↔\n      (n = 2 ∨ n = 4))) ∧\n  (∀ (n : ℕ), (n = 3 ∨ 5 ≤ n) →\n    ∀ (d : ℕ) (mul : (Fin d → ℂ) →ₗ[ℂ] (Fin d → ℂ) →ₗ[ℂ] (Fin d → ℂ)),\n      IsEvolution mul →\n      ¬ AutFunctorIso mul\n          (fun (R : Type) [CommRing R] [Algebra ℂ R] =>\n            {M : Matrix (Fin n) (Fin n) R | M.det = 1}))\n",
+   "target_sha256": "7af2c7a20bdbb0c308453e8721c03757b3b05adea6382ceb88475093ecccb446",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7af2c7a20bdbb0c308453e8721c03757b3b05adea6382ceb88475093ecccb446",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:31.458203524Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra (note §1): a finite-dimensional vector space $A$ over $k$ with a bilinear product and a basis $(e_i)$ with $e_ie_j=0$ for $i\\ne j$. $\\mathrm{Der}(A)$: linear maps $D$ with $D(xy)=D(x)y+xD(y)$, a Lie algebra under the commutator. $\\mathfrak{sl}_n(k)$: trace-zero $n\\times n$ matrices. Automorphism group scheme (note §1): the functor $\\mathbf{Aut}(A)(R)=\\mathrm{Aut}_R(A\\otimes_kR)$ on commutative unital $k$-algebras $R$; $\\mathrm{SL}_n$ is the functor $R\\mapsto\\{M\\in M_n(R):\\det M=1\\}$. An isomorphism of group schemes is a natural family of group isomorphisms $\\mathbf{Aut}(A)(R)\\cong\\mathrm{SL}_n(R)$.",
+     "domains": "$k$ ranges over algebraically closed fields of characteristic zero (first part) and $k=\\mathbb C$ (second part); $n\\in\\mathbb N$; $A$ ranges over finite-dimensional evolution algebras over $k$ (of any dimension $d\\in\\mathbb N$); $R$ over commutative $k$-algebras.",
+     "quantifiers": "(1) For every algebraically closed $k$ of characteristic $0$ and every $n\\ge2$: [there exist $d$ and an evolution algebra $A$ of dimension $d$ with $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n(k)$] iff $n\\in\\{2,4\\}$. (2) For every $n$ with $n=3$ or $n\\ge5$, every $d$ and every complex evolution algebra $A$ of dimension $d$: $\\mathbf{Aut}(A)\\not\\cong\\mathrm{SL}_n$.",
+     "assumptions": "Part (1): $k$ algebraically closed, characteristic zero, $n\\ge2$. Part (2): $k=\\mathbb C$, $n=3$ or $n\\ge5$, $A$ a finite-dimensional evolution algebra. No condition on $A^2$ or $\\mathrm{Ann}(A)$.",
+     "conclusions": "(1) $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n(k)$ as Lie algebras is possible for some evolution algebra exactly when $n=2$ or $n=4$. (2) Over $\\mathbb C$, the full automorphism group scheme (equivalently, by Cartier smoothness, the full automorphism algebraic group) of an evolution algebra is not isomorphic to $\\mathrm{SL}_n$ when $n=3$ or $n\\ge5$. Theorem 1 (s1) is the case $n=3$: $\\mathrm{Der}(A)\\not\\cong\\mathfrak{sl}_3(\\mathbb C)$ and $\\mathbf{Aut}(A)\\not\\cong\\mathrm{SL}_3$.",
+     "boundaries": "$n=0,1$ are excluded from part (1) by $n\\ge2$. $n=2$ and $n=4$ are realized at the Lie-algebra level ($\\mathfrak{sl}_2\\cong\\mathfrak{so}_3$, $\\mathfrak{sl}_4\\cong\\mathfrak{so}_6$) but the note explicitly does not claim $\\mathrm{SL}_2$ or $\\mathrm{SL}_4$ is a full automorphism group, so part (2) only covers $n=3$ and $n\\ge5$. Dimension $d=0$ (zero algebra) is allowed.",
+     "nonvacuity": "The right-to-left direction of (1) is an existence claim realized by the algebras $E(b)$ of Corollary 6 with $b$ the identity form of dimension $3$ and $6$ (proof of cor:speciallinear: \"Corollary~\\ref{cor:converse} realizes both derivation algebras\"). Part (2) applies to every complex evolution algebra, e.g. $E(b)$; the automorphism functor always contains the identity, so the non-isomorphism is not an encoding accident.",
+     "why_useful": "Gives a negative answer to the algebraic-group and group-scheme clauses of Question 31 (§2.2.5, p. 24) of the survey: SL_3, and SL_n for n≥5, are not full automorphism groups of evolution algebras; and determines exactly which sl_n are derivation algebras.",
+     "prerequisites": "Theorem thm:classification (c2) and Corollary cor:converse (c3); simplicity of sl_n; ranks and dimensions of classical Lie algebras (Milne, LAG, Ch. I §8); the dual-number identification Lie(Aut(A)) = Der(A) (Elduque–Labra); Cartier's theorem for the algebraic-group comparison (Milne, Algebraic Groups, Thm 3.23, Cor 11.31(a))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No evolution algebra has automorphism group SL_n for n=3 or n≥5",
+     "statement": "An evolution algebra over a field $k$ is a finite-dimensional vector space $A$ with a bilinear product and a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$. $\\mathrm{Der}(A)$ is the Lie algebra (under commutator) of linear maps $D$ with $D(xy)=D(x)y+xD(y)$. The automorphism group scheme is $\\mathbf{Aut}(A)(R)=\\mathrm{Aut}_R(A\\otimes_kR)$ for commutative $k$-algebras $R$, and $\\mathrm{SL}_n(R)=\\{M\\in M_n(R):\\det M=1\\}$. (1) For $k$ algebraically closed of characteristic $0$ and $n\\ge2$, there is a finite-dimensional evolution algebra $A$ over $k$ with $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n(k)$ as Lie algebras if and only if $n\\in\\{2,4\\}$. (2) Over $k=\\mathbb C$, if $n=3$ or $n\\ge5$, then for every finite-dimensional evolution algebra $A$ the group scheme $\\mathbf{Aut}(A)$ is not isomorphic to $\\mathrm{SL}_n$ (equivalently, since $\\mathbf{Aut}(A)$ is smooth in characteristic $0$, the full automorphism algebraic group is not $\\mathrm{SL}_n$). In particular $\\mathrm{Der}(A)\\not\\cong\\mathfrak{sl}_3(\\mathbb C)$. No condition on $A^2$ or $\\mathrm{Ann}(A)$ is imposed; dimension $0$ is allowed.",
+     "motivation": "Question 31 of the Kaygorodov–Martín González–Viruel survey (§2.2.5, p. 24) asks which groups, such as $\\mathrm{SL}_n$, occur as full automorphism groups of finite-dimensional evolution algebras. This result answers its algebraic-group and group-scheme formulations negatively, and determines exactly which $\\mathfrak{sl}_n$ are derivation algebras.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the group-scheme viewpoint and $\\mathrm{Lie}(\\mathbf{Aut}(A))=\\mathrm{Der}(A)$ of Elduque–Labra, the orthogonal examples of Proposition 14/Remark 15 of the Kaygorodov–Martín González–Viruel survey, Cartier's theorem (Milne), and classical rank/dimension facts (Milne, LAG). Question 31 is attributed in the survey to C. Costoya and A. Viruel.",
+     "contribution": "Passing to the tangent Lie algebra, $\\mathrm{Aut}(A)\\cong\\mathrm{SL}_n$ would force $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n$, which is semisimple. By the classification of semisimple derivation algebras it would then be a sum of $\\mathfrak{so}_m$, $m\\ge3$; simplicity of $\\mathfrak{sl}_n$ and comparison of rank and dimension with $\\mathfrak{so}_m$ leave only $n=2,4$ (via $\\mathfrak{sl}_2\\cong\\mathfrak{so}_3$, $\\mathfrak{sl}_4\\cong\\mathfrak{so}_6$), which are realized by the algebras $E(b)$ with $b$ the identity form of dimension 3 and 6. Cartier's theorem handles the algebraic-group comparison. The abstract-group clause of Question 31 is not addressed."
+    },
+    "zh": {
+     "title": "对 n=3 或 n≥5，没有演化代数的自同构群是 SL_n",
+     "statement": "域 $k$ 上的演化代数是一个有限维向量空间 $A$，带有双线性乘法和一组基 $(e_i)$，使得当 $i\\ne j$ 时 $e_ie_j=0$。$\\mathrm{Der}(A)$ 是满足 $D(xy)=D(x)y+xD(y)$ 的线性映射 $D$ 全体在换位子下构成的李代数。自同构群概形为 $\\mathbf{Aut}(A)(R)=\\mathrm{Aut}_R(A\\otimes_kR)$（$R$ 为交换 $k$-代数），且 $\\mathrm{SL}_n(R)=\\{M\\in M_n(R):\\det M=1\\}$。(1) 设 $k$ 为特征 $0$ 的代数闭域，$n\\ge2$，则存在 $k$ 上的有限维演化代数 $A$ 使得 $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n(k)$（作为李代数）当且仅当 $n\\in\\{2,4\\}$。(2) 在 $k=\\mathbb C$ 上，若 $n=3$ 或 $n\\ge5$，则对每个有限维演化代数 $A$，群概形 $\\mathbf{Aut}(A)$ 不同构于 $\\mathrm{SL}_n$（由于特征 $0$ 下 $\\mathbf{Aut}(A)$ 光滑，等价地，其完整自同构代数群不是 $\\mathrm{SL}_n$）。特别地 $\\mathrm{Der}(A)\\not\\cong\\mathfrak{sl}_3(\\mathbb C)$。对 $A^2$ 或 $\\mathrm{Ann}(A)$ 不加任何条件；允许维数为 $0$。",
+     "motivation": "Kaygorodov–Martín González–Viruel 综述的问题 31（§2.2.5，第 24 页）询问诸如 $\\mathrm{SL}_n$ 之类的群能否作为有限维演化代数的完整自同构群。该结果对其代数群与群概形的表述给出否定回答，并精确确定哪些 $\\mathfrak{sl}_n$ 是导子代数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明。证明使用了 Elduque–Labra 的群概形观点及 $\\mathrm{Lie}(\\mathbf{Aut}(A))=\\mathrm{Der}(A)$、Kaygorodov–Martín González–Viruel 综述中命题 14/注记 15 的正交例子、Cartier 定理（Milne）以及经典的秩/维数事实（Milne, LAG）。综述中将问题 31 归于 C. Costoya 和 A. Viruel。",
+     "contribution": "通过切李代数，若 $\\mathrm{Aut}(A)\\cong\\mathrm{SL}_n$，则 $\\mathrm{Der}(A)\\cong\\mathfrak{sl}_n$ 是半单的。由半单导子代数的分类，它应是若干 $\\mathfrak{so}_m$（$m\\ge3$）之和；利用 $\\mathfrak{sl}_n$ 的单性并比较其与 $\\mathfrak{so}_m$ 的秩和维数，只剩 $n=2,4$（借助 $\\mathfrak{sl}_2\\cong\\mathfrak{so}_3$、$\\mathfrak{sl}_4\\cong\\mathfrak{so}_6$），它们由 $b$ 取 3 维和 6 维单位形式的代数 $E(b)$ 实现。代数群的比较由 Cartier 定理完成。问题 31 中抽象群的表述不在本结果范围内。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result but is a short deduction once the classification (c2) and the realization (c3) are available.",
+     "zh": "这是主要结论，但在分类（c2）和实现（c3）已知后，只是一个简短的推导。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e34ba0847e9c167be7a4370b"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-11f90e249111c223ce4eb15a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (1) quantifies over every algebraically closed characteristic-zero field k and every n ≥ 2. It states that some evolution algebra (`IsEvolution`, a basis with `mul (e i) (e j) = 0` for i ≠ j, exactly the source definition) has `evoDer mul ≃ₗ⁅k⁆ sl (Fin n) k` iff n = 2 ∨ n = 4, which is exactly the first sentence of Corollary cor:speciallinear. With k = ℂ and n = 3, the forward direction gives the Lie-algebra clause of Theorem thm:main. Part (2) over ℂ, for n = 3 or 5 ≤ n, says no natural, multiplicative family of bijections exists between Aut_R(A⊗R) and SL_n(R). `bcMul` uses the same structure constants and `autSet` = invertible matrices preserving the product, so this is a faithful encoding of a group-scheme isomorphism. The identity lies in every `autSet` and c3 shows `AutFunctorIso` is satisfiable, so the negation is not vacuous. No condition on A² or Ann(A) is imposed, matching the source."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "fd39ebb34dc1ce0592dcae39de50aedb760037364f14fb2591858ef4c89b6ff1",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "7ac334d04d3e369f261446f6e5acefe5b650fd0bd89acee5c4222f2c2bde44ef",
+    "audit_sha256": "e42472ca51edb1256e7d4a7eae3b5eb1db27a1753fee29b7971be5a9e242f323"
+   }
+  },
+  {
+   "id": "direct-e34ba0847e9c167be7a4370b",
+   "candidate": "c2",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 9013..9143 sha256 1169df6de4715f0a9d3b6b297f2cae043e05ea8971c6a52850f07f53d3c7766f; quote_2: bytes 4130..4205 sha256 e8197f8228ad7be0ab4579aa8f9954f75d95e70b11e9b8f15e62ef8bd37ff627"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- Theorem `thm:classification` (Conjecture 5 of the survey): over an algebraically closed\nfield of characteristic zero, a semisimple derivation algebra of a finite-dimensional evolution\nalgebra is a finite (possibly empty) direct sum of orthogonal algebras `𝔰𝔬_{m_a}`, `m_a ≥ 3`.\n\"Semisimple\" = trivial (solvable) radical. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (d : ℕ)\n    (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n    IsEvolution mul →\n    LieAlgebra.HasTrivialRadical k (evoDer mul) →\n    ∃ (s : ℕ) (m : Fin s → ℕ), (∀ a, 3 ≤ m a) ∧\n      Nonempty (evoDer mul ≃ₗ⁅k⁆ DirectSum (Fin s) (fun a => LieAlgebra.Orthogonal.so (Fin (m a)) k))\n",
+   "target_sha256": "091cd393b99bcd9ed15359723fee321822cc6e072821d9c691faabcb6efd5289",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "091cd393b99bcd9ed15359723fee321822cc6e072821d9c691faabcb6efd5289",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:40.971012966Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra and $\\mathrm{Der}(A)$ as in c1. Semisimple: no nonzero solvable ideals (the note: \"a semisimple Lie algebra has no nonzero solvable ideals\"), i.e. the solvable radical is zero. $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$. $\\bigoplus$ is the Lie algebra direct sum.",
+     "domains": "$k$ algebraically closed of characteristic zero; $A$ a finite-dimensional evolution algebra over $k$ of dimension $d\\in\\mathbb N$; $s\\in\\mathbb N$, $m_a\\in\\mathbb N$.",
+     "quantifiers": "For all $k$, $d$, evolution algebras $A$ of dimension $d$ with $\\mathrm{Der}(A)$ semisimple, there exist $s\\ge0$ and $m_1,\\dots,m_s\\ge3$ with $\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero (standing assumption of §2); $A$ finite-dimensional evolution algebra; $\\mathrm{Der}(A)$ semisimple.",
+     "conclusions": "$\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$ with every $m_a\\ge3$.",
+     "boundaries": "The empty sum ($s=0$, $\\mathrm{Der}(A)=0$) is allowed. $m_a\\in\\{0,1,2\\}$ excluded. $\\mathfrak{so}_4$ (non-simple) allowed.",
+     "nonvacuity": "$E(b)$ for the identity form of dimension $m\\ge3$ has $\\mathrm{Der}=\\mathfrak{so}_m$, semisimple (Corollary cor:converse); the zero algebra on the zero space has $\\mathrm{Der}=0$.",
+     "why_useful": "Proves Conjecture 5 (§2.3, p. 28) of the survey and, together with the converse, answers the semisimple clause of Question 36; it is the structural input for the SL_n obstruction.",
+     "prerequisites": "Lemma lem:blocks (c5), Lemma lem:stabilizer (c6), Lemma lem:ann (c4); $\\mathfrak{so}_2$ is abelian, $\\mathfrak{so}_0=\\mathfrak{so}_1=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Semisimple derivation algebras of evolution algebras are sums of so_m, m≥3",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$ and let $A$ be a finite-dimensional evolution algebra over $k$ (a basis $(e_i)$ with $e_ie_j=0$ for $i\\ne j$). Let $\\mathrm{Der}(A)$ be its Lie algebra of derivations. If $\\mathrm{Der}(A)$ is semisimple (no nonzero solvable ideals), then there exist $s\\ge0$ and integers $m_1,\\dots,m_s\\ge3$ with $\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$, where $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$. The empty sum ($\\mathrm{Der}(A)=0$) is allowed.",
+     "motivation": "This is Conjecture 5 (§2.3, p. 28) of the Kaygorodov–Martín González–Viruel survey. Together with the converse (c3) it answers the semisimple clause of Question 36, and it is the structural input for the $\\mathrm{SL}_n$ obstruction.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it was posed as Conjecture 5 in the Kaygorodov–Martín González–Viruel survey. Derivation equations for proportional-square decompositions also occur in Calderón Martín–Fernández Ouaridi–Kaygorodov, §5.",
+     "contribution": "Semisimplicity forces $\\mathrm{Ann}(A)=0$ (c4). The derivation equations then split $\\mathrm{Der}(A)$ into blocks, each a pointwise stabilizer in an orthogonal algebra $\\mathfrak{so}(V_a,b_a)$ (c5). A semisimple such stabilizer is itself some $\\mathfrak{so}_m(k)$ (c6). Finally $\\mathfrak{so}_0,\\mathfrak{so}_1$ are zero and $\\mathfrak{so}_2$ is abelian, so only $m\\ge3$ can survive as semisimple summands."
+    },
+    "zh": {
+     "title": "演化代数的半单导子代数是若干 so_m（m≥3）的直和",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域，$A$ 为 $k$ 上的有限维演化代数（存在基 $(e_i)$ 使得 $i\\ne j$ 时 $e_ie_j=0$），$\\mathrm{Der}(A)$ 为其导子李代数。若 $\\mathrm{Der}(A)$ 半单（无非零可解理想），则存在 $s\\ge0$ 及整数 $m_1,\\dots,m_s\\ge3$，使得 $\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$，其中 $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$。允许空和（即 $\\mathrm{Der}(A)=0$）。",
+     "motivation": "这是 Kaygorodov–Martín González–Viruel 综述中的猜想 5（§2.3，第 28 页）。它与逆命题（c3）一起回答了问题 36 的半单部分，并且是 $\\mathrm{SL}_n$ 障碍的结构性输入。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；该命题在 Kaygorodov–Martín González–Viruel 综述中作为猜想 5 提出。成比例平方分解的导子方程也出现在 Calderón Martín–Fernández Ouaridi–Kaygorodov 的 §5。",
+     "contribution": "半单性迫使 $\\mathrm{Ann}(A)=0$（c4）。随后导子方程把 $\\mathrm{Der}(A)$ 分解为若干块，每块是某个正交代数 $\\mathfrak{so}(V_a,b_a)$ 中的逐点稳定子（c5）。半单的此类稳定子本身就是某个 $\\mathfrak{so}_m(k)$（c6）。最后，$\\mathfrak{so}_0,\\mathfrak{so}_1$ 为零，$\\mathfrak{so}_2$ 为交换，所以作为半单直和项只能出现 $m\\ge3$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the core structural theorem and assembles three lemmas, including the Witt-type analysis of stabilizers.",
+     "zh": "这是核心结构定理，需要整合三个引理，其中包括对稳定子的 Witt 型分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-dc69380031db0ba070c0db61"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8614fe4b4755d4d01c4f9888"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-d0bab6dd110bb887394059c7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Theorem thm:classification is stated under the §2 standing assumption (k algebraically closed, characteristic zero). The Lean statement has exactly these hypotheses plus `IsEvolution mul` and `LieAlgebra.HasTrivialRadical k (evoDer mul)`, which is semisimplicity for finite-dimensional Lie algebras in characteristic zero and is the notion the proof uses. The conclusion ∃ s, m : Fin s → ℕ with all 3 ≤ m a and an isomorphism to `DirectSum (Fin s) (fun a => so (Fin (m a)) k)` is exactly the source's sum with m_a ≥ 3, and s = 0 gives the allowed empty sum. Over an algebraically closed field, Mathlib's definite `so` is the split so_m(k)."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "cdbb4a1ed8fd3874de68ccd726ae1f6bbe8f05d5a1adde58a1e473d84a1fb510",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "b4ec93483331c35ae27da4231424b1dfb157de976d1e01ae27ec2cb2012ba8a7",
+    "audit_sha256": "2e603b953c68da1dba446e3b4ce1a1df808b4e2bd45cb70e5de8b10bfe7158c5"
+   }
+  },
+  {
+   "id": "direct-11f90e249111c223ce4eb15a",
+   "candidate": "c3",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 9607..10059 sha256 ab956571ab4f13429343561a0fb17ecd7f3533ae2fc23ffdaec97340625d78d9; quote_2: bytes 10166..10226 sha256 be5a908318c95f1a04a8bba89a543be815c93db741b06f7d40d0850b3b8cb0ed"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- The base change `A ⊗_k R` of `A = (ι → k, mul)`: the `R`-bilinear product on `ι → R` with the\nsame structure constants `(e_i e_j)_l`. -/\ndef bcMul {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (R : Type) [CommRing R] [Algebra k R] (x y : ι → R) : ι → R :=\n  fun l => ∑ i, ∑ j, x i * y j * algebraMap k R (mul (Pi.single i 1) (Pi.single j 1) l)\n\n/-- note.tex §1: `Aut(A)(R) = Aut_R(A ⊗_k R)`, the invertible `R`-linear maps (matrices) of\n`ι → R` preserving the base-changed product. -/\ndef autSet {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (R : Type) [CommRing R] [Algebra k R] : Set (Matrix ι ι R) :=\n  {M | IsUnit M ∧ ∀ x y, M *ᵥ bcMul mul R x y = bcMul mul R (M *ᵥ x) (M *ᵥ y)}\n\n/-- The automorphism group functor of `A` on commutative `k`-algebras is isomorphic, as a\ngroup-valued functor (i.e. as an affine group scheme), to the matrix group functor `G`:\nthere are bijections `Aut(A)(R) ≃ G(R)` that are multiplicative and natural in `R`. -/\ndef AutFunctorIso {k ι κ : Type} [Field k] [Fintype ι] [DecidableEq ι] [Fintype κ]\n    [DecidableEq κ] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (G : ∀ (R : Type) [CommRing R] [Algebra k R], Set (Matrix κ κ R)) : Prop :=\n  ∃ φ : ∀ (R : Type) [CommRing R] [Algebra k R], autSet mul R ≃ G R,\n    (∀ (R : Type) [CommRing R] [Algebra k R] (g h : autSet mul R)\n        (hgh : g.1 * h.1 ∈ autSet mul R),\n        (φ R ⟨g.1 * h.1, hgh⟩).1 = (φ R g).1 * (φ R h).1) ∧\n    (∀ (R S : Type) [CommRing R] [Algebra k R] [CommRing S] [Algebra k S] (f : R →ₐ[k] S)\n        (g : autSet mul R) (hg : g.1.map f ∈ autSet mul S),\n        (φ S ⟨g.1.map f, hg⟩).1 = (φ R g).1.map f)\n\n/-- The bilinear product on `ι → k` with structure constants `e_i e_j = c i j`. -/\ndef bilinOfConsts {k ι : Type} [Field k] [Fintype ι] (c : ι → ι → ι → k) :\n    (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k) :=\n  ∑ i, ∑ j, (LinearMap.proj i : (ι → k) →ₗ[k] k).smulRight\n    ((LinearMap.proj j : (ι → k) →ₗ[k] k).smulRight (c i j))\n\n/-- Structure constants of `E(b) = k u ⊕ V` (Proposition 14 of the survey, as quoted in the proof\nof `cor:converse`): `u² = u`, `uV = 0`, `vw = b(v,w) u`, with `u` the coordinate `none` and\n`V = Fin m → k` the coordinates `some i`, `b(v,w) = vᵀ B w`. -/\ndef eConsts {k : Type} [Field k] {m : ℕ} (B : Matrix (Fin m) (Fin m) k) :\n    Option (Fin m) → Option (Fin m) → Option (Fin m) → k\n  | none, none => Pi.single none 1\n  | some i, some j => B i j • Pi.single none 1\n  | _, _ => 0\n\n/-- The algebra `E(b)` on `Option (Fin m) → k`. -/\ndef eMul {k : Type} [Field k] {m : ℕ} (B : Matrix (Fin m) (Fin m) k) :\n    (Option (Fin m) → k) →ₗ[k] (Option (Fin m) → k) →ₗ[k] (Option (Fin m) → k) :=\n  bilinOfConsts (eConsts B)\n\n/-- Corollary `cor:converse`:\n(1) over an algebraically closed field of characteristic zero (standing assumption of §2), every\nfinite direct sum `⊕_a 𝔰𝔬_{m_a}(k)` with all `m_a ≥ 3` is the derivation algebra of a\nfinite-dimensional evolution algebra;\n(2) over any field of characteristic `≠ 2`, for every nondegenerate symmetric space `(V,b)`\n(`V = k^m`, Gram matrix `B`), `E(b)` is an evolution algebra, its automorphism group scheme is\nisomorphic to `O(b) : R ↦ {M : Mᵀ B M = B}`, and `Der(E(b)) ≅ 𝔰𝔬(V,b)`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (s : ℕ) (m : Fin s → ℕ),\n    (∀ a, 3 ≤ m a) →\n    ∃ (d : ℕ) (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n      IsEvolution mul ∧\n      Nonempty (evoDer mul ≃ₗ⁅k⁆\n        DirectSum (Fin s) (fun a => LieAlgebra.Orthogonal.so (Fin (m a)) k))) ∧\n  (∀ (k : Type) [Field k], ringChar k ≠ 2 →\n    ∀ (m : ℕ) (B : Matrix (Fin m) (Fin m) k), B.IsSymm → IsUnit B.det →\n      IsEvolution (eMul B) ∧\n      AutFunctorIso (eMul B)\n        (fun (R : Type) [CommRing R] [Algebra k R] =>\n          {M : Matrix (Fin m) (Fin m) R |\n            Mᵀ * B.map (algebraMap k R) * M = B.map (algebraMap k R)}) ∧\n      Nonempty (evoDer (eMul B) ≃ₗ⁅k⁆ skewAdjointMatricesLieSubalgebra B))\n",
+   "target_sha256": "7d35fdb1dbfe20c845a4deef282548e7f8d4319ddeb9e326b7dde3c8176a46bc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7d35fdb1dbfe20c845a4deef282548e7f8d4319ddeb9e326b7dde3c8176a46bc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:50.127140207Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra, $\\mathrm{Der}$, $\\mathbf{Aut}$ as in c1. A nondegenerate symmetric space $(V,b)$: finite-dimensional $V$ with a symmetric bilinear form $b$ of nonzero discriminant. $E(b)=ku\\oplus V$ with $u^2=u$, $uV=0$, $vw=b(v,w)u$ (from the survey's Proposition 14, as quoted in the proof). $O(b)$: the group scheme $R\\mapsto\\{g\\in\\mathrm{GL}(V_R):b_R(gv,gw)=b_R(v,w)\\}$. $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$.",
+     "domains": "(1) $k$ algebraically closed of characteristic $0$, $s\\in\\mathbb N$, $m:\\{1..s\\}\\to\\mathbb N$. (2) $k$ any field with $\\mathrm{char}\\,k\\ne2$, $V=k^m$, $b$ given by a symmetric invertible Gram matrix $B$.",
+     "quantifiers": "(1) For all $k$, $s$, $(m_a)$ with all $m_a\\ge3$ there exist $d$ and an evolution algebra $A$ of dimension $d$ with $\\mathrm{Der}(A)\\cong\\bigoplus_a\\mathfrak{so}_{m_a}(k)$. (2) For all $k$ with $\\mathrm{char}\\,k\\ne2$, all $m$ and all nondegenerate symmetric $B$: $E(b)$ is an evolution algebra, $\\mathbf{Aut}(E(b))\\cong O(b)$, and $\\mathrm{Der}(E(b))\\cong\\mathfrak{so}(V,b)$.",
+     "assumptions": "(1) $k$ algebraically closed of characteristic zero (standing assumption of §2), $m_a\\ge3$ for all $a$. (2) $\\mathrm{char}\\,k\\ne2$, $b$ symmetric and nondegenerate.",
+     "conclusions": "(1) Realization of every finite direct sum $\\bigoplus_a\\mathfrak{so}_{m_a}(k)$, $m_a\\ge3$, as $\\mathrm{Der}(A)$ for an evolution algebra $A$. (2) $E(b)$ is an evolution algebra with automorphism group scheme isomorphic to $O(b)$ and derivation algebra isomorphic to $\\mathfrak{so}(V,b)$. (The sentence 'Thus Theorem answers exactly the semisimple clause of Question 36' is commentary combining (1) with c2.)",
+     "boundaries": "Empty sum $s=0$ realized by the zero algebra on the zero space. $m=0$ allowed in (2) ($E(b)=ku$, $O(b)$ trivial). Characteristic two excluded.",
+     "nonvacuity": "Hypotheses are satisfiable: e.g. $s=1,m_1=3$; $B$ the identity matrix over $\\mathbb Q$ or $\\mathbb C$; the note's verify scripts check the derivation equations for $1\\le m\\le7$ and rational diagonal forms of both signs.",
+     "why_useful": "Shows that the classification of Theorem thm:classification is sharp, answering the semisimple clause of Question 36; gives the functorial (group-scheme) version of the survey's Proposition 14/Remark 15 for all nondegenerate symmetric forms, including real O(p,q); and supplies the realizations of sl_2 ≅ so_3 and sl_4 ≅ so_6.",
+     "prerequisites": "Construction from the survey's Proposition 14 and Remark 15; existence of diagonal bases for symmetric forms in characteristic ≠ 2; semisimplicity of so_m, m≥3, in characteristic zero."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Every sum of so_m (m≥3) is a derivation algebra; E(b) has Aut ≅ O(b) and Der ≅ so(V,b)",
+     "statement": "(1) Let $k$ be algebraically closed of characteristic $0$. For every $s\\ge0$ and $m_1,\\dots,m_s\\ge3$ there is a finite-dimensional evolution algebra $A$ over $k$ with $\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$. (2) Let $k$ be any field with $\\mathrm{char}\\,k\\ne2$ and $(V,b)$ a nondegenerate symmetric bilinear space, $V=k^m$. Define $E(b)=ku\\oplus V$ with $u^2=u$, $uV=0$, $vw=b(v,w)u$. Then $E(b)$ is an evolution algebra, its automorphism group scheme is isomorphic to $O(b)$, where $O(b)(R)=\\{g\\in\\mathrm{GL}(V_R):b_R(gv,gw)=b_R(v,w)\\}$, and $\\mathrm{Der}(E(b))\\cong\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$. The case $m=0$ and the empty sum (zero algebra) are allowed.",
+     "motivation": "It shows the classification in c2 is sharp: every allowed sum of $\\mathfrak{so}_m$ really occurs, answering the semisimple clause of Question 36 of the survey. It also provides the realizations of $\\mathfrak{sl}_2\\cong\\mathfrak{so}_3$ and $\\mathfrak{sl}_4\\cong\\mathfrak{so}_6$, and a functorial version of the survey's Proposition 14/Remark 15 for all nondegenerate forms.",
+     "credit": "The construction $E(b)$ is from the Kaygorodov–Martín González–Viruel survey (Proposition 14, Remark 15). The functorial group-scheme statement for all nondegenerate forms and the direct-sum realization are proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "One checks directly that $E(b)$ is an evolution algebra (diagonalizing $b$ in characteristic $\\ne2$ gives a natural basis) and that its automorphisms and derivations are exactly the isometries and skew-adjoint maps of $b$, functorially in $R$. For (1), a direct sum of such algebras for forms of dimensions $m_a$ gives the required sum of orthogonal algebras, with $\\mathfrak{so}_m$ semisimple for $m\\ge3$."
+    },
+    "zh": {
+     "title": "每个 so_m（m≥3）之和都是导子代数；E(b) 满足 Aut ≅ O(b)、Der ≅ so(V,b)",
+     "statement": "(1) 设 $k$ 为特征 $0$ 的代数闭域。对每个 $s\\ge0$ 及 $m_1,\\dots,m_s\\ge3$，存在 $k$ 上的有限维演化代数 $A$ 使得 $\\mathrm{Der}(A)\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$。(2) 设 $k$ 为任意满足 $\\mathrm{char}\\,k\\ne2$ 的域，$(V,b)$ 为非退化对称双线性空间，$V=k^m$。定义 $E(b)=ku\\oplus V$，其中 $u^2=u$，$uV=0$，$vw=b(v,w)u$。则 $E(b)$ 是演化代数，其自同构群概形同构于 $O(b)$，其中 $O(b)(R)=\\{g\\in\\mathrm{GL}(V_R):b_R(gv,gw)=b_R(v,w)\\}$，并且 $\\mathrm{Der}(E(b))\\cong\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$。允许 $m=0$ 以及空和（零代数）。",
+     "motivation": "它说明 c2 中的分类是最优的：每个允许的 $\\mathfrak{so}_m$ 之和确实出现，从而回答了综述问题 36 的半单部分。它还给出 $\\mathfrak{sl}_2\\cong\\mathfrak{so}_3$ 与 $\\mathfrak{sl}_4\\cong\\mathfrak{so}_6$ 的实现，并对所有非退化形式给出综述命题 14/注记 15 的函子化版本。",
+     "credit": "构造 $E(b)$ 来自 Kaygorodov–Martín González–Viruel 综述（命题 14、注记 15）。对所有非退化形式的函子化群概形陈述以及直和实现由 Haobo Ma 和 Wenlin Zhang 在本文中证明。",
+     "contribution": "直接验证 $E(b)$ 是演化代数（在特征 $\\ne2$ 下对角化 $b$ 即得自然基），且其自同构与导子恰是 $b$ 的等距与斜伴随映射，并对 $R$ 具有函子性。对 (1)，取维数为 $m_a$ 的各形式对应代数的直和，即得所需的正交代数之和，而 $m\\ge3$ 时 $\\mathfrak{so}_m$ 半单。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete explicit construction and verification, approachable once the definitions are understood, and it supplies the examples used by c1, c8, c9.",
+     "zh": "这是具体的显式构造与验证，理解定义后即可上手，并为 c1、c8、c9 提供例子。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (1) is the realization of every finite sum ⊕ so_{m_a}(k), m_a ≥ 3, as some evolution algebra's Der, under the §2 hypotheses, as in Corollary cor:converse. Part (2) holds over any field with `ringChar k ≠ 2` for symmetric B with unit determinant (nondegenerate). It builds E(b) from structure constants u·u = u, u·V = 0, e_i e_j = B_ij u, which is exactly 'E(b)=ku⊕V with u²=u, uV=0, vw=b(v,w)u'. It asserts that E(b) is evolution, that its automorphism functor is isomorphic to R ↦ {M : Mᵀ B M = B}, which is O(b), and that Der(E(b)) ≅ `skewAdjointMatricesLieSubalgebra B` = so(V,b). These match the source's claims, and the commentary sentence about Question 36 is correctly left out."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "f3b15ae9b5d8165e8a25b3424fd77ac62c0a868ec3d647bf2b9d78181186a015",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "b45f74f6fe87fd8d320926ee4d75f997ea085480203b13fc9fa65ae342830dbf",
+    "audit_sha256": "9efcc55a28f8050c7b09f602d6813065eb9051d866800685f7eea038762715eb"
+   }
+  },
+  {
+   "id": "direct-dc69380031db0ba070c0db61",
+   "candidate": "c4",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 4572..4617 sha256 0a7973bdb5b1b60a9ac1d0b11276f54e458a58bbcc79026b5e85412b4fa8fa27; quote_2: bytes 2726..2747 sha256 bc3133f4a043bd4dd0a75b9a9f98a113580e4e685118651f69ffa1efc740dc87"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- note.tex §1: `Ann(A) = {x : xA = 0}`; this predicate says `Ann(A) = 0`. -/\ndef AnnZero {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∀ x, (∀ y, mul x y = 0) → x = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- Lemma `lem:ann`: over an algebraically closed field of characteristic zero, if `Der(A)` is\nsemisimple (trivial solvable radical) then `Ann(A) = 0`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (d : ℕ)\n    (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n    IsEvolution mul →\n    LieAlgebra.HasTrivialRadical k (evoDer mul) →\n    AnnZero mul\n",
+   "target_sha256": "4bc2162fe90c282205d2dcfd3806c3ab25d3d3d730f43bc7413329aeeda064c9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4bc2162fe90c282205d2dcfd3806c3ab25d3d3d730f43bc7413329aeeda064c9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:59.037101394Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra and $\\mathrm{Der}(A)$ as in c1. $\\mathrm{Ann}(A)=\\{x:xA=0\\}$. Semisimple: solvable radical zero.",
+     "domains": "$k$ algebraically closed of characteristic zero; $A$ finite-dimensional evolution algebra over $k$ of dimension $d$.",
+     "quantifiers": "For all $k$, $d$, $A$: if $\\mathrm{Der}(A)$ is semisimple then every $x$ with $xA=0$ is $0$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero (standing assumption of §2); $A$ evolution; $\\mathrm{Der}(A)$ semisimple.",
+     "conclusions": "$\\mathrm{Ann}(A)=0$.",
+     "boundaries": "$A=0$ (d = 0) is allowed; then $\\mathrm{Der}(A)=0$ is semisimple and $\\mathrm{Ann}(A)=0$ trivially.",
+     "nonvacuity": "$E(b)$ with $b$ the identity form of dimension $3$ has $\\mathrm{Der}=\\mathfrak{so}_3$ semisimple (Corollary cor:converse).",
+     "why_useful": "Guarantees that all natural squares are nonzero, which is the starting point of the block decomposition (Lemma lem:blocks) and hence of Conjecture 5.",
+     "prerequisites": "Semisimple Lie algebras are perfect and have no nonzero solvable ideals; traces of representations of perfect Lie algebras vanish."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Semisimple derivation algebra forces zero annihilator",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$ and $A$ a finite-dimensional evolution algebra over $k$. Let $\\mathrm{Ann}(A)=\\{x\\in A:xA=0\\}$. If $\\mathrm{Der}(A)$ is semisimple (its solvable radical is zero), then $\\mathrm{Ann}(A)=0$. The case $A=0$ is allowed and trivially satisfies the conclusion.",
+     "motivation": "Having $\\mathrm{Ann}(A)=0$ means all natural basis squares are nonzero. This is the starting point for the block decomposition of derivations, and hence for the proof of Conjecture 5.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "The argument uses that a semisimple Lie algebra is perfect, so every finite-dimensional representation has trace-zero action. Applied to the natural action of $\\mathrm{Der}(A)$ on the annihilator part of a natural basis, this rules out a nonzero annihilator."
+    },
+    "zh": {
+     "title": "半单导子代数迫使零化子为零",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域，$A$ 为 $k$ 上的有限维演化代数。令 $\\mathrm{Ann}(A)=\\{x\\in A:xA=0\\}$。若 $\\mathrm{Der}(A)$ 半单（其可解根基为零），则 $\\mathrm{Ann}(A)=0$。允许 $A=0$，此时结论平凡成立。",
+     "motivation": "$\\mathrm{Ann}(A)=0$ 意味着自然基的所有平方都非零。这是导子块分解的出发点，因而也是证明猜想 5 的出发点。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明。",
+     "contribution": "论证利用半单李代数是完全的（perfect），因此其每个有限维表示的作用迹为零。将此应用于 $\\mathrm{Der}(A)$ 在自然基中零化子部分上的自然作用，即排除了非零零化子。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is short, self-contained and needs only basic Lie theory, so it is the easiest entry point into the paper.",
+     "zh": "它简短、自足，只需基本李理论，是进入本文最容易的切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma lem:ann sits under the §2 standing assumptions, and the Lean statement keeps them: algebraically closed, CharZero, `IsEvolution`, and Der with trivial radical. The conclusion `AnnZero mul` (∀ x, (∀ y, mul x y = 0) → x = 0) is exactly Ann(A) = {x : xA = 0} = 0. Because the algebra is commutative, the one-sided definition matches the source. The hypotheses are satisfiable, e.g. E(b) for b the identity form on k³."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "20845cb68429b769df4863cd26bfc66d460f6e31ae63390d0221fa0118b2bac5",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "e61ef0dd915c51271a3545909144be626f4a64c1d3f19bce3afa1ad3787fe877",
+    "audit_sha256": "e198f217ed2815a5a8c6d1eb0c3a3bf02a025abc3f92de6e448bd7a700ba8170"
+   }
+  },
+  {
+   "id": "direct-8614fe4b4755d4d01c4f9888",
+   "candidate": "c5",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 5649..5827 sha256 5108ed6162ad5dfeda630129b249a1a6e0e99b8285e2da751ad2b298f4141fae"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- The pointwise stabilizer `{X : XW = 0}` of a subspace `W ⊆ n → k`, as a Lie subalgebra of\nthe matrix Lie algebra (commutator bracket). -/\ndef ptStab {k n : Type} [Field k] [Fintype n] [DecidableEq n] (W : Submodule k (n → k)) :\n    @LieSubalgebra k (Matrix n n k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix n n k) := LieRing.ofAssociativeRing\n  { carrier := {X | ∀ w ∈ W, X *ᵥ w = 0}\n    add_mem' := by\n      intro X Y hX hY w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.add_mulVec, hX w hw, hY w hw]\n    zero_mem' := by intro w _; simp\n    smul_mem' := by\n      intro c X hX w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hX w hw]\n    lie_mem' := by\n      intro X Y hX hY w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, hX w hw, hY w hw] }\n\n/-- `{X ∈ 𝔰𝔬(V,b) : XW = 0}` for the symmetric space `(n → k, b)` with Gram matrix `B`;\n`𝔰𝔬(V,b) = {X : XᵀB = B(-X)}` is Mathlib's `skewAdjointMatricesLieSubalgebra B`. -/\ndef soStab {k n : Type} [Field k] [Fintype n] [DecidableEq n] (B : Matrix n n k)\n    (W : Submodule k (n → k)) :\n    @LieSubalgebra k (Matrix n n k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix n n k) := LieRing.ofAssociativeRing\n  skewAdjointMatricesLieSubalgebra B ⊓ ptStab W\n\n/-- Lemma `lem:blocks`: over an algebraically closed field of characteristic zero, if\n`L = Der(A)` is semisimple (trivial solvable radical) then `L` is isomorphic to a finite direct\nsum of pointwise stabilizers `{X ∈ 𝔰𝔬(V_a,b_a) : XW_a = 0}` with `(V_a,b_a)` nondegenerate\nsymmetric spaces and `W_a ⊆ V_a` subspaces. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (d : ℕ)\n    (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n    IsEvolution mul →\n    LieAlgebra.HasTrivialRadical k (evoDer mul) →\n    ∃ (s : ℕ) (n : Fin s → ℕ) (B : ∀ a, Matrix (Fin (n a)) (Fin (n a)) k)\n      (W : ∀ a, Submodule k (Fin (n a) → k)),\n      (∀ a, (B a).IsSymm ∧ IsUnit (B a).det) ∧\n      Nonempty (evoDer mul ≃ₗ⁅k⁆ DirectSum (Fin s) (fun a => soStab (B a) (W a)))\n",
+   "target_sha256": "d69c3159193acf5723e5ffa537e866200c146278e4df18641cca6076074fdb12",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d69c3159193acf5723e5ffa537e866200c146278e4df18641cca6076074fdb12",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:09.366498061Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra, $\\mathrm{Der}(A)$, semisimple as in c2. Nondegenerate symmetric space $(V,b)$: finite-dimensional $V$ with symmetric bilinear $b$ of nonzero discriminant. $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$. Pointwise stabilizer $\\{X\\in\\mathfrak{so}(V,b):XW=0\\}$, a Lie subalgebra.",
+     "domains": "$k$ algebraically closed of characteristic $0$; $A$ evolution algebra of dimension $d$; finitely many indices $a$; $V_a=k^{n_a}$; $W_a\\subseteq V_a$ subspaces.",
+     "quantifiers": "For all $k$, $d$, $A$ with $\\mathrm{Der}(A)$ semisimple, there exist finitely many nondegenerate symmetric spaces $(V_a,b_a)$ and subspaces $W_a$ with $\\mathrm{Der}(A)\\cong\\bigoplus_a\\{X\\in\\mathfrak{so}(V_a,b_a):XW_a=0\\}$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero (standing assumption of §2); $A$ evolution; $\\mathrm{Der}(A)$ semisimple.",
+     "conclusions": "Lie algebra isomorphism $L\\cong\\bigoplus_a\\{X\\in\\mathfrak{so}(V_a,b_a):XW_a=0\\}$.",
+     "boundaries": "The index set may be empty ($A=0$); $W_a=0$ and $V_a$ of any dimension allowed.",
+     "nonvacuity": "$E(b)$ with $b$ the identity form of dimension 3 has semisimple $\\mathrm{Der}$ (Corollary cor:converse).",
+     "why_useful": "Reduces the structure of semisimple derivation algebras to stabilizers in orthogonal algebras; combined with lem:stabilizer it yields Conjecture 5, and its calculation is reused for the non-semisimple Corollary cor:quotient.",
+     "prerequisites": "Lemma lem:ann (c4); existence of square roots in $k$; perfectness of semisimple Lie algebras (trace zero)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Block decomposition of a semisimple Der(A) into orthogonal pointwise stabilizers",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$ and $A$ a finite-dimensional evolution algebra over $k$ with $L=\\mathrm{Der}(A)$ semisimple. Then there exist finitely many nondegenerate symmetric spaces $(V_a,b_a)$ (finite-dimensional $V_a$ with a symmetric bilinear form of nonzero discriminant) and subspaces $W_a\\subseteq V_a$ such that $L\\cong\\bigoplus_a\\{X\\in\\mathfrak{so}(V_a,b_a):XW_a=0\\}$ as Lie algebras, where $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$. The index set may be empty and $W_a=0$ is allowed.",
+     "motivation": "It reduces the structure of semisimple derivation algebras to pointwise stabilizers in orthogonal algebras; combined with c6 it yields Conjecture 5, and the same calculation is reused for the non-semisimple quotient result c7.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; the derivation equations for proportional-square decompositions also appear in Calderón Martín–Fernández Ouaridi–Kaygorodov, §5.",
+     "contribution": "Since $\\mathrm{Ann}(A)=0$ (c4), one groups the natural basis vectors by proportionality of their squares and writes the derivation equations block by block. Square roots in $k$ normalize the forms, and the equations identify each block with a skew-adjoint condition for a symmetric form together with vanishing on a subspace. Perfectness of $L$ (trace zero) removes the diagonal scalar parts."
+    },
+    "zh": {
+     "title": "半单 Der(A) 分解为正交代数中逐点稳定子之直和",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域，$A$ 为 $k$ 上的有限维演化代数，且 $L=\\mathrm{Der}(A)$ 半单。则存在有限多个非退化对称空间 $(V_a,b_a)$（有限维 $V_a$ 配以判别式非零的对称双线性型）及子空间 $W_a\\subseteq V_a$，使得作为李代数 $L\\cong\\bigoplus_a\\{X\\in\\mathfrak{so}(V_a,b_a):XW_a=0\\}$，其中 $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$。指标集可为空，也允许 $W_a=0$。",
+     "motivation": "它把半单导子代数的结构归约为正交代数中的逐点稳定子；与 c6 结合得到猜想 5，同样的计算还用于非半单商的结果 c7。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明；成比例平方分解的导子方程也出现在 Calderón Martín–Fernández Ouaridi–Kaygorodov 的 §5。",
+     "contribution": "由于 $\\mathrm{Ann}(A)=0$（c4），按平方是否成比例对自然基向量分组，并逐块写出导子方程。借助 $k$ 中的平方根将各形式规范化，方程将每一块等同于某对称形式的斜伴随条件加上在某子空间上为零。$L$ 的完全性（迹为零）消去了对角的标量部分。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A computational but elementary derivation-equation analysis that builds directly on c4.",
+     "zh": "这是基于 c4 的、初等但计算性的导子方程分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-dc69380031db0ba070c0db61"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma lem:blocks is encoded with finitely many coordinate symmetric spaces (Fin (n a) → k, B a), with B a symmetric and det a unit (nondegenerate), and arbitrary subspaces W a. The conclusion is a Lie isomorphism of Der(A) with the direct sum of `skewAdjointMatricesLieSubalgebra (B a) ⊓ ptStab (W a)` = {X ∈ so(V_a,b_a) : X W_a = 0}, exactly as in the source. The hypotheses (§2 field, evolution, semisimple Der) match, and nothing is added."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "1fb5e351a9fd194507d5e3ef58c74b960b16544fa968e3ca3766c1843e505f39",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "c7a1803d9fce693248273ba8279ab14b8380360329c512fe15fdca46218c2abb",
+    "audit_sha256": "a23392254e546749fa86ee8f272f46f6c8e47faa6d4faa26f3225fb69d72b82f"
+   }
+  },
+  {
+   "id": "direct-d0bab6dd110bb887394059c7",
+   "candidate": "c6",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 7313..7489 sha256 33705ec13b78dfd77800d6f3306d9aeedcf671bcbe08462145e8ff755fd34248"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- The pointwise stabilizer `{X : XW = 0}` of a subspace `W ⊆ n → k`, as a Lie subalgebra of\nthe matrix Lie algebra (commutator bracket). -/\ndef ptStab {k n : Type} [Field k] [Fintype n] [DecidableEq n] (W : Submodule k (n → k)) :\n    @LieSubalgebra k (Matrix n n k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix n n k) := LieRing.ofAssociativeRing\n  { carrier := {X | ∀ w ∈ W, X *ᵥ w = 0}\n    add_mem' := by\n      intro X Y hX hY w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.add_mulVec, hX w hw, hY w hw]\n    zero_mem' := by intro w _; simp\n    smul_mem' := by\n      intro c X hX w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hX w hw]\n    lie_mem' := by\n      intro X Y hX hY w hw\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec, hX w hw, hY w hw] }\n\n/-- note.tex, Lemma `lem:stabilizer`: for the symmetric space `(n → k, b)` with Gram matrix `B`\nand a subspace `W`, the pointwise stabilizer `𝔥 = {X ∈ 𝔰𝔬(V,b) : XW = 0}`.  Here\n`𝔰𝔬(V,b) = {X : b(Xv,w) + b(v,Xw) = 0} = {X : XᵀB = B(-X)}` is Mathlib's\n`skewAdjointMatricesLieSubalgebra B`. -/\ndef soStab {k n : Type} [Field k] [Fintype n] [DecidableEq n] (B : Matrix n n k)\n    (W : Submodule k (n → k)) :\n    @LieSubalgebra k (Matrix n n k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix n n k) := LieRing.ofAssociativeRing\n  skewAdjointMatricesLieSubalgebra B ⊓ ptStab W\n\n/-- Lemma `lem:stabilizer`: over an algebraically closed field of characteristic zero (standing\nassumption of §2), if the pointwise stabilizer of `W` in `𝔰𝔬(V,b)`, `(V,b)` nondegenerate\nsymmetric, is semisimple (trivial solvable radical), then it is isomorphic to `𝔰𝔬_m(k)` for\nsome `m ≥ 0`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (n : ℕ)\n    (B : Matrix (Fin n) (Fin n) k) (W : Submodule k (Fin n → k)),\n    B.IsSymm → IsUnit B.det →\n    LieAlgebra.HasTrivialRadical k (soStab B W) →\n    ∃ m : ℕ, Nonempty (soStab B W ≃ₗ⁅k⁆ LieAlgebra.Orthogonal.so (Fin m) k)\n",
+   "target_sha256": "a2988f0b9bcc93b6a2f0357e183809ac7efe85e405672a23f6b822287e760412",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a2988f0b9bcc93b6a2f0357e183809ac7efe85e405672a23f6b822287e760412",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:17.956447501Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Nondegenerate symmetric space, $\\mathfrak{so}(V,b)$ and pointwise stabilizer as in c5; $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$; semisimple: solvable radical zero.",
+     "domains": "$k$ algebraically closed of characteristic $0$; $V=k^n$, $n\\in\\mathbb N$; $W\\subseteq V$ any subspace; $m\\in\\mathbb N$.",
+     "quantifiers": "For all $k$, $n$, nondegenerate symmetric $b$ on $k^n$ and subspaces $W$: if $\\mathfrak h$ is semisimple then there exists $m\\ge0$ with $\\mathfrak h\\cong\\mathfrak{so}_m(k)$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero (standing assumption of §2); $b$ symmetric nondegenerate; $\\mathfrak h$ semisimple. $W$ arbitrary (not necessarily nondegenerate).",
+     "conclusions": "$\\mathfrak h\\cong\\mathfrak{so}_m(k)$ for some $m\\ge0$.",
+     "boundaries": "$m=0,1$ (zero algebra) allowed; $W=0$ and $W=V$ allowed.",
+     "nonvacuity": "$W=0$, $b$ the identity form on $k^3$: $\\mathfrak h=\\mathfrak{so}_3$ is semisimple.",
+     "why_useful": "Identifies each block factor of Lemma lem:blocks; its matrix normal form (nilpotent ideal with quotient so_m) is also used in Corollary cor:quotient.",
+     "prerequisites": "Witt-type decomposition $U=R\\oplus H\\oplus R'$; diagonalization of symmetric forms over algebraically closed fields of characteristic ≠ 2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Semisimple pointwise stabilizers in so(V,b) are orthogonal algebras",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$, $V=k^n$, $b$ a nondegenerate symmetric bilinear form on $V$, and $W\\subseteq V$ any subspace (not necessarily nondegenerate). Let $\\mathfrak h=\\{X\\in\\mathfrak{so}(V,b):XW=0\\}$, where $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$. If $\\mathfrak h$ is semisimple, then $\\mathfrak h\\cong\\mathfrak{so}_m(k)$ for some $m\\ge0$, where $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$.",
+     "motivation": "It identifies each block factor in the decomposition of c5 and so completes the proof of Conjecture 5. Its matrix normal form (a nilpotent ideal with quotient $\\mathfrak{so}_m$) is also used for the non-semisimple quotient result c7.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "One decomposes $V$ via a Witt-type decomposition $U=R\\oplus H\\oplus R'$ relative to $W$, where $R$ is the radical of $W$. In a suitable basis, $\\mathfrak h$ has a block-triangular normal form with a nilpotent ideal and quotient $\\mathfrak{so}_m$ on the nondegenerate complement. Semisimplicity kills the nilpotent ideal, leaving $\\mathfrak h\\cong\\mathfrak{so}_m(k)$ after diagonalizing the symmetric form."
+    },
+    "zh": {
+     "title": "so(V,b) 中的半单逐点稳定子是正交代数",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域，$V=k^n$，$b$ 为 $V$ 上的非退化对称双线性型，$W\\subseteq V$ 为任意子空间（不必非退化）。令 $\\mathfrak h=\\{X\\in\\mathfrak{so}(V,b):XW=0\\}$，其中 $\\mathfrak{so}(V,b)=\\{X:b(Xv,w)+b(v,Xw)=0\\}$。若 $\\mathfrak h$ 半单，则对某个 $m\\ge0$ 有 $\\mathfrak h\\cong\\mathfrak{so}_m(k)$，其中 $\\mathfrak{so}_m(k)=\\{X\\in M_m(k):X^T=-X\\}$。",
+     "motivation": "它确定了 c5 分解中的每个块因子，从而完成猜想 5 的证明。其矩阵标准形（幂零理想及商 $\\mathfrak{so}_m$）也用于非半单商的结果 c7。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明。",
+     "contribution": "相对于 $W$ 用 Witt 型分解 $U=R\\oplus H\\oplus R'$ 分解 $V$，其中 $R$ 为 $W$ 的根基。在适当的基下，$\\mathfrak h$ 具有分块三角标准形，含一个幂零理想，其商为非退化补空间上的 $\\mathfrak{so}_m$。半单性消去幂零理想，对称形式对角化后得到 $\\mathfrak h\\cong\\mathfrak{so}_m(k)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained linear-algebra statement about orthogonal Lie algebras, but it needs a careful Witt-type decomposition.",
+     "zh": "这是关于正交李代数的自足线性代数命题，但需要细致的 Witt 型分解。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma lem:stabilizer takes a nondegenerate symmetric (V,b), an arbitrary subspace W, and a semisimple stabilizer h. It concludes h ≅ so_m(k) for some m ≥ 0. The Lean statement takes B symmetric with unit determinant, W any Submodule, and `HasTrivialRadical k (soStab B W)`, and concludes ∃ m, soStab B W ≅ so (Fin m) k. The §2 field hypotheses are included, as in the source context. The statement is nonvacuous, e.g. W = 0 with B = 1 on k³."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "5aa9c99ed2fd5bfc56523c6cfaba605d7d2bbe5b69b7f40b9df9cceabc5c03cf",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "e63c1912fd016aedae111c076330a1b56fa07b9d68522da7dce45eadae6f4b62",
+    "audit_sha256": "7a9f7e152a911be008dc37597f93d6d91b7c7aec6765530b9d32a6c1fdb11d1c"
+   }
+  },
+  {
+   "id": "direct-fc76ac2413ded4b230a53114",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 12937..13322 sha256 37d4bfbe78899ff2552fdf3b380de5e770cdb705d68cd55feebc10bc14384cad"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- note.tex §1: `Ann(A) = {x : xA = 0}`; this predicate says `Ann(A) = 0`. -/\ndef AnnZero {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∀ x, (∀ y, mul x y = 0) → x = 0\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- Corollary `cor:quotient`: over an algebraically closed field of characteristic zero, if\n`Ann(A) = 0` and `L = Der(A)`, then `L / rad L ≅ ⊕_a 𝔰𝔬_{m_a}(k)` with all `m_a ≥ 3`; every\nsimple ideal of `L` is an orthogonal simple Lie algebra `𝔰𝔬_m(k)` (`m = 3` or `m ≥ 5`); and no\nsimple ideal of `L` is isomorphic to `𝔰𝔩_3(k)` or to `𝔤_2`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k] (d : ℕ)\n    (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n    IsEvolution mul → AnnZero mul →\n    (∃ (s : ℕ) (m : Fin s → ℕ), (∀ a, 3 ≤ m a) ∧\n      Nonempty ((evoDer mul ⧸ LieAlgebra.radical k (evoDer mul)) ≃ₗ⁅k⁆\n        DirectSum (Fin s) (fun a => LieAlgebra.Orthogonal.so (Fin (m a)) k))) ∧\n    (∀ I : LieIdeal k (evoDer mul), LieAlgebra.IsSimple k I →\n      (∃ m : ℕ, (m = 3 ∨ 5 ≤ m) ∧ Nonempty (I ≃ₗ⁅k⁆ LieAlgebra.Orthogonal.so (Fin m) k)) ∧\n      ¬ Nonempty (I ≃ₗ⁅k⁆ LieAlgebra.SpecialLinear.sl (Fin 3) k) ∧\n      ¬ Nonempty (I ≃ₗ⁅k⁆ LieAlgebra.g₂ k))\n",
+   "target_sha256": "3daa7a65d5af28dfed9e41aa43e6bde7c1f47c7d96eaa1821c0a791e73523412",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3daa7a65d5af28dfed9e41aa43e6bde7c1f47c7d96eaa1821c0a791e73523412",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:27.364322654Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra, $\\mathrm{Der}$, $\\mathrm{Ann}$ as in c1/c4. $\\mathrm{rad}\\,L$: the solvable radical (largest solvable ideal). Simple ideal: an ideal that is a simple (non-abelian, no proper nonzero ideals) Lie algebra. Orthogonal simple Lie algebra: $\\mathfrak{so}_m(k)$ with $m=3$ or $m\\ge5$ (the simple ones among $m\\ge3$, as the proof states). $\\mathfrak g_2$: the exceptional simple Lie algebra of type $G_2$.",
+     "domains": "$k$ algebraically closed of characteristic zero; $A$ evolution algebra of dimension $d$; $L=\\mathrm{Der}(A)$; $I$ ranges over ideals of $L$.",
+     "quantifiers": "For all $k$, $d$, $A$ with $\\mathrm{Ann}(A)=0$: (i) there exist $s$, $m_1..m_s\\ge3$ with $L/\\mathrm{rad}L\\cong\\bigoplus\\mathfrak{so}_{m_a}$; (ii) for every simple ideal $I$ of $L$ there exists $m\\in\\{3\\}\\cup[5,\\infty)$ with $I\\cong\\mathfrak{so}_m(k)$, and $I\\not\\cong\\mathfrak{sl}_3(k)$, $I\\not\\cong\\mathfrak g_2$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero; $A$ finite-dimensional evolution algebra; $\\mathrm{Ann}(A)=0$. No assumption on $\\dim A^2$ or semisimplicity of $L$.",
+     "conclusions": "$L/\\mathrm{rad}L\\cong\\bigoplus_a\\mathfrak{so}_{m_a}(k)$ with $m_a\\ge3$; every simple ideal of $L$ is isomorphic to $\\mathfrak{so}_m(k)$ with $m=3$ or $m\\ge5$; no simple ideal is isomorphic to $\\mathfrak{sl}_3$ or $\\mathfrak g_2$.",
+     "boundaries": "Empty sum allowed (e.g. when $L$ is solvable); $A=0$ allowed.",
+     "nonvacuity": "$E(b)$ has $\\mathrm{Ann}(E(b))=0$ (proof of cor:converse); also $E(b)\\oplus k$ in Corollary cor:distinction has $\\mathrm{Ann}=0$ and $\\dim A^2=2$.",
+     "why_useful": "Settles the simple-ideal issue in the comment after Conjecture 5 of the survey for zero-annihilator (nondegenerate) evolution algebras, without assuming Der(A) semisimple.",
+     "prerequisites": "Lemma lem:blocks calculation and Lemma lem:stabilizer normal form; the radical is characteristic and ideals of semisimple Lie algebras are sums of simple factors (Milne, LAG Ch. I Def 3.6, Thm 4.17); $\\dim\\mathfrak g_2=14$ (Milne, LAG Ch. I §7, Thm 8.31)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Zero-annihilator evolution algebras: Der(A)/rad is a sum of so_m, so no simple ideal sl_3 or g_2",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$ and $A$ a finite-dimensional evolution algebra with $\\mathrm{Ann}(A)=0$, and let $L=\\mathrm{Der}(A)$ with solvable radical $\\mathrm{rad}\\,L$. Then (i) $L/\\mathrm{rad}\\,L\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$ for some $s\\ge0$ and $m_a\\ge3$; (ii) every simple ideal $I$ of $L$ is isomorphic to $\\mathfrak{so}_m(k)$ for some $m=3$ or $m\\ge5$, and in particular no simple ideal of $L$ is isomorphic to $\\mathfrak{sl}_3(k)$ or to the exceptional Lie algebra $\\mathfrak g_2$. No assumption is made on $\\dim A^2$ or on semisimplicity of $L$.",
+     "motivation": "It settles the simple-ideal issue raised in the comment following Conjecture 5 of the survey, for zero-annihilator (nondegenerate) evolution algebras, without assuming that $\\mathrm{Der}(A)$ is semisimple.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, using standard Lie theory from Milne's LAG notes.",
+     "contribution": "The block calculation of c5 is redone without semisimplicity: each block gives a pointwise stabilizer in some $\\mathfrak{so}(V_a,b_a)$, whose normal form from c6 is a nilpotent ideal with quotient $\\mathfrak{so}_{m_a}$. Hence $L/\\mathrm{rad}\\,L$ is a sum of $\\mathfrak{so}_{m_a}$. A simple ideal maps isomorphically into this quotient, so it is a simple $\\mathfrak{so}_m$ with $m=3$ or $m\\ge5$, and comparing dimensions and structure excludes $\\mathfrak{sl}_3$ and $\\mathfrak g_2$ (of dimension 14)."
+    },
+    "zh": {
+     "title": "零化子为零的演化代数：Der(A)/rad 是 so_m 之和，故无单理想 sl_3 或 g_2",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域，$A$ 为满足 $\\mathrm{Ann}(A)=0$ 的有限维演化代数，$L=\\mathrm{Der}(A)$，其可解根基为 $\\mathrm{rad}\\,L$。则 (i) 存在 $s\\ge0$ 及 $m_a\\ge3$ 使 $L/\\mathrm{rad}\\,L\\cong\\bigoplus_{a=1}^s\\mathfrak{so}_{m_a}(k)$；(ii) $L$ 的每个单理想 $I$ 同构于某个 $\\mathfrak{so}_m(k)$（$m=3$ 或 $m\\ge5$），特别地 $L$ 没有同构于 $\\mathfrak{sl}_3(k)$ 或例外李代数 $\\mathfrak g_2$ 的单理想。对 $\\dim A^2$ 及 $L$ 是否半单均不作假设。",
+     "motivation": "它在零化子为零（非退化）的演化代数情形下，不假设 $\\mathrm{Der}(A)$ 半单，解决了综述中猜想 5 之后的评注所提出的单理想问题。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明，使用了 Milne 的 LAG 讲义中的标准李理论。",
+     "contribution": "在不假设半单性的情况下重做 c5 的分块计算：每一块给出某个 $\\mathfrak{so}(V_a,b_a)$ 中的逐点稳定子，由 c6 的标准形，它是一个幂零理想加商 $\\mathfrak{so}_{m_a}$。因此 $L/\\mathrm{rad}\\,L$ 是若干 $\\mathfrak{so}_{m_a}$ 之和。单理想同构地映入该商，故为 $m=3$ 或 $m\\ge5$ 的单 $\\mathfrak{so}_m$，通过比较维数和结构排除了 $\\mathfrak{sl}_3$ 与 $\\mathfrak g_2$（维数 14）。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It extends the semisimple classification to the general zero-annihilator case by reusing the c5 and c6 calculations.",
+     "zh": "它通过复用 c5、c6 的计算，把半单分类推广到一般的零化子为零情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8614fe4b4755d4d01c4f9888"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-d0bab6dd110bb887394059c7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary cor:quotient assumes only Ann(A) = 0 over an algebraically closed characteristic-zero field, and the Lean statement assumes exactly `IsEvolution` and `AnnZero`, without semisimplicity or any condition on A². It concludes L/rad L ≅ ⊕ so_{m_a}, m_a ≥ 3, using Mathlib's solvable radical and quotient. It also says every simple ideal I (`LieAlgebra.IsSimple k I`) is isomorphic to so_m with m = 3 or m ≥ 5, which is the 'orthogonal simple Lie algebra' of the source per its proof, and that I is isomorphic to neither sl_3(k) nor `LieAlgebra.g₂ k`. This covers all three sentences of the source claim. Mathlib's g₂ is the Serre-relation algebra of the G₂ Cartan matrix, which over a characteristic-zero field is the split simple g₂."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "b3f9d9e0b3b849ad699dd09991e3bdd449b1aa88dc73e4a4d777119a3a45dc3b",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "69a8bcb0de27d86d5fe807d8d2930751c4dca61960c6362fabcf7da20125f981",
+    "audit_sha256": "243a3934df82d7bc6ec35f7120bdf2826b633aa350201ffbe49955fc68e8fae3"
+   }
+  },
+  {
+   "id": "direct-f95d87a05f55e4b7f77bcb69",
+   "candidate": "c8",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 16546..16773 sha256 f3d3c345c4d4d74fcc373ba30923414b304c622340e77fc2db9e0838f958667f; quote_2: bytes 16804..16911 sha256 1825db0457b8fb1f4e474ed64f88179d3218c03c3bc76d9f2d2815aa99ce425c"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- note.tex §1: \"An evolution algebra over a field $k$ is a vector space with a bilinear product\nand a basis $(e_i)$ such that $e_ie_j=0$ for $i\\ne j$.\"  The (finite-dimensional) algebra is\nmodelled on the coordinate space `ι → k` with the bilinear product `mul`. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- note.tex §1: `Ann(A) = {x : xA = 0}`; this predicate says `Ann(A) = 0`. -/\ndef AnnZero {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∀ x, (∀ y, mul x y = 0) → x = 0\n\n/-- note.tex §1: `A² = span_k {xy : x, y ∈ A}`. -/\ndef sqSpan {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    Submodule k (ι → k) :=\n  Submodule.span k (Set.image2 (fun x y => mul x y) Set.univ Set.univ)\n\n/-- `Der(A)`: the Lie algebra of derivations `D(xy) = D(x)y + xD(y)` of `A = (ι → k, mul)`,\nas a Lie subalgebra of the matrix Lie algebra `𝔤𝔩(ι → k)` (commutator bracket). -/\ndef evoDer {k ι : Type} [Field k] [Fintype ι] [DecidableEq ι]\n    (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    @LieSubalgebra k (Matrix ι ι k) _ LieRing.ofAssociativeRing _ :=\n  letI : LieRing (Matrix ι ι k) := LieRing.ofAssociativeRing\n  { carrier := {D | ∀ x y, D *ᵥ (mul x y) = mul (D *ᵥ x) y + mul x (D *ᵥ y)}\n    add_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Matrix.add_mulVec, hD, hE, map_add, LinearMap.add_apply]\n      abel\n    zero_mem' := by intro x y; simp\n    smul_mem' := by\n      intro c D hD x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp [Matrix.smul_mulVec, hD, smul_add]\n    lie_mem' := by\n      intro D E hD hE x y\n      simp only [Set.mem_ofPred_eq] at *\n      simp only [Ring.lie_def, Matrix.sub_mulVec, ← Matrix.mulVec_mulVec,\n        hD, hE, Matrix.mulVec_add, map_add, LinearMap.add_apply, map_sub, LinearMap.sub_apply]\n      abel }\n\n/-- Corollary `cor:distinction` (over an algebraically closed field of characteristic zero,\nthe standing assumption of §2):\n(1) the zero-annihilator hypothesis of Corollary `cor:quotient` is essential: some evolution\nalgebra has a simple ideal of `Der(A)` isomorphic to `𝔰𝔩_3(k)`;\n(2) some evolution algebra with `Ann(A) = 0` and `dim A² > 1` admits a faithful (injective)\nLie homomorphism `𝔰𝔩_3(k) → Der(A)`, i.e. a faithful `𝔰𝔩_3` action by derivations. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] [IsAlgClosed k] [CharZero k],\n    (∃ (d : ℕ) (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n      IsEvolution mul ∧\n      ∃ I : LieIdeal k (evoDer mul), LieAlgebra.IsSimple k I ∧\n        Nonempty (I ≃ₗ⁅k⁆ LieAlgebra.SpecialLinear.sl (Fin 3) k)) ∧\n    (∃ (d : ℕ) (mul : (Fin d → k) →ₗ[k] (Fin d → k) →ₗ[k] (Fin d → k)),\n      IsEvolution mul ∧ AnnZero mul ∧ 1 < Module.finrank k (sqSpan mul) ∧\n      ∃ f : LieAlgebra.SpecialLinear.sl (Fin 3) k →ₗ⁅k⁆ evoDer mul, Function.Injective f)\n",
+   "target_sha256": "5f6e537a5f7691823b83e875487d2aa7432cfc6bef62757f7f72e17610a7fda2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5f6e537a5f7691823b83e875487d2aa7432cfc6bef62757f7f72e17610a7fda2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:36.762410458Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Evolution algebra, $\\mathrm{Der}$, $\\mathrm{Ann}$ as in c1/c4; $A^2=\\mathrm{span}_k\\{xy\\}$ (note §1). A faithful $\\mathfrak{sl}_3$ action by derivations: an injective Lie algebra homomorphism $\\mathfrak{sl}_3(k)\\to\\mathrm{Der}(A)$.",
+     "domains": "$k$ algebraically closed of characteristic zero (standing assumption of §2); evolution algebras of finite dimension $d$.",
+     "quantifiers": "For every such $k$: (1) there exists an evolution algebra $A$ and a simple ideal $I$ of $\\mathrm{Der}(A)$ with $I\\cong\\mathfrak{sl}_3(k)$; (2) there exists an evolution algebra $A$ with $\\mathrm{Ann}(A)=0$, $\\dim A^2>1$, and an injective Lie homomorphism $\\mathfrak{sl}_3(k)\\to\\mathrm{Der}(A)$.",
+     "assumptions": "$k$ algebraically closed of characteristic zero.",
+     "conclusions": "(1) Without $\\mathrm{Ann}(A)=0$ the conclusion of Corollary cor:quotient fails: some $\\mathrm{Der}(A)$ has a simple ideal $\\cong\\mathfrak{sl}_3$ (witness: zero product on $k^3$). (2) A zero-annihilator evolution algebra with $\\dim A^2>1$ admits a faithful $\\mathfrak{sl}_3$ action by derivations (witness: $E(b)\\oplus k$ with $b$ the split form on $k^3\\oplus(k^3)^*$, $\\dim A^2=2$, $\\mathrm{Der}\\cong\\mathfrak{so}_6$).",
+     "boundaries": "Strict inequality $\\dim A^2>1$.",
+     "nonvacuity": "Existence statements; the witnesses are given explicitly in the proof and checked by verify_siblings.py.",
+     "why_useful": "Shows the annihilator hypothesis of cor:quotient cannot be dropped and distinguishes simple ideals from special-linear subalgebras, correcting the simple-ideal observation in the comment after Conjecture 5.",
+     "prerequisites": "Corollary cor:converse (c3) and its direct-sum argument; embedding $X\\mapsto\\mathrm{diag}(X,-X^T)$ of $\\mathfrak{sl}_3$ into $\\mathfrak{so}(V,b)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The annihilator hypothesis is essential; faithful sl_3 actions by derivations still exist",
+     "statement": "Let $k$ be algebraically closed of characteristic $0$. (1) There is a finite-dimensional evolution algebra $A$ over $k$ (without the condition $\\mathrm{Ann}(A)=0$) such that $\\mathrm{Der}(A)$ has a simple ideal isomorphic to $\\mathfrak{sl}_3(k)$; for example the zero-product algebra on $k^3$, with $\\mathrm{Der}(A)=\\mathfrak{gl}_3$. (2) There is a finite-dimensional evolution algebra $A$ with $\\mathrm{Ann}(A)=0$ and $\\dim A^2>1$, where $A^2=\\mathrm{span}_k\\{xy\\}$, together with an injective Lie algebra homomorphism $\\mathfrak{sl}_3(k)\\to\\mathrm{Der}(A)$ (a faithful $\\mathfrak{sl}_3$ action by derivations).",
+     "motivation": "It shows that the zero-annihilator hypothesis in c7 cannot be dropped, and that the absence of a simple ideal $\\mathfrak{sl}_3$ does not exclude a faithful $\\mathfrak{sl}_3$ action by derivations. This distinguishes simple ideals from special-linear subalgebras and corrects the simple-ideal observation in the comment after Conjecture 5.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "For (1) the zero product on $k^3$ has every linear map as a derivation, so $\\mathrm{Der}=\\mathfrak{gl}_3\\supset\\mathfrak{sl}_3$. For (2) one takes $E(b)\\oplus k$ with $b$ the split form on $k^3\\oplus(k^3)^*$, which has $\\mathrm{Ann}=0$, $\\dim A^2=2$ and $\\mathrm{Der}\\cong\\mathfrak{so}_6$ by c3; the embedding $X\\mapsto\\mathrm{diag}(X,-X^T)$ gives $\\mathfrak{sl}_3\\hookrightarrow\\mathfrak{so}(V,b)$."
+    },
+    "zh": {
+     "title": "零化子假设不可去；忠实的 sl_3 导子作用仍然存在",
+     "statement": "设 $k$ 为特征 $0$ 的代数闭域。(1) 存在 $k$ 上的有限维演化代数 $A$（不要求 $\\mathrm{Ann}(A)=0$），使得 $\\mathrm{Der}(A)$ 有同构于 $\\mathfrak{sl}_3(k)$ 的单理想；例如 $k^3$ 上的零乘积代数，此时 $\\mathrm{Der}(A)=\\mathfrak{gl}_3$。(2) 存在满足 $\\mathrm{Ann}(A)=0$ 且 $\\dim A^2>1$（其中 $A^2=\\mathrm{span}_k\\{xy\\}$）的有限维演化代数 $A$，以及一个单的李代数同态 $\\mathfrak{sl}_3(k)\\to\\mathrm{Der}(A)$（即 $\\mathfrak{sl}_3$ 通过导子的忠实作用）。",
+     "motivation": "它表明 c7 中零化子为零的假设不可去掉，并且没有单理想 $\\mathfrak{sl}_3$ 并不排除 $\\mathfrak{sl}_3$ 通过导子的忠实作用。这区分了单理想与特殊线性子代数，并更正了猜想 5 之后评注中关于单理想的观察。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明。",
+     "contribution": "对 (1)，$k^3$ 上的零乘积使每个线性映射都是导子，故 $\\mathrm{Der}=\\mathfrak{gl}_3\\supset\\mathfrak{sl}_3$。对 (2)，取 $E(b)\\oplus k$，其中 $b$ 为 $k^3\\oplus(k^3)^*$ 上的分裂型，它满足 $\\mathrm{Ann}=0$、$\\dim A^2=2$，且由 c3 知 $\\mathrm{Der}\\cong\\mathfrak{so}_6$；嵌入 $X\\mapsto\\mathrm{diag}(X,-X^T)$ 给出 $\\mathfrak{sl}_3\\hookrightarrow\\mathfrak{so}(V,b)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Two explicit examples whose verification is concrete once c3 is known; they delimit the scope of c7.",
+     "zh": "两个显式例子，在已知 c3 之后验证是具体的；它们划定了 c7 的适用范围。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-11f90e249111c223ce4eb15a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says the annihilator hypothesis is essential and exhibits Der(A) = gl_3 with the simple ideal sl_3. The Lean statement encodes this as the existence of an evolution algebra whose Der has a simple ideal isomorphic to sl_3(k), which is precisely a failure of cor:quotient's conclusion. The second clause is the existence of an evolution algebra with `AnnZero`, `1 < finrank (span of products)` = dim A² > 1, and an injective Lie homomorphism sl_3 → Der(A), i.e. a faithful action by derivations. This matches the source's existential claim, and the §2 field assumptions agree with the paper's context."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "460b81728391ff74812a3b56c9e8207b508d03d718b227a5f8a11996768ed37a",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "d1bd9e83e434d24c6d71263565796ed42358a0c7f701449374d6033f16631aae",
+    "audit_sha256": "43d3b0f76c49957aa8c4aa19b16f6f2d0eb9c17ce4c37287c09b1113dad5fbfd"
+   }
+  },
+  {
+   "id": "direct-b9a254068929c652977010f3",
+   "candidate": "c9",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kmvq31-sl3-obstruction/note.tex",
+    "sha256": "32b17d67f68cc25b55ab129b75637678decc034672e3207fa43116db555706e1",
+    "bytes": 27069,
+    "locator": "quote_1: bytes 11444..11655 sha256 26c0199a70dda64bbd9f22bc6170346bfbc6379b69c5cbaa043671f6ea38bb30"
+   },
+   "lean": "import Mathlib\n\n/-- A natural basis of `A = (ι → k, mul)` (note.tex §1): a basis `(e_i)` with `e_i e_j = 0`\nfor `i ≠ j`. -/\ndef IsNaturalBasis {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k))\n    (e : Module.Basis ι k (ι → k)) : Prop :=\n  ∀ i j, i ≠ j → mul (e i) (e j) = 0\n\n/-- note.tex §1: `A` is an evolution algebra iff it has a natural basis. -/\ndef IsEvolution {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∃ e : Module.Basis ι k (ι → k), IsNaturalBasis mul e\n\n/-- note.tex §1: `Ann(A) = {x : xA = 0}`; this predicate says `Ann(A) = 0`\n(\"nondegenerate\"). -/\ndef AnnZero {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) : Prop :=\n  ∀ x, (∀ y, mul x y = 0) → x = 0\n\n/-- The (abstract) automorphism group `Aut(A)`: `k`-linear bijections preserving the product. -/\ndef autGrp {k ι : Type} [Field k] (mul : (ι → k) →ₗ[k] (ι → k) →ₗ[k] (ι → k)) :\n    Set ((ι → k) ≃ₗ[k] (ι → k)) :=\n  {g | ∀ x y, g (mul x y) = mul (g x) (g y)}\n\n/-- Equivalence of bases \"modulo permutations and independent nonzero scalings\":\n`e' i = c_i • e (σ i)` for a permutation `σ` and nonzero scalars `c_i`. -/\ndef BasisEquivPermScale {k ι : Type} [Field k] (e e' : Module.Basis ι k (ι → k)) : Prop :=\n  ∃ (σ : Equiv.Perm ι) (c : ι → k), (∀ i, c i ≠ 0) ∧ ∀ i, e' i = c i • e (σ i)\n\n/-- The algebra has exactly two automorphisms, `Ann(A) = 0`, and infinitely many classes of\nnatural bases modulo permutations and nonzero scalings (an infinite family of pairwise\ninequivalent natural bases). -/\ndef HasBasesProperty {ι : Type} (mul : (ι → ℂ) →ₗ[ℂ] (ι → ℂ) →ₗ[ℂ] (ι → ℂ)) : Prop :=\n  IsEvolution mul ∧ AnnZero mul ∧ (autGrp mul).ncard = 2 ∧\n    ∃ f : ℕ → Module.Basis ι ℂ (ι → ℂ), (∀ t, IsNaturalBasis mul (f t)) ∧\n      ∀ t s, BasisEquivPermScale (f t) (f s) → t = s\n\n/-- Corollary `cor:bases`: there is a two-dimensional complex evolution algebra with\n`Ann(A) = 0`, exactly two automorphisms and infinitely many natural bases modulo permutations and\nindependent nonzero scalings; and no such algebra exists in dimension `≤ 1`. -/\ndef wishpool_target_prop : Prop :=\n  (∃ mul : (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ) →ₗ[ℂ] (Fin 2 → ℂ), HasBasesProperty mul) ∧\n  (∀ (d : ℕ), d ≤ 1 →\n    ∀ mul : (Fin d → ℂ) →ₗ[ℂ] (Fin d → ℂ) →ₗ[ℂ] (Fin d → ℂ), ¬ HasBasesProperty mul)\n",
+   "target_sha256": "bb43ec3602beba430f594b4aba7cc638252bfbec79d80c4031ec4a11bab965bb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bb43ec3602beba430f594b4aba7cc638252bfbec79d80c4031ec4a11bab965bb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:45.293205118Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Natural basis: a basis $(e_i)$ with $e_ie_j=0$ for $i\\ne j$; evolution algebra: one admitting a natural basis. Nondegenerate: $\\mathrm{Ann}(A)=0$ (the proof verifies '$\\Ann(A)=0$'). Automorphisms: $\\mathbb C$-linear bijections $g$ with $g(xy)=g(x)g(y)$. Two bases $(e_i)$, $(e'_i)$ are equivalent modulo permutations and independent nonzero scalings if $e'_i=c_ie_{\\sigma(i)}$ for a permutation $\\sigma$ and nonzero $c_i$.",
+     "domains": "Complex algebras on $\\mathbb C^d$; first part $d=2$, minimality $d\\in\\{0,1\\}$.",
+     "quantifiers": "(1) There exists a bilinear product on $\\mathbb C^2$ which is evolution, has $\\mathrm{Ann}=0$, exactly two automorphisms, and a sequence $(f_t)_{t\\in\\mathbb N}$ of natural bases pairwise inequivalent. (2) For all $d\\le1$ and all products on $\\mathbb C^d$, these four properties do not hold simultaneously.",
+     "assumptions": "None beyond the setting (over $\\mathbb C$).",
+     "conclusions": "Existence in dimension 2 and nonexistence in dimension $\\le1$ (minimality).",
+     "boundaries": "'Infinitely many classes' is encoded as an injective (pairwise inequivalent) $\\mathbb N$-indexed family of natural bases, equivalent to infinitude of the quotient. Dimension 0 included in minimality.",
+     "nonvacuity": "Explicit witness $A=\\mathbb Cu\\oplus\\mathbb Ce$, $u^2=e^2=u$, $ue=0$, with natural bases $(u+te,-tu+e)$, $t\\ge1$ (proof of cor:bases).",
+     "why_useful": "Answers the final existence clause of Question 14 (§2.2.2, p. 22) of the survey in minimal dimension: finiteness of the automorphism group does not force finitely many natural bases up to the obvious equivalence, even with zero annihilator.",
+     "prerequisites": "Corollary cor:converse ($\\mathrm{Aut}=O_1(\\mathbb C)=\\{\\pm1\\}$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A 2-dimensional nondegenerate complex evolution algebra with two automorphisms and infinitely many natural bases",
+     "statement": "A natural basis of a complex algebra is a basis $(e_i)$ with $e_ie_j=0$ for $i\\ne j$. Two natural bases $(e_i),(e'_i)$ are equivalent if $e'_i=c_ie_{\\sigma(i)}$ for a permutation $\\sigma$ and nonzero scalars $c_i$. (1) There is a bilinear product on $\\mathbb C^2$ that is an evolution algebra with $\\mathrm{Ann}(A)=0$ (nondegenerate), has exactly two automorphisms, and has infinitely many pairwise inequivalent natural bases. (2) Dimension two is minimal: for $d\\le1$ no product on $\\mathbb C^d$ has all these properties simultaneously.",
+     "motivation": "It answers the final existence clause of Question 14 (§2.2.2, p. 22) of the survey in minimal dimension: finiteness of the automorphism group does not force finitely many natural bases up to permutation and scaling, even with zero annihilator.",
+     "credit": "Proved in this note by Haobo Ma and Wenlin Zhang. The algebra and its full automorphism group already occur in Cardoso Gonçalves–Gonçalves–Martín Barquero–Martín González–Siles Molina (Lemma 3.15, §5.1, $A_{8,1}$; posted 2018) and in Calderón Martín–Fernández Ouaridi–Kaygorodov (Theorem 26, Remark 29).",
+     "contribution": "The witness is $A=\\mathbb Cu\\oplus\\mathbb Ce$ with $u^2=e^2=u$ and $ue=0$, which is $E(b)$ for the one-dimensional identity form, so $\\mathrm{Aut}=O_1(\\mathbb C)=\\{\\pm1\\}$ by c3. The vectors $(u+te,\\,-tu+e)$ for $t\\ge1$ give natural bases that are pairwise inequivalent. Minimality follows by inspecting dimensions $0$ and $1$, where the automorphism count or base count fails."
+    },
+    "zh": {
+     "title": "一个恰有两个自同构、却有无穷多自然基的二维非退化复演化代数",
+     "statement": "复代数的自然基是满足 $i\\ne j$ 时 $e_ie_j=0$ 的基 $(e_i)$。两组自然基 $(e_i),(e'_i)$ 称为等价，若存在置换 $\\sigma$ 及非零标量 $c_i$ 使 $e'_i=c_ie_{\\sigma(i)}$。(1) 存在 $\\mathbb C^2$ 上的双线性乘积，使其是满足 $\\mathrm{Ann}(A)=0$（非退化）的演化代数，恰有两个自同构，并且有无穷多个两两不等价的自然基。(2) 二维是最小的：对 $d\\le1$，$\\mathbb C^d$ 上没有任何乘积同时具有这些性质。",
+     "motivation": "它在最小维数下回答了综述问题 14（§2.2.2，第 22 页）的最后一个存在性分句：即使零化子为零，自同构群有限也不蕴含在置换和伸缩意义下只有有限多个自然基。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明。该代数及其完整自同构群已出现在 Cardoso Gonçalves–Gonçalves–Martín Barquero–Martín González–Siles Molina（引理 3.15，§5.1，$A_{8,1}$；2018 年发布）以及 Calderón Martín–Fernández Ouaridi–Kaygorodov（定理 26，注记 29）中。",
+     "contribution": "见证代数为 $A=\\mathbb Cu\\oplus\\mathbb Ce$，其中 $u^2=e^2=u$，$ue=0$，它是一维单位形式对应的 $E(b)$，故由 c3 知 $\\mathrm{Aut}=O_1(\\mathbb C)=\\{\\pm1\\}$。对 $t\\ge1$，向量组 $(u+te,\\,-tu+e)$ 给出两两不等价的自然基。最小性通过检查维数 $0$ 和 $1$ 得到，在这两个维数下自同构个数或基的个数的条件不能满足。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete small example answering a survey question; approachable, though it uses the automorphism computation from c3.",
+     "zh": "这是回答综述问题的具体小例子，易于入手，但用到 c3 中的自同构计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-11f90e249111c223ce4eb15a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The existence part asks for a product on ℂ² that is evolution, has Ann = 0 ('nondegenerate', as the proof checks), has exactly two automorphisms (`ncard = 2` on linear equivalences preserving mul, which forces finiteness), and has an ℕ-indexed family of natural bases that are pairwise inequivalent modulo permutation and nonzero scalings. This is equivalent to the source's 'infinitely many natural bases modulo permutations and independent nonzero scalings'. Minimality is encoded as the nonexistence of such a product for every d ≤ 1, which is what 'Dimension two is minimal' asserts. The witness u² = e² = u, ue = 0 makes the existence part nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "cbafd5ed0d1a690a7a764d5645701d075a84a37939b5aa9b80272d84e564caa6",
+    "child_key": "880dca7d5bbd6a02777532a2dccaa1362d3dbc7af429a7ccb72b4181b83de50b",
+    "whole_proposal_sha256": "a9c453ba8b6f8acc646166888f75d0223a884060e61002f210580abbbc217d55",
+    "whole_audit_sha256": "f58228ccaccaf8381c6a82ddf85d34f9eefe1a5f9afbdf8af773d240329df6bd",
+    "proposal_sha256": "da7b08cc8066511d147dc9215fbce3edddb128dd7af9763108b625751ec73213",
+    "audit_sha256": "d03ff771d435d25c7db51ee40b2308a03b4d7ef9f1e2c0f0c5bdff6f941cdbce"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s11"
+   ],
+   "title": "Smoothness of automorphism group schemes in characteristic zero",
+   "reason": "known_cited_result: the statement is Cartier's theorem (Milne, Algebraic Groups, Theorem 3.23 and Corollary 11.31(a)) applied to the finite-type closed subgroup scheme Aut(A) of GL(A); the note's coverage table says 'Characteristic-zero smoothness: prior proof cited and applied'."
+  }
+ ]
+}

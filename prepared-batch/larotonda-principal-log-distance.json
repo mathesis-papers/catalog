@@ -1,0 +1,272 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "larotonda-principal-log-distance",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24414710-trace-coupled-counterexamples-to-larotonda-s-principal-log-distance",
+  "revision": "6cc0516f686546523ae156d93b8a5795425788d2",
+  "tree": "34e2d0dc50c2bb6512ae608bbe8aca96e76ccfb5"
+ },
+ "archive_sha256": "ce40c1aa6359d28c5395d4b4f8d636663bca9032a10be0771f33bbfd29a3ad91",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24414710\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24414711\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12226, \"sha256\": \"ce40c1aa6359d28c5395d4b4f8d636663bca9032a10be0771f33bbfd29a3ad91\", \"url\": \"/api/v1/collected-papers/larotonda-principal-log-distance/files/source?version=2\"}, \"work\": \"larotonda-principal-log-distance\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bf77d9beab08cd716c3e30c5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/larotonda-principal-log-distance/note.tex",
+    "sha256": "f06635eeb0e531b7ab25e89e281922aecf54f9e27fa3c28109a2f80826bbfac8",
+    "bytes": 14854,
+    "locator": "quote_1: bytes 4674..5171 sha256 5e8eebaf419832b69615984e68209dde02cf3d9d615cffabb76bbddd9ae049dc; quote_2: bytes 3770..3881 sha256 9dae1f9649146625d97346e601f4743172866129e38261feefdc75a4f70b6d82; quote_3: bytes 2256..2371 sha256 026f20a02eb64a5d2113384fb1eae9912476e3c41cedd17438b4ba83ce3b4a6d; quote_4: bytes 2562..2627 sha256 c23a45568ef59920b508b31d2cc8389a5a1e34a781ab3d69bdd29f500f181303"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped Matrix.Norms.L2Operator\n\n/-- Source (1), eq:norm: $Q_c(H)=\\tr(H^2)+c(\\tr H)^2$ for Hermitian `H`\n(the trace of a Hermitian matrix is real; we take real parts). -/\nnoncomputable def LPL.Qc (n : ℕ) (c : ℝ) (H : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace (H * H)).re + c * ((Matrix.trace H).re) ^ 2\n\n/-- Source eq:norm: $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$. -/\nnoncomputable def LPL.scale (n : ℕ) (c : ℝ) : ℝ :=\n  1 / Real.sqrt (min 1 (1 + (n : ℝ) * c))\n\n/-- Source eq:norm: $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$; a skew-Hermitian `z` is written\n`z = i H` with `H = -i z` Hermitian. -/\nnoncomputable def LPL.Fc (n : ℕ) (c : ℝ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  LPL.scale n c * Real.sqrt (LPL.Qc n c ((-Complex.I) • z))\n\n/-- Euclidean operator norm $\\|z\\|_{\\op}$. -/\nnoncomputable def LPL.opNorm (n : ℕ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℂ) z‖\n\n/-- Piecewise smooth curve $\\gamma:[0,1]\\to \\U(n)$: continuous on `[0,1]`, unitary-valued\nthere, and `C^1` on each closed piece of a finite partition `0 = s_0 < ... < s_m = 1`. -/\ndef LPL.IsPWSmoothUnitaryCurve (n : ℕ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  (∀ t ∈ Set.Icc (0 : ℝ) 1, γ t ∈ Matrix.unitaryGroup (Fin n) ℂ) ∧\n  ContinuousOn γ (Set.Icc (0 : ℝ) 1) ∧\n  ∃ m : ℕ, ∃ s : Fin (m + 1) → ℝ, s 0 = 0 ∧ s (Fin.last m) = 1 ∧ StrictMono s ∧\n    ∀ k : Fin m, ContDiffOn ℝ 1 γ (Set.Icc (s k.castSucc) (s k.succ))\n\n/-- Source: $L_F(\\gamma)=\\int_0^1 F(\\gamma(t)^*\\dot\\gamma(t))\\,dt$ with $F=F_c$. -/\nnoncomputable def LPL.length (n : ℕ) (c : ℝ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ∫ t in (0 : ℝ)..1, LPL.Fc n c (star (γ t) * deriv γ t)\n\n/-- Source: $d_F(u,v)=\\inf_{\\gamma(0)=u,\\gamma(1)=v} L_F(\\gamma)$ with $F=F_c$. -/\nnoncomputable def LPL.dist (n : ℕ) (c : ℝ) (u v : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sInf {L : ℝ | ∃ γ : ℝ → Matrix (Fin n) (Fin n) ℂ,\n    LPL.IsPWSmoothUnitaryCurve n γ ∧ γ 0 = u ∧ γ 1 = v ∧ L = LPL.length n c γ}\n\n/-- Theorem (thm:family), the part proved in the note (`c ≠ 0`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ c : ℝ, -1 / (n : ℝ) < c → c ≠ 0 →\n    let ε : ℝ := |c| / (4 * (1 + c))\n    let a : ℝ := Real.pi * (1 - ε)\n    let b : ℝ := Real.pi / 2 * Real.sign c\n    let H : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal (fun i : Fin n =>\n      (((if (i : ℕ) = 0 then a else if (i : ℕ) = 1 then b else 0) : ℝ) : ℂ))\n    let H' : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal (fun i : Fin n =>\n      (((if (i : ℕ) = 0 then a - 2 * Real.pi else if (i : ℕ) = 1 then b else 0) : ℝ) : ℂ))\n    LPL.opNorm n (Complex.I • H) < Real.pi ∧\n    NormedSpace.exp (Complex.I • H') = NormedSpace.exp (Complex.I • H) ∧\n    LPL.dist n c 1 (NormedSpace.exp (Complex.I • H)) ≤ LPL.Fc n c (Complex.I • H') ∧\n    LPL.Fc n c (Complex.I • H') < LPL.Fc n c (Complex.I • H) ∧\n    ¬ (∀ z : Matrix (Fin n) (Fin n) ℂ, star z = -z → LPL.opNorm n z ≤ Real.pi →\n        LPL.dist n c 1 (NormedSpace.exp z) = LPL.Fc n c z)\n",
+   "target_sha256": "f85aa90330813bfc447cdceb85ca0e5a0dc70e522e2947824377a8fcff8d21a4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f85aa90330813bfc447cdceb85ca0e5a0dc70e522e2947824377a8fcff8d21a4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:35.060291483Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\U(n)=\\{u\\in M_n(\\mathbb C):u^*u=I\\}$, $\\mathfrak u(n)$ the skew-Hermitian matrices. For $n\\ge1$, $c>-1/n$ and Hermitian $H$: $Q_c(H)=\\tr(H^2)+c(\\tr H)^2$, $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$, $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$ (every skew-Hermitian $z$ is uniquely $iH$). $\\|\\cdot\\|_{\\op}$ is the Euclidean operator norm. For a piecewise smooth curve $\\gamma:[0,1]\\to\\U(n)$, $L_F(\\gamma)=\\int_0^1F(\\gamma(t)^*\\dot\\gamma(t))dt$ and $d_F(u,v)=\\inf L_F(\\gamma)$ over such curves with $\\gamma(0)=u,\\gamma(1)=v$. Principal-log minimality (eq:conjecture): $d_F(I,e^z)=F(z)$ for all $z\\in\\mathfrak u(n)$ with $\\|z\\|_{\\op}\\le\\pi$. $\\operatorname{sgn}$ is the real sign function.",
+     "domains": "$n\\in\\mathbb N$, $c\\in\\mathbb R$; $\\varepsilon,a,b\\in\\mathbb R$; $H,H'$ real diagonal $n\\times n$ matrices viewed in $M_n(\\mathbb C)$; $z\\in M_n(\\mathbb C)$ skew-Hermitian; curves $\\gamma:[0,1]\\to\\U(n)$.",
+     "quantifiers": "For all $n\\ge2$, for all real $c$ with $-1/n<c$ and $c\\ne0$, with $\\varepsilon,a,b,H,H'$ defined from $(n,c)$: the four displayed facts hold, and it is not the case that for all skew-Hermitian $z$ with $\\|z\\|_{\\op}\\le\\pi$, $d_{F_c}(I,e^z)=F_c(z)$.",
+     "assumptions": "$n\\ge2$; $-1/n<c$; $c\\ne0$.",
+     "conclusions": "(i) $\\|iH\\|_{\\op}<\\pi$; (ii) $e^{iH'}=e^{iH}$; (iii) $d_{F_c}(I,e^{iH})\\le F_c(iH')$; (iv) $F_c(iH')<F_c(iH)$; hence (v) principal-log minimality fails for $F_c$ (the 'only if' half of 'eq:conjecture holds for every admissible $z$ iff $c=0$'). The 'if' half ($c=0$, the Hilbert-Schmidt norm) is the cited theorem of Antezana-Larotonda-Varela and is not part of this target.",
+     "boundaries": "$c=0$ excluded (there the conjecture holds by ALV). $c=-1/n$ excluded ($Q_c$ degenerate). $n=1$ excluded (the note shows the conjecture holds in dimension one). The bound $\\|iH\\|_{\\op}<\\pi$ is strict, so the counterexample lies inside the closed ball of the conjecture.",
+     "nonvacuity": "Hypotheses hold e.g. for $n=2$, $c=4$; the note displays the instance $H=\\pi\\diag(4/5,1/2)$, $H'=\\pi\\diag(-6/5,1/2)$ with $F_4(iH)^2=153\\pi^2/20$, $F_4(iH')^2=73\\pi^2/20$. The distance set is nonempty (the curve $e^{itH'}$) and the conclusion is a genuine strict inequality, not an encoding artifact.",
+     "why_useful": "Refutes Larotonda's principal-log distance conjecture for normalized symmetric Ad-invariant quadratic norms in every dimension $n\\ge2$, and shows that within the trace-coupled family the Hilbert-Schmidt case $c=0$ is the only one where principal-log minimality holds; it separates Ad-invariant norms from the unitarily invariant ones covered by ALV.",
+     "prerequisites": "The winding identity eq:gap: $Q_c(D')-Q_c(D)=4\\pi((\\pi-\\theta_1)+c(\\pi-T))$ for diagonal $D$; periodicity of $\\exp$ on diagonal matrices; the curve $\\gamma(t)=e^{itH'}$ with $\\gamma^*\\dot\\gamma=iH'$. The $c=0$ direction (not in the target) uses Antezana-Larotonda-Varela, Theorem 4.3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Nonzero trace coupling breaks principal-logarithm minimality",
+     "statement": "Throughout, $\\mathrm U(n)$ is the unitary group, $\\mathfrak u(n)$ the skew-Hermitian matrices (each is $iH$ with $H$ Hermitian), $\\|\\cdot\\|_{\\rm op}$ the operator norm. For $c>-1/n$ put $Q_c(H)=\\operatorname{tr}(H^2)+c(\\operatorname{tr}H)^2$, $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$ and $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$. For a piecewise smooth curve $\\gamma$ in $\\mathrm U(n)$, $L_F(\\gamma)=\\int_0^1F(\\gamma^*\\dot\\gamma)\\,dt$ and $d_F(u,v)=\\inf L_F(\\gamma)$ over such curves from $u$ to $v$. Principal-log minimality for $F$ means $d_F(I,e^z)=F(z)$ for all $z\\in\\mathfrak u(n)$ with $\\|z\\|_{\\rm op}\\le\\pi$. Let $n\\ge2$, $-1/n<c$, $c\\ne0$, and set $\\varepsilon=\\frac{|c|}{4(1+c)}$, $a=\\pi(1-\\varepsilon)$, $b=\\frac\\pi2\\operatorname{sgn}(c)$, $H=\\operatorname{diag}(a,b,0,\\dots,0)$, $H'=\\operatorname{diag}(a-2\\pi,b,0,\\dots,0)$. Then $\\|iH\\|_{\\rm op}<\\pi$, $e^{iH'}=e^{iH}$, $d_{F_c}(I,e^{iH})\\le F_c(iH')$ and $F_c(iH')<F_c(iH)$. Hence principal-log minimality fails for $F_c$. (The case $c=0$, where it holds, is the Antezana–Larotonda–Varela theorem and is not part of this target.)",
+     "motivation": "Larotonda conjectured that for normalized Ad-invariant Finsler norms on $\\mathfrak u(n)$ the exponential segment of the principal logarithm is length-minimizing. The question is whether the known unitarily invariant case extends to all Ad-invariant norms.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It refutes the conjecture of G. Larotonda (arXiv:2610.31535v1, Section 4.1). The case $c=0$ is the theorem of Antezana, Larotonda and Varela (Theorem 4.3 of arXiv:1107.2439v1).",
+     "contribution": "Shifting one eigenangle of $H$ by $2\\pi$ leaves the endpoint $e^{iH}$ unchanged, because $\\exp$ is periodic on diagonal matrices. A winding identity computes $Q_c(H')-Q_c(H)$ exactly. With the chosen $a,b$ it is negative whenever $c\\ne0$. The curve $t\\mapsto e^{itH'}$ has constant velocity $iH'$ and so has length $F_c(iH')<F_c(iH)$."
+    },
+    "zh": {
+     "title": "非零迹耦合破坏主对数的最短性",
+     "statement": "以下 $\\mathrm U(n)$ 为酉群,$\\mathfrak u(n)$ 为斜Hermite矩阵(每个都形如 $iH$,$H$ 为Hermite矩阵),$\\|\\cdot\\|_{\\rm op}$ 为算子范数。对 $c>-1/n$,令 $Q_c(H)=\\operatorname{tr}(H^2)+c(\\operatorname{tr}H)^2$,$s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$,$F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$。对 $\\mathrm U(n)$ 中分段光滑曲线 $\\gamma$,$L_F(\\gamma)=\\int_0^1F(\\gamma^*\\dot\\gamma)\\,dt$,$d_F(u,v)$ 为连接 $u$ 与 $v$ 的此类曲线长度的下确界。$F$ 的主对数最短性指:对所有满足 $\\|z\\|_{\\rm op}\\le\\pi$ 的 $z\\in\\mathfrak u(n)$,$d_F(I,e^z)=F(z)$。设 $n\\ge2$,$-1/n<c$,$c\\ne0$,令 $\\varepsilon=\\frac{|c|}{4(1+c)}$,$a=\\pi(1-\\varepsilon)$,$b=\\frac\\pi2\\operatorname{sgn}(c)$,$H=\\operatorname{diag}(a,b,0,\\dots,0)$,$H'=\\operatorname{diag}(a-2\\pi,b,0,\\dots,0)$。则 $\\|iH\\|_{\\rm op}<\\pi$,$e^{iH'}=e^{iH}$,$d_{F_c}(I,e^{iH})\\le F_c(iH')$,且 $F_c(iH')<F_c(iH)$。因此 $F_c$ 的主对数最短性不成立。($c=0$ 时成立,这是 Antezana–Larotonda–Varela 定理,不属于本目标。)",
+     "motivation": "Larotonda 猜想:对 $\\mathfrak u(n)$ 上归一化的 Ad 不变 Finsler 范数,主对数的指数线段是长度最短的。问题在于已知的酉不变情形能否推广到所有 Ad 不变范数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该结果否定了 G. Larotonda 的猜想(arXiv:2610.31535v1,第4.1节)。$c=0$ 的情形是 Antezana、Larotonda 与 Varela 的定理(arXiv:1107.2439v1 的定理4.3)。",
+     "contribution": "把 $H$ 的一个特征角平移 $2\\pi$ 不改变终点 $e^{iH}$,因为 $\\exp$ 在对角矩阵上周期。缠绕恒等式精确给出 $Q_c(H')-Q_c(H)$,在所选 $a,b$ 下当 $c\\ne0$ 时为负。曲线 $t\\mapsto e^{itH'}$ 速度恒为 $iH'$,长度为 $F_c(iH')<F_c(iH)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained explicit computation that gives the main refutation; the other targets build on it.",
+     "zh": "这是自成一体的显式计算,给出主要反例,其余目标均以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Q_c, s_{n,c} = 1/√min{1,1+nc}, F_c, the Euclidean operator norm, the piecewise smooth unitary curves, L_F and d_F (as an sInf over a set that is nonempty and bounded below by 0) all match the source definitions in eq:norm and Section 1. The hypotheses n≥2, -1/n<c, c≠0 match exactly. ε, a, b = (π/2)·sgn c (`Real.sign`) and H, H' = diag(a,b,0,…), diag(a−2π,b,0,…) are encoded by the index tests i=0 and i=1, which are valid because n≥2. All four displayed conclusions (‖iH‖_op<π, e^{iH'}=e^{iH}, d≤F_c(iH'), F_c(iH')<F_c(iH)) are present. The negated conjecture uses the source's closed ball ‖z‖_op≤π over skew-Hermitian z. The only part not formalized is the cited c=0 direction."
+   },
+   "provenance": {
+    "whole_key": "0d46d310be95d3e8030c04801263bcee5645a2ec587ef29358016a66dc0e7388",
+    "child_key": "8ac1505ca8a8ebc3caf2715b368dd851573c50c821c7e0d9ee185b1c5ac7c21c",
+    "whole_proposal_sha256": "19c5f3f6b781f51b17899d54f1d52b8bf364ae7091d429e5731c90903f63a90a",
+    "whole_audit_sha256": "36aa71e747c6f09e84ace3c8ba54a1485c7b2901ab724ee161c3ac79e48aec69",
+    "proposal_sha256": "d667c6a025270659785cba2cfb480e304dc3cf42ccb6583a275d83fa984e2984",
+    "audit_sha256": "01338850419da3dd8c6fad20e95a9425207bdea363cf709b4c2847ba95b46fd4"
+   }
+  },
+  {
+   "id": "direct-9b3c34a8f2603598c6182d7c",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/larotonda-principal-log-distance/note.tex",
+    "sha256": "f06635eeb0e531b7ab25e89e281922aecf54f9e27fa3c28109a2f80826bbfac8",
+    "bytes": 14854,
+    "locator": "quote_1: bytes 7725..8086 sha256 b813cc8e870b6ab63eb01271e54f4a3e867dd4023997eb0c13b99284944dae7c"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped Matrix.Norms.L2Operator\n\n/-- Source (1), eq:norm: $Q_c(H)=\\tr(H^2)+c(\\tr H)^2$ for Hermitian `H`\n(the trace of a Hermitian matrix is real; we take real parts). -/\nnoncomputable def LPL.Qc (n : ℕ) (c : ℝ) (H : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace (H * H)).re + c * ((Matrix.trace H).re) ^ 2\n\n/-- Source eq:norm: $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$. -/\nnoncomputable def LPL.scale (n : ℕ) (c : ℝ) : ℝ :=\n  1 / Real.sqrt (min 1 (1 + (n : ℝ) * c))\n\n/-- Source eq:norm: $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$; a skew-Hermitian `z` is written\n`z = i H` with `H = -i z` Hermitian. -/\nnoncomputable def LPL.Fc (n : ℕ) (c : ℝ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  LPL.scale n c * Real.sqrt (LPL.Qc n c ((-Complex.I) • z))\n\n/-- Euclidean operator norm $\\|z\\|_{\\op}$. -/\nnoncomputable def LPL.opNorm (n : ℕ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℂ) z‖\n\n/-- Piecewise smooth curve $\\gamma:[0,1]\\to \\U(n)$: continuous on `[0,1]`, unitary-valued\nthere, and `C^1` on each closed piece of a finite partition `0 = s_0 < ... < s_m = 1`. -/\ndef LPL.IsPWSmoothUnitaryCurve (n : ℕ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  (∀ t ∈ Set.Icc (0 : ℝ) 1, γ t ∈ Matrix.unitaryGroup (Fin n) ℂ) ∧\n  ContinuousOn γ (Set.Icc (0 : ℝ) 1) ∧\n  ∃ m : ℕ, ∃ s : Fin (m + 1) → ℝ, s 0 = 0 ∧ s (Fin.last m) = 1 ∧ StrictMono s ∧\n    ∀ k : Fin m, ContDiffOn ℝ 1 γ (Set.Icc (s k.castSucc) (s k.succ))\n\n/-- Source: $L_F(\\gamma)=\\int_0^1 F(\\gamma(t)^*\\dot\\gamma(t))\\,dt$ with $F=F_c$. -/\nnoncomputable def LPL.length (n : ℕ) (c : ℝ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ∫ t in (0 : ℝ)..1, LPL.Fc n c (star (γ t) * deriv γ t)\n\n/-- Source: $d_F(u,v)=\\inf_{\\gamma(0)=u,\\gamma(1)=v} L_F(\\gamma)$ with $F=F_c$. -/\nnoncomputable def LPL.dist (n : ℕ) (c : ℝ) (u v : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sInf {L : ℝ | ∃ γ : ℝ → Matrix (Fin n) (Fin n) ℂ,\n    LPL.IsPWSmoothUnitaryCurve n γ ∧ γ 0 = u ∧ γ 1 = v ∧ L = LPL.length n c γ}\n\n/-- Corollary (cor:scalar). `P = diag(1,0,...,0)`, `H_θ = θ I`, `H_θ' = H_θ - 2π P`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 2 ≤ n → ∀ c : ℝ, 0 < c → ∀ θ : ℝ,\n    Real.pi * (1 + c) / (1 + (n : ℝ) * c) < θ → θ < Real.pi →\n    let P : Matrix (Fin n) (Fin n) ℂ :=\n      Matrix.diagonal (fun i : Fin n => if (i : ℕ) = 0 then (1 : ℂ) else 0)\n    let Hθ : Matrix (Fin n) (Fin n) ℂ := (θ : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ)\n    let Hθ' : Matrix (Fin n) (Fin n) ℂ := Hθ - (2 * Real.pi : ℂ) • P\n    NormedSpace.exp (Complex.I • Hθ') = NormedSpace.exp (Complex.I • Hθ) ∧\n    LPL.dist n c 1 (NormedSpace.exp (Complex.I • Hθ)) < LPL.Fc n c (Complex.I • Hθ)) ∧\n  (∀ n : ℕ, 2 ≤ n → ∀ r : ℝ, Real.pi / (n : ℝ) < r →\n    ∃ c : ℝ, 0 < c ∧ ∃ θ : ℝ,\n      Real.pi * (1 + c) / (1 + (n : ℝ) * c) < θ ∧ θ < Real.pi ∧\n      LPL.opNorm n (Complex.I • ((θ : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ))) < r)\n",
+   "target_sha256": "ba2ae6b2c8041adffc6fd0aaabbdb78f375ca2e5f3838fce957bdd34fbd982db",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ba2ae6b2c8041adffc6fd0aaabbdb78f375ca2e5f3838fce957bdd34fbd982db",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:45.154079783Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same as c1: $Q_c$, $s_{n,c}$, $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$, Euclidean operator norm, piecewise smooth unitary curves, $L_F$, $d_F$. $P=\\diag(1,0,\\dots,0)$, $H_\\theta=\\theta I$, $H_\\theta'=H_\\theta-2\\pi P$.",
+     "domains": "$n\\in\\mathbb N$, $c,\\theta,r\\in\\mathbb R$; matrices in $M_n(\\mathbb C)$.",
+     "quantifiers": "Part 1: for all $n\\ge2$, all $c>0$, all $\\theta$ with $\\pi(1+c)/(1+nc)<\\theta<\\pi$: $e^{iH_\\theta'}=e^{iH_\\theta}$ and $d_{F_c}(I,e^{iH_\\theta})<F_c(iH_\\theta)$. Part 2: for all $n\\ge2$ and all $r>\\pi/n$ there exist $c>0$ and $\\theta$ with $\\pi(1+c)/(1+nc)<\\theta<\\pi$ and $\\|iH_\\theta\\|_{\\op}<r$.",
+     "assumptions": "$n\\ge2$, $c>0$, $\\pi(1+c)/(1+nc)<\\theta<\\pi$ (part 1); $n\\ge2$, $r>\\pi/n$ (part 2).",
+     "conclusions": "Part 1: $e^{iH_\\theta'}=e^{iH_\\theta}$ and $d_{F_c}(I,e^{iH_\\theta})<F_c(iH_\\theta)$. Part 2: existence of $c>0$ and an admissible $\\theta$ (so a counterexample of part 1) with $\\|iH_\\theta\\|_{\\op}<r$.",
+     "boundaries": "At $\\theta=\\pi(1+c)/(1+nc)$ the two logarithms have equal norm and the note infers nothing; the threshold is excluded. $\\theta=\\pi$ excluded. $c=0$ excluded. $r=\\pi/n$ excluded.",
+     "nonvacuity": "The interval is nonempty since $(1+c)/(1+nc)<1$ for $n\\ge2,c>0$; e.g. $n=3,c=4,\\theta=2\\pi/5>5\\pi/13$ (the note's Corollary cor:half). For part 2 the note chooses $\\pi/n<\\theta<\\min\\{r,\\pi\\}$ and $c>(\\pi-\\theta)/(n\\theta-\\pi)$.",
+     "why_useful": "Gives an explicit spectral threshold for failure of principal-log minimality for $F_c$, $c>0$, and shows that for fixed $n$ any proposed radius above $\\pi/n$ (in particular Larotonda's proposed $\\pi/2$ input when $n\\ge3$) fails for some $c$.",
+     "prerequisites": "Winding identity eq:gap with $T=n\\theta$; exponential periodicity; the shorter-curve argument of Theorem thm:family (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Scalar counterexamples above the threshold $\\pi(1+c)/(1+nc)$",
+     "statement": "Notation as in the previous target: $Q_c$, $s_{n,c}$, $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$ with $Q_c(H)=\\operatorname{tr}(H^2)+c(\\operatorname{tr}H)^2$ and $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$, the operator norm $\\|\\cdot\\|_{\\rm op}$, and $d_F(u,v)$ the infimum of $L_F(\\gamma)=\\int_0^1F(\\gamma^*\\dot\\gamma)\\,dt$ over piecewise smooth curves in $\\mathrm U(n)$ from $u$ to $v$. Let $n\\ge2$, $c>0$, $P=\\operatorname{diag}(1,0,\\dots,0)$, and $\\frac{\\pi(1+c)}{1+nc}<\\theta<\\pi$. Put $H_\\theta=\\theta I$, $H'_\\theta=H_\\theta-2\\pi P$. Then $e^{iH'_\\theta}=e^{iH_\\theta}$ and $d_{F_c}(I,e^{iH_\\theta})<F_c(iH_\\theta)$. Moreover, for every $n\\ge2$ and every $r>\\pi/n$ there exist $c>0$ and such an admissible $\\theta$ with $\\|iH_\\theta\\|_{\\rm op}<r$.",
+     "motivation": "It gives an explicit spectral threshold above which principal-log minimality fails for $F_c$ with $c>0$. It also tests whether a smaller radius, such as the $\\pi/2$ that Larotonda proposed, could rescue the conjecture.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It addresses the conditional proposal in G. Larotonda, arXiv:2610.31535v1, Section 4.1.",
+     "contribution": "The winding identity with $T=\\operatorname{tr}H=n\\theta$ shows that $Q_c(H'_\\theta)<Q_c(H_\\theta)$ exactly when $\\theta>\\pi(1+c)/(1+nc)$. The curve $e^{itH'_\\theta}$ then gives the strictly shorter path, as in the main theorem. For the radius statement, pick $\\pi/n<\\theta<\\min\\{r,\\pi\\}$ and $c>(\\pi-\\theta)/(n\\theta-\\pi)$."
+    },
+    "zh": {
+     "title": "超过阈值 $\\pi(1+c)/(1+nc)$ 的标量反例",
+     "statement": "记号同上一目标:$Q_c(H)=\\operatorname{tr}(H^2)+c(\\operatorname{tr}H)^2$,$s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$,$F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$,算子范数 $\\|\\cdot\\|_{\\rm op}$,$d_F(u,v)$ 为 $\\mathrm U(n)$ 中从 $u$ 到 $v$ 的分段光滑曲线的长度 $L_F(\\gamma)=\\int_0^1F(\\gamma^*\\dot\\gamma)\\,dt$ 的下确界。设 $n\\ge2$,$c>0$,$P=\\operatorname{diag}(1,0,\\dots,0)$,且 $\\frac{\\pi(1+c)}{1+nc}<\\theta<\\pi$。令 $H_\\theta=\\theta I$,$H'_\\theta=H_\\theta-2\\pi P$。则 $e^{iH'_\\theta}=e^{iH_\\theta}$ 且 $d_{F_c}(I,e^{iH_\\theta})<F_c(iH_\\theta)$。此外,对每个 $n\\ge2$ 及每个 $r>\\pi/n$,存在 $c>0$ 及满足上述条件的 $\\theta$,使 $\\|iH_\\theta\\|_{\\rm op}<r$。",
+     "motivation": "它给出 $c>0$ 时 $F_c$ 主对数最短性失效的显式谱阈值,并检验更小的半径(如 Larotonda 提出的 $\\pi/2$)能否挽救该猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回应了 G. Larotonda, arXiv:2610.31535v1 第4.1节中的条件性提议。",
+     "contribution": "取 $T=\\operatorname{tr}H=n\\theta$ 的缠绕恒等式表明,$Q_c(H'_\\theta)<Q_c(H_\\theta)$ 恰当 $\\theta>\\pi(1+c)/(1+nc)$。随后曲线 $e^{itH'_\\theta}$ 如主定理那样给出严格更短的路径。对半径结论,取 $\\pi/n<\\theta<\\min\\{r,\\pi\\}$ 且 $c>(\\pi-\\theta)/(n\\theta-\\pi)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Direct refinement of the main counterexample with a threshold computation.",
+     "zh": "是主反例的直接细化,需要额外的阈值计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bf77d9beab08cd716c3e30c5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part 1 quantifies over n≥2, c>0 and π(1+c)/(1+nc)<θ<π, with P=diag(1,0,…,0) encoded as `diagonal (if i=0 then 1 else 0)`, H_θ=θI and H_θ'=H_θ−2πP. It concludes exactly e^{iH_θ'}=e^{iH_θ} and d_{F_c}(I,e^{iH_θ})<F_c(iH_θ), using the same faithful definitions as c1. Part 2 ('for every fixed n≥2 and every r>π/n, there are c>0 and such a counterexample with ‖iH_θ‖_op<r') is encoded as the existence of c>0 and θ in the open admissible interval with opNorm(iθI)<r. By Part 1 that is the same as having such a counterexample, so it is neither weaker nor stronger. The real division has a positive denominator and the threshold endpoints are strict, as in the source."
+   },
+   "provenance": {
+    "whole_key": "0d46d310be95d3e8030c04801263bcee5645a2ec587ef29358016a66dc0e7388",
+    "child_key": "438708317ac87eba3b512166b1f30435072bb403728ebfd3dd3ef6225971c84e",
+    "whole_proposal_sha256": "19c5f3f6b781f51b17899d54f1d52b8bf364ae7091d429e5731c90903f63a90a",
+    "whole_audit_sha256": "36aa71e747c6f09e84ace3c8ba54a1485c7b2901ab724ee161c3ac79e48aec69",
+    "proposal_sha256": "160f255e3bd12868340fcc64a0471a24fe39f2eb79dd5cf857b2d1fd6338dc8a",
+    "audit_sha256": "a502c9ee21e48e61cfd4886ea1517bd15d46deba543fcd969286925e09dade4b"
+   }
+  },
+  {
+   "id": "direct-5bb223beb008cb6986041059",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/larotonda-principal-log-distance/note.tex",
+    "sha256": "f06635eeb0e531b7ab25e89e281922aecf54f9e27fa3c28109a2f80826bbfac8",
+    "bytes": 14854,
+    "locator": "quote_1: bytes 8706..9166 sha256 a9a7e20a19a4b61afc87c939ef0862483fee1e63fa68ab442e2932d9957385f8"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped Matrix.Norms.L2Operator\n\n/-- Source (1), eq:norm: $Q_c(H)=\\tr(H^2)+c(\\tr H)^2$ for Hermitian `H`\n(the trace of a Hermitian matrix is real; we take real parts). -/\nnoncomputable def LPL.Qc (n : ℕ) (c : ℝ) (H : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace (H * H)).re + c * ((Matrix.trace H).re) ^ 2\n\n/-- Source eq:norm: $s_{n,c}=1/\\sqrt{\\min\\{1,1+nc\\}}$. -/\nnoncomputable def LPL.scale (n : ℕ) (c : ℝ) : ℝ :=\n  1 / Real.sqrt (min 1 (1 + (n : ℝ) * c))\n\n/-- Source eq:norm: $F_c(iH)=s_{n,c}\\sqrt{Q_c(H)}$; a skew-Hermitian `z` is written\n`z = i H` with `H = -i z` Hermitian. -/\nnoncomputable def LPL.Fc (n : ℕ) (c : ℝ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  LPL.scale n c * Real.sqrt (LPL.Qc n c ((-Complex.I) • z))\n\n/-- Euclidean operator norm $\\|z\\|_{\\op}$. -/\nnoncomputable def LPL.opNorm (n : ℕ) (z : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℂ) z‖\n\n/-- Piecewise smooth curve $\\gamma:[0,1]\\to \\U(n)$: continuous on `[0,1]`, unitary-valued\nthere, and `C^1` on each closed piece of a finite partition `0 = s_0 < ... < s_m = 1`. -/\ndef LPL.IsPWSmoothUnitaryCurve (n : ℕ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  (∀ t ∈ Set.Icc (0 : ℝ) 1, γ t ∈ Matrix.unitaryGroup (Fin n) ℂ) ∧\n  ContinuousOn γ (Set.Icc (0 : ℝ) 1) ∧\n  ∃ m : ℕ, ∃ s : Fin (m + 1) → ℝ, s 0 = 0 ∧ s (Fin.last m) = 1 ∧ StrictMono s ∧\n    ∀ k : Fin m, ContDiffOn ℝ 1 γ (Set.Icc (s k.castSucc) (s k.succ))\n\n/-- Source: $L_F(\\gamma)=\\int_0^1 F(\\gamma(t)^*\\dot\\gamma(t))\\,dt$ with $F=F_c$. -/\nnoncomputable def LPL.length (n : ℕ) (c : ℝ) (γ : ℝ → Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ∫ t in (0 : ℝ)..1, LPL.Fc n c (star (γ t) * deriv γ t)\n\n/-- Source: $d_F(u,v)=\\inf_{\\gamma(0)=u,\\gamma(1)=v} L_F(\\gamma)$ with $F=F_c$. -/\nnoncomputable def LPL.dist (n : ℕ) (c : ℝ) (u v : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sInf {L : ℝ | ∃ γ : ℝ → Matrix (Fin n) (Fin n) ℂ,\n    LPL.IsPWSmoothUnitaryCurve n γ ∧ γ 0 = u ∧ γ 1 = v ∧ L = LPL.length n c γ}\n\n/-- Corollary (cor:half): the `U(3)`, `c = 4` example below spectral radius `π/2`, and the\nabsence of any positive dimension-independent spectral radius for the norms `F_4`. -/\ndef wishpool_target_prop : Prop :=\n  (let H : Matrix (Fin 3) (Fin 3) ℂ :=\n      Matrix.diagonal (fun _ : Fin 3 => ((Real.pi * (2 / 5) : ℝ) : ℂ))\n    let H' : Matrix (Fin 3) (Fin 3) ℂ := Matrix.diagonal (fun i : Fin 3 =>\n      (((if (i : ℕ) = 0 then Real.pi * (-8 / 5) else Real.pi * (2 / 5)) : ℝ) : ℂ))\n    LPL.opNorm 3 (Complex.I • H) = 2 * Real.pi / 5 ∧\n    2 * Real.pi / 5 < Real.pi / 2 ∧\n    LPL.Fc 3 4 (Complex.I • H) ^ 2 = 156 * Real.pi ^ 2 / 25 ∧\n    LPL.Fc 3 4 (Complex.I • H') ^ 2 = 136 * Real.pi ^ 2 / 25 ∧\n    NormedSpace.exp (Complex.I • H') = NormedSpace.exp (Complex.I • H) ∧\n    LPL.dist 3 4 1 (NormedSpace.exp (Complex.I • H)) < LPL.Fc 3 4 (Complex.I • H)) ∧\n  ¬ (∃ r : ℝ, 0 < r ∧ ∀ n : ℕ, 1 ≤ n → ∀ z : Matrix (Fin n) (Fin n) ℂ, star z = -z →\n      LPL.opNorm n z < r → LPL.dist n 4 1 (NormedSpace.exp z) = LPL.Fc n 4 z)\n",
+   "target_sha256": "a67f35c5f1b67c35d3360dc90c7d3eb059fce396348fb046c4eb1812f30a335c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a67f35c5f1b67c35d3360dc90c7d3eb059fce396348fb046c4eb1812f30a335c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:55.037880432Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same as c1 with $c=4$ (so $s_{n,4}=1$ and $F_4(iH)=\\sqrt{\\tr(H^2)+4(\\tr H)^2}$ in each dimension $n$). Principal-log minimality on a radius $r$: $d_{F_4}(I,e^z)=F_4(z)$ for all skew-Hermitian $z$ with $\\|z\\|_{\\op}<r$.",
+     "domains": "$H,H'\\in M_3(\\mathbb C)$ real diagonal; $r\\in\\mathbb R$; $n\\in\\mathbb N$; $z\\in M_n(\\mathbb C)$ skew-Hermitian.",
+     "quantifiers": "Part 1 concerns fixed explicit matrices. Part 2: there is no $r>0$ such that for every dimension $n\\ge1$ and every skew-Hermitian $z\\in M_n(\\mathbb C)$ with $\\|z\\|_{\\op}<r$, $d_{F_4}(I,e^z)=F_4(z)$.",
+     "assumptions": "None beyond the explicit data $n=3$, $c=4$, $H=\\pi\\diag(2/5,2/5,2/5)$, $H'=\\pi\\diag(-8/5,2/5,2/5)$.",
+     "conclusions": "$\\|iH\\|_{\\op}=2\\pi/5<\\pi/2$, $F_4(iH)^2=156\\pi^2/25$, $F_4(iH')^2=136\\pi^2/25$, $e^{iH'}=e^{iH}$ (stated in the proof: 'Endpoint equality'), and $d_{F_4}(I,e^{iH})<F_4(iH)$; moreover no positive dimension-independent spectral radius makes principal-log minimality valid for all $F_4$.",
+     "boundaries": "The radius bound is strict ($<\\pi/2$, $<r$). The proof uses dimensions $n\\ge3$ with $H_n=(2\\pi/n)I$; dimension one satisfies the conjecture, which does not affect the negated universal statement.",
+     "nonvacuity": "Concrete data are explicit; the proof gives for each $n\\ge3$ the counterexample $H_n=(2\\pi/n)I$, $H_n'=H_n-2\\pi P$ with $Q_4(H_n')-Q_4(H_n)=-4\\pi^2(3+2/n)<0$ and $\\|iH_n\\|_{\\op}=2\\pi/n\\to0$.",
+     "why_useful": "Shows Larotonda's proposed $\\pi/2$ input for extending the quotient argument already fails in $\\U(3)$, and that no positive spectral radius uniform in the dimension rescues principal-log minimality for the fixed-coefficient family $F_4$.",
+     "prerequisites": "Winding identity eq:gap (with $T=2\\pi$ for $H_n$); shorter-curve argument of Theorem thm:family; it is also consistent with Corollary cor:scalar (c2) with $c=4$, $\\theta=2\\pi/n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A $\\mathrm U(3)$ counterexample below radius $\\pi/2$ and no uniform radius for $F_4$",
+     "statement": "Notation as before. Take $c=4$, so $s_{n,4}=1$ and $F_4(iH)=\\sqrt{\\operatorname{tr}(H^2)+4(\\operatorname{tr}H)^2}$, and $d_{F_4}$ is the length-infimum distance on $\\mathrm U(n)$. In $\\mathrm U(3)$ let $H=\\pi\\operatorname{diag}(2/5,2/5,2/5)$ and $H'=\\pi\\operatorname{diag}(-8/5,2/5,2/5)$. Then $\\|iH\\|_{\\rm op}=2\\pi/5<\\pi/2$, $e^{iH'}=e^{iH}$, $F_4(iH)^2=156\\pi^2/25$, $F_4(iH')^2=136\\pi^2/25$, and $d_{F_4}(I,e^{iH})<F_4(iH)$. Moreover there is no $r>0$ such that, for every dimension $n\\ge1$ and every skew-Hermitian $z\\in M_n(\\mathbb C)$ with $\\|z\\|_{\\rm op}<r$, one has $d_{F_4}(I,e^z)=F_4(z)$.",
+     "motivation": "Larotonda proposed a $\\pi/2$ spectral radius as the input for extending the quotient argument. This target shows that this input already fails in dimension three.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It addresses the proposal in G. Larotonda, arXiv:2610.31535v1, Section 4.1.",
+     "contribution": "For $n=3$, $c=4$ the scalar example is checked directly by the winding identity. For each $n\\ge3$, $H_n=(2\\pi/n)I$ and $H_n'=H_n-2\\pi P$ satisfy $Q_4(H_n')-Q_4(H_n)=-4\\pi^2(3+2/n)<0$, while $\\|iH_n\\|_{\\rm op}=2\\pi/n\\to0$. So no positive radius works uniformly in $n$."
+    },
+    "zh": {
+     "title": "$\\mathrm U(3)$ 中半径小于 $\\pi/2$ 的反例,以及 $F_4$ 不存在与维数无关的半径",
+     "statement": "记号同前。取 $c=4$,则 $s_{n,4}=1$,$F_4(iH)=\\sqrt{\\operatorname{tr}(H^2)+4(\\operatorname{tr}H)^2}$,$d_{F_4}$ 为 $\\mathrm U(n)$ 上由长度下确界定义的距离。在 $\\mathrm U(3)$ 中令 $H=\\pi\\operatorname{diag}(2/5,2/5,2/5)$,$H'=\\pi\\operatorname{diag}(-8/5,2/5,2/5)$。则 $\\|iH\\|_{\\rm op}=2\\pi/5<\\pi/2$,$e^{iH'}=e^{iH}$,$F_4(iH)^2=156\\pi^2/25$,$F_4(iH')^2=136\\pi^2/25$,且 $d_{F_4}(I,e^{iH})<F_4(iH)$。此外,不存在 $r>0$ 使得对每个维数 $n\\ge1$ 及每个满足 $\\|z\\|_{\\rm op}<r$ 的斜Hermite矩阵 $z\\in M_n(\\mathbb C)$ 都有 $d_{F_4}(I,e^z)=F_4(z)$。",
+     "motivation": "Larotonda 提出以 $\\pi/2$ 的谱半径作为推广商空间论证的输入。本目标表明该输入在三维时已失效。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回应了 G. Larotonda, arXiv:2610.31535v1 第4.1节中的提议。",
+     "contribution": "对 $n=3$,$c=4$,标量例子由缠绕恒等式直接验证。对每个 $n\\ge3$,$H_n=(2\\pi/n)I$ 与 $H_n'=H_n-2\\pi P$ 满足 $Q_4(H_n')-Q_4(H_n)=-4\\pi^2(3+2/n)<0$,而 $\\|iH_n\\|_{\\rm op}=2\\pi/n\\to0$。因此不存在与 $n$ 无关的正半径。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete instance of the scalar family, with an extra argument over all dimensions.",
+     "zh": "是标量族的具体实例,另需对所有维数的论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bf77d9beab08cd716c3e30c5"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9b3c34a8f2603598c6182d7c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The explicit U(3), c=4 data are correct: H=(2π/5)I₃ and H'=diag(−8π/5,2π/5,2π/5). Checking by hand, s_{3,4}=1, Q_4(H)=12π²/25+4·36π²/25=156π²/25 and Q_4(H')=72π²/25+4·16π²/25=136π²/25, so every displayed value is stated faithfully together with d_{F_4}(I,e^{iH})<F_4(iH). The sentence 'no positive spectral radius independent of dimension makes principal-log minimality valid for all the norms F_4' is encoded as ¬∃r>0 ∀n≥1 ∀ skew-Hermitian z, ‖z‖_op<r → d_{F_4}(I,e^z)=F_4(z). That is the natural reading of the sentence, and the paper proves it with H_n=(2π/n)I."
+   },
+   "provenance": {
+    "whole_key": "0d46d310be95d3e8030c04801263bcee5645a2ec587ef29358016a66dc0e7388",
+    "child_key": "54c3c5f45cb5a9712c8d5fb3f0130144b2c0212f6eb4d27668cd74a022cb974f",
+    "whole_proposal_sha256": "19c5f3f6b781f51b17899d54f1d52b8bf364ae7091d429e5731c90903f63a90a",
+    "whole_audit_sha256": "36aa71e747c6f09e84ace3c8ba54a1485c7b2901ab724ee161c3ac79e48aec69",
+    "proposal_sha256": "df086465ee4932671895625d47581233ea1dabe656d2e0f3d8fb57b2013f0ebf",
+    "audit_sha256": "974b2262107c8a94b1bb2f545a9292015c8f05666c460bbffaf82aef01b50590"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

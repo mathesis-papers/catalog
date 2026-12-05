@@ -1,0 +1,694 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin229532-one-defect-recurrence",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24546754-proof-of-hardin-s-width-six-three-colour-one-defect-recurrence",
+  "revision": "e5fbf1d130e0903d54f409b3d147c9323837f20b",
+  "tree": "1eb7246ce9d54f65eff6bfba30bbe875bad46ce7"
+ },
+ "archive_sha256": "02dfd45d6b8148bc1b9b56b9a51a5760bd437c523e037eb55eae1fcc888deb85",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24546754\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.24546755\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 43373, \"sha256\": \"02dfd45d6b8148bc1b9b56b9a51a5760bd437c523e037eb55eae1fcc888deb85\", \"url\": \"/api/v1/collected-papers/hardin229532-one-defect-recurrence/files/source?version=4\"}, \"work\": \"hardin229532-one-defect-recurrence\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-9cde41d0388bcc2374b20137",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 2677..2786 sha256 1026698da61b4d8c3210f438f2c41d23d484f42d7450096098f719268dc6cc56; quote_2: bytes 2899..3035 sha256 91f858ed813c3ed00b8e9f68a5bccb3934d7fad9d0859ec404e42f1748c51a49; quote_3: bytes 3065..3239 sha256 7d1ca1a4367885122d817bd61de870dcf7f9fadc96a0e1646b09f524acd14d76; quote_4: bytes 2242..2503 sha256 77fc22608ed51d8e13c0565e069a536c6d8648f51ab71398f6781b802610d8a0"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip\n(note.tex §1: colours are introduced in row-major order). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1): the first colour is `0`, the next new\ncolour is `1`, the last new colour is `2`, in row-major order. Equivalently, every cell\nof colour `c ≥ 1` is preceded (row-major) by a cell of colour `c - 1`. -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- The edges of the strip (note.tex §1), each listed once with an orientation:\nhorizontal `(i,j)(i,j+1)`, diagonal `(i,j)(i+1,j+1)`, antidiagonal `(i,j+1)(i+1,j)`.\nThere are no vertical edges. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of defects (monochromatic edges) of a colouring. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)`: canonical colourings of the `n × k` strip with exactly one defect\n(note.tex §3); `a_n = T(n,6)` is A229532. -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- The coefficients `(c_0,…,c_17)` of Theorem 1 (eq:coefficients). -/\ndef cc : Fin 18 → ℤ :=\n  ![-25, 240, 204, -6334, 6468, 42628, -83203, -34136, 160400, -40816, -108224, 56184,\n    23849, -19128, 340, 1854, -436, 36]\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 20 ≤ n →\n      (T n 6 : ℤ) = ∑ j : Fin 18, cc j * (T (n - 18 + (j : ℕ)) 6 : ℤ)) ∧\n  ((T 19 6 : ℤ) - ∑ j : Fin 18, cc j * (T (1 + (j : ℕ)) 6 : ℤ) = 864) ∧\n  (∀ r : ℕ, r < 18 → ¬ ∃ (c : Fin r → ℚ) (N0 : ℕ), ∀ n : ℕ, N0 ≤ n →\n      (T (n + r) 6 : ℚ) = ∑ i : Fin r, c i * (T (n + (i : ℕ)) 6 : ℚ))\n",
+   "target_sha256": "39069de65650494cb9fa0a499f43085ea1cb84c33a6293109f5a4b46d8814bc2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "39069de65650494cb9fa0a499f43085ea1cb84c33a6293109f5a4b46d8814bc2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:36.508342321Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The $n\\times6$ strip has vertices $(i,j)$, $1\\le i\\le n$, $1\\le j\\le 6$, and edges $(i,j)(i,j+1)$ ($j<6$), $(i,j)(i+1,j+1)$ and $(i,j+1)(i+1,j)$ ($i<n$, $j<6$); no vertical edges. A defect is an edge whose endpoints have the same colour. $a_n$ is the number of colourings with colours in $\\{0,1,2\\}$ having exactly one defect and whose colours are introduced in row-major order (first colour 0, next new colour 1, last new colour 2). More generally $T(n,k)$ is the same count on the $n\\times k$ strip, $a_n=T(n,6)$. The coefficients are $(c_0,\\dots,c_{17})=(-25,240,204,-6334,6468,42628,-83203,-34136,160400,-40816,-108224,56184,23849,-19128,340,1854,-436,36)$.",
+     "domains": "$n\\in\\mathbb N$; $a_n\\in\\mathbb N$, compared in $\\mathbb Z$; recurrence coefficients for the minimality statement range over $\\mathbb Q$, orders $r\\in\\mathbb N$.",
+     "quantifiers": "(1) For all $n\\ge 20$: $a_n=\\sum_{j=0}^{17}c_ja_{n-18+j}$. (2) $a_{19}-\\sum_{j=0}^{17}c_ja_{1+j}=864$. (3) For every $r<18$ there do not exist $c\\in\\mathbb Q^r$ and $N_0$ such that for all $n\\ge N_0$, $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$.",
+     "assumptions": "None beyond the definition of $a_n$.",
+     "conclusions": "The recurrence holds for every $n\\ge20$; at $n=19$ left minus right side is $864$ (so the threshold 20 is sharp); there is no homogeneous constant-coefficient recurrence over $\\mathbb Q$ of order less than 18 valid for all sufficiently large $n$ (so 18 is the minimal eventual order, attained by the stated recurrence).",
+     "boundaries": "$n=20$ is included (it uses the scalar certificate); $n=19$ is excluded and the failure value is exactly $864$. The order-0 case of minimality says $a_n$ is not eventually zero.",
+     "nonvacuity": "The hypotheses are only index ranges; $a_n$ is nonzero with initial values $40,368,7460,130854,\\dots$ as listed in the source, so the identities are nontrivial.",
+     "why_useful": "Proves Hardin's empirical Formula field of A229532 (revision 8), determines its exact threshold and shows the order cannot be lowered.",
+     "prerequisites": "Lemma lem:transfer ($6a_n=uM^{n-1}v$), the finite integer certificate $uM^2P(M)=0$, $uMP(M)v=0$, and Proposition prop:gf (reduced generating function) for minimality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's order-18 recurrence for one-defect colourings of a width-6 strip",
+     "statement": "The $n\\times6$ strip has vertices $(i,j)$, $1\\le i\\le n$, $1\\le j\\le 6$, and edges $(i,j)(i,j+1)$ ($j<6$), $(i,j)(i+1,j+1)$ and $(i,j+1)(i+1,j)$ ($i<n$, $j<6$); there are no vertical edges. A defect is an edge whose endpoints have the same colour. Let $a_n$ be the number of colourings with colours in $\\{0,1,2\\}$ having exactly one defect and whose colours are introduced in row-major order (the first colour is $0$, the next new colour is $1$, the last new colour is $2$). Put $(c_0,\\dots,c_{17})=(-25,240,204,-6334,6468,42628,-83203,-34136,160400,-40816,-108224,56184,23849,-19128,340,1854,-436,36)$. Then: (1) for all $n\\ge20$, $a_n=\\sum_{j=0}^{17}c_ja_{n-18+j}$; (2) $a_{19}-\\sum_{j=0}^{17}c_ja_{1+j}=864$, so the threshold $20$ is sharp; (3) for every $r<18$ there are no $c\\in\\mathbb Q^r$ and $N_0$ such that $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$ for all $n\\ge N_0$, so $18$ is the minimal eventual order of a homogeneous constant-coefficient recurrence over $\\mathbb Q$.",
+     "motivation": "R. H. Hardin recorded this order-18 recurrence empirically in the Formula field of OEIS A229532 (revision 8). The paper turns the empirical observation into a theorem and pins down exactly where it starts to hold and that its order cannot be lowered.",
+     "credit": "The recurrence was stated empirically by R. H. Hardin in OEIS A229532. It is proved by Haobo Ma and Wenlin Zhang, using the layered transfer-matrix method of Salas and Sokal.",
+     "contribution": "The proof builds a 42-state transfer matrix $M$ with $6a_n=uM^{n-1}v$. It then checks a finite integer certificate ($uM^2P(M)=0$ and $uMP(M)v=0$ for the relevant polynomial $P$), which gives the recurrence for all $n\\ge20$. The failure value $864$ at $n=19$ comes from the same data, and minimality of the order follows from the reduced generating function."
+    },
+    "zh": {
+     "title": "宽度为 6 的带形上单缺陷染色的 Hardin 十八阶递推",
+     "statement": "$n\\times6$ 带形的顶点为 $(i,j)$，$1\\le i\\le n$，$1\\le j\\le 6$，边为 $(i,j)(i,j+1)$（$j<6$）、$(i,j)(i+1,j+1)$ 与 $(i,j+1)(i+1,j)$（$i<n$，$j<6$）；没有竖直边。缺陷指两端点同色的边。设 $a_n$ 为满足下列条件的染色个数：颜色取自 $\\{0,1,2\\}$，恰有一个缺陷，且颜色按行优先顺序引入（第一个颜色为 $0$，下一个新颜色为 $1$，最后一个新颜色为 $2$）。令 $(c_0,\\dots,c_{17})=(-25,240,204,-6334,6468,42628,-83203,-34136,160400,-40816,-108224,56184,23849,-19128,340,1854,-436,36)$。则：(1) 对所有 $n\\ge20$，$a_n=\\sum_{j=0}^{17}c_ja_{n-18+j}$；(2) $a_{19}-\\sum_{j=0}^{17}c_ja_{1+j}=864$，故阈值 $20$ 是精确的；(3) 对每个 $r<18$，不存在 $c\\in\\mathbb Q^r$ 与 $N_0$ 使得对所有 $n\\ge N_0$ 有 $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$，即 $18$ 是 $\\mathbb Q$ 上齐次常系数递推最终阶数的最小值。",
+     "motivation": "R. H. Hardin 在 OEIS A229532（第 8 版）的 Formula 字段中以经验方式给出了这一十八阶递推。本文把这一经验观察变成定理，并确定它从何处开始成立，以及其阶数不能再降低。",
+     "credit": "该递推由 R. H. Hardin 在 OEIS A229532 中以经验方式给出；由 Haobo Ma 与 Wenlin Zhang 证明，所用方法为 Salas 与 Sokal 的分层转移矩阵方法。",
+     "contribution": "证明构造了一个 42 状态的转移矩阵 $M$，使 $6a_n=uM^{n-1}v$；再验证一个有限的整数证书（对相应多项式 $P$ 有 $uM^2P(M)=0$ 与 $uMP(M)v=0$），由此得到对所有 $n\\ge20$ 的递推。$n=19$ 处的偏差 $864$ 来自同一组数据，阶数的最小性则由既约生成函数得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the headline result, but its proof rests on the transfer-matrix lemma and a large computer-checked certificate, so it is not the best first target.",
+     "zh": "这是论文的主要结果，但其证明依赖转移矩阵引理和规模较大的机器验证证书，不适合作为入门的第一个目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b8160e156116512d8f39ff7e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source defines a_n as the number of {0,1,2}-colourings of the n x 6 strip (edges (i,j)(i,j+1), (i,j)(i+1,j+1), (i,j+1)(i+1,j), no vertical edges) with exactly one monochromatic edge and colours introduced in row-major order. The Lean `isEdge` lists exactly these three oriented edge kinds once each, `defects` counts monochromatic ones, and `isCanonical` (every cell of colour c>=1 has a row-major-earlier cell of colour c-1) is equivalent to first appearances in order 0,1,2 (the first cell is forced to 0, and the first 2 must follow some 1, which follows the first 0). The three conjuncts are the recurrence for all n>=20 with index n-18+j (no truncation since n>=20), the residual `T 19 6 - ∑ cc j * T (1+j) 6 = 864`, and nonexistence of an eventual rational recurrence of any order r<18 in the normalized form a(n+r)=∑ c_i a(n+i), which is the paper's R(0)=1 normalisation; together with conjunct 1 this is exactly 'minimal eventual order eighteen'. The coefficient vector `cc` agrees entry-by-entry with eq:coefficients."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "aa50527e24305f160685561a15f2a8766f511c754d39900683ca9a88f1878b8f",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "c4a5b4c1d7e5a3eda29bf5950899e19a6e79455ddccfb2b94d28ede409e0d2fd",
+    "audit_sha256": "9e07db1d0be2cee10391b5a2b45499c03253fb6556bdb7514b7d311c5afc2a84"
+   }
+  },
+  {
+   "id": "direct-c3108050487ffdd6861a8cc6",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 9372..9621 sha256 0fe67941b846dcd2cc3bb08e96ac6deee775b867defda33c56a586e79813f1f7; quote_2: bytes 8908..8950 sha256 3469d03fd79aef5306b6f9266d1788c9ec143de8a4bf195abefe7a46d5414a3b; quote_3: bytes 8966..9055 sha256 b66b6fd25640e90c5e0e6c791762a72ec49022e5e03f13c422a4cef3056d78b6; quote_4: bytes 9058..9322 sha256 5f596425062a550771d5c87f22ddf20f790b25c5cf5507b231afbd4aad7e38c2"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1): colours introduced in row-major order\n`0`, then `1`, then `2`. -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- Edges of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic edges. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3); `a_n = T(n,6)`. -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- Coefficients of `Q(z)` (note.tex §3), increasing degree. -/\ndef qc : Fin 10 → ℚ := ![1, -18, 56, 81, -280, -12, 259, -78, -24, 5]\n\n/-- Coefficients of `N(z)` (note.tex §3), increasing degree. -/\ndef nc : Fin 19 → ℚ :=\n  ![40, -1072, 11652, -51418, 17888, 482758, -887608, -1181248, 3582872, 150632,\n    -4858648, 1837568, 2345798, -1492202, -150350, 213044, -9542, -7988, 864]\n\nnoncomputable def Qp : Polynomial ℚ :=\n  ∑ i : Fin 10, Polynomial.C (qc i) * Polynomial.X ^ (i : ℕ)\n\nnoncomputable def Np : Polynomial ℚ :=\n  ∑ i : Fin 19, Polynomial.C (nc i) * Polynomial.X ^ (i : ℕ)\n\ndef wishpool_target_prop : Prop :=\n  -- F(z) = ∑_{n ≥ 1} a_n z^{n-1} equals N/Q^2\n  PowerSeries.mk (fun n => (T (n + 1) 6 : ℚ)) * ((Qp ^ 2 : Polynomial ℚ) : PowerSeries ℚ)\n      = (Np : PowerSeries ℚ) ∧\n  -- the fraction is reduced over ℚ\n  IsCoprime Np (Qp ^ 2) ∧\n  -- consequently no eventual homogeneous fixed-coefficient recurrence of order < 18\n  (∀ r : ℕ, r < 18 → ¬ ∃ (c : Fin r → ℚ) (N0 : ℕ), ∀ n : ℕ, N0 ≤ n →\n      (T (n + r) 6 : ℚ) = ∑ i : Fin r, c i * (T (n + (i : ℕ)) 6 : ℚ))\n",
+   "target_sha256": "3e68fb7d6d0e7aac091194ab76fed8738111f7b01680188b4f51615555655368",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3e68fb7d6d0e7aac091194ab76fed8738111f7b01680188b4f51615555655368",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:46.273925687Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n=T(n,6)$ as in c1 (canonical one-defect three-colourings of the $n\\times 6$ strip with horizontal, diagonal and antidiagonal edges). $F(z)=\\sum_{n\\ge1}a_nz^{n-1}$. $Q(z)=1-18z+56z^2+81z^3-280z^4-12z^5+259z^6-78z^7-24z^8+5z^9$, $N(z)=40-1072z+11652z^2-51418z^3+17888z^4+482758z^5-887608z^6-1181248z^7+3582872z^8+150632z^9-4858648z^{10}+1837568z^{11}+2345798z^{12}-1492202z^{13}-150350z^{14}+213044z^{15}-9542z^{16}-7988z^{17}+864z^{18}$.",
+     "domains": "Formal power series and polynomials over $\\mathbb Q$; $n\\in\\mathbb N$; recurrence orders $r\\in\\mathbb N$ with rational coefficients.",
+     "quantifiers": "Equality of formal power series $Q(z)^2F(z)=N(z)$; coprimality of $N$ and $Q^2$ in $\\mathbb Q[z]$; for every $r<18$, no $c\\in\\mathbb Q^r$ and $N_0$ with $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$ for all $n\\ge N_0$.",
+     "assumptions": "None.",
+     "conclusions": "$F=N/Q^2$ as formal power series, this fraction is reduced over $\\mathbb Q$ ($\\gcd(N,Q^2)=1$), and consequently no eventual homogeneous constant-coefficient recurrence over $\\mathbb Q$ of order $<18$ exists.",
+     "boundaries": "The generating function starts at $n=1$ (coefficient of $z^0$ is $a_1=40$). The numerator has degree 18, equal to $\\deg Q^2$, reflecting the failure at $n=19$.",
+     "nonvacuity": "$N$ and $Q$ are explicit nonzero polynomials; $a_n$ is not eventually zero (initial values $40,368,7460,\\dots$).",
+     "why_useful": "Gives the closed rational form of A229532 and distinguishes the order of Hardin's recurrence from an arbitrary annihilating recurrence.",
+     "prerequisites": "Theorem thm:recurrence (recurrence for $n\\ge20$), identity $D(z)=1-\\sum c_jz^{18-j}=Q(z)^2$, initial values from Lemma lem:transfer, a Euclidean algorithm modulo 101 and Gauss's lemma."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Reduced generating function $N/Q^2$ and minimality of order 18",
+     "statement": "Let $a_n=T(n,6)$ be as in the order-18 recurrence target (canonical one-defect three-colourings of the $n\\times6$ strip with horizontal, diagonal and antidiagonal edges), and let $F(z)=\\sum_{n\\ge1}a_nz^{n-1}$. Put $Q(z)=1-18z+56z^2+81z^3-280z^4-12z^5+259z^6-78z^7-24z^8+5z^9$ and $N(z)=40-1072z+11652z^2-51418z^3+17888z^4+482758z^5-887608z^6-1181248z^7+3582872z^8+150632z^9-4858648z^{10}+1837568z^{11}+2345798z^{12}-1492202z^{13}-150350z^{14}+213044z^{15}-9542z^{16}-7988z^{17}+864z^{18}$. Then $Q(z)^2F(z)=N(z)$ as formal power series over $\\mathbb Q$, the fraction $N/Q^2$ is reduced ($\\gcd(N,Q^2)=1$ in $\\mathbb Q[z]$), and consequently for every $r<18$ there is no $c\\in\\mathbb Q^r$ and $N_0$ with $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$ for all $n\\ge N_0$.",
+     "motivation": "A closed rational form for the sequence identifies its exact denominator. This separates the order of Hardin's recurrence from the order of an arbitrary annihilating recurrence, which is what is needed to show the order $18$ cannot be lowered.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The underlying sequence and its empirical recurrence are R. H. Hardin's (OEIS A229532).",
+     "contribution": "The recurrence for $n\\ge20$ gives $1-\\sum_j c_jz^{18-j}=Q(z)^2$ and fixes the numerator $N$, whose top coefficient $864$ matches the discrepancy at $n=19$. Coprimality of $N$ and $Q^2$ is checked with a Euclidean algorithm modulo $101$ combined with Gauss's lemma. A reduced rational function with denominator of degree $18$ then admits no eventual recurrence of smaller order."
+    },
+    "zh": {
+     "title": "既约生成函数 $N/Q^2$ 与十八阶的最小性",
+     "statement": "设 $a_n=T(n,6)$ 如十八阶递推目标中所定义（带有水平、对角与反对角边的 $n\\times6$ 带形上规范的单缺陷三色染色数），并令 $F(z)=\\sum_{n\\ge1}a_nz^{n-1}$。取 $Q(z)=1-18z+56z^2+81z^3-280z^4-12z^5+259z^6-78z^7-24z^8+5z^9$，$N(z)=40-1072z+11652z^2-51418z^3+17888z^4+482758z^5-887608z^6-1181248z^7+3582872z^8+150632z^9-4858648z^{10}+1837568z^{11}+2345798z^{12}-1492202z^{13}-150350z^{14}+213044z^{15}-9542z^{16}-7988z^{17}+864z^{18}$。则在 $\\mathbb Q$ 上有形式幂级数等式 $Q(z)^2F(z)=N(z)$；分式 $N/Q^2$ 既约（在 $\\mathbb Q[z]$ 中 $\\gcd(N,Q^2)=1$）；因此对每个 $r<18$，不存在 $c\\in\\mathbb Q^r$ 与 $N_0$ 使得对所有 $n\\ge N_0$ 有 $a_{n+r}=\\sum_{i<r}c_ia_{n+i}$。",
+     "motivation": "序列的封闭有理形式确定了其精确分母，从而把 Hardin 递推的阶与任意零化递推的阶区分开来，这正是证明阶数 $18$ 不能降低所需要的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。所涉序列及其经验递推来自 R. H. Hardin（OEIS A229532）。",
+     "contribution": "$n\\ge20$ 的递推给出 $1-\\sum_j c_jz^{18-j}=Q(z)^2$ 并确定分子 $N$，其最高次系数 $864$ 与 $n=19$ 处的偏差一致。$N$ 与 $Q^2$ 互素通过模 $101$ 的欧几里得算法结合 Gauss 引理验证。分母次数为 $18$ 的既约有理函数不可能满足更低阶的最终递推。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short algebraic consequence of the main recurrence, but it needs the explicit polynomials and a coprimality check.",
+     "zh": "它是主递推的简短代数推论，但需要显式多项式和互素性检验。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9cde41d0388bcc2374b20137"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F(z)=∑_{n≥1} a_n z^{n-1} is encoded as `PowerSeries.mk (fun n => T (n+1) 6)`, and F = N/Q^2 as F·Q^2 = N in ℚ[[z]], which is equivalent because Q^2 has constant term 1; the coefficient lists `qc` and `nc` match the displayed Q and N exactly (I also checked that the z^1 coefficient of Q^2, -36, equals -c_17). 'Reduced over ℚ' is `IsCoprime Np (Qp ^ 2)` in ℚ[X], which is the correct meaning, and the 'consequently' clause on minimality is encoded the same way as in c1. Including the identity F=N/Q^2 as well is faithful, because the proposition asserts that this rational function is F and the proof establishes it."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "c73f3b51fd565acf14724579b496b7fb6491dd1a925b0c7f8e69fb7c6b4a3a3e",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "491d689120bcef2cbfbc1d8933ded24950f52790f39f58be775f54308650c4cd",
+    "audit_sha256": "069a82635de82a5e0f2207bd678e6f03bb710d6916341c97dd844deb8dfcd2dc"
+   }
+  },
+  {
+   "id": "direct-b8160e156116512d8f39ff7e",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 5239..5412 sha256 b7079a4db5d734ca1f333b486e798044764f9b3e8a8bc9bc2f1c09f37444c6d7; quote_2: bytes 4779..4857 sha256 50f53820bf070fca5da271b991429827ca28b2dfdc7086a99d5a9187b9bf215c; quote_3: bytes 4962..5045 sha256 fcd67604decea66a21107a89cfc8b65265a966e40311c99bb484cc58179dbdfe; quote_4: bytes 4397..4468 sha256 38f541687f8879a51cca9abaf9e39f48a109bbc12cdc805c41c4b32a29cd3e8b"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1). -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- Edges of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic edges. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3); `a_n = T(n,6)`. -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- Labelled height-`n` width-6 colourings with exactly one defect. -/\nnoncomputable def labelled (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin 6 → Fin 3 => defects f = 1)).card\n\n/-- Rows `𝓡 = {0,1,2}^6` (note.tex §2). -/\nabbrev Row := Fin 6 → Fin 3\n\n/-- `h(r) = ∑_{j=1}^5 1[r_j = r_{j+1}]`. -/\ndef hRow (r : Row) : ℕ :=\n  ∑ j : Fin 5, if r j.castSucc = r j.succ then 1 else 0\n\n/-- `b(p,r) = ∑_{j=1}^5 (1[p_j = r_{j+1}] + 1[p_{j+1} = r_j])`. -/\ndef bRow (p r : Row) : ℕ :=\n  ∑ j : Fin 5, ((if p j.castSucc = r j.succ then 1 else 0) +\n    (if p j.succ = r j.castSucc then 1 else 0))\n\n/-- Base-3 code of a row, most significant digit first; it is strictly monotone\nfor the lexicographic order of rows. -/\ndef code (r : Row) : ℕ := ∑ j : Fin 6, (r j).val * 3 ^ (5 - j.val)\n\n/-- Code of `ρ(r) = min{can(r), can(r^rev)}` (note.tex §2). `can(r)` is the\nlexicographically least colour-permutation image of `r`, so `ρ(r)` is the\nlexicographic minimum of the orbit of `r` under colour permutations and reversal. -/\nnoncomputable def rhoCode (r : Row) : ℕ :=\n  (Finset.univ.image (fun g : Equiv.Perm (Fin 3) × Bool =>\n    code (fun j => g.1 (r (if g.2 then j.rev else j))))).min'\n    (Finset.univ_nonempty.image _)\n\n/-- The state set `𝓢 = {(ρ(r),d) : h(r) ≤ 1 - d}`: pairs `(q,d)` with `q = ρ(q)`. -/\nabbrev State := {s : Row × Fin 2 // code s.1 = rhoCode s.1 ∧ hRow s.1 + s.2.val ≤ 1}\n\n/-- `M_{(p,d),(q,e)}` = number of rows `r` with `ρ(r) = q` and `b(p,r) + h(r) = d - e`\n(eq:matrix). -/\nnoncomputable def M : Matrix State State ℕ := fun s t =>\n  (Finset.univ.filter (fun r : Row =>\n    rhoCode r = code t.1.1 ∧ bRow s.1.1 r + hRow r + t.1.2.val = s.1.2.val)).card\n\n/-- `u_{(q,e)}` = number of rows `r` with `ρ(r) = q` and `h(r) = 1 - e` (eq:boundary). -/\nnoncomputable def u : State → ℕ := fun t =>\n  (Finset.univ.filter (fun r : Row =>\n    rhoCode r = code t.1.1 ∧ hRow r + t.1.2.val = 1)).card\n\n/-- `v_{(q,e)} = 1[e = 0]` (eq:boundary). -/\ndef v : State → ℕ := fun t => if t.1.2.val = 0 then 1 else 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    labelled n = Matrix.vecMul u (M ^ (n - 1)) ⬝ᵥ v ∧\n    6 * T n 6 = Matrix.vecMul u (M ^ (n - 1)) ⬝ᵥ v\n",
+   "target_sha256": "3757ca059edcd43443b3d75b1a7e633cdc48e7256eb31fac6d9b7093a9b3e6bb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3757ca059edcd43443b3d75b1a7e633cdc48e7256eb31fac6d9b7093a9b3e6bb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:57.280663293Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Rows $\\mathcal R=\\{0,1,2\\}^6$. $h(r)=\\sum_{j=1}^5\\mathbf 1_{r_j=r_{j+1}}$, $b(p,r)=\\sum_{j=1}^5(\\mathbf 1_{p_j=r_{j+1}}+\\mathbf 1_{p_{j+1}=r_j})$. $\\operatorname{can}(r)$ relabels colours by first appearance left to right, $\\rho(r)=\\min\\{\\operatorname{can}(r),\\operatorname{can}(r^{\\rm rev})\\}$ lexicographically. States $\\mathcal S=\\{(\\rho(r),d): d\\in\\{0,1\\}, h(r)\\le 1-d\\}$ (42 states). $M_{(p,d),(q,e)}=\\#\\{r:\\rho(r)=q, b(p,r)+h(r)=d-e\\}$, $u_{(q,e)}=\\#\\{r:\\rho(r)=q, h(r)=1-e\\}$, $v_{(q,e)}=\\mathbf 1_{e=0}$. $a_n=T(n,6)$ as in c1; 'labelled' colourings are all maps to $\\{0,1,2\\}$ without the canonical-order condition.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; matrices and vectors with nonnegative integer entries indexed by $\\mathcal S$.",
+     "quantifiers": "For all $n\\ge1$: (labelled count) $=uM^{n-1}v$ and $6a_n=uM^{n-1}v$.",
+     "assumptions": "$n\\ge 1$.",
+     "conclusions": "The number of labelled $n\\times6$ colourings with exactly one defect equals $uM^{n-1}v$, and $6a_n=uM^{n-1}v$.",
+     "boundaries": "$n=1$ included ($uv$ counts single rows with exactly one horizontal defect). $n=0$ excluded.",
+     "nonvacuity": "$a_1=40$ (source initial values), so both sides are nonzero; e.g. $6\\cdot40=240$ labelled single rows of width 6 with one equal adjacent pair ($5\\cdot3\\cdot2^4=240$).",
+     "why_useful": "Reduces the counting problem to a finite 42-state linear recurrence, from which the main recurrence follows by the integer certificate; also justifies division by six (free colour action).",
+     "prerequisites": "Invariance of $h,b$ under simultaneous colour permutation and reversal; induction over rows; orbit-size argument (a counted colouring uses at least two colours)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "42-state transfer matrix for one-defect colourings of the width-6 strip",
+     "statement": "Let rows be $r\\in\\mathcal R=\\{0,1,2\\}^6$. Put $h(r)=\\sum_{j=1}^5\\mathbf 1_{r_j=r_{j+1}}$ and, for rows $p,r$, $b(p,r)=\\sum_{j=1}^5(\\mathbf 1_{p_j=r_{j+1}}+\\mathbf 1_{p_{j+1}=r_j})$. Let $\\operatorname{can}(r)$ relabel the colours of $r$ by first appearance from left to right, and let $\\rho(r)=\\min\\{\\operatorname{can}(r),\\operatorname{can}(r^{\\mathrm{rev}})\\}$ in lexicographic order, where $r^{\\mathrm{rev}}$ is $r$ reversed. The state set is $\\mathcal S=\\{(\\rho(r),d):r\\in\\mathcal R,\\ d\\in\\{0,1\\},\\ h(r)\\le1-d\\}$, which has 42 elements. Define $M_{(p,d),(q,e)}=\\#\\{r:\\rho(r)=q,\\ b(p,r)+h(r)=d-e\\}$, $u_{(q,e)}=\\#\\{r:\\rho(r)=q,\\ h(r)=1-e\\}$ and $v_{(q,e)}=\\mathbf 1_{e=0}$. Then for every $n\\ge1$ the number of labelled colourings of the $n\\times6$ strip (all maps to $\\{0,1,2\\}$, with horizontal, diagonal and antidiagonal edges only) with exactly one defect equals $uM^{n-1}v$, and moreover $6a_n=uM^{n-1}v$, where $a_n$ is the canonical count of the order-18 recurrence target.",
+     "motivation": "It reduces the counting problem to a finite linear recurrence on 42 states, so that the recurrence for all heights becomes a finite matrix computation. It also justifies dividing by $6$, the size of the colour-permutation orbit.",
+     "credit": "Haobo Ma and Wenlin Zhang. The transfer method follows Salas and Sokal (Section 3.1).",
+     "contribution": "The proof first notes that $h$ and $b$ are invariant under permuting colours and reversing rows, so rows may be replaced by their class $\\rho(r)$. An induction over rows then shows that $uM^{n-1}v$ counts the labelled one-defect colourings. Finally, a counted colouring uses at least two colours, so its colour-permutation orbit has exactly $6$ elements, giving $6a_n$."
+    },
+    "zh": {
+     "title": "宽度为 6 的带形上单缺陷染色的 42 状态转移矩阵",
+     "statement": "设行 $r\\in\\mathcal R=\\{0,1,2\\}^6$。令 $h(r)=\\sum_{j=1}^5\\mathbf 1_{r_j=r_{j+1}}$，对行 $p,r$ 令 $b(p,r)=\\sum_{j=1}^5(\\mathbf 1_{p_j=r_{j+1}}+\\mathbf 1_{p_{j+1}=r_j})$。设 $\\operatorname{can}(r)$ 为按从左到右首次出现顺序对 $r$ 的颜色重新标号，并令 $\\rho(r)=\\min\\{\\operatorname{can}(r),\\operatorname{can}(r^{\\mathrm{rev}})\\}$（字典序，$r^{\\mathrm{rev}}$ 为 $r$ 的反转）。状态集为 $\\mathcal S=\\{(\\rho(r),d):r\\in\\mathcal R,\\ d\\in\\{0,1\\},\\ h(r)\\le1-d\\}$，共 42 个元素。定义 $M_{(p,d),(q,e)}=\\#\\{r:\\rho(r)=q,\\ b(p,r)+h(r)=d-e\\}$，$u_{(q,e)}=\\#\\{r:\\rho(r)=q,\\ h(r)=1-e\\}$，$v_{(q,e)}=\\mathbf 1_{e=0}$。则对每个 $n\\ge1$，$n\\times6$ 带形（仅含水平、对角、反对角边）上恰有一个缺陷的带标号染色（即所有映到 $\\{0,1,2\\}$ 的映射）的个数等于 $uM^{n-1}v$，并且 $6a_n=uM^{n-1}v$，其中 $a_n$ 为十八阶递推目标中的规范计数。",
+     "motivation": "它把计数问题化为 42 个状态上的有限线性递推，使得对所有高度的递推成为有限的矩阵计算；同时它也说明了为何可以除以 $6$（颜色置换轨道的大小）。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；转移方法沿用 Salas 与 Sokal（第 3.1 节）。",
+     "contribution": "证明首先注意到 $h$ 与 $b$ 在颜色置换和行反转下不变，因此可用类 $\\rho(r)$ 代替行。对行数归纳即得 $uM^{n-1}v$ 计数带标号的单缺陷染色。最后，被计数的染色至少使用两种颜色，其颜色置换轨道恰有 $6$ 个元素，从而得到 $6a_n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the structural lemma behind the main theorem, but the definitions are heavy and the 42-state bookkeeping takes care.",
+     "zh": "它是主定理背后的结构性引理，但定义较繁琐，42 状态的记账需要细心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The rows, h and b are transcribed exactly (castSucc/succ for j, j+1 over Fin 5). ρ is represented by `rhoCode`, the least base-3 code over all colour permutations and optional reversal. This is code(ρ(r)) because can(r) is the lexicographically least colour-permuted image and base-3 code with the most significant digit first preserves lexicographic order. The state subtype `code q = rhoCode q ∧ hRow q + d ≤ 1` is exactly S, since ρ is idempotent and h is orbit-invariant. M, u and v are the displayed counts, with d-e written additively as b+h+e=d, so there is no ℕ truncation. The conclusion asserts both the labelled count and 6·T n 6 equal to u M^{n-1} v for all n≥1, exactly as in Lemma lem:transfer. State order is irrelevant to the scalar u M^{n-1} v."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "33da4e24789e03a8e472e1af4fc672a1bd612bb90c8c7e69545a3afaea948314",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "7fcd1e2d6dbd0dedcd76aed7d237a75e543c6446ee42f58f3b81e0c9d75867d3",
+    "audit_sha256": "8d7cea9b7742c4af5023f2a47d7cd184c53da3bca2c86aa594903bc1bde36a41"
+   }
+  },
+  {
+   "id": "direct-8f6f329a28cee2bbdbb862f3",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 11540..11712 sha256 b53bbc6b502f8328c3c2cffb58f80c2ce590aa8587a93b0364d36d9a87994c67; quote_2: bytes 11362..11501 sha256 0bd922cdf0391fe59ed70497f5ce1347b1e25aaee624169755d6ad7bd18717df"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1). -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- Edges of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic edges. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3, A229534); `b_k = T(1,k)`. -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\ndef wishpool_target_prop : Prop :=\n  T 1 1 = 0 ∧ T 1 2 = 1 ∧\n  (∀ k : ℕ, 3 ≤ k → T 1 k = (k - 1) * 2 ^ (k - 3)) ∧\n  (∀ n : ℕ, 1 ≤ n → T n 1 = 0) ∧\n  (∀ k : ℕ, 5 ≤ k → (T 1 k : ℤ) = 4 * (T 1 (k - 1) : ℤ) - 4 * (T 1 (k - 2) : ℤ))\n",
+   "target_sha256": "196fedcd9f10740fce46f6efa46c6f9ec4e89e2ade053936fb41255530491321",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "196fedcd9f10740fce46f6efa46c6f9ec4e89e2ade053936fb41255530491321",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:06.201295325Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$: number of colourings of the $n\\times k$ strip (horizontal, diagonal, antidiagonal edges) with colours $\\{0,1,2\\}$ introduced in row-major order and exactly one monochromatic edge. $b_k=T(1,k)$.",
+     "domains": "$n,k\\in\\mathbb N$.",
+     "quantifiers": "$b_1=0$; $b_2=1$; for all $k\\ge3$, $b_k=(k-1)2^{k-3}$; for all $n\\ge1$, $T(n,1)=0$; for all $k\\ge5$, $b_k=4b_{k-1}-4b_{k-2}$.",
+     "assumptions": "Only the stated index ranges.",
+     "conclusions": "The listed closed forms and the recurrence.",
+     "boundaries": "$k=1,2$ handled separately ($b_2=1$ because the three constant rows form a single orbit). The recurrence is asserted from $k=5$ (it fails at $k=4$: $b_4=6\\ne 4\\cdot2-4\\cdot1$).",
+     "nonvacuity": "$b_3=2$, $b_4=6$ are nonzero instances.",
+     "why_useful": "Proves the first-row recurrence and column one of A229534 and identifies $b_k$ with A057711$(k-1)$.",
+     "prerequisites": "Elementary path-colouring count; orbit-size argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Single-row and width-one counts of one-defect colourings",
+     "statement": "Let $T(n,k)$ be the number of colourings of the $n\\times k$ strip (horizontal, diagonal and antidiagonal edges, no vertical edges) with colours in $\\{0,1,2\\}$ introduced in row-major order and with exactly one monochromatic edge, so $a_n=T(n,6)$. Let $b_k=T(1,k)$. Then $b_1=0$, $b_2=1$, and $b_k=(k-1)2^{k-3}$ for all $k\\ge3$. Also $T(n,1)=0$ for every $n\\ge1$, and $b_k=4b_{k-1}-4b_{k-2}$ for every $k\\ge5$.",
+     "motivation": "These are the boundary row and column of the array A229534. They supply initial data for the other recurrences, and the closed form identifies $b_k$ with A057711$(k-1)$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence is from Hardin's A229534, and the closed form agrees with B. Wolf's A057711.",
+     "contribution": "A single row is a path, so the count reduces to colouring a path with exactly one equal adjacent pair, which is elementary. An orbit-size argument handles the passage to canonical colourings. The case $k=2$ is separate, because the three constant rows form a single orbit. With width one the strip has no edges, so there are no defects. The recurrence is asserted only from $k=5$, since $b_4=6\\ne4\\cdot2-4\\cdot1$."
+    },
+    "zh": {
+     "title": "单行与宽度为一时单缺陷染色的计数",
+     "statement": "设 $T(n,k)$ 为 $n\\times k$ 带形（含水平、对角、反对角边，无竖直边）上的染色个数：颜色取自 $\\{0,1,2\\}$，按行优先顺序引入，且恰有一条单色边；于是 $a_n=T(n,6)$。令 $b_k=T(1,k)$。则 $b_1=0$，$b_2=1$，且对所有 $k\\ge3$ 有 $b_k=(k-1)2^{k-3}$。另外对每个 $n\\ge1$ 有 $T(n,1)=0$，并且对每个 $k\\ge5$ 有 $b_k=4b_{k-1}-4b_{k-2}$。",
+     "motivation": "这些是数组 A229534 的边界行与边界列，为其他递推提供初值；其封闭形式把 $b_k$ 与 A057711$(k-1)$ 等同起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该递推来自 Hardin 的 A229534，封闭形式与 B. Wolf 的 A057711 一致。",
+     "contribution": "单行是一条路径，因此问题化为对路径染色且恰有一对相邻同色，这是初等的；向规范染色的过渡用轨道大小论证。$k=2$ 需单独处理，因为三个常值行构成同一轨道。宽度为一时带形没有边，故没有缺陷。递推只从 $k=5$ 起断言，因为 $b_4=6\\ne4\\cdot2-4\\cdot1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is elementary and self-contained: it only needs path colourings and a small orbit-counting argument, with no transfer matrices or computer certificates.",
+     "zh": "它是初等且自足的，只需路径染色和简单的轨道计数，不涉及转移矩阵或机器证书。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "b_k = T(1,k) uses the same canonical one-defect count, and the Lean statement gives b_1=0, b_2=1, b_k=(k-1)2^{k-3} for k≥3 (in ℕ, with no truncation for k≥3), T(n,1)=0 for n≥1, and the recurrence b_k=4b_{k-1}-4b_{k-2} for k≥5, cast to ℤ. Every range and boundary agrees with Corollary cor:boundary. The values b_3=2 and b_4=6 match direct counting (e.g. 2·3·2/6=2)."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "d4cd05f4d34616ae44ac166303eaccabb877fe9dda1a18712487be6fca101acc",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "17d6473b4b0a96447b1e6bb6e468e7de8c21ebd7131feedf3749249d9371e7c5",
+    "audit_sha256": "900f41b65701f95b49c756144da166242265e5826a8126df1204c251a83729a3"
+   }
+  },
+  {
+   "id": "direct-347e50040ed77c9b55a75662",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 12449..12664 sha256 cb3bbfd9f0c0e398b0abe76425d6ad0f62830a09c47a26bb38245f6e26e66b68; quote_2: bytes 12789..12841 sha256 a9a56bcb357f66a0eaec72b1b808e9969524fbdfb2bef1a6ace641e2266cd7d0; quote_3: bytes 13002..13382 sha256 512751d9b163bce33141102205d39bb0b588b724a3396e9cbeff1e66b2de1627"
+   },
+   "lean": "import Mathlib\n\nopen Classical Polynomial\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1). -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- Edges of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic edges. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3, A229534). -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- eq:sibling-recurrence: `A_m = -∑_{j=1}^{r} [z^j] q(z)^2 A_{m-j}` for `m ≥ m₀`,\nwith `r = 2 deg q`. -/\ndef sib (A : ℕ → ℕ) (q : ℤ[X]) (m0 : ℕ) : Prop :=\n  ∀ m : ℕ, m0 ≤ m →\n    (A m : ℤ) = -∑ j ∈ Finset.Icc 1 (2 * q.natDegree), (q ^ 2).coeff j * (A (m - j) : ℤ)\n\ndef wishpool_target_prop : Prop :=\n  sib (fun m => T m 2) (1 - 3 * X) 4 ∧\n  sib (fun m => T m 3) (1 - 5 * X + 2 * X ^ 2) 6 ∧\n  sib (fun m => T m 4) (1 - 7 * X + 4 * X ^ 2) 6 ∧\n  sib (fun m => T m 5)\n    (1 - 14 * X + 45 * X ^ 2 - 15 * X ^ 3 - 36 * X ^ 4 + 19 * X ^ 5 - 2 * X ^ 6) 14 ∧\n  sib (fun m => T 2 m) (1 - 2 * X - 2 * X ^ 2) 5 ∧\n  sib (fun m => T 3 m) (1 - 3 * X - 4 * X ^ 2 + 2 * X ^ 3) 9 ∧\n  sib (fun m => T 4 m)\n    (1 - 3 * X - 16 * X ^ 2 + 3 * X ^ 3 + 25 * X ^ 4 - 2 * X ^ 5 - 4 * X ^ 6) 15 ∧\n  T 1 2 = 1 ∧\n  (∀ m : ℕ, 2 ≤ m → (T m 2 : ℚ) = 4 * (2 * (m : ℚ) - 1) * (3 : ℚ) ^ ((m : ℤ) - 3))\n",
+   "target_sha256": "cc7e7dcae2a22a9e051f1fa2479db233232563fec2d72b4c649dbd7cbf21c685",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cc7e7dcae2a22a9e051f1fa2479db233232563fec2d72b4c649dbd7cbf21c685",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:18.185757988Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in c4. For each table row, $A_m$ is $T(m,2),T(m,3),T(m,4),T(m,5),T(2,m),T(3,m),T(4,m)$ with polynomials $q$ = $1-3z$; $1-5z+2z^2$; $1-7z+4z^2$; $1-14z+45z^2-15z^3-36z^4+19z^5-2z^6$; $1-2z-2z^2$; $1-3z-4z^2+2z^3$; $1-3z-16z^2+3z^3+25z^4-2z^5-4z^6$ and thresholds $m_0=4,6,6,14,5,9,15$; $r=2\\deg q$.",
+     "domains": "$m\\in\\mathbb N$; counts in $\\mathbb Z$; closed form in $\\mathbb Q$ (it involves $3^{-1}$ at $m=2$).",
+     "quantifiers": "For each of the seven rows and all $m\\ge m_0$: $A_m=-\\sum_{j=1}^r[z^j]q(z)^2A_{m-j}$. Also $T(1,2)=1$ and for all $m\\ge2$, $T(m,2)=4(2m-1)3^{m-3}$.",
+     "assumptions": "Only the index ranges.",
+     "conclusions": "The seven recurrences and the width-two closed form.",
+     "boundaries": "$m_0>r$ in every row, so all indices $m-j\\ge1$. $T(2,2)=4(3)3^{-1}=4$ at $m=2$; $T(1,2)=1$ is the exceptional orbit of the three constant rows.",
+     "nonvacuity": "The counts are nonzero, e.g. $T(2,2)=4$, $T(3,2)=20$ from the source.",
+     "why_useful": "Proves the empirical Formula-field recurrences of A229534 (columns 2-5, rows 2-4) and A229529, A229530, A229531, A229535, A229536, A229537, and their empirical generating functions.",
+     "prerequisites": "Transfer construction of Lemma lem:transfer for widths 2-5 and column sweeps for heights 2-4; certificates $uM^sP(M)=0$ (and $uMP(M)v=0$ for width four)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Seven smaller-strip recurrences and the width-two closed form",
+     "statement": "With $T(n,k)$ as in the single-row target, consider seven rows of a table. Each row gives a count $A_m$, a polynomial $q$ and a threshold $m_0$: $A_m=T(m,2)$, $q=1-3z$, $m_0=4$; $A_m=T(m,3)$, $q=1-5z+2z^2$, $m_0=6$; $A_m=T(m,4)$, $q=1-7z+4z^2$, $m_0=6$; $A_m=T(m,5)$, $q=1-14z+45z^2-15z^3-36z^4+19z^5-2z^6$, $m_0=14$; $A_m=T(2,m)$, $q=1-2z-2z^2$, $m_0=5$; $A_m=T(3,m)$, $q=1-3z-4z^2+2z^3$, $m_0=9$; $A_m=T(4,m)$, $q=1-3z-16z^2+3z^3+25z^4-2z^5-4z^6$, $m_0=15$. With $r=2\\deg q$, for each row and all $m\\ge m_0$, $A_m=-\\sum_{j=1}^r[z^j]\\,q(z)^2\\,A_{m-j}$. Moreover $T(1,2)=1$ and $T(m,2)=4(2m-1)3^{m-3}$ for all $m\\ge2$.",
+     "motivation": "These are the empirical recurrences in the OEIS entries A229534, A229529, A229530, A229531, A229535, A229536 and A229537, which the same method as the width-six case settles.",
+     "credit": "The recurrences were stated empirically by R. H. Hardin (the A229534 family). The generating functions were given by C. Barker and R. J. Mathar, and the closed form agrees with C. Barker's formula for A167682. The proofs are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "For widths $2$ to $5$ the proof uses the transfer construction of the width-six case. For heights $2$ to $4$ it sweeps column by column. In each case it checks a finite integer certificate $uM^sP(M)=0$, and additionally $uMP(M)v=0$ for width four. The recurrence polynomial is $q^2$, with $q$ the table's polynomial."
+    },
+    "zh": {
+     "title": "七个较小带形的递推与宽度为二的封闭形式",
+     "statement": "沿用单行目标中的 $T(n,k)$，考虑表中七行，每行给出计数 $A_m$、多项式 $q$ 与阈值 $m_0$：$A_m=T(m,2)$，$q=1-3z$，$m_0=4$；$A_m=T(m,3)$，$q=1-5z+2z^2$，$m_0=6$；$A_m=T(m,4)$，$q=1-7z+4z^2$，$m_0=6$；$A_m=T(m,5)$，$q=1-14z+45z^2-15z^3-36z^4+19z^5-2z^6$，$m_0=14$；$A_m=T(2,m)$，$q=1-2z-2z^2$，$m_0=5$；$A_m=T(3,m)$，$q=1-3z-4z^2+2z^3$，$m_0=9$；$A_m=T(4,m)$，$q=1-3z-16z^2+3z^3+25z^4-2z^5-4z^6$，$m_0=15$。令 $r=2\\deg q$，则对每一行及所有 $m\\ge m_0$，$A_m=-\\sum_{j=1}^r[z^j]\\,q(z)^2\\,A_{m-j}$。此外 $T(1,2)=1$，且对所有 $m\\ge2$ 有 $T(m,2)=4(2m-1)3^{m-3}$。",
+     "motivation": "这些是 OEIS 条目 A229534、A229529、A229530、A229531、A229535、A229536、A229537 中的经验递推，可用与宽度为六时相同的方法解决。",
+     "credit": "这些递推由 R. H. Hardin 以经验方式给出（A229534 系列）；生成函数由 C. Barker 与 R. J. Mathar 给出；封闭形式与 C. Barker 对 A167682 的公式一致；证明由 Haobo Ma 与 Wenlin Zhang 完成。",
+     "contribution": "对宽度 $2$ 至 $5$，证明使用宽度为六时的转移构造；对高度 $2$ 至 $4$，则按列扫描。每种情形都验证一个有限整数证书 $uM^sP(M)=0$，宽度为四时还需 $uMP(M)v=0$。递推多项式为 $q^2$，其中 $q$ 为表中的多项式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "These are smaller instances of the main method, so they are good practice once the transfer idea is clear. Each needs its own certificate.",
+     "zh": "它们是主方法的较小实例，在理解转移思想后是很好的练习，但每个都需要各自的证书。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b8160e156116512d8f39ff7e"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-8f6f329a28cee2bbdbb862f3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`sib A q m0` is exactly eq:sibling-recurrence: A_m = -∑_{j=1}^{2 deg q} [z^j]q^2 A_{m-j} for m≥m0. The seven (A, q, m0) triples match Table tab:siblings, with T(m,k) as height m, width k for the column cases and T(h,m) for the row cases. Since m0 > r in every row, m-j never truncates. The closed form T(1,2)=1 and T(m,2)=4(2m-1)3^{m-3} for m≥2 is stated in ℚ with an integer exponent, which correctly gives T(2,2)=4 at m=2."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "a6f2d0880f0062ff9f9d28603c1e2fd4c97f664960226705772bf823909958f3",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "c4e93122dbdf834e97a0d301c487f78e1530f7b854e8300d1ace45a2e8a5fb2e",
+    "audit_sha256": "082d52046ef943bd29de133bc5da43695788c81d325d3d8a657eeeb46f07421d"
+   }
+  },
+  {
+   "id": "direct-1d23cd3dc66ac7d80ceb5869",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 16498..16727 sha256 dbfd54c4777d36094931cb1007de3cd84fc0d5509c9bc3757264be7b12b27828; quote_2: bytes 16779..16839 sha256 8a324cdf05c6e572200055364cbc9a0a627b93b371d5b95a093c748807563c26; quote_3: bytes 16885..16995 sha256 2d8b4151895039559d15abdada7df032a4cbaa6a35ad939b1dcdd9c1f90eea46; quote_4: bytes 16999..17173 sha256 af7f5619b86602c18aa0379348a0048a2aeb52a180ec7e800aebdce0fd45e7b1; quote_5: bytes 16232..16353 sha256 96dedd27d089ed00ced1e9cdb811b6cb3830b4030b9842b473723f656eba4f17"
+   },
+   "lean": "import Mathlib\n\nopen Classical Polynomial\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1). -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- HDA bonds of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic bonds. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3); `a_n = T(n,6)`. -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- Number of HDA bonds whose endpoint values (in `0..2`) sum to two (note.tex §3.2). -/\nnoncomputable def sumTwoBonds {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ (f e.1).val + (f e.2).val = 2)).card\n\n/-- A269035: labelled `n × k` arrays with exactly one sum-two bond; `E_n = S1 n 6`\nis A269033. -/\nnoncomputable def S1 (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 => sumTwoBonds f = 1)).card\n\n/-- A269052: labelled `n × k` arrays with at most one sum-two bond; `J_n = S01 n 6`\nis A269050. -/\nnoncomputable def S01 (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 => sumTwoBonds f ≤ 1)).card\n\n/-- The coefficients `(c_0,…,c_17)` of Theorem 1 (eq:coefficients). -/\ndef cc : Fin 18 → ℤ :=\n  ![-25, 240, 204, -6334, 6468, 42628, -83203, -34136, 160400, -40816, -108224, 56184,\n    23849, -19128, 340, 1854, -436, 36]\n\n/-- eq:recurrence for `n ≥ 20`, residual `disc` at `n = 19`, and minimal eventual\norder eighteen over `ℚ`. -/\ndef recPack (A : ℕ → ℕ) (disc : ℤ) : Prop :=\n  (∀ n : ℕ, 20 ≤ n → (A n : ℤ) = ∑ j : Fin 18, cc j * (A (n - 18 + (j : ℕ)) : ℤ)) ∧\n  ((A 19 : ℤ) - ∑ j : Fin 18, cc j * (A (1 + (j : ℕ)) : ℤ) = disc) ∧\n  (∀ r : ℕ, r < 18 → ¬ ∃ (c : Fin r → ℚ) (N0 : ℕ), ∀ n : ℕ, N0 ≤ n →\n      (A (n + r) : ℚ) = ∑ i : Fin r, c i * (A (n + (i : ℕ)) : ℚ))\n\n/-- `Q(z)` (note.tex §3). -/\ndef qc : Fin 10 → ℚ := ![1, -18, 56, 81, -280, -12, 259, -78, -24, 5]\n/-- `N(z)` (note.tex §3). -/\ndef nc : Fin 19 → ℚ :=\n  ![40, -1072, 11652, -51418, 17888, 482758, -887608, -1181248, 3582872, 150632,\n    -4858648, 1837568, 2345798, -1492202, -150350, 213044, -9542, -7988, 864]\n/-- `H(z)` (Corollary cor:sum-two). -/\ndef hc : Fin 9 → ℚ := ![16, -108, -12, 520, -182, -430, 180, 40, -10]\n\nnoncomputable def Qp : ℚ[X] := ∑ i : Fin 10, C (qc i) * X ^ (i : ℕ)\nnoncomputable def Np : ℚ[X] := ∑ i : Fin 19, C (nc i) * X ^ (i : ℕ)\nnoncomputable def Hp : ℚ[X] := ∑ i : Fin 9, C (hc i) * X ^ (i : ℕ)\n\n/-- eq:sibling-recurrence: `A_m = -∑_{j=1}^{r} [z^j] q(z)^2 A_{m-j}` (`m ≥ m₀`, `r = 2 deg q`). -/\ndef sib (A : ℕ → ℕ) (q : ℤ[X]) (m0 : ℕ) : Prop :=\n  ∀ m : ℕ, m0 ≤ m →\n    (A m : ℤ) = -∑ j ∈ Finset.Icc 1 (2 * q.natDegree), (q ^ 2).coeff j * (A (m - j) : ℤ)\n\n/-- The seven rows of Table tab:siblings, for a two-variable table `A n k`. -/\ndef sevenSibs (A : ℕ → ℕ → ℕ) : Prop :=\n  sib (fun m => A m 2) (1 - 3 * X) 4 ∧\n  sib (fun m => A m 3) (1 - 5 * X + 2 * X ^ 2) 6 ∧\n  sib (fun m => A m 4) (1 - 7 * X + 4 * X ^ 2) 6 ∧\n  sib (fun m => A m 5)\n    (1 - 14 * X + 45 * X ^ 2 - 15 * X ^ 3 - 36 * X ^ 4 + 19 * X ^ 5 - 2 * X ^ 6) 14 ∧\n  sib (fun m => A 2 m) (1 - 2 * X - 2 * X ^ 2) 5 ∧\n  sib (fun m => A 3 m) (1 - 3 * X - 4 * X ^ 2 + 2 * X ^ 3) 9 ∧\n  sib (fun m => A 4 m)\n    (1 - 3 * X - 16 * X ^ 2 + 3 * X ^ 3 + 25 * X ^ 4 - 2 * X ^ 5 - 4 * X ^ 6) 15\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → S1 n 6 = 6 * T n 6) ∧\n  recPack (fun n => S1 n 6) 5184 ∧\n  recPack (fun n => S01 n 6) 5184 ∧\n  PowerSeries.mk (fun n => (S1 (n + 1) 6 : ℚ)) * ((Qp ^ 2 : ℚ[X]) : PowerSeries ℚ)\n      = ((C 6 * Np : ℚ[X]) : PowerSeries ℚ) ∧\n  IsCoprime (C 6 * Np) (Qp ^ 2) ∧\n  PowerSeries.mk (fun n => (S01 (n + 1) 6 : ℚ)) * ((Qp ^ 2 : ℚ[X]) : PowerSeries ℚ)\n      = ((C 6 * (Np + Hp * Qp) : ℚ[X]) : PowerSeries ℚ) ∧\n  IsCoprime (C 6 * (Np + Hp * Qp)) (Qp ^ 2) ∧\n  sevenSibs S1 ∧\n  sevenSibs S01\n",
+   "target_sha256": "69afe910268c381be254329870dcd723a8898aca592f5d3042e5a461b2a8a614",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "69afe910268c381be254329870dcd723a8898aca592f5d3042e5a461b2a8a614",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:30.164094507Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Arrays are labelled maps from the $n\\times k$ cells to $\\{0,1,2\\}$; HDA bonds are the horizontal, diagonal and antidiagonal edges of c1. A269035 $=S_1(n,k)$ counts arrays with exactly one bond whose endpoint values sum to 2, A269052 $=S_{\\le1}(n,k)$ those with at most one; $E_n=S_1(n,6)$ (A269033), $J_n=S_{\\le1}(n,6)$ (A269050). $a_n=T(n,6)$, $Q,N$ as in c2, $H(z)=16-108z-12z^2+520z^3-182z^4-430z^5+180z^6+40z^7-10z^8$, recurrence coefficients $c_j$ as in c1, sibling rows as in c5.",
+     "domains": "$n,m\\in\\mathbb N$; counts in $\\mathbb Z$/$\\mathbb Q$; generating functions in $\\mathbb Q[[z]]$.",
+     "quantifiers": "For $n\\ge1$, $E_n=6a_n$. For $X\\in\\{E,J\\}$: for all $n\\ge20$ the recurrence holds; $X_{19}-\\sum c_jX_{1+j}=5184$; no eventual recurrence of order $<18$. Power-series identities and coprimality of numerator with $Q^2$. For each of the seven table rows, the recurrence of c5 for all $m\\ge m_0$ with $A$ replaced by the corresponding row/column of $S_1$ and of $S_{\\le1}$.",
+     "assumptions": "Only the index ranges.",
+     "conclusions": "All the above; in particular the generating functions $6N/Q^2$ and $6(N+HQ)/Q^2$ are reduced.",
+     "boundaries": "Threshold $n=20$ included, $n=19$ fails by $5184=6\\cdot864$. Sibling ranges identical to c5 ($m\\ge m_0$).",
+     "nonvacuity": "$E_1=6a_1=240$; $J_n\\ge E_n>0$.",
+     "why_useful": "Proves Hardin's empirical recurrences for A269033 and A269050 and the seven small-strip recurrences in A269035 and A269052, by an explicit involution reducing sum-two bonds to monochromatic bonds.",
+     "prerequisites": "Theorem thm:recurrence, Proposition prop:gf, Corollary cor:siblings, the column-alternating involution $f\\mapsto 2-f$, and the zero-defect ten-state transfer certificate giving $\\sum p_nz^{n-1}=H/Q$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sum-two entries A269033 and A269050: relation to $a_n$, recurrence, and generating functions",
+     "statement": "For labelled $n\\times k$ arrays over $\\{0,1,2\\}$ with horizontal, diagonal and antidiagonal bonds, let $S_1(n,k)$ (A269035) count those with exactly one bond whose endpoint values sum to $2$, and $S_{\\le1}(n,k)$ (A269052) those with at most one. Put $E_n=S_1(n,6)$ (A269033) and $J_n=S_{\\le1}(n,6)$ (A269050). Let $a_n$, $c_j$, $Q$, $N$ be as in the order-18 recurrence and generating-function targets, and $H(z)=16-108z-12z^2+520z^3-182z^4-430z^5+180z^6+40z^7-10z^8$. Then $E_n=6a_n$ for $n\\ge1$. For $X\\in\\{E,J\\}$: $X_n=\\sum_{j=0}^{17}c_jX_{n-18+j}$ for all $n\\ge20$; $X_{19}-\\sum_jc_jX_{1+j}=5184$; and no eventual homogeneous constant-coefficient recurrence of order $<18$ exists over $\\mathbb Q$. Also $\\sum_{n\\ge1}E_nz^{n-1}=6N/Q^2$ and $\\sum_{n\\ge1}J_nz^{n-1}=6(N+HQ)/Q^2$, both reduced. Finally, the seven recurrences of the small-strip table (same polynomials $q$ and thresholds $m_0$) also hold, with the same starting indices, for the corresponding rows and columns of $S_1$ and of $S_{\\le1}$.",
+     "motivation": "Hardin's sum-two tables A269033, A269035, A269050 and A269052 carry empirical recurrences that mirror those of the monochromatic tables. An explicit involution explains why.",
+     "credit": "The recurrences were stated empirically by R. H. Hardin (A269033, A269035, A269050, A269052). The proofs are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The column-alternating involution $f\\mapsto2-f$ turns sum-two bonds into monochromatic bonds, giving $E_n=6a_n$ and reducing $E$ to the earlier results. A ten-state zero-defect transfer certificate gives $\\sum p_nz^{n-1}=H/Q$ for the zero-defect counts, which yields $J$. The sibling recurrences transfer in the same way. The discrepancy at $n=19$ scales to $6\\cdot864=5184$."
+    },
+    "zh": {
+     "title": "和为二的条目 A269033 与 A269050：与 $a_n$ 的关系、递推与生成函数",
+     "statement": "对取值于 $\\{0,1,2\\}$、带水平、对角与反对角键的带标号 $n\\times k$ 数组，令 $S_1(n,k)$（A269035）计数恰有一条端点值之和为 $2$ 的键者，$S_{\\le1}(n,k)$（A269052）计数至多有一条者。记 $E_n=S_1(n,6)$（A269033），$J_n=S_{\\le1}(n,6)$（A269050）。设 $a_n$、$c_j$、$Q$、$N$ 如十八阶递推与生成函数目标中所定义，并令 $H(z)=16-108z-12z^2+520z^3-182z^4-430z^5+180z^6+40z^7-10z^8$。则对 $n\\ge1$ 有 $E_n=6a_n$。对 $X\\in\\{E,J\\}$：对所有 $n\\ge20$ 有 $X_n=\\sum_{j=0}^{17}c_jX_{n-18+j}$；$X_{19}-\\sum_jc_jX_{1+j}=5184$；且在 $\\mathbb Q$ 上不存在阶数 $<18$ 的最终齐次常系数递推。此外 $\\sum_{n\\ge1}E_nz^{n-1}=6N/Q^2$，$\\sum_{n\\ge1}J_nz^{n-1}=6(N+HQ)/Q^2$，二者均既约。最后，小带形表中的七个递推（相同的 $q$ 与阈值 $m_0$）对 $S_1$ 与 $S_{\\le1}$ 的相应行和列也以同样的起始指标成立。",
+     "motivation": "Hardin 的和为二的表 A269033、A269035、A269050、A269052 带有与单色表相对应的经验递推，一个显式对合解释了其原因。",
+     "credit": "这些递推由 R. H. Hardin 以经验方式给出（A269033、A269035、A269050、A269052）；证明由 Haobo Ma 与 Wenlin Zhang 完成。",
+     "contribution": "按列交替的对合 $f\\mapsto2-f$ 把和为二的键转化为单色键，得到 $E_n=6a_n$，并把 $E$ 归结为先前的结果。一个十状态的零缺陷转移证书给出零缺陷计数的 $\\sum p_nz^{n-1}=H/Q$，由此得到 $J$。小带形递推以同样方式转移。$n=19$ 处的偏差放大为 $6\\cdot864=5184$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a transfer of earlier results through an involution, so it is best read after the main theorem, the generating function and the sibling recurrences.",
+     "zh": "它通过对合把先前的结果搬运过来，宜在读过主定理、生成函数与小带形递推之后再看。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9cde41d0388bcc2374b20137"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c3108050487ffdd6861a8cc6"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-347e50040ed77c9b55a75662"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "S1 and S01 count all labelled n x k arrays over {0..2} with exactly one or at most one HDA bond whose endpoint values sum to 2, matching the paper's description of A269035/A269052 (with A269033/A269050 as width 6). The statement includes E_n=6a_n for n≥1, the recurrence with residual 5184 and minimal order 18 for both E and J, both generating-function identities with H transcribed exactly, coprimality of each numerator with Q^2 (the factor 6 is a unit over ℚ, so this is the reducedness claim), and all seven sibling recurrences for both tables with the same m0. This covers every assertion of Corollary cor:sum-two, without adding hypotheses or omitting conclusions."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "05ef93805a6c6ff58139ad2d8e302e81ed79e2e8d6ff10c3f2d6cfb1206a25ab",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "12a2e7f65869838246d3c7e55a5708996107350ebd8a5b802d0dc0c041b8551b",
+    "audit_sha256": "ce1ef1b2b4f5f66fa2b06e4755f3a4b6ea4b0e580fe03e2d3a69481e6c8e6915"
+   }
+  },
+  {
+   "id": "direct-7e5d8f33548c77c620e1bee7",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 19308..19735 sha256 54fa54d9608d8b042d61139a4984566dbae8cf985ce48bd46fc1c511aabff3ae"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- HDA bonds of the strip (note.tex §1): horizontal `(i,j)(i,j+1)`, diagonal\n`(i,j)(i+1,j+1)`, antidiagonal `(i,j+1)(i+1,j)`; each once, no vertical bonds. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of HDA bonds whose endpoint values (in `0..2`) sum to two (note.tex §3.2). -/\nnoncomputable def sumTwoBonds {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ (f e.1).val + (f e.2).val = 2)).card\n\n/-- A269035: labelled `n × k` arrays with exactly one sum-two bond. -/\nnoncomputable def S1 (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 => sumTwoBonds f = 1)).card\n\n/-- A269052: labelled `n × k` arrays with at most one sum-two bond. -/\nnoncomputable def S01 (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 => sumTwoBonds f ≤ 1)).card\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → S1 n 1 = 0 ∧ S01 n 1 = 3 ^ n) ∧\n  (∀ k : ℕ, 2 ≤ k →\n      S1 1 k = 3 * (k - 1) * 2 ^ (k - 2) ∧ S01 1 k = 3 * (k + 1) * 2 ^ (k - 2)) ∧\n  S1 1 1 = 0 ∧ S01 1 1 = 3 ∧\n  (∀ k : ℕ, 3 ≤ k →\n      (S1 1 k : ℤ) = 4 * (S1 1 (k - 1) : ℤ) - 4 * (S1 1 (k - 2) : ℤ) ∧\n      (S01 1 k : ℤ) = 4 * (S01 1 (k - 1) : ℤ) - 4 * (S01 1 (k - 2) : ℤ))\n",
+   "target_sha256": "db72ef2e4d7368514c8a332273ae201b4c9ef9727948217dcabbbe54a1703355",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "db72ef2e4d7368514c8a332273ae201b4c9ef9727948217dcabbbe54a1703355",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:42.518148344Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_1(n,k)$, $S_{\\le1}(n,k)$ as in c6: labelled $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly one / at most one HDA bond whose endpoint values sum to 2.",
+     "domains": "$n,k\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge1$: $S_1(n,1)=0$, $S_{\\le1}(n,1)=3^n$. For all $k\\ge2$: $S_1(1,k)=3(k-1)2^{k-2}$, $S_{\\le1}(1,k)=3(k+1)2^{k-2}$. $S_1(1,1)=0$, $S_{\\le1}(1,1)=3$. For all $k\\ge3$: $x_k=4x_{k-1}-4x_{k-2}$ for both one-row sequences.",
+     "assumptions": "Only the index ranges.",
+     "conclusions": "The listed formulas and recurrences.",
+     "boundaries": "$k=1$ handled separately; the recurrence starts at $k=3$ and uses the $k=1$ values.",
+     "nonvacuity": "$S_1(1,2)=3$, $S_{\\le1}(1,2)=9$ are nonzero instances.",
+     "why_useful": "Covers the boundary rows and columns of A269035/A269052 used as initial data.",
+     "prerequisites": "The involution of c6 and the labelled one-defect and proper path-colouring counts."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Boundary formulas for the sum-two tables A269035 and A269052",
+     "statement": "Let $S_1(n,k)$ and $S_{\\le1}(n,k)$ be the numbers of labelled $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly one, respectively at most one, horizontal, diagonal or antidiagonal bond whose endpoint values sum to $2$. Then for all $n\\ge1$, $S_1(n,1)=0$ and $S_{\\le1}(n,1)=3^n$. For one row, $S_1(1,k)=3(k-1)2^{k-2}$ and $S_{\\le1}(1,k)=3(k+1)2^{k-2}$ for all $k\\ge2$, while at $k=1$ the values are $0$ and $3$. Both one-row sequences $x_k$ satisfy $x_k=4x_{k-1}-4x_{k-2}$ for all $k\\ge3$.",
+     "motivation": "These boundary rows and columns of the sum-two tables serve as initial data for their small-strip recurrences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The tables are R. H. Hardin's.",
+     "contribution": "The involution of the sum-two reduction, together with elementary counts of labelled one-defect colourings and of proper path colourings, gives the closed forms. The recurrence with coefficients $4,-4$ then follows by direct computation, using the $k=1$ values as the start."
+    },
+    "zh": {
+     "title": "和为二的表 A269035 与 A269052 的边界公式",
+     "statement": "设 $S_1(n,k)$ 与 $S_{\\le1}(n,k)$ 分别为取值于 $\\{0,1,2\\}$ 的带标号 $n\\times k$ 数组中，恰有一条、至多一条端点值之和为 $2$ 的水平、对角或反对角键者的个数。则对所有 $n\\ge1$，$S_1(n,1)=0$，$S_{\\le1}(n,1)=3^n$。对单行，对所有 $k\\ge2$ 有 $S_1(1,k)=3(k-1)2^{k-2}$ 与 $S_{\\le1}(1,k)=3(k+1)2^{k-2}$，而 $k=1$ 时的值分别为 $0$ 与 $3$。两个单行序列 $x_k$ 对所有 $k\\ge3$ 均满足 $x_k=4x_{k-1}-4x_{k-2}$。",
+     "motivation": "和为二的表的这些边界行与边界列是其小带形递推的初值。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些表来自 R. H. Hardin。",
+     "contribution": "利用和为二的归约中的对合，结合带标号单缺陷染色与正常路径染色的初等计数，得到封闭形式；系数为 $4,-4$ 的递推再由直接计算得出，以 $k=1$ 的值为起点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary once the involution of the sum-two reduction is understood, and it is a natural follow-up to the single-row counts.",
+     "zh": "在理解和为二归约中的对合后它是初等的，也是单行计数之后的自然后续。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-8f6f329a28cee2bbdbb862f3"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-1d23cd3dc66ac7d80ceb5869"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Width one has no bonds, so S1(n,1)=0 and S01(n,1)=3^n; the one-row formulas 3(k-1)2^{k-2} and 3(k+1)2^{k-2} for k≥2, the k=1 values 0 and 3, and the recurrence with coefficients 4,-4 from k=3 (cast to ℤ) are all stated exactly as in Corollary cor:sum-boundary. Spot checks agree: S1(1,2)=3, S01(1,2)=9, S1(1,3)=12=4·3-4·0, and S01(1,3)=24=4·9-4·3."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "db6f26e0c75dacd4acb9a6382787c3168ae2b17cd838aa84bcd2500e202df9dd",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "a7b06d796d6591b1646b74ed07a853ea0ce7e9d6bdb1f8a928856776b4864eb8",
+    "audit_sha256": "15c7a705a0d708f05fa6692ffb01396c2bf5bbc73f42c76d024bb00c8e4253cb"
+   }
+  },
+  {
+   "id": "direct-739e8e377e1f1bfecf81eaff",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "5d1a6fe3c9414b54c367354224d92cc50c196063293e095ee3117adf7c851d97",
+    "bytes": 28963,
+    "locator": "quote_1: bytes 20219..20413 sha256 5c669de4af074ab30c08e0daf6afc1bd90faa241b7a01634ef9b880c90643b27; quote_2: bytes 20608..20715 sha256 d9d77665c5bd2a0f1fe973ec26fe9955c530c16f9b402ca16d2c7bd7ba3d1e63; quote_3: bytes 20731..20945 sha256 28763cccc89c588789b8cbcd4fe08ded71f0b295f83a164e83c6c1b5cb9f77a9; quote_4: bytes 20990..21077 sha256 705a12be02ddc3ca25fcbeb75f60c2e083eb0a600030f705d9cbef3bd4126161; quote_5: bytes 13824..13923 sha256 fa24c5228fe07d7435cf4b0cc327e4c57cb0572d4aeacba6f46336e2c8bc0d23"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Strict row-major order on the cells `(i,j)` of an `n × k` strip (note.tex §1). -/\ndef rmLt {n k : ℕ} (y x : Fin n × Fin k) : Prop :=\n  y.1 < x.1 ∨ (y.1 = x.1 ∧ y.2 < x.2)\n\n/-- Hardin's canonical colourings (note.tex §1). -/\ndef isCanonical {n k : ℕ} (f : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ x, (f x).val ≠ 0 → ∃ y, rmLt y x ∧ (f y).val + 1 = (f x).val\n\n/-- Edges of the strip (note.tex §1): horizontal, diagonal, antidiagonal; each once. -/\ndef isEdge {n k : ℕ} (x y : Fin n × Fin k) : Prop :=\n  (x.1 = y.1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ y.2.val = x.2.val + 1) ∨\n  (y.1.val = x.1.val + 1 ∧ x.2.val = y.2.val + 1)\n\n/-- Number of monochromatic edges. -/\nnoncomputable def defects {n k : ℕ} (f : Fin n × Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun e : (Fin n × Fin k) × (Fin n × Fin k) =>\n    isEdge e.1 e.2 ∧ f e.1 = f e.2)).card\n\n/-- `T(n,k)` (note.tex §3). -/\nnoncomputable def T (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : Fin n × Fin k → Fin 3 =>\n    isCanonical f ∧ defects f = 1)).card\n\n/-- `h(t)`: horizontal defects inside a row `t` of length `k`. -/\nnoncomputable def hk {k : ℕ} (t : Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun ij : Fin k × Fin k =>\n    ij.2.val = ij.1.val + 1 ∧ t ij.1 = t ij.2)).card\n\n/-- `b(p,t) = ∑_j (1[p_j = t_{j+1}] + 1[p_{j+1} = t_j])`: diagonal defects between\nconsecutive lines `p` then `t` of length `k`. -/\nnoncomputable def bk {k : ℕ} (p t : Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun ij : Fin k × Fin k =>\n    ij.2.val = ij.1.val + 1 ∧ p ij.1 = t ij.2)).card +\n  (Finset.univ.filter (fun ij : Fin k × Fin k =>\n    ij.2.val = ij.1.val + 1 ∧ p ij.2 = t ij.1)).card\n\n/-- Column cost `c(p,t) = ∑_i 1[p_i = t_i] + ∑_i (1[p_i = t_{i+1}] + 1[p_{i+1} = t_i])`\n(proof of Corollary cor:siblings). -/\nnoncomputable def colCost {h : ℕ} (p t : Fin h → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun i : Fin h => p i = t i)).card + bk p t\n\n/-- Entrywise embedding of a rational matrix into power-series matrices. -/\nnoncomputable def toPS {ι : Type} (A : Matrix ι ι ℚ) : Matrix ι ι (PowerSeries ℚ) :=\n  A.map (PowerSeries.C : ℚ →+* PowerSeries ℚ)\n\n/-- `(I - zA)^{-1}` over `ℚ[[z]]`. -/\nnoncomputable def zResolvent {ι : Type} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℚ) :\n    Matrix ι ι (PowerSeries ℚ) :=\n  (1 - (PowerSeries.X : PowerSeries ℚ) • toPS A)⁻¹\n\n/-- `det(I - zA)` as a polynomial. -/\nnoncomputable def detPoly {ι : Type} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℚ) :\n    Polynomial ℚ :=\n  (1 - (Polynomial.X : Polynomial ℚ) • A.map (Polynomial.C : ℚ →+* Polynomial ℚ)).det\n\ndef wishpool_target_prop : Prop :=\n  (∀ k : ℕ, 3 ≤ k →\n    let B0 : Matrix (Fin k → Fin 3) (Fin k → Fin 3) ℚ :=\n      fun p t => if bk p t + hk t = 0 then 1 else 0\n    let B1 : Matrix (Fin k → Fin 3) (Fin k → Fin 3) ℚ :=\n      fun p t => if bk p t + hk t = 1 then 1 else 0\n    let u0 : (Fin k → Fin 3) → PowerSeries ℚ := fun t => if hk t = 0 then 1 else 0\n    let u1 : (Fin k → Fin 3) → PowerSeries ℚ := fun t => if hk t = 1 then 1 else 0\n    let R := zResolvent B0\n    let F := PowerSeries.mk (fun n => (T (n + 1) k : ℚ))\n    F = PowerSeries.C (1 / 6 : ℚ) *\n        (Matrix.vecMul u1 R ⬝ᵥ (fun _ => 1) +\n          PowerSeries.X * (Matrix.vecMul u0 (R * toPS B1 * R) ⬝ᵥ (fun _ => 1))) ∧\n    ∃ P : Polynomial ℚ, F * ((detPoly B0 ^ 2 : Polynomial ℚ) : PowerSeries ℚ)\n        = (P : PowerSeries ℚ)) ∧\n  (∀ h : ℕ, 2 ≤ h →\n    let C0 : Matrix (Fin h → Fin 3) (Fin h → Fin 3) ℚ :=\n      fun p t => if colCost p t = 0 then 1 else 0\n    let C1 : Matrix (Fin h → Fin 3) (Fin h → Fin 3) ℚ :=\n      fun p t => if colCost p t = 1 then 1 else 0\n    let S := zResolvent C0\n    let G := PowerSeries.mk (fun n => (T h (n + 1) : ℚ))\n    G = PowerSeries.C (1 / 6 : ℚ) * PowerSeries.X *\n        (Matrix.vecMul (fun _ => 1) (S * toPS C1 * S) ⬝ᵥ (fun _ => 1)) ∧\n    ∃ P : Polynomial ℚ, G * ((detPoly C0 ^ 2 : Polynomial ℚ) : PowerSeries ℚ)\n        = (P : PowerSeries ℚ))\n",
+   "target_sha256": "ff44e52f4f209d7592aef0ece39a00040f822bf4bfd13ca301ee795941cb874e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ff44e52f4f209d7592aef0ece39a00040f822bf4bfd13ca301ee795941cb874e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:52.897844791Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in c4. Rows $\\mathcal R_k=\\{0,1,2\\}^k$; $h(t)=\\#\\{j<k: t_j=t_{j+1}\\}$; $b(p,t)=\\sum_{j=1}^{k-1}(\\mathbf 1_{p_j=t_{j+1}}+\\mathbf 1_{p_{j+1}=t_j})$. $(u_j)_t=\\mathbf 1_{h(t)=j}$, $(B_j)_{p,t}=\\mathbf 1_{b(p,t)+h(t)=j}$, $R(z)=(I-zB_0)^{-1}$. Columns of length $h$: $c(p,t)=\\sum_{i=1}^h\\mathbf 1_{p_i=t_i}+\\sum_{i=1}^{h-1}(\\mathbf 1_{p_i=t_{i+1}}+\\mathbf 1_{p_{i+1}=t_i})$, $(C_j)_{p,t}=\\mathbf 1_{c(p,t)=j}$, $S(z)=(I-zC_0)^{-1}$. $\\mathbf 1$ is the all-ones vector. 'Reduced denominator divides $\\det(I-zB_0)^2$' means the series times $\\det(I-zB_0)^2$ is a polynomial.",
+     "domains": "$k,h\\in\\mathbb N$; matrices over $\\mathbb Q$ embedded into $\\mathbb Q[[z]]$.",
+     "quantifiers": "For all $k\\ge3$: identity (eq:resolvent) and existence of a polynomial $P$ with $F_k(z)\\det(I-zB_0)^2=P(z)$. For all $h\\ge2$: identity (eq:column-resolvent) and existence of a polynomial $P$ with $G_h(z)\\det(I-zC_0)^2=P(z)$.",
+     "assumptions": "$k\\ge3$ for the row sweep, $h\\ge2$ for the column sweep.",
+     "conclusions": "$\\sum_{n\\ge1}T(n,k)z^{n-1}=\\tfrac16(u_1R\\mathbf 1+zu_0RB_1R\\mathbf 1)$ with denominator dividing $\\det(I-zB_0)^2$; $\\sum_{k\\ge1}T(h,k)z^{k-1}=\\tfrac z6\\mathbf 1^TSC_1S\\mathbf 1$ with denominator dividing $\\det(I-zC_0)^2$.",
+     "boundaries": "$k\\le2$ (row sweep) and $h\\le1$ (column sweep) are excluded, as in the source (division by six fails at $T(1,2)$). The bound need not be sharp.",
+     "nonvacuity": "For $k=6$ this specializes to the generating function of A229532; for $h=2$ to that of A229535.",
+     "why_useful": "Explains structurally why one-defect counts on every fixed strip have rational generating functions with squared denominators, separating rationality from specific reduced denominators.",
+     "prerequisites": "Formal differentiation of $(I-zB(t))^{-1}$ in a defect-marking variable, adjugate formula, colour-orbit argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Resolvent formula and squared-determinant denominators for one-defect strip counts",
+     "statement": "Fix $k\\ge3$ and let $\\mathcal R_k=\\{0,1,2\\}^k$. For $t\\in\\mathcal R_k$ let $h(t)=\\#\\{j<k:t_j=t_{j+1}\\}$, and for $p,t\\in\\mathcal R_k$ let $b(p,t)=\\sum_{j=1}^{k-1}(\\mathbf 1_{p_j=t_{j+1}}+\\mathbf 1_{p_{j+1}=t_j})$. For $j=0,1$ define $(u_j)_t=\\mathbf 1_{h(t)=j}$ and $(B_j)_{p,t}=\\mathbf 1_{b(p,t)+h(t)=j}$, and let $R(z)=(I-zB_0)^{-1}$ and $\\mathbf 1$ be the all-ones vector. Then $\\sum_{n\\ge1}T(n,k)z^{n-1}=\\frac16\\bigl(u_1R(z)\\mathbf 1+z\\,u_0R(z)B_1R(z)\\mathbf 1\\bigr)$, and multiplying this series by $\\det(I-zB_0)^2$ gives a polynomial. For fixed $h\\ge2$ and columns of length $h$, let $c(p,t)=\\sum_{i=1}^h\\mathbf 1_{p_i=t_i}+\\sum_{i=1}^{h-1}(\\mathbf 1_{p_i=t_{i+1}}+\\mathbf 1_{p_{i+1}=t_i})$, $(C_j)_{p,t}=\\mathbf 1_{c(p,t)=j}$ and $S(z)=(I-zC_0)^{-1}$. Then $\\sum_{k\\ge1}T(h,k)z^{k-1}=\\frac z6\\,\\mathbf 1^{\\mathsf T}S(z)C_1S(z)\\mathbf 1$, and multiplying by $\\det(I-zC_0)^2$ gives a polynomial.",
+     "motivation": "Every one-defect strip generating function in the paper turns out to be rational with a squared denominator. This formula explains that structurally and separates rationality from the question of which reduced denominator actually occurs.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof marks defects with an auxiliary variable, so the one-defect count is the first-order term of a resolvent, and differentiating $(I-zB(t))^{-1}$ in that variable gives the displayed formula. The adjugate formula shows that the denominator divides $\\det(I-zB_0)^2$. A colour-orbit argument supplies the factor $1/6$. The bound need not be sharp, and the cases $k\\le2$ and $h\\le1$ are excluded."
+    },
+    "zh": {
+     "title": "单缺陷带形计数的预解式公式与行列式平方分母",
+     "statement": "固定 $k\\ge3$，令 $\\mathcal R_k=\\{0,1,2\\}^k$。对 $t\\in\\mathcal R_k$ 令 $h(t)=\\#\\{j<k:t_j=t_{j+1}\\}$，对 $p,t\\in\\mathcal R_k$ 令 $b(p,t)=\\sum_{j=1}^{k-1}(\\mathbf 1_{p_j=t_{j+1}}+\\mathbf 1_{p_{j+1}=t_j})$。对 $j=0,1$ 定义 $(u_j)_t=\\mathbf 1_{h(t)=j}$，$(B_j)_{p,t}=\\mathbf 1_{b(p,t)+h(t)=j}$，并令 $R(z)=(I-zB_0)^{-1}$，$\\mathbf 1$ 为全一向量。则 $\\sum_{n\\ge1}T(n,k)z^{n-1}=\\frac16\\bigl(u_1R(z)\\mathbf 1+z\\,u_0R(z)B_1R(z)\\mathbf 1\\bigr)$，且该级数乘以 $\\det(I-zB_0)^2$ 后是多项式。对固定的 $h\\ge2$ 与长度为 $h$ 的列，令 $c(p,t)=\\sum_{i=1}^h\\mathbf 1_{p_i=t_i}+\\sum_{i=1}^{h-1}(\\mathbf 1_{p_i=t_{i+1}}+\\mathbf 1_{p_{i+1}=t_i})$，$(C_j)_{p,t}=\\mathbf 1_{c(p,t)=j}$，$S(z)=(I-zC_0)^{-1}$。则 $\\sum_{k\\ge1}T(h,k)z^{k-1}=\\frac z6\\,\\mathbf 1^{\\mathsf T}S(z)C_1S(z)\\mathbf 1$，且乘以 $\\det(I-zC_0)^2$ 后是多项式。",
+     "motivation": "本文中每个单缺陷带形的生成函数都是分母为平方的有理函数。该公式从结构上解释了这一点，并把有理性与实际出现哪个既约分母这一问题区分开来。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "证明用辅助变量标记缺陷，使单缺陷计数成为预解式的一阶项，再对 $(I-zB(t))^{-1}$ 关于该变量求导得到所述公式。伴随矩阵公式表明分母整除 $\\det(I-zB_0)^2$，颜色轨道论证给出因子 $1/6$。该界不一定是最优的，且 $k\\le2$ 与 $h\\le1$ 的情形被排除。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is a general structural statement for all widths and heights, with large matrices and formal differentiation of resolvents, so it is the hardest to formalize.",
+     "zh": "它是对所有宽度和高度的一般结构性陈述，涉及大型矩阵与预解式的形式求导，形式化难度最大。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b8160e156116512d8f39ff7e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For k≥3 the row sweep uses all labelled rows Fin k → Fin 3. hk and bk are the horizontal and diagonal defect counts, B_j and u_j are the stated 0/1 indicators, and R is the genuine inverse of 1 - z·B0 in ℚ[[z]] (its determinant has constant term 1, so Mathlib's `⁻¹` is a true inverse). The identity F = (1/6)(u1 R 1 + z u0 R B1 R 1) is exactly eq:resolvent. For h≥2 the column cost is the source's c(p,t) (same-row plus both diagonal terms), and G = (z/6) 1ᵀ S C1 S 1 is eq:column-resolvent. Both 'reduced denominator divides det(...)^2' claims are encoded as F·det^2 being a polynomial, which is equivalent for a power series. The ranges k≥3 and h≥2 match the source."
+   },
+   "provenance": {
+    "whole_key": "88fe920d48dfa0895aceff9a6f5f73675dc36a29f9c69538013ed1ebebef1e23",
+    "child_key": "da11bb24e00895511171fa845110da2520134e60c2856705ab51ad6cccfeb82e",
+    "whole_proposal_sha256": "129fd3425e5b41d7591614a9978c03e7d4e05f178bd9daac62525caab967cbe0",
+    "whole_audit_sha256": "bfade0972b2f74259f1e3313c6472c04edcc2d88c6b6c430545d81125e1f1f6c",
+    "proposal_sha256": "651144f25684335df49b9b16a6819b880bf904b07a5e1f56ef7276b648920fb6",
+    "audit_sha256": "bc08879b68c3f614168c010fa609b6155cfec2c5af5db280006b55c96ed363af"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

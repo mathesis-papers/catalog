@@ -1,0 +1,358 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "choi-yoo-kim-kwon-won-healing-chains",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24487233-unbounded-healing-chains-in-the-question-of-choi-yoo-kim-kwon-and-won",
+  "revision": "fa64edd2d745742310966f4c9edd14b4f475173e",
+  "tree": "fd5ee11b924a920a776f35b540196e84af78d216"
+ },
+ "archive_sha256": "8cfd4c8ae13d741bef36987893dfe0babc9babe07bc5f4bc172e8f768af436ec",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24487233\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24487234\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18163, \"sha256\": \"8cfd4c8ae13d741bef36987893dfe0babc9babe07bc5f4bc172e8f768af436ec\", \"url\": \"/api/v1/collected-papers/choi-yoo-kim-kwon-won-healing-chains/files/source?version=2\"}, \"work\": \"choi-yoo-kim-kwon-won-healing-chains\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ea3ca8758cc874dc05b3f2a8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c02d0acbbee912a0f2ecdb3262270cc8db94a51100090ebe2aad8fb9d81bd50f",
+    "bytes": 19031,
+    "locator": "quote_1: bytes 4802..5379 sha256 aebf9edcac8f6f1c4a4e9e23f2c1e392580d85018794f41e612fb23fa5835856; quote_2: bytes 4012..4559 sha256 b8ed8654613c40b2b8c6d77a338e70c319e7f48edf79a5c047f8614571a4d287"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Number of monochromatic edges of the colouring `c` in the induced subgraph `G[W]`\n(source §1: edges of `G - X` are the edges of `G` with both endpoints in `W = V \\ X`). -/\nnoncomputable def hc_monoCount {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V)\n    (c : V → Bool) : ℕ :=\n  Set.ncard {e : Sym2 V | e ∈ G.edgeSet ∧ (∀ x ∈ e, x ∈ W) ∧ ∀ x ∈ e, ∀ y ∈ e, c x = c y}\n\n/-- Source §1: `fr(G[W])`, the minimum number of monochromatic edges over all\ntwo-colourings. -/\nnoncomputable def hc_fr {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V) : ℕ :=\n  sInf (Set.range (hc_monoCount G W))\n\n/-- Source §1: `X` is tight if independent and `|X| + fr(G - X) = fr(G)`. -/\ndef hc_Tight {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  G.IsIndepSet (↑X : Set V) ∧ X.card + hc_fr G (↑X : Set V)ᶜ = hc_fr G Set.univ\n\n/-- Source §1: augmentable means `X ∪ {v}` is tight for some `v ∉ X`. -/\ndef hc_Aug {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  ∃ v, v ∉ X ∧ hc_Tight G (insert v X)\n\n/-- Source §1: a tight set that is not augmentable is stuck. -/\ndef hc_Stuck {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  hc_Tight G X ∧ ¬ hc_Aug G X\n\n/-- Source §1: `d_G(S) = d`, i.e. `d` is the minimum of `|S \\ T|` over augmentable tight\n`T` with `|T| = |S|` (the minimum exists and equals `d`). -/\ndef hc_IsDisp {V : Type*} [Fintype V] (G : SimpleGraph V) (S : Finset V) (d : ℕ) : Prop :=\n  (∃ T : Finset V, hc_Tight G T ∧ hc_Aug G T ∧ T.card = S.card ∧ (S \\ T).card = d) ∧\n  ∀ T : Finset V, hc_Tight G T → hc_Aug G T → T.card = S.card → d ≤ (S \\ T).card\n\n/-- Source §1: an exchange removes one selected vertex and inserts another. -/\ndef hc_Exch {V : Type*} (T U : Finset V) : Prop :=\n  ∃ v ∈ T, ∃ w, w ∉ T ∧ U = insert w (T.erase v)\n\n/-- Full rooted triangle tree (source §2). Nodes `Fin (k+1)`, root `0`, `par u` is the parent\nof a nonroot node `u` (labels chosen so parents precede children), `att u` is the vertex of\nthe parent triangle joined to the apex of `Q_u`. The apex of `Q_u` is vertex `0`.\nRoot: three children on its three distinct vertices; other nodes: zero children, or two\nchildren on its two nonapex vertices. -/\ndef hc_IsFullTree (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) : Prop :=\n  (∀ u, u ≠ 0 → par u < u) ∧\n  (∀ u v, u ≠ 0 → v ≠ 0 → par u = par v → att u = att v → u = v) ∧\n  (∀ s : Fin 3, ∃ u, u ≠ 0 ∧ par u = 0 ∧ att u = s) ∧\n  (∀ u, u ≠ 0 → par u ≠ 0 → att u ≠ 0) ∧\n  (∀ p, p ≠ 0 → ((∃ u, u ≠ 0 ∧ par u = p ∧ att u = 1) ↔ (∃ u, u ≠ 0 ∧ par u = p ∧ att u = 2)))\n\n/-- Source §2: the graph `G_T` (triangles `Q_u = {u} × Fin 3` plus parent bridges to apices). -/\ndef hc_triGraph (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) :\n    SimpleGraph (Fin (k+1) × Fin 3) :=\n  SimpleGraph.fromRel fun x y =>\n    x.1 = y.1 ∨ (y.1 ≠ 0 ∧ par y.1 = x.1 ∧ att y.1 = x.2 ∧ y.2 = 0)\n\n/-- Source §2: `S_T = {a_u : u ≠ root}`. -/\ndef hc_apexSet (k : ℕ) : Finset (Fin (k+1) × Fin 3) :=\n  Finset.univ.filter fun x => x.1 ≠ 0 ∧ x.2 = 0\n\n/-- Depth of a node: number of parent steps to the root. -/\nnoncomputable def hc_depth {k : ℕ} (par : Fin (k+1) → Fin (k+1)) (u : Fin (k+1)) : ℕ :=\n  sInf {d : ℕ | par^[d] u = 0}\n\n/-- A leaf: a node with no children. -/\ndef hc_IsLeaf {k : ℕ} (par : Fin (k+1) → Fin (k+1)) (u : Fin (k+1)) : Prop :=\n  ∀ v, v ≠ 0 → par v ≠ u\n\n/-- Source §2: `δ`, the shortest root-to-leaf distance (in edges). -/\nnoncomputable def hc_minLeafDepth {k : ℕ} (par : Fin (k+1) → Fin (k+1)) : ℕ :=\n  sInf {d : ℕ | ∃ u, hc_IsLeaf par u ∧ hc_depth par u = d}\n\n/-- Treewidth at most `w`: a tree decomposition with bags of size at most `w + 1`. -/\ndef hc_TwLe {V : Type*} (G : SimpleGraph V) (w : ℕ) : Prop :=\n  ∃ (m : ℕ) (T : SimpleGraph (Fin m)) (bag : Fin m → Set V),\n    T.IsTree ∧ (∀ v, ∃ i, v ∈ bag i) ∧ (∀ x y, G.Adj x y → ∃ i, x ∈ bag i ∧ y ∈ bag i) ∧\n    (∀ v, (T.induce {i | v ∈ bag i}).Connected) ∧ ∀ i, (bag i).ncard ≤ w + 1\n\n/-- `H` is a minor of `G`: disjoint connected branch sets `f w` with an edge of `G` between\nthe branch sets of every edge of `H`. -/\ndef hc_HasMinor {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) : Prop :=\n  ∃ f : W → Set V, (∀ w, (G.induce (f w)).Connected) ∧\n    (∀ w w', w ≠ w' → Disjoint (f w) (f w')) ∧\n    ∀ w w', H.Adj w w' → ∃ x ∈ f w, ∃ y ∈ f w', G.Adj x y\n\n/-- Outerplanarity of a finite graph (source: \"outerplanar\"), via the Chartrand–Harary\ncharacterisation: no `K_4` minor and no `K_{2,3}` minor (Mathlib has no embedding notion). -/\ndef hc_Outerplanar {V : Type*} (G : SimpleGraph V) : Prop :=\n  ¬ hc_HasMinor G (⊤ : SimpleGraph (Fin 4)) ∧\n  ¬ hc_HasMinor G (completeBipartiteGraph (Fin 2) (Fin 3))\n\n/-- Theorem 1 (thm:sharp). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3),\n    hc_IsFullTree k par att →\n    let G := hc_triGraph k par att\n    let S := hc_apexSet k\n    let δ := hc_minLeafDepth par\n    G.Connected ∧\n    hc_Outerplanar G ∧\n    (∀ v, (G.neighborSet v).ncard ≤ 3) ∧\n    (hc_TwLe G 2 ∧ ¬ hc_TwLe G 1) ∧\n    Fintype.card (Fin (k+1) × Fin 3) = 3 * (k+1) ∧\n    ¬ Nonempty (G ≃g (⊤ : SimpleGraph (Fin 4))) ∧\n    hc_fr G Set.univ = k + 1 ∧\n    S.card = k ∧\n    hc_fr G (↑S : Set (Fin (k+1) × Fin 3))ᶜ = 1 ∧\n    hc_Stuck G S ∧\n    hc_IsDisp G S δ ∧\n    -- a tight exchange sequence of length δ, earlier sets stuck, last augmentable\n    (∃ seq : ℕ → Finset (Fin (k+1) × Fin 3), seq 0 = S ∧\n      (∀ i < δ, hc_Exch (seq i) (seq (i+1))) ∧ (∀ i ≤ δ, hc_Tight G (seq i)) ∧\n      hc_Aug G (seq δ) ∧ ∀ i < δ, hc_Stuck G (seq i)) ∧\n    -- no shorter tight exchange sequence reaches an augmentable set\n    (∀ (m : ℕ) (seq : ℕ → Finset (Fin (k+1) × Fin 3)), seq 0 = S →\n      (∀ i < m, hc_Exch (seq i) (seq (i+1))) → (∀ i ≤ m, hc_Tight G (seq i)) →\n      hc_Aug G (seq m) → δ ≤ m) ∧\n    3 * 2 ^ δ ≤ (k + 1) + 2\n",
+   "target_sha256": "4e394a6e3f0c0df0146b259203f436ddc938de96a33b506075de0bf00f25934e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e394a6e3f0c0df0146b259203f436ddc938de96a33b506075de0bf00f25934e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:53:06.034633714Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite simple graph $G$, $\\mathrm{fr}(G)$ is the minimum number of monochromatic edges in a two-colouring of $V(G)$; $G-X$ is the induced graph on $V(G)\\setminus X$. A set $X$ is tight if independent and $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$; augmentable if $X\\cup\\{v\\}$ is tight for some $v\\notin X$; stuck if tight and not augmentable. A tight exchange removes one vertex of the set and inserts another (non-member), the new set again tight (cardinality is preserved). $d_G(S)=\\min\\{|S\\setminus T|: T$ augmentable and tight, $|T|=|S|\\}$. Full rooted triangle tree $\\mathcal T$: finite rooted tree, root has three children, other nodes zero or two children; $B$ = number of nodes, $\\delta$ = shortest root-to-leaf distance in edges. $G_{\\mathcal T}$: replace each node $u$ by a triangle $Q_u$, designate an apex $a_u$ in each nonroot triangle, join the parent triangle to each child's apex by one edge, the root's three child edges at its three distinct vertices, the two child edges of other internal nodes at its two nonapex vertices. $S_{\\mathcal T}=\\{a_u: u\\neq\\text{root}\\}$. Treewidth: minimum width (max bag size minus one) of a tree decomposition. Outerplanar: has a planar drawing with all vertices on the outer face; for finite graphs this is equivalent to having no $K_4$ minor and no $K_{2,3}$ minor (Chartrand–Harary), which is the form used in Lean.",
+     "domains": "$\\mathcal T$ ranges over all full rooted triangle trees (any finite size); vertices of $G_{\\mathcal T}$ are pairs (node, vertex of its triangle); $T$ ranges over vertex subsets; exchange-sequence lengths $m\\in\\mathbb N$.",
+     "quantifiers": "For every full rooted triangle tree $\\mathcal T$: the listed properties of $G_{\\mathcal T}$ hold; $d(S_{\\mathcal T})=\\delta$ (there exists an augmentable tight $T$ with $|T|=|S|$ and $|S\\setminus T|=\\delta$, and every such $T$ has $|S\\setminus T|\\geq\\delta$); there exists a tight exchange sequence of length $\\delta$ from $S$ to an augmentable set whose earlier sets are stuck, and every tight exchange sequence from $S$ to an augmentable set has length $\\geq\\delta$; and $B\\geq 3\\cdot2^\\delta-2$.",
+     "assumptions": "Only that $\\mathcal T$ is a full rooted triangle tree and $G_{\\mathcal T}$, $S_{\\mathcal T}$ are built as in Section 2.",
+     "conclusions": "$G_{\\mathcal T}$ is connected, simple, outerplanar, subcubic, of treewidth two, has $3B$ vertices, is not $K_4$; $\\mathrm{fr}(G_{\\mathcal T})=B$, $|S_{\\mathcal T}|=B-1$, $\\mathrm{fr}(G_{\\mathcal T}-S_{\\mathcal T})=1$; $S_{\\mathcal T}$ is stuck and tight; $d_{G_{\\mathcal T}}(S_{\\mathcal T})=\\delta$; the minimum number of tight exchanges from $S_{\\mathcal T}$ to an augmentable set is $\\delta$, attained by a sequence whose earlier sets are stuck; $B\\geq3\\cdot2^\\delta-2$. (Outerplanarity is encoded as having no $K_4$ and no $K_{2,3}$ minor; see lean_notes.)",
+     "boundaries": "$\\delta\\geq1$ always (root has children); smallest instance $\\delta=1$, $B=4$ (12 vertices). For $\\delta=1$ the exchange sequence has one step and $S$ itself is the only earlier (stuck) set.",
+     "nonvacuity": "Full rooted triangle trees exist for every depth: the uniform tree of depth $h$ (Corollary 3, $G_h$ with $3\\cdot2^h-2$ triangles); e.g. $h=1$: root with three leaf children, $B=4$, 12 vertices.",
+     "why_useful": "Gives an infinite family on which escape from a stuck tight set needs arbitrarily many exchanges, answering negatively the constant-chain-length question of Choi et al. (Section VIII, Open problem (1)); exact formula for every tree in the class.",
+     "prerequisites": "Lemma 2 (deletion identity $\\mathrm{fr}(G_{\\mathcal T}-X)=B-|X|$ for independent $X$); elementary counting of tree levels."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact escape distance from the apex set of a triangle tree",
+     "statement": "Here $\\mathrm{fr}(G)$ is the minimum number of monochromatic edges over two-colourings of $V(G)$, and $G-X$ is the induced graph on $V(G)\\setminus X$. A set $X$ is tight if it is independent and $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$; augmentable if $X\\cup\\{v\\}$ is tight for some $v\\notin X$; stuck if tight and not augmentable. A tight exchange removes one vertex of a tight set and inserts a non-member so that the new set is again tight. For $|T|=|S|$, $d_G(S)=\\min|S\\setminus T|$ over augmentable tight sets $T$. A full rooted triangle tree $\\mathcal T$ is a finite rooted tree whose root has three children and whose other nodes have zero or two children; $B$ is its number of nodes and $\\delta\\ge1$ its shortest root-to-leaf distance. $G_{\\mathcal T}$ replaces each node $u$ by a triangle $Q_u$, with a designated apex $a_u$ in each nonroot triangle; each parent triangle is joined to each child's apex by one edge (the root uses its three vertices, any other internal node its two nonapex vertices). $S_{\\mathcal T}=\\{a_u:u\\ne\\text{root}\\}$. Theorem: for every full rooted triangle tree $\\mathcal T$, $G_{\\mathcal T}$ is connected, simple, outerplanar, subcubic, of treewidth two, not $K_4$, and has $3B$ vertices. Moreover $\\mathrm{fr}(G_{\\mathcal T})=B$, $|S_{\\mathcal T}|=B-1$, $\\mathrm{fr}(G_{\\mathcal T}-S_{\\mathcal T})=1$, and $S_{\\mathcal T}$ is stuck and tight. Further $d_{G_{\\mathcal T}}(S_{\\mathcal T})=\\delta$; the minimum number of tight exchanges from $S_{\\mathcal T}$ to an augmentable set is $\\delta$, attained by a sequence whose earlier sets are all stuck; and $B\\ge 3\\cdot 2^\\delta-2$. (In the Lean target, outerplanarity is encoded as having no $K_4$ and no $K_{2,3}$ minor, which is equivalent for finite graphs by Chartrand–Harary.)",
+     "motivation": "Choi, Yoo, Kim, Kwon and Won asked whether the chain length needed to escape a stuck tight set is bounded by a constant on subcubic graphs. This exact formula gives, for every tree in the class, the precise cost of escaping, and shows that it grows with the shortest leaf depth.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The notions of tight, augmentable and stuck sets and the chain-length question come from Choi, Yoo, Kim, Kwon and Won (arXiv:2610.41277v1, Section VIII, Open problems (1)).",
+     "contribution": "Using the deletion identity for independent sets (c2), the apex set is shown to be tight with residual frustration 1 and stuck. Root-to-leaf forcing then shows that any augmentable tight set of the same size must differ from the apex set along a path down to a leaf, costing at least the shortest leaf depth, and an explicit sequence of exchanges attains this. Counting tree levels gives $B\\ge3\\cdot2^\\delta-2$."
+    },
+    "zh": {
+     "title": "三角形树顶点集的精确逃离距离",
+     "statement": "这里 $\\mathrm{fr}(G)$ 是 $V(G)$ 的二染色中单色边数的最小值,$G-X$ 是 $V(G)\\setminus X$ 上的导出子图。集合 $X$ 称为紧的(tight),若它独立且 $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$;称为可扩张的(augmentable),若存在 $v\\notin X$ 使 $X\\cup\\{v\\}$ 紧;称为卡住的(stuck),若它紧但不可扩张。一次紧交换是从紧集中去掉一个顶点并加入一个非成员顶点,使新集合仍为紧集。对 $|T|=|S|$,$d_G(S)=\\min|S\\setminus T|$,其中 $T$ 取遍可扩张的紧集。满根三角形树 $\\mathcal T$ 是有限有根树,根有三个孩子,其他节点有零个或两个孩子;$B$ 为节点数,$\\delta\\ge1$ 为根到叶的最短距离。$G_{\\mathcal T}$ 把每个节点 $u$ 换成三角形 $Q_u$,每个非根三角形指定一个顶点 $a_u$ 作为顶点(apex);父三角形与每个孩子的 apex 之间连一条边(根使用其三个顶点,其他内部节点使用其两个非 apex 顶点)。$S_{\\mathcal T}=\\{a_u:u\\ne\\text{根}\\}$。定理:对每棵满根三角形树 $\\mathcal T$,$G_{\\mathcal T}$ 连通、简单、外平面、次三次、树宽为二、不是 $K_4$,且有 $3B$ 个顶点。并且 $\\mathrm{fr}(G_{\\mathcal T})=B$,$|S_{\\mathcal T}|=B-1$,$\\mathrm{fr}(G_{\\mathcal T}-S_{\\mathcal T})=1$,$S_{\\mathcal T}$ 是卡住的紧集。此外 $d_{G_{\\mathcal T}}(S_{\\mathcal T})=\\delta$;从 $S_{\\mathcal T}$ 到可扩张集所需的最少紧交换次数为 $\\delta$,且可由一个此前各集合均为卡住集的序列达到;并且 $B\\ge 3\\cdot 2^\\delta-2$。(Lean 目标中外平面性编码为不含 $K_4$ 与 $K_{2,3}$ 子式,对有限图由 Chartrand–Harary 定理等价。)",
+     "motivation": "Choi、Yoo、Kim、Kwon 与 Won 问:在次三次图上,逃离卡住紧集所需的链长是否被常数所界。该精确公式对此类中每棵树给出逃离的确切代价,并表明它随最短叶深度增长。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。紧集、可扩张集、卡住集的概念及链长问题来自 Choi、Yoo、Kim、Kwon 与 Won(arXiv:2610.41277v1,第 VIII 节,Open problems (1))。",
+     "contribution": "利用独立集的删除恒等式(c2),证明顶点集 $S_{\\mathcal T}$ 为紧集、剩余频率为 $1$ 且卡住。随后由根到叶的强制性论证,任何同样大小的可扩张紧集必须沿某条通向叶子的路径与该集合不同,代价至少为最短叶深度,并由显式的交换序列达到该值。按层计数得到 $B\\ge3\\cdot2^\\delta-2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Central result of the paper; its statement is long, but the proof rests on the elementary lemma c2.",
+     "zh": "本文核心结果;陈述较长,但证明依赖初等引理 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ae14d74028b45e3209999245"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hc_IsFullTree` describes exactly the full rooted triangle trees, up to relabelling. Its conditions are: `par u < u` gives a rooted tree at 0; `(par, att)` is injective on nonroot nodes; each of the root's three vertices carries a child; nonroot parents never attach at vertex 0 (the apex); and a nonroot node has a child at vertex 1 iff it has one at vertex 2, so it has zero or two children. `hc_triGraph` adds the triangles `{u}×Fin 3` and the bridges `(par u, att u)–(u,0)`, and `hc_apexSet` is the set of nonroot apices, as in Section 2. The definitions of fr, tight, augmentable, stuck, d_G(S) (attained plus lower bound), exchange, depth, leaf and δ follow Section 1. The conjunction lists every assertion of Theorem 1, including outerplanarity, which audit-1 found missing and the repair restored. Those assertions are: connected; outerplanar via excluded K4 and K_{2,3} minors; subcubic; treewidth exactly two (`hc_TwLe G 2 ∧ ¬ hc_TwLe G 1`); 3B vertices; not K4; fr = B; |S| = B−1; fr(G−S) = 1; S stuck (hence tight); d(S) = δ; an exchange sequence of length δ through tight sets, with stuck earlier sets and an augmentable last set; every tight exchange sequence to an augmentable set has length ≥ δ; and 3·2^δ ≤ B+2, which avoids ℕ subtraction. The hypotheses are satisfiable, for example by k = 3, par ≡ 0, att u = u−1 (the tree G_1)."
+   },
+   "provenance": {
+    "whole_key": "34bef6d46c9a07b40187c78988ca58901cffb12bd6592291cab628896c7b9d50",
+    "child_key": "2442b20776c6c2bebf81341899e0ddc5eaeb3232f14e910dde19386e192dec8c",
+    "whole_proposal_sha256": "70033eaea6846c82c92501b3dce16e147982ddd3b0cf4d9504254548defa29ba",
+    "whole_audit_sha256": "015b187546b0636039ab461b20c758de16a2e9545cbe45b93344e40e1864ac9d",
+    "proposal_sha256": "43da206361f5ed8a3dfef6881408f47d5627770bdc581910afa7795bbfe1b0a0",
+    "audit_sha256": "9fbbebce53615d0c3c0e6f6c2646e4fac4d0cc53e89eaf2f90f57ab11cde2548"
+   }
+  },
+  {
+   "id": "direct-ae14d74028b45e3209999245",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c02d0acbbee912a0f2ecdb3262270cc8db94a51100090ebe2aad8fb9d81bd50f",
+    "bytes": 19031,
+    "locator": "quote_1: bytes 5429..5565 sha256 8b72b3438853f3b0c17c7b6d21d30e4d64c8a3a30ed4cf7ec551a95b156e5a9e"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Number of monochromatic edges of the colouring `c` in the induced subgraph `G[W]`\n(source §1: edges of `G - X` are the edges of `G` with both endpoints in `W = V \\ X`). -/\nnoncomputable def hc_monoCount {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V)\n    (c : V → Bool) : ℕ :=\n  Set.ncard {e : Sym2 V | e ∈ G.edgeSet ∧ (∀ x ∈ e, x ∈ W) ∧ ∀ x ∈ e, ∀ y ∈ e, c x = c y}\n\n/-- Source §1: `fr(G[W])`, the minimum number of monochromatic edges over all\ntwo-colourings. -/\nnoncomputable def hc_fr {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V) : ℕ :=\n  sInf (Set.range (hc_monoCount G W))\n\n/-- Source §1: `X` is tight if independent and `|X| + fr(G - X) = fr(G)`. -/\ndef hc_Tight {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  G.IsIndepSet (↑X : Set V) ∧ X.card + hc_fr G (↑X : Set V)ᶜ = hc_fr G Set.univ\n\n/-- Full rooted triangle tree (source §2). Nodes `Fin (k+1)`, root `0`, `par u` is the parent\nof a nonroot node `u` (labels chosen so parents precede children), `att u` is the vertex of\nthe parent triangle joined to the apex of `Q_u`. The apex of `Q_u` is vertex `0`.\nRoot: three children on its three distinct vertices; other nodes: zero children, or two\nchildren on its two nonapex vertices. -/\ndef hc_IsFullTree (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) : Prop :=\n  (∀ u, u ≠ 0 → par u < u) ∧\n  (∀ u v, u ≠ 0 → v ≠ 0 → par u = par v → att u = att v → u = v) ∧\n  (∀ s : Fin 3, ∃ u, u ≠ 0 ∧ par u = 0 ∧ att u = s) ∧\n  (∀ u, u ≠ 0 → par u ≠ 0 → att u ≠ 0) ∧\n  (∀ p, p ≠ 0 → ((∃ u, u ≠ 0 ∧ par u = p ∧ att u = 1) ↔ (∃ u, u ≠ 0 ∧ par u = p ∧ att u = 2)))\n\n/-- Source §2: the graph `G_T` (triangles `Q_u = {u} × Fin 3` plus parent bridges to apices). -/\ndef hc_triGraph (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) :\n    SimpleGraph (Fin (k+1) × Fin 3) :=\n  SimpleGraph.fromRel fun x y =>\n    x.1 = y.1 ∨ (y.1 ≠ 0 ∧ par y.1 = x.1 ∧ att y.1 = x.2 ∧ y.2 = 0)\n\n/-- Lemma 2 (lem:deletion): for every independent `X`, `fr(G_T - X) = B - |X|`\n(stated additively, `B = k + 1`), and consequently every independent set is tight. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3),\n    hc_IsFullTree k par att →\n    ∀ X : Finset (Fin (k+1) × Fin 3),\n      (hc_triGraph k par att).IsIndepSet (↑X : Set (Fin (k+1) × Fin 3)) →\n      (hc_fr (hc_triGraph k par att) (↑X : Set (Fin (k+1) × Fin 3))ᶜ + X.card = k + 1 ∧\n        hc_Tight (hc_triGraph k par att) X)\n",
+   "target_sha256": "e2362cb4cccb7dc9bae827b5c9013d689a1820c3249fbeec2871c01f49872f50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e2362cb4cccb7dc9bae827b5c9013d689a1820c3249fbeec2871c01f49872f50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:50:06.985681553Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathrm{fr}$, $G-X$, tightness, full rooted triangle tree $\\mathcal T$, $B$ and $G_{\\mathcal T}$ exactly as in Section 1–2 of the note (see c1): $\\mathrm{fr}(H)$ is the minimum number of monochromatic edges over two-colourings of $V(H)$, $G-X$ is the induced graph on $V\\setminus X$, $X$ tight iff independent and $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$.",
+     "domains": "$\\mathcal T$ any full rooted triangle tree with $B$ nodes; $X$ any subset of $V(G_{\\mathcal T})$.",
+     "quantifiers": "For every full rooted triangle tree $\\mathcal T$ and every independent set $X$ of $G_{\\mathcal T}$: $\\mathrm{fr}(G_{\\mathcal T}-X)=B-|X|$ and $X$ is tight.",
+     "assumptions": "$\\mathcal T$ is a full rooted triangle tree; $X$ is independent in $G_{\\mathcal T}$.",
+     "conclusions": "$\\mathrm{fr}(G_{\\mathcal T}-X)=B-|X|$; consequently $X$ is tight.",
+     "boundaries": "$X=\\varnothing$ is included and gives $\\mathrm{fr}(G_{\\mathcal T})=B$; $|X|=B$ (one vertex per triangle) gives frustration $0$.",
+     "nonvacuity": "Every $G_{\\mathcal T}$ (e.g. $B=4$, height-one tree) has independent sets, e.g. $\\varnothing$ and the apex set $S_{\\mathcal T}$.",
+     "why_useful": "Gives tightness of every independent set, which drives both the lower-bound and attaining parts of Theorem 1 and the healability corollary.",
+     "prerequisites": "Each triangle forces one monochromatic edge; propagation of colour flips along the bridge forest."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Deletion identity for independent sets in a triangle-tree graph",
+     "statement": "Here $\\mathrm{fr}(G)$ is the minimum number of monochromatic edges over two-colourings of $V(G)$, $G-X$ is the induced graph on $V(G)\\setminus X$, and $X$ is tight if it is independent and $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$. A full rooted triangle tree $\\mathcal T$ is a finite rooted tree whose root has three children and whose other nodes have zero or two children; $B$ is its number of nodes. $G_{\\mathcal T}$ replaces each node by a triangle, with an apex in each nonroot triangle; each parent triangle is joined to each child's apex by one edge (the root uses its three vertices, any other internal node its two nonapex vertices). Theorem: for every full rooted triangle tree $\\mathcal T$ and every independent set $X$ of $G_{\\mathcal T}$, $\\mathrm{fr}(G_{\\mathcal T}-X)=B-|X|$ (in Lean: $\\mathrm{fr}(G-X)+|X|=B$). Consequently every independent set is tight.",
+     "motivation": "Tightness of all independent sets makes the tight-set structure of $G_{\\mathcal T}$ completely explicit, which is what the exchange analysis and the healability result need.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; tightness is a notion of Choi, Yoo, Kim, Kwon and Won.",
+     "contribution": "Each triangle forces at least one monochromatic edge, which gives the lower bound $B-|X|$ after deleting $X$. A colouring attaining it is built by propagating colour flips along the forest of bridges, so that no bridge is monochromatic. Taking $X=\\varnothing$ gives $\\mathrm{fr}(G_{\\mathcal T})=B$."
+    },
+    "zh": {
+     "title": "三角形树图中独立集的删除恒等式",
+     "statement": "这里 $\\mathrm{fr}(G)$ 是 $V(G)$ 的二染色中单色边数的最小值,$G-X$ 是 $V(G)\\setminus X$ 上的导出子图,$X$ 称为紧的,若它独立且 $|X|+\\mathrm{fr}(G-X)=\\mathrm{fr}(G)$。满根三角形树 $\\mathcal T$ 是有限有根树,根有三个孩子,其他节点有零个或两个孩子;$B$ 为节点数。$G_{\\mathcal T}$ 把每个节点换成三角形,每个非根三角形指定一个顶点(apex);父三角形与每个孩子的 apex 之间连一条边(根使用其三个顶点,其他内部节点使用其两个非 apex 顶点)。定理:对每棵满根三角形树 $\\mathcal T$ 及 $G_{\\mathcal T}$ 的每个独立集 $X$,有 $\\mathrm{fr}(G_{\\mathcal T}-X)=B-|X|$(Lean 中表述为 $\\mathrm{fr}(G-X)+|X|=B$)。因此每个独立集都是紧的。",
+     "motivation": "所有独立集都紧,使 $G_{\\mathcal T}$ 的紧集结构完全显式,这正是交换分析与可修复性结果所需要的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;紧集概念来自 Choi、Yoo、Kim、Kwon 与 Won。",
+     "contribution": "每个三角形至少迫使一条单色边,删除 $X$ 后得到下界 $B-|X|$。通过沿桥构成的森林传播颜色翻转,构造出使桥均非单色的染色,从而达到该下界。取 $X=\\varnothing$ 得 $\\mathrm{fr}(G_{\\mathcal T})=B$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained counting and colouring lemma with an elementary proof, and the other results build on it.",
+     "zh": "自成一体的计数与染色引理,证明初等,其他结果以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every full rooted triangle tree and every Finset X that is independent in `hc_triGraph`, the target asserts `hc_fr G Xᶜ + X.card = k + 1 ∧ hc_Tight G X`. This is exactly fr(G_T − X) = B − |X| with B = k+1, written additively. The two forms are equivalent because an independent X has |X| ≤ B, so the additive form avoids truncated subtraction without changing the meaning. The 'consequently tight' clause is included. The tree, graph and fr encodings match the source, X = ∅ is covered, and no hypotheses are added or dropped."
+   },
+   "provenance": {
+    "whole_key": "34bef6d46c9a07b40187c78988ca58901cffb12bd6592291cab628896c7b9d50",
+    "child_key": "15314144750012e5b6ca1789b8da64d2d98e8517542a3ffa290536a9ec93345d",
+    "whole_proposal_sha256": "70033eaea6846c82c92501b3dce16e147982ddd3b0cf4d9504254548defa29ba",
+    "whole_audit_sha256": "015b187546b0636039ab461b20c758de16a2e9545cbe45b93344e40e1864ac9d",
+    "proposal_sha256": "c0074cb1711a49be4797a2753b1b5212a5f07c7830d7e6991b17127d6a69f530",
+    "audit_sha256": "1aa4e5fc1b2b6e2b1ecec58a0de64b3a3bec9102e99c77560ef895529fdd3424"
+   }
+  },
+  {
+   "id": "direct-56ce25a81d002bc2043e16ac",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c02d0acbbee912a0f2ecdb3262270cc8db94a51100090ebe2aad8fb9d81bd50f",
+    "bytes": 19031,
+    "locator": "quote_1: bytes 9626..10138 sha256 a4252e8f8dd095f24c58aaea2ed24608621262add42c7b56ed5cf59e9a6e205b"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Number of monochromatic edges of the colouring `c` in the induced subgraph `G[W]`\n(source §1: edges of `G - X` are the edges of `G` with both endpoints in `W = V \\ X`). -/\nnoncomputable def hc_monoCount {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V)\n    (c : V → Bool) : ℕ :=\n  Set.ncard {e : Sym2 V | e ∈ G.edgeSet ∧ (∀ x ∈ e, x ∈ W) ∧ ∀ x ∈ e, ∀ y ∈ e, c x = c y}\n\n/-- Source §1: `fr(G[W])`, the minimum number of monochromatic edges over all\ntwo-colourings. -/\nnoncomputable def hc_fr {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V) : ℕ :=\n  sInf (Set.range (hc_monoCount G W))\n\n/-- Source §1: `X` is tight if independent and `|X| + fr(G - X) = fr(G)`. -/\ndef hc_Tight {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  G.IsIndepSet (↑X : Set V) ∧ X.card + hc_fr G (↑X : Set V)ᶜ = hc_fr G Set.univ\n\n/-- Source §1: augmentable means `X ∪ {v}` is tight for some `v ∉ X`. -/\ndef hc_Aug {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  ∃ v, v ∉ X ∧ hc_Tight G (insert v X)\n\n/-- Source §1: a tight set that is not augmentable is stuck. -/\ndef hc_Stuck {V : Type*} [Fintype V] (G : SimpleGraph V) (X : Finset V) : Prop :=\n  hc_Tight G X ∧ ¬ hc_Aug G X\n\n/-- Source §1: `d_G(S) = d`, i.e. `d` is the minimum of `|S \\ T|` over augmentable tight\n`T` with `|T| = |S|` (the minimum exists and equals `d`). -/\ndef hc_IsDisp {V : Type*} [Fintype V] (G : SimpleGraph V) (S : Finset V) (d : ℕ) : Prop :=\n  (∃ T : Finset V, hc_Tight G T ∧ hc_Aug G T ∧ T.card = S.card ∧ (S \\ T).card = d) ∧\n  ∀ T : Finset V, hc_Tight G T → hc_Aug G T → T.card = S.card → d ≤ (S \\ T).card\n\n/-- Full rooted triangle tree (source §2). Nodes `Fin (k+1)`, root `0`, `par u` is the parent\nof a nonroot node `u` (labels chosen so parents precede children), `att u` is the vertex of\nthe parent triangle joined to the apex of `Q_u`. The apex of `Q_u` is vertex `0`.\nRoot: three children on its three distinct vertices; other nodes: zero children, or two\nchildren on its two nonapex vertices. -/\ndef hc_IsFullTree (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) : Prop :=\n  (∀ u, u ≠ 0 → par u < u) ∧\n  (∀ u v, u ≠ 0 → v ≠ 0 → par u = par v → att u = att v → u = v) ∧\n  (∀ s : Fin 3, ∃ u, u ≠ 0 ∧ par u = 0 ∧ att u = s) ∧\n  (∀ u, u ≠ 0 → par u ≠ 0 → att u ≠ 0) ∧\n  (∀ p, p ≠ 0 → ((∃ u, u ≠ 0 ∧ par u = p ∧ att u = 1) ↔ (∃ u, u ≠ 0 ∧ par u = p ∧ att u = 2)))\n\n/-- Source §2: the graph `G_T` (triangles `Q_u = {u} × Fin 3` plus parent bridges to apices). -/\ndef hc_triGraph (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) :\n    SimpleGraph (Fin (k+1) × Fin 3) :=\n  SimpleGraph.fromRel fun x y =>\n    x.1 = y.1 ∨ (y.1 ≠ 0 ∧ par y.1 = x.1 ∧ att y.1 = x.2 ∧ y.2 = 0)\n\n/-- Source §2: `S_T = {a_u : u ≠ root}`. -/\ndef hc_apexSet (k : ℕ) : Finset (Fin (k+1) × Fin 3) :=\n  Finset.univ.filter fun x => x.1 ≠ 0 ∧ x.2 = 0\n\n/-- Depth of a node: number of parent steps to the root. -/\nnoncomputable def hc_depth {k : ℕ} (par : Fin (k+1) → Fin (k+1)) (u : Fin (k+1)) : ℕ :=\n  sInf {d : ℕ | par^[d] u = 0}\n\n/-- A leaf: a node with no children. -/\ndef hc_IsLeaf {k : ℕ} (par : Fin (k+1) → Fin (k+1)) (u : Fin (k+1)) : Prop :=\n  ∀ v, v ≠ 0 → par v ≠ u\n\n/-- Source §2: `δ`, the shortest root-to-leaf distance (in edges). -/\nnoncomputable def hc_minLeafDepth {k : ℕ} (par : Fin (k+1) → Fin (k+1)) : ℕ :=\n  sInf {d : ℕ | ∃ u, hc_IsLeaf par u ∧ hc_depth par u = d}\n\n/-- Treewidth at most `w`: a tree decomposition with bags of size at most `w + 1`. -/\ndef hc_TwLe {V : Type*} (G : SimpleGraph V) (w : ℕ) : Prop :=\n  ∃ (m : ℕ) (T : SimpleGraph (Fin m)) (bag : Fin m → Set V),\n    T.IsTree ∧ (∀ v, ∃ i, v ∈ bag i) ∧ (∀ x y, G.Adj x y → ∃ i, x ∈ bag i ∧ y ∈ bag i) ∧\n    (∀ v, (T.induce {i | v ∈ bag i}).Connected) ∧ ∀ i, (bag i).ncard ≤ w + 1\n\n/-- `H` is a minor of `G`: disjoint connected branch sets `f w` with an edge of `G` between\nthe branch sets of every edge of `H`. -/\ndef hc_HasMinor {V W : Type*} (G : SimpleGraph V) (H : SimpleGraph W) : Prop :=\n  ∃ f : W → Set V, (∀ w, (G.induce (f w)).Connected) ∧\n    (∀ w w', w ≠ w' → Disjoint (f w) (f w')) ∧\n    ∀ w w', H.Adj w w' → ∃ x ∈ f w, ∃ y ∈ f w', G.Adj x y\n\n/-- Outerplanarity of a finite graph (source: \"outerplanar\"), via the Chartrand–Harary\ncharacterisation: no `K_4` minor and no `K_{2,3}` minor (Mathlib has no embedding notion). -/\ndef hc_Outerplanar {V : Type*} (G : SimpleGraph V) : Prop :=\n  ¬ hc_HasMinor G (⊤ : SimpleGraph (Fin 4)) ∧\n  ¬ hc_HasMinor G (completeBipartiteGraph (Fin 2) (Fin 3))\n\n/-- Corollary 3 (cor:uniform). -/\ndef wishpool_target_prop : Prop :=\n  -- (a) for every h ≥ 1 the uniform tree G_h (all leaves at depth h) exists\n  (∀ h : ℕ, 1 ≤ h → ∃ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3),\n      hc_IsFullTree k par att ∧ ∀ u, hc_IsLeaf par u → hc_depth par u = h) ∧\n  -- (b) G_h has B = 3·2^h − 2 triangles, 9·2^h − 6 vertices, stuck apex set, displacement h,\n  --     and h equals the logarithmic bound\n  (∀ h : ℕ, 1 ≤ h → ∀ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3),\n      hc_IsFullTree k par att → (∀ u, hc_IsLeaf par u → hc_depth par u = h) →\n      k + 1 + 2 = 3 * 2 ^ h ∧\n      Fintype.card (Fin (k+1) × Fin 3) + 6 = 9 * 2 ^ h ∧\n      hc_Stuck (hc_triGraph k par att) (hc_apexSet k) ∧\n      hc_IsDisp (hc_triGraph k par att) (hc_apexSet k) h ∧\n      (h : ℤ) = ⌊Real.logb 2 (((Fintype.card (Fin (k+1) × Fin 3) : ℝ) + 6) / 9)⌋) ∧\n  -- (c) no uniform bound C, even for connected outerplanar subcubic graphs of treewidth two\n  --     other than K4\n  (¬ ∃ C : ℕ, ∀ (n : ℕ) (G : SimpleGraph (Fin n)) (S : Finset (Fin n)),\n      G.Connected → hc_Outerplanar G → (∀ v, (G.neighborSet v).ncard ≤ 3) →\n      hc_TwLe G 2 → ¬ hc_TwLe G 1 →\n      ¬ Nonempty (G ≃g (⊤ : SimpleGraph (Fin 4))) →\n      hc_Stuck G S → 0 < hc_fr G (↑S : Set (Fin n))ᶜ →\n      (∃ T : Finset (Fin n), hc_Tight G T ∧ hc_Aug G T ∧ T.card = S.card) →\n      ∃ T : Finset (Fin n), hc_Tight G T ∧ hc_Aug G T ∧ T.card = S.card ∧\n        (S \\ T).card ≤ C) ∧\n  -- (d) minimal order among full rooted triangle trees with shortest leaf depth h\n  (∀ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3),\n      hc_IsFullTree k par att →\n      9 * 2 ^ hc_minLeafDepth par ≤ Fintype.card (Fin (k+1) × Fin 3) + 6) ∧\n  -- (e) logarithmic upper bound on the displacement in the class\n  (∀ (k : ℕ) (par : Fin (k+1) → Fin (k+1)) (att : Fin (k+1) → Fin 3) (d : ℕ),\n      hc_IsFullTree k par att → hc_IsDisp (hc_triGraph k par att) (hc_apexSet k) d →\n      (d : ℤ) ≤ ⌊Real.logb 2 (((Fintype.card (Fin (k+1) × Fin 3) : ℝ) + 6) / 9)⌋)\n",
+   "target_sha256": "0e1f133c858bfc7b65e213fbfd5d8e0dc8fcaa3bb4456a0972c35e76066d0744",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0e1f133c858bfc7b65e213fbfd5d8e0dc8fcaa3bb4456a0972c35e76066d0744",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:53:16.100422920Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $\\mathrm{fr}$, tight, augmentable, stuck, $d_G(S)$, full rooted triangle tree, $G_{\\mathcal T}$, $S_{\\mathcal T}$, shortest leaf depth, treewidth, outerplanarity (no $K_4$ and no $K_{2,3}$ minor). $G_h$ is $G_{\\mathcal T}$ for the full rooted triangle tree all of whose leaves are at depth $h$.",
+     "domains": "$h\\in\\mathbb N$, $h\\geq1$; $\\mathcal T$ over full rooted triangle trees; for the no-bound statement, $C\\in\\mathbb N$ and $G$ over finite simple graphs, $S,T$ vertex subsets.",
+     "quantifiers": "(a) For every $h\\geq1$ such a tree exists. (b) For every $h\\geq1$ and every full tree with all leaves at depth $h$: $B=3\\cdot2^h-2$, $|V|=9\\cdot2^h-6$, $S$ stuck, $d(S)=h$, and $h=\\lfloor\\log_2((|V|+6)/9)\\rfloor$. (c) There is no $C$ such that for all finite connected outerplanar subcubic graphs $G\\neq K_4$ of treewidth two and every stuck tight $S$ with $\\mathrm{fr}(G-S)>0$ having some augmentable tight destination of size $|S|$, some destination $T$ has $|S\\setminus T|\\leq C$. (d) For every full tree with shortest leaf depth $\\delta$, $|V|\\geq 9\\cdot2^\\delta-6$. (e) For every full tree, $d(S_{\\mathcal T})\\leq\\lfloor\\log_2((|V|+6)/9)\\rfloor$.",
+     "assumptions": "$h\\geq1$; trees are full rooted triangle trees; in (c) only the hypotheses of the escape question (connected, outerplanar, subcubic, not $K_4$, treewidth two, stuck tight set with positive residual frustration, nonempty destination set).",
+     "conclusions": "Order and triangle-count formulas for $G_h$, exact displacement $h$, unboundedness of the displacement, minimality of the order $9\\cdot2^h-6$ for shortest leaf depth $h$, and $d_{G_{\\mathcal T}}(S_{\\mathcal T})\\le\\lfloor\\log_2\\frac{|V(G_{\\mathcal T})|+6}{9}\\rfloor$ with equality on $G_h$.",
+     "boundaries": "$h=1$ included ($G_1$: 4 triangles, 12 vertices, displacement 1). $h=0$ excluded. The log is the real base-2 logarithm, floored.",
+     "nonvacuity": "$G_h$ exists for every $h\\ge1$ (all leaves at depth $h$); $G_4$ has 138 vertices per the note. In (c) the hypotheses are met by $G_h$ by Theorem 1 ($S$ stuck, $\\mathrm{fr}(G-S)=1$, destinations exist).",
+     "why_useful": "The negative answer to the constant-chain-length question of Choi et al., with a sharp size-vs-displacement tradeoff within the class (logarithmic growth).",
+     "prerequisites": "Theorem 1 (c1) and Lemma 2 (c2); level counting in the uniform tree."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Uniform triangle trees: displacement h on 9·2^h − 6 vertices, so no constant bound",
+     "statement": "Notation (tight, augmentable, stuck sets, $d_G(S)$, full rooted triangle trees $\\mathcal T$, $G_{\\mathcal T}$, $S_{\\mathcal T}$, shortest leaf depth $\\delta$) is as in c1: $d_G(S)=\\min|S\\setminus T|$ over augmentable tight sets $T$ with $|T|=|S|$, and $S_{\\mathcal T}$ is the set of apexes of the nonroot triangles. $G_h$ is $G_{\\mathcal T}$ for a full rooted triangle tree all of whose leaves are at depth $h\\ge1$. Theorem: (a) such trees exist for every $h\\ge1$; (b) for them $B=3\\cdot2^h-2$, $|V(G_h)|=9\\cdot2^h-6$, $S_{\\mathcal T}$ is stuck, $d(S_{\\mathcal T})=h$, and $h=\\lfloor\\log_2((|V|+6)/9)\\rfloor$; (c) there is no constant $C$ such that for all finite connected outerplanar subcubic graphs $G\\ne K_4$ of treewidth two and every stuck tight set $S$ with $\\mathrm{fr}(G-S)>0$ having an augmentable tight set of size $|S|$, some such $T$ has $|S\\setminus T|\\le C$; (d) every full tree with shortest leaf depth $\\delta$ has $|V|\\ge 9\\cdot2^\\delta-6$; (e) for every full tree, $d_{G_{\\mathcal T}}(S_{\\mathcal T})\\le\\lfloor\\log_2\\frac{|V(G_{\\mathcal T})|+6}{9}\\rfloor$, with equality on $G_h$.",
+     "motivation": "This answers negatively the constant-chain-length question of Choi, Yoo, Kim, Kwon and Won, even for outerplanar graphs of treewidth two, and shows that the displacement grows only logarithmically in the graph size.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The question is from Choi, Yoo, Kim, Kwon and Won (arXiv:2610.41277v1, Section VIII, Open problems (1)).",
+     "contribution": "The exact formula of c1 is applied to the uniform tree, where level counting gives $3\\cdot2^h-2$ triangles and displacement $h$, so the displacement is unbounded. Minimality of the order follows from the bound $B\\ge3\\cdot2^\\delta-2$, and the logarithmic upper bound follows by inverting it."
+    },
+    "zh": {
+     "title": "均匀三角形树:$9\\cdot2^h-6$ 个顶点上位移为 $h$,故无常数上界",
+     "statement": "记号(紧集、可扩张集、卡住集、$d_G(S)$、满根三角形树 $\\mathcal T$、$G_{\\mathcal T}$、$S_{\\mathcal T}$、最短叶深度 $\\delta$)同 c1:$d_G(S)=\\min|S\\setminus T|$,$T$ 取遍满足 $|T|=|S|$ 的可扩张紧集,$S_{\\mathcal T}$ 是各非根三角形的 apex 构成的集合。$G_h$ 指所有叶子深度均为 $h\\ge1$ 的满根三角形树所对应的 $G_{\\mathcal T}$。定理:(a) 对每个 $h\\ge1$ 这样的树存在;(b) 对它们 $B=3\\cdot2^h-2$,$|V(G_h)|=9\\cdot2^h-6$,$S_{\\mathcal T}$ 卡住,$d(S_{\\mathcal T})=h$,且 $h=\\lfloor\\log_2((|V|+6)/9)\\rfloor$;(c) 不存在常数 $C$,使得对所有有限连通外平面次三次、树宽为二的图 $G\\ne K_4$,以及每个满足 $\\mathrm{fr}(G-S)>0$ 且存在大小为 $|S|$ 的可扩张紧集的卡住紧集 $S$,总有某个这样的 $T$ 满足 $|S\\setminus T|\\le C$;(d) 最短叶深度为 $\\delta$ 的满树满足 $|V|\\ge 9\\cdot2^\\delta-6$;(e) 对每棵满树,$d_{G_{\\mathcal T}}(S_{\\mathcal T})\\le\\lfloor\\log_2\\frac{|V(G_{\\mathcal T})|+6}{9}\\rfloor$,在 $G_h$ 上取等号。",
+     "motivation": "这对 Choi、Yoo、Kim、Kwon 与 Won 的常数链长问题给出否定回答,即使限制在树宽为二的外平面图上也如此,并表明位移仅随图的规模对数增长。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该问题来自 Choi、Yoo、Kim、Kwon 与 Won(arXiv:2610.41277v1,第 VIII 节,Open problems (1))。",
+     "contribution": "把 c1 的精确公式应用于均匀树:按层计数得 $3\\cdot2^h-2$ 个三角形且位移为 $h$,故位移无界。阶数的最小性来自界 $B\\ge3\\cdot2^\\delta-2$,对数上界由其反推得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline corollary answering the question, but it needs the exact formula of c1 first.",
+     "zh": "回答该问题的主要推论,但需先掌握 c1 的精确公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ea3ca8758cc874dc05b3f2a8"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ae14d74028b45e3209999245"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "(a) asserts that a tree with all leaves at depth h exists for every h ≥ 1. (b) asserts, for every such tree, B+2 = 3·2^h, |V|+6 = 9·2^h, a stuck apex set, `hc_IsDisp … h`, and h = ⌊log₂((|V|+6)/9)⌋, computed with the real `logb` and the integer floor. This is the 'equality on G_h' clause. (d) gives the minimal order 9·2^δ ≤ |V|+6, and (e) gives d ≤ ⌊log₂((|V|+6)/9)⌋ for every full tree. Part (c) is the negation of a uniform bound over finite connected, outerplanar (excluded K4/K_{2,3} minors), subcubic graphs of treewidth exactly two (`hc_TwLe G 2 → ¬ hc_TwLe G 1`) other than K4. It also correctly assumes that some destination exists, so the negation cannot hold vacuously. This repairs both issues raised in audit-1: missing outerplanarity was blocking, and 'treewidth ≤ 2' was minor. Every clause of Corollary 3 is captured, with no ℕ-subtraction pitfalls."
+   },
+   "provenance": {
+    "whole_key": "34bef6d46c9a07b40187c78988ca58901cffb12bd6592291cab628896c7b9d50",
+    "child_key": "3cdde8fbb12957985ec385f81e99e7f1aebcbcf0263f73d5c49b0e3128304824",
+    "whole_proposal_sha256": "70033eaea6846c82c92501b3dce16e147982ddd3b0cf4d9504254548defa29ba",
+    "whole_audit_sha256": "015b187546b0636039ab461b20c758de16a2e9545cbe45b93344e40e1864ac9d",
+    "proposal_sha256": "914886de50f50e3dd2891ad7d972b6172fe89ea21f9558580752c4932ff8ffcc",
+    "audit_sha256": "82dcb72d355d4dd36dd54dbf232f3ed942f9fa35e49b683ee7cd2ab8c91c633b"
+   }
+  },
+  {
+   "id": "direct-f0757db4eb3a8f29bf48cf6a",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c02d0acbbee912a0f2ecdb3262270cc8db94a51100090ebe2aad8fb9d81bd50f",
+    "bytes": 19031,
+    "locator": "quote_1: bytes 12287..12487 sha256 9010980c92a08dfb9ac3e76507679f2b3111d2d8ee566ceb43e6bf6238300ccd; quote_2: bytes 12014..12159 sha256 6c98875154b14c6111be4e402dfbbc1ee1fbd9fb7c981f749043a813d6e4de5c"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Number of monochromatic edges of the colouring `c` in the induced subgraph `G[W]`. -/\nnoncomputable def hc_monoCount {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V)\n    (c : V → Bool) : ℕ :=\n  Set.ncard {e : Sym2 V | e ∈ G.edgeSet ∧ (∀ x ∈ e, x ∈ W) ∧ ∀ x ∈ e, ∀ y ∈ e, c x = c y}\n\n/-- Source §1: `fr(G)`, the minimum number of monochromatic edges over all two-colourings. -/\nnoncomputable def hc_fr {V : Type*} [Fintype V] (G : SimpleGraph V) (W : Set V) : ℕ :=\n  sInf (Set.range (hc_monoCount G W))\n\n/-- Corollary 5 (cor:healable). Vertices `Fin B × Fin 3`: triangle `u` is `{u} × Fin 3`.\n`br` is the set of added bridges: each joins two different triangles, at most one bridge\njoins any two triangles, and contracting the triangles gives a tree. `G` is the union of the\ntriangles and the bridges. A colouring `c` is healable iff some independent set `H` contains\nan endpoint of every monochromatic edge (equivalent to choosing exactly one endpoint of each\nmonochromatic edge with the chosen vertices independent). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (B : ℕ) (br : SimpleGraph (Fin B × Fin 3)),\n    (∀ x y, br.Adj x y → x.1 ≠ y.1) →\n    (∀ x y x' y', br.Adj x y → br.Adj x' y' → x.1 = x'.1 → y.1 = y'.1 → x = x' ∧ y = y') →\n    (SimpleGraph.fromRel fun u v : Fin B => ∃ i j : Fin 3, br.Adj (u, i) (v, j)).IsTree →\n    let G : SimpleGraph (Fin B × Fin 3) := SimpleGraph.fromRel (fun x y => x.1 = y.1) ⊔ br\n    ∀ c : Fin B × Fin 3 → Bool,\n      hc_monoCount G Set.univ c = hc_fr G Set.univ →\n      ∃ H : Set (Fin B × Fin 3), G.IsIndepSet H ∧\n        ∀ x y, G.Adj x y → c x = c y → (x ∈ H ∨ y ∈ H)\n",
+   "target_sha256": "3fe09422a797d05b36d4774dc79ec1266ce1636a19550f1aeccb8f543727c018",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3fe09422a797d05b36d4774dc79ec1266ce1636a19550f1aeccb8f543727c018",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:50:25.845078120Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Optimal two-colouring: a map $V\\to\\{0,1\\}$ whose number of monochromatic edges equals $\\mathrm{fr}(G)$. Healable: one can choose exactly one endpoint of each monochromatic edge so that the chosen vertices are independent. $G$: disjoint union of $B$ triangles plus bridges between distinct triangles such that contracting each triangle yields a tree (in particular at most one bridge between any two triangles).",
+     "domains": "$B\\in\\mathbb N$ triangles; vertices are pairs (triangle, corner); colourings $V\\to$ Bool.",
+     "quantifiers": "For every such graph $G$ and every optimal two-colouring $c$ of $G$, there exists a healing choice.",
+     "assumptions": "$G$ is vertex-disjoint triangles plus bridges whose contraction is a tree; $c$ is optimal. No degree bound.",
+     "conclusions": "$c$ is healable.",
+     "boundaries": "$B=1$ (a single triangle, no bridges) is included. Arbitrarily many bridges may meet one triangle/vertex (no degree restriction).",
+     "nonvacuity": "Every $G_{\\mathcal T}$ of c1 is such a graph; the note checks all 162 optimal colourings of the 12-vertex $G_1$.",
+     "why_useful": "Shows that the stuck-set obstruction of Theorem 1 is different from failure of healability of an optimal colouring, separating the two notions from Choi et al.",
+     "prerequisites": "The colouring argument of Lemma 2 with $X=\\varnothing$ (giving $\\mathrm{fr}(G)=B$), and greedy choice down the contracted tree."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Optimal two-colourings of a tree of triangles are healable",
+     "statement": "Let $G$ be obtained from vertex-disjoint triangles by adding bridges (edges between distinct triangles, at most one between any two triangles) such that contracting each triangle gives a tree; no degree restriction is imposed. A two-colouring $V\\to\\{0,1\\}$ is optimal if its number of monochromatic edges equals $\\mathrm{fr}(G)$, the minimum over all two-colourings. A colouring is healable if one can choose exactly one endpoint of each monochromatic edge so that the chosen vertices are independent. Theorem: every optimal two-colouring of $G$ is healable.",
+     "motivation": "It separates the stuck-set obstruction of c1 from failure of healability of an optimal colouring (the notion of Choi, Yoo, Kim, Kwon and Won), showing that the obstruction lies in the prescribed stuck set.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the healability notion is from Choi, Yoo, Kim, Kwon and Won (Section V and Appendix A).",
+     "contribution": "As in the deletion identity, an optimal colouring has $\\mathrm{fr}(G)=B$ monochromatic edges, so exactly one in each triangle and none on bridges. One then chooses endpoints down the contracted tree so that the chosen vertices are pairwise non-adjacent, giving an independent choice."
+    },
+    "zh": {
+     "title": "三角形树的每个最优二染色都可修复",
+     "statement": "设 $G$ 由顶点不交的三角形加上桥(连接不同三角形的边,任意两个三角形之间至多一条)构成,且收缩各三角形后得到一棵树;不限制度数。二染色 $V\\to\\{0,1\\}$ 称为最优的,若其单色边数等于 $\\mathrm{fr}(G)$(所有二染色中的最小值)。染色称为可修复的(healable),若能在每条单色边上恰选一个端点,使所选顶点两两不相邻。定理:$G$ 的每个最优二染色都是可修复的。",
+     "motivation": "它把 c1 中的卡住集障碍与 Choi、Yoo、Kim、Kwon 与 Won 所述最优染色可修复性的失败区分开来,表明障碍来自被指定的卡住集。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;可修复性概念来自 Choi、Yoo、Kim、Kwon 与 Won(第 V 节与附录 A)。",
+     "contribution": "与删除恒等式类似,最优染色恰有 $\\mathrm{fr}(G)=B$ 条单色边,因此每个三角形恰有一条,桥上没有。然后沿收缩后的树选取端点,使所选顶点两两不相邻,得到独立的选择。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the main chain and short to state; a reasonable second target after c2.",
+     "zh": "独立于主线且陈述简短;可作为 c2 之后的第二个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The graph is the union of B vertex-disjoint triangles `{u}×Fin 3` and a bridge graph `br`. Each bridge joins distinct triangles, at most one bridge joins any pair of triangles, and the contracted graph on Fin B is a tree. This is exactly 'vertex-disjoint triangles plus bridges whose contraction gives a tree', with no degree bound. Optimality is `hc_monoCount G univ c = hc_fr G univ`. Healability is encoded as the existence of an independent H containing an endpoint of every monochromatic edge. This is equivalent to the source definition: independence forces exactly one endpoint of each monochromatic edge into H, and conversely the chosen endpoints form such an H. IsTree forces B ≥ 1, which is consistent with the source, and the hypotheses are satisfiable (every G_T qualifies)."
+   },
+   "provenance": {
+    "whole_key": "34bef6d46c9a07b40187c78988ca58901cffb12bd6592291cab628896c7b9d50",
+    "child_key": "8a0c88717815b7829ba866e60f5f3b0f88a60eaa03860ce1dacb095bb9bd38ec",
+    "whole_proposal_sha256": "70033eaea6846c82c92501b3dce16e147982ddd3b0cf4d9504254548defa29ba",
+    "whole_audit_sha256": "015b187546b0636039ab461b20c758de16a2e9545cbe45b93344e40e1864ac9d",
+    "proposal_sha256": "885659a46af71962998bd82216bf2c8fe6abeb7712fb3bcc63a3ab149775fc5b",
+    "audit_sha256": "901b701652a362304310f0a689f73bb128bc843be105602e8ff48dba8647e97e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Smallest successful stage index in Proposition 15 of CYKKW is δ − 1",
+   "reason": "not_formalizable_now: the statement concerns the stage/test structure of the chain procedure of Proposition 15 in the cited paper (arXiv:2610.41277v1), which is not defined in this manuscript; the mathematical content (no augmentable set within fewer than δ exchanges) is already contained in candidate c1."
+  }
+ ]
+}

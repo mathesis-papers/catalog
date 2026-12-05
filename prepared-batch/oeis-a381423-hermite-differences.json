@@ -1,0 +1,441 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a381423-hermite-differences",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23957585-resolving-the-hermite-coefficient-conjectures-in-oeis-a381423-comments",
+  "revision": "475c603013bf503d266816f9e37d632178fdb8a8",
+  "tree": "1aa38fd0157149a6522c8481e0090860b4727e28"
+ },
+ "archive_sha256": "b845034701b29e338ef1e2a0a5c12db84dc2af126ac9807fe7b9f2903fcfa69b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23957585\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.23957586\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15213, \"sha256\": \"b845034701b29e338ef1e2a0a5c12db84dc2af126ac9807fe7b9f2903fcfa69b\", \"url\": \"/api/v1/collected-papers/oeis-a381423-hermite-differences/files/source?version=3\"}, \"work\": \"oeis-a381423-hermite-differences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-fa20d78312326772ac0c14b7",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hermite-coefficient-modes-v3/note.tex",
+    "sha256": "7ff60aa2643e4bd3850346d63401de04c9055d8900ac65df141d47c66a1ed901",
+    "bytes": 18492,
+    "locator": "quote_1: bytes 2903..3295 sha256 d7cd8967e18927abe1ebd4053d9f7791a9e6c577aaa663790727780330b40295; quote_2: bytes 2234..2347 sha256 c4a4c99c5d27e4e61a4ec3270c07f8dd6a865408bebcc6cd6606d75babc29258"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source eq. (hermite) (DLMF 18.5.13): physicists' Hermite polynomial\n-- H_n(x) = n! * sum_{k=0}^{floor(n/2)} (-1)^k (2x)^{n-2k} / (k! (n-2k)!).\n-- (n - 2k is never truncated since k ≤ n/2.)\nnoncomputable def physHermite (n : ℕ) : Polynomial ℚ :=\n  ∑ k ∈ Finset.range (n / 2 + 1),\n    C ((n.factorial : ℚ) * (-1) ^ k * 2 ^ (n - 2 * k) /\n        ((k.factorial : ℚ) * ((n - 2 * k).factorial : ℚ))) * X ^ (n - 2 * k)\n\n-- j ∈ {0,…,n} is an exponent at which the signed coefficient [x^j] H_n is maximal.\ndef IsSignedMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → (physHermite n).coeff i ≤ (physHermite n).coeff j\n\n-- Source: a(n) is the least j ∈ {0,…,n} at which [x^j] H_n(x) is maximal (signed).\nnoncomputable def signedMode (n : ℕ) : ℕ := sInf {j : ℕ | IsSignedMaxExp n j}\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ,\n    (∃! j : ℕ, IsSignedMaxExp n j) ∧\n    ((signedMode n : ℤ) =\n        (n : ℤ) - 4 * ⌊((2 * (n : ℝ) + 7) - Real.sqrt (8 * (n : ℝ) + 21)) / 8⌋) ∧\n    IsLeast {j : ℕ | j % 4 = n % 4 ∧ 2 * n ≤ j ^ 2 + 7 * j + 7} (signedMode n) ∧\n    ((signedMode (n + 1) : ℤ) - (signedMode n : ℤ) = 1 ∨\n      (signedMode (n + 1) : ℤ) - (signedMode n : ℤ) = -3)\n",
+   "target_sha256": "08421c529c311c3d3fa2b19d353bad9524b81c447de6dfaebba42a0d099b7bd5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "08421c529c311c3d3fa2b19d353bad9524b81c447de6dfaebba42a0d099b7bd5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:06:27.193435188Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_n(x)=n!\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-1)^k(2x)^{n-2k}}{k!(n-2k)!}$ (physicists' Hermite polynomial, source eq. (hermite), DLMF 18.5.13). $a(n)$ is the least $j\\in\\{0,\\dots,n\\}$ at which the signed coefficient $[x^j]H_n$ is maximal among $[x^i]H_n$, $0\\le i\\le n$. $q(n)$ is defined by the floor formula and $F(j)=j^2+7j+7$.",
+     "domains": "$n,j\\in\\mathbb N$; coefficients are rationals (in fact integers); the floor formula is evaluated over $\\mathbb R$; $a(n+1)-a(n)$ is computed in $\\mathbb Z$.",
+     "quantifiers": "For every $n\\ge0$: (i) there is exactly one $j\\le n$ at which the signed coefficient is maximal; (ii) $a(n)=n-4\\lfloor(2n+7-\\sqrt{8n+21})/8\\rfloor$; (iii) $a(n)$ is the least $j\\ge0$ with $j\\equiv n\\pmod 4$ and $j^2+7j+7\\ge2n$; (iv) $a(n+1)-a(n)\\in\\{1,-3\\}$.",
+     "assumptions": "None beyond $n\\in\\mathbb N$.",
+     "conclusions": "Uniqueness of the signed maximum, the closed formula $a(n)=n-4q(n)$ with $q(n)=\\lfloor(2n+7-\\sqrt{8n+21})/8\\rfloor$, the least-residue characterization via $F(j)\\ge2n$, and $a(n+1)-a(n)\\in\\{1,-3\\}$.",
+     "boundaries": "$n=0,\\dots,3$ are included: $q(n)=0$, $a(n)=n$. Example in source: $H_5=32x^5-160x^3+120x$ gives $a(5)=1$.",
+     "nonvacuity": "No hypotheses; the statement holds for every degree $n$, e.g. $n=5$ with $a(5)=1$, $q(5)=1$ (source example).",
+     "why_useful": "Proves Sheppard's conjecture in OEIS A381423 (differences are 1 or -3) together with uniqueness and an explicit formula; this is the basis for the block, growth and value results.",
+     "prerequisites": "Explicit Hermite expansion (DLMF 18.5.13); ratio $C_{n,r}/C_{n,r-1}=(j+1)(j+2)(j+3)(j+4)/(16(2r)(2r-1))$ and the identity numerator minus denominator $=X^2-Y^2+3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed Hermite mode: uniqueness, closed formula, and differences in {1,-3}",
+     "statement": "Let $H_n(x)=n!\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-1)^k(2x)^{n-2k}}{k!(n-2k)!}$ be the physicists' Hermite polynomial. Let $a(n)$ be the least $j\\in\\{0,\\dots,n\\}$ at which the signed coefficient $[x^j]H_n$ is maximal among $[x^i]H_n$, $0\\le i\\le n$. For every $n\\ge0$: (i) the maximum of the signed coefficients is attained at exactly one $j\\le n$; (ii) $a(n)=n-4q(n)$ with $q(n)=\\lfloor (2n+7-\\sqrt{8n+21})/8\\rfloor$; (iii) $a(n)$ is the least integer $j\\ge0$ with $j\\equiv n \\pmod 4$ and $F(j):=j^2+7j+7\\ge 2n$; (iv) $a(n+1)-a(n)\\in\\{1,-3\\}$. For example $H_5=32x^5-160x^3+120x$ gives $a(5)=1$.",
+     "motivation": "The exponent of the largest signed coefficient of $H_n$ is the sequence OEIS A381423, and Sheppard conjectured that its successive differences are always 1 or -3. The note settles this and gives an explicit formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture was posed by Mike Sheppard in OEIS A381423 (Comments, revision 8). The note also mentions a prior formal Lean proof of the difference assertion in a pinned HermiteSignedMode.lean file (2 November 2026).",
+     "contribution": "The proof uses the explicit expansion of $H_n$ and the ratio of consecutive coefficients, $C_{n,r}/C_{n,r-1}=(j+1)(j+2)(j+3)(j+4)/(16\\cdot 2r(2r-1))$. The numerator minus the denominator equals $X^2-Y^2+3$, which gives sign information that locates the unique maximum and yields the threshold $F(j)\\ge 2n$. Solving the threshold gives the floor formula, and the difference property follows from it."
+    },
+    "zh": {
+     "title": "有符号 Hermite 众数：唯一性、闭式公式与差分属于 {1,-3}",
+     "statement": "设 $H_n(x)=n!\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-1)^k(2x)^{n-2k}}{k!(n-2k)!}$ 为物理学家 Hermite 多项式。设 $a(n)$ 为使有符号系数 $[x^j]H_n$ 在 $[x^i]H_n$（$0\\le i\\le n$）中取最大值的最小 $j\\in\\{0,\\dots,n\\}$。则对每个 $n\\ge0$：(i) 有符号系数的最大值恰在一个 $j\\le n$ 处取得；(ii) $a(n)=n-4q(n)$，其中 $q(n)=\\lfloor (2n+7-\\sqrt{8n+21})/8\\rfloor$；(iii) $a(n)$ 是满足 $j\\equiv n \\pmod 4$ 且 $F(j):=j^2+7j+7\\ge 2n$ 的最小整数 $j\\ge0$；(iv) $a(n+1)-a(n)\\in\\{1,-3\\}$。例如 $H_5=32x^5-160x^3+120x$，故 $a(5)=1$。",
+     "motivation": "$H_n$ 最大有符号系数的指数是 OEIS A381423 序列，Sheppard 猜想其相邻差分总是 1 或 -3。本文证明了这一点并给出显式公式。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该猜想由 Mike Sheppard 在 OEIS A381423（Comments，修订版 8）中提出。文中还提到，差分断言此前已有固定版本 HermiteSignedMode.lean 中的形式化 Lean 证明（2026 年 11 月 2 日）。",
+     "contribution": "证明利用 $H_n$ 的显式展开及相邻系数之比 $C_{n,r}/C_{n,r-1}=(j+1)(j+2)(j+3)(j+4)/(16\\cdot 2r(2r-1))$。分子减分母等于 $X^2-Y^2+3$，由此得到符号信息，定位唯一最大值并得出阈值 $F(j)\\ge 2n$。解此阈值得到取整公式，差分性质随之而得。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the main self-contained result, and it is the one Sheppard's conjecture is about. The other targets build on it.",
+     "zh": "这是核心且自成一体的结果，正是 Sheppard 猜想所涉内容，其余目标都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "physHermite is the literal DLMF 18.5.13 expansion of eq. (hermite): the sum over k ∈ range (n/2+1) of n!(-1)^k 2^(n-2k)/(k!(n-2k)!) X^(n-2k), with no truncated subtraction since 2k ≤ n, and signedMode n = sInf {j | j ≤ n ∧ ∀ i ≤ n, coeff i ≤ coeff j} matches the source's 'least j∈{0,…,n} at which [x^j]H_n(x) is maximal, comparing signed coefficients'. The conjunction states all four parts of Theorem 1 for every n: uniqueness (∃! j, IsSignedMaxExp n j), the closed formula a(n)=n-4⌊(2n+7-√(8n+21))/8⌋ in ℤ with a real floor, the least-residue characterization via IsLeast with j%4=n%4 and 2n ≤ j²+7j+7, and the difference in {1,-3} computed in ℤ. Spot checks agree with the source: n=5 gives q=1 and a=1, and n≤3 gives a(n)=n. No hypotheses are dropped or added, and nothing is vacuous."
+   },
+   "provenance": {
+    "whole_key": "1a8efee6810e71a60dbd17cb9ac3a679a6d7bb1e5782a0bf20b2b082729ac18d",
+    "child_key": "0c41a940431562b3175ff444bc2443890da769a4aeb75bf62546faa7fc43a8d9",
+    "whole_proposal_sha256": "06340946fb88936d85d274b134c0e9b3fa3dc8bf2eaa7cbd446937c83636319d",
+    "whole_audit_sha256": "521f16f680d52e858379a2ff98b6014fd494096c2ae0469a335fbe9f7e664155",
+    "proposal_sha256": "a6d6d3bb86e4298eff62c0df0c729023532075ff41864f983e816ae53e79e268",
+    "audit_sha256": "6f367f3d0de0209aadd31d34e3d62ee527ef8d91220a40301ca45408b1a3f7cc"
+   }
+  },
+  {
+   "id": "direct-573c0e808e0fc1c562ab4674",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hermite-coefficient-modes-v3/note.tex",
+    "sha256": "7ff60aa2643e4bd3850346d63401de04c9055d8900ac65df141d47c66a1ed901",
+    "bytes": 18492,
+    "locator": "quote_1: bytes 6154..6858 sha256 07e5c941bc8c1a563c18866c4c1ced727c41c619d106130ca1d8dc9e825d6b83; quote_2: bytes 5829..5968 sha256 bb931b7d13576043666254784b3ffd92fb270a86ec62da5093422579702a9587"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial Filter Topology\n\n-- Source eq. (hermite) (DLMF 18.5.13): physicists' Hermite polynomial\n-- H_n(x) = n! * sum_{k=0}^{floor(n/2)} (-1)^k (2x)^{n-2k} / (k! (n-2k)!).\nnoncomputable def physHermite (n : ℕ) : Polynomial ℚ :=\n  ∑ k ∈ Finset.range (n / 2 + 1),\n    C ((n.factorial : ℚ) * (-1) ^ k * 2 ^ (n - 2 * k) /\n        ((k.factorial : ℚ) * ((n - 2 * k).factorial : ℚ))) * X ^ (n - 2 * k)\n\ndef IsSignedMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → (physHermite n).coeff i ≤ (physHermite n).coeff j\n\n-- Source: a(n) is the least j ∈ {0,…,n} at which [x^j] H_n(x) is maximal (signed).\nnoncomputable def signedMode (n : ℕ) : ℕ := sInf {j : ℕ | IsSignedMaxExp n j}\n\n-- The difference sequence a(n+1) - a(n), indexed by the difference index n.\nnoncomputable def signedDiff (n : ℕ) : ℤ := (signedMode (n + 1) : ℤ) - (signedMode n : ℤ)\n\n-- Source eq. (thresholds): j_r = min{j ≥ 0 : j^2+5j+7 ≥ 8r} (r ≥ 1).\nnoncomputable def jThr (r : ℕ) : ℕ := sInf {j : ℕ | 8 * r ≤ j ^ 2 + 5 * j + 7}\n\n-- Source: n_0 = 0 and n_r = 4r + j_r for r ≥ 1; the block indexed by r starts at\n-- difference index n_r.\nnoncomputable def nThr (r : ℕ) : ℕ := if r = 0 then 0 else 4 * r + jThr r\n\n-- Source eq. (R): R_j = floor((j^2+5j+7)/8) (nonnegative, so ℕ division is the floor).\ndef Rj (j : ℕ) : ℕ := (j ^ 2 + 5 * j + 7) / 8\n\n-- Source: alpha_n = (sqrt(8n+21) - 7)/2.\nnoncomputable def alphaN (n : ℕ) : ℝ := (Real.sqrt (8 * (n : ℝ) + 21) - 7) / 2\n\ndef wishpool_target_prop : Prop :=\n  -- the first block (index 0) has length five\n  nThr 1 = 5 ∧\n  -- every block has length four or five, and is (1,…,1,-3)\n  (∀ r : ℕ,\n    (nThr (r + 1) = nThr r + 4 ∨ nThr (r + 1) = nThr r + 5) ∧\n    (∀ n : ℕ, nThr r ≤ n → n + 1 < nThr (r + 1) → signedDiff n = 1) ∧\n    (∀ n : ℕ, n + 1 = nThr (r + 1) → signedDiff n = -3)) ∧\n  -- apart from the first block, length-five blocks are exactly those indexed by R_j, j ≥ 1\n  (∀ r : ℕ, 1 ≤ r → (nThr (r + 1) = nThr r + 5 ↔ ∃ j : ℕ, 1 ≤ j ∧ r = Rj j)) ∧\n  -- their starting indices are 4 R_j + j\n  (∀ j : ℕ, 1 ≤ j → nThr (Rj j) = 4 * Rj j + j) ∧\n  -- between the length-five blocks R_j and R_{j+1} there are exactly R_{j+1}-R_j-1\n  -- length-four blocks\n  (∀ j : ℕ, 1 ≤ j →\n    ((Finset.Ioo (Rj j) (Rj (j + 1))).filter\n        (fun r => nThr (r + 1) = nThr r + 4)).card + 1 + Rj j = Rj (j + 1) ∧\n    Rj j < Rj (j + 1)) ∧\n  -- R_{j+1} - R_j - 1 = j/4 + O(1)\n  (∃ K : ℝ, ∀ j : ℕ, 1 ≤ j →\n    |((Rj (j + 1) : ℝ) - (Rj j : ℝ) - 1) - (j : ℝ) / 4| ≤ K) ∧\n  -- alpha_n ≤ a(n) < alpha_n + 4\n  (∀ n : ℕ, alphaN n ≤ (signedMode n : ℝ) ∧ (signedMode n : ℝ) < alphaN n + 4) ∧\n  -- a(n) = sqrt(2n) + O(1)\n  (∃ K : ℝ, ∀ n : ℕ, |(signedMode n : ℝ) - Real.sqrt (2 * (n : ℝ))| ≤ K) ∧\n  -- a(n)/sqrt(2n) → 1\n  Tendsto (fun n : ℕ => (signedMode n : ℝ) / Real.sqrt (2 * (n : ℝ))) atTop (𝓝 1)\n",
+   "target_sha256": "d0e34a156d175fcd98e4fd322424a240ec29c7a038aa9224fb871c68333beb65",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d0e34a156d175fcd98e4fd322424a240ec29c7a038aa9224fb871c68333beb65",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:06:38.862120885Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_n$ and $a(n)$ as in c1. Difference sequence $d(n)=a(n+1)-a(n)$, $n\\ge0$. $n_0=0$; for $r\\ge1$, $j_r=\\min\\{j\\ge0:j^2+5j+7\\ge8r\\}$ and $n_r=4r+j_r$; block $r$ is $d(n_r),\\dots,d(n_{r+1}-1)$. $R_j=\\lfloor(j^2+5j+7)/8\\rfloor$ for $j\\ge1$. $\\alpha_n=(\\sqrt{8n+21}-7)/2$.",
+     "domains": "$n,r,j\\in\\mathbb N$; $d(n)\\in\\mathbb Z$; $\\alpha_n,\\sqrt{2n}\\in\\mathbb R$.",
+     "quantifiers": "$n_1=5$; for all $r\\ge0$ the block $r$ has length 4 or 5 and equals $(1,\\dots,1,-3)$; for all $r\\ge1$, block $r$ has length five iff $r=R_j$ for some $j\\ge1$; for all $j\\ge1$, $n_{R_j}=4R_j+j$ and the number of length-four blocks with index strictly between $R_j$ and $R_{j+1}$ is $R_{j+1}-R_j-1$; there is $K$ with $|R_{j+1}-R_j-1-j/4|\\le K$ for all $j\\ge1$; for all $n$, $\\alpha_n\\le a(n)<\\alpha_n+4$; there is $K$ with $|a(n)-\\sqrt{2n}|\\le K$; $a(n)/\\sqrt{2n}\\to1$.",
+     "assumptions": "None beyond the stated ranges ($j\\ge1$ for $R_j$, $r\\ge1$ for the length-five characterization).",
+     "conclusions": "The difference sequence is a concatenation of $(1,1,1,-3)$ and $(1,1,1,1,-3)$, first block of length five; length-five blocks (other than the first) are exactly those indexed $R_j$, starting at $4R_j+j$; exactly $R_{j+1}-R_j-1=j/4+O(1)$ length-four blocks between consecutive ones; $\\alpha_n\\le a(n)<\\alpha_n+4$, $a(n)=\\sqrt{2n}+O(1)$, $a(n)/\\sqrt{2n}\\to1$.",
+     "boundaries": "Block index $r=0$ (the first block, starting at $n_0=0$) is included in the block description and excluded from the $R_j$ characterization, as in the source. $n=0$ in the limit is harmless (division by $0$ gives $0$ in Lean; limits ignore finitely many terms).",
+     "nonvacuity": "No hypotheses. E.g. $R_1=1$, $n_1=5$, $n_2=10$, so block 1 has length five, as the formula predicts.",
+     "why_useful": "Settles the block-length, spacing and growth observations in A381423 Comments exactly; shows length-five block starts grow quadratically.",
+     "prerequisites": "c1 (threshold characterization $q(n)\\ge r\\iff n\\ge n_r$); $G(j+1)-G(j)=2j+6\\ge8$ for $G(j)=j^2+5j+7$, $j\\ge1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Block structure and growth of the signed Hermite mode differences",
+     "statement": "With $a(n)$ as in the previous target, let $d(n)=a(n+1)-a(n)$. Set $n_0=0$ and for $r\\ge1$ let $j_r=\\min\\{j\\ge0: j^2+5j+7\\ge 8r\\}$, $n_r=4r+j_r$; block $r$ is $d(n_r),\\dots,d(n_{r+1}-1)$. Then $n_1=5$, and every block has length 4 or 5 and equals $(1,\\dots,1,-3)$, so $d$ is a concatenation of $(1,1,1,-3)$ and $(1,1,1,1,-3)$ with first block of length five. For $j\\ge1$ let $R_j=\\lfloor (j^2+5j+7)/8\\rfloor$. For $r\\ge1$, block $r$ has length five iff $r=R_j$ for some $j\\ge1$, and then it starts at $4R_j+j$. Between the length-five blocks indexed $R_j$ and $R_{j+1}$ there are exactly $R_{j+1}-R_j-1$ length-four blocks, and $R_{j+1}-R_j-1=j/4+O(1)$. Finally, with $\\alpha_n=(\\sqrt{8n+21}-7)/2$, $\\alpha_n\\le a(n)<\\alpha_n+4$, $a(n)=\\sqrt{2n}+O(1)$ and $a(n)/\\sqrt{2n}\\to1$.",
+     "motivation": "These are the block-length, spacing and growth observations about A381423 made in the OEIS comments; the note determines them exactly.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the block, spacing and growth observations come from Mike Sheppard's comments in OEIS A381423.",
+     "contribution": "The proof converts the threshold characterization of the previous target into $q(n)\\ge r \\iff n\\ge n_r$, which gives the block starts $n_r$. For $G(j)=j^2+5j+7$ one has $G(j+1)-G(j)=2j+6\\ge 8$ for $j\\ge1$, which controls when a block has length five and yields the quadratic indices $R_j$. The growth statements follow by inverting the quadratic threshold."
+    },
+    "zh": {
+     "title": "有符号 Hermite 众数差分的分块结构与增长",
+     "statement": "沿用上一目标的 $a(n)$，令 $d(n)=a(n+1)-a(n)$。设 $n_0=0$，对 $r\\ge1$ 令 $j_r=\\min\\{j\\ge0: j^2+5j+7\\ge 8r\\}$，$n_r=4r+j_r$；第 $r$ 块为 $d(n_r),\\dots,d(n_{r+1}-1)$。则 $n_1=5$，每块长度为 4 或 5 且形如 $(1,\\dots,1,-3)$，因此 $d$ 是 $(1,1,1,-3)$ 与 $(1,1,1,1,-3)$ 的拼接，首块长度为五。对 $j\\ge1$ 令 $R_j=\\lfloor (j^2+5j+7)/8\\rfloor$。对 $r\\ge1$，第 $r$ 块长度为五当且仅当 $r=R_j$（某 $j\\ge1$），此时它起始于 $4R_j+j$。指标为 $R_j$ 与 $R_{j+1}$ 的两个长度为五的块之间恰有 $R_{j+1}-R_j-1$ 个长度为四的块，且 $R_{j+1}-R_j-1=j/4+O(1)$。最后，令 $\\alpha_n=(\\sqrt{8n+21}-7)/2$，则 $\\alpha_n\\le a(n)<\\alpha_n+4$，$a(n)=\\sqrt{2n}+O(1)$，且 $a(n)/\\sqrt{2n}\\to1$。",
+     "motivation": "这些是 OEIS 评论中关于 A381423 的分块长度、间隔和增长的观察，本文给出了精确结果。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；分块、间隔与增长的观察来自 Mike Sheppard 在 OEIS A381423 中的评论。",
+     "contribution": "证明把上一目标的阈值刻画转化为 $q(n)\\ge r \\iff n\\ge n_r$，从而得到块起点 $n_r$。对 $G(j)=j^2+5j+7$，当 $j\\ge1$ 时 $G(j+1)-G(j)=2j+6\\ge 8$，这控制了块长为五的情形并给出二次指标 $R_j$。增长结论由反解二次阈值得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an elementary but bookkeeping-heavy refinement once the first target is available.",
+     "zh": "在第一个目标成立后，这是一个初等但需要细致处理的细化结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-fa20d78312326772ac0c14b7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "jThr and nThr follow the source's eq. (thresholds) exactly (n_0=0, n_r=4r+j_r with j_r=min{j: j²+5j+7 ≥ 8r}). Block r is encoded as 1's on n_r ≤ n < n_{r+1}-1 followed by -3 at n_{r+1}-1, with n_{r+1}-n_r ∈ {4,5}. Since n_0=0, these blocks tile ℕ, so together they give the concatenation statement, and nThr 1 = 5 is 'the first block has length five'. Rj uses ℕ division, which is the floor of a nonnegative quotient. The length-five characterization is restricted to r ≥ 1 and j ≥ 1, as in the source, and the starts are n_{R_j}=4R_j+j. The count of length-four blocks strictly between R_j and R_{j+1} is written additively to avoid ℕ subtraction, and the added R_j<R_{j+1} is true and harmless. I checked by hand that R_1..R_4 = 1,2,3,5 and block lengths 5,5,5,4 agree. The α_n bounds, the uniform O(1) bound and the Tendsto limit are faithful, and the 0/0 term at n=0 does not affect the limit."
+   },
+   "provenance": {
+    "whole_key": "1a8efee6810e71a60dbd17cb9ac3a679a6d7bb1e5782a0bf20b2b082729ac18d",
+    "child_key": "2943c5646ea7b5c88f3b54a99f71b2436aadb1b3c9dadb0cc99b1cc06540a3a3",
+    "whole_proposal_sha256": "06340946fb88936d85d274b134c0e9b3fa3dc8bf2eaa7cbd446937c83636319d",
+    "whole_audit_sha256": "521f16f680d52e858379a2ff98b6014fd494096c2ae0469a335fbe9f7e664155",
+    "proposal_sha256": "e0c81f477c4456fbee39ee42f5f5579aa85f58f2eed9004e51296540d3330ddb",
+    "audit_sha256": "b7f5041cc88316f01377028d25051d4c69212a4786dce2510ba58adcf0a0a1d1"
+   }
+  },
+  {
+   "id": "direct-d20400b2b35068431dc79c16",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hermite-coefficient-modes-v3/note.tex",
+    "sha256": "7ff60aa2643e4bd3850346d63401de04c9055d8900ac65df141d47c66a1ed901",
+    "bytes": 18492,
+    "locator": "quote_1: bytes 8718..9122 sha256 b1790f1ff316bb610c792bfcce584ed466d0761df28552a567e493d040ee0344; quote_2: bytes 8595..8680 sha256 702aa603f8c65139c77db6b5024a8e8357cff8a6ae238c0b2b417654fac9fb02"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source eq. (hermite) (DLMF 18.5.13): physicists' Hermite polynomial\n-- H_n(x) = n! * sum_{k=0}^{floor(n/2)} (-1)^k (2x)^{n-2k} / (k! (n-2k)!).\nnoncomputable def physHermite (n : ℕ) : Polynomial ℚ :=\n  ∑ k ∈ Finset.range (n / 2 + 1),\n    C ((n.factorial : ℚ) * (-1) ^ k * 2 ^ (n - 2 * k) /\n        ((k.factorial : ℚ) * ((n - 2 * k).factorial : ℚ))) * X ^ (n - 2 * k)\n\n-- j ∈ {0,…,n} attains the largest absolute coefficient of H_n.\ndef IsAbsMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → |(physHermite n).coeff i| ≤ |(physHermite n).coeff j|\n\n-- Source: b(n) is the least exponent attaining the largest absolute coefficient of H_n.\nnoncomputable def absMode (n : ℕ) : ℕ := sInf {j : ℕ | IsAbsMaxExp n j}\n\n-- Number of absolute maxima of H_n (number of exponents attaining it).\nnoncomputable def absMaxCount (n : ℕ) : ℕ := by\n  classical\n  exact ((Finset.range (n + 1)).filter (fun j => IsAbsMaxExp n j)).card\n\n-- Source eq. (ties): N_m = 2m(m+2) + (m+1)(-1)^{m+1}.\ndef Ntie (m : ℕ) : ℤ := 2 * (m : ℤ) * ((m : ℤ) + 2) + ((m : ℤ) + 1) * (-1) ^ (m + 1)\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, IsLeast {j : ℕ | j % 2 = n % 2 ∧ 2 * n ≤ j ^ 2 + 5 * j + 2} (absMode n)) ∧\n  (∀ n : ℕ, (absMode (n + 1) : ℤ) - (absMode n : ℤ) = 1 ∨\n      (absMode (n + 1) : ℤ) - (absMode n : ℤ) = -1) ∧\n  -- the N_m (m ≥ 1) are listed in increasing order\n  StrictMonoOn Ntie (Set.Ici 1) ∧\n  -- two absolute maxima exactly at the degrees N_m, one at every other degree\n  (∀ n : ℕ, ((∃ m : ℕ, 1 ≤ m ∧ (n : ℤ) = Ntie m) → absMaxCount n = 2) ∧\n    ((¬ ∃ m : ℕ, 1 ≤ m ∧ (n : ℤ) = Ntie m) → absMaxCount n = 1))\n",
+   "target_sha256": "80a034b841cdc9d3f5c4023a46e8bebc88584cd6e2e576c0bcd28953250cf473",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "80a034b841cdc9d3f5c4023a46e8bebc88584cd6e2e576c0bcd28953250cf473",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:06:49.698660317Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_n$ as in c1. $b(n)$ is the least exponent $j\\in\\{0,\\dots,n\\}$ attaining $\\max_i|[x^i]H_n|$. The number of absolute maxima is the number of exponents $j\\le n$ attaining this maximum. $N_m=2m(m+2)+(m+1)(-1)^{m+1}$.",
+     "domains": "$n,j,m\\in\\mathbb N$; $N_m\\in\\mathbb Z$; differences in $\\mathbb Z$.",
+     "quantifiers": "For all $n$: $b(n)$ is the least $j\\ge0$ with $j\\equiv n\\pmod2$ and $j^2+5j+2\\ge2n$; for all $n$: $b(n+1)-b(n)\\in\\{\\pm1\\}$; $m\\mapsto N_m$ strictly increasing on $m\\ge1$; for all $n$: two absolute maxima if $n=N_m$ for some $m\\ge1$, exactly one otherwise.",
+     "assumptions": "None.",
+     "conclusions": "The characterization of $b(n)$, the $\\pm1$ difference property (A381524 conjecture), and the exact set of degrees with two absolute maxima $\\{N_m:m\\ge1\\}$ in increasing order (A381737), with exactly one maximum at every other degree.",
+     "boundaries": "$m\\ge1$ only ($N_1=8$, $N_2=13$). $n=0$: $H_0=1$, one maximum.",
+     "nonvacuity": "Source: at degree eight the equal absolute maxima occur at exponents two and four, so $N_1=8$ is a genuine tie degree; generic degrees have one maximum.",
+     "why_useful": "Proves the conjecture in A381524 and the main formula conjecture in A381737.",
+     "prerequisites": "Explicit expansion; ratio $U_{n,k}/U_{n,k-1}=(j+1)(j+2)/(4k)$ strictly decreasing in $k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Absolute Hermite mode: characterization, ±1 differences, and tie degrees N_m",
+     "statement": "Let $H_n(x)=n!\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-1)^k(2x)^{n-2k}}{k!(n-2k)!}$ be the physicists' Hermite polynomial. Let $b(n)$ be the least exponent $j\\in\\{0,\\dots,n\\}$ attaining $\\max_i|[x^i]H_n|$. For every $n\\ge0$: $b(n)$ is the least integer $j\\ge0$ with $j\\equiv n\\pmod 2$ and $j^2+5j+2\\ge 2n$; and $b(n+1)-b(n)\\in\\{1,-1\\}$. With $N_m=2m(m+2)+(m+1)(-1)^{m+1}$ for $m\\ge1$, the sequence $N_m$ is strictly increasing, there are exactly two exponents attaining the maximal absolute coefficient when $n=N_m$ for some $m\\ge1$, and exactly one at every other degree. For example $N_1=8$, $N_2=13$, and at degree eight the maxima occur at exponents two and four.",
+     "motivation": "The exponent of the largest absolute coefficient of $H_n$ is OEIS A381524, with a conjectured $\\pm1$ difference property, and A381737 lists the degrees with two equal absolute maxima.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjectures were posed by Mike Sheppard in OEIS A381524 and A381737.",
+     "contribution": "The absolute coefficients $U_{n,k}$ of $H_n$ have ratio $U_{n,k}/U_{n,k-1}=(j+1)(j+2)/(4k)$, which is strictly decreasing in $k$. Hence the maximum is located by a threshold, giving the characterization $j^2+5j+2\\ge 2n$ and the $\\pm1$ differences. Equality in the threshold happens exactly at the degrees $N_m$, which produces the ties."
+    },
+    "zh": {
+     "title": "绝对值 Hermite 众数：刻画、±1 差分与并列次数 N_m",
+     "statement": "设 $H_n(x)=n!\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-1)^k(2x)^{n-2k}}{k!(n-2k)!}$ 为物理学家 Hermite 多项式。设 $b(n)$ 为取到 $\\max_i|[x^i]H_n|$ 的最小指数 $j\\in\\{0,\\dots,n\\}$。则对每个 $n\\ge0$：$b(n)$ 是满足 $j\\equiv n\\pmod 2$ 且 $j^2+5j+2\\ge 2n$ 的最小整数 $j\\ge0$；且 $b(n+1)-b(n)\\in\\{1,-1\\}$。对 $m\\ge1$ 令 $N_m=2m(m+2)+(m+1)(-1)^{m+1}$，则 $N_m$ 严格递增；当 $n=N_m$（某 $m\\ge1$）时恰有两个指数取到最大绝对系数，其他次数恰有一个。例如 $N_1=8$，$N_2=13$，次数为 8 时最大值出现在指数 2 和 4。",
+     "motivation": "$H_n$ 最大绝对值系数的指数是 OEIS A381524，猜想其差分为 ±1；A381737 列出了有两个相等绝对最大值的次数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。这些猜想由 Mike Sheppard 在 OEIS A381524 和 A381737 中提出。",
+     "contribution": "$H_n$ 的绝对值系数 $U_{n,k}$ 满足 $U_{n,k}/U_{n,k-1}=(j+1)(j+2)/(4k)$，该比值关于 $k$ 严格递减，因此最大值由一个阈值确定，得到刻画 $j^2+5j+2\\ge 2n$ 及 ±1 差分。阈值恰好取等号的次数就是 $N_m$，由此产生并列。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is self-contained and independent of the signed-mode results, with a similar but simpler ratio argument.",
+     "zh": "它自成一体，不依赖有符号众数的结果，所用比值论证类似但更简单。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "absMode is the least exponent j ≤ n maximizing |[x^j]H_n|, as in the source ('least exponent attaining the largest absolute coefficient'). The parity/threshold characterization j ≡ n (mod 2), 2n ≤ j²+5j+2 is stated as IsLeast, and the ±1 difference is stated in ℤ. Ntie is the source formula 2m(m+2)+(m+1)(-1)^{m+1} in ℤ, and 'in increasing order' is StrictMonoOn on m ≥ 1. absMaxCount counts maximizing exponents in {0..n}. Zero coefficients can never be maximal because H_n has a positive leading coefficient, so this is exactly the 'number of absolute maxima'. The pair of implications gives two maxima exactly at {N_m : m ≥ 1} and one elsewhere. Checks: N_1=8 and N_2=13 match the source's degree-eight example."
+   },
+   "provenance": {
+    "whole_key": "1a8efee6810e71a60dbd17cb9ac3a679a6d7bb1e5782a0bf20b2b082729ac18d",
+    "child_key": "61325f11e5825fa6311d0ba904c8682e1e91017156b18ea16caeee03953033a5",
+    "whole_proposal_sha256": "06340946fb88936d85d274b134c0e9b3fa3dc8bf2eaa7cbd446937c83636319d",
+    "whole_audit_sha256": "521f16f680d52e858379a2ff98b6014fd494096c2ae0469a335fbe9f7e664155",
+    "proposal_sha256": "bb915da82750f3aafbeb3c5f99075cafc18ae2bf515826152c9521dda99a60a5",
+    "audit_sha256": "129272d63bc3648e55ea7d4d7149c14fd2351defac5d94c7f695493a00244bcc"
+   }
+  },
+  {
+   "id": "direct-e940a041b4169a23514fd516",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hermite-coefficient-modes-v3/note.tex",
+    "sha256": "7ff60aa2643e4bd3850346d63401de04c9055d8900ac65df141d47c66a1ed901",
+    "bytes": 18492,
+    "locator": "quote_1: bytes 11420..12173 sha256 96b582b215e78b907e0cd2788ac6a7597af971d57c10b9e68bec2f25063299eb; quote_2: bytes 12495..12614 sha256 8b842e6c3a858d7a1ba81506c2c798b30513ca7d7ce2b42657e8021fda1a5a18"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source eq. (hermite) (DLMF 18.5.13): physicists' Hermite polynomial\n-- H_n(x) = n! * sum_{k=0}^{floor(n/2)} (-1)^k (2x)^{n-2k} / (k! (n-2k)!).\nnoncomputable def physHermite (n : ℕ) : Polynomial ℚ :=\n  ∑ k ∈ Finset.range (n / 2 + 1),\n    C ((n.factorial : ℚ) * (-1) ^ k * 2 ^ (n - 2 * k) /\n        ((k.factorial : ℚ) * ((n - 2 * k).factorial : ℚ))) * X ^ (n - 2 * k)\n\ndef IsSignedMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → (physHermite n).coeff i ≤ (physHermite n).coeff j\n\n-- Source: a(n), least exponent of the largest signed coefficient.\nnoncomputable def signedMode (n : ℕ) : ℕ := sInf {j : ℕ | IsSignedMaxExp n j}\n\ndef IsAbsMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → |(physHermite n).coeff i| ≤ |(physHermite n).coeff j|\n\n-- Source: b(n), least exponent attaining the largest absolute coefficient.\nnoncomputable def absMode (n : ℕ) : ℕ := sInf {j : ℕ | IsAbsMaxExp n j}\n\n-- Source: t(n) with b(n) = n - 2 t(n) (b(n) ≤ n by definition).\nnoncomputable def tAbs (n : ℕ) : ℕ := (n - absMode n) / 2\n\nnoncomputable def absMaxCount (n : ℕ) : ℕ := by\n  classical\n  exact ((Finset.range (n + 1)).filter (fun j => IsAbsMaxExp n j)).card\n\n-- Source eq. (maxvalue)/A277280: B(n), the largest signed coefficient of H_n.\nnoncomputable def Bsigned (n : ℕ) : ℚ := (physHermite n).coeff (signedMode n)\n\n-- Source eq. (absolutevalue)/A277281: M(n), the largest absolute coefficient of H_n.\nnoncomputable def Mabs (n : ℕ) : ℚ := |(physHermite n).coeff (absMode n)|\n\nnoncomputable def absDiff (n : ℕ) : ℤ := (absMode (n + 1) : ℤ) - (absMode n : ℤ)\n\n-- Source proof of the corollary: h_k = min{j ≥ 0 : (j+1)(j+2) ≥ 4k}, and the block\n-- indexed by k starts at difference index m_k = 2k + h_k (k ≥ 1), m_0 = 0.\nnoncomputable def hThr (k : ℕ) : ℕ := sInf {j : ℕ | 4 * k ≤ (j + 1) * (j + 2)}\n\nnoncomputable def mThr (k : ℕ) : ℕ := if k = 0 then 0 else 2 * k + hThr k\n\n-- Source: L_j = floor((j+1)(j+2)/4).\ndef Lj (j : ℕ) : ℕ := (j + 1) * (j + 2) / 4\n\ndef wishpool_target_prop : Prop :=\n  -- closed formula and growth\n  (∀ n : ℕ, (absMode n : ℤ) =\n      (n : ℤ) - 2 * ⌊((2 * (n : ℝ) + 5) - Real.sqrt (8 * (n : ℝ) + 17)) / 4⌋) ∧\n  (∃ K : ℝ, ∀ n : ℕ, |(absMode n : ℝ) - Real.sqrt (2 * (n : ℝ))| ≤ K) ∧\n  -- block structure: blocks (1,-1) and (1,1,-1); initial block has length three\n  mThr 1 = 3 ∧\n  (∀ k : ℕ,\n    (mThr (k + 1) = mThr k + 2 ∨ mThr (k + 1) = mThr k + 3) ∧\n    (∀ n : ℕ, mThr k ≤ n → n + 1 < mThr (k + 1) → absDiff n = 1) ∧\n    (∀ n : ℕ, n + 1 = mThr (k + 1) → absDiff n = -1)) ∧\n  -- apart from the initial block, length-three blocks have indices L_j (j ≥ 1)\n  (∀ k : ℕ, 1 ≤ k → (mThr (k + 1) = mThr k + 3 ↔ ∃ j : ℕ, 1 ≤ j ∧ k = Lj j)) ∧\n  (∀ j : ℕ, 1 ≤ j → mThr (Lj j) = 2 * Lj j + j) ∧\n  -- ties: maximizers are b(n), b(n)+2, with opposite signs, and B(n) = M(n)\n  (∀ n : ℕ, absMaxCount n = 2 →\n    {j : ℕ | IsAbsMaxExp n j} = {absMode n, absMode n + 2} ∧\n    (physHermite n).coeff (absMode n) * (physHermite n).coeff (absMode n + 2) < 0 ∧\n    Bsigned n = Mabs n) ∧\n  -- B(n) = M(n) iff two absolute maxima or t(n) even\n  (∀ n : ℕ, Bsigned n = Mabs n ↔ (absMaxCount n = 2 ∨ Even (tAbs n))) ∧\n  -- interlacing\n  (∀ n : ℕ, (signedMode n : ℤ) = (absMode n : ℤ) - 2 ∨ signedMode n = absMode n ∨\n    signedMode n = absMode n + 2)\n",
+   "target_sha256": "4e3e0bee8e19915f5a21c06ffe9d3c7a99f117607c3914721c6c26c28134af9c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e3e0bee8e19915f5a21c06ffe9d3c7a99f117607c3914721c6c26c28134af9c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:07:00.595757143Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_n$, $a(n)$ as in c1; $b(n)$ as in c3. $t(n)$ is the largest qualifying index with $b(n)=n-2t(n)$, i.e. $t(n)=(n-b(n))/2$. $B(n)$ = largest signed coefficient of $H_n$ (A277280), $M(n)$ = largest absolute coefficient (A277281). Absolute difference sequence $e(n)=b(n+1)-b(n)$; blocks indexed by $k$ start at $m_0=0$, $m_k=2k+h_k$ with $h_k=\\min\\{j\\ge0:(j+1)(j+2)\\ge4k\\}$ ($k\\ge1$). $L_j=\\lfloor(j+1)(j+2)/4\\rfloor$.",
+     "domains": "$n,k,j\\in\\mathbb N$; $B,M\\in\\mathbb Q$; formulas over $\\mathbb R$/$\\mathbb Z$.",
+     "quantifiers": "For all $n$: $b(n)=n-2\\lfloor(2n+5-\\sqrt{8n+17})/4\\rfloor$; $\\exists K\\,\\forall n$ $|b(n)-\\sqrt{2n}|\\le K$; $m_1=3$; for all $k$: block $k$ has length 2 or 3 and is $(1,\\dots,1,-1)$; for all $k\\ge1$: block $k$ has length three iff $k=L_j$ for some $j\\ge1$; for all $j\\ge1$: $m_{L_j}=2L_j+j$; for all $n$ with two absolute maxima: maximizers are exactly $b(n),b(n)+2$, with opposite-sign coefficients, and $B(n)=M(n)$; for all $n$: $B(n)=M(n)$ iff (two maxima or $t(n)$ even); for all $n$: $a(n)\\in\\{b(n)-2,b(n),b(n)+2\\}$.",
+     "assumptions": "None.",
+     "conclusions": "As listed in quantifiers.",
+     "boundaries": "Initial block (index $k=0$, starting at $0$) has length three and is excluded from the $L_j$ characterization; $j\\ge1$ for $L_j$. $n=0,1$ give $t=0$.",
+     "nonvacuity": "Source: at degree eight the absolute maxima are at exponents two and four with opposite signs, so the tie clause is non-vacuous; $L_1=1$, $m_1=3$, $m_2=6$.",
+     "why_useful": "Gives the absolute mode explicitly, locates its block types, and relates signed and absolute maxima (A277280 vs A277281).",
+     "prerequisites": "c3 (threshold characterization, strict decrease of ratios), c1 for $a(n)$; sign alternation in the Hermite expansion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Absolute mode: closed formula, block structure, ties, and interlacing with the signed mode",
+     "statement": "With $a,b$ as before, let $t(n)=(n-b(n))/2$, $B(n)$ the largest signed coefficient of $H_n$ and $M(n)$ the largest absolute value of a coefficient. For all $n\\ge0$: $t(n)=\\lfloor (2n+5-\\sqrt{8n+17})/4\\rfloor$, $b(n)=n-2t(n)$ and $b(n)=\\sqrt{2n}+O(1)$. Let $e(n)=b(n+1)-b(n)$, $m_0=0$, $m_k=2k+h_k$ with $h_k=\\min\\{j\\ge0:(j+1)(j+2)\\ge4k\\}$ for $k\\ge1$; then $m_1=3$ and every block $e(m_k),\\dots,e(m_{k+1}-1)$ is $(1,-1)$ or $(1,1,-1)$. For $k\\ge1$, block $k$ has length three iff $k=L_j:=\\lfloor (j+1)(j+2)/4\\rfloor$ for some $j\\ge1$, and then it starts at $2L_j+j$. At every degree with two absolute maxima, the maximizing exponents are exactly $b(n)$ and $b(n)+2$, their coefficients have opposite signs, and $B(n)=M(n)$. More generally $B(n)=M(n)$ iff there are two absolute maxima or $t(n)$ is even. Finally $a(n)\\in\\{b(n)-2,b(n),b(n)+2\\}$ for every $n$.",
+     "motivation": "This gives the absolute mode explicitly, locates its two difference-block types, and relates signed and absolute maxima (OEIS A277280 versus A277281) and the two modes.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the conjectures of Mike Sheppard (A381524, A381737) and on the sequences of V. Reshetnikov (A277280, A277281).",
+     "contribution": "Using the threshold characterization and strict decrease of ratios from the absolute-mode target, the note derives the closed form for $t(n)$ and the block starts $m_k$ from the quadratic condition $(j+1)(j+2)\\ge 4k$. The sign alternation of the Hermite coefficients decides when the signed and absolute maxima agree, including at ties. Comparing with the signed-mode formula gives the interlacing $a(n)\\in\\{b(n)-2,b(n),b(n)+2\\}$."
+    },
+    "zh": {
+     "title": "绝对值众数：闭式公式、分块结构、并列与和有符号众数的交错",
+     "statement": "沿用 $a,b$，令 $t(n)=(n-b(n))/2$，$B(n)$ 为 $H_n$ 的最大有符号系数，$M(n)$ 为系数绝对值的最大值。对所有 $n\\ge0$：$t(n)=\\lfloor (2n+5-\\sqrt{8n+17})/4\\rfloor$，$b(n)=n-2t(n)$，且 $b(n)=\\sqrt{2n}+O(1)$。令 $e(n)=b(n+1)-b(n)$，$m_0=0$，对 $k\\ge1$ 令 $m_k=2k+h_k$，$h_k=\\min\\{j\\ge0:(j+1)(j+2)\\ge4k\\}$；则 $m_1=3$，且每个块 $e(m_k),\\dots,e(m_{k+1}-1)$ 为 $(1,-1)$ 或 $(1,1,-1)$。对 $k\\ge1$，第 $k$ 块长度为三当且仅当 $k=L_j:=\\lfloor (j+1)(j+2)/4\\rfloor$（某 $j\\ge1$），此时它起始于 $2L_j+j$。在每个有两个绝对最大值的次数，取最大值的指数恰为 $b(n)$ 与 $b(n)+2$，它们的系数符号相反，且 $B(n)=M(n)$。更一般地，$B(n)=M(n)$ 当且仅当有两个绝对最大值或 $t(n)$ 为偶数。最后，对每个 $n$ 有 $a(n)\\in\\{b(n)-2,b(n),b(n)+2\\}$。",
+     "motivation": "这给出了绝对值众数的显式表达，确定了其两类差分块的位置，并联系了有符号与绝对值最大系数（OEIS A277280 与 A277281）以及两种众数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，建立在 Mike Sheppard 的猜想（A381524、A381737）及 V. Reshetnikov 的序列（A277280、A277281）之上。",
+     "contribution": "利用绝对值众数目标中的阈值刻画与比值严格递减，文章导出 $t(n)$ 的闭式，并由二次条件 $(j+1)(j+2)\\ge 4k$ 得到块起点 $m_k$。Hermite 系数的符号交替决定了有符号与绝对值最大值何时一致，包括并列情形。与有符号众数公式比较即得交错关系 $a(n)\\in\\{b(n)-2,b(n),b(n)+2\\}$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It has the most components and combines both the signed and absolute analyses with sign considerations.",
+     "zh": "它包含的分量最多，需要结合有符号与绝对值两方面的分析以及符号讨论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-fa20d78312326772ac0c14b7"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-d20400b2b35068431dc79c16"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All seven assertions of Corollary 4 appear with the right scope:\n- closed formula and √(2n)+O(1) growth;\n- block structure with m_0=0, m_k=2k+h_k, taken from the proof's own definition, and the initial block of length three (mThr 1 = 3);\n- length-three blocks exactly at L_j=⌊(j+1)(j+2)/4⌋ for k ≥ 1, starting at 2L_j+j. I checked by hand: L_1=1, L_2=3, m_1=3, m_2=6, m_3=8, m_4=11;\n- tie degrees: maximizer set {b, b+2}, coefficients of opposite sign (product < 0), and B=M;\n- B=M iff a tie or t(n) is even;\n- interlacing a ∈ {b-2, b, b+2}, with b-2 computed in ℤ to avoid truncation.\nBsigned is the coefficient at the least signed maximizer and Mabs is the absolute coefficient at the least absolute maximizer, so these equal the maximum values B(n) and M(n). No hypotheses are added or dropped."
+   },
+   "provenance": {
+    "whole_key": "1a8efee6810e71a60dbd17cb9ac3a679a6d7bb1e5782a0bf20b2b082729ac18d",
+    "child_key": "19f5bca6d8b1460fa347f0677ae07172406883a7945e578ee8fc8bc2adf07d2e",
+    "whole_proposal_sha256": "06340946fb88936d85d274b134c0e9b3fa3dc8bf2eaa7cbd446937c83636319d",
+    "whole_audit_sha256": "521f16f680d52e858379a2ff98b6014fd494096c2ae0469a335fbe9f7e664155",
+    "proposal_sha256": "c0325e5f7f7e9c2de94db4d5ac1a029cf0513f0894e8343a510a70ddf46e6f69",
+    "audit_sha256": "1771df44cf46cb4d735c7ee7749800bc135e555651cb8f7c2253392e8b5cd7bf"
+   }
+  },
+  {
+   "id": "direct-1aa6e3ee797f644fd6f8e46f",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hermite-coefficient-modes-v3/note.tex",
+    "sha256": "7ff60aa2643e4bd3850346d63401de04c9055d8900ac65df141d47c66a1ed901",
+    "bytes": 18492,
+    "locator": "quote_1: bytes 13672..13913 sha256 94daed2d6f08ff00f9e4176704d6613ec173bc6b2a50da9e9a90160e33082e21"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial Filter Topology\n\n-- Source eq. (hermite) (DLMF 18.5.13): physicists' Hermite polynomial\n-- H_n(x) = n! * sum_{k=0}^{floor(n/2)} (-1)^k (2x)^{n-2k} / (k! (n-2k)!).\nnoncomputable def physHermite (n : ℕ) : Polynomial ℚ :=\n  ∑ k ∈ Finset.range (n / 2 + 1),\n    C ((n.factorial : ℚ) * (-1) ^ k * 2 ^ (n - 2 * k) /\n        ((k.factorial : ℚ) * ((n - 2 * k).factorial : ℚ))) * X ^ (n - 2 * k)\n\ndef IsSignedMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → (physHermite n).coeff i ≤ (physHermite n).coeff j\n\nnoncomputable def signedMode (n : ℕ) : ℕ := sInf {j : ℕ | IsSignedMaxExp n j}\n\ndef IsAbsMaxExp (n j : ℕ) : Prop :=\n  j ≤ n ∧ ∀ i : ℕ, i ≤ n → |(physHermite n).coeff i| ≤ |(physHermite n).coeff j|\n\nnoncomputable def absMode (n : ℕ) : ℕ := sInf {j : ℕ | IsAbsMaxExp n j}\n\n-- A277280: B(n), the largest signed coefficient of H_n.\nnoncomputable def Bsigned (n : ℕ) : ℝ := ((physHermite n).coeff (signedMode n) : ℝ)\n\n-- A277281: M(n), the largest absolute value of a coefficient of H_n.\nnoncomputable def Mabs (n : ℕ) : ℝ := (|(physHermite n).coeff (absMode n)| : ℝ)\n\ndef wishpool_target_prop : Prop :=\n  Tendsto (fun n : ℕ => Bsigned n / Mabs n) atTop (𝓝 1) ∧\n  Tendsto (fun n : ℕ => Bsigned (n + 1) / (Bsigned n * Real.sqrt (n : ℝ))) atTop\n    (𝓝 (Real.sqrt 2)) ∧\n  Tendsto (fun n : ℕ => Mabs (n + 1) / (Mabs n * Real.sqrt (n : ℝ))) atTop\n    (𝓝 (Real.sqrt 2))\n",
+   "target_sha256": "8d473846ffda885a296381527b93fae90625ba822bf0b35db95c38b174a983c3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8d473846ffda885a296381527b93fae90625ba822bf0b35db95c38b174a983c3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:07:10.478627010Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$B(n)$ = largest signed coefficient of $H_n$ (A277280), $M(n)$ = largest absolute value of a coefficient of $H_n$ (A277281), with $H_n$ as in c1.",
+     "domains": "$n\\in\\mathbb N$; values in $\\mathbb R$.",
+     "quantifiers": "Limits as $n\\to\\infty$ over $\\mathbb N$.",
+     "assumptions": "None.",
+     "conclusions": "$B(n)/M(n)\\to1$, $B(n+1)/(B(n)\\sqrt n)\\to\\sqrt2$, $M(n+1)/(M(n)\\sqrt n)\\to\\sqrt2$.",
+     "boundaries": "$n=0$ term has $\\sqrt0=0$ (Lean gives $x/0=0$), irrelevant for limits. $B(n),M(n)>0$ for all $n$.",
+     "nonvacuity": "No hypotheses; e.g. $B(5)=120$ (source example).",
+     "why_useful": "Determines the growth of the maximal coefficients A277280 and A277281 (source coverage table: 'ratio plot').",
+     "prerequisites": "c1, c3, c4 (formulas for $a,b,q,t$ and $B=M$ for even $t$), and the closed forms $B(n)=n!2^{a(n)}/((2q(n))!a(n)!)$, $M(n)=n!2^{b(n)}/(((n-b(n))/2)!b(n)!)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Asymptotic ratios of maximal Hermite coefficients",
+     "statement": "Let $B(n)$ be the largest signed coefficient of $H_n$ (OEIS A277280) and $M(n)$ the largest absolute value of a coefficient of $H_n$ (A277281). Then $\\lim_{n\\to\\infty}B(n)/M(n)=1$ and $\\lim_{n\\to\\infty}\\frac{B(n+1)}{B(n)\\sqrt n}=\\lim_{n\\to\\infty}\\frac{M(n+1)}{M(n)\\sqrt n}=\\sqrt2$.",
+     "motivation": "This determines the growth rate of the maximal coefficients of Hermite polynomials, the sequences A277280 and A277281.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the sequences A277280 and A277281 are due to V. Reshetnikov.",
+     "contribution": "The proof uses the closed forms $B(n)=n!\\,2^{a(n)}/((2q(n))!\\,a(n)!)$ and $M(n)=n!\\,2^{b(n)}/(((n-b(n))/2)!\\,b(n)!)$ together with the formulas for $a,b,q,t$ and the equality $B=M$ for even $t$. Stirling-type estimates, together with $a(n),b(n)=\\sqrt{2n}+O(1)$, give the ratio limits."
+    },
+    "zh": {
+     "title": "Hermite 多项式最大系数的渐近比值",
+     "statement": "设 $B(n)$ 为 $H_n$ 的最大有符号系数（OEIS A277280），$M(n)$ 为 $H_n$ 系数绝对值的最大值（A277281）。则 $\\lim_{n\\to\\infty}B(n)/M(n)=1$，且 $\\lim_{n\\to\\infty}\\frac{B(n+1)}{B(n)\\sqrt n}=\\lim_{n\\to\\infty}\\frac{M(n+1)}{M(n)\\sqrt n}=\\sqrt2$。",
+     "motivation": "这确定了 Hermite 多项式最大系数（序列 A277280 与 A277281）的增长速度。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；序列 A277280 与 A277281 归功于 V. Reshetnikov。",
+     "contribution": "证明使用闭式 $B(n)=n!\\,2^{a(n)}/((2q(n))!\\,a(n)!)$ 与 $M(n)=n!\\,2^{b(n)}/(((n-b(n))/2)!\\,b(n)!)$，以及 $a,b,q,t$ 的公式和 $t$ 为偶数时 $B=M$ 的结论。结合 $a(n),b(n)=\\sqrt{2n}+O(1)$ 与 Stirling 型估计得到比值极限。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short asymptotic corollary, but it needs the formulas from the other targets.",
+     "zh": "这是一个简短的渐近推论，但需要用到其他目标中的公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-fa20d78312326772ac0c14b7"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-d20400b2b35068431dc79c16"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-e940a041b4169a23514fd516"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "B(n) and M(n) are the real casts of the maximal signed coefficient and the maximal absolute coefficient of H_n, matching A277280/A277281 as used in the source. The three Tendsto statements on ℕ → ℝ are exactly B/M → 1, B(n+1)/(B(n)√n) → √2 and M(n+1)/(M(n)√n) → √2. Lean's x/0=0 convention only affects the n=0 term and has no effect on the limits."
+   },
+   "provenance": {
+    "whole_key": "1a8efee6810e71a60dbd17cb9ac3a679a6d7bb1e5782a0bf20b2b082729ac18d",
+    "child_key": "7c0db2038b2ef585482271c4cfe9bb259a6bfe5815f9b9f4c58cb412cafa74b9",
+    "whole_proposal_sha256": "06340946fb88936d85d274b134c0e9b3fa3dc8bf2eaa7cbd446937c83636319d",
+    "whole_audit_sha256": "521f16f680d52e858379a2ff98b6014fd494096c2ae0469a335fbe9f7e664155",
+    "proposal_sha256": "cd3d10cc183e9dae38f2cf34e68868b5e68157c736841117c1708918409883f4",
+    "audit_sha256": "606730b877576f57019789a3e9021a4f9c0b9c9992d4fcf1197941de76038297"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,512 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "mathex-2026-mo511715-cutoff-bound",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24446062-a-negative-answer-to-mathex-s-cutoff-series-question-beyond-ghafari-s-masks",
+  "revision": "cf02529de88dc62da9bbd940f7887d3d6e80d31e",
+  "tree": "c28df57430c8e552ba4f005a4a53ee7bf5be8111"
+ },
+ "archive_sha256": "fd8e3673795e323b9c4ad07b08c49b820b376d3e6869dc189f270badc9a95a69",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24446062\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24446063\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13965, \"sha256\": \"fd8e3673795e323b9c4ad07b08c49b820b376d3e6869dc189f270badc9a95a69\", \"url\": \"/api/v1/collected-papers/mathex-2026-mo511715-cutoff-bound/files/source?version=2\"}, \"work\": \"mathex-2026-mo511715-cutoff-bound\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-1a6d62e2345b1c27e521d117",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 6118..6760 sha256 aa46f6ba263861d5703261bb6cd89d2569bf5bc4aa13aa3171783ec3e7664f28; quote_2: bytes 5534..5605 sha256 d5224aa57e946096a111bf5cfef9b2ae226f71b7b88cc68edd61b6b57496a144; quote_3: bytes 5990..6069 sha256 ddd03976f79bc16ea9a493aa0510ead63ab3e5d6db37d377908efba4056c992c"
+   },
+   "lean": "import Mathlib\n\n-- Euclidean norm of an integer vector in ℤ^5 (note.tex: \"All vector norms below are Euclidean\")\nnoncomputable def znorm (k : Fin 5 → ℤ) : ℝ := Real.sqrt (∑ i, ((k i : ℝ)) ^ 2)\n\n-- integer vector viewed as a real vector (argument of the cutoff ζ)\ndef zreal (k : Fin 5 → ℤ) : Fin 5 → ℝ := fun i => (k i : ℝ)\n\n-- D = 2π (note.tex)\nnoncomputable def Dc : ℝ := 2 * Real.pi\n\n-- I(q;L,A,B), eq:integral of note.tex\nnoncomputable def Iint (q L A B : ℝ) : ℝ :=\n  ∫ α in (0 : ℝ)..q, Real.exp (-L * (q - α)) *\n    ∫ v₁ in (0 : ℝ)..α, ∫ v₂ in (0 : ℝ)..α,\n      Real.exp (-A * (q + α - 2 * v₁) - B * (q + α - 2 * v₂))\n\n-- K_ψ(q,n,m₁,m₂), eq:kernel of note.tex\nnoncomputable def Kker (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (q : ℝ)\n    (n m₁ m₂ : Fin 5 → ℤ) : ℝ :=\n  Dc ^ 2 * znorm (n - m₁) ^ 2 * ψ (n - m₁) m₁ *\n    Iint q (Dc ^ 4 * znorm (n - m₁) ^ 4) (Dc ^ 4 * znorm (m₁ - m₂) ^ 4)\n      (Dc ^ 4 * znorm m₂ ^ 4)\n\n-- φ_ε(q,n), eq:phi of note.tex (the sum has finite support for compactly supported ζ)\nnoncomputable def phiE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε q : ℝ) (n : Fin 5 → ℤ) : ℝ :=\n  ∑' m : (Fin 5 → ℤ) × (Fin 5 → ℤ),\n    Kker ψ q n m.1 m.2 * ‖ζ (ε • zreal (m.1 - m.2))‖ ^ 2 * ‖ζ (ε • zreal m.2)‖ ^ 2\n\n-- Δ_ε(r,u) = φ_ε(r,u) - φ_ε(r,0), eq:delta of note.tex\nnoncomputable def DeltaE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε r : ℝ) (u : Fin 5 → ℤ) : ℝ :=\n  phiE ζ ψ ε r u - phiE ζ ψ ε r 0\n\n-- the selected mask ψ_v, eq:selected of note.tex\nnoncomputable def psiSel (v : Fin 5 → ℤ) (k l : Fin 5 → ℤ) : ℝ :=\n  if k + l = v ∧ (9 / 64 : ℝ) * znorm k ≤ znorm l ∧ znorm l ≤ (64 / 9 : ℝ) * znorm k\n  then 1 else 0\n\n-- constants η, κ, c of eq:constants\nnoncomputable def etaC : ℝ := 1 / (20000 * Dc ^ 4)\nnoncomputable def kappaC : ℝ := Dc ^ 2 * Real.exp (-1) * etaC ^ 3\nnoncomputable def cC : ℝ := kappaC / 16\n\n-- Theorem thm:main (logarithmic lower bound, divergence, and j₀ = 0 for q = 1, v = e)\ndef wishpool_target_prop : Prop :=\n  ∀ (F : Type) [RCLike F] (ζ : (Fin 5 → ℝ) → F),\n    HasCompactSupport ζ → ContinuousAt ζ 0 → ζ 0 = 1 →\n    ∃ ρ : ℝ, 0 < ρ ∧ ρ ≤ 1 ∧\n      (∀ q : ℝ, 0 < q → ∀ v : Fin 5 → ℤ, v ≠ 0 → ∀ j₀ : ℕ,\n        max 1 (znorm v) ≤ (2 : ℝ) ^ j₀ → etaC * (2 : ℝ) ^ (-(4 * (j₀ : ℤ))) ≤ q / 2 →\n        ∀ ε : ℝ, 0 < ε → ε ≤ ρ / (5 * (2 : ℝ) ^ j₀) →\n          cC * (1 + (⌊Real.logb 2 (ρ / (5 * ε))⌋ : ℝ) - (j₀ : ℝ))\n            ≤ DeltaE ζ (psiSel v) ε q v) ∧\n      (∀ q : ℝ, 0 < q → ∀ v : Fin 5 → ℤ, v ≠ 0 →\n        Filter.Tendsto (fun ε => DeltaE ζ (psiSel v) ε q v)\n          (nhdsWithin 0 (Set.Ioi 0)) Filter.atTop) ∧\n      (max 1 (znorm (Pi.single 0 1)) ≤ (2 : ℝ) ^ (0 : ℕ) ∧\n        etaC * (2 : ℝ) ^ (-(4 * ((0 : ℕ) : ℤ))) ≤ (1 : ℝ) / 2)\n",
+   "target_sha256": "f86b54de43c54e93995472919b924847c52e12f3d1202051b39ca3866f75cb65",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f86b54de43c54e93995472919b924847c52e12f3d1202051b39ca3866f75cb65",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:18:37.144940168Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F=\\mathbb R$ or $\\mathbb C$; norms on $\\mathbb Z^5$ are Euclidean, $|k|=\\sqrt{\\sum_i k_i^2}$. $D=2\\pi$. $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}dv_2dv_1d\\alpha$. $K_\\psi(q,n,m_1,m_2)=D^2|n-m_1|^2\\psi(n-m_1,m_1)\\,I(q;D^4|n-m_1|^4,D^4|m_1-m_2|^4,D^4|m_2|^4)$. $\\phi_\\epsilon(q,n)=\\sum_{m_1,m_2\\in\\mathbb Z^5}K_\\psi(q,n,m_1,m_2)|\\zeta(\\epsilon(m_1-m_2))|^2|\\zeta(\\epsilon m_2)|^2$ (finitely many nonzero terms since $\\zeta$ has compact support), $\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$. The mask $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$. Constants $\\eta=1/(20000D^4)$, $\\kappa=D^2e^{-1}\\eta^3$, $c=\\kappa/16$.",
+     "domains": "$\\zeta:\\mathbb R^5\\to F$; $\\rho\\in(0,1]$ real; $q>0$ real; $v\\in\\mathbb Z^5\\setminus\\{0\\}$; $j_0\\in\\mathbb N$; $\\epsilon$ real with $0<\\epsilon\\le\\rho/(5\\cdot2^{j_0})$.",
+     "quantifiers": "For all $F\\in\\{\\mathbb R,\\mathbb C\\}$ and all $\\zeta$ (compactly supported, continuous at 0, $\\zeta(0)=1$) there exists $\\rho\\in(0,1]$ such that for all $q>0$, all $v\\ne0$, all $j_0\\in\\mathbb N$ with $2^{j_0}\\ge\\max\\{1,|v|\\}$ and $\\eta2^{-4j_0}\\le q/2$, and all $0<\\epsilon\\le\\rho/(5\\cdot 2^{j_0})$: the bound holds. $\\rho$ depends only on $\\zeta$.",
+     "assumptions": "$\\zeta$ compactly supported, continuous at zero, $\\zeta(0)=1$; $q>0$; $v\\ne0$; $2^{j_0}\\ge\\max\\{1,|v|\\}$; $\\eta2^{-4j_0}\\le q/2$; $0<\\epsilon\\le\\rho/(5\\cdot2^{j_0})$.",
+     "conclusions": "$\\Delta_\\epsilon(q,v)\\ge c(1+\\lfloor\\log_2(\\rho/(5\\epsilon))\\rfloor-j_0)$ for the mask $\\psi_v$; in particular $\\Delta_\\epsilon(q,v)\\to+\\infty$ as $\\epsilon\\downarrow0$; and for $q=1$, $v=e=(1,0,0,0,0)$ the choice $j_0=0$ satisfies the two conditions.",
+     "boundaries": "$q=0$ and $v=0$ excluded; $\\epsilon=\\rho/(5\\cdot2^{j_0})$ included (then the floor equals $j_0$ and the bound is $c$). $\\rho=1$ allowed.",
+     "nonvacuity": "Any smooth bump with value 1 at 0 (e.g. the real bump used in the Lean source) is a valid cutoff; for $q=1$, $v=e$ the source notes $j_0=0$ is admissible, and every $\\epsilon\\in(0,\\rho/5]$ is allowed.",
+     "why_useful": "It is the core obstruction: one admissible mask isolates a nonzero output so the zero-output subtraction cancels nothing, and the series grows like $\\log(1/\\epsilon)$, answering the MathOverflow question negatively at every positive time and for every reasonable cutoff.",
+     "prerequisites": "Lemma lem:time (time-integral lower bound $I\\ge e^{-1}h^3$); elementary lattice-block counting with Euclidean norm bounds; continuity of $\\zeta$ at zero."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Logarithmic lower bound and divergence of the cutoff series for the isolating mask",
+     "statement": "Throughout, $F=\\mathbb R$ or $\\mathbb C$, $|\\cdot|$ is the Euclidean norm on $\\mathbb Z^5$, and $D=2\\pi$. For $q\\ge0$, $L,A,B\\ge0$ put $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$. For a mask $\\psi$, $K_\\psi(q,n,m_1,m_2)=D^2|n-m_1|^2\\psi(n-m_1,m_1)\\,I(q;D^4|n-m_1|^4,D^4|m_1-m_2|^4,D^4|m_2|^4)$, $\\phi_\\epsilon(q,n)=\\sum_{m_1,m_2\\in\\mathbb Z^5}K_\\psi(q,n,m_1,m_2)|\\zeta(\\epsilon(m_1-m_2))|^2|\\zeta(\\epsilon m_2)|^2$ (finitely many nonzero terms since $\\zeta$ has compact support), and $\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$. For $v\\in\\mathbb Z^5\\setminus\\{0\\}$ the mask is $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$. Let $\\eta=1/(20000D^4)$, $\\kappa=D^2e^{-1}\\eta^3$, $c=\\kappa/16$.\n\nLet $\\zeta:\\mathbb R^5\\to F$ be compactly supported, continuous at $0$, with $\\zeta(0)=1$. Then there is $\\rho\\in(0,1]$ (depending only on $\\zeta$) such that for all $q>0$, all $v\\ne0$ and all integers $j_0\\ge0$ with $2^{j_0}\\ge\\max\\{1,|v|\\}$ and $\\eta2^{-4j_0}\\le q/2$, and all $0<\\epsilon\\le\\rho/(5\\cdot2^{j_0})$, for the mask $\\psi_v$:\n$$\\Delta_\\epsilon(q,v)\\ge c\\Big(1+\\Big\\lfloor\\log_2\\frac{\\rho}{5\\epsilon}\\Big\\rfloor-j_0\\Big).$$\nIn particular $\\Delta_\\epsilon(q,v)\\to+\\infty$ as $\\epsilon\\downarrow0$ for every $q>0$, $v\\ne0$; and for $q=1$, $v=e=(1,0,0,0,0)$ the choice $j_0=0$ is admissible.",
+     "motivation": "MathOverflow question 511715 asks for a uniform Hölder-type estimate for the cutoff series $\\Delta_\\epsilon$. This theorem is the core obstruction: one admissible mask isolates a nonzero output, so subtracting the zero-output term cancels nothing, and the series grows like $\\log(1/\\epsilon)$ at every positive time and for every compactly supported cutoff continuous at zero with value one there.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, answering negatively the question of mathex (MathOverflow 511715, revision 2). It complements Ghafari's bound for a related Littlewood–Paley-mask series (2026, Appendix H, Lemma H.0.1), which is not used in the proof.",
+     "contribution": "For each integer $N\\ge\\max\\{1,|v|\\}$ the proof takes the lattice block $[N,2N)^5$, on which coordinatewise bounds show $\\psi_v=1$ and all relevant norms are comparable to $N$. The time-integral lower bound of the key lemma gives each of the $N^{10}$ pairs in such a block a contribution of order $\\kappa/N^{10}$, so each block contributes a uniform positive amount, and continuity of $\\zeta$ at zero keeps the cutoff factors bounded below for small $\\epsilon$. Dyadic scales $N=2^j$ give disjoint blocks, and summing over about $\\log_2(\\rho/(5\\epsilon))-j_0$ of them yields the logarithmic lower bound."
+    },
+    "zh": {
+     "title": "隔离掩码下截断级数的对数下界与发散",
+     "statement": "以下 $F=\\mathbb R$ 或 $\\mathbb C$，$|\\cdot|$ 为 $\\mathbb Z^5$ 上的欧氏范数，$D=2\\pi$。对 $q\\ge0$，$L,A,B\\ge0$，令 $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$。对掩码 $\\psi$，$K_\\psi(q,n,m_1,m_2)=D^2|n-m_1|^2\\psi(n-m_1,m_1)\\,I(q;D^4|n-m_1|^4,D^4|m_1-m_2|^4,D^4|m_2|^4)$，$\\phi_\\epsilon(q,n)=\\sum_{m_1,m_2\\in\\mathbb Z^5}K_\\psi(q,n,m_1,m_2)|\\zeta(\\epsilon(m_1-m_2))|^2|\\zeta(\\epsilon m_2)|^2$（因 $\\zeta$ 具有紧支集，仅有限项非零），$\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$。对 $v\\in\\mathbb Z^5\\setminus\\{0\\}$，掩码为 $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$。令 $\\eta=1/(20000D^4)$，$\\kappa=D^2e^{-1}\\eta^3$，$c=\\kappa/16$。\n\n设 $\\zeta:\\mathbb R^5\\to F$ 具有紧支集，在 $0$ 处连续，且 $\\zeta(0)=1$。则存在仅依赖于 $\\zeta$ 的 $\\rho\\in(0,1]$，使得对所有 $q>0$、所有 $v\\ne0$、所有满足 $2^{j_0}\\ge\\max\\{1,|v|\\}$ 且 $\\eta2^{-4j_0}\\le q/2$ 的整数 $j_0\\ge0$，以及所有 $0<\\epsilon\\le\\rho/(5\\cdot2^{j_0})$，对掩码 $\\psi_v$ 有\n$$\\Delta_\\epsilon(q,v)\\ge c\\Big(1+\\Big\\lfloor\\log_2\\frac{\\rho}{5\\epsilon}\\Big\\rfloor-j_0\\Big).$$\n特别地，对每个 $q>0$、$v\\ne0$，当 $\\epsilon\\downarrow0$ 时 $\\Delta_\\epsilon(q,v)\\to+\\infty$；并且对 $q=1$、$v=e=(1,0,0,0,0)$，可取 $j_0=0$。",
+     "motivation": "MathOverflow 问题 511715 要求截断级数 $\\Delta_\\epsilon$ 的一致 Hölder 型估计。本定理给出核心障碍：一个容许掩码即可隔离出非零输出，因此减去零输出项并无抵消，级数在每个正时间、对任何紧支集且在 $0$ 处连续并取值 $1$ 的截断，均以 $\\log(1/\\epsilon)$ 的速度增长。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，对 mathex 提出的问题（MathOverflow 511715，第 2 版）给出否定回答。它补充了 Ghafari 关于相关 Littlewood–Paley 掩码级数的界（2026，附录 H，引理 H.0.1），证明中并未使用该结果。",
+     "contribution": "对每个整数 $N\\ge\\max\\{1,|v|\\}$，证明取格点块 $[N,2N)^5$，由逐坐标估计可知在其上 $\\psi_v=1$，且所有相关范数与 $N$ 同阶。关键引理中的时间积分下界使每个这样的块贡献一个一致的正量，而 $\\zeta$ 在零处的连续性使 $\\epsilon$ 足够小时截断因子有下界。取二进尺度 $N=2^j$ 得到互不相交的块，对约 $\\log_2(\\rho/(5\\epsilon))-j_0$ 个块求和即得对数下界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the central result and the most direct statement of the divergence; the other results either feed into it or refine it.",
+     "zh": "这是核心结果，最直接地陈述了发散；其余结果或为其提供输入，或为其细化。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-cc4fc1899d50fa567fd8b173"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions Iint, Kker, phiE, DeltaE, psiSel, etaC, kappaC, cC copy eq:integral, eq:kernel, eq:phi, eq:delta, eq:selected and eq:constants term by term, with D=2π and Euclidean norms. The proposition quantifies ∀F RCLike, ∀ζ compactly supported, continuous at 0, ζ(0)=1, ∃ρ∈(0,1] with: the bound `cC * (1 + ⌊logb 2 (ρ/(5ε))⌋ - j₀) ≤ DeltaE ζ (psiSel v) ε q v` for all q>0, v≠0, j₀ with `max 1 (znorm v) ≤ 2^j₀` and `etaC * 2^(-4j₀) ≤ q/2`, and 0<ε≤ρ/(5·2^j₀); divergence along 𝓝[>]0 for every q>0, v≠0; and the arithmetic fact that j₀=0 is admissible for q=1, v=e. This is exactly Theorem thm:main, with ρ depending only on ζ, the quantifier order as in the source, and all boundary cases (ε equal to the upper endpoint) included."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "7cb0c9fde0e2941c0052b0470c2028c75959e96f781f60bc1f1d95de261c0e2c",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "274ecdf6869def46aed325c095d074d60b669c136273f16061d0a536bf5ffa07",
+    "audit_sha256": "de2ef6c5c972b5b8d4068799f25dbd176d80a228fed2d3cac011b7c4562d2f31"
+   }
+  },
+  {
+   "id": "direct-cc4fc1899d50fa567fd8b173",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 6806..6883 sha256 d8332d3789217db30500aeda61cff5e7c82b34d0ead33903c7f93e407f15a268; quote_2: bytes 3821..3856 sha256 c4fc296fa440ce2b262f02b14136b1bb39aee8b35da207890bf75b198048f480"
+   },
+   "lean": "import Mathlib\n\n-- I(q;L,A,B), eq:integral of note.tex (defined for q ≥ 0 and L,A,B ≥ 0); the inner\n-- iterated integral over [0,α]^2 equals the product-measure integral (continuous integrand)\nnoncomputable def Iint (q L A B : ℝ) : ℝ :=\n  ∫ α in (0 : ℝ)..q, Real.exp (-L * (q - α)) *\n    ∫ v₁ in (0 : ℝ)..α, ∫ v₂ in (0 : ℝ)..α,\n      Real.exp (-A * (q + α - 2 * v₁) - B * (q + α - 2 * v₂))\n\n-- Lemma lem:time\ndef wishpool_target_prop : Prop :=\n  ∀ q h L A B : ℝ, 0 ≤ L → 0 ≤ A → 0 ≤ B →\n    0 < q → 0 < h → h ≤ q / 2 → (L + 3 * A + 3 * B) * h ≤ 1 →\n      Real.exp (-1) * h ^ 3 ≤ Iint q L A B\n",
+   "target_sha256": "c2f43a942a2f4c526dea0460c02ba91bdba17ab1a163329aa3188641cdae4d8d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c2f43a942a2f4c526dea0460c02ba91bdba17ab1a163329aa3188641cdae4d8d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:18:47.262113437Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$, defined for $q\\ge0$, $L,A,B\\ge0$.",
+     "domains": "$q,h,L,A,B\\in\\mathbb R$.",
+     "quantifiers": "For all real $q,h,L,A,B$ with the hypotheses.",
+     "assumptions": "$L,A,B\\ge0$ (domain of the definition of $I$); $q>0$; $0<h\\le q/2$; $(L+3A+3B)h\\le1$.",
+     "conclusions": "$I(q;L,A,B)\\ge e^{-1}h^3$.",
+     "boundaries": "$h=q/2$ included; equality $(L+3A+3B)h=1$ included; $L=A=B=0$ included.",
+     "nonvacuity": "E.g. $q=1$, $h=1/2$, $L=A=B=0$; in the theorem's proof $h=\\eta/N^4$ with $(L+3A+3B)h\\le 11/16$.",
+     "why_useful": "Gives the uniform positive lower bound on the time integral that makes each lattice block contribute at least $\\kappa/N^{10}$.",
+     "prerequisites": "Monotonicity of the integral of a nonnegative function under restriction of the domain."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lower bound for the triple time integral on a small final window",
+     "statement": "For $q\\ge0$ and $L,A,B\\ge0$ let $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$. If $L,A,B\\ge0$, $q>0$, $0<h\\le q/2$ and $(L+3A+3B)h\\le1$, then $I(q;L,A,B)\\ge e^{-1}h^3$.",
+     "motivation": "The cutoff series is weighted by this time integral. A lower bound that does not degrade with the (possibly huge) decay rates $L,A,B$ is needed so that every lattice block contributes a definite positive amount.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; the paper does not attribute it to earlier work.",
+     "contribution": "Since the integrand is nonnegative, one restricts to the region $q-h\\le\\alpha\\le q$, $\\alpha-h\\le v_1,v_2\\le\\alpha$, which lies in the original domain because $h\\le q/2$. There $0\\le q-\\alpha\\le h$ and $0\\le q+\\alpha-2v_i\\le3h$, so by $(L+3A+3B)h\\le1$ the integrand is at least $e^{-1}$, and the region has volume $h^3$."
+    },
+    "zh": {
+     "title": "小末端时间窗口上三重时间积分的下界",
+     "statement": "对 $q\\ge0$ 及 $L,A,B\\ge0$，令 $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$。若 $L,A,B\\ge0$，$q>0$，$0<h\\le q/2$ 且 $(L+3A+3B)h\\le1$，则 $I(q;L,A,B)\\ge e^{-1}h^3$。",
+     "motivation": "截断级数以该时间积分为权重。需要一个不随（可能很大的）衰减率 $L,A,B$ 而变坏的下界，使每个格点块都有确定的正贡献。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；文中未将其归于先前工作。",
+     "contribution": "由于被积函数非负，只需限制到区域 $q-h\\le\\alpha\\le q$，$\\alpha-h\\le v_1,v_2\\le\\alpha$；因 $h\\le q/2$，该区域含于原积分区域。在其上 $0\\le q-\\alpha\\le h$ 且 $0\\le q+\\alpha-2v_i\\le3h$，故由 $(L+3A+3B)h\\le1$ 知被积函数至少为 $e^{-1}$，而该区域体积为 $h^3$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained elementary calculus estimate with no lattice sums; the easiest entry point.",
+     "zh": "这是一个自包含的初等微积分估计，不涉及格点和，是最容易入手的目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Iint is the triple integral of eq:integral with the source's limits, and the hypotheses q>0, 0<h≤q/2, (L+3A+3B)h≤1 and the conclusion exp(-1)·h^3 ≤ I are exactly as in Lemma lem:time. Some hypotheses are satisfiable (e.g. q=1, h=1/2, L=A=B=0), and the conclusion is a real inequality, not a trivial one."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "1272206cd6f13617e82e68f1cb837fcdeac05828284f55ee72b636514aaecdb5",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "93ecb0806141ccebb6f69d09ade44464ce2c7797b07bdc49480bfe23abf4f39d",
+    "audit_sha256": "8f2bde74f6d508457eee9442e0a3837bc6cd16d5d1adcfb0946a1a522c3a8808"
+   }
+  },
+  {
+   "id": "direct-5725112bee4d2ebf994d70f3",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 9165..9391 sha256 2666302fef60d43a52d8f3439ac3043bc247b01b9ce49dd5ecd69254d2465416; quote_2: bytes 4913..5003 sha256 0ae41dbde1a7876cc6525d9b07d13db5f2824d941bf2aebb2e3b0b8f20040a59"
+   },
+   "lean": "import Mathlib\n\n-- Euclidean norm of an integer vector in ℤ^5 (note.tex: \"All vector norms below are Euclidean\")\nnoncomputable def znorm (k : Fin 5 → ℤ) : ℝ := Real.sqrt (∑ i, ((k i : ℝ)) ^ 2)\n\n-- integer vector viewed as a real vector (argument of the cutoff ζ)\ndef zreal (k : Fin 5 → ℤ) : Fin 5 → ℝ := fun i => (k i : ℝ)\n\n-- D = 2π (note.tex)\nnoncomputable def Dc : ℝ := 2 * Real.pi\n\n-- I(q;L,A,B), eq:integral of note.tex\nnoncomputable def Iint (q L A B : ℝ) : ℝ :=\n  ∫ α in (0 : ℝ)..q, Real.exp (-L * (q - α)) *\n    ∫ v₁ in (0 : ℝ)..α, ∫ v₂ in (0 : ℝ)..α,\n      Real.exp (-A * (q + α - 2 * v₁) - B * (q + α - 2 * v₂))\n\n-- K_ψ(q,n,m₁,m₂), eq:kernel of note.tex\nnoncomputable def Kker (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (q : ℝ)\n    (n m₁ m₂ : Fin 5 → ℤ) : ℝ :=\n  Dc ^ 2 * znorm (n - m₁) ^ 2 * ψ (n - m₁) m₁ *\n    Iint q (Dc ^ 4 * znorm (n - m₁) ^ 4) (Dc ^ 4 * znorm (m₁ - m₂) ^ 4)\n      (Dc ^ 4 * znorm m₂ ^ 4)\n\n-- φ_ε(q,n), eq:phi of note.tex (the sum has finite support for compactly supported ζ)\nnoncomputable def phiE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε q : ℝ) (n : Fin 5 → ℤ) : ℝ :=\n  ∑' m : (Fin 5 → ℤ) × (Fin 5 → ℤ),\n    Kker ψ q n m.1 m.2 * ‖ζ (ε • zreal (m.1 - m.2))‖ ^ 2 * ‖ζ (ε • zreal m.2)‖ ^ 2\n\n-- Δ_ε(r,u) = φ_ε(r,u) - φ_ε(r,0), eq:delta of note.tex\nnoncomputable def DeltaE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε r : ℝ) (u : Fin 5 → ℤ) : ℝ :=\n  phiE ζ ψ ε r u - phiE ζ ψ ε r 0\n\n-- the selected mask ψ_v, eq:selected of note.tex\nnoncomputable def psiSel (v : Fin 5 → ℤ) (k l : Fin 5 → ℤ) : ℝ :=\n  if k + l = v ∧ (9 / 64 : ℝ) * znorm k ≤ znorm l ∧ znorm l ≤ (64 / 9 : ℝ) * znorm k\n  then 1 else 0\n\n-- Corollary cor:interval: ψ_v is symmetric, and no finite real C, δ satisfy eq:asked\n-- (at time q, output v, mask ψ_v) for all distinct ε₁, ε₂ ∈ (0,E]\ndef wishpool_target_prop : Prop :=\n  ∀ (F : Type) [RCLike F] (ζ : (Fin 5 → ℝ) → F),\n    HasCompactSupport ζ → ContinuousAt ζ 0 → ζ 0 = 1 →\n    ∀ q : ℝ, 0 < q → ∀ v : Fin 5 → ℤ, v ≠ 0 → ∀ E : ℝ, 0 < E →\n      (∀ k l : Fin 5 → ℤ, psiSel v k l = psiSel v l k) ∧\n      ¬ ∃ C δ : ℝ, ∀ ε₁ ε₂ : ℝ, ε₁ ∈ Set.Ioc 0 E → ε₂ ∈ Set.Ioc 0 E → ε₁ ≠ ε₂ →\n        |DeltaE ζ (psiSel v) ε₂ q v - DeltaE ζ (psiSel v) ε₁ q v|\n          ≤ C * |ε₂ - ε₁| ^ δ\n",
+   "target_sha256": "b7db1f5a7ba1c373ff74038639e0c75df5557f99d9ebb97a6731b6df43d9a18e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b7db1f5a7ba1c373ff74038639e0c75df5557f99d9ebb97a6731b6df43d9a18e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:18:58.362133974Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same $I$, $K_\\psi$, $\\phi_\\epsilon$, $\\Delta_\\epsilon$, $\\psi_v$ as in c1. eq:asked is $|\\Delta_{\\epsilon_2}(r,u)-\\Delta_{\\epsilon_1}(r,u)|\\le C|\\epsilon_2-\\epsilon_1|^\\delta$.",
+     "domains": "$\\zeta:\\mathbb R^5\\to F$, $F\\in\\{\\mathbb R,\\mathbb C\\}$; $q>0$; $v\\in\\mathbb Z^5\\setminus\\{0\\}$; $E>0$; $C,\\delta\\in\\mathbb R$; $\\epsilon_1,\\epsilon_2\\in(0,E]$.",
+     "quantifiers": "For all $\\zeta$ as in the theorem, all $q>0$, $v\\ne0$, $E>0$: there do not exist real $C,\\delta$ such that for all distinct $\\epsilon_1,\\epsilon_2\\in(0,E]$ the estimate holds at $(r,u)=(q,v)$ with mask $\\psi_v$. Also $\\psi_v$ is symmetric.",
+     "assumptions": "$\\zeta$ compactly supported, continuous at zero, $\\zeta(0)=1$; $q>0$; $v\\ne0$; $E>0$.",
+     "conclusions": "$\\psi_v(k,l)=\\psi_v(l,k)$ for all $k,l$, and $\\neg\\exists C,\\delta\\in\\mathbb R\\ \\forall\\epsilon_1\\ne\\epsilon_2\\in(0,E]:\\ |\\Delta_{\\epsilon_2}(q,v)-\\Delta_{\\epsilon_1}(q,v)|\\le C|\\epsilon_2-\\epsilon_1|^\\delta$.",
+     "boundaries": "$\\epsilon_i=E$ included, $\\epsilon_i=0$ excluded; $\\epsilon_1=\\epsilon_2$ excluded (so $|\\epsilon_2-\\epsilon_1|^\\delta$ is a positive real power). All real $C,\\delta$ including nonpositive ones.",
+     "nonvacuity": "Valid cutoffs exist (smooth bumps); the statement is a nonexistence claim so it is not vacuous as long as $\\Delta$ is genuinely the source series, which the encoding ensures.",
+     "why_useful": "Answers the posed estimate negatively in its strongest form: fixed cutoff, time, output and a symmetric mask, scales in any bounded interval reaching zero, any finite real constant and exponent.",
+     "prerequisites": "Theorem thm:main (dyadic bound eq:dyadic) and the isolation property eq:isolates."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No Hölder cutoff-increment estimate on any interval (0,E], even for a symmetric mask",
+     "statement": "Notation as in the first target: $\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$ is the cutoff series built from the kernel $K_\\psi$ and the cutoff $\\zeta$, $|\\cdot|$ is the Euclidean norm on $\\mathbb Z^5$, and $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$. Let $\\zeta:\\mathbb R^5\\to F$ ($F=\\mathbb R$ or $\\mathbb C$) be compactly supported, continuous at $0$, with $\\zeta(0)=1$, and fix $q>0$, $v\\ne0$, $E>0$. Then $\\psi_v$ is symmetric, $\\psi_v(k,l)=\\psi_v(l,k)$, and there are no real numbers $C,\\delta$ such that $|\\Delta_{\\epsilon_2}(q,v)-\\Delta_{\\epsilon_1}(q,v)|\\le C|\\epsilon_2-\\epsilon_1|^\\delta$ for all distinct $\\epsilon_1,\\epsilon_2\\in(0,E]$ (with mask $\\psi_v$).",
+     "motivation": "This is the form of the negative answer to the MathOverflow question: the requested estimate fails even for one fixed cutoff, time, output and symmetric mask, on any bounded interval of scales reaching zero, for every finite constant and real exponent.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; the estimate refuted is the one asked in mathex's MathOverflow question 511715 (rev. 2).",
+     "contribution": "Symmetry follows because $9/64$ and $64/9$ are reciprocal. For the nonexistence, fix $C,\\delta$ and compare scales $\\epsilon_J\\downarrow0$ with $\\epsilon_2=E$: the right-hand side is bounded by $\\max\\{C,0\\}\\max\\{(E/2)^\\delta,E^\\delta\\}$ for large $J$, while the isolation property and the dyadic lower bound of the main theorem make the left-hand side at least $c(J-j_0+1)-\\phi_E(q,v)$, which exceeds any such bound for $J$ large."
+    },
+    "zh": {
+     "title": "在任意区间 (0,E] 上都不存在 Hölder 型截断增量估计，即使掩码对称",
+     "statement": "记号同第一个目标：$\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$ 是由核 $K_\\psi$ 与截断 $\\zeta$ 构成的截断级数，$|\\cdot|$ 为 $\\mathbb Z^5$ 上的欧氏范数，$\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$。设 $\\zeta:\\mathbb R^5\\to F$（$F=\\mathbb R$ 或 $\\mathbb C$）具有紧支集，在 $0$ 处连续，$\\zeta(0)=1$，并固定 $q>0$、$v\\ne0$、$E>0$。则 $\\psi_v$ 是对称的，即 $\\psi_v(k,l)=\\psi_v(l,k)$；并且不存在实数 $C,\\delta$，使得对所有互异的 $\\epsilon_1,\\epsilon_2\\in(0,E]$ 都有 $|\\Delta_{\\epsilon_2}(q,v)-\\Delta_{\\epsilon_1}(q,v)|\\le C|\\epsilon_2-\\epsilon_1|^\\delta$（掩码取 $\\psi_v$）。",
+     "motivation": "这是对 MathOverflow 问题给出否定回答的形式：即使固定截断、时间、输出和一个对称掩码，在任何延伸到零的有界尺度区间上，对任意有限常数与实指数，所求估计都不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；所否定的正是 mathex 在 MathOverflow 问题 511715（第 2 版）中所要求的估计。",
+     "contribution": "对称性来自 $9/64$ 与 $64/9$ 互为倒数。对于不存在性，固定 $C,\\delta$，取 $\\epsilon_J\\downarrow0$ 并令 $\\epsilon_2=E$：当 $J$ 大时右端不超过 $\\max\\{C,0\\}\\max\\{(E/2)^\\delta,E^\\delta\\}$，而由隔离性质与主定理的二进下界，左端至少为 $c(J-j_0+1)-\\phi_E(q,v)$，当 $J$ 足够大时超过任何这样的界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary of the main divergence theorem, stated in the form of the original question.",
+     "zh": "它是主发散定理的简短推论，表述为原问题的形式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-1a6d62e2345b1c27e521d117"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every admissible cutoff (any RCLike F), every q>0, v≠0 and E>0, the Lean statement says that psiSel v is symmetric and `¬ ∃ C δ : ℝ, ∀ ε₁ ε₂ ∈ Ioc 0 E, ε₁ ≠ ε₂ → |Δ_{ε₂}(q,v) − Δ_{ε₁}(q,v)| ≤ C * |ε₂ − ε₁|^δ` for the mask ψ_v. That is Corollary cor:interval: a fixed cutoff, time, output and the single symmetric mask, all finite real C, δ (including nonpositive ones), and distinct scales in (0,E]. Because ε₁≠ε₂, the rpow base is strictly positive, so negative δ has no encoding problem. The extra symmetry conjunct matches the corollary's 'symmetric mask' claim, which its proof establishes."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "9c60d9f1078b8e89c28e611ee6a2218a9533414b2d0f56921396d16a8e136167",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "e4ee010aa7ad182966c79d049e76d7e76303408ebc1d35cf8903d3a3f0cf4530",
+    "audit_sha256": "2eb8e052cc25c77f08ab97cdef79dc59bab1b10b9e2f996e92ce9f7f23b921fc"
+   }
+  },
+  {
+   "id": "direct-67b30db86679d7f5a93ade1b",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 10159..10419 sha256 ca21d4234a4f995f194699356ca076e930428a89068769f5c5a0d72cb663baa3"
+   },
+   "lean": "import Mathlib\n\n-- Euclidean norm of an integer vector in ℤ^5 (note.tex: \"All vector norms below are Euclidean\")\nnoncomputable def znorm (k : Fin 5 → ℤ) : ℝ := Real.sqrt (∑ i, ((k i : ℝ)) ^ 2)\n\n-- integer vector as a point of Euclidean ℝ^5\nnoncomputable def toE (k : Fin 5 → ℤ) : EuclideanSpace ℝ (Fin 5) :=\n  WithLp.toLp 2 (fun i => (k i : ℝ))\n\n-- the selected mask ψ_v, eq:selected of note.tex\nnoncomputable def psiSel (v : Fin 5 → ℤ) (k l : Fin 5 → ℤ) : ℝ :=\n  if k + l = v ∧ (9 / 64 : ℝ) * znorm k ≤ znorm l ∧ znorm l ≤ (64 / 9 : ℝ) * znorm k\n  then 1 else 0\n\n-- Corollary cor:regularity: no C¹-in-p interpolation Ψ of ψ_v has\n-- |∇_p Ψ(-s+θv, s)| ≤ A/(1+|s|) for all |s| > 2|v|, 0 ≤ θ ≤ 1.\n-- The Euclidean gradient norm is the operator norm of the Fréchet derivative on EuclideanSpace.\ndef wishpool_target_prop : Prop :=\n  ∀ v : Fin 5 → ℤ, v ≠ 0 →\n    ∀ Ψ : EuclideanSpace ℝ (Fin 5) → (Fin 5 → ℤ) → ℝ,\n      (∀ k l : Fin 5 → ℤ, Ψ (toE k) l = psiSel v k l) →\n      (∀ s : Fin 5 → ℤ, ContDiff ℝ 1 (fun p => Ψ p s)) →\n      ¬ ∃ A : ℝ, ∀ s : Fin 5 → ℤ, 2 * znorm v < znorm s →\n        ∀ θ : ℝ, 0 ≤ θ → θ ≤ 1 →\n          ‖fderiv ℝ (fun p => Ψ p s) (-(toE s) + θ • toE v)‖ ≤ A / (1 + znorm s)\n",
+   "target_sha256": "aac8315f87ab98da6376b6a76cae3c870ecee17c04b6afe9cd5fc12049651bb0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aac8315f87ab98da6376b6a76cae3c870ecee17c04b6afe9cd5fc12049651bb0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:19:08.439710480Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\psi_v$ as in c1. An interpolation of $\\psi_v$ is $\\Psi:\\mathbb R^5\\times\\mathbb Z^5\\to\\mathbb R$ with $\\Psi(k,l)=\\psi_v(k,l)$ for $k,l\\in\\mathbb Z^5$. $\\nabla_p$ is the gradient in the first argument, Euclidean norm.",
+     "domains": "$v\\in\\mathbb Z^5\\setminus\\{0\\}$; $\\Psi$ as above; $A\\in\\mathbb R$; $s\\in\\mathbb Z^5$; $\\theta\\in[0,1]$.",
+     "quantifiers": "For all $v\\ne0$ and all interpolations $\\Psi$ that are $C^1$ in $p$ for each $s$: there is no real $A$ such that for all $s$ with $|s|>2|v|$ and all $\\theta\\in[0,1]$, $|\\nabla_p\\Psi(-s+\\theta v,s)|\\le A/(1+|s|)$.",
+     "assumptions": "$v\\ne0$; $\\Psi$ interpolates $\\psi_v$ on $\\mathbb Z^5\\times\\mathbb Z^5$; $p\\mapsto\\Psi(p,s)$ is $C^1$ for every $s$.",
+     "conclusions": "No finite constant $A$ gives the stated gradient bound.",
+     "boundaries": "$|s|=2|v|$ excluded; $\\theta=0,1$ included.",
+     "nonvacuity": "$C^1$ interpolations exist (e.g. smooth bump interpolation in $p$ for each fixed $s$), so the statement is not vacuously true by lack of $\\Psi$.",
+     "why_useful": "Explains why the obstruction does not contradict Ghafari's Lemma H.0.1: the support condition alone does not supply the frequency-derivative control used there.",
+     "prerequisites": "Block bounds from the proof of Theorem thm:main; mean value inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The isolating masks admit no interpolation with Ghafari-type gradient control",
+     "statement": "Let $v\\in\\mathbb Z^5\\setminus\\{0\\}$ and $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$ on $\\mathbb Z^5\\times\\mathbb Z^5$ (Euclidean norms). Let $\\Psi:\\mathbb R^5\\times\\mathbb Z^5\\to\\mathbb R$ satisfy $\\Psi(k,l)=\\psi_v(k,l)$ for all $k,l\\in\\mathbb Z^5$ and be continuously differentiable in its first argument $p$ for each $l$; $\\nabla_p$ denotes the Euclidean gradient in $p$. Then there is no finite constant $A$ such that $|\\nabla_p\\Psi(-s+\\theta v,s)|\\le A/(1+|s|)$ for all $s\\in\\mathbb Z^5$ with $|s|>2|v|$ and all $0\\le\\theta\\le1$.",
+     "motivation": "It explains why the negative result does not contradict Ghafari's positive bound for a related Littlewood–Paley-mask series: the support condition on the masks alone does not supply the frequency-derivative control used there.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it is compared with the derivative condition in Ghafari's thesis (2026), Appendix H, p. 109.",
+     "contribution": "Take $s=(2N,\\dots,2N)$ with $N\\ge\\max\\{1,|v|\\}$. The block bounds from the proof of the main theorem give $\\psi_v(v-s,s)=1$, while $\\psi_v(-s,s)=0$ because $v\\ne0$. The mean value inequality along the segment from $-s$ to $v-s$ would then give $1\\le A|v|/(1+|s|)$ for arbitrarily large $N$, a contradiction."
+    },
+    "zh": {
+     "title": "隔离掩码不存在具有 Ghafari 型梯度控制的插值",
+     "statement": "设 $v\\in\\mathbb Z^5\\setminus\\{0\\}$，在 $\\mathbb Z^5\\times\\mathbb Z^5$ 上 $\\psi_v(k,l)=\\mathbf 1_{k+l=v}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$（欧氏范数）。设 $\\Psi:\\mathbb R^5\\times\\mathbb Z^5\\to\\mathbb R$ 对所有 $k,l\\in\\mathbb Z^5$ 满足 $\\Psi(k,l)=\\psi_v(k,l)$，且对每个 $l$ 关于第一变量 $p$ 连续可微；$\\nabla_p$ 表示关于 $p$ 的欧氏梯度。则不存在有限常数 $A$，使得对所有满足 $|s|>2|v|$ 的 $s\\in\\mathbb Z^5$ 及所有 $0\\le\\theta\\le1$ 都有 $|\\nabla_p\\Psi(-s+\\theta v,s)|\\le A/(1+|s|)$。",
+     "motivation": "它解释了为何否定结果与 Ghafari 对相关 Littlewood–Paley 掩码级数的正面结果并不矛盾：仅有掩码的支集条件并不能提供那里所用的频率导数控制。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明；文中将其与 Ghafari 论文（2026）附录 H（第 109 页）中的导数条件作比较。",
+     "contribution": "取 $s=(2N,\\dots,2N)$，$N\\ge\\max\\{1,|v|\\}$。主定理证明中的块估计给出 $\\psi_v(v-s,s)=1$，而因 $v\\ne0$ 有 $\\psi_v(-s,s)=0$。沿从 $-s$ 到 $v-s$ 的线段应用中值不等式，将得到对任意大的 $N$ 都有 $1\\le A|v|/(1+|s|)$，矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short consequence of the block estimates of the main theorem and explains the relation to Ghafari's result.",
+     "zh": "它是主定理块估计的简短推论，说明了与 Ghafari 结果的关系。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-1a6d62e2345b1c27e521d117"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Ψ has type `EuclideanSpace ℝ (Fin 5) → (Fin 5 → ℤ) → ℝ`. It interpolates ψ_v on lattice points (`Ψ (toE k) l = psiSel v k l`) and is C¹ in its first argument for each s. The conclusion says no real A satisfies `‖fderiv ℝ (Ψ · s) (-(toE s) + θ • toE v)‖ ≤ A/(1+znorm s)` for all integer s with 2|v|<|s| and θ∈[0,1]. On Euclidean space the operator norm of fderiv equals the Euclidean gradient norm, so this is exactly Corollary cor:regularity, with the strict inequality |s|>2|v| and both endpoints θ=0 and θ=1 included. C¹ interpolations exist, so the statement is not vacuously true."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "f823f1e6dfe59c797aa0880af95f85cf6b33417fb1fb423c140e266a13f5220f",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "46a967249cbfd2a9337d07591be759297c303cef7f5453f0dbc4388b39f2fe55",
+    "audit_sha256": "5618c0dfc84d5d0ccd5a69c912e5590cf7bd8232b1f06cd5bc95f6d9866a5993"
+   }
+  },
+  {
+   "id": "direct-c593990d16c943e770288caa",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 11023..11363 sha256 1b82f1843c862de2147915582a779b51087f0d9140d4870be0e447dcb455c7db; quote_2: bytes 3660..3820 sha256 b0961bce03d6ad5ec5fd3651928e193102134530bdad21a795539f9b9b5faf9e"
+   },
+   "lean": "import Mathlib\n\n-- Euclidean norm of an integer vector in ℤ^5 (note.tex: \"All vector norms below are Euclidean\")\nnoncomputable def znorm (k : Fin 5 → ℤ) : ℝ := Real.sqrt (∑ i, ((k i : ℝ)) ^ 2)\n\n-- integer vector viewed as a real vector (argument of the cutoff ζ)\ndef zreal (k : Fin 5 → ℤ) : Fin 5 → ℝ := fun i => (k i : ℝ)\n\n-- D = 2π (note.tex)\nnoncomputable def Dc : ℝ := 2 * Real.pi\n\n-- I(q;L,A,B), eq:integral of note.tex\nnoncomputable def Iint (q L A B : ℝ) : ℝ :=\n  ∫ α in (0 : ℝ)..q, Real.exp (-L * (q - α)) *\n    ∫ v₁ in (0 : ℝ)..α, ∫ v₂ in (0 : ℝ)..α,\n      Real.exp (-A * (q + α - 2 * v₁) - B * (q + α - 2 * v₂))\n\n-- K_ψ(q,n,m₁,m₂), eq:kernel of note.tex\nnoncomputable def Kker (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (q : ℝ)\n    (n m₁ m₂ : Fin 5 → ℤ) : ℝ :=\n  Dc ^ 2 * znorm (n - m₁) ^ 2 * ψ (n - m₁) m₁ *\n    Iint q (Dc ^ 4 * znorm (n - m₁) ^ 4) (Dc ^ 4 * znorm (m₁ - m₂) ^ 4)\n      (Dc ^ 4 * znorm m₂ ^ 4)\n\n-- φ_ε(q,n), eq:phi of note.tex (the sum has finite support for compactly supported ζ)\nnoncomputable def phiE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε q : ℝ) (n : Fin 5 → ℤ) : ℝ :=\n  ∑' m : (Fin 5 → ℤ) × (Fin 5 → ℤ),\n    Kker ψ q n m.1 m.2 * ‖ζ (ε • zreal (m.1 - m.2))‖ ^ 2 * ‖ζ (ε • zreal m.2)‖ ^ 2\n\n-- Δ_ε(r,u) = φ_ε(r,u) - φ_ε(r,0), eq:delta of note.tex\nnoncomputable def DeltaE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε r : ℝ) (u : Fin 5 → ℤ) : ℝ :=\n  phiE ζ ψ ε r u - phiE ζ ψ ε r 0\n\n-- admissible mask, eq:mask of note.tex: ψ : (ℤ^5)^2 → [0,1] with the support condition\ndef IsMask (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) : Prop :=\n  (∀ k l, 0 ≤ ψ k l ∧ ψ k l ≤ 1) ∧\n  ∀ k l, ψ k l ≠ 0 → (9 / 64 : ℝ) * znorm k ≤ znorm l ∧ znorm l ≤ (64 / 9 : ℝ) * znorm k\n\n-- Proposition prop:correction (Lipschitz estimate for bounded time, scales ≥ σ)\ndef wishpool_target_prop : Prop :=\n  ∀ (F : Type) [RCLike F] (ζ : (Fin 5 → ℝ) → F),\n    ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) ζ → HasCompactSupport ζ → ζ 0 = 1 →\n    ∀ σ T : ℝ, 0 < σ → 0 ≤ T →\n      ∃ L : ℝ, ∀ ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ, IsMask ψ →\n        ∀ u : Fin 5 → ℤ, ∀ r : ℝ, 0 ≤ r → r ≤ T →\n          ∀ ε₁ ε₂ : ℝ, σ ≤ ε₁ → σ ≤ ε₂ →\n            |DeltaE ζ ψ ε₂ r u - DeltaE ζ ψ ε₁ r u| ≤ L * |ε₂ - ε₁|\n",
+   "target_sha256": "09743516a6a0e14dcbbe4214ba32e5472146f14d2adfc22994056e8efdccda9d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "09743516a6a0e14dcbbe4214ba32e5472146f14d2adfc22994056e8efdccda9d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:19:18.301867208Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A mask is $\\psi:(\\mathbb Z^5)^2\\to[0,1]$ with $\\psi(k,l)\\ne0\\Rightarrow\\frac9{64}|k|\\le|l|\\le\\frac{64}9|k|$ (Euclidean norms). $I,K_\\psi,\\phi_\\epsilon,\\Delta_\\epsilon$ as in c1.",
+     "domains": "$\\zeta\\in C_c^\\infty(\\mathbb R^5;F)$, $F\\in\\{\\mathbb R,\\mathbb C\\}$; $\\sigma>0$, $T\\in[0,\\infty)$; $L$ real; masks $\\psi$; $u\\in\\mathbb Z^5$; $r\\in[0,T]$; $\\epsilon_1,\\epsilon_2\\in[\\sigma,\\infty)$.",
+     "quantifiers": "For all $\\zeta,\\sigma,T$ there exists $L$ such that for all masks $\\psi$, all $u$, all $r\\in[0,T]$, all $\\epsilon_1,\\epsilon_2\\ge\\sigma$: the Lipschitz bound holds. $L$ is uniform in $\\psi,u,r$.",
+     "assumptions": "$\\zeta$ smooth with compact support and $\\zeta(0)=1$ (standing assumption of the note); $\\sigma>0$; $T\\ge0$.",
+     "conclusions": "$|\\Delta_{\\epsilon_2}(r,u)-\\Delta_{\\epsilon_1}(r,u)|\\le L|\\epsilon_2-\\epsilon_1|$.",
+     "boundaries": "$T=0$ included (all terms vanish); $\\epsilon_i=\\sigma$ included; $\\epsilon_1=\\epsilon_2$ allowed (trivial).",
+     "nonvacuity": "Smooth bumps with $\\zeta(0)=1$ exist; $\\psi_v$ is a mask; any $\\sigma>0,T\\ge0$.",
+     "why_useful": "Shows what survives of the asked estimate: a Lipschitz (hence Hölder) bound uniform in mask and output once time is bounded and the scales stay away from zero.",
+     "prerequisites": "Finite support of the reindexed sum; $I\\le q^3/3$; mean value inequality for $\\epsilon\\mapsto|\\zeta(\\epsilon a)|^2|\\zeta(\\epsilon b)|^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected Lipschitz estimate for smooth cutoffs, bounded time and scales bounded below",
+     "statement": "A mask is a function $\\psi:(\\mathbb Z^5)^2\\to[0,1]$ such that $\\psi(k,l)\\ne0$ implies $\\frac9{64}|k|\\le|l|\\le\\frac{64}9|k|$ (Euclidean norms). For a mask $\\psi$ and a cutoff $\\zeta$, $\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$ with $\\phi_\\epsilon(q,n)=\\sum_{m_1,m_2\\in\\mathbb Z^5}K_\\psi(q,n,m_1,m_2)|\\zeta(\\epsilon(m_1-m_2))|^2|\\zeta(\\epsilon m_2)|^2$, $K_\\psi(q,n,m_1,m_2)=D^2|n-m_1|^2\\psi(n-m_1,m_1)\\,I(q;D^4|n-m_1|^4,D^4|m_1-m_2|^4,D^4|m_2|^4)$, $D=2\\pi$, and $I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$.\n\nLet $F=\\mathbb R$ or $\\mathbb C$, $\\zeta\\in C_c^\\infty(\\mathbb R^5;F)$ with $\\zeta(0)=1$, $\\sigma>0$ and $0\\le T<\\infty$. Then there is $L_{\\zeta,\\sigma,T}<\\infty$ such that for every mask $\\psi$, every $u\\in\\mathbb Z^5$, all $0\\le r\\le T$ and all $\\epsilon_1,\\epsilon_2\\ge\\sigma$: $|\\Delta_{\\epsilon_2}(r,u)-\\Delta_{\\epsilon_1}(r,u)|\\le L_{\\zeta,\\sigma,T}|\\epsilon_2-\\epsilon_1|$.",
+     "motivation": "It shows what survives of the requested estimate: a Lipschitz (hence Hölder) bound, uniform in the mask and the output, once the time is bounded and the cutoff scales stay away from zero.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, as a corrected version of the estimate asked by mathex in MathOverflow 511715.",
+     "contribution": "Choose $R$ with $\\zeta=0$ outside $|x|\\le R$. For $\\epsilon\\ge\\sigma$ the reindexed sum involves only lattice points with $|a|\\le R/\\sigma$, a finite set independent of $\\epsilon$. The time integral satisfies $I\\le q^3/3\\le T^3/3$, so the kernel terms are bounded uniformly in the mask. The mean value inequality for $\\epsilon\\mapsto|\\zeta(\\epsilon a)|^2|\\zeta(\\epsilon b)|^2$, whose derivative is bounded using $\\sup|\\zeta|$ and $\\sup\\|d\\zeta\\|$, then gives the Lipschitz constant."
+    },
+    "zh": {
+     "title": "光滑截断、有界时间与尺度有下界时的修正 Lipschitz 估计",
+     "statement": "掩码是满足如下条件的函数 $\\psi:(\\mathbb Z^5)^2\\to[0,1]$：$\\psi(k,l)\\ne0$ 蕴含 $\\frac9{64}|k|\\le|l|\\le\\frac{64}9|k|$（欧氏范数）。对掩码 $\\psi$ 与截断 $\\zeta$，$\\Delta_\\epsilon(r,u)=\\phi_\\epsilon(r,u)-\\phi_\\epsilon(r,0)$，其中 $\\phi_\\epsilon(q,n)=\\sum_{m_1,m_2\\in\\mathbb Z^5}K_\\psi(q,n,m_1,m_2)|\\zeta(\\epsilon(m_1-m_2))|^2|\\zeta(\\epsilon m_2)|^2$，$K_\\psi(q,n,m_1,m_2)=D^2|n-m_1|^2\\psi(n-m_1,m_1)\\,I(q;D^4|n-m_1|^4,D^4|m_1-m_2|^4,D^4|m_2|^4)$，$D=2\\pi$，$I(q;L,A,B)=\\int_0^q e^{-L(q-\\alpha)}\\int_0^\\alpha\\int_0^\\alpha e^{-A(q+\\alpha-2v_1)-B(q+\\alpha-2v_2)}\\,dv_2\\,dv_1\\,d\\alpha$。\n\n设 $F=\\mathbb R$ 或 $\\mathbb C$，$\\zeta\\in C_c^\\infty(\\mathbb R^5;F)$ 且 $\\zeta(0)=1$，$\\sigma>0$，$0\\le T<\\infty$。则存在 $L_{\\zeta,\\sigma,T}<\\infty$，使得对每个掩码 $\\psi$、每个 $u\\in\\mathbb Z^5$、所有 $0\\le r\\le T$ 及所有 $\\epsilon_1,\\epsilon_2\\ge\\sigma$，有 $|\\Delta_{\\epsilon_2}(r,u)-\\Delta_{\\epsilon_1}(r,u)|\\le L_{\\zeta,\\sigma,T}|\\epsilon_2-\\epsilon_1|$。",
+     "motivation": "它显示所求估计中保留下来的部分：只要时间有界且截断尺度远离零，就有一个对掩码和输出一致的 Lipschitz（从而 Hölder）估计。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，作为 mathex 在 MathOverflow 511715 中所问估计的修正版本。",
+     "contribution": "取 $R$ 使 $\\zeta$ 在 $|x|>R$ 时为零。对 $\\epsilon\\ge\\sigma$，重新指标化后的和式只涉及 $|a|\\le R/\\sigma$ 的格点，这是一个与 $\\epsilon$ 无关的有限集。时间积分满足 $I\\le q^3/3\\le T^3/3$，故核项对掩码一致有界。再对 $\\epsilon\\mapsto|\\zeta(\\epsilon a)|^2|\\zeta(\\epsilon b)|^2$ 应用中值不等式（其导数由 $\\sup|\\zeta|$ 与 $\\sup\\|d\\zeta\\|$ 控制），即得 Lipschitz 常数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is independent of the other targets and a positive result, but requires careful finite-support bookkeeping uniform over all masks.",
+     "zh": "它独立于其他目标，是一个正面结果，但需要对所有掩码一致地处理有限支集的记账。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "IsMask encodes ψ:(ℤ^5)^2→[0,1] with the support condition of eq:mask, using Euclidean norms. The statement quantifies ∀ζ smooth (ContDiff ℝ ⊤ means C^∞, not analytic) and compactly supported, ∀σ>0, ∀T≥0, ∃L uniform in ψ, u, r∈[0,T] and ε₁,ε₂≥σ, with `|Δ_{ε₂}(r,u) − Δ_{ε₁}(r,u)| ≤ L*|ε₂−ε₁|`. This matches Proposition prop:correction in quantifier order, in its range of validity (including T=0 and ε=σ) and in its conclusion. Because ε≥σ>0, the tsum is a genuine finite sum."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "8025f2351bedd9622c7fc47b7c87c9957fe91a3743321b61a528b463d287abc0",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "9cb71126984e4519f35417d7c107b66dfc220ae2d22646985f5a69e652e19cd6",
+    "audit_sha256": "370d087d6e641122c78145214c7eb73c4147f9b9b89365446367df68ffde68de"
+   }
+  },
+  {
+   "id": "direct-a00764ba968284c24ce3907e",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mathex-2026-mo511715-cutoff-bound-v2/note.tex",
+    "sha256": "c7be35d53095832445a779240268350a00c0e5c03fb606f3dfabf39a8c8f5cd2",
+    "bytes": 17893,
+    "locator": "quote_1: bytes 12650..12889 sha256 657a6ef63ef015a001fa02c3f4f8a7f536be0c2281db762ceb70609c457c93ff"
+   },
+   "lean": "import Mathlib\n\n-- Euclidean norm of an integer vector in ℤ^5 (note.tex: \"All vector norms below are Euclidean\")\nnoncomputable def znorm (k : Fin 5 → ℤ) : ℝ := Real.sqrt (∑ i, ((k i : ℝ)) ^ 2)\n\n-- integer vector viewed as a real vector (argument of the cutoff ζ)\ndef zreal (k : Fin 5 → ℤ) : Fin 5 → ℝ := fun i => (k i : ℝ)\n\n-- D = 2π (note.tex)\nnoncomputable def Dc : ℝ := 2 * Real.pi\n\n-- I(q;L,A,B), eq:integral of note.tex\nnoncomputable def Iint (q L A B : ℝ) : ℝ :=\n  ∫ α in (0 : ℝ)..q, Real.exp (-L * (q - α)) *\n    ∫ v₁ in (0 : ℝ)..α, ∫ v₂ in (0 : ℝ)..α,\n      Real.exp (-A * (q + α - 2 * v₁) - B * (q + α - 2 * v₂))\n\n-- K_ψ(q,n,m₁,m₂), eq:kernel of note.tex\nnoncomputable def Kker (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (q : ℝ)\n    (n m₁ m₂ : Fin 5 → ℤ) : ℝ :=\n  Dc ^ 2 * znorm (n - m₁) ^ 2 * ψ (n - m₁) m₁ *\n    Iint q (Dc ^ 4 * znorm (n - m₁) ^ 4) (Dc ^ 4 * znorm (m₁ - m₂) ^ 4)\n      (Dc ^ 4 * znorm m₂ ^ 4)\n\n-- φ_ε(q,n), eq:phi of note.tex (the sum has finite support for compactly supported ζ)\nnoncomputable def phiE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε q : ℝ) (n : Fin 5 → ℤ) : ℝ :=\n  ∑' m : (Fin 5 → ℤ) × (Fin 5 → ℤ),\n    Kker ψ q n m.1 m.2 * ‖ζ (ε • zreal (m.1 - m.2))‖ ^ 2 * ‖ζ (ε • zreal m.2)‖ ^ 2\n\n-- Δ_ε(r,u) = φ_ε(r,u) - φ_ε(r,0), eq:delta of note.tex\nnoncomputable def DeltaE {F : Type} [RCLike F] (ζ : (Fin 5 → ℝ) → F)\n    (ψ : (Fin 5 → ℤ) → (Fin 5 → ℤ) → ℝ) (ε r : ℝ) (u : Fin 5 → ℤ) : ℝ :=\n  phiE ζ ψ ε r u - phiE ζ ψ ε r 0\n\n-- the selected mask ψ_v, eq:selected of note.tex\nnoncomputable def psiSel (v : Fin 5 → ℤ) (k l : Fin 5 → ℤ) : ℝ :=\n  if k + l = v ∧ (9 / 64 : ℝ) * znorm k ≤ znorm l ∧ znorm l ≤ (64 / 9 : ℝ) * znorm k\n  then 1 else 0\n\n-- e = (1,0,0,0,0)\ndef eVec : Fin 5 → ℤ := Pi.single 0 1\n\n-- Corollary cor:time (linear-in-time obstruction at two fixed positive scales)\ndef wishpool_target_prop : Prop :=\n  ∀ (F : Type) [RCLike F] (ζ : (Fin 5 → ℝ) → F),\n    HasCompactSupport ζ → ContinuousAt ζ 0 → ζ 0 = 1 →\n    ∃ εa εb d : ℝ, 0 < εa ∧ εa < εb ∧ 0 < d ∧\n      ∀ q : ℝ, 2 ≤ q →\n        d * q ≤ |DeltaE ζ (psiSel eVec) εb q eVec - DeltaE ζ (psiSel eVec) εa q eVec|\n",
+   "target_sha256": "705ce51aaea9b8c14382e1da77f3409f5b8e4df9f12e41f4209dac71b10eb0a6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "705ce51aaea9b8c14382e1da77f3409f5b8e4df9f12e41f4209dac71b10eb0a6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:19:28.186144670Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1, with $e=(1,0,0,0,0)$ and mask $\\psi_e$.",
+     "domains": "$\\zeta:\\mathbb R^5\\to F$; $\\epsilon_a,\\epsilon_b,d$ real; $q\\ge2$ real.",
+     "quantifiers": "For every cutoff $\\zeta$ there exist $0<\\epsilon_a<\\epsilon_b$ and $d>0$ such that for all $q\\ge2$ the bound holds.",
+     "assumptions": "$\\zeta$ compactly supported, continuous at zero, $\\zeta(0)=1$.",
+     "conclusions": "$|\\Delta_{\\epsilon_b}(q,e)-\\Delta_{\\epsilon_a}(q,e)|\\ge dq$ for all $q\\ge2$ (mask $\\psi_e$).",
+     "boundaries": "$q=2$ included.",
+     "nonvacuity": "Smooth bumps are valid cutoffs; the source gives $\\epsilon_a=\\rho/4$, $\\epsilon_b=R+1$, explicit $d$.",
+     "why_useful": "Shows the bounded-time hypothesis in Proposition prop:correction cannot be dropped: a positive lower bound on scales alone gives no time-uniform estimate.",
+     "prerequisites": "Isolation eq:isolates; explicit evaluation of the inner integrals; continuity of $\\zeta$ at zero."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Linear-in-time obstruction at two fixed positive scales",
+     "statement": "Notation as in the first target ($\\Delta_\\epsilon$, $I$, $K_\\psi$ with $D=2\\pi$ and Euclidean norms; $\\psi_e(k,l)=\\mathbf 1_{k+l=e}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$), with $e=(1,0,0,0,0)$. For every compactly supported $\\zeta:\\mathbb R^5\\to F$ ($F=\\mathbb R$ or $\\mathbb C$) that is continuous at $0$ with $\\zeta(0)=1$, there are fixed scales $0<\\epsilon_a<\\epsilon_b$ and a constant $d>0$ such that, for the mask $\\psi_e$, $|\\Delta_{\\epsilon_b}(q,e)-\\Delta_{\\epsilon_a}(q,e)|\\ge dq$ for all real $q\\ge2$.",
+     "motivation": "It shows that the bounded-time hypothesis of the corrected Lipschitz estimate cannot simply be dropped: a positive lower bound on the scales alone gives no time-uniform replacement of the requested estimate.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "With $\\zeta=0$ outside $|x|\\le R$, take $\\epsilon_a=\\rho/4$ and $\\epsilon_b=R+1$. At scale $\\epsilon_b$ only the zero mode survives and the mask or frequency prefactor vanishes, so $\\phi_{\\epsilon_b}(q,n)=0$. At scale $\\epsilon_a$ the single term $a=0$, $b=2e$ has mask value one and cutoff weight at least $1/4$; the inner integrals are computed explicitly and restricting $\\alpha$ to $[q-1,q]$ for $q\\ge2$ gives growth linear in $q$."
+    },
+    "zh": {
+     "title": "两个固定正尺度处关于时间的线性障碍",
+     "statement": "记号同第一个目标（$\\Delta_\\epsilon$、$I$、$K_\\psi$，$D=2\\pi$，欧氏范数；$\\psi_e(k,l)=\\mathbf 1_{k+l=e}\\mathbf 1_{(9/64)|k|\\le|l|\\le(64/9)|k|}$），$e=(1,0,0,0,0)$。对每个具有紧支集、在 $0$ 处连续且 $\\zeta(0)=1$ 的 $\\zeta:\\mathbb R^5\\to F$（$F=\\mathbb R$ 或 $\\mathbb C$），存在固定的尺度 $0<\\epsilon_a<\\epsilon_b$ 与常数 $d>0$，使得对掩码 $\\psi_e$，对所有实数 $q\\ge2$ 有 $|\\Delta_{\\epsilon_b}(q,e)-\\Delta_{\\epsilon_a}(q,e)|\\ge dq$。",
+     "motivation": "它表明修正 Lipschitz 估计中的有界时间假设不能简单去掉：仅有尺度的正下界并不能给出所求估计的关于时间一致的替代。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "设 $\\zeta$ 在 $|x|>R$ 时为零，取 $\\epsilon_a=\\rho/4$，$\\epsilon_b=R+1$。在尺度 $\\epsilon_b$ 只有零模存活，掩码或频率前因子为零，故 $\\phi_{\\epsilon_b}(q,n)=0$。在尺度 $\\epsilon_a$，单项 $a=0$、$b=2e$ 的掩码值为 $1$，截断权重至少为 $1/4$；显式计算内层积分，并对 $q\\ge2$ 将 $\\alpha$ 限制在 $[q-1,q]$，即得关于 $q$ 的线性增长。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the isolation argument with an explicit evaluation of the time integrals and a careful choice of two scales.",
+     "zh": "它把隔离论证与时间积分的显式计算以及两个尺度的谨慎选取结合起来。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-1a6d62e2345b1c27e521d117"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every admissible cutoff, the Lean statement gives ∃ εa εb d with 0<εa<εb and d>0 such that for all q≥2, `d*q ≤ |Δ_{εb}(q,e) − Δ_{εa}(q,e)|` with mask psiSel eVec and eVec = Pi.single 0 1 = (1,0,0,0,0). This is exactly Corollary cor:time: the scales are fixed and positive, the quantifier order (scales before q) is preserved, and the boundary q=2 is included. The source's proof (εa=ρ/4, εb=R+1, the term a=0, b=2e) checks out against these Lean definitions."
+   },
+   "provenance": {
+    "whole_key": "c6319bc6093213808e1b6e52a1bb7a3e0b2e5045797727d594e8f94976dd34e3",
+    "child_key": "b0b06c98fa090057a183ea22c617554bf295409d8a3009eef4c3e3abbf554e5d",
+    "whole_proposal_sha256": "a69154363b7965ea6873c2b3c4cf345ce0be6bd03b65abd3f9b21c58580248f1",
+    "whole_audit_sha256": "90762573fca575147304b4ad78725e0002774d3826810d660ffbef5c96c6d9c0",
+    "proposal_sha256": "a84f47af5d88f6995b547206f6753e0c306a92cad819765d209f2d269d5b1676",
+    "audit_sha256": "5c86170367802c9a21faefda241d17813f37de6d115b970b0e17b5515fc8b7a8"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

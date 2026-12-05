@@ -66,11 +66,8 @@ pub fn export(cfg: &Config, w: &Value, dir: &Path) -> Result<Value> {
     let version = w["current_version"]
         .as_u64()
         .ok_or_else(|| Error::Invalid(format!("{work} has no current version")))?;
-    let archive = fs::read(repo_dir.join("source.archive"))?;
-    ensure(
-        sha(&archive) == s(&w["source"]["sha256"]),
-        "paper archive differs from the current edition",
-    )?;
+    let archive = edition_archive(&repo_dir, w)
+        .ok_or_else(|| Error::Invalid("paper archive differs from the current edition".into()))?;
     let whole_key = sha(&compact(
         &json!({"schema": bank::SCHEMA, "work": work, "version": version, "revision": revision}),
     ));

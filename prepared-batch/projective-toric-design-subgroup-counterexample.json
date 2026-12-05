@@ -1,0 +1,766 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "projective-toric-design-subgroup-counterexample",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24405805-identity-containing-counterexamples-to-conjecture-4-9-iosue-mooney",
+  "revision": "6ab5cd0e7ea0e45722e2db4fbd7b7139bcf9b3c9",
+  "tree": "2e40bdf837eb6af5898e3fa4d331933f2eee27f5"
+ },
+ "archive_sha256": "8ffc1e449406fc0ac894cb00a7eb1eb1d1f1f6399d7c873fa983f8289052b5e1",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24405805\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24405806\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19108, \"sha256\": \"8ffc1e449406fc0ac894cb00a7eb1eb1d1f1f6399d7c873fa983f8289052b5e1\", \"url\": \"/api/v1/collected-papers/projective-toric-design-subgroup-counterexample/files/source?version=3\"}, \"work\": \"projective-toric-design-subgroup-counterexample\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-c3ec984070bee5434a8b4a03",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 4028..4591 sha256 7dad8a9dab97f8b4c9d1b031867381b3633bcaa638a20f98934724ff5177baaf; quote_2: bytes 1989..2248 sha256 13da1be6353a8a42b28c851b466507f0e1eed69893c2c58fa7c0e1d775bd9a7a"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- Eq. (overlap) of the note (Eq. (25) of Iosue et al.):\n$|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2 \\in \\{0,d\\}$ for distinct $\\phi,\\theta \\in X$. -/\ndef OverlapProp {ι : Type} [Fintype ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  ∀ φ ∈ X, ∀ θ ∈ X, φ ≠ θ →\n    Complex.normSq (∑ x, ePhase (φ x - θ x)) = 0 ∨\n      Complex.normSq (∑ x, ePhase (φ x - θ x)) = (Fintype.card ι : ℝ)\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- $\\phi_{M,b}(x) = \\frac{2\\pi}{p}(x^T M x + b^T x) \\pmod{2\\pi}$. -/\nnoncomputable def quadPhase (p n : ℕ) (M : Matrix (Fin n) (Fin n) (ZMod p)) (b : Fin n → ZMod p) :\n    (Fin n → ZMod p) → Real.Angle :=\n  fun x => (((2 * Real.pi / p) * ((x ⬝ᵥ (M *ᵥ x) + b ⬝ᵥ x).val : ℝ) : ℝ) : Real.Angle)\n\nopen Classical in\n/-- $X(\\mathcal S) = \\{\\phi_{M,b} : M \\in \\mathcal S, b \\in V\\}$. -/\nnoncomputable def phaseSet (p n : ℕ) [NeZero p] (S : Finset (Matrix (Fin n) (Fin n) (ZMod p))) :\n    Finset ((Fin n → ZMod p) → Real.Angle) :=\n  (S ×ˢ (Finset.univ : Finset (Fin n → ZMod p))).image (fun Mb => quadPhase p n Mb.1 Mb.2)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ) [Fact p.Prime], p ≠ 2 → ∀ (n : ℕ) (S : Finset (Matrix (Fin n) (Fin n) (ZMod p))),\n    S.card = p ^ n →\n    (∀ M ∈ S, M.IsSymm) →\n    (0 : Matrix (Fin n) (Fin n) (ZMod p)) ∈ S →\n    (∀ A ∈ S, ∀ B ∈ S, A ≠ B → IsUnit (A - B).det) →\n      (phaseSet p n S).card = (p ^ n) ^ 2 ∧\n      (0 : (Fin n → ZMod p) → Real.Angle) ∈ phaseSet p n S ∧\n      (∀ φ ∈ phaseSet p n S, φ 0 = 0) ∧\n      IsDesign2 (phaseSet p n S) ∧\n      OverlapProp (phaseSet p n S) ∧\n      (IsSubgroupSet (phaseSet p n S) ↔ ∀ A ∈ S, ∀ B ∈ S, A + B ∈ S)\n",
+   "target_sha256": "eb3a727a2295b03ebe83121dd1258b34ddaa6723a1f3ac62e2dee830fbba5269",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eb3a727a2295b03ebe83121dd1258b34ddaa6723a1f3ac62e2dee830fbba5269",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:08.014524972Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathbb T=\\mathbb R/2\\pi\\mathbb Z$; points of $P(\\mathbb T^d)$ are represented by phase functions $\\phi:V\\to\\mathbb T$ with $\\phi(0)=0$ (anchored slice, an additive model of $\\mathbb T^d/\\mathbb T$). A nonempty finite $X$ is a uniformly weighted two-design iff for all $a_1,a_2,b_1,b_2\\in V$: $\\frac1{|X|}\\sum_{\\phi\\in X}e^{i(\\phi(a_1)+\\phi(a_2)-\\phi(b_1)-\\phi(b_2))}$ equals 1 if the multisets $\\{a_1,a_2\\},\\{b_1,b_2\\}$ coincide and 0 otherwise (Eq. moment). Eq. (overlap)/(25): for distinct $\\phi,\\theta\\in X$, $|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2\\in\\{0,d\\}$. $f_{M,b}(x)=x^TMx+b^Tx$, $\\phi_{M,b}=\\frac{2\\pi}{p}f_{M,b}\\bmod 2\\pi$, $X(\\mathcal S)=\\{\\phi_{M,b}\\}$. 'Subgroup' means $X$ is the carrier of an additive subgroup of the group of phase functions.",
+     "domains": "$p$ an odd prime; $n\\in\\mathbb N$; $V=\\mathbb F_p^n$ (Lean: Fin n → ZMod p); $\\mathcal S$ a finite set of $n\\times n$ matrices over $\\mathbb F_p$; phase functions $V\\to\\mathbb T$ (Lean: Real.Angle).",
+     "quantifiers": "For every odd prime $p$, every $n$, every $\\mathcal S$ satisfying the hypotheses: the listed conclusions hold.",
+     "assumptions": "$|\\mathcal S|=d=p^n$; every $M\\in\\mathcal S$ symmetric; $0\\in\\mathcal S$; for distinct $A,B\\in\\mathcal S$, $A-B$ is invertible.",
+     "conclusions": "$|X(\\mathcal S)|=d^2$; $0\\in X(\\mathcal S)$; every element vanishes at $x=0$; $X(\\mathcal S)$ satisfies Eq. (moment) and Eq. (overlap); $X(\\mathcal S)$ is a subgroup iff $\\mathcal S$ is closed under matrix addition.",
+     "boundaries": "$p=2$ excluded (polarization uses $p$ odd). $n=0$ allowed: $d=1$, $\\mathcal S=\\{0\\}$, $X$ is the single zero function and all claims hold trivially. Multiset equality case of the moment includes $a_1=a_2$ etc.",
+     "nonvacuity": "The 27 matrices of Table 1 ($p=n=3$) satisfy the hypotheses (351 difference determinants checked by verify.py); also any additive spread such as $\\{cI : c\\in\\mathbb F_p\\}$ for $n=1$.",
+     "why_useful": "Gives the general mechanism: any nonadditive symmetric spread over an odd prime field yields a size-$d^2$ two-design satisfying Eq. (25) that contains the identity but is not a subgroup; it is the engine of the counterexample to Conjecture 4.9 and of the plane/Hadamard corollaries.",
+     "prerequisites": "Character orthogonality on $\\mathbb F_p^n$; quadratic Gauss-sum energy identity; injectivity of $M\\mapsto Mv$ from invertible differences; classical spread/MUB link (Kantor 2012, Abdukhalikov 2015)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quadratic-phase sets from symmetric spreads: two-designs with MUB overlaps",
+     "statement": "Here $\\mathbb T=\\mathbb R/2\\pi\\mathbb Z$, and points of $P(\\mathbb T^d)$ are modelled by phase functions $\\phi:V\\to\\mathbb T$ with $\\phi(0)=0$. A finite nonempty set $X$ is a uniformly weighted two-design if for all $a_1,a_2,b_1,b_2\\in V$ the average over $\\phi\\in X$ of $e^{i(\\phi(a_1)+\\phi(a_2)-\\phi(b_1)-\\phi(b_2))}$ is $1$ when the multisets $\\{a_1,a_2\\}$, $\\{b_1,b_2\\}$ coincide and $0$ otherwise. Eq. (25) means $|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2\\in\\{0,d\\}$ for distinct $\\phi,\\theta\\in X$. Let $p$ be an odd prime, $V=\\mathbb F_p^n$, $d=p^n$, and let $\\mathcal S$ be a set of $d$ symmetric $n\\times n$ matrices over $\\mathbb F_p$ containing $0$ such that the difference of any two distinct members is invertible. For $M\\in\\mathcal S$, $b\\in V$ put $f_{M,b}(x)=x^TMx+b^Tx$, $\\phi_{M,b}=\\frac{2\\pi}{p}f_{M,b}\\bmod 2\\pi$ and $X(\\mathcal S)=\\{\\phi_{M,b}\\}$. Then $|X(\\mathcal S)|=d^2$, $0\\in X(\\mathcal S)$, every element vanishes at $x=0$, $X(\\mathcal S)$ is a two-design and satisfies Eq. (25), and $X(\\mathcal S)$ is a subgroup if and only if $\\mathcal S$ is closed under matrix addition.",
+     "motivation": "Iosue et al. asked whether a size-$d^2$ two-design with the MUB overlap property must be a subgroup. Symmetric spreads supply a uniform family of such designs, so this lemma is the mechanism behind the counterexample.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The spread-to-MUB construction is classical (Kantor 2012, Section 3; Abdukhalikov 2015, Section 3).",
+     "contribution": "The proof uses orthogonality of characters on $\\mathbb F_p^n$ for the two-design moment identity, and a quadratic Gauss-sum energy identity for the overlaps. Invertibility of differences gives injectivity of $M\\mapsto Mv$, which yields the count $d^2$. The subgroup criterion reflects that $\\phi_{M,b}+\\phi_{N,c}=\\phi_{M+N,b+c}$, which lies in $X(\\mathcal S)$ exactly when $M+N\\in\\mathcal S$."
+    },
+    "zh": {
+     "title": "由对称 spread 得到的二次相位集:具有 MUB 重叠的二设计",
+     "statement": "这里 $\\mathbb T=\\mathbb R/2\\pi\\mathbb Z$,$P(\\mathbb T^d)$ 的点用满足 $\\phi(0)=0$ 的相位函数 $\\phi:V\\to\\mathbb T$ 来建模。有限非空集合 $X$ 称为均匀加权二设计,若对所有 $a_1,a_2,b_1,b_2\\in V$,$\\phi\\in X$ 上 $e^{i(\\phi(a_1)+\\phi(a_2)-\\phi(b_1)-\\phi(b_2))}$ 的平均值在多重集 $\\{a_1,a_2\\}$ 与 $\\{b_1,b_2\\}$ 相同时为 $1$,否则为 $0$。式 (25) 指:对 $X$ 中任意不同的 $\\phi,\\theta$,有 $|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2\\in\\{0,d\\}$。设 $p$ 为奇素数,$V=\\mathbb F_p^n$,$d=p^n$,$\\mathcal S$ 为 $\\mathbb F_p$ 上 $d$ 个 $n\\times n$ 对称矩阵构成的集合,含 $0$,且任意两个不同元素之差可逆。对 $M\\in\\mathcal S$,$b\\in V$,令 $f_{M,b}(x)=x^TMx+b^Tx$,$\\phi_{M,b}=\\frac{2\\pi}{p}f_{M,b}\\bmod 2\\pi$,$X(\\mathcal S)=\\{\\phi_{M,b}\\}$。则 $|X(\\mathcal S)|=d^2$,$0\\in X(\\mathcal S)$,每个元素在 $x=0$ 处取值为 $0$,$X(\\mathcal S)$ 是二设计并满足式 (25),且 $X(\\mathcal S)$ 是子群当且仅当 $\\mathcal S$ 对矩阵加法封闭。",
+     "motivation": "Iosue 等人问:大小为 $d^2$ 且具有 MUB 重叠性质的二设计是否必为子群。对称 spread 提供了此类设计的统一族,因此该引理是反例背后的机制。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。由 spread 构造 MUB 的做法是经典的(Kantor 2012 第 3 节;Abdukhalikov 2015 第 3 节)。",
+     "contribution": "证明用 $\\mathbb F_p^n$ 上的特征正交性得到二设计的矩条件,并用二次 Gauss 和的能量恒等式处理重叠。差可逆给出 $M\\mapsto Mv$ 的单射性,从而得到个数 $d^2$。子群判据来自 $\\phi_{M,b}+\\phi_{N,c}=\\phi_{M+N,b+c}$,它属于 $X(\\mathcal S)$ 当且仅当 $M+N\\in\\mathcal S$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the general engine behind the main result, but its proof needs Gauss sums and character orthogonality.",
+     "zh": "它是主结果背后的一般性引擎,但证明需要 Gauss 和与特征正交性。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses (`[Fact p.Prime]`, `p ≠ 2`, `S.card = p ^ n`, `M.IsSymm`, `0 ∈ S`, `IsUnit (A - B).det` for distinct A,B) are exactly the hypotheses of Lemma lem:spread, and `quadPhase` is (2π/p)·val(xᵀMx+bᵀx) mod 2π, which is φ_{M,b}. The conclusions match the source one for one: card (p^n)^2, 0 ∈ X, anchored at x=0, Eq. (moment) via `IsDesign2` (nonempty, 1/|X| average, multiset case split), Eq. (overlap) with d = `Fintype.card V`, and `IsSubgroupSet ↔ ∀ A B ∈ S, A + B ∈ S`. A subgroup of the ambient group `V → Real.Angle` whose carrier is an anchored set is the same thing as a subgroup of the anchored slice, which the source uses as its model of P(T^d). The n = 0 boundary is degenerate but true (S = {0}, X = {0}), so nothing breaks there."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "a4bc34f9dc1121da0bdbecc560dd845d07617f51995bab5e2b8681042293f7c4",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "63891ac584cb30731f6178f30dd99557d338b95a570d6aa314d9f70273b9729f",
+    "audit_sha256": "7e25ea01de239957474df30f38cf4905ec07b35a936b3276de97270a38997f60"
+   }
+  },
+  {
+   "id": "direct-c105437e7ab90aadcdd12144",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 10274..10615 sha256 71829b15eac014cb1be8738f095d5ee38d9c374ad3b98f97b69cbac871dc6b10; quote_2: bytes 2463..2678 sha256 c3811fc7da4da57a7d303a82a823bf646e43592c56730d6260731334b079d709; quote_3: bytes 8631..8837 sha256 e407dacd350563c5b3e72f7f55bc835bebde94397f0cee707cee5affe36480b7"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- Eq. (overlap) of the note (Eq. (25) of Iosue et al.):\n$|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2 \\in \\{0,d\\}$ for distinct $\\phi,\\theta \\in X$. -/\ndef OverlapProp {ι : Type} [Fintype ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  ∀ φ ∈ X, ∀ θ ∈ X, φ ≠ θ →\n    Complex.normSq (∑ x, ePhase (φ x - θ x)) = 0 ∨\n      Complex.normSq (∑ x, ePhase (φ x - θ x)) = (Fintype.card ι : ℝ)\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- $\\phi_{M,b}(x) = \\frac{2\\pi}{3}(x^T M x + b^T x) \\pmod{2\\pi}$ over $\\mathbb F_3^3$. -/\nnoncomputable def quadPhase3 (M : Matrix (Fin 3) (Fin 3) (ZMod 3)) (b : Fin 3 → ZMod 3) :\n    (Fin 3 → ZMod 3) → Real.Angle :=\n  fun x => (((2 * Real.pi / 3) * ((x ⬝ᵥ (M *ᵥ x) + b ⬝ᵥ x).val : ℝ) : ℝ) : Real.Angle)\n\n/-- Symmetric matrix with six entries $(m_{11},m_{12},m_{13},m_{22},m_{23},m_{33})$. -/\ndef symOf (a b c d e f : ZMod 3) : Matrix (Fin 3) (Fin 3) (ZMod 3) :=\n  !![a, b, c; b, d, e; c, e, f]\n\n/-- Table 1 of the note: the matrices $M_0,\\dots,M_{26}$. -/\ndef tbl : Fin 27 → Matrix (Fin 3) (Fin 3) (ZMod 3) :=\n  ![symOf 0 0 0 0 0 0, symOf 0 1 2 1 2 0, symOf 0 2 1 2 1 0, symOf 0 0 2 2 1 2,\n    symOf 1 1 1 0 2 2, symOf 1 2 2 0 2 1, symOf 0 0 1 1 2 1, symOf 2 1 1 0 1 2,\n    symOf 2 2 2 0 1 1, symOf 2 0 2 2 0 0, symOf 1 2 0 1 2 2, symOf 1 2 1 2 0 1,\n    symOf 1 1 2 2 2 2, symOf 2 2 0 2 2 0, symOf 0 2 2 1 0 1, symOf 0 1 0 0 0 1,\n    symOf 2 0 1 0 2 0, symOf 1 0 0 2 2 1, symOf 1 0 1 1 0 0, symOf 2 1 2 1 0 2,\n    symOf 2 1 0 2 1 1, symOf 0 2 0 0 0 2, symOf 2 0 0 1 1 2, symOf 1 0 2 0 1 0,\n    symOf 2 2 1 1 1 1, symOf 0 1 1 2 0 2, symOf 1 1 0 1 1 0]\n\nopen Classical in\n/-- $X(\\mathcal S)$ for the table set $\\mathcal S = \\{M_0,\\dots,M_{26}\\}$. -/\nnoncomputable def X27 : Finset ((Fin 3 → ZMod 3) → Real.Angle) :=\n  ((Finset.univ : Finset (Fin 27)) ×ˢ (Finset.univ : Finset (Fin 3 → ZMod 3))).image\n    (fun jb => quadPhase3 (tbl jb.1) jb.2)\n\ndef wishpool_target_prop : Prop :=\n  (X27.card = 729 ∧\n    (0 : (Fin 3 → ZMod 3) → Real.Angle) ∈ X27 ∧\n    (∀ φ ∈ X27, φ 0 = 0) ∧\n    IsDesign2 X27 ∧\n    OverlapProp X27 ∧\n    ¬ IsSubgroupSet X27) ∧\n  -- Hence the identity-containing form of Conjecture 4.9 (Iosue et al.) fails:\n  ¬ (∀ (d : ℕ) (hd : 0 < d) (X : Finset (Fin d → Real.Angle)),\n      (∀ φ ∈ X, φ ⟨0, hd⟩ = 0) →\n      X.card = d ^ 2 →\n      IsDesign2 X →\n      OverlapProp X →\n      (0 : Fin d → Real.Angle) ∈ X →\n      IsSubgroupSet X)\n",
+   "target_sha256": "7e264be9b24864c11047a3e36ef078a93b1db16c3aaf9f9365115cfa30e0ff50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7e264be9b24864c11047a3e36ef078a93b1db16c3aaf9f9365115cfa30e0ff50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:17.530385141Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: anchored phase functions model $P(\\mathbb T^d)$; two-design via Eq. (moment); Eq. (overlap) = Eq. (25); $X(\\mathcal S)=\\{\\phi_{M,b}: M\\in\\mathcal S, b\\in\\mathbb F_3^3\\}$ with $\\phi_{M,b}(x)=\\frac{2\\pi}{3}(x^TMx+b^Tx)$. $\\mathcal S=\\{M_0,\\dots,M_{26}\\}$ is Table 1, each row giving $(m_{11},m_{12},m_{13},m_{22},m_{23},m_{33})$ of a symmetric $3\\times3$ matrix over $\\mathbb F_3$. Conjecture 4.9 (identity-containing form): for every $d\\ge1$ and every anchored $X\\subset P(\\mathbb T^d)$ with $|X|=d^2$ that is a two-design, satisfies Eq. (25) and contains $0$, $X$ is a subgroup.",
+     "domains": "Index set $V=\\mathbb F_3^3$ (27 coordinates, anchor $x=0$); phases in $\\mathbb T$. In the conjecture, $d\\in\\mathbb N_{>0}$, index set $\\{0,\\dots,d-1\\}$ with anchor $0$.",
+     "quantifiers": "Concrete statement about the fixed set $X(\\mathcal S)$; then negation of the universal statement over $d$ and $X$.",
+     "assumptions": "None beyond the explicit table.",
+     "conclusions": "$|X(\\mathcal S)|=729$, $0\\in X(\\mathcal S)$, all elements anchored at $0$, $X(\\mathcal S)$ is a two-design and satisfies Eq. (25), and it is not a subgroup. Consequently the identity-containing form of Conjecture 4.9 is false.",
+     "boundaries": "The witness is $\\phi_{M_1,0}+\\phi_{M_3,0}\\notin X(\\mathcal S)$ since $M_1+M_3\\notin\\mathcal S$.",
+     "nonvacuity": "Fully concrete statement; the table is explicit and verified by verify.py.",
+     "why_useful": "Refutes Conjecture 4.9 of Iosue et al. even with the extra identity requirement, so being a subgroup is not forced by the design-plus-MUB-overlap conditions.",
+     "prerequisites": "c1 (Lemma spread) plus the finite check that all 351 differences of table matrices are invertible and $M_1+M_3\\notin\\mathcal S$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit 729-point identity-containing counterexample to Conjecture 4.9 in dimension 27",
+     "statement": "Definitions are as in c1 (anchored phase functions model $P(\\mathbb T^d)$; two-design; Eq. (25)). Take $p=3$, $V=\\mathbb F_3^3$ (so $d=27$) and let $\\mathcal S=\\{M_0,\\dots,M_{26}\\}$ be the 27 symmetric $3\\times3$ matrices over $\\mathbb F_3$ given by Table 1 of the note (each row lists $(m_{11},m_{12},m_{13},m_{22},m_{23},m_{33})$). With $\\phi_{M,b}(x)=\\frac{2\\pi}{3}(x^TMx+b^Tx)$, the set $X(\\mathcal S)=\\{\\phi_{M,b}:M\\in\\mathcal S,\\ b\\in V\\}$ has exactly $729$ points, contains $0$, consists of functions vanishing at $x=0$, is a uniformly weighted two-design, satisfies Eq. (25), and is not a subgroup (e.g. $\\phi_{M_1,0}+\\phi_{M_3,0}\\notin X(\\mathcal S)$ because $M_1+M_3\\notin\\mathcal S$). Hence the identity-containing form of Conjecture 4.9 is false: it asserts that for every $d\\ge1$, every anchored two-design $X\\subset P(\\mathbb T^d)$ with $|X|=d^2$, $0\\in X$ and satisfying Eq. (25) is a subgroup.",
+     "motivation": "Conjecture 4.9 of Iosue–Mooney–Ehrenberg–Gorshkov (Section 4.3, p. 15) asserts that a size-$d^2$ two-design that is not a subgroup cannot satisfy Eq. (25). A counterexample shows that subgroup structure is not forced by the design and MUB-overlap conditions, even when the identity is required.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, refuting Conjecture 4.9 of Iosue, Mooney, Ehrenberg and Gorshkov (2024). It builds on the nonadditive symplectic spreads of Ball–Bamberg–Lavrauw–Penttila (2004) and Abdukhalikov (2015), in Kantor's (2012) matrix formulation.",
+     "contribution": "The proof applies the spread lemma (c1) to an explicit table of 27 matrices, after a finite computer check that all 351 pairwise differences are invertible. It then exhibits $M_1+M_3\\notin\\mathcal S$, so the design is not closed under addition. This gives a size-729 design with all the properties in the conjecture's hypotheses except being a subgroup."
+    },
+    "zh": {
+     "title": "维数 27 中含单位元的 729 点反例(推翻猜想 4.9)",
+     "statement": "定义同 c1(锚定相位函数建模 $P(\\mathbb T^d)$;二设计;式 (25))。取 $p=3$,$V=\\mathbb F_3^3$(故 $d=27$),$\\mathcal S=\\{M_0,\\dots,M_{26}\\}$ 为该文表 1 给出的 27 个 $\\mathbb F_3$ 上的 $3\\times3$ 对称矩阵(每行列出 $(m_{11},m_{12},m_{13},m_{22},m_{23},m_{33})$)。令 $\\phi_{M,b}(x)=\\frac{2\\pi}{3}(x^TMx+b^Tx)$,则 $X(\\mathcal S)=\\{\\phi_{M,b}:M\\in\\mathcal S,\\ b\\in V\\}$ 恰有 $729$ 个点,含 $0$,各元素在 $x=0$ 处为 $0$,是均匀加权二设计,满足式 (25),但不是子群(例如 $\\phi_{M_1,0}+\\phi_{M_3,0}\\notin X(\\mathcal S)$,因为 $M_1+M_3\\notin\\mathcal S$)。因此含单位元形式的猜想 4.9 不成立;该猜想断言:对任意 $d\\ge1$,满足 $|X|=d^2$、$0\\in X$、满足式 (25) 的锚定二设计 $X\\subset P(\\mathbb T^d)$ 必为子群。",
+     "motivation": "Iosue–Mooney–Ehrenberg–Gorshkov(第 4.3 节,第 15 页)的猜想 4.9 断言:大小为 $d^2$ 且不是子群的二设计不满足式 (25)。反例表明,即使要求含单位元,二设计与 MUB 重叠条件也不能推出子群结构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,推翻了 Iosue、Mooney、Ehrenberg 与 Gorshkov(2024)的猜想 4.9。其基础是 Ball–Bamberg–Lavrauw–Penttila(2004)与 Abdukhalikov(2015)的非加性辛 spread,采用 Kantor(2012)的矩阵表述。",
+     "contribution": "证明对一个显式的 27 个矩阵的表应用 spread 引理 (c1),并经有限的计算机检验确认全部 351 个差都可逆。然后给出 $M_1+M_3\\notin\\mathcal S$,说明该设计对加法不封闭。由此得到大小为 729、满足猜想假设中除子群之外所有性质的设计。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the headline result, but a full verification needs the finite table check plus the spread lemma c1.",
+     "zh": "这是主结果,但完整验证需要有限表格检验以及 c1 的 spread 引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c3ec984070bee5434a8b4a03"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`tbl` reproduces all 27 rows of Table tab:matrices, entry for entry, through `symOf a b c d e f = !![a,b,c; b,d,e; c,e,f]` (I checked each row; M1+M3 gives the witness matrix of eq:witness). `X27` is the image over Fin 27 × V, so `card = 729` is a real claim, and the conjunction states exactly what Theorem thm:main says: 729 points, contains zero, anchored, a 2-design satisfying Eq. (overlap), not a subgroup. The second conjunct negates the identity-containing form of Conjecture 4.9: for d>0, anchored X with |X|=d^2, design, Eq. (25), 0∈X ⇒ subgroup. This matches the source's 'refuted … including when its hypotheses additionally require the identity'. Since the extra hypotheses (uniform weights, 0 ∈ X) are only added to the universal statement, its negation implies the refutation of the original conjecture."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "8b5856039330c04756fbf1f0efdc04d8e7df11080689d8312b2c4b5ed2dc3b85",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "015348a6760495c036751efe70811a6b7614a908ae2f3d332b7a59b87d7883c4",
+    "audit_sha256": "98ba7509be2f186b7e36e146916b2a2a684c126483583dca05cd9071ad413da4"
+   }
+  },
+  {
+   "id": "direct-0446d8a52ed897425c12f6f4",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 10947..11178 sha256 62c3d0309d41771e2dd7f4271753132d5acfe2f1798d5bfa773c977630a96617"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- $\\phi_{M,b}(x) = \\frac{2\\pi}{3}(x^T M x + b^T x) \\pmod{2\\pi}$ over $\\mathbb F_3^3$. -/\nnoncomputable def quadPhase3 (M : Matrix (Fin 3) (Fin 3) (ZMod 3)) (b : Fin 3 → ZMod 3) :\n    (Fin 3 → ZMod 3) → Real.Angle :=\n  fun x => (((2 * Real.pi / 3) * ((x ⬝ᵥ (M *ᵥ x) + b ⬝ᵥ x).val : ℝ) : ℝ) : Real.Angle)\n\n/-- Symmetric matrix with six entries $(m_{11},m_{12},m_{13},m_{22},m_{23},m_{33})$. -/\ndef symOf (a b c d e f : ZMod 3) : Matrix (Fin 3) (Fin 3) (ZMod 3) :=\n  !![a, b, c; b, d, e; c, e, f]\n\n/-- Table 1 of the note: the matrices $M_0,\\dots,M_{26}$. -/\ndef tbl : Fin 27 → Matrix (Fin 3) (Fin 3) (ZMod 3) :=\n  ![symOf 0 0 0 0 0 0, symOf 0 1 2 1 2 0, symOf 0 2 1 2 1 0, symOf 0 0 2 2 1 2,\n    symOf 1 1 1 0 2 2, symOf 1 2 2 0 2 1, symOf 0 0 1 1 2 1, symOf 2 1 1 0 1 2,\n    symOf 2 2 2 0 1 1, symOf 2 0 2 2 0 0, symOf 1 2 0 1 2 2, symOf 1 2 1 2 0 1,\n    symOf 1 1 2 2 2 2, symOf 2 2 0 2 2 0, symOf 0 2 2 1 0 1, symOf 0 1 0 0 0 1,\n    symOf 2 0 1 0 2 0, symOf 1 0 0 2 2 1, symOf 1 0 1 1 0 0, symOf 2 1 2 1 0 2,\n    symOf 2 1 0 2 1 1, symOf 0 2 0 0 0 2, symOf 2 0 0 1 1 2, symOf 1 0 2 0 1 0,\n    symOf 2 2 1 1 1 1, symOf 0 1 1 2 0 2, symOf 1 1 0 1 1 0]\n\nopen Classical in\n/-- $X(\\mathcal S)$ for the table set $\\mathcal S = \\{M_0,\\dots,M_{26}\\}$. -/\nnoncomputable def X27 : Finset ((Fin 3 → ZMod 3) → Real.Angle) :=\n  ((Finset.univ : Finset (Fin 27)) ×ˢ (Finset.univ : Finset (Fin 3 → ZMod 3))).image\n    (fun jb => quadPhase3 (tbl jb.1) jb.2)\n\n/-- $v_{M_j,b} = 27^{-1/2}(\\chi(f_{M_j,b}(x)))_{x\\in\\mathbb F_3^3}$, with\n$\\chi(f) = e^{2\\pi i f/3} = e^{i\\phi_{M_j,b}(x)}$. -/\nnoncomputable def vec (j : Fin 27) (b : Fin 3 → ZMod 3) : (Fin 3 → ZMod 3) → ℂ :=\n  fun x => ((Real.sqrt 27)⁻¹ : ℂ) * ePhase (quadPhase3 (tbl j) b x)\n\n/-- Hermitian inner product $\\langle u, w\\rangle = \\sum_x \\overline{u(x)} w(x)$. -/\nnoncomputable def herm (u w : (Fin 3 → ZMod 3) → ℂ) : ℂ := ∑ x, star (u x) * w x\n\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  -- the 27 matrices (hence the 27 bases) are distinct\n  Function.Injective tbl ∧\n  -- each family $\\{v_{M,b}\\}_b$ is orthonormal (27 vectors in $\\mathbb C^{27}$: a basis)\n  (∀ j : Fin 27, ∀ b c : Fin 3 → ZMod 3,\n      herm (vec j b) (vec j c) = if b = c then 1 else 0) ∧\n  -- distinct bases are mutually unbiased\n  (∀ j k : Fin 27, j ≠ k → ∀ b c : Fin 3 → ZMod 3,\n      Complex.normSq (herm (vec j b) (vec k c)) = 1 / 27) ∧\n  -- every basis is unbiased with the coordinate basis\n  (∀ j : Fin 27, ∀ b x : Fin 3 → ZMod 3, Complex.normSq (vec j b x) = 1 / 27) ∧\n  -- no translate of $X(\\mathcal S)$ in $P(\\mathbb T^{27})$ is a subgroup\n  (∀ a : (Fin 3 → ZMod 3) → Real.Angle, a 0 = 0 →\n      ¬ IsSubgroupSet (X27.image (fun φ => φ + a)))\n",
+   "target_sha256": "66d1d82e74249e28f8249c6d06843be23abf3281f68e8197a9d9b9e5ffe5386c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "66d1d82e74249e28f8249c6d06843be23abf3281f68e8197a9d9b9e5ffe5386c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:27.046348290Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\chi(t)=e^{2\\pi i t/3}$ for $t\\in\\mathbb F_3$; $v_{M,b}(x)=27^{-1/2}\\chi(f_{M,b}(x))$, $x\\in\\mathbb F_3^3$, $M\\in\\mathcal S$ (Table 1), $b\\in\\mathbb F_3^3$. Inner product $\\langle u,w\\rangle=\\sum_x\\overline{u(x)}w(x)$. Mutually unbiased: $|\\langle u,w\\rangle|^2=1/27$ for vectors from different bases. Translate of $X$ by $a$: $\\{\\phi+a:\\phi\\in X\\}$ with $a$ an anchored phase function (a point of $P(\\mathbb T^{27})$).",
+     "domains": "$j,k\\in\\{0,..,26\\}$ indexing $M_j$; $b,c,x\\in\\mathbb F_3^3$; $a: \\mathbb F_3^3\\to\\mathbb T$ with $a(0)=0$.",
+     "quantifiers": "For all $j$, $b$, $c$: orthonormality; for all $j\\ne k$, $b$, $c$: unbiasedness; for all $j,b,x$: unbiased with coordinate basis; for all anchored $a$: $X+a$ is not a subgroup.",
+     "assumptions": "None (explicit object).",
+     "conclusions": "The 27 matrices are distinct; each $\\{v_{M_j,b}\\}_b$ is orthonormal (27 vectors in $\\mathbb C^{27}$, hence a basis); vectors from distinct bases have squared overlap $1/27$; each coordinate has squared modulus $1/27$ (unbiased with the standard basis), so together 28 MUBs; no translate of $X(\\mathcal S)$ is a subgroup.",
+     "boundaries": "Translate by $a=0$ included, recovering non-subgroup of c2.",
+     "nonvacuity": "Concrete objects; statement quantifies over all 27 bases and all translates.",
+     "why_useful": "Shows the counterexample comes from a genuine complete set of MUBs and is robust: it is not even a coset of a subgroup, unlike translated-subgroup examples.",
+     "prerequisites": "c1/c2, character orthogonality (eq. orth) and Gauss-sum energy (eq. gauss)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The dimension-27 spread gives 28 MUBs, and no translate of the design is a subgroup",
+     "statement": "Let $\\chi(t)=e^{2\\pi i t/3}$ on $\\mathbb F_3$, let $\\mathcal S=\\{M_0,\\dots,M_{26}\\}$ be the Table 1 matrices, and put $v_{M,b}(x)=27^{-1/2}\\chi(f_{M,b}(x))$ for $x\\in\\mathbb F_3^3$, where $f_{M,b}(x)=x^TMx+b^Tx$. Then the $27$ matrices are distinct; for each $M$ the vectors $\\{v_{M,b}\\}_b$ form an orthonormal basis of $\\mathbb C^{27}$; vectors $u,w$ from different such bases satisfy $|\\langle u,w\\rangle|^2=1/27$; and each $v_{M,b}$ has all coordinates of squared modulus $1/27$ (unbiased to the coordinate basis). Together these are $28$ mutually unbiased bases. Moreover, for every anchored phase function $a$ (with $a(0)=0$), the translate $X(\\mathcal S)+a=\\{\\phi+a:\\phi\\in X(\\mathcal S)\\}$ is not a subgroup.",
+     "motivation": "A complete set of MUBs in dimension 27 is the quantum-information origin of the size-$d^2$ designs, and the translate statement shows the counterexample is not merely a translated subgroup.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The MUB construction from spreads is classical (Kantor 2012, Section 3).",
+     "contribution": "Orthonormality and unbiasedness come from character orthogonality and the Gauss-sum energy identity applied to the explicit spread. The non-translate statement is proved in the note using the non-additivity of the spread."
+    },
+    "zh": {
+     "title": "27 维 spread 给出 28 组 MUB,且该设计的任何平移都不是子群",
+     "statement": "设 $\\chi(t)=e^{2\\pi i t/3}$($t\\in\\mathbb F_3$),$\\mathcal S=\\{M_0,\\dots,M_{26}\\}$ 为表 1 中的矩阵,对 $x\\in\\mathbb F_3^3$ 令 $v_{M,b}(x)=27^{-1/2}\\chi(f_{M,b}(x))$,其中 $f_{M,b}(x)=x^TMx+b^Tx$。则这 $27$ 个矩阵互不相同;对每个 $M$,$\\{v_{M,b}\\}_b$ 是 $\\mathbb C^{27}$ 的标准正交基;来自不同基的向量 $u,w$ 满足 $|\\langle u,w\\rangle|^2=1/27$;且每个 $v_{M,b}$ 各坐标模平方均为 $1/27$(即与坐标基无偏)。合起来共 $28$ 组互无偏基。此外,对任意锚定相位函数 $a$(即 $a(0)=0$),平移 $X(\\mathcal S)+a=\\{\\phi+a:\\phi\\in X(\\mathcal S)\\}$ 都不是子群。",
+     "motivation": "维数 27 中的完备 MUB 是大小为 $d^2$ 的设计的量子信息来源,平移结论说明该反例并非仅仅是某个子群的平移。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。由 spread 构造 MUB 是经典做法(Kantor 2012 第 3 节)。",
+     "contribution": "标准正交性与无偏性由特征正交性和作用于显式 spread 的 Gauss 和能量恒等式得到。关于平移的结论在该文中利用 spread 的非加性证明。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows the same Gauss-sum computations as c1/c2 and adds a translation argument.",
+     "zh": "它沿用 c1/c2 的 Gauss 和计算,并增加了平移论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c3ec984070bee5434a8b4a03"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c105437e7ab90aadcdd12144"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`vec j b x = 27^{-1/2}·e^{iφ_{M_j,b}(x)}` equals 27^{-1/2}χ(f_{M_j,b}(x)). The statement asserts that the 27 matrices are distinct, that each family {v_{M_j,b}}_b is orthonormal (27 orthonormal vectors in a 27-dimensional space form a basis), that vectors from distinct bases have squared overlap 1/27, and that every coordinate has squared modulus 1/27 (unbiased with the coordinate basis). Together these say exactly that there are 28 MUBs. The last conjunct quantifies over every anchored translation vector a, i.e. every point of P(T^27) in the slice model, and says no translate X27 + a is a subgroup, as in the source."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "3dabf1acd5ec0c669c99a6ffd95000fd82e7d2b914d726573d8e843577a01319",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "3b8cdc8a5ab9263cc4cd8cafd6e2ae629c45e71b6942a0dca4baf59223a84ef3",
+    "audit_sha256": "1de1ca9b7aaebebbe4859f433cfbb489c57f3373bc9c90da69cbf185762a7051"
+   }
+  },
+  {
+   "id": "direct-9fa2c415af1f3d912175f4cb",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 12158..12523 sha256 b698d30450a0f7fe40ec1a1391645ef7fa75c3f63069d4f6adc530056468050d"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- A complete set of $d+1$ mutually unbiased orthonormal bases of $\\mathbb C^d$. -/\ndef CompleteMUBExists (d : ℕ) : Prop :=\n  ∃ B : Fin (d + 1) → Fin d → (Fin d → ℂ),\n    (∀ k : Fin (d + 1), ∀ i j : Fin d,\n        ∑ x, star (B k i x) * B k j x = if i = j then 1 else 0) ∧\n    (∀ k l : Fin (d + 1), k ≠ l → ∀ i j : Fin d,\n        Complex.normSq (∑ x, star (B k i x) * B l j x) = 1 / (d : ℝ))\n\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (hd : 2 ≤ d) (X : Finset (Fin d → Real.Angle)),\n    (∀ φ ∈ X, φ ⟨0, by omega⟩ = 0) →\n    IsDesign2 X →\n      -- every (anchored) translate is a two-design with the same distinct-point overlaps\n      (∀ a : Fin d → Real.Angle, a ⟨0, by omega⟩ = 0 →\n          IsDesign2 (X.image (fun φ => φ + a)) ∧\n          ∀ φ ∈ X, ∀ θ ∈ X, φ ≠ θ →\n            ∑ x, ePhase ((φ + a) x - (θ + a) x) = ∑ x, ePhase (φ x - θ x)) ∧\n      -- some translate misses zero and is therefore not a subgroup\n      (∃ a : Fin d → Real.Angle, a ⟨0, by omega⟩ = 0 ∧\n          (0 : Fin d → Real.Angle) ∉ X.image (fun φ => φ + a) ∧\n          ¬ IsSubgroupSet (X.image (fun φ => φ + a)))) ∧\n  -- complete MUBs give a non-subgroup two-design of size $d^2$\n  (∀ (d : ℕ) (hd : 2 ≤ d), CompleteMUBExists d →\n    ∃ X : Finset (Fin d → Real.Angle),\n      (∀ φ ∈ X, φ ⟨0, by omega⟩ = 0) ∧ X.card = d ^ 2 ∧ IsDesign2 X ∧ ¬ IsSubgroupSet X)\n",
+   "target_sha256": "73ccc8561e98779bacc6861943d34020d5fd3e265b8dde676e9178c7ec230acb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "73ccc8561e98779bacc6861943d34020d5fd3e265b8dde676e9178c7ec230acb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:35.768402658Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two-design and subgroup as in c1 (anchored slice model, index $\\{0,..,d-1\\}$, anchor 0). Translate $X+a=\\{\\phi+a\\}$ for anchored $a$. Overlap of distinct points $\\phi,\\theta$: $\\sum_x e^{i(\\phi(x)-\\theta(x))}$. Complete set of MUBs in dimension $d$: $d+1$ orthonormal bases of $\\mathbb C^d$, any two vectors from different bases having $|\\langle u,v\\rangle|^2=1/d$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $X$ finite set of anchored maps $\\{0,..,d-1\\}\\to\\mathbb T$; $a$ anchored map.",
+     "quantifiers": "(i) $\\forall d\\ge2\\ \\forall X$ anchored two-design: [$\\forall a$: $X+a$ is a two-design and distinct-point overlaps are unchanged] and [$\\exists a$: $0\\notin X+a$ and $X+a$ not a subgroup]. (ii) $\\forall d\\ge2$: complete MUBs exist $\\Rightarrow\\exists X$ anchored two-design, $|X|=d^2$, not a subgroup.",
+     "assumptions": "$d\\ge2$; $X$ finite uniformly weighted two-design; for (ii), existence of $d+1$ MUBs in $\\mathbb C^d$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$d=1$ excluded (the source requires $d\\ge2$). Overlap equality stated for distinct points only, as in source.",
+     "nonvacuity": "Two-designs exist, e.g. the three points of c6 ($d=2$) or c2 ($d=27$); complete MUBs exist for $d=27$ (c3).",
+     "why_useful": "Shows that the literal subgroup condition in Conjecture 4.7 and the forward implication of Conjecture 4.8 is trivially met by translation; isolates the translation-invariant reading as the meaningful one.",
+     "prerequisites": "Theorem 4.4 of Iosue et al. (complete MUBs give a size-$d^2$ two-design); $P(\\mathbb T^d)$ infinite for $d\\ge2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Translates of two-designs are two-designs; some translate is not a subgroup",
+     "statement": "Let $d\\ge2$ and let $X\\subset P(\\mathbb T^d)$ (anchored phase functions $\\{0,\\dots,d-1\\}\\to\\mathbb T$) be a finite uniformly weighted two-design (defined as in c1). For every anchored $a$, the translate $X+a=\\{\\phi+a\\}$ is a two-design, with the same overlaps $\\sum_x e^{i(\\phi(x)-\\theta(x))}$ for distinct points. There exists such a translate not containing $0$, and therefore not a subgroup. Consequently, if a complete set of $d+1$ mutually unbiased bases exists in $\\mathbb C^d$, there is a two-design of size $d^2$ that is not a subgroup.",
+     "motivation": "It shows that the literal subgroup condition in Conjecture 4.7 and the forward implication of Conjecture 4.8 of Iosue et al. is trivially met by translation, so only translation-invariant readings are meaningful.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It uses Theorem 4.4 of Iosue, Mooney, Ehrenberg and Gorshkov (2024), which gives a size-$d^2$ two-design from complete MUBs.",
+     "contribution": "Translating all phase functions by a fixed $a$ preserves the two-design identities and the overlaps between distinct points. A translate that avoids $0$ cannot be a subgroup. Combined with Theorem 4.4 of Iosue et al., this gives the MUB consequence."
+    },
+    "zh": {
+     "title": "二设计的平移仍是二设计;存在非子群的平移",
+     "statement": "设 $d\\ge2$,$X\\subset P(\\mathbb T^d)$(锚定相位函数 $\\{0,\\dots,d-1\\}\\to\\mathbb T$)为有限均匀加权二设计(定义同 c1)。对任意锚定的 $a$,平移 $X+a=\\{\\phi+a\\}$ 仍是二设计,且不同点之间的重叠 $\\sum_x e^{i(\\phi(x)-\\theta(x))}$ 不变。存在这样的平移不含 $0$,因而不是子群。因此,若 $\\mathbb C^d$ 中存在 $d+1$ 组完备互无偏基,则存在大小为 $d^2$ 的非子群二设计。",
+     "motivation": "它说明 Iosue 等人猜想 4.7 以及猜想 4.8 的正向蕴含中字面意义的子群条件可被平移平凡地满足,因此只有平移不变的读法才有意义。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用了 Iosue、Mooney、Ehrenberg 与 Gorshkov(2024)的定理 4.4(由完备 MUB 得到大小为 $d^2$ 的二设计)。",
+     "contribution": "对所有相位函数同时平移固定的 $a$,二设计恒等式以及不同点之间的重叠保持不变。避开 $0$ 的平移不可能是子群。结合 Iosue 等人的定理 4.4 得到 MUB 的推论。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary and short, but the statement is somewhat technical.",
+     "zh": "初等且简短,但陈述较为技术性。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every d ≥ 2 and every anchored uniformly weighted design X, the Lean asserts three things: every anchored translate is a design; translation leaves the overlap sum of each distinct pair unchanged; some anchored translate misses 0 and is not a subgroup. This is exactly the first three sentences of Corollary cor:translation. The MUB clause `CompleteMUBExists d → ∃ X anchored, card d^2, IsDesign2, ¬ IsSubgroupSet` faithfully renders 'If a complete set of MUBs exists in dimension d, this gives a two-design of size d^2 which is not a subgroup'. `CompleteMUBExists` (d+1 orthonormal d-tuples in ℂ^d with pairwise squared overlaps 1/d) is the standard notion. The d ≥ 2 restriction matches the source."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "c26f4c2e1bbf1e85d38aad0957361103b562b2c6da3cceb7e348b7c98e352db1",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "97871c8f48ec5de1926901aa9029090f71e686602ce77d111a32d0556b588e2d",
+    "audit_sha256": "05e56f2031b75a51714b40fc66a1a6bd3ec573abce7e0f96ac8ec6cee67b127c"
+   }
+  },
+  {
+   "id": "direct-64315a7d61e5cb18bb332a98",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 13795..13916 sha256 3afac93340a5ef15c95b41759bbd0f455ee0ed33d607f4a631a630f0bcc4ac0f; quote_2: bytes 14194..14233 sha256 35edee5d1c77fc3ba6028576a2080a2322e2818c4f26c3369c27079021cc029c"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- `X` is a coset $H + a$ of an additive subgroup $H$. -/\ndef IsCosetSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), ∃ a : ι → Real.Angle,\n    (fun h => h + a) '' (H : Set (ι → Real.Angle)) = ↑X\n\ndef wishpool_target_prop : Prop :=\n  ∃ X : Finset (Fin 6 → Real.Angle),\n    (∀ φ ∈ X, φ 0 = 0) ∧\n    X.card = 36 ∧\n    IsDesign2 X ∧\n    IsCosetSet X ∧\n    ¬ IsSubgroupSet X ∧\n    -- Eq. (25) fails\n    (∃ φ ∈ X, ∃ θ ∈ X, φ ≠ θ ∧\n      Complex.normSq (∑ x, ePhase (φ x - θ x)) ≠ 0 ∧\n      Complex.normSq (∑ x, ePhase (φ x - θ x)) ≠ 6)\n",
+   "target_sha256": "d0d6c3bed5e937893b9d79a479a8cfc5fea48e11c5ca8652f91c9107af4326b5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d0d6c3bed5e937893b9d79a479a8cfc5fea48e11c5ca8652f91c9107af4326b5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:44.812936849Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two-design, subgroup, Eq. (25) overlap as in c1, with $d=6$ (index $\\{0,..,5\\}$, anchor 0). Coset of a subgroup: $\\{h+a: h\\in H\\}$ for an additive subgroup $H$ and some $a$.",
+     "domains": "$X$ finite set of anchored maps $\\{0,..,5\\}\\to\\mathbb T$.",
+     "quantifiers": "There exists $X$ with all listed properties; within that, there exist distinct $\\phi,\\theta\\in X$ violating Eq. (25).",
+     "assumptions": "None.",
+     "conclusions": "$\\exists X$: anchored, $|X|=36$, uniformly weighted two-design, a coset of a subgroup, not a subgroup, and some pair of distinct points has squared overlap neither 0 nor 6.",
+     "boundaries": "Squared overlap of the source example: value of $5+t^7-t^{11}$ at $\\zeta_{36}$, not in $\\{0,6\\}$.",
+     "nonvacuity": "Source example: $H=\\{2\\pi kz/36\\}$ with $z=(0,1,3,8,23,27)$, $a=2\\pi(0,1/72,0,0,0,0)$, $X=H+a$.",
+     "why_useful": "Answers literally (but not up to translation) the unnumbered conjecture after Conjecture 4.8 that there are no non-group uniformly weighted $P(T^6)$ 2-designs of size 36.",
+     "prerequisites": "Sidon/distinct pair sums criterion (Iosue et al. Prop. 3.5); c4 translation corollary; $\\Phi_{36}$ minimal polynomial of $\\zeta_{36}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A non-subgroup coset two-design of size 36 in P(T^6) violating Eq. (25)",
+     "statement": "Definitions as in c1 with $d=6$ (index set $\\{0,\\dots,5\\}$, anchor $0$). There exists a finite set $X\\subset P(\\mathbb T^6)$ with $|X|=36$ which is a uniformly weighted two-design, is a coset $H+a$ of an additive subgroup $H$, is not itself a subgroup, and contains two distinct points $\\phi,\\theta$ whose squared overlap $|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2$ is neither $0$ nor $6$ (so Eq. (25) fails).",
+     "motivation": "Iosue et al. conjectured that no non-group uniformly weighted $P(\\mathbb T^6)$ two-design of size 36 exists, which is tied to the dimension-six MUB problem. This example answers the literal statement negatively while remaining a coset of a group.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, in response to the unnumbered conjecture following Conjecture 4.8 of Iosue, Mooney, Ehrenberg and Gorshkov (2024). It uses their Proposition 3.5.",
+     "contribution": "The example is $H=\\{2\\pi kz/36\\}$ with $z=(0,1,3,8,23,27)$, translated by $a=2\\pi(0,1/72,0,0,0,0)$. It is a two-design by the distinct-pair-sums criterion of Proposition 3.5, and is not a subgroup. A computation using the minimal polynomial $\\Phi_{36}$ of $\\zeta_{36}$ shows a squared overlap outside $\\{0,6\\}$."
+    },
+    "zh": {
+     "title": "$P(\\mathbb T^6)$ 中大小为 36、违反式 (25) 的非子群陪集二设计",
+     "statement": "定义同 c1,取 $d=6$(指标集 $\\{0,\\dots,5\\}$,锚点 $0$)。存在有限集 $X\\subset P(\\mathbb T^6)$,$|X|=36$,它是均匀加权二设计,是某个加法子群 $H$ 的陪集 $H+a$,自身不是子群,并含有两个不同的点 $\\phi,\\theta$,其重叠平方 $|\\sum_x e^{i(\\phi(x)-\\theta(x))}|^2$ 既不是 $0$ 也不是 $6$(即式 (25) 不成立)。",
+     "motivation": "Iosue 等人猜想不存在大小为 36 的非群均匀加权 $P(\\mathbb T^6)$ 二设计,这与六维 MUB 问题相关。该例对字面意义的命题给出否定回答,同时它仍是群的陪集。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,回应 Iosue、Mooney、Ehrenberg 与 Gorshkov(2024)猜想 4.8 之后的未编号猜想,并使用了其命题 3.5。",
+     "contribution": "例子为 $H=\\{2\\pi kz/36\\}$,$z=(0,1,3,8,23,27)$,再平移 $a=2\\pi(0,1/72,0,0,0,0)$。由命题 3.5 的不同对和判据知其为二设计,且不是子群。利用 $\\zeta_{36}$ 的极小多项式 $\\Phi_{36}$ 计算,得到某个重叠平方不在 $\\{0,6\\}$ 中。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite computation, though the cyclotomic check is nontrivial.",
+     "zh": "具体的有限计算,但分圆域检验并不平凡。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-9fa2c415af1f3d912175f4cb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The existential asks for an anchored 36-point uniformly weighted design in `Fin 6 → Real.Angle` that is a coset `H + a` of an additive subgroup, is not a subgroup, and has a distinct pair with squared overlap ∉ {0,6} (failure of Eq. (25) with d=6). That is exactly Corollary cor:six together with its last sentence. `IsCosetSet` allows an unanchored a, but for an anchored X this forces a(0)=0 and H anchored, so the notion is not distorted. The source's example H+a with z=(0,1,3,8,23,27) witnesses it, so the statement is satisfiable."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "e5af189bf240298c295ac62cb4bf5bd7d96fb66aa985074299a840b4b65d804b",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "46e086dde2a01ec9668038ede8554de3a0c24d5dbfc806e36ce086b714539e68",
+    "audit_sha256": "2454d9fc4773b11e50b9ccfc44f4485c0f0a0e15fa85af61873f0bf06284ccbc"
+   }
+  },
+  {
+   "id": "direct-fd29b6eab7bbd98b5b8a33df",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 15531..15715 sha256 dc9655e4be1d3fc887d1bc99436ca59dd4db08df16eea707e77deebe8d1827c5; quote_2: bytes 15940..16046 sha256 49f2c6a375126fc9157eadfbd8affdaf322258cdc68e7f57a5f187f08f104991"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- `X` is (the carrier of) an additive subgroup of the torus of phase functions. -/\ndef IsSubgroupSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), (H : Set (ι → Real.Angle)) = ↑X\n\n/-- `X` is a coset $H + a$ of an additive subgroup $H$. -/\ndef IsCosetSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), ∃ a : ι → Real.Angle,\n    (fun h => h + a) '' (H : Set (ι → Real.Angle)) = ↑X\n\nopen Classical in\n/-- The three points $(0,\\pi/3), (0,\\pi), (0,5\\pi/3)$ of $P(\\mathbb T^2)$. -/\nnoncomputable def X3 : Finset (Fin 2 → Real.Angle) :=\n  {![0, ((Real.pi / 3 : ℝ) : Real.Angle)], ![0, ((Real.pi : ℝ) : Real.Angle)],\n    ![0, ((5 * Real.pi / 3 : ℝ) : Real.Angle)]}\n\ndef wishpool_target_prop : Prop :=\n  X3.card = 3 ∧\n  IsDesign2 X3 ∧\n  -- minimal size: every uniformly weighted two-design in $P(\\mathbb T^2)$ has at least 3 points\n  (∀ Y : Finset (Fin 2 → Real.Angle), (∀ φ ∈ Y, φ 0 = 0) → IsDesign2 Y → 3 ≤ Y.card) ∧\n  IsCosetSet X3 ∧\n  ¬ IsSubgroupSet X3\n",
+   "target_sha256": "93a389eaa3ba20c8f1f5997e5b1550bbf9f4ded715546d138d5d0854e8452dde",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "93a389eaa3ba20c8f1f5997e5b1550bbf9f4ded715546d138d5d0854e8452dde",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:54.835762542Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two-design, subgroup, coset as in c1/c5 with $d=2$ (index $\\{0,1\\}$, anchor 0). Minimal size: no uniformly weighted two-design in $P(\\mathbb T^2)$ has fewer points (lower bound $d(d-1)+1=3$).",
+     "domains": "Points are anchored maps $\\{0,1\\}\\to\\mathbb T$; $Y$ ranges over finite sets of such maps.",
+     "quantifiers": "Concrete $X=\\{(0,\\pi/3),(0,\\pi),(0,5\\pi/3)\\}$; minimality: $\\forall Y$ anchored two-design, $|Y|\\ge3$.",
+     "assumptions": "None.",
+     "conclusions": "$|X|=3$; $X$ is a two-design; every two-design in $P(\\mathbb T^2)$ has at least 3 points; $X$ is a coset of a subgroup; $X$ is not a subgroup.",
+     "boundaries": "Minimality bound attained with equality.",
+     "nonvacuity": "Concrete; $X$ itself witnesses the minimality bound is attained.",
+     "why_useful": "Answers literally the question 'Must the minimal design be a group?' (Iosue et al. Section 5) negatively, while showing it is a subgroup coset.",
+     "prerequisites": "Iosue et al. Proposition 2.13 (lower bound $d(d-1)+1$); c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A three-point minimal two-design in P(T^2) that is a coset but not a subgroup",
+     "statement": "In $P(\\mathbb T^2)$ (anchored maps $\\{0,1\\}\\to\\mathbb T$), the set $X=\\{(0,\\pi/3),(0,\\pi),(0,5\\pi/3)\\}$ has $3$ points and is a uniformly weighted two-design (defined as in c1 with $d=2$). Every uniformly weighted two-design in $P(\\mathbb T^2)$ has at least $d(d-1)+1=3$ points, so $X$ has minimal size. $X$ is a coset of a subgroup but is not itself a subgroup, since it does not contain $0$.",
+     "motivation": "Iosue et al. asked whether a minimal-size two-design must be a group. This tiny example answers the literal question negatively while still being a subgroup coset.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The lower bound $d(d-1)+1$ is Proposition 2.13 of Iosue, Mooney, Ehrenberg and Gorshkov (2024).",
+     "contribution": "The note checks directly that the three points form a two-design. Its cardinality equals the cited lower bound, so it is of minimal size, and zero is absent, so it is not a subgroup. It is a coset of a subgroup."
+    },
+    "zh": {
+     "title": "$P(\\mathbb T^2)$ 中三点的极小二设计:是陪集但不是子群",
+     "statement": "在 $P(\\mathbb T^2)$(锚定映射 $\\{0,1\\}\\to\\mathbb T$)中,集合 $X=\\{(0,\\pi/3),(0,\\pi),(0,5\\pi/3)\\}$ 有 $3$ 个点,是均匀加权二设计(定义同 c1,$d=2$)。$P(\\mathbb T^2)$ 中任何均匀加权二设计至少有 $d(d-1)+1=3$ 个点,因此 $X$ 的大小是极小的。$X$ 是某个子群的陪集,但自身不是子群,因为它不含 $0$。",
+     "motivation": "Iosue 等人问极小二设计是否必为群。这个小例子对字面问题给出否定回答,同时它仍是子群的陪集。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。下界 $d(d-1)+1$ 来自 Iosue、Mooney、Ehrenberg 与 Gorshkov(2024)的命题 2.13。",
+     "contribution": "该文直接验证这三个点构成二设计。其个数等于所引下界,故大小极小;且 $0$ 不在其中,故不是子群。它是某个子群的陪集。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a fully explicit three-point example in dimension 2 that can be checked by hand, with no spreads or Gauss sums needed.",
+     "zh": "它是二维中完全显式的三点例子,可手工验证,不需要 spread 或 Gauss 和。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`X3` is exactly {(0,π/3),(0,π),(0,5π/3)}, and the target asserts it has 3 points, is a design, is a coset, and is not a subgroup. 'Of minimal size' is rendered as the explicit lower bound 3 ≤ |Y| for every anchored uniformly weighted 2-design Y in P(T^2), which is the source's cited bound d(d-1)+1 = 3 (one or two points cannot satisfy the moments, so the bound is true and attained). The conclusion is neither weaker nor stronger than the corollary's mathematical content."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "f06b8b0560afb1f5e0e086e8f8a47eee49fb17b9cfee74acd912094cf18e6f28",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "919aa9f90fc55c87e77d0f5343ff1afee30e3f9dc5c82a1e4a15897c46555b30",
+    "audit_sha256": "0e0f148bf0d59698f1af843688a5a5fa9d8eeb23dab49cfa0fc0e5e5d735129a"
+   }
+  },
+  {
+   "id": "direct-6ac827ca9478ecb0ad60489e",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 16362..16633 sha256 5dd780db7a9026041d0acaa1831c897be5d4230fff6c280fee4ad8218eedf26b"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Corollary (planes): the lines of $V \\oplus V$, namely the vertical lines $x = c$ and the\nlines $y = Mx + c$ for $c \\in V$, $M \\in \\mathcal S$. -/\ndef spreadLines (p n : ℕ) (S : Finset (Matrix (Fin n) (Fin n) (ZMod p))) :\n    Set (Set ((Fin n → ZMod p) × (Fin n → ZMod p))) :=\n  {L | (∃ c : Fin n → ZMod p, L = {q | q.1 = c}) ∨\n       (∃ M ∈ S, ∃ c : Fin n → ZMod p, L = {q | q.2 = M *ᵥ q.1 + c})}\n\n/-- Affine plane of order `k` on point set `P` with line set `Ls`: two distinct points lie on\nexactly one line; Playfair's parallel condition; every line has `k` points; and there are three\nnon-collinear points. -/\ndef IsAffinePlaneOfOrder {P : Type} (Ls : Set (Set P)) (k : ℕ) : Prop :=\n  (∀ x y : P, x ≠ y → ∃! L, L ∈ Ls ∧ x ∈ L ∧ y ∈ L) ∧\n  (∀ L ∈ Ls, ∀ x : P, x ∉ L → ∃! L', L' ∈ Ls ∧ x ∈ L' ∧ Disjoint L L') ∧\n  (∀ L ∈ Ls, L.ncard = k) ∧\n  (∃ x y z : P, ∀ L ∈ Ls, ¬ (x ∈ L ∧ y ∈ L ∧ z ∈ L))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ) [Fact p.Prime], p ≠ 2 → ∀ (n : ℕ) (S : Finset (Matrix (Fin n) (Fin n) (ZMod p))),\n    -- `1 ≤ n`: an affine/projective plane needs order `d ≥ 2` (see lean_notes)\n    1 ≤ n →\n    S.card = p ^ n →\n    (∀ M ∈ S, M.IsSymm) →\n    (0 : Matrix (Fin n) (Fin n) (ZMod p)) ∈ S →\n    (∀ A ∈ S, ∀ B ∈ S, A ≠ B → IsUnit (A - B).det) →\n      IsAffinePlaneOfOrder (spreadLines p n S) (p ^ n) ∧\n      -- projective completion: a projective plane of order $d = p^n$\n      ∃ (Pt Ln : Type) (_ : Membership Pt Ln) (_ : Configuration.ProjectivePlane Pt Ln),\n        Configuration.ProjectivePlane.order Pt Ln = p ^ n\n",
+   "target_sha256": "66c22c83abbeccf0d96c7b25fa40ea60b449e0d2d757aa883cf3cd6d6f3a76aa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "66c22c83abbeccf0d96c7b25fa40ea60b449e0d2d757aa883cf3cd6d6f3a76aa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:58:04.607711050Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Points: $V\\oplus V$. Lines: $\\{(x,y):x=c\\}$ and $\\{(x,y):y=Mx+c\\}$, $c\\in V$, $M\\in\\mathcal S$. Affine plane of order $k$: any two distinct points lie on exactly one line; for every line $L$ and point $P\\notin L$ there is exactly one line through $P$ disjoint from $L$; every line has $k$ points; there are three non-collinear points. Projective plane of order $k$: Mathlib `Configuration.ProjectivePlane` with `order = k`.",
+     "domains": "As in c1: $p$ odd prime, $n\\in\\mathbb N$, $V=\\mathbb F_p^n$, $\\mathcal S$ set of $n\\times n$ matrices over $\\mathbb F_p$.",
+     "quantifiers": "For every $p,n,\\mathcal S$ satisfying the spread hypotheses: the line system is an affine plane of order $d=p^n$, and a projective plane of order $d$ exists (its completion).",
+     "assumptions": "Hypotheses of Lemma spread (c1): $|\\mathcal S|=p^n$, symmetric, $0\\in\\mathcal S$, invertible differences; and $n\\ge1$ (implicit in the source: an affine or projective plane of order $d$ requires $d\\ge2$).",
+     "conclusions": "Affine plane of order $d$; a projective plane of order $d$ (for the Table 1 spread, $d=27$).",
+     "boundaries": "$n=0$ ($d=1$) excluded: there is no (nondegenerate) affine or projective plane of order 1; the source's application is $n=3$.",
+     "nonvacuity": "Table 1 spread ($p=n=3$).",
+     "why_useful": "Realizes the finite-geometry connection requested in Iosue et al. Section 5: the non-group design accompanies an affine (and projective) plane of order 27.",
+     "prerequisites": "c1 (bijectivity of $M\\mapsto Mu$); Kantor 2012 Eq. (3.3); standard projective completion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Spread lines on V⊕V form an affine plane of order d, completing to a projective plane",
+     "statement": "Let $p$ be an odd prime, $n\\ge1$, $V=\\mathbb F_p^n$, $d=p^n$, and $\\mathcal S$ a set of $d$ symmetric $n\\times n$ matrices over $\\mathbb F_p$ containing $0$ with all differences of distinct members invertible. In $V\\oplus V$ take the lines $\\{x=c\\}$ and $\\{y=Mx+c\\}$ for $c\\in V$, $M\\in\\mathcal S$. These form an affine plane of order $d$ (any two distinct points lie on exactly one line; for each line $L$ and point $P\\notin L$ there is exactly one line through $P$ disjoint from $L$; every line has $d$ points; there are three non-collinear points), and a projective plane of order $d$ exists, obtained by completing the parallel classes. For the Table 1 spread this gives order 27.",
+     "motivation": "Iosue et al. (Section 5) suggest a link with finite geometry; the spread behind the counterexample realizes it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The line construction is Kantor (2012), Eq. (3.3).",
+     "contribution": "Invertibility of differences makes $M\\mapsto Mu$ a bijection, which gives the unique-line and parallel axioms. Adding the parallel classes at infinity gives the standard projective completion."
+    },
+    "zh": {
+     "title": "$V\\oplus V$ 上的 spread 直线构成 $d$ 阶仿射平面,并可补全为射影平面",
+     "statement": "设 $p$ 为奇素数,$n\\ge1$,$V=\\mathbb F_p^n$,$d=p^n$,$\\mathcal S$ 为 $\\mathbb F_p$ 上 $d$ 个 $n\\times n$ 对称矩阵,含 $0$,且任意两个不同元素之差可逆。在 $V\\oplus V$ 中取直线 $\\{x=c\\}$ 与 $\\{y=Mx+c\\}$($c\\in V$,$M\\in\\mathcal S$)。它们构成 $d$ 阶仿射平面(任意两个不同点恰在一条直线上;对每条直线 $L$ 与 $P\\notin L$,恰有一条过 $P$ 且与 $L$ 不相交的直线;每条直线有 $d$ 个点;存在三个不共线的点),并且通过补全平行类得到 $d$ 阶射影平面。对表 1 的 spread,得到 27 阶。",
+     "motivation": "Iosue 等人(第 5 节)提示与有限几何有联系;反例背后的 spread 实现了这一联系。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。直线构造来自 Kantor(2012)式 (3.3)。",
+     "contribution": "差可逆使 $M\\mapsto Mu$ 成为双射,由此得到唯一直线公理与平行公理。添加无穷远处的平行类即得标准射影补全。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Classical finite-geometry verification built on the spread property used in c1.",
+     "zh": "基于 c1 所用 spread 性质的经典有限几何验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c3ec984070bee5434a8b4a03"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`spreadLines` is exactly the set of lines x=c and y=Mx+c with c ∈ V, M ∈ S on V × V. `IsAffinePlaneOfOrder` is a standard axiomatization: a unique line through two distinct points, Playfair's axiom, every line of size k, three non-collinear points. Applied with k = p^n under the Lemma lem:spread hypotheses, it is exactly 'They form an affine plane of order d'. The two deviations above are minor: the added n ≥ 1 is forced by the meaning of 'plane', and the projective completion is weakened to existence of a plane of that order."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "e0fb88bc19cf2c14637f50072b4163ff2c39a02e5a37d0c1a8a412727478d616",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "3c5089b0fa2af9c9709d5fa3b1958975d6e3024bde9a131237d8241db19393a9",
+    "audit_sha256": "1bd27a812278ceb980d3fdbedc7a76cd1c2d77f02e179f94435dada97cbb4b1e"
+   }
+  },
+  {
+   "id": "direct-ee5d414c9b9fe52b16f91492",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 17337..17627 sha256 76d29d1d48ef15239b552f9209ca9620caa14bcb7696232312ad5b556d26312f"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- $\\phi_{M,b}(x) = \\frac{2\\pi}{p}(x^T M x + b^T x) \\pmod{2\\pi}$, so that\n$e^{i\\phi_{M,b}(x)} = \\chi(f_{M,b}(x))$ with $\\chi(t) = e^{2\\pi i t/p}$. -/\nnoncomputable def quadPhase (p n : ℕ) (M : Matrix (Fin n) (Fin n) (ZMod p)) (b : Fin n → ZMod p) :\n    (Fin n → ZMod p) → Real.Angle :=\n  fun x => (((2 * Real.pi / p) * ((x ⬝ᵥ (M *ᵥ x) + b ⬝ᵥ x).val : ℝ) : ℝ) : Real.Angle)\n\n/-- $H_M = d^{-1/2}(\\chi(f_{M,b}(x)))_{x,b}$ with $d = p^n$ (rows `x`, columns `b`). -/\nnoncomputable def hadM (p n : ℕ) (M : Matrix (Fin n) (Fin n) (ZMod p)) :\n    Matrix (Fin n → ZMod p) (Fin n → ZMod p) ℂ :=\n  fun x b => ((Real.sqrt ((p : ℝ) ^ n))⁻¹ : ℂ) * ePhase (quadPhase p n M b x)\n\n/-- Normalized complex Hadamard matrix of size $d$: unitary with all entries of modulus\n$d^{-1/2}$. -/\ndef IsNormalizedComplexHadamard {ι : Type} [Fintype ι] [DecidableEq ι] (H : Matrix ι ι ℂ) : Prop :=\n  Hᴴ * H = 1 ∧ ∀ i j, ‖H i j‖ = (Real.sqrt (Fintype.card ι : ℝ))⁻¹\n\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ) [Fact p.Prime], p ≠ 2 → ∀ (n : ℕ) (S : Finset (Matrix (Fin n) (Fin n) (ZMod p))),\n    S.card = p ^ n →\n    (∀ M ∈ S, M.IsSymm) →\n    (0 : Matrix (Fin n) (Fin n) (ZMod p)) ∈ S →\n    (∀ A ∈ S, ∀ B ∈ S, A ≠ B → IsUnit (A - B).det) →\n      (∀ M ∈ S, IsNormalizedComplexHadamard (hadM p n M)) ∧\n      (∀ M ∈ S, ∀ N ∈ S, M ≠ N → IsNormalizedComplexHadamard ((hadM p n M)ᴴ * hadM p n N))\n",
+   "target_sha256": "2670c25a4b8ebd52c1cabbd36a25b0d51814d6eb430b807184b04c1e215bbb81",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2670c25a4b8ebd52c1cabbd36a25b0d51814d6eb430b807184b04c1e215bbb81",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:58:13.974157580Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\chi(t)=e^{2\\pi it/p}$; $H_M\\in\\mathbb C^{V\\times V}$ with $(H_M)_{x,b}=d^{-1/2}\\chi(f_{M,b}(x))$. Normalized complex Hadamard matrix of size $d$: unitary with every entry of modulus $d^{-1/2}$ (the source's proof uses exactly these two conditions).",
+     "domains": "As in c1.",
+     "quantifiers": "For every $p,n,\\mathcal S$ satisfying the spread hypotheses, for every $M\\in\\mathcal S$ (and every $N\\in\\mathcal S$ with $N\\ne M$).",
+     "assumptions": "Hypotheses of Lemma spread.",
+     "conclusions": "$H_M$ is normalized complex Hadamard; for $M\\ne N$, $H_M^*H_N$ is normalized complex Hadamard.",
+     "boundaries": "$M=N$ excluded in the second part ($H_M^*H_M=I$).",
+     "nonvacuity": "Table 1 spread; any additive spread for $n=1$.",
+     "why_useful": "Realizes the Hadamard-matrix connection suggested in Iosue et al. Section 5 for every spread.",
+     "prerequisites": "c1 (character orthogonality, Gauss-sum energy)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quadratic-phase matrices of a spread are complex Hadamard, and so are their cross-Gram matrices",
+     "statement": "With $p,n,V,d,\\mathcal S$ as in c1 and $\\chi(t)=e^{2\\pi i t/p}$, define $H_M\\in\\mathbb C^{V\\times V}$ by $(H_M)_{x,b}=d^{-1/2}\\chi(f_{M,b}(x))$ for $M\\in\\mathcal S$. Then each $H_M$ is a normalized complex Hadamard matrix, i.e. unitary with every entry of modulus $d^{-1/2}$, and for $M\\ne N$ in $\\mathcal S$ the matrix $H_M^*H_N$ is also a normalized complex Hadamard matrix.",
+     "motivation": "Iosue et al. (Section 5) suggest a connection between their designs and Hadamard matrices; this realizes it for every spread.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The MUB formulation is classical (Kantor 2012, Section 3).",
+     "contribution": "Unitarity and the modulus condition come from character orthogonality and the Gauss-sum energy identity of c1, using invertibility of $M-N$ for the cross matrices. The result then holds for every spread satisfying the hypotheses of c1."
+    },
+    "zh": {
+     "title": "spread 的二次相位矩阵是复 Hadamard 矩阵,其交叉 Gram 矩阵亦然",
+     "statement": "设 $p,n,V,d,\\mathcal S$ 同 c1,$\\chi(t)=e^{2\\pi i t/p}$。对 $M\\in\\mathcal S$ 定义 $H_M\\in\\mathbb C^{V\\times V}$,$(H_M)_{x,b}=d^{-1/2}\\chi(f_{M,b}(x))$。则每个 $H_M$ 都是规范化复 Hadamard 矩阵,即酉矩阵且每个元素的模为 $d^{-1/2}$;并且对 $\\mathcal S$ 中的 $M\\ne N$,矩阵 $H_M^*H_N$ 也是规范化复 Hadamard 矩阵。",
+     "motivation": "Iosue 等人(第 5 节)提示其设计与 Hadamard 矩阵相关;该结果对每个 spread 实现了这一联系。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。MUB 表述是经典的(Kantor 2012 第 3 节)。",
+     "contribution": "酉性与模条件来自 c1 中的特征正交性与 Gauss 和能量恒等式,交叉矩阵的情形利用 $M-N$ 可逆。因此结果对满足 c1 假设的每个 spread 都成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean linear-algebra consequence of c1, approachable once the spread lemma is understood.",
+     "zh": "它是 c1 的干净的线性代数推论,理解 spread 引理后较易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c3ec984070bee5434a8b4a03"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hadM p n M x b = d^{-1/2}χ(f_{M,b}(x))`, with rows x and columns b, as in the source. `IsNormalizedComplexHadamard` is unitarity (Hᴴ H = 1 for a square matrix) plus every entry of modulus d^{-1/2}. These are exactly the two conditions the source's proof establishes and calls 'the normalized complex Hadamard conditions'. Both conclusions, for every M ∈ S and for HᴴM HN with M ≠ N, are stated under exactly the Lemma lem:spread hypotheses, matching 'for every spread in Lemma lem:spread'."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "1300f60e87ce971c313c38a7bfb8deef9e94a93bf50535382ac23c7d352ac789",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "fa022c861355180d1e52ca8912eb80dee34153c608ab338523f75bd9b5f26854",
+    "audit_sha256": "e4663674108d2b9a5673aecb017400e64857c3772e4d272aebe66b5af3674c18"
+   }
+  },
+  {
+   "id": "direct-aa502eedb52dc4db65e1ab96",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "dd8d85de36d5b4300c5fe116c502f7c820431f820653c5057420cf1acb7776c5",
+    "bytes": 24530,
+    "locator": "quote_1: bytes 13917..14193 sha256 93f706c7ad53237048512698584ca7804e00f72ffc0f22f09c49788b7fb784ea; quote_2: bytes 19579..19706 sha256 0dab35e84fd0cf507a7d52bea47f0b85c5cde3c23908935fb83db91690c7f96c"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n/-- $e^{i\\theta}$ for $\\theta \\in \\mathbb T = \\mathbb R/(2\\pi\\mathbb Z)$. -/\nnoncomputable def ePhase (θ : Real.Angle) : ℂ := (Real.Angle.toCircle θ : ℂ)\n\n/-- Eq. (moment) of the note: a nonempty finite set `X` of phase functions is a uniformly\nweighted projective toric two-design. -/\ndef IsDesign2 {ι : Type} [Fintype ι] [DecidableEq ι] (X : Finset (ι → Real.Angle)) : Prop :=\n  X.Nonempty ∧ ∀ a₁ a₂ b₁ b₂ : ι,\n    (1 / (X.card : ℂ)) * ∑ φ ∈ X, ePhase (φ a₁ + φ a₂ - φ b₁ - φ b₂) =\n      if ({a₁, a₂} : Multiset ι) = {b₁, b₂} then 1 else 0\n\n/-- `X` is a coset $H + a$ of an additive subgroup $H$ (a translate of a subgroup). -/\ndef IsCosetSet {ι : Type} (X : Finset (ι → Real.Angle)) : Prop :=\n  ∃ H : AddSubgroup (ι → Real.Angle), ∃ a : ι → Real.Angle,\n    (fun h => h + a) '' (H : Set (ι → Real.Angle)) = ↑X\n\n/-- Translation-invariant version of the size-36 nonexistence conjecture of Iosue et al.\n(left open by the note): every uniformly weighted $P(\\mathbb T^6)$ two-design of size 36 is a\ncoset of a subgroup. -/\ndef wishpool_target_prop : Prop :=\n  ∀ X : Finset (Fin 6 → Real.Angle),\n    (∀ φ ∈ X, φ 0 = 0) → X.card = 36 → IsDesign2 X → IsCosetSet X\n",
+   "target_sha256": "9da0b5cb97be66e4b5a110f85c26e310f3d1bafd92e41df8095e6e5018d0f020",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9da0b5cb97be66e4b5a110f85c26e310f3d1bafd92e41df8095e6e5018d0f020",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:58:22.928631334Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "Uniformly weighted two-design in $P(\\mathbb T^6)$ and coset of a subgroup as in c1/c5 (anchored slice model).",
+     "domains": "$X$ finite set of anchored maps $\\{0,..,5\\}\\to\\mathbb T$.",
+     "quantifiers": "For all $X$.",
+     "assumptions": "$X$ anchored, $|X|=36$, uniformly weighted two-design.",
+     "conclusions": "Open: is every such $X$ a coset of an additive subgroup (i.e. is there no non-group design of size 36 up to translation)?",
+     "boundaries": "Literal version (non-subgroup) is refuted by c5; this translation-invariant version is not settled by the note.",
+     "nonvacuity": "Hypotheses satisfiable: the coset design of c5.",
+     "why_useful": "Iosue et al. relate size-36 designs in $P(\\mathbb T^6)$ to the dimension-six MUB problem; the note shows only the translation-invariant reading is meaningful.",
+     "prerequisites": "Iosue et al. Section 4.3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: is every size-36 two-design in P(T^6) a coset of a subgroup?",
+     "statement": "Definitions as in c1 and c5 with $d=6$. Open question (translation-invariant form): is every uniformly weighted two-design $X\\subset P(\\mathbb T^6)$ with $|X|=36$ a coset $H+a$ of an additive subgroup $H$? The literal version (is every such $X$ a subgroup) is false by c5.",
+     "motivation": "Iosue et al. relate size-36 designs in $P(\\mathbb T^6)$ to the dimension-six MUB problem; the note argues that the translation-invariant reading is the meaningful one.",
+     "credit": "The literal conjecture (no non-group uniformly weighted $P(\\mathbb T^6)$ two-designs of size 36) is the unnumbered conjecture after Conjecture 4.8 in Iosue, Mooney, Ehrenberg and Gorshkov (2024), Section 4.3, p. 15. Haobo Ma and Wenlin Zhang isolate the translation-invariant version.",
+     "contribution": "Known: the literal statement is refuted by the coset example of c5, and translation turns designs into non-subgroups. Open: whether every size-36 design is a coset of a subgroup; the note does not settle this."
+    },
+    "zh": {
+     "title": "未解决:$P(\\mathbb T^6)$ 中每个大小为 36 的二设计是否都是子群的陪集?",
+     "statement": "定义同 c1 与 c5,$d=6$。开放问题(平移不变形式):每个满足 $|X|=36$ 的均匀加权二设计 $X\\subset P(\\mathbb T^6)$ 是否都是某个加法子群 $H$ 的陪集 $H+a$?字面版本(每个这样的 $X$ 是否为子群)由 c5 知不成立。",
+     "motivation": "Iosue 等人把 $P(\\mathbb T^6)$ 中大小为 36 的设计与六维 MUB 问题联系起来;该文指出平移不变的读法才是有意义的。",
+     "credit": "字面猜想(不存在非群的大小为 36 的均匀加权 $P(\\mathbb T^6)$ 二设计)是 Iosue、Mooney、Ehrenberg 与 Gorshkov(2024)第 4.3 节第 15 页猜想 4.8 之后的未编号猜想。Haobo Ma 与 Wenlin Zhang 分离出平移不变版本。",
+     "contribution": "已知:字面命题被 c5 的陪集例子推翻,且平移可把设计变成非子群。未解:是否每个大小为 36 的设计都是子群的陪集;该文未解决。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is an open problem tied to the dimension-six MUB question.",
+     "zh": "这是与六维 MUB 问题相关的未解决问题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-64315a7d61e5cb18bb332a98"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The note explicitly says that for the unnumbered size-36 conjecture after Conjecture 4.8 only the literal statement is covered and the 'translation-invariant version not covered'. Its own example (c5) is a subgroup coset, so this version stays open. The Lean proposition, that every anchored 36-point uniformly weighted 2-design in P(T^6) is a coset of an additive subgroup, is the natural translation-invariant reading of 'there do not exist non-group … 2-designs of size 36', where 'non-group' means not a translate of a subgroup. The hypotheses are satisfiable (c5's example), and the statement is not trivially decided by the encoding, so `open_question` is the right role."
+   },
+   "provenance": {
+    "whole_key": "c28cd9a07733cc035bb766890bd0008a2f9950b43820e32dea318dfa38f14f02",
+    "child_key": "b9f24cefcf6d5a8173f527cc8ac0873a2d7d3625b7fc9eb842d8caec4d4eeb34",
+    "whole_proposal_sha256": "65e223d0e76b91d45de904c84d400cb9c1f439af5906b188906b12bcde7675b6",
+    "whole_audit_sha256": "698b03793aaf304858c82bf9d2f6d01919b23c3cec9c6768834423d9b0dd0fbb",
+    "proposal_sha256": "f538cb0fff10feac850a89bb541dc3a57c8afda745fec20979d82b565c6aa394",
+    "audit_sha256": "d25842d68314f69ef5fa456e0b92a737c56851ac55e2d6cf83a753236bd6eb39"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Abdukhalikov's order-27 field spread yields an identity-containing counterexample",
+   "reason": "supporting_only: its stated conclusion (existence of an identity-containing counterexample to Conjecture 4.9) is exactly the existential conclusion of c2; it is an alternative classical certificate via the cited spread of Abdukhalikov Cor. 3.7 (whose spread property is cited, not proved here), obtained by applying c1."
+  }
+ ]
+}

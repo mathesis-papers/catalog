@@ -1,0 +1,592 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin240513-ladder-formulas",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409471-oeis-a240513-revision-11-formula-1-3-ladder-proofs-and-extensions-of-bala",
+  "revision": "b5f7e04dd25717fea382c7ad4aa39513feb654a1",
+  "tree": "72e4884c8259750c47e37b5b3639b6352795f337"
+ },
+ "archive_sha256": "8cea8e8240fed37fc7ffe65b6654dcfb5dda84284dadce68d242a3e75ed9d0e1",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409471\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24409472\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21343, \"sha256\": \"8cea8e8240fed37fc7ffe65b6654dcfb5dda84284dadce68d242a3e75ed9d0e1\", \"url\": \"/api/v1/collected-papers/hardin240513-ladder-formulas/files/source?version=3\"}, \"work\": \"hardin240513-ladder-formulas\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a014931711c80710e461b5db",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 1934..2128 sha256 fef198e6cc97d9235c30cdc94998c66722e200f36e4d8c0d9319391319353246; quote_2: bytes 2597..2904 sha256 39810d415c4398c14da5d950a1645c622788bc42699dbf87712d22fe27925bd4"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k) (A240519, Section 1 / Corollary 3): number of binary n × k arrays with the\n-- first cell A(1,1) equal to zero (`false`) in which every cell has a number of\n-- equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- a_n (A240513): the two-column count, a_n = T(n,2), used for n ≥ 1.\ndef ladder (n : ℕ) : ℕ := arrCount n 2\n\n-- Theorem 1: recurrence for n ≥ 6, the generating function identity (in the\n-- equivalent polynomial-multiplied form, the denominator having degree-zero\n-- coefficient 1), with the convention a_0 = 0, and the initial values.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 6 ≤ n →\n      (ladder n : ℤ) = 2 * ladder (n - 1) + ladder (n - 2) - ladder (n - 3)\n        - 2 * ladder (n - 4) + ladder (n - 5)) ∧\n  ((1 - PowerSeries.X) * (1 - PowerSeries.X - 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3\n        + PowerSeries.X ^ 4) *\n      PowerSeries.mk (fun n : ℕ => if n = 0 then (0 : ℤ) else (ladder n : ℤ)) =\n    PowerSeries.X * (2 - PowerSeries.X) * (1 - PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3)) ∧\n  (ladder 1 = 2 ∧ ladder 2 = 3 ∧ ladder 3 = 6 ∧ ladder 4 = 10 ∧ ladder 5 = 21 ∧\n    ladder 6 = 42)\n",
+   "target_sha256": "751e53a75adc47db74c80c13bfa0b95d23cbbbb88872a52665ad65ef03ee652e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "751e53a75adc47db74c80c13bfa0b95d23cbbbb88872a52665ad65ef03ee652e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:11:31.575475253Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n\\geq1$, $a_n$ is the number of maps $A:\\{1,\\dots,n\\}\\times\\{1,2\\}\\to\\{0,1\\}$ with $A(1,1)=0$ such that every cell has a number of equal-valued orthogonal neighbors (inside the rectangle; no wrapping, no diagonals) different from two. $a_0=0$ is a series convention. $Q(x)=1-x-2x^2-x^3+x^4$, $F(x)=\\sum_{n\\ge1}a_nx^n$.",
+     "domains": "$n\\in\\mathbb N$; $a_n\\in\\mathbb N$; the recurrence is read in $\\mathbb Z$; $F\\in\\mathbb Z[[x]]$.",
+     "quantifiers": "For all $n\\ge 6$ the recurrence holds; the generating-function identity is a single identity of formal power series; the initial values are six concrete equalities.",
+     "assumptions": "None beyond $n\\geq 6$ for the recurrence.",
+     "conclusions": "(i) $a_n=2a_{n-1}+a_{n-2}-a_{n-3}-2a_{n-4}+a_{n-5}$ for all $n\\ge6$; (ii) $F(x)=x(2-x)(1-x^2-2x^3)/((1-x)Q(x))$ in $\\mathbb Z[[x]]$, equivalently $(1-x)Q(x)F(x)=x(2-x)(1-x^2-2x^3)$ since $(1-x)Q(x)$ has constant term 1; (iii) $a_1,\\dots,a_6=2,3,6,10,21,42$.",
+     "boundaries": "The recurrence starts at $n=6$ (uses $a_1$, not $a_0$); $n=6$ is included and is checked separately in the proof. $a_0$ is set to 0 in $F$ (not the empty-rectangle count 1).",
+     "nonvacuity": "The recurrence quantifies over all $n\\ge6$ and the source lists explicit values $a_1..a_6=2,3,6,10,21,42$ and the coefficients $0,2,-1,-2,-3,2$ of $(1-x)Q(x)F(x)$; nothing is vacuous.",
+     "why_useful": "Proves OEIS A240513 FORMULA entries 1 and 2 (Hardin's recurrence and Barker's generating function), and the $k=2$ recurrence of A240519.",
+     "prerequisites": "Transfer operator $T$ on the sixteen ordered row pairs, the bridge $a_{k+2}=L(v_k)$, and the finite vector certificate $v_5=2v_4+v_3-v_2-2v_1+v_0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Order-five recurrence and generating function for the binary ladder count",
+     "statement": "Let $a_n$ be the number of maps $A:\\{1,\\dots,n\\}\\times\\{1,2\\}\\to\\{0,1\\}$ with $A(1,1)=0$ such that every cell has a number of equal-valued orthogonal neighbors (inside the rectangle, no wrapping, no diagonals) different from two. Let $Q(x)=1-x-2x^2-x^3+x^4$ and $F(x)=\\sum_{n\\ge1}a_nx^n$ (with $a_0$ taken as $0$). Then (i) $a_n=2a_{n-1}+a_{n-2}-a_{n-3}-2a_{n-4}+a_{n-5}$ for all $n\\ge6$; (ii) $(1-x)Q(x)F(x)=x(2-x)(1-x^2-2x^3)$ in $\\mathbb Z[[x]]$, i.e. $F(x)=\\dfrac{x(2-x)(1-x^2-2x^3)}{(1-x)Q(x)}$; (iii) $a_1,\\dots,a_6=2,3,6,10,21,42$.",
+     "motivation": "The count appears as OEIS A240513, where an order-five recurrence and a rational generating function were recorded only as empirical formulas. The note turns them into theorems.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The sequence was introduced by R. H. Hardin (2014); the recurrence is Hardin's empirical formula and the generating function is attributed to Colin Barker (2018).",
+     "contribution": "The proof sets up a transfer operator $T$ on the sixteen ordered pairs of consecutive rows, so that $a_{k+2}$ is a linear functional of $T^k$ applied to an initial vector. A finite vector identity $v_5=2v_4+v_3-v_2-2v_1+v_0$ then yields the recurrence, and the generating function follows. The case $n=6$ is checked separately."
+    },
+    "zh": {
+     "title": "二列二进制阵列计数的五阶递推与生成函数",
+     "statement": "设 $a_n$ 为满足 $A(1,1)=0$ 的映射 $A:\\{1,\\dots,n\\}\\times\\{1,2\\}\\to\\{0,1\\}$ 的个数,要求每个格子的(矩形内、不环绕、不含对角)正交相邻且取值相同的格子数不等于 2。令 $Q(x)=1-x-2x^2-x^3+x^4$,$F(x)=\\sum_{n\\ge1}a_nx^n$(取 $a_0=0$)。则 (i) 对所有 $n\\ge6$,$a_n=2a_{n-1}+a_{n-2}-a_{n-3}-2a_{n-4}+a_{n-5}$;(ii) 在 $\\mathbb Z[[x]]$ 中 $(1-x)Q(x)F(x)=x(2-x)(1-x^2-2x^3)$,即 $F(x)=\\dfrac{x(2-x)(1-x^2-2x^3)}{(1-x)Q(x)}$;(iii) $a_1,\\dots,a_6=2,3,6,10,21,42$。",
+     "motivation": "该计数即 OEIS A240513,其中五阶递推和有理生成函数此前只是经验公式。本文将其证明为定理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该序列由 R. H. Hardin(2014)引入;递推是 Hardin 的经验公式,生成函数归于 Colin Barker(2018)。",
+     "contribution": "证明在相邻两行的十六个有序对上建立转移算子 $T$,使 $a_{k+2}$ 成为 $T^k$ 作用于初始向量后的线性泛函。有限的向量恒等式 $v_5=2v_4+v_3-v_2-2v_1+v_0$ 给出递推,进而得到生成函数。$n=6$ 的情形单独验证。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the central, self-contained result and the others build on it. Its statement is elementary and checkable by a finite computation.",
+     "zh": "这是核心且自足的结果,其他结果都以它为基础。陈述初等,可通过有限计算验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`arrCount n 2` counts maps `Fin n × Fin 2 → Bool` with cell (0,0) = false and `eqNbrs A p ≠ 2` for every cell. `gridAdj` is in-rectangle orthogonal adjacency with no wrap and no self-adjacency, so this is exactly the source definition of a_n (\"each cell has a number of equal-valued orthogonal neighbors different from two\", A(1,1)=0). The recurrence is cast to ℤ, and the ℕ index subtractions are exact for n ≥ 6. The generating function is stated in the multiplied form (1-X)(1-X-2X^2-X^3+X^4)·mk(a, a_0=0) = X(2-X)(1-X^2-2X^3) in ℤ⟦X⟧. Because (1-x)Q(x) has constant term 1 and is a unit, this is equivalent to the source's quotient form, and the series encodes the source's a_0=0 convention explicitly. The initial values 2,3,6,10,21,42 are included verbatim, so all three parts of Theorem 1 are captured with nothing weakened."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "9f3918a5798a35663cd15da59de273d81c43b51b1ebbfbb11d8b93462b9540af",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "838681710628afb001170298d146e82a871a8728819854fa6b2bd5cebf41e1a4",
+    "audit_sha256": "fa941e8c2065f5a67f09ad6f3316905814fb0cc76ee01facdbd6be64f7fb3072"
+   }
+  },
+  {
+   "id": "direct-b961819df27e663e128ccd79",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 6118..6258 sha256 0a819424fd50bd0f95974616f737804e89a120829ff6d965e3331ce03d34acac; quote_2: bytes 6489..6597 sha256 f191cc052aed9077b76da7ad54d3cfbc8a5d08859d4055c09992a5328c13dc7a"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k): binary n × k arrays, first cell zero (`false`), every cell having a\n-- number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- a_n (A240513) = T(n,2), used for n ≥ 1.\ndef ladder (n : ℕ) : ℕ := arrCount n 2\n\n-- Section 3: J = (0, 1/√3, 1/√3, 1/√3), a unit imaginary quaternion.\nnoncomputable def quatJ : Quaternion ℝ :=\n  ⟨0, 1 / Real.sqrt 3, 1 / Real.sqrt 3, 1 / Real.sqrt 3⟩\n\n-- Section 3 (A105309): q_0 = q_1 = 1, q_n = q_{n-1} + q_{n-2} J.\nnoncomputable def quatSeq : ℕ → Quaternion ℝ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => quatSeq (n + 1) + quatSeq n * quatJ\n\n-- c_n = A105309(n): the squared norm of q_n.\nnoncomputable def normSeq (n : ℕ) : ℝ := Quaternion.normSq (quatSeq n)\n\n-- Corollary 1.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → (ladder n : ℝ) = 1 + normSeq n) ∧\n  (∀ n : ℕ, 5 ≤ n →\n      (ladder n : ℤ) = ladder (n - 1) + 2 * ladder (n - 2) + ladder (n - 3)\n        - ladder (n - 4) - 2)\n",
+   "target_sha256": "ea05e0e84688abbd53d85243452dbd4a1fd0024390a05d29f87b1aa59b731aa4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ea05e0e84688abbd53d85243452dbd4a1fd0024390a05d29f87b1aa59b731aa4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:11:41.183850968Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1 (binary $n\\times2$ arrays, first cell 0, no cell with exactly two equal-valued orthogonal neighbors). A105309: $q_0=q_1=1$, $q_n=q_{n-1}+q_{n-2}J$ with $J=(0,1/\\sqrt3,1/\\sqrt3,1/\\sqrt3)$ in the real quaternions, and $c_n=|q_n|^2$ (the source shows $c_n=|z_n|^2$ with $z_n=z_{n-1}+iz_{n-2}$, $z_0=z_1=1$; values $c_0..c_3=1,1,2,5$).",
+     "domains": "$n\\in\\mathbb N$; $c_n\\in\\mathbb R$ (integer-valued); $a_n\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge1$: $a_n=1+c_n$. For all $n\\ge5$: the inhomogeneous recurrence.",
+     "assumptions": "$n\\ge1$, respectively $n\\ge5$.",
+     "conclusions": "$a_n=1+c_n$ for $n\\ge1$, and $a_n=a_{n-1}+2a_{n-2}+a_{n-3}-a_{n-4}-2$ for $n\\ge5$.",
+     "boundaries": "$n=0$ excluded from the first identity ($a_0=0$ convention vs $c_0=1$). The recurrence starts at $n=5$, so that $n-4\\ge1$.",
+     "nonvacuity": "Holds for all $n\\geq1$; e.g. $a_2=3=1+c_2=1+2$, $a_4=10=1+c_4$ with $c_4=9$.",
+     "why_useful": "Proves Mathar's FORMULA entry (A240513 FORMULA 3), identifying the binary-ladder count with the quaternion/complex norm sequence A105309.",
+     "prerequisites": "Theorem 1 (generating function of $a_n$); the reduction of the quaternion recursion to the complex recursion $z_n=z_{n-1}+iz_{n-2}$ and the norm identity $C(x)=(1-x^2)/Q(x)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Ladder count equals one plus the quaternion-norm sequence A105309",
+     "statement": "Let $a_n$ be the ladder count (binary $n\\times2$ arrays, first cell $0$, no cell with exactly two equal-valued orthogonal neighbors). Let $q_0=q_1=1$ and $q_n=q_{n-1}+q_{n-2}J$ in the real quaternions, where $J=(0,1/\\sqrt3,1/\\sqrt3,1/\\sqrt3)$, and put $c_n=|q_n|^2$ (A105309; $c_0,\\dots,c_3=1,1,2,5$). Then $a_n=1+c_n$ for all $n\\ge1$, and consequently $a_n=a_{n-1}+2a_{n-2}+a_{n-3}-a_{n-4}-2$ for all $n\\ge5$.",
+     "motivation": "It connects the combinatorial count A240513 with the independently defined norm sequence A105309, as conjectured in an OEIS formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The relation is R. J. Mathar's empirical formula (2018) in A240513; A105309 is due to G. McGarvey and contributors.",
+     "contribution": "The quaternion recursion reduces to the complex recursion $z_n=z_{n-1}+iz_{n-2}$ with $z_0=z_1=1$, and $c_n=|z_n|^2$. A norm identity gives $C(x)=\\sum c_nx^n=(1-x^2)/Q(x)$. Comparing with the generating function of $a_n$ from the order-five recurrence result gives $a_n=1+c_n$, and the inhomogeneous recurrence follows."
+    },
+    "zh": {
+     "title": "二列计数等于 1 加四元数范数序列 A105309",
+     "statement": "设 $a_n$ 为二列计数(首格为 $0$ 的 $n\\times2$ 二进制阵列,且没有格子恰有两个取值相同的正交邻格)。在实四元数中令 $q_0=q_1=1$,$q_n=q_{n-1}+q_{n-2}J$,其中 $J=(0,1/\\sqrt3,1/\\sqrt3,1/\\sqrt3)$,并令 $c_n=|q_n|^2$(A105309;$c_0,\\dots,c_3=1,1,2,5$)。则对所有 $n\\ge1$ 有 $a_n=1+c_n$,从而对所有 $n\\ge5$ 有 $a_n=a_{n-1}+2a_{n-2}+a_{n-3}-a_{n-4}-2$。",
+     "motivation": "它将组合计数 A240513 与独立定义的范数序列 A105309 联系起来,此关系原为 OEIS 中的猜想公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该关系是 R. J. Mathar(2018)在 A240513 中的经验公式;A105309 归于 G. McGarvey 及其他贡献者。",
+     "contribution": "四元数递推化为复递推 $z_n=z_{n-1}+iz_{n-2}$($z_0=z_1=1$),且 $c_n=|z_n|^2$。由范数恒等式得 $C(x)=\\sum c_nx^n=(1-x^2)/Q(x)$。与五阶递推结果中 $a_n$ 的生成函数比较即得 $a_n=1+c_n$,非齐次递推随之而来。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs the generating function of the ladder count, then a short norm computation.",
+     "zh": "它需要二列计数的生成函数,再加一段较短的范数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a014931711c80710e461b5db"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`quatSeq` follows the source recursion q_0=q_1=1, q_n=q_{n-1}+q_{n-2}J with right multiplication by J=(0,1/√3,1/√3,1/√3). `normSeq` is `Quaternion.normSq`, i.e. |q_n|^2, which agrees with c_n=|z_n|^2 in the source (c_2=|1+J|^2=2). The first conjunct gives a_n = 1 + c_n in ℝ for n ≥ 1, excluding n=0 as the source does. The second conjunct gives the inhomogeneous recurrence for n ≥ 5 in ℤ, and its ℕ index subtraction is exact. Both statements are exactly Corollary 1."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "774921eebb1b24344c8146b2880991f139aeab563122899c9c7575fdebac73e1",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "c7db5ded54b775ce3397b05a4f78e014f2a882a20937711d38a7ec8efcb06d9c",
+    "audit_sha256": "3d37f13a65b5b8c9a83e50856a50f7a403b3651edc3f0ad0aa5e3cd928a3d3ba"
+   }
+  },
+  {
+   "id": "direct-8f9133d90ce2b6f8ba15b675",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 8358..8604 sha256 03758038323de53eab51739cbc6be0a8832aa35cbaf39dc19d6977c890335733"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k) (A240519): binary n × k arrays, first cell zero (`false`), every cell\n-- having a number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- a_n (A240513) = the two-column count (Section 1).\ndef ladder (n : ℕ) : ℕ := arrCount n 2\n\n-- Corollary 2. Fibonacci F_{n+1} with F_1 = F_2 = 1 is `Nat.fib (n + 1)`.\ndef wishpool_target_prop : Prop :=\n  ∀ n k : ℕ, 1 ≤ n → 1 ≤ k →\n    arrCount n k = arrCount k n ∧\n    arrCount n 2 = ladder n ∧ arrCount 2 n = ladder n ∧\n    arrCount n 1 = Nat.fib (n + 1) ∧ arrCount 1 n = Nat.fib (n + 1)\n",
+   "target_sha256": "2a8d708ccf8d98491fdba4120ce5552330dcff81c1fcd6be50c7fbe0411d5560",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2a8d708ccf8d98491fdba4120ce5552330dcff81c1fcd6be50c7fbe0411d5560",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:11:51.542172594Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$: number of maps $\\{1..n\\}\\times\\{1..k\\}\\to\\{0,1\\}$ with first cell 0 such that every cell has a number of equal-valued orthogonal neighbors (inside the rectangle) different from two. $a_n=T(n,2)$. $F_m$ Fibonacci with $F_1=F_2=1$.",
+     "domains": "$n,k\\in\\mathbb N$, $n,k\\ge1$.",
+     "quantifiers": "For all $n\\ge1$ and $k\\ge1$.",
+     "assumptions": "$n,k\\geq1$.",
+     "conclusions": "$T(n,k)=T(k,n)$; $T(n,2)=T(2,n)=a_n$; $T(n,1)=T(1,n)=F_{n+1}$.",
+     "boundaries": "$n=1$ or $k=1$ included ($T(1,1)=1=F_2$). Zero dimensions excluded.",
+     "nonvacuity": "Hypotheses satisfiable for every $n,k\\ge1$; e.g. $T(3,1)=3=F_4$ (the strings 001, 010, 011: first symbol 0, constant runs of length one or two, as in the source proof).",
+     "why_useful": "Proves A240519 FORMULA for $k=1,2$ (with Theorem 1) and gives the transposition symmetry of the table.",
+     "prerequisites": "Transposition argument; bijection of width-one admissible strings with compositions of $n$ into parts 1 and 2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rectangle count A240519: transposition symmetry, width two and Fibonacci width one",
+     "statement": "Let $T(n,k)$ be the number of maps $\\{1,\\dots,n\\}\\times\\{1,\\dots,k\\}\\to\\{0,1\\}$ with first cell $0$ such that every cell has a number of equal-valued orthogonal neighbors (inside the rectangle) different from two. Then for all $n,k\\ge1$: $T(n,k)=T(k,n)$, $T(n,2)=T(2,n)=a_n$, and $T(n,1)=T(1,n)=F_{n+1}$, where $F_1=F_2=1$ are the Fibonacci numbers.",
+     "motivation": "$T(n,k)$ is the rectangular table A240519. Its symmetry and its first two columns tie the table to the ladder count and to Fibonacci numbers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; A240519 is due to R. H. Hardin.",
+     "contribution": "Transposition symmetry follows from the rule being symmetric under swapping rows and columns while fixing the first cell. For width one, admissible strings are those starting with $0$ whose constant runs have length one or two, in bijection with compositions of $n$ into parts $1$ and $2$, giving $F_{n+1}$. Width two is the ladder count $a_n$ by definition."
+    },
+    "zh": {
+     "title": "矩形计数 A240519:转置对称、宽度二与宽度一的斐波那契情形",
+     "statement": "设 $T(n,k)$ 为首格为 $0$ 的映射 $\\{1,\\dots,n\\}\\times\\{1,\\dots,k\\}\\to\\{0,1\\}$ 的个数,要求每个格子的(矩形内)正交相邻且取值相同的格子数不等于 2。则对所有 $n,k\\ge1$:$T(n,k)=T(k,n)$,$T(n,2)=T(2,n)=a_n$,$T(n,1)=T(1,n)=F_{n+1}$,其中 $F_1=F_2=1$ 为斐波那契数。",
+     "motivation": "$T(n,k)$ 即矩形表 A240519。其对称性及前两列将该表与二列计数和斐波那契数联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;A240519 归于 R. H. Hardin。",
+     "contribution": "转置对称源于规则在交换行列时不变且首格固定。宽度为一时,容许的串是以 $0$ 开头且各常值段长度为一或二的串,与把 $n$ 分成若干个 $1$ 和 $2$ 的有序分拆一一对应,得 $F_{n+1}$。宽度二即按定义的二列计数 $a_n$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is elementary and self-contained: a symmetry argument and a bijection with compositions, with no transfer matrices.",
+     "zh": "它初等且自足:只需对称性论证和与有序分拆的双射,不涉及转移矩阵。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`arrCount n k` is the n-row, k-column count with the same local rule and first-cell convention, which is how the source defines T(n,k) of A240519. Under ∀ n k ≥ 1, the statement gives transposition symmetry, T(n,2)=T(2,n)=a_n and T(n,1)=T(1,n)=`Nat.fib (n+1)`. Mathlib's fib has fib 1 = fib 2 = 1, matching the source's F_1=F_2=1. The equality `arrCount n 2 = ladder n` holds by definition, but that faithfully mirrors the source's remark that width two is the definition of a_n. The other conjuncts have real content."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "17606f44a0897affa10aff19733bc76e63ea5d77ebc62eccd7795324f8170189",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "2c5105a1db667ec3e3eaeede843db885a59627e42f332bd6d653b08c96fa37d6",
+    "audit_sha256": "64e2fddefb54f5319fad5c928d523cb921a343f2d70b0e786270adbacdbebb56"
+   }
+  },
+  {
+   "id": "direct-d5bde8dc19c366107ea03c7c",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 9960..10131 sha256 e0a75eded811957c327b5c3fa387e1e2143f4ae24894f6c0738da399982de62e; quote_2: bytes 9165..9233 sha256 b901bfc0f12c4e8f4c93f0f3ca59ef0bb9b5979eac42feefef7fe466d6950dbd"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k) (A240519): binary n × k arrays, first cell zero (`false`), every cell\n-- having a number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- Fixed-width rationality (Section 3, after Corollary 2): for every width w ≥ 1 the\n-- series ∑_{n≥1} T(n,w) x^n is rational, i.e. D(x) · ∑_{n≥1} T(n,w) x^n = P(x) for\n-- integer polynomials P, D with D(0) = 1 (the source's denominator det(Id - x T_w)).\ndef wishpool_target_prop : Prop :=\n  ∀ w : ℕ, 1 ≤ w →\n    ∃ P D : Polynomial ℤ, D.coeff 0 = 1 ∧\n      (D : PowerSeries ℤ) *\n          PowerSeries.mk (fun n : ℕ => if n = 0 then (0 : ℤ) else (arrCount n w : ℤ)) =\n        (P : PowerSeries ℤ)\n",
+   "target_sha256": "58022033b8d8d89c2a11201db8b33c2e6589a384e59068f151a99a1651f55b4c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "58022033b8d8d89c2a11201db8b33c2e6589a384e59068f151a99a1651f55b4c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:01.720923473Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,w)$ as in c3: binary $n\\times w$ arrays, first cell 0, no cell with exactly two equal-valued orthogonal neighbors.",
+     "domains": "$w\\in\\mathbb N$, $w\\ge1$; polynomials over $\\mathbb Z$; formal power series over $\\mathbb Z$.",
+     "quantifiers": "For every $w\\ge1$ there exist integer polynomials $P,D$ with $D(0)=1$ such that $D(x)\\sum_{n\\ge1}T(n,w)x^n=P(x)$.",
+     "assumptions": "$w\\geq1$.",
+     "conclusions": "$\\sum_{n\\geq1}T(n,w)x^n$ is a rational function $P/D$ with $D(0)=1$ (the source exhibits $\\sum_{n\\geq1}T(n,w)x^n=F_{w+1}x+x^2L_w((\\mathrm{Id}-xT_w)^{-1}b_w)$ with denominator $\\det(\\mathrm{Id}-xT_w)$).",
+     "boundaries": "The $n=0$ term is excluded from the series. $w=1,2$ included.",
+     "nonvacuity": "Not every integer sequence has a rational generating function, so the statement has content; for $w=2$ the source gives $D=(1-x)Q(x)$, $P=x(2-x)(1-x^2-2x^3)$.",
+     "why_useful": "Shows every column of A240519 satisfies a linear recurrence with integer coefficients; the basis for Corollary 3.",
+     "prerequisites": "The width-$w$ transfer operator $T_w$ on $4^w$ row-pair states, the bridge $T(n,w)=L_w(T_w^{n-2}b_w)$ for $n\\ge2$, and invertibility of $\\mathrm{Id}-xT_w$ in $\\mathbb Z[[x]]$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational generating function of the array count at every fixed width",
+     "statement": "Let $T(n,w)$ be the number of binary $n\\times w$ arrays with first cell $0$ in which no cell has exactly two equal-valued orthogonal neighbors. For every $w\\ge1$ there are polynomials $P,D\\in\\mathbb Z[x]$ with $D(0)=1$ such that $D(x)\\sum_{n\\ge1}T(n,w)x^n=P(x)$ in $\\mathbb Z[[x]]$. Thus $\\sum_{n\\ge1}T(n,w)x^n$ is rational.",
+     "motivation": "It shows that every column of the table A240519 satisfies a linear recurrence with integer coefficients, which underlies the width-three and width-four results.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang by the standard transfer-matrix method.",
+     "contribution": "The transfer description extends to width $w$: states are ordered pairs of rows ($4^w$ of them), with a transfer operator $T_w$ and a bridge $T(n,w)=L_w(T_w^{n-2}b_w)$ for $n\\ge2$. Since $\\det(\\mathrm{Id}-xT_w)$ has constant coefficient one, $\\mathrm{Id}-xT_w$ is invertible over $\\mathbb Z[[x]]$ with rational entries, so the series equals $F_{w+1}x+x^2L_w((\\mathrm{Id}-xT_w)^{-1}b_w)$, a rational function with denominator $\\det(\\mathrm{Id}-xT_w)$."
+    },
+    "zh": {
+     "title": "每个固定宽度下阵列计数的有理生成函数",
+     "statement": "设 $T(n,w)$ 为首格为 $0$ 的 $n\\times w$ 二进制阵列的个数,要求没有格子恰有两个取值相同的正交邻格。则对每个 $w\\ge1$,存在多项式 $P,D\\in\\mathbb Z[x]$,$D(0)=1$,使得在 $\\mathbb Z[[x]]$ 中 $D(x)\\sum_{n\\ge1}T(n,w)x^n=P(x)$。因此 $\\sum_{n\\ge1}T(n,w)x^n$ 是有理函数。",
+     "motivation": "这说明 A240519 表的每一列都满足整系数线性递推,是宽度三、四结果的基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 用标准转移矩阵方法证明。",
+     "contribution": "转移描述推广到宽度 $w$:状态为相邻两行的有序对(共 $4^w$ 个),转移算子为 $T_w$,并有桥接式 $T(n,w)=L_w(T_w^{n-2}b_w)$($n\\ge2$)。由于 $\\det(\\mathrm{Id}-xT_w)$ 的常数项为一,$\\mathrm{Id}-xT_w$ 在 $\\mathbb Z[[x]]$ 上可逆且逆的各项为有理式,故级数等于 $F_{w+1}x+x^2L_w((\\mathrm{Id}-xT_w)^{-1}b_w)$,是分母为 $\\det(\\mathrm{Id}-xT_w)$ 的有理函数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It generalizes the width-two transfer argument to all widths; the statement is simple, but the formal proof needs a general-width transfer setup.",
+     "zh": "它把宽度二的转移论证推广到所有宽度;陈述简单,但形式化证明需要一般宽度的转移框架。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every w ≥ 1, the statement asserts integer polynomials P and D with D(0)=1 such that D·∑_{n≥1}T(n,w)x^n = P in ℤ⟦X⟧. This is exactly the source's \"the count has a rational generating function at every fixed width\". The source's denominator det(Id − xT_w) is an integer polynomial with constant term 1, so the encoding is neither stronger nor weaker than what is proved. The statement is not vacuous, because a general integer sequence has no such P and D."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "f9b760239ad6cb1a56fd0b3e725a435150d3cb3e1af203351579d941c5d51ff6",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "5dd68c3316c3afcbf8a20ef6071b54e16d85a0baa8ee45b49add0fbecd3953a6",
+    "audit_sha256": "0c737faa396a12b00ea9ec63a0509d4686cf43b0351db79068baeb0b7e1b9b01"
+   }
+  },
+  {
+   "id": "direct-63a63b8afcb3ed728bd029cd",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 10169..10401 sha256 a895ead50d45621301eb00ee604bd7503da7751011dcfcadf50b70a7f3f96bb1; quote_2: bytes 10670..10765 sha256 bee34545a4256ab417b668d4158c30b7c0796e9db91c552ed3fb33d8a7809ee9; quote_3: bytes 11701..11801 sha256 691a71cafbb796a31bb5effb231865f21c4c408a2a11c12489b89df03b789a8b"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k) (A240519): binary n × k arrays, first cell zero (`false`), every cell\n-- having a number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- Proof of Corollary 3: coefficients q_{3,j}, j = 0..20 (increasing degree).\ndef q3 : Fin 21 → ℤ :=\n  ![1, -4, 3, 2, -2, -2, 7, 8, -15, -4, 8, 4, -15, -8, 7, 2, -2, -2, 3, 4, 1]\n\n-- Proof of Corollary 3: coefficients q_{4,j}, j = 0..48 (increasing degree).\ndef q4 : Fin 49 → ℤ :=\n  ![1, -5, 5, -4, 3, 49, -10, -15, -45, -124, -131, -301, -18,\n    615, 201, 1508, 823, 413, 254, -2467, -793, -4516, -1071, -2289, 0,\n    2289, 1071, 4516, 793, 2467, -254, -413, -823, -1508, -201, -615,\n    18, 301, 131, 124, 45, 15, 10, -49, -3, 4, -5, 5, -1]\n\n-- g satisfies an eventual homogeneous linear recurrence of order d over ℚ:\n-- g(n+d) = ∑_{j<d} γ_j g(n+j) for all sufficiently large n.\ndef HasEventualRecOfOrder (g : ℕ → ℚ) (d : ℕ) : Prop :=\n  ∃ γ : Fin d → ℚ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → g (n + d) = ∑ j : Fin d, γ j * g (n + j)\n\n-- Corollary 3: the recurrences ∑_j q_{w,j} T(n-j,w) = 0 hold for n ≥ 21 (w = 3) and\n-- n ≥ 49 (w = 4), and no eventual recurrence of smaller order exists, so the minimal\n-- eventual orders are 20 and 48.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 21 ≤ n → ∑ j : Fin 21, q3 j * (arrCount (n - j.val) 3 : ℤ) = 0) ∧\n  (∀ n : ℕ, 49 ≤ n → ∑ j : Fin 49, q4 j * (arrCount (n - j.val) 4 : ℤ) = 0) ∧\n  (∀ d : ℕ, d < 20 → ¬ HasEventualRecOfOrder (fun n => (arrCount n 3 : ℚ)) d) ∧\n  (∀ d : ℕ, d < 48 → ¬ HasEventualRecOfOrder (fun n => (arrCount n 4 : ℚ)) d)\n",
+   "target_sha256": "74c4c47f5e87a5aacae4d5ca32312a44d5bafad87e9558bc499796baf2f12059",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "74c4c47f5e87a5aacae4d5ca32312a44d5bafad87e9558bc499796baf2f12059",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:11.085294229Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,w)$ as in c3. $d_3=20$, $d_4=48$; $q_{3,j}$ ($j=0..20$) $=(1,-4,3,2,-2,-2,7,8,-15,-4,8,4,-15,-8,7,2,-2,-2,3,4,1)$ and $q_{4,j}$ ($j=0..48$) the 49 integers listed in the proof of Corollary 3 (also in width-certificates.json); these are the A240514/A240515 empirical recurrences with all terms on the left. A sequence $g$ has an eventual homogeneous recurrence of order $d$ over $\\mathbb Q$ if there are $\\gamma_0..\\gamma_{d-1}\\in\\mathbb Q$ and $N$ with $g(n+d)=\\sum_{j<d}\\gamma_j g(n+j)$ for all $n\\ge N$.",
+     "domains": "$n\\in\\mathbb N$; coefficients in $\\mathbb Z$; competing recurrences over $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge21$: $\\sum_{j=0}^{20}q_{3,j}T(n-j,3)=0$; for all $n\\ge49$: $\\sum_{j=0}^{48}q_{4,j}T(n-j,4)=0$; for every $d<20$ (resp. $d<48$) there is no eventual recurrence of order $d$ for $T(\\cdot,3)$ (resp. $T(\\cdot,4)$).",
+     "assumptions": "None beyond the index ranges.",
+     "conclusions": "Both empirical recurrences hold from their first possible index, and the minimal eventual homogeneous recurrence orders over $\\mathbb Q$ are exactly 20 and 48.",
+     "boundaries": "$n=21$ (resp. $49$) is included; it uses $T(1,3)=3$ (resp. $T(1,4)=5$). $n=0$ terms are never used.",
+     "nonvacuity": "Quantified over all $n\\ge21$/$n\\ge49$; source gives explicit initial values (e.g. $T(1..20,3)=3,6,10,28,73,\\dots$). Minimality is non-trivial: the Hankel determinants are nonzero mod $10^9+7$ (306890401, 347540197).",
+     "why_useful": "Proves A240514, A240515 empirical formulas and A240519 FORMULA $k=3,4$, adding exact minimality.",
+     "prerequisites": "Fixed-width transfer (c4), exhaustive finite annihilator identities on 64 and 256 states, nonsingular Hankel matrices and the companion-matrix argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width-three and width-four recurrences (A240514, A240515) with minimal orders 20 and 48",
+     "statement": "Let $T(n,w)$ be the rectangle count. Let $q_{3,j}$ ($j=0,\\dots,20$) be $(1,-4,3,2,-2,-2,7,8,-15,-4,8,4,-15,-8,7,2,-2,-2,3,4,1)$ and $q_{4,j}$ ($j=0,\\dots,48$) the 49 integers listed in the note's proof of its Corollary 3 (the A240515 recurrence). Then $\\sum_{j=0}^{20}q_{3,j}T(n-j,3)=0$ for all $n\\ge21$, and $\\sum_{j=0}^{48}q_{4,j}T(n-j,4)=0$ for all $n\\ge49$. Moreover, the minimal order of an eventual homogeneous linear recurrence over $\\mathbb Q$ (coefficients $\\gamma_0,\\dots,\\gamma_{d-1}$ and $N$ with $g(n+d)=\\sum_{j<d}\\gamma_jg(n+j)$ for $n\\ge N$) is exactly $20$ for $n\\mapsto T(n,3)$ and exactly $48$ for $n\\mapsto T(n,4)$: no such recurrence exists of order $d<20$, resp. $d<48$.",
+     "motivation": "Hardin recorded these recurrences empirically in OEIS A240514, A240515 and A240519. The note proves them and shows they cannot be shortened.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (a written transfer/Hankel argument plus exhaustive finite computation). The recurrences were conjectured empirically by R. H. Hardin in A240514, A240515 and A240519.",
+     "contribution": "Using the fixed-width transfer on $64$ and $256$ states, exhaustive finite annihilator identities show the recurrences hold from the first possible index. Minimality comes from nonsingular Hankel matrices (checked modulo $10^9+7$) combined with a companion-matrix argument. The proof is computational and large."
+    },
+    "zh": {
+     "title": "宽度三、四的递推(A240514、A240515)及其最小阶 20 与 48",
+     "statement": "设 $T(n,w)$ 为矩形计数。令 $q_{3,j}$($j=0,\\dots,20$)为 $(1,-4,3,2,-2,-2,7,8,-15,-4,8,4,-15,-8,7,2,-2,-2,3,4,1)$,$q_{4,j}$($j=0,\\dots,48$)为文中推论 3 的证明里列出的 49 个整数(即 A240515 的递推)。则对所有 $n\\ge21$ 有 $\\sum_{j=0}^{20}q_{3,j}T(n-j,3)=0$,对所有 $n\\ge49$ 有 $\\sum_{j=0}^{48}q_{4,j}T(n-j,4)=0$。此外,在 $\\mathbb Q$ 上最终齐次线性递推(存在系数 $\\gamma_0,\\dots,\\gamma_{d-1}$ 与 $N$,使 $n\\ge N$ 时 $g(n+d)=\\sum_{j<d}\\gamma_jg(n+j)$)的最小阶,对 $n\\mapsto T(n,3)$ 恰为 $20$,对 $n\\mapsto T(n,4)$ 恰为 $48$:不存在阶 $d<20$(相应地 $d<48$)的此类递推。",
+     "motivation": "Hardin 在 OEIS A240514、A240515 与 A240519 中以经验方式记录了这些递推。本文证明了它们,并说明不能再缩短。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明(书面的转移/Hankel 论证加穷尽的有限计算)。这些递推由 R. H. Hardin 在 A240514、A240515、A240519 中经验性地猜想。",
+     "contribution": "利用 $64$ 与 $256$ 个状态的固定宽度转移,穷尽的有限零化恒等式表明递推自首个可能的下标起成立。最小性来自非奇异的 Hankel 矩阵(模 $10^9+7$ 验证)与伴随矩阵论证。该证明依赖大量计算。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It rests on large exhaustive finite certificates (64 and 256 states) and Hankel-determinant minimality, making it the heaviest to formalize.",
+     "zh": "它依赖大规模的穷尽有限证书(64 与 256 个状态)及 Hankel 行列式给出的最小性,是形式化中最繁重的。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-d5bde8dc19c366107ea03c7c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "I compared `q3` and `q4` entry by entry with the coefficient lists in the proof of Corollary 3 (21 and 49 entries, increasing degree) and with width-certificates.json. The recurrences ∑_j q_{w,j}T(n−j,w)=0 are stated for n ≥ 21 and n ≥ 49. Here n−j ≥ 1, so the ranges match the source's first possible indices and no T(0,w) term appears. Minimality is stated as the absence of any eventual order-d recurrence over ℚ for d < 20 (resp. 48). Together with the exhibited recurrence, whose leading coefficient q_{w,0}=1 makes it of order exactly 20 (resp. 48), this is exactly \"minimal eventual homogeneous recurrence order over ℚ is 20 and 48\"."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "0edbfacfc960d21967f29ce59cb7f17a638b5bb90485e8fbf496938ac31e96a2",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "fec2172f7a58b3f3f5d50b55dc454699138f82d52754eb6ece87cceb09fe782c",
+    "audit_sha256": "560ea7da172bd373481a05e69a8dbca7f9f6b6bd4fcf490c7220c35acd94740d"
+   }
+  },
+  {
+   "id": "direct-abe1e4d70273397256da7e1e",
+   "candidate": "c6",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 12697..12842 sha256 b54ae7ac748e12976161e983adcaa16241516df5e67e85f1de05617d58914cb2; quote_2: bytes 12993..13380 sha256 2386cc982c7aff331a86d4057ff715f62c8e0631d2791ba74a7dbbb7847b035e"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k): binary n × k arrays, first cell zero (`false`), every cell having a\n-- number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- a_n (A240513) = T(n,2), used for n ≥ 1.\ndef ladder (n : ℕ) : ℕ := arrCount n 2\n\n-- Section 3: J = (0, 1/√3, 1/√3, 1/√3), a unit imaginary quaternion.\nnoncomputable def quatJ : Quaternion ℝ :=\n  ⟨0, 1 / Real.sqrt 3, 1 / Real.sqrt 3, 1 / Real.sqrt 3⟩\n\n-- Section 3 (A105309): q_0 = q_1 = 1, q_n = q_{n-1} + q_{n-2} J.\nnoncomputable def quatSeq : ℕ → Quaternion ℝ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => quatSeq (n + 1) + quatSeq n * quatJ\n\n-- c_n = A105309(n): the squared norm of q_n.\nnoncomputable def normSeq (n : ℕ) : ℝ := Quaternion.normSq (quatSeq n)\n\n-- Section 4: α = (1+√17)/4, β = (1-√17)/4.\nnoncomputable def chebAlpha : ℝ := (1 + Real.sqrt 17) / 4\nnoncomputable def chebBeta : ℝ := (1 - Real.sqrt 17) / 4\n\n-- Section 4: M = [[0,1],[1,1/2]].\nnoncomputable def chebM : Matrix (Fin 2) (Fin 2) ℝ := !![0, 1; 1, 1 / 2]\n\n-- Section 4: γ = (1+i)/√8.\nnoncomputable def chebGamma : ℂ := (1 + Complex.I) / (Real.sqrt 8 : ℂ)\n\n-- Corollary 4. Chebyshev polynomials are Mathlib's `Polynomial.Chebyshev.T/U`\n-- (T_0 = 1, T_1 = t, U_0 = 1, U_1 = 2t, same three-term recurrence).\n-- [T_{n+1}(M)]_{21} is the (row 2, column 1) entry, i.e. index (1, 0).\n-- The Chebyshev-transform identity (1-x^2)/(1+x^2) · A(x/(1+x^2)) = x C(x) with\n-- A(t) = t/(1-t-4t^2) and C(x) = ∑ c_n x^n is stated as an identity of convergent\n-- real series for |x| < 1/4 (inside the radius of convergence ≈ 0.48 of C).\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ,\n    normSeq n =\n        ((Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ)).eval chebAlpha -\n          (Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ)).eval chebBeta) /\n          (chebAlpha - chebBeta) ∧\n    normSeq n = (Polynomial.aeval chebM (Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ))) 1 0 ∧\n    (normSeq n : ℂ) =\n        (Polynomial.Chebyshev.U ℂ (n : ℤ)).eval chebGamma *\n          (Polynomial.Chebyshev.U ℂ (n : ℤ)).eval (starRingEnd ℂ chebGamma)) ∧\n  (∀ x : ℝ, |x| < 1 / 4 →\n    (1 - x ^ 2) / (1 + x ^ 2) *\n        ((x / (1 + x ^ 2)) / (1 - x / (1 + x ^ 2) - 4 * (x / (1 + x ^ 2)) ^ 2)) =\n      x * ∑' n : ℕ, normSeq n * x ^ n) ∧\n  (∀ n : ℕ, 1 ≤ n →\n    (ladder n : ℝ) =\n        1 + ((Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ)).eval chebAlpha -\n          (Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ)).eval chebBeta) /\n          (chebAlpha - chebBeta) ∧\n    (ladder n : ℝ) =\n        1 + (Polynomial.aeval chebM (Polynomial.Chebyshev.T ℝ ((n + 1 : ℕ) : ℤ))) 1 0 ∧\n    (ladder n : ℂ) =\n        1 + (Polynomial.Chebyshev.U ℂ (n : ℤ)).eval chebGamma *\n          (Polynomial.Chebyshev.U ℂ (n : ℤ)).eval (starRingEnd ℂ chebGamma))\n",
+   "target_sha256": "5d43332222fe90a621378963d8017d137fdd7040b9a0fb9502b99012d200e19b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d43332222fe90a621378963d8017d137fdd7040b9a0fb9502b99012d200e19b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:21.010121392Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_n$ = A105309 as in c2; $C(x)=\\sum_{n\\ge0}c_nx^n$; $a_n$ as in c1. $T_m,U_m$ Chebyshev polynomials ($T_0=1,T_1=t$, $U_0=1,U_1=2t$, $P_{m+1}=2tP_m-P_{m-1}$). $\\alpha=(1+\\sqrt{17})/4$, $\\beta=(1-\\sqrt{17})/4$, $M=\\begin{pmatrix}0&1\\\\1&1/2\\end{pmatrix}$, $\\gamma=(1+i)/\\sqrt8$. Chebyshev transform $\\mathcal CA(x)=\\frac{1-x^2}{1+x^2}A(\\frac{x}{1+x^2})$.",
+     "domains": "$n\\in\\mathbb N$; real and complex evaluations; $2\\times2$ real matrices; formal (here: convergent) power series in $x$.",
+     "quantifiers": "For all $n\\ge0$ the three expressions equal $c_n$; one transform identity; for all $n\\ge1$, $a_n$ equals one plus each expression.",
+     "assumptions": "None.",
+     "conclusions": "$c_n=\\frac{T_{n+1}(\\alpha)-T_{n+1}(\\beta)}{\\alpha-\\beta}=[T_{n+1}(M)]_{21}=U_n(\\gamma)U_n(\\bar\\gamma)$ for $n\\ge0$; $\\mathcal C(t/(1-t-4t^2))(x)=xC(x)$; and $a_n=1+$ each expression for $n\\ge1$.",
+     "boundaries": "$n=0$ included ($c_0=1$). The $a_n$ statement excludes $n=0$.",
+     "nonvacuity": "Unconditional identities for every $n$; the source notes the misindexed printed versions fail at $n=2$ (give 1 instead of $c_2=2$), so the indexing is substantive.",
+     "why_useful": "Corrects the sign and shift in the A105309 Chebyshev FORMULA block (Bala 2014) and transfers the Chebyshev representations to the ladder count.",
+     "prerequisites": "Generating function $C(x)=(1-x^2)/Q(x)$ (proof of Corollary 1); generating function of $T_{n+1}$; Cayley-Hamilton reduction for $M$; the recursion $z_n=z_{n-1}+iz_{n-2}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Correctly indexed Chebyshev, matrix and transform formulas for A105309",
+     "statement": "Let $c_n=|q_n|^2$ be A105309 (see the quaternion-norm result), $C(x)=\\sum_{n\\ge0}c_nx^n$, and let $T_m,U_m$ be Chebyshev polynomials of the first and second kind ($T_0=1,T_1=t$, $U_0=1,U_1=2t$, $P_{m+1}=2tP_m-P_{m-1}$). Put $\\alpha=(1+\\sqrt{17})/4$, $\\beta=(1-\\sqrt{17})/4$, $M=\\begin{pmatrix}0&1\\\\1&1/2\\end{pmatrix}$, $\\gamma=(1+i)/\\sqrt8$. Then for every $n\\ge0$, $c_n=\\dfrac{T_{n+1}(\\alpha)-T_{n+1}(\\beta)}{\\alpha-\\beta}=[T_{n+1}(M)]_{21}=U_n(\\gamma)U_n(\\overline\\gamma)$. With the Chebyshev transform $\\mathcal CA(x)=\\frac{1-x^2}{1+x^2}A\\!\\left(\\frac{x}{1+x^2}\\right)$, one has $\\mathcal C\\!\\left(\\frac{t}{1-t-4t^2}\\right)(x)=xC(x)$. Consequently $a_n$ equals one plus each of the three expressions for $n\\ge1$.",
+     "motivation": "The Chebyshev formulas in the A105309 entry (attributed to P. Bala, 2014) had a wrong sign and index shift. The note states them correctly and passes them to the ladder count.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It corrects formulas attributed to P. Bala (2014) in A105309; the correctly indexed first-kind formula also appears in M. Somos's code (2016).",
+     "contribution": "From the generating function $C(x)=(1-x^2)/Q(x)$ and that of $T_{n+1}$, the closed form follows. The matrix form follows by Cayley–Hamilton reduction for $M$, and the $U_n$ form from the complex recursion $z_n=z_{n-1}+iz_{n-2}$. The transform identity is a direct substitution. The misprinted versions give $1$ instead of $c_2=2$ at $n=2$."
+    },
+    "zh": {
+     "title": "A105309 的正确下标的切比雪夫、矩阵与变换公式",
+     "statement": "设 $c_n=|q_n|^2$ 为 A105309(见四元数范数结果),$C(x)=\\sum_{n\\ge0}c_nx^n$,$T_m,U_m$ 为第一、二类切比雪夫多项式($T_0=1,T_1=t$,$U_0=1,U_1=2t$,$P_{m+1}=2tP_m-P_{m-1}$)。令 $\\alpha=(1+\\sqrt{17})/4$,$\\beta=(1-\\sqrt{17})/4$,$M=\\begin{pmatrix}0&1\\\\1&1/2\\end{pmatrix}$,$\\gamma=(1+i)/\\sqrt8$。则对每个 $n\\ge0$,$c_n=\\dfrac{T_{n+1}(\\alpha)-T_{n+1}(\\beta)}{\\alpha-\\beta}=[T_{n+1}(M)]_{21}=U_n(\\gamma)U_n(\\overline\\gamma)$。对切比雪夫变换 $\\mathcal CA(x)=\\frac{1-x^2}{1+x^2}A\\!\\left(\\frac{x}{1+x^2}\\right)$,有 $\\mathcal C\\!\\left(\\frac{t}{1-t-4t^2}\\right)(x)=xC(x)$。因此对 $n\\ge1$,$a_n$ 等于 1 加上这三个表达式中的任一个。",
+     "motivation": "A105309 条目中的切比雪夫公式(归于 P. Bala,2014)符号与下标位移有误。本文给出正确形式并推广到二列计数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它更正了 A105309 中归于 P. Bala(2014)的公式;正确下标的第一类公式也出现在 M. Somos 的代码(2016)中。",
+     "contribution": "由 $C(x)=(1-x^2)/Q(x)$ 及 $T_{n+1}$ 的生成函数得到闭式;矩阵形式由 $M$ 的 Cayley–Hamilton 约化得到,$U_n$ 形式由复递推 $z_n=z_{n-1}+iz_{n-2}$ 得到;变换恒等式是直接代入。印刷有误的版本在 $n=2$ 处给出 $1$ 而非 $c_2=2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a set of explicit identities, but it needs the norm sequence and its generating function first.",
+     "zh": "这是一组显式恒等式,但需先有范数序列及其生成函数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b961819df27e663e128ccd79"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Mathlib's `Chebyshev.T`/`U` use the source's normalisation (T_0=1, T_1=t, U_0=1, U_1=2t, same recurrence). The shifted indices n+1 for T and n for U match the corrected statement, and the matrix entry `1 0` is [·]_{21}. Spot checks: n=0 gives 1 = c_0; U_1(γ)U_1(γ̄)=4|γ|²=1=c_1; U_2(γ)=i−1 gives c_2=2. The \"thus a_n is one plus each expression for n ≥ 1\" clause is included. Apart from the formal-to-analytic recasting of the transform, noted above as minor and equivalent, the statement is exactly Corollary 4."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "dc5f58e4054c831989207b2ecf86e1c2f957c5fa932082aa7b41fc1a1e7181ae",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "397ab6744703ccd38bfcc48a5e7c2572e9c42bc78f7fed1a3453f53a6011849b",
+    "audit_sha256": "bf2cdc8ff099ef8aec9c5c5b19ce880a3cb931f044c7eee5a833a57da89359c2"
+   }
+  },
+  {
+   "id": "direct-efc2e8555b524ed0980d81e5",
+   "candidate": "c7",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note-v3/note.tex",
+    "sha256": "644547d46e75cfa602a67ea2a7261cf267f52a9bfa54a5d970aa5d24dbb302db",
+    "bytes": 22252,
+    "locator": "quote_1: bytes 14959..15316 sha256 d2c953b419ee8e9349e2cfd64e034a922f98803859728f8c0f7942c4d062ed69; quote_2: bytes 15347..15388 sha256 27a1ac9ed3ac0bf36b323628bd55b0d8eed564a3208d79fdbfef8414820f65b9; quote_3: bytes 15446..15506 sha256 569f4e7aea51a14c16de05aca7c6e173fc9819debe26e7657346d8d26b0d9acb"
+   },
+   "lean": "import Mathlib\n\n-- Section 1 (note.tex): orthogonal adjacency inside an n × k rectangle\n-- (no wrapping, no diagonal adjacency). Cells are pairs (row, column).\ndef gridAdj {n k : ℕ} (p q : Fin n × Fin k) : Bool :=\n  decide ((p.1.val = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val)) ∨\n          (p.2.val = q.2.val ∧ (p.1.val + 1 = q.1.val ∨ q.1.val + 1 = p.1.val)))\n\n-- Number of orthogonal neighbors of cell p having the same value as p.\ndef eqNbrs {n k : ℕ} (A : Fin n × Fin k → Bool) (p : Fin n × Fin k) : ℕ :=\n  (Finset.univ.filter (fun q => gridAdj p q = true ∧ A q = A p)).card\n\n-- T(n,k): binary n × k arrays, first cell zero (`false`), every cell having a\n-- number of equal-valued orthogonal neighbors different from two.\ndef arrCount (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Bool =>\n    (∀ p : Fin n × Fin k, p.1.val = 0 → p.2.val = 0 → A p = false) ∧\n    (∀ p : Fin n × Fin k, eqNbrs A p ≠ 2))).card\n\n-- a_n (A240513) = T(n,2), used for n ≥ 1.\ndef ladder (n : ℕ) : ℕ := arrCount n 2\n\n-- Section 3: J = (0, 1/√3, 1/√3, 1/√3), a unit imaginary quaternion.\nnoncomputable def quatJ : Quaternion ℝ :=\n  ⟨0, 1 / Real.sqrt 3, 1 / Real.sqrt 3, 1 / Real.sqrt 3⟩\n\n-- Section 3 (A105309): q_0 = q_1 = 1, q_n = q_{n-1} + q_{n-2} J.\nnoncomputable def quatSeq : ℕ → Quaternion ℝ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => quatSeq (n + 1) + quatSeq n * quatJ\n\n-- c_n = A105309(n): the squared norm of q_n.\nnoncomputable def normSeq (n : ℕ) : ℝ := Quaternion.normSq (quatSeq n)\n\n-- Proof of Corollary 5: r_n = A092886(n) has defining series x / Q(x),\n-- Q(x) = 1 - x - 2x^2 - x^3 + x^4.\nnoncomputable def seqR (n : ℕ) : ℚ :=\n  PowerSeries.coeff n\n    (PowerSeries.X * (1 - PowerSeries.X - 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3\n      + PowerSeries.X ^ 4 : PowerSeries ℚ)⁻¹)\n\n-- Proof of Corollary 5: h_n = p_n + i s_n (p = A201837, s = A201838) has defining\n-- series (1 - i x - i x^2)^{-1}.\nnoncomputable def seqH (n : ℕ) : ℂ :=\n  PowerSeries.coeff n\n    ((1 - Complex.I • PowerSeries.X - Complex.I • PowerSeries.X ^ 2 : PowerSeries ℂ)⁻¹)\n\n-- Corollary 5.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → normSeq n = ((seqR (n + 1) - seqR (n - 1) : ℚ) : ℝ)) ∧\n  (∀ n : ℕ, normSeq n = (seqH n).re ^ 2 + (seqH n).im ^ 2) ∧\n  (∀ e : ℤ → ℝ, (∀ n : ℕ, e (n : ℤ) = normSeq n) →\n    (∀ n : ℤ, e n = e (n - 1) + 2 * e (n - 2) + e (n - 3) - e (n - 4)) →\n    ∀ n : ℤ, e n = e (-n - 2)) ∧\n  (∀ m k : ℕ, 1 ≤ m → 1 ≤ k →\n    ∃ x y : ℤ, (x : ℝ) = normSeq (m - 1) ∧ (y : ℝ) = normSeq (m * k - 1) ∧ x ∣ y) ∧\n  (∀ m k : ℕ, 2 ≤ m → 1 ≤ k →\n    ((ladder (m - 1) : ℤ) - 1) ∣ ((ladder (m * k - 1) : ℤ) - 1))\n",
+   "target_sha256": "e260738189bdd981ea233fa9496011aac59f47efefcba4020cf1e1f7ecb718bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e260738189bdd981ea233fa9496011aac59f47efefcba4020cf1e1f7ecb718bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:30.623098265Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_n$ = A105309 (c2), $a_n$ (c1). $r_n$ = A092886(n), defined (per the source) by $\\sum r_nx^n=x/Q(x)$, $Q(x)=1-x-2x^2-x^3+x^4$. $p_n=$A201837(n), $s_n=$A201838(n), defined by $\\sum (p_n+is_n)x^n=(1-ix-ix^2)^{-1}$. The order-four recurrence of $c$ is $c_n=c_{n-1}+2c_{n-2}+c_{n-3}-c_{n-4}$ (from $C=(1-x^2)/Q$).",
+     "domains": "$n\\in\\mathbb N$ for the identities; two-sided extension indexed by $\\mathbb Z$; $m,k\\in\\mathbb N$; divisibility in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge1$: $c_n=r_{n+1}-r_{n-1}$; for all $n\\ge0$: $c_n=p_n^2+s_n^2$; for the (unique) two-sided extension and all $n\\in\\mathbb Z$: $c_n=c_{-n-2}$; for all $m,k\\ge1$: $c_{m-1}\\mid c_{mk-1}$; for all $m\\ge2,k\\ge1$: $a_{m-1}-1\\mid a_{mk-1}-1$.",
+     "assumptions": "Index ranges as stated; the extension is any $e:\\mathbb Z\\to\\mathbb R$ agreeing with $c$ on $\\mathbb N$ and satisfying the order-four recurrence on all of $\\mathbb Z$.",
+     "conclusions": "The four identities/divisibilities as listed.",
+     "boundaries": "$n=0$ excluded from the A092886 identity; $m=1$ gives $c_0=1\\mid c_{k-1}$; the ladder divisibility needs $m\\ge2$ so that $m-1\\ge1$.",
+     "nonvacuity": "Such an extension exists (last recurrence coefficient $-1\\neq0$; e.g. $c_{-1}=0$, $c_{-2}=1$); $m=3,k=2$: $c_2=2\\mid c_5=20$.",
+     "why_useful": "Proves A105309 auxiliary formulas (A092886 difference, Hanna's sum of squares, Somos's reflection) and rederives Bala's divisibility property, transferring it to the ladder count.",
+     "prerequisites": "$C(x)=(1-x^2)/Q(x)$ (Corollary 1); $h_n=i^n\\overline{z_n}$; matrix power identity for $u_m$ in $\\mathbb Z[i]$ and norms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Auxiliary norm identities, reflection and divisibility for A105309 and the ladder count",
+     "statement": "Let $c_n$ be A105309 (so $\\sum c_nx^n=(1-x^2)/Q(x)$ with $Q(x)=1-x-2x^2-x^3+x^4$, and $c_n=c_{n-1}+2c_{n-2}+c_{n-3}-c_{n-4}$). Let $r_n$ (A092886) be defined by $\\sum r_nx^n=x/Q(x)$, and $p_n,s_n$ (A201837, A201838) by $\\sum(p_n+is_n)x^n=(1-ix-ix^2)^{-1}$. Then: (i) $c_n=r_{n+1}-r_{n-1}$ for $n\\ge1$; (ii) $c_n=p_n^2+s_n^2$ for $n\\ge0$; (iii) for the extension of $c$ to $\\mathbb Z$ by the same recurrence, $c_n=c_{-n-2}$ for all $n\\in\\mathbb Z$; (iv) $c_{m-1}\\mid c_{mk-1}$ for all $m,k\\ge1$, and consequently $a_{m-1}-1\\mid a_{mk-1}-1$ for $m\\ge2$, $k\\ge1$.",
+     "motivation": "These are further properties of A105309 recorded in OEIS (and a divisibility property of P. Bala) that the norm identity transfers to the ladder count.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The identities were recorded in OEIS by M. Somos, P. D. Hanna and others; the divisibility was previously proved by P. Bala (2014).",
+     "contribution": "With $h_n=p_n+is_n=i^n\\overline{z_n}$ one gets $c_n=|h_n|^2$, giving (ii). Identity (i) comes from comparing generating functions with $x/Q(x)$. Reflection follows from the recurrence extended to negative indices. Divisibility uses a matrix power identity for $u_m$ in $\\mathbb Z[i]$ together with norms, and then $a_n=1+c_n$ transfers it to the ladder count."
+    },
+    "zh": {
+     "title": "A105309 与二列计数的范数辅助恒等式、反射与整除性",
+     "statement": "设 $c_n$ 为 A105309(即 $\\sum c_nx^n=(1-x^2)/Q(x)$,$Q(x)=1-x-2x^2-x^3+x^4$,且 $c_n=c_{n-1}+2c_{n-2}+c_{n-3}-c_{n-4}$)。令 $r_n$(A092886)由 $\\sum r_nx^n=x/Q(x)$ 定义,$p_n,s_n$(A201837、A201838)由 $\\sum(p_n+is_n)x^n=(1-ix-ix^2)^{-1}$ 定义。则:(i) $n\\ge1$ 时 $c_n=r_{n+1}-r_{n-1}$;(ii) $n\\ge0$ 时 $c_n=p_n^2+s_n^2$;(iii) 按同一递推将 $c$ 延拓到 $\\mathbb Z$,则对所有 $n\\in\\mathbb Z$ 有 $c_n=c_{-n-2}$;(iv) 对所有 $m,k\\ge1$ 有 $c_{m-1}\\mid c_{mk-1}$,从而对 $m\\ge2$、$k\\ge1$ 有 $a_{m-1}-1\\mid a_{mk-1}-1$。",
+     "motivation": "这些是 OEIS 中记录的 A105309 的其他性质(以及 P. Bala 的整除性质),范数恒等式将它们转移到二列计数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些恒等式由 M. Somos、P. D. Hanna 等人记入 OEIS;整除性此前已由 P. Bala(2014)证明。",
+     "contribution": "令 $h_n=p_n+is_n=i^n\\overline{z_n}$,得 $c_n=|h_n|^2$,即 (ii)。(i) 由与 $x/Q(x)$ 的生成函数比较得到。反射性来自把递推延拓到负下标。整除性利用 $\\mathbb Z[i]$ 中 $u_m$ 的矩阵幂恒等式与范数,再由 $a_n=1+c_n$ 转移到二列计数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It bundles four separate identities, including the divisibility argument with matrix powers in $\\mathbb Z[i]$ and a two-sided extension.",
+     "zh": "它包含四个独立的结论,其中整除性论证涉及 $\\mathbb Z[i]$ 中的矩阵幂和双向延拓。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a014931711c80710e461b5db"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b961819df27e663e128ccd79"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The A092886 difference (n ≥ 1, ℕ index n−1 safe) and the sum of squares (n ≥ 0) match the source. The reflection quantifies over every e : ℤ → ℝ that extends c and satisfies c_n=c_{n−1}+2c_{n−2}+c_{n−3}−c_{n−4} on all of ℤ. That is the order-four recurrence read off from C·Q = 1−x², and such an e exists and is unique (c_{−1}=0, c_{−2}=1 makes it hold at n=2,3), so the hypothesis is satisfiable and the statement is the source's \"unique two-sided extension\" claim. The divisibilities c_{m−1} ∣ c_{mk−1} (m,k ≥ 1, through integer witnesses) and a_{m−1}−1 ∣ a_{mk−1}−1 (m ≥ 2) in ℤ have exactly the source's ranges, and mk−1 ≥ 0 avoids any truncation issue."
+   },
+   "provenance": {
+    "whole_key": "e7139c1c02416a87e6b996baca6ba097f0493cef032a1f15a61dce587c68ff1a",
+    "child_key": "76dda4e226d0a81829d0d8d445940c3a98a30a7578acbf80a96ec2d3641f362b",
+    "whole_proposal_sha256": "a2f7a686481ab71b91c163d2c16000a7c5cc64206b235f61a99f39fbfe29ff0b",
+    "whole_audit_sha256": "b06cf483598b9936d324a54d5d556c496412da627f23bdc17b0448e04dfc72f7",
+    "proposal_sha256": "6513c4130ac8b55976e0bc3d29d596e8e892695e1781c7e1836499ace368157f",
+    "audit_sha256": "ef38fa26451aef510863b7776af72e962cdf78ba4ae155e8030bfda0b336ad03"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

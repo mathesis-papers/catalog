@@ -1,0 +1,272 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "op-bce20",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24767644-counterexamples-to-the-slope-one-digraph-laplacian-spread-conjecture-of",
+  "revision": "fe8ae0464a56c38a5ff02a31036fda10bf78ba91",
+  "tree": "a846f18a499599ef83cdcd20b7337db84ff05387"
+ },
+ "archive_sha256": "d29cf3ef0bfa2a87ee4c7dff60f179c1efb263045fd1a0e824b1b259a3ad0617",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24767644\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24767645\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7407, \"sha256\": \"d29cf3ef0bfa2a87ee4c7dff60f179c1efb263045fd1a0e824b1b259a3ad0617\", \"url\": \"/api/v1/collected-papers/op-bce20/files/source?version=2\"}, \"work\": \"op-bce20\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-0fcd99e9231f2b68a8f9e462",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "47f51075da0d9730f0ac69d6bf544ac64eefb3e676ab699da0309fb7dbba4e94",
+    "bytes": 10043,
+    "locator": "quote_1: bytes 4232..4409 sha256 e0220e01f8a85195892f93a187d24541cb14c3a40313f096eec6bcc417e447d4; quote_2: bytes 3409..3540 sha256 6af1c612d616092e3d174063faf431aae1814237475076a14c1af738c42056aa; quote_3: bytes 3541..3652 sha256 cc7065c9a82f3860d89a815975caff7f14617656ec20b1bb037dd6ca281b8db1; quote_4: bytes 2657..2844 sha256 4c96cd36b2077beb52aef13ed8be545fdc3a5d636001623fed71e6e376ee31ac"
+   },
+   "lean": "import Mathlib\n\n/-- Out-degree Laplacian `L = D - A` of an unweighted digraph given by a Boolean\narc relation `G` (`G i j = true` iff there is an arc `i → j`), as in Section 1:\n`A_{ij} = 1` for the arc `i → j`, `D` the diagonal matrix of out-degrees. -/\nnoncomputable def digraphLaplacian {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : Matrix V V ℝ :=\n  Matrix.diagonal (fun i => ∑ j, if G i j then (1 : ℝ) else 0) -\n    Matrix.of (fun i j => if G i j then (1 : ℝ) else 0)\n\n/-- Energy `E_G(z) = zᵀ L z` (Section 1). -/\nnoncomputable def digraphEnergy {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) (z : V → ℝ) : ℝ :=\n  dotProduct z (Matrix.mulVec (digraphLaplacian G) z)\n\n/-- The unit sphere in `𝟙^⊥`: zero-sum real vectors of Euclidean norm one. -/\ndef unitSphereOrthOne (V : Type) [Fintype V] : Set (V → ℝ) :=\n  {z | (∑ i, z i) = 0 ∧ (∑ i, z i ^ 2) = 1}\n\n/-- Laplacian spread `sp(G) = β(G) - α(G)`, where `α(G)`, `β(G)` are the minimum and\nmaximum of `E_G` on the unit sphere in `𝟙^⊥` (Section 1, following Barrett et al. §2). -/\nnoncomputable def laplacianSpread {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : ℝ :=\n  sSup (digraphEnergy G '' unitSphereOrthOne V) -\n    sInf (digraphEnergy G '' unitSphereOrthOne V)\n\n/-- A digraph is loopless if it has no arc `i → i`. -/\ndef IsLoopless {V : Type} (G : V → V → Bool) : Prop := ∀ i, G i i = false\n\n/-- The five-vertex digraph `H` of Figure 3 of Barrett et al., vertices `1,…,5`\nencoded as `0,…,4`, with adjacency rows `00100, 10111, 11011, 00000, 00000`. -/\ndef baseH : Fin 5 → Fin 5 → Bool :=\n  ![![false, false, true, false, false],\n    ![true, false, true, true, true],\n    ![true, true, false, true, true],\n    ![false, false, false, false, false],\n    ![false, false, false, false, false]]\n\n/-- The equal independent blow-up `H_m`: vertex `i` of `H` is replaced by the independent\nset `V_i = {i} × Fin m`, with all `m²` arcs `V_i → V_j` for each base arc `i → j`\nand no other arcs. Its order is `5m`. -/\ndef blowupH (m : ℕ) : Fin 5 × Fin m → Fin 5 × Fin m → Bool :=\n  fun u v => baseH u.1 v.1\n\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 1 ≤ m →\n      laplacianSpread (blowupH m) ≥ 5 * (m : ℝ) + 13 * (m : ℝ) / 679) ∧\n  ¬ ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ G : Fin n → Fin n → Bool, IsLoopless G →\n      laplacianSpread G ≤ (n : ℝ) + C\n",
+   "target_sha256": "ecf40dfca614c2e0a8e5a16aa236b56d1115d052013bf90521d92ee97a2014bb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ecf40dfca614c2e0a8e5a16aa236b56d1115d052013bf90521d92ee97a2014bb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:41.366745954Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A loopless unweighted digraph $G$ on a finite vertex set has 0-1 adjacency matrix $A$ with $A_{ij}=1$ iff there is an arc $i\\to j$ (opposite arcs allowed, no loops). $D$ is the diagonal matrix of out-degrees and $L=D-A$. $E_G(z)=z^T L z$ for real $z$. $\\alpha(G)$, $\\beta(G)$ are the minimum and maximum of $E_G$ on the unit sphere of $\\mathbf 1^\\perp$, i.e. on $\\{z:\\sum_i z_i=0,\\ \\sum_i z_i^2=1\\}$, and $\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$. $H$ is the Figure 3 digraph on vertices 1..5 with adjacency rows 00100, 10111, 11011, 00000, 00000 (arcs 1->3; 2->1,3,4,5; 3->1,2,4,5). $H_m$ replaces each vertex $i$ by an independent set $V_i$ of $m$ vertices, with all $m^2$ arcs $V_i\\to V_j$ for each base arc $i\\to j$ and no other arcs; order $5m$.",
+     "domains": "$m$ a natural number; $C$ real; $n$ natural; $G$ ranges over loopless unweighted digraphs on $n$ vertices.",
+     "quantifiers": "(i) For all $m\\ge1$: $\\operatorname{sp}(H_m)\\ge 5m+13m/679$. (ii) There is no real $C$ such that for all $n\\ge2$ and all loopless unweighted digraphs $G$ of order $n$, $\\operatorname{sp}(G)\\le n+C$.",
+     "assumptions": "$m\\ge1$ for (i); $n\\ge2$ in the refuted bound (ii). No other hypotheses.",
+     "conclusions": "$\\operatorname{sp}(H_m)\\ge 5m+13m/679$ for every $m\\ge1$, and the negation of Conjecture 6.7 of Barrett et al.: no real $C$ makes $\\operatorname{sp}(G)\\le n+C$ hold for all loopless unweighted digraphs of order $n\\ge2$.",
+     "boundaries": "$m=1$ included: $\\operatorname{sp}(H)\\ge5+13/679$. $m=0$ excluded (empty digraph). In (ii), orders $n\\ge2$ are quantified, matching the source's setting where the unit sphere of $\\mathbf 1^\\perp$ is nonempty.",
+     "nonvacuity": "$H_m$ is an explicit loopless digraph of order $5m\\ge5$, and the source's zero-sum witnesses $x=(2,26,-26,-1,-1)$, $y=(0,0,0,1,-1)$ (lifted) lie on scaled spheres, so the sets defining $\\alpha,\\beta$ are nonempty and compact; the inequality is a genuine numerical claim, not vacuous.",
+     "why_useful": "Refutes the slope-one upper-bound Conjecture 6.7 of Barrett, Cameron, Evans, Hall and Kempton; shows the excess of spread over order can be arbitrarily large, so any linear upper bound needs slope greater than one (the best universal slope is left undetermined).",
+     "prerequisites": "Rayleigh-quotient lower bound (eq. (1)): for nonzero zero-sum $x,y$, $\\operatorname{sp}(G)\\ge E_G(x)/\\|x\\|^2-E_G(y)/\\|y\\|^2$; identity $E_G(z)=\\sum_{i\\to j}z_i(z_i-z_j)$; computations $E_H(x)=6816$, $\\|x\\|^2=1358$, $E_H(y)=0$, and the blow-up scaling $E_{H_m}(\\hat z)=m^2E_H(z)$, $\\|\\hat z\\|^2=m\\|z\\|^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Blow-ups of the Barrett et al. five-vertex digraph refute the slope-one spread conjecture",
+     "statement": "Digraphs are loopless and unweighted (opposite arcs allowed). For a digraph $G$ with 0-1 adjacency matrix $A$ ($A_{ij}=1$ iff $i\\to j$) and out-degree diagonal $D$, let $L=D-A$ and $E_G(z)=z^TLz$. Let $\\alpha(G),\\beta(G)$ be the minimum and maximum of $E_G$ on $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$, and $\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$. Let $H$ be the digraph on vertices $1,\\dots,5$ with adjacency rows $00100,\\,10111,\\,11011,\\,00000,\\,00000$ (arcs $1\\to3$; $2\\to1,3,4,5$; $3\\to1,2,4,5$). For $m\\ge1$, $H_m$ replaces each vertex $i$ by an independent set $V_i$ of $m$ vertices, with all $m^2$ arcs $V_i\\to V_j$ for each arc $i\\to j$ of $H$ and no other arcs; it has order $5m$. Claim: (i) $\\operatorname{sp}(H_m)\\ge 5m+13m/679$ for every $m\\ge1$; (ii) consequently there is no real $C$ such that $\\operatorname{sp}(G)\\le n+C$ for all $n\\ge2$ and all loopless unweighted digraphs $G$ of order $n$.",
+     "motivation": "Barrett, Cameron, Evans, Hall and Kempton (Conjecture 6.7 of arXiv:2206.15410v1) conjectured a slope-one upper bound $\\operatorname{sp}(G)\\le n+C$ for the Laplacian spread of every digraph of order $n$, with a single constant $C$. Their Figure 3 digraph is a natural example to test; explicit Rayleigh quotients on it decide whether the conjectured slope can be correct.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The digraph $H$ is Figure 3 of Barrett, Cameron, Evans, Hall and Kempton (On the Laplacian spread of digraphs, LAA 664 (2023)); their definitions of $\\alpha,\\beta,\\operatorname{sp}$ (Section 2) are used and their Conjecture 6.7 is refuted.",
+     "contribution": "For nonzero zero-sum $x,y$, $\\operatorname{sp}(G)\\ge E_G(x)/\\|x\\|^2-E_G(y)/\\|y\\|^2$. With $x=(2,26,-26,-1,-1)$ and $y=(0,0,0,1,-1)$ on $H$ one computes $E_H(x)=6816$, $\\|x\\|^2=1358$, $E_H(y)=0$, giving spread at least $6816/1358=5+13/679$. Lifting the vectors to $H_m$ (constant on clusters) multiplies the energy by $m^2$ and the squared norm by $m$, so the quotients, hence the lower bound, scale by $m$, and the excess over the order $5m$ grows like $13m/679$."
+    },
+    "zh": {
+     "title": "Barrett 等人的五顶点有向图的等规模膨胀否定了斜率为一的展幅猜想",
+     "statement": "这里的有向图均无环、无权（允许反向弧）。设有向图 $G$ 的 0-1 邻接矩阵为 $A$（$A_{ij}=1$ 当且仅当有弧 $i\\to j$），$D$ 为出度对角矩阵，$L=D-A$，$E_G(z)=z^TLz$。令 $\\alpha(G),\\beta(G)$ 分别为 $E_G$ 在 $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$ 上的最小值与最大值，$\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$。设 $H$ 为顶点 $1,\\dots,5$ 上邻接矩阵各行为 $00100,\\,10111,\\,11011,\\,00000,\\,00000$ 的有向图（弧 $1\\to3$；$2\\to1,3,4,5$；$3\\to1,2,4,5$）。对 $m\\ge1$，$H_m$ 将每个顶点 $i$ 替换为含 $m$ 个顶点的独立集 $V_i$；对 $H$ 的每条弧 $i\\to j$，连接全部 $m^2$ 条弧 $V_i\\to V_j$，且无其他弧；其阶数为 $5m$。断言：(i) 对所有 $m\\ge1$，$\\operatorname{sp}(H_m)\\ge 5m+13m/679$；(ii) 因此不存在实数 $C$，使得对所有 $n\\ge2$ 及所有 $n$ 阶无环无权有向图 $G$ 都有 $\\operatorname{sp}(G)\\le n+C$。",
+     "motivation": "Barrett、Cameron、Evans、Hall 和 Kempton（arXiv:2206.15410v1 的猜想 6.7）猜想：存在单个常数 $C$，使每个 $n$ 阶有向图的 Laplacian 展幅满足斜率为一的上界 $\\operatorname{sp}(G)\\le n+C$。他们的图 3 有向图是自然的检验对象；在其上用显式 Rayleigh 商即可判断所猜想的斜率是否可能成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。有向图 $H$ 为 Barrett、Cameron、Evans、Hall 和 Kempton（On the Laplacian spread of digraphs, LAA 664 (2023)）的图 3；使用了其第 2 节中 $\\alpha,\\beta,\\operatorname{sp}$ 的定义，并否定了其猜想 6.7。",
+     "contribution": "对非零零和向量 $x,y$，有 $\\operatorname{sp}(G)\\ge E_G(x)/\\|x\\|^2-E_G(y)/\\|y\\|^2$。在 $H$ 上取 $x=(2,26,-26,-1,-1)$，$y=(0,0,0,1,-1)$，计算得 $E_H(x)=6816$，$\\|x\\|^2=1358$，$E_H(y)=0$，故展幅至少为 $6816/1358=5+13/679$。将向量提升到 $H_m$（在各簇上取常值），能量乘以 $m^2$、范数平方乘以 $m$，于是商及下界乘以 $m$，相对阶数 $5m$ 的超出量按 $13m/679$ 增长。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained explicit computation with two test vectors; it is the core result the other two build on.",
+     "zh": "仅需用两个检验向量做显式计算，自成一体，是另两个结果所依赖的核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions reproduce Section 1 exactly: `digraphLaplacian` is `diagonal (out-degree) - of (0-1 adjacency)` with A_ij = 1 for the arc i→j, `digraphEnergy G z = z ⬝ᵥ (L *ᵥ z)` is z^T L z, and `laplacianSpread` is sSup minus sInf of E_G over {z | ∑ z_i = 0 ∧ ∑ z_i^2 = 1}, which coincide with the max/min of the source because this set is nonempty and compact for order ≥ 2 and E_G is continuous. `baseH` matches the adjacency rows 00100, 10111, 11011, 00000, 00000 row by row, and `blowupH m u v := baseH u.1 v.1` on Fin 5 × Fin m is exactly H_m (all m² arcs V_i→V_j per base arc, none inside clusters since baseH has no loops), of order 5m. The conclusion `∀ m ≥ 1, sp(H_m) ≥ 5m + 13m/679` (real arithmetic) and `¬ ∃ C : ℝ, ∀ n ≥ 2, ∀ G : Fin n → Fin n → Bool, IsLoopless G → sp G ≤ n + C` are precisely the two parts of Theorem 1, with the refuted Conjecture 6.7 quantifying over loopless unweighted digraphs (opposite arcs allowed) of order n ≥ 2 as in the source; no hypotheses were added or dropped and the statement is a genuine nontrivial inequality. Role main_result and the fields are accurate."
+   },
+   "provenance": {
+    "whole_key": "512a1d6089d87e436cc72840d3ff4854f84f5bb41cea784781ed3b7546733374",
+    "child_key": "fa05d0dd94605ba153f8c6f8fb817f1eef700c786ca1c3ea28928e2bb3cafbe1",
+    "whole_proposal_sha256": "3697c6a57d5138ff09b20666523fb42216cf4cdc2ca997961e79991208547d10",
+    "whole_audit_sha256": "39abfead4a226864aa989cc4b667778bf13939a85b0bf24d937f2296314cf3ca",
+    "proposal_sha256": "58b1a240a9549eca9746d0be6e41c96425d575404f71c6dbfc346927a7a8656d",
+    "audit_sha256": "a6ede10e8abbb1d1a25dc7e2b837e1456878f107e39e5d1a1c4329c5cedb150d"
+   }
+  },
+  {
+   "id": "direct-e873911d45dec50b31d39703",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "47f51075da0d9730f0ac69d6bf544ac64eefb3e676ab699da0309fb7dbba4e94",
+    "bytes": 10043,
+    "locator": "quote_1: bytes 5738..6004 sha256 cbc424ffcd43f3d8cb2dab30510999211776f993630b6445e56ec8af920b8102"
+   },
+   "lean": "import Mathlib\n\n/-- Out-degree Laplacian `L = D - A` of an unweighted digraph given by a Boolean\narc relation `G` (`G i j = true` iff there is an arc `i → j`), as in Section 1:\n`A_{ij} = 1` for the arc `i → j`, `D` the diagonal matrix of out-degrees. -/\nnoncomputable def digraphLaplacian {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : Matrix V V ℝ :=\n  Matrix.diagonal (fun i => ∑ j, if G i j then (1 : ℝ) else 0) -\n    Matrix.of (fun i j => if G i j then (1 : ℝ) else 0)\n\n/-- Energy `E_G(z) = zᵀ L z` (Section 1). -/\nnoncomputable def digraphEnergy {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) (z : V → ℝ) : ℝ :=\n  dotProduct z (Matrix.mulVec (digraphLaplacian G) z)\n\n/-- The unit sphere in `𝟙^⊥`: zero-sum real vectors of Euclidean norm one. -/\ndef unitSphereOrthOne (V : Type) [Fintype V] : Set (V → ℝ) :=\n  {z | (∑ i, z i) = 0 ∧ (∑ i, z i ^ 2) = 1}\n\n/-- Laplacian spread `sp(G) = β(G) - α(G)`, where `α(G)`, `β(G)` are the minimum and\nmaximum of `E_G` on the unit sphere in `𝟙^⊥` (Section 1, following Barrett et al. §2). -/\nnoncomputable def laplacianSpread {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : ℝ :=\n  sSup (digraphEnergy G '' unitSphereOrthOne V) -\n    sInf (digraphEnergy G '' unitSphereOrthOne V)\n\n/-- A digraph is loopless if it has no arc `i → i`. -/\ndef IsLoopless {V : Type} (G : V → V → Bool) : Prop := ∀ i, G i i = false\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 5 ≤ n → ∃ G : Fin n → Fin n → Bool, IsLoopless G ∧\n      laplacianSpread G ≥ (3408 / 679 : ℝ) * ((n / 5 : ℕ) : ℝ)) ∧\n  (∀ C : ℝ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ G : Fin n → Fin n → Bool, IsLoopless G ∧\n      laplacianSpread G > (n : ℝ) + C)\n",
+   "target_sha256": "0e047f50040746e6c7f37f15931c880835402299ced71b9c17532e42d5f49807",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0e047f50040746e6c7f37f15931c880835402299ced71b9c17532e42d5f49807",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:54.257535492Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same as c1: loopless unweighted digraph with 0-1 adjacency $A$ ($A_{ij}=1$ iff arc $i\\to j$), $L=D-A$ with $D$ the out-degree diagonal, $E_G(z)=z^TLz$, $\\alpha,\\beta$ the min and max of $E_G$ over zero-sum unit vectors, $\\operatorname{sp}=\\beta-\\alpha$. Order = number of vertices.",
+     "domains": "$n$ natural; $C$ real; $G$ a loopless unweighted digraph on $n$ vertices.",
+     "quantifiers": "(i) For every integer $n\\ge5$ there exists a loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor n/5\\rfloor$. (ii) For every real $C$ there is $N$ such that for every $n\\ge N$ there exists a loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)>n+C$.",
+     "assumptions": "$n\\ge5$ in (i); none beyond 'sufficiently large order' in (ii).",
+     "conclusions": "Existence of the stated digraphs: spread at least $(3408/679)\\lfloor n/5\\rfloor$ at every order $n\\ge5$, and spread exceeding $n+C$ at every sufficiently large order, for each fixed $C$.",
+     "boundaries": "$n=5$ included ($\\lfloor n/5\\rfloor=1$, the Figure 3 digraph). Floor is the exact integer part, encoded as natural-number division $n/5$.",
+     "nonvacuity": "The existential is witnessed in the source by $H_m$ plus $r$ isolated vertices where $n=5m+r$, $0\\le r\\le4$; the bound is positive, so the statement is not trivially satisfied (e.g. the empty digraph has spread 0).",
+     "why_useful": "Shows the failure of the conjectured bound $n+C$ is not restricted to orders divisible by five: it fails at every sufficiently large order.",
+     "prerequisites": "Theorem c1 (witness vectors and blow-up bound); the Laplacian of $H_m$ plus isolated vertices is the direct sum with a zero block, so zero-extended witnesses keep their quotients."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexamples to the slope-one bound at every sufficiently large order",
+     "statement": "Digraphs are loopless and unweighted (opposite arcs allowed). For a digraph $G$ with 0-1 adjacency matrix $A$ ($A_{ij}=1$ iff $i\\to j$) and out-degree diagonal $D$, let $L=D-A$ and $E_G(z)=z^TLz$. Let $\\alpha(G),\\beta(G)$ be the minimum and maximum of $E_G$ on $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$, and $\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$. (i) For every integer $n\\ge5$ there is a loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor n/5\\rfloor$. (ii) Consequently, for every real $C$ there is $N$ such that for every $n\\ge N$ some loopless unweighted digraph $G$ of order $n$ has $\\operatorname{sp}(G)>n+C$.",
+     "motivation": "The blow-up construction only gives orders divisible by five; one wants the conjectured bound $n+C$ to fail at all large orders, not just along a subsequence.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on their Theorem 1 and the Figure 3 digraph of Barrett, Cameron, Evans, Hall and Kempton; it bears on their Conjecture 6.7.",
+     "contribution": "Write $n=5m+r$ with $0\\le r\\le4$ and take $H_m$ together with $r$ isolated vertices. The Laplacian is then a direct sum with a zero block, so the witness vectors extended by zero keep their Rayleigh quotients and the bound $(3408/679)m$ carries over. Since $3408/679>5$, the bound $(3408/679)\\lfloor n/5\\rfloor$ exceeds $n+C$ for all large $n$."
+    },
+    "zh": {
+     "title": "在每个足够大的阶数上否定斜率为一界的反例",
+     "statement": "这里的有向图均无环、无权（允许反向弧）。设有向图 $G$ 的 0-1 邻接矩阵为 $A$（$A_{ij}=1$ 当且仅当有弧 $i\\to j$），$D$ 为出度对角矩阵，$L=D-A$，$E_G(z)=z^TLz$。令 $\\alpha(G),\\beta(G)$ 分别为 $E_G$ 在 $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$ 上的最小值与最大值，$\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$。(i) 对每个整数 $n\\ge5$，存在 $n$ 阶无环无权有向图 $G$，使 $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor n/5\\rfloor$。(ii) 因此，对每个实数 $C$，存在 $N$，使得对所有 $n\\ge N$，都有某个 $n$ 阶无环无权有向图 $G$ 满足 $\\operatorname{sp}(G)>n+C$。",
+     "motivation": "等规模膨胀只给出阶数为 5 的倍数的例子；人们希望所猜想的界 $n+C$ 在所有大阶数上都失效，而不仅是沿某个子列。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，基于其定理 1 以及 Barrett、Cameron、Evans、Hall 和 Kempton 的图 3 有向图；涉及他们的猜想 6.7。",
+     "contribution": "写 $n=5m+r$，$0\\le r\\le4$，取 $H_m$ 并添加 $r$ 个孤立顶点。此时 Laplacian 为带零块的直和，故补零延拓的见证向量保持 Rayleigh 商不变，界 $(3408/679)m$ 得以保留。由于 $3408/679>5$，对充分大的 $n$，$(3408/679)\\lfloor n/5\\rfloor$ 超过 $n+C$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short padding argument once the blow-up bound is known.",
+     "zh": "在已知膨胀界之后，只需一个简短的补点论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0fcd99e9231f2b68a8f9e462"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) states `∀ n ≥ 5, ∃ G : Fin n → Fin n → Bool, IsLoopless G ∧ sp G ≥ (3408/679) * ((n / 5 : ℕ) : ℝ)`; natural-number division is exactly ⌊n/5⌋ for natural n, the constant equals 6816/1358, and the spread definition is the same faithful one as in c1. Part (ii) encodes 'for every fixed C, such a digraph with sp(G) > n + C exists at every sufficiently large order' as `∀ C : ℝ, ∃ N, ∀ n ≥ N, ∃ loopless G on Fin n, sp G > n + C`, keeping the strict inequality of the source; the degenerate orders 0 and 1 (where sSup ∅ = sInf ∅ = 0) are irrelevant since N may be taken large. Hypotheses, boundaries (n = 5 included) and conclusion match Corollary 2, and the statement is not vacuous because the bound is positive and the empty-arc digraph has spread 0."
+   },
+   "provenance": {
+    "whole_key": "512a1d6089d87e436cc72840d3ff4854f84f5bb41cea784781ed3b7546733374",
+    "child_key": "fd82f23ca3222ef8ace8c30a73c86156d53ccb3058d02705cd445686dd8af024",
+    "whole_proposal_sha256": "3697c6a57d5138ff09b20666523fb42216cf4cdc2ca997961e79991208547d10",
+    "whole_audit_sha256": "39abfead4a226864aa989cc4b667778bf13939a85b0bf24d937f2296314cf3ca",
+    "proposal_sha256": "d5bb21fe1ad7e1acb6f8228adc4a7b01ba312a53130f75955c4fdc23307dc1cc",
+    "audit_sha256": "5d71996e6f1951cf7afbae016aa729bca1af55873a1f2f71a78a037510dc8e77"
+   }
+  },
+  {
+   "id": "direct-0f96e7caeb3dc99d21403a43",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "47f51075da0d9730f0ac69d6bf544ac64eefb3e676ab699da0309fb7dbba4e94",
+    "bytes": 10043,
+    "locator": "quote_1: bytes 6418..6672 sha256 bacc0ec94fe6200e63251fb2afdce322b546854ad5df1c9634f5f0ccdbf22484"
+   },
+   "lean": "import Mathlib\n\n/-- Out-degree Laplacian `L = D - A` of an unweighted digraph given by a Boolean\narc relation `G` (`G i j = true` iff there is an arc `i → j`), as in Section 1:\n`A_{ij} = 1` for the arc `i → j`, `D` the diagonal matrix of out-degrees. -/\nnoncomputable def digraphLaplacian {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : Matrix V V ℝ :=\n  Matrix.diagonal (fun i => ∑ j, if G i j then (1 : ℝ) else 0) -\n    Matrix.of (fun i j => if G i j then (1 : ℝ) else 0)\n\n/-- Energy `E_G(z) = zᵀ L z` (Section 1). -/\nnoncomputable def digraphEnergy {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) (z : V → ℝ) : ℝ :=\n  dotProduct z (Matrix.mulVec (digraphLaplacian G) z)\n\n/-- The unit sphere in `𝟙^⊥`: zero-sum real vectors of Euclidean norm one. -/\ndef unitSphereOrthOne (V : Type) [Fintype V] : Set (V → ℝ) :=\n  {z | (∑ i, z i) = 0 ∧ (∑ i, z i ^ 2) = 1}\n\n/-- Laplacian spread `sp(G) = β(G) - α(G)`, where `α(G)`, `β(G)` are the minimum and\nmaximum of `E_G` on the unit sphere in `𝟙^⊥` (Section 1, following Barrett et al. §2). -/\nnoncomputable def laplacianSpread {V : Type} [Fintype V] [DecidableEq V]\n    (G : V → V → Bool) : ℝ :=\n  sSup (digraphEnergy G '' unitSphereOrthOne V) -\n    sInf (digraphEnergy G '' unitSphereOrthOne V)\n\n/-- A digraph is loopless if it has no arc `i → i`. -/\ndef IsLoopless {V : Type} (G : V → V → Bool) : Prop := ∀ i, G i i = false\n\n/-- Strong connectivity: every vertex reaches every vertex along a directed path of arcs. -/\ndef IsStronglyConnected {V : Type} (G : V → V → Bool) : Prop :=\n  ∀ u v, Relation.ReflTransGen (fun a b => G a b = true) u v\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 6 ≤ n → ∃ G : Fin n → Fin n → Bool, IsLoopless G ∧ IsStronglyConnected G ∧\n      laplacianSpread G ≥ (3408 / 679 : ℝ) * (((n - 1) / 5 : ℕ) : ℝ)) ∧\n  (∀ C : ℝ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ G : Fin n → Fin n → Bool, IsLoopless G ∧\n      IsStronglyConnected G ∧ laplacianSpread G > (n : ℝ) + C)\n",
+   "target_sha256": "d810a81cbb142cf9c1f8359bf5d7cac5efd0a9843cd93f5b7fae0ebdb2a6d4b4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d810a81cbb142cf9c1f8359bf5d7cac5efd0a9843cd93f5b7fae0ebdb2a6d4b4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:17:04.745583306Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same spread definitions as c1. A digraph is strongly connected if for every ordered pair of vertices $u,v$ there is a directed path from $u$ to $v$.",
+     "domains": "$n$ natural; $C$ real; $G$ a strongly connected loopless unweighted digraph on $n$ vertices.",
+     "quantifiers": "(i) For every integer $n\\ge6$ there exists a strongly connected loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor(n-1)/5\\rfloor$. (ii) For every real $C$ there is $N$ such that for every $n\\ge N$ there exists a strongly connected loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)>n+C$.",
+     "assumptions": "$n\\ge6$ in (i); sufficiently large order in (ii).",
+     "conclusions": "Existence of strongly connected loopless digraphs with spread at least $(3408/679)\\lfloor(n-1)/5\\rfloor$ at each order $n\\ge6$, and with spread exceeding $n+C$ at every sufficiently large order for each fixed $C$.",
+     "boundaries": "$n=6$ included ($\\lfloor 5/5\\rfloor=1$). Since $n\\ge6$, $n-1$ is ordinary subtraction.",
+     "nonvacuity": "Witnessed in the source by the c2 digraph of order $n-1$ plus a new vertex $v$ joined by arcs in both directions to every old vertex; strong connectivity is a real constraint (the c1/c2 digraphs are not strongly connected).",
+     "why_useful": "Shows the conjecture fails even in the natural restricted class of strongly connected digraphs, at all sufficiently large orders.",
+     "prerequisites": "Corollary c2; the observation that adding a bidirected universal vertex and extending witnesses by zero adds $\\|z\\|^2$ to each energy, so each Rayleigh quotient increases by one and their difference is unchanged."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strongly connected counterexamples to the slope-one bound",
+     "statement": "Digraphs are loopless and unweighted (opposite arcs allowed). For a digraph $G$ with 0-1 adjacency matrix $A$ ($A_{ij}=1$ iff $i\\to j$) and out-degree diagonal $D$, let $L=D-A$ and $E_G(z)=z^TLz$. Let $\\alpha(G),\\beta(G)$ be the minimum and maximum of $E_G$ on $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$, and $\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$. A digraph is strongly connected if for all vertices $u,v$ there is a directed path from $u$ to $v$. (i) For every integer $n\\ge6$ there is a strongly connected loopless unweighted digraph $G$ of order $n$ with $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor(n-1)/5\\rfloor$. (ii) Hence for every real $C$ there is $N$ such that for every $n\\ge N$ some strongly connected loopless unweighted digraph $G$ of order $n$ has $\\operatorname{sp}(G)>n+C$.",
+     "motivation": "The earlier examples have isolated vertices and are far from strongly connected; one asks whether the conjecture could still hold in the natural class of strongly connected digraphs.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on their Theorem 1, Corollary 2 and the Figure 3 digraph of Barrett, Cameron, Evans, Hall and Kempton; it bears on their Conjecture 6.7.",
+     "contribution": "Take the order-$(n-1)$ digraph from the previous result and add a new vertex joined by arcs in both directions to every old vertex; this makes the digraph strongly connected. Extending the witness vectors by zero at the new vertex adds $\\|z\\|^2$ to each energy, so both Rayleigh quotients increase by one and their difference is unchanged. The lower bound $(3408/679)\\lfloor(n-1)/5\\rfloor$ follows, and it again exceeds $n+C$ for large $n$."
+    },
+    "zh": {
+     "title": "否定斜率为一界的强连通反例",
+     "statement": "这里的有向图均无环、无权（允许反向弧）。设有向图 $G$ 的 0-1 邻接矩阵为 $A$（$A_{ij}=1$ 当且仅当有弧 $i\\to j$），$D$ 为出度对角矩阵，$L=D-A$，$E_G(z)=z^TLz$。令 $\\alpha(G),\\beta(G)$ 分别为 $E_G$ 在 $\\{z:\\sum z_i=0,\\ \\sum z_i^2=1\\}$ 上的最小值与最大值，$\\operatorname{sp}(G)=\\beta(G)-\\alpha(G)$。有向图称为强连通，若对任意顶点 $u,v$ 存在从 $u$ 到 $v$ 的有向路径。(i) 对每个整数 $n\\ge6$，存在 $n$ 阶强连通无环无权有向图 $G$，使 $\\operatorname{sp}(G)\\ge(3408/679)\\lfloor(n-1)/5\\rfloor$。(ii) 因此对每个实数 $C$，存在 $N$，使得对所有 $n\\ge N$，都有某个 $n$ 阶强连通无环无权有向图 $G$ 满足 $\\operatorname{sp}(G)>n+C$。",
+     "motivation": "前述例子含孤立顶点，远非强连通；人们自然会问猜想在强连通有向图这一自然类中是否仍可能成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，基于其定理 1、推论 2 以及 Barrett、Cameron、Evans、Hall 和 Kempton 的图 3 有向图；涉及他们的猜想 6.7。",
+     "contribution": "取上一结果中的 $(n-1)$ 阶有向图，添加一个新顶点，并在新顶点与每个旧顶点之间连双向弧，使之强连通。将见证向量在新顶点处补零，每个能量增加 $\\|z\\|^2$，故两个 Rayleigh 商都增加 1，其差不变。由此得到下界 $(3408/679)\\lfloor(n-1)/5\\rfloor$，它对大 $n$ 仍超过 $n+C$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the padded construction plus a shift argument and a strong-connectivity check; it is the strongest of the three conclusions.",
+     "zh": "需要补点构造、平移论证及强连通性验证；是三个结论中最强的。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e873911d45dec50b31d39703"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0fcd99e9231f2b68a8f9e462"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Strong connectivity is encoded as `∀ u v, Relation.ReflTransGen (fun a b => G a b = true) u v`, i.e. a directed path from every vertex to every vertex (trivial path for u = v), which is the standard notion used in the source. Part (i) is `∀ n ≥ 6, ∃ G` loopless and strongly connected with `sp G ≥ (3408/679) * (((n - 1) / 5 : ℕ) : ℝ)`; truncated subtraction is harmless as n ≥ 6, and ℕ division gives ⌊(n−1)/5⌋ exactly. Part (ii) faithfully renders 'every proposed bound n + C fails at every sufficiently large order even in this class' as `∀ C, ∃ N, ∀ n ≥ N, ∃` strongly connected loopless G with `sp G > n + C`; nothing is weakened or strengthened relative to Corollary 3, and the strong-connectivity constraint is a real restriction so the statement is nonvacuous. Labelling it main_result is reasonable since it is the strongest form of the refutation in the abstract."
+   },
+   "provenance": {
+    "whole_key": "512a1d6089d87e436cc72840d3ff4854f84f5bb41cea784781ed3b7546733374",
+    "child_key": "b724ea5fae9729db5999a2564634b4a25aeca67f3e30b0f7a7f6849b24337d2b",
+    "whole_proposal_sha256": "3697c6a57d5138ff09b20666523fb42216cf4cdc2ca997961e79991208547d10",
+    "whole_audit_sha256": "39abfead4a226864aa989cc4b667778bf13939a85b0bf24d937f2296314cf3ca",
+    "proposal_sha256": "d3f1d8b85a836a34f6728141c8416941d4fb05af60d0d5b225b0849b3aded77a",
+    "audit_sha256": "3312149ee9d13c48c23400e57d3cec7cd7e9e93caa2f9389ecc6a375d273e7ef"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

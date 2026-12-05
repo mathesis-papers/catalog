@@ -1,0 +1,590 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ta-2025-problem-11-7-good-involution-bound-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24212426-an-orbitwise-equality-criterion-for-ta-s-problem-11-7-arxiv-2505-08090v5-p",
+  "revision": "5954c8cd4779f44fbb0c22334c6cfd1b2442b8c7",
+  "tree": "88e85d7a50949475c97262511ef336596141e018"
+ },
+ "archive_sha256": "5a13ed30a05e37d549b8445020d790c5fb8745f2c3da137586ad7ceaf2aa6776",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24212426\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24212427\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20050, \"sha256\": \"5a13ed30a05e37d549b8445020d790c5fb8745f2c3da137586ad7ceaf2aa6776\", \"url\": \"/api/v1/collected-papers/ta-2025-problem-11-7-good-involution-bound-refutation/files/source?version=2\"}, \"work\": \"ta-2025-problem-11-7-good-involution-bound-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-54acd3d6dd7617b4207866a8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 3154..3311 sha256 08be4fcba1ffe61b039807574445e7cae0db22229f661e07807e76dc0b107fc3; quote_2: bytes 2534..2724 sha256 bc07c8a6fc19ddea330eef914fb4cb645f06723c38f0270555026d3a0346c797"
+   },
+   "lean": "import Mathlib\n\n/-- Setting of note.tex §1: `X` is closed under conjugation by `H = ⟨X⟩`. -/\ndef wpConjClosed {G : Type} [Group G] (X : Set G) : Prop :=\n  ∀ h ∈ Subgroup.closure X, ∀ x ∈ X, h * x * h⁻¹ ∈ X\n\n/-- `Z = Z(H)`, the center of `H = ⟨X⟩`, as a subset of `G`. -/\ndef wpZ {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n/-- `x` and `y` lie in the same `H`-conjugation orbit. -/\ndef wpConjRel {G : Type} [Group G] (X : Set G) (x y : X) : Prop :=\n  ∃ h ∈ Subgroup.closure X, (y : G) = h * (x : G) * h⁻¹\n\n/-- `k = |Ω| = |X/H|`, the number of `H`-conjugation orbits in `X`. -/\nnoncomputable def wpOrbitCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card (Quot (wpConjRel X))\n\n/-- Good involution (note.tex eq:good): `ρ² = id`, `ρ s_x = s_x ρ`,\n`s_{ρ(x)} = s_x⁻¹`, with `s_x(y) = x y x⁻¹`. -/\ndef wpIsGood {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n      ((ρ w : X) : G) = (x : G) * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * (y : G) * (ρ x : G)⁻¹ = (x : G)⁻¹ * (y : G) * (x : G))\n\n/-- `|Good(Conj X)|`. -/\nnoncomputable def wpGoodCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {ρ : X → X // wpIsGood X ρ}\n\n/-- Quandle automorphism (note.tex §1): bijection `f : X → X` with\n`f(s_x(y)) = s_{f(x)}(f(y))`. -/\ndef wpIsQAut {G : Type} [Group G] (X : Set G) (f : X ≃ X) : Prop :=\n  ∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G) * (f y : G) * (f x : G)⁻¹\n\n/-- `|Aut(Conj X)|`. -/\nnoncomputable def wpAutCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {f : X ≃ X // wpIsQAut X f}\n\n/-- The witness `X = {i, -i, j, -j}` in Mathlib's `QuaternionGroup 2 = Q₈`:\n`i = a 1`, `-i = a 3`, `j = xa 0`, `-j = xa 2` (and `-1 = a 2`). -/\ndef wpQ8X : Set (QuaternionGroup 2) :=\n  {QuaternionGroup.a 1, QuaternionGroup.a 3, QuaternionGroup.xa 0, QuaternionGroup.xa 2}\n\n/-- Proposition 1 (note.tex `prop:q8`) and the resulting negative answer to\nTa's Problem 11.7. -/\ndef wishpool_target_prop : Prop :=\n  (wpConjClosed wpQ8X ∧ Subgroup.closure wpQ8X = ⊤ ∧ Nat.card (wpZ wpQ8X) = 2 ∧\n    wpOrbitCount wpQ8X = 2 ∧ wpGoodCount wpQ8X = 4 ∧\n    4 = min 8 (2 ^ 2) ∧ wpAutCount wpQ8X = 8) ∧\n  ¬ (∀ (G : Type) [Group G] [Finite G] (X : Set G),\n      X.Nonempty → wpConjClosed X → 2 ≤ Nat.card (wpZ X) → 2 ≤ wpOrbitCount X →\n        wpGoodCount X < min (wpAutCount X) (Nat.card (wpZ X) ^ wpOrbitCount X))\n",
+   "target_sha256": "03d5e6a76865b98990df9ef5eb5221dcdcde5211486869aae80d36dd39307f6d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "03d5e6a76865b98990df9ef5eb5221dcdcde5211486869aae80d36dd39307f6d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:38:17.343782442Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting (note §1): $X$ a nonempty finite subset of a finite group $G$, closed under conjugation by $H=\\langle X\\rangle$; $s_x(y)=xyx^{-1}$; $Z=Z(H)$; $\\Omega=X/H$ the set of $H$-conjugation orbits in $X$, $k=|\\Omega|$. A good involution is a map $\\rho:X\\to X$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ for all $x\\in X$ (identity included). $\\Good(\\Conj X)$ is the set of good involutions. A quandle automorphism is a bijection $f:X\\to X$ with $f(s_x(y))=s_{f(x)}(f(y))$; $\\Aut(\\Conj X)$ is the set of these. $Q_8=\\{\\pm1,\\pm i,\\pm j,\\pm k\\}$ is the quaternion group.",
+     "domains": "$G=Q_8$, $X=\\{i,-i,j,-j\\}\\subseteq Q_8$. For the refutation part: $G$ ranges over finite groups and $X$ over subsets of $G$.",
+     "quantifiers": "Concrete statement about one fixed $X$; the refutation is $\\neg\\forall G\\,\\forall X\\,(\\text{hypotheses}\\Rightarrow |\\Good|<\\min(|\\Aut|,|Z|^k))$.",
+     "assumptions": "None beyond the explicit choice of $X$. Problem 11.7's hypotheses: $X$ nonempty, closed under $H$-conjugation, $|Z|\\ge2$, $k\\ge2$.",
+     "conclusions": "$\\langle X\\rangle=Q_8$, $|Z(H)|=2$, $k=2$, $|\\Good(\\Conj X)|=4=\\min(8,2^2)$, $|\\Aut(\\Conj X)|=8$. Consequently the bound of Ta's Corollary 6.12 is not always strict under $|Z|\\ge2$, $k\\ge2$.",
+     "boundaries": "The identity map counts as a good involution and as an automorphism.",
+     "nonvacuity": "Concrete instance; the hypotheses of Problem 11.7 hold for this $X$ (two orbits $\\{\\pm i\\},\\{\\pm j\\}$, center $\\{\\pm1\\}$).",
+     "why_useful": "Answers Ta's Problem 11.7 negatively with an explicit four-element witness (the quandle $R_4$).",
+     "prerequisites": "Kamada--Oshiro Theorem 3.2 (good involutions of $R_4$); Elhamdadi--MacQuarrie--Restrepo automorphism formula; the proof in the note is direct."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A four-element witness in $Q_8$ attains the good-involution bound",
+     "statement": "Setting: $X$ is a nonempty subset of a finite group $G$, closed under conjugation by $H=\\langle X\\rangle$; $s_x(y)=xyx^{-1}$; $Z=Z(H)$; $k$ is the number of $H$-conjugation orbits in $X$. A good involution is a map $\\rho:X\\to X$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$ and $s_{\\rho(x)}=s_x^{-1}$ for all $x\\in X$; $\\mathrm{Good}$ is their set. $\\mathrm{Aut}$ is the set of quandle automorphisms of $X$ (bijections $f$ with $f(s_x(y))=s_{f(x)}(f(y))$). Claim: in $Q_8=\\{\\pm1,\\pm i,\\pm j,\\pm k\\}$ take $X=\\{i,-i,j,-j\\}$. Then $\\langle X\\rangle=Q_8$, $|Z|=2$, $k=2$ (orbits $\\{\\pm i\\},\\{\\pm j\\}$), $|\\mathrm{Aut}|=8$ and $|\\mathrm{Good}|=4=\\min(8,2^2)$. Hence the bound $|\\mathrm{Good}|\\le\\min(|\\mathrm{Aut}|,|Z|^k)$ is not always strict when $|Z|\\ge2$ and $k\\ge2$.",
+     "motivation": "Ta's Problem 11.7 (arXiv:2505.08090v5, p. 27) asks whether the upper bound on $|\\mathrm{Good}(\\mathrm{Conj}\\,X)|$ in Ta's Corollary 6.12 is always strict under $|Z|\\ge2$ and $k\\ge2$. One explicit example settles it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, answering Ta's Problem 11.7. The underlying quandle $R_4$ and its good involutions come from Kamada–Oshiro (Theorem 3.2; see also Ta's Corollary 10.4); the automorphism count follows Elhamdadi–MacQuarrie–Restrepo.",
+     "contribution": "The proof is a direct computation: the good involutions of $X$ are determined explicitly (there are precisely four) and the automorphism group is computed to have order 8. This gives $4=\\min(8,2^2)$, so the answer to Problem 11.7 is no, without changing the non-strict bound."
+    },
+    "zh": {
+     "title": "$Q_8$ 中的四元素反例达到好对合上界",
+     "statement": "设定:$X$ 是有限群 $G$ 的非空子集,对 $H=\\langle X\\rangle$ 的共轭封闭;$s_x(y)=xyx^{-1}$;$Z=Z(H)$;$k$ 为 $X$ 中 $H$-共轭轨道的个数。好对合是满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$($\\forall x\\in X$)的映射 $\\rho:X\\to X$,其集合记为 $\\mathrm{Good}$。$\\mathrm{Aut}$ 为 $X$ 的拟群自同构集(满足 $f(s_x(y))=s_{f(x)}(f(y))$ 的双射 $f$)。命题:在 $Q_8=\\{\\pm1,\\pm i,\\pm j,\\pm k\\}$ 中取 $X=\\{i,-i,j,-j\\}$,则 $\\langle X\\rangle=Q_8$,$|Z|=2$,$k=2$(轨道为 $\\{\\pm i\\},\\{\\pm j\\}$),$|\\mathrm{Aut}|=8$,且 $|\\mathrm{Good}|=4=\\min(8,2^2)$。因此在 $|Z|\\ge2$、$k\\ge2$ 时,不等式 $|\\mathrm{Good}|\\le\\min(|\\mathrm{Aut}|,|Z|^k)$ 并不总是严格的。",
+     "motivation": "Ta 的问题 11.7(arXiv:2505.08090v5,第 27 页)问:在 $|Z|\\ge2$ 且 $k\\ge2$ 时,Ta 的推论 6.12 中 $|\\mathrm{Good}(\\mathrm{Conj}\\,X)|$ 的上界是否总是严格的。一个显式例子即可回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,回答了 Ta 的问题 11.7。其中的拟群 $R_4$ 及其好对合来自 Kamada–Oshiro(定理 3.2;另见 Ta 的推论 10.4),自同构数的计算参照 Elhamdadi–MacQuarrie–Restrepo。",
+     "contribution": "证明是直接计算:显式确定 $X$ 的好对合(恰有四个),并算出自同构群的阶为 8。由此 $4=\\min(8,2^2)$,故问题 11.7 的答案为否,且无需改变这一非严格上界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A concrete, self-contained finite computation that already answers the paper's motivating question.",
+     "zh": "这是一个具体且自洽的有限计算,已回答本文的核心问题。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared definitions follow note.tex §1 exactly: `wpIsGood` encodes ρ²=id, ρ(xyx⁻¹)=xρ(y)x⁻¹ and s_{ρ(x)}=s_x⁻¹ as ρ(x)yρ(x)⁻¹ = x⁻¹yx; `wpIsQAut` is a bijection X≃X with f(xyx⁻¹)=f(x)f(y)f(x)⁻¹; `wpZ` is Z(⟨X⟩); and `wpOrbitCount` takes the quotient by H-conjugacy, which is already an equivalence relation. In Mathlib's `QuaternionGroup 2`, the elements a 1, a 3 = (a 1)⁻¹, xa 0 and xa 2 = (xa 0)⁻¹ are exactly ±i and ±j, with xa 0·xa 0 = a 2 = −1. So the first conjunct is Proposition 1 verbatim: ⟨X⟩=Q8, |Z|=2, k=2, |Good|=4=min(8,2²), |Aut|=8. The added second conjunct exactly negates Problem 11.7's universal strictness under the hypotheses quoted in the note (nonempty, conjugation-closed, |Z|≥2, k≥2), which is the paper's stated main point."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "99e21acd2933f9c59917a5e7f0b540a18710564d516a64c29ef32175bdc30c5d",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "eb7471975dd8fa72b154cf29187cf72ee7651bacdb568c47d1e77424a5d24592",
+    "audit_sha256": "c579659d880d34aca0c48a95fea7e172b8e563529be9836189cb23d2c5c04bc5"
+   }
+  },
+  {
+   "id": "direct-72ab8ace4ae01c75eb198d4f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 4599..4839 sha256 668b3b44c3ebbdbcb3e042f321b3232e3cca93de57e2b7bd8346b8f35e23fc06; quote_2: bytes 1825..2000 sha256 b5f92bd79a71556b135b4e6aec057cf7a9a58168de41c7d1dd0fc070874d9325"
+   },
+   "lean": "import Mathlib\n\n/-- Setting of note.tex §1: `X` is closed under conjugation by `H = ⟨X⟩`. -/\ndef wpConjClosed {G : Type} [Group G] (X : Set G) : Prop :=\n  ∀ h ∈ Subgroup.closure X, ∀ x ∈ X, h * x * h⁻¹ ∈ X\n\n/-- `Z = Z(H)`, the center of `H = ⟨X⟩`, as a subset of `G`. -/\ndef wpZ {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n/-- `x` and `y` lie in the same `H`-conjugation orbit. -/\ndef wpConjRel {G : Type} [Group G] (X : Set G) (x y : X) : Prop :=\n  ∃ h ∈ Subgroup.closure X, (y : G) = h * (x : G) * h⁻¹\n\n/-- `k = |Ω| = |X/H|`, the number of `H`-conjugation orbits in `X`. -/\nnoncomputable def wpOrbitCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card (Quot (wpConjRel X))\n\n/-- The `H`-conjugation orbit of `x` inside `X`. -/\ndef wpOrb {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | y ∈ X ∧ ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\n/-- Good involution (note.tex eq:good): `ρ² = id`, `ρ s_x = s_x ρ`,\n`s_{ρ(x)} = s_x⁻¹`, with `s_x(y) = x y x⁻¹`. -/\ndef wpIsGood {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n      ((ρ w : X) : G) = (x : G) * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * (y : G) * (ρ x : G)⁻¹ = (x : G)⁻¹ * (y : G) * (x : G))\n\n/-- `|Good(Conj X)|`. -/\nnoncomputable def wpGoodCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {ρ : X → X // wpIsGood X ρ}\n\n/-- Quandle automorphism (note.tex §1): bijection `f : X → X` with\n`f(s_x(y)) = s_{f(x)}(f(y))`. -/\ndef wpIsQAut {G : Type} [Group G] (X : Set G) (f : X ≃ X) : Prop :=\n  ∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G) * (f y : G) * (f x : G)⁻¹\n\n/-- `|Aut(Conj X)|`. -/\nnoncomputable def wpAutCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {f : X ≃ X // wpIsQAut X f}\n\n/-- Theorem 2 (orbitwise equality criterion), note.tex `thm:criterion`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty → wpConjClosed X → 2 ≤ Nat.card (wpZ X) →\n      ((wpGoodCount X = Nat.card (wpZ X) ^ wpOrbitCount X ↔\n          ∀ z ∈ wpZ X, ∀ x ∈ X, (fun y => z * y⁻¹) '' wpOrb X x = wpOrb X x) ∧\n       ((∀ z ∈ wpZ X, ∀ x ∈ X, (fun y => z * y⁻¹) '' wpOrb X x = wpOrb X x) →\n          wpGoodCount X = min (wpAutCount X) (Nat.card (wpZ X) ^ wpOrbitCount X)))\n",
+   "target_sha256": "01a5e7b5449f01914c585bd911742fcf6029fd405d021f2508e5c97a84ac77aa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01a5e7b5449f01914c585bd911742fcf6029fd405d021f2508e5c97a84ac77aa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:38:27.762023910Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $H=\\langle X\\rangle$, $Z=Z(H)$, $\\Omega=X/H$ the $H$-conjugation orbits in $X$, $k=|\\Omega|$, $\\Good(\\Conj X)$ the good involutions ($\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$), $\\Aut(\\Conj X)$ the quandle automorphisms. For an orbit $O$, $O^{-1}=\\{x^{-1}:x\\in O\\}$ and $zO^{-1}=\\{zx^{-1}:x\\in O\\}$. The bound (eq:bound) is $|\\Good(\\Conj X)|\\le\\min(|\\Aut(\\Conj X)|,|Z|^k)$.",
+     "domains": "$G$ a finite group; $X\\subseteq G$.",
+     "quantifiers": "For all finite groups $G$ and all $X\\subseteq G$ satisfying the hypotheses: ($|\\Good|=|Z|^k \\iff \\forall z\\in Z\\,\\forall O\\in\\Omega,\\ zO^{-1}=O$), and (the orbit condition $\\Rightarrow |\\Good|=\\min(|\\Aut|,|Z|^k)$).",
+     "assumptions": "$X$ nonempty, closed under conjugation by $H=\\langle X\\rangle$; $|Z(H)|\\ge2$.",
+     "conclusions": "$|\\Good(\\Conj X)|=|Z|^k$ iff $zO^{-1}=O$ for every $z\\in Z$ and every orbit $O$; in that case also $|\\Good(\\Conj X)|=\\min(|\\Aut(\\Conj X)|,|Z|^k)$.",
+     "boundaries": "$z=1$ is included (gives $O^{-1}=O$). $|Z|=1$ is excluded by hypothesis. $k$ may be $1$.",
+     "nonvacuity": "Satisfied by $X=\\{\\pm i,\\pm j\\}\\subset Q_8$ (Proposition 1, $|Z|=2$) where both sides hold, and the 100 strict cases from verify.py where both fail.",
+     "why_useful": "Gives an explicit finite criterion for equality in Ta's Corollary 6.12 center term, making the compatibility condition of Ta's Theorem 6.7/Remark 6.9 explicit; source of all equality examples in the note.",
+     "prerequisites": "Ta's orbitwise parametrization (Theorem 6.7) $\\rho(x)=c_Ox^{-1}$ with central orbit-constant $c$; Ta's Corollary 6.12 (the bound itself) for the final assertion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Orbitwise criterion for equality in the center term",
+     "statement": "Setting: $X$ is a nonempty subset of a finite group $G$, closed under conjugation by $H=\\langle X\\rangle$; $s_x(y)=xyx^{-1}$; $Z=Z(H)$; $\\Omega$ is the set of $H$-conjugation orbits in $X$, $k=|\\Omega|$. A good involution is a map $\\rho:X\\to X$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ for all $x$; $\\mathrm{Aut}$ is the set of quandle automorphisms of $X$. Assume $|Z|\\ge2$. Then $|\\mathrm{Good}|=|Z|^k$ if and only if $zO^{-1}=O$ for every $z\\in Z$ and every $O\\in\\Omega$, where $zO^{-1}=\\{zx^{-1}:x\\in O\\}$. Whenever this holds, also $|\\mathrm{Good}|=\\min(|\\mathrm{Aut}|,|Z|^k)$.",
+     "motivation": "Ta's Corollary 6.12 bounds $|\\mathrm{Good}|\\le\\min(|\\mathrm{Aut}|,|Z|^k)$, and Ta's Theorem 6.7 and Remark 6.9 parametrize good involutions orbitwise. An explicit finite criterion for when the center term is attained answers Problem 11.7 systematically.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a consequence of Ta's orbitwise parametrization (Theorem 6.7, Remark 6.9), using the bound of Ta's Corollary 6.12.",
+     "contribution": "By Ta's parametrization, good involutions have the form $\\rho(x)=c_Ox^{-1}$ with $c_O$ central and constant on each orbit $O$. Such a map is a good involution whenever its image lies in $X$, which turns the count into a compatibility condition between central elements and orbits, namely $zO^{-1}=O$. The count reaches $|Z|^k$ exactly when this holds for all $z$ and $O$, and the bound of Corollary 6.12 then forces equality with the minimum."
+    },
+    "zh": {
+     "title": "中心项取等的逐轨道判别准则",
+     "statement": "设定:$X$ 是有限群 $G$ 的非空子集,对 $H=\\langle X\\rangle$ 的共轭封闭;$s_x(y)=xyx^{-1}$;$Z=Z(H)$;$\\Omega$ 为 $X$ 中 $H$-共轭轨道之集,$k=|\\Omega|$。好对合是满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$($\\forall x$)的映射 $\\rho:X\\to X$;$\\mathrm{Aut}$ 为 $X$ 的拟群自同构集。设 $|Z|\\ge2$。则 $|\\mathrm{Good}|=|Z|^k$ 当且仅当对每个 $z\\in Z$ 与每个 $O\\in\\Omega$ 都有 $zO^{-1}=O$,其中 $zO^{-1}=\\{zx^{-1}:x\\in O\\}$。此时还有 $|\\mathrm{Good}|=\\min(|\\mathrm{Aut}|,|Z|^k)$。",
+     "motivation": "Ta 的推论 6.12 给出 $|\\mathrm{Good}|\\le\\min(|\\mathrm{Aut}|,|Z|^k)$,Ta 的定理 6.7 与注 6.9 按轨道参数化好对合。中心项何时取到的显式有限判别准则,系统地回答了问题 11.7。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,是 Ta 的逐轨道参数化(定理 6.7、注 6.9)的推论,并用到 Ta 推论 6.12 的上界。",
+     "contribution": "由 Ta 的参数化,好对合形如 $\\rho(x)=c_Ox^{-1}$,其中 $c_O$ 为中心元且在每个轨道 $O$ 上为常数。当其像落在 $X$ 内时该映射即为好对合,于是计数化为中心元与轨道之间的相容条件 $zO^{-1}=O$。该条件对所有 $z,O$ 成立时计数恰为 $|Z|^k$,再由推论 6.12 的上界得到与最小值相等。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The central theorem; it relies on Ta's parametrization but is the base for most other results.",
+     "zh": "这是核心定理,依赖 Ta 的参数化,是其他多数结果的基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are the note's setting: finite G, X nonempty and closed under ⟨X⟩-conjugation (finiteness of X follows from finiteness of G), plus |Z|≥2 written as `2 ≤ Nat.card (wpZ X)`. For x ∈ X and conjugation-closed X, `wpOrb X x` is exactly the H-orbit of x, and every O ∈ Ω has this form. The orbit condition `(fun y => z * y⁻¹) '' wpOrb X x = wpOrb X x` for all z ∈ Z and x ∈ X is therefore exactly zO⁻¹=O for every z ∈ Z and O ∈ Ω. The biconditional with `wpGoodCount X = |Z|^k` and the extra implication to equality with min(|Aut|,|Z|^k) together reproduce Theorem 2, neither weaker nor stronger. Restricting G to `Type` loses nothing for finite groups."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "cf849d3df65958966e79499d2958f3a8d96a2d1dccd1ad70cd388879c456b92c",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "8144b1dfed0971ba8c708176b79b43b0ab7b0af103a9923668e82a93e1463d82",
+    "audit_sha256": "ec12448c2a095b175b648f318257c320abc5ee88bc28df3dfd6368501dc1ef00"
+   }
+  },
+  {
+   "id": "direct-c90fffc66e336f2ec72fbabb",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 6933..7235 sha256 675e60d66d2b92ac51efe452ac916024091127865a15417c2fdd93c647b30943"
+   },
+   "lean": "import Mathlib\n\n/-- Setting of note.tex §1: `X` is closed under conjugation by `H = ⟨X⟩`. -/\ndef wpConjClosed {G : Type} [Group G] (X : Set G) : Prop :=\n  ∀ h ∈ Subgroup.closure X, ∀ x ∈ X, h * x * h⁻¹ ∈ X\n\n/-- The `H`-conjugation orbit of `x` inside `X`. -/\ndef wpOrb {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | y ∈ X ∧ ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\n/-- Corollary 3 (note.tex `cor:inverseclosure`): a conjugation subquandle is\ninverse-closed iff inversion maps each conjugation orbit onto a conjugation\norbit; and inverse-closure does not force every `x ∈ X` to be `H`-conjugate\nto `x⁻¹` (correcting the orbitwise assertion of Ta's Remark 2.14). -/\ndef wishpool_target_prop : Prop :=\n  (∀ (G : Type) [Group G] [Finite G] (X : Set G),\n      X.Nonempty → wpConjClosed X →\n        ((∀ x ∈ X, x⁻¹ ∈ X) ↔\n          ∀ x ∈ X, ∃ y ∈ X, (fun g => g⁻¹) '' wpOrb X x = wpOrb X y)) ∧\n  ¬ (∀ (G : Type) [Group G] [Finite G] (X : Set G),\n      X.Nonempty → wpConjClosed X → (∀ x ∈ X, x⁻¹ ∈ X) →\n        ∀ x ∈ X, ∃ h ∈ Subgroup.closure X, x⁻¹ = h * x * h⁻¹)\n",
+   "target_sha256": "084e12568e2bf81851b1b5bcb810dce0c0e341a603c21e384d382f73899b14f0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "084e12568e2bf81851b1b5bcb810dce0c0e341a603c21e384d382f73899b14f0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:38:38.581959204Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Conjugation subquandle: as in the setting of §1, $X$ a nonempty finite subset of a finite group $G$ closed under conjugation by $H=\\langle X\\rangle$. Conjugation orbits are the $H$-conjugation orbits in $X$. Inverse-closed: $x^{-1}\\in X$ for all $x\\in X$. Inversion permutes the orbits: for every orbit $O$, $O^{-1}$ is again an orbit (in $X$).",
+     "domains": "$G$ finite group, $X\\subseteq G$.",
+     "quantifiers": "(i) For all $G,X$ in the setting: inverse-closed $\\iff$ for every $x\\in X$ there is $y\\in X$ with $O(x)^{-1}=O(y)$. (ii) It is not the case that for all $G,X$ in the setting, inverse-closure implies every $x\\in X$ is $H$-conjugate to $x^{-1}$.",
+     "assumptions": "$X$ nonempty and closed under $H$-conjugation, $G$ finite.",
+     "conclusions": "(i) the equivalence; (ii) the refutation of the orbitwise claim (witness $X=H=C_3$).",
+     "boundaries": "Includes $X$ containing central elements (singleton orbits), as in the $C_3$ witness.",
+     "nonvacuity": "The $C_3$ example in the proof satisfies all hypotheses; $X=\\{\\pm i,\\pm j\\}$ is another instance of (i).",
+     "why_useful": "Corrects Ta's Remark 2.14: inverse-closure gives a permutation of orbits, not orbitwise self-inverse; contrasted with the equality case of Theorem 2, where each orbit is fixed.",
+     "prerequisites": "Only $(hxh^{-1})^{-1}=hx^{-1}h^{-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inverse-closure permutes conjugation orbits but need not fix them",
+     "statement": "Let $X$ be a nonempty subset of a finite group $G$, closed under conjugation by $H=\\langle X\\rangle$, and let orbits mean $H$-conjugation orbits in $X$. (i) $X$ is inverse-closed ($x^{-1}\\in X$ for all $x\\in X$) if and only if inversion permutes the orbits, i.e. $O^{-1}=\\{x^{-1}:x\\in O\\}$ is again an orbit for each orbit $O$. (ii) Inverse-closure does not imply that every $x\\in X$ is $H$-conjugate to $x^{-1}$ (witness: $X=H=C_3$).",
+     "motivation": "Ta's Remark 2.14 (v5, p. 6) asserts that every $x\\in X$ is conjugate to $x^{-1}$. In the equality case of the criterion inversion fixes each orbit, so it matters to separate this from mere inverse-closure.",
+     "credit": "Haobo Ma and Wenlin Zhang, correcting Ta's Remark 2.14 (arXiv:2505.08090v5).",
+     "contribution": "Part (i) uses only $(hxh^{-1})^{-1}=hx^{-1}h^{-1}$, so inversion sends orbits to orbits. In $C_3$ all elements are central, so every orbit is a singleton and $x$ is not conjugate to $x^{-1}\\ne x$, although $C_3$ is inverse-closed."
+    },
+    "zh": {
+     "title": "取逆封闭置换共轭轨道但不必固定它们",
+     "statement": "设 $X$ 是有限群 $G$ 的非空子集,对 $H=\\langle X\\rangle$ 的共轭封闭,轨道指 $X$ 中的 $H$-共轭轨道。(i) $X$ 对取逆封闭(对所有 $x\\in X$ 有 $x^{-1}\\in X$)当且仅当取逆置换轨道,即每个轨道 $O$ 的 $O^{-1}=\\{x^{-1}:x\\in O\\}$ 仍是轨道。(ii) 取逆封闭并不蕴含每个 $x\\in X$ 都与 $x^{-1}$ 在 $H$ 中共轭(反例:$X=H=C_3$)。",
+     "motivation": "Ta 的注 2.14(v5,第 6 页)断言每个 $x\\in X$ 都与 $x^{-1}$ 共轭。在判别准则的取等情形中取逆固定每个轨道,因此需要把它与单纯的取逆封闭区分开。",
+     "credit": "Haobo Ma 与 Wenlin Zhang,更正 Ta 的注 2.14(arXiv:2505.08090v5)。",
+     "contribution": "(i) 只用到 $(hxh^{-1})^{-1}=hx^{-1}h^{-1}$,故取逆把轨道映为轨道。在 $C_3$ 中元素都是中心元,每个轨道是单点,$x$ 与 $x^{-1}\\ne x$ 不共轭,但 $C_3$ 对取逆封闭。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary: needs only the definition of conjugation orbits and a small counterexample.",
+     "zh": "初等:只需共轭轨道的定义和一个小反例。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) encodes 'inversion permutes the conjugation orbits' as 'the image of each orbit under g ↦ g⁻¹ is again an orbit of some y ∈ X'. Because inversion is an involution, this is the same as permuting Ω, and the equivalence with inverse-closure (∀ x ∈ X, x⁻¹ ∈ X) is exactly the corollary's claim in the same setting. Part (ii) negates the universal implication from inverse-closure to 'every x is H-conjugate to x⁻¹'. That is precisely the statement that Ta's orbitwise assertion does not follow from inverse-closure alone, which is also equivalent to 'need not fix each orbit'. The witness X=H=C₃ satisfies all hypotheses, so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "9951e229d7de970795b21b1a78c27117d5d16ea8e8870a717c5e8cfe13585d68",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "923f33435938e98c75cb87f2a2e2a06378ad17e74a96fb2349493fe0df5ad0da",
+    "audit_sha256": "7062501ec7fddad280dba9b4e19f93d81f63ce1d47b2cc84ab276d6bacb92a0a"
+   }
+  },
+  {
+   "id": "direct-d8be9819ad64b27dd6809eb8",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 7835..8101 sha256 0701216a2d6625b5b9d0aefd41745801d164c32b63e9ed30257a22a5a56987ec"
+   },
+   "lean": "import Mathlib\n\n/-- Setting of note.tex §1: `X` is closed under conjugation by `H = ⟨X⟩`. -/\ndef wpConjClosed {G : Type} [Group G] (X : Set G) : Prop :=\n  ∀ h ∈ Subgroup.closure X, ∀ x ∈ X, h * x * h⁻¹ ∈ X\n\n/-- `Z = Z(H)`, the center of `H = ⟨X⟩`, as a subset of `G`. -/\ndef wpZ {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n/-- `x` and `y` lie in the same `H`-conjugation orbit. -/\ndef wpConjRel {G : Type} [Group G] (X : Set G) (x y : X) : Prop :=\n  ∃ h ∈ Subgroup.closure X, (y : G) = h * (x : G) * h⁻¹\n\n/-- `k = |Ω| = |X/H|`, the number of `H`-conjugation orbits in `X`. -/\nnoncomputable def wpOrbitCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card (Quot (wpConjRel X))\n\n/-- The `H`-conjugation orbit of `x` inside `X`. -/\ndef wpOrb {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | y ∈ X ∧ ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\n/-- Good involution (note.tex eq:good): `ρ² = id`, `ρ s_x = s_x ρ`,\n`s_{ρ(x)} = s_x⁻¹`, with `s_x(y) = x y x⁻¹`. -/\ndef wpIsGood {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n      ((ρ w : X) : G) = (x : G) * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * (y : G) * (ρ x : G)⁻¹ = (x : G)⁻¹ * (y : G) * (x : G))\n\n/-- `|Good(Conj X)|`. -/\nnoncomputable def wpGoodCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {ρ : X → X // wpIsGood X ρ}\n\n/-- Corollary 4 (note.tex `cor:obstructions`), in the setting of Theorem 2\n(`|Z| ≥ 2`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty → wpConjClosed X → 2 ≤ Nat.card (wpZ X) →\n      ((wpGoodCount X = Nat.card (wpZ X) ^ wpOrbitCount X →\n          X ∩ wpZ X = ∅ ∧\n          wpZ X ⊆ (⁅Subgroup.closure X, Subgroup.closure X⁆ : Subgroup G) ∧\n          (∀ q : Abelianization (Subgroup.closure X), q ^ 2 = 1) ∧\n          (∀ x ∈ X, Nat.card (wpZ X) ∣ Nat.card (wpOrb X x)) ∧\n          Nat.card (wpZ X) ^ 2 ∣ Nat.card (Subgroup.closure X)) ∧\n       ((X ∩ wpZ X).Nonempty →\n          wpGoodCount X < Nat.card (wpZ X) ^ wpOrbitCount X))\n",
+   "target_sha256": "c85d36aa40c25ca92d822f8206c74f2b6902fa5bc1a1676905bd2653c27ca986",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c85d36aa40c25ca92d822f8206c74f2b6902fa5bc1a1676905bd2653c27ca986",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:38:49.121581966Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting and notation of Theorem 2. 'The center term is attained' means $|\\Good(\\Conj X)|=|Z|^k$. $[H,H]$ the commutator subgroup; abelianization $H/[H,H]$; exponent at most two means every element squares to the identity.",
+     "domains": "$G$ finite group, $X\\subseteq G$.",
+     "quantifiers": "For all $G,X$ in the setting with $|Z|\\ge2$: (attained $\\Rightarrow$ the five conclusions) and ($X\\cap Z\\ne\\varnothing\\Rightarrow |\\Good|<|Z|^k$).",
+     "assumptions": "$X$ nonempty, closed under $H$-conjugation, $|Z|\\ge2$ (the setting of Theorem 2 on which the corollary rests).",
+     "conclusions": "If $|\\Good|=|Z|^k$: $X\\cap Z=\\varnothing$; $Z\\subseteq[H,H]$; $q^2=1$ for all $q\\in H^{ab}$; $|Z|$ divides $|O|$ for every orbit $O$; $|Z|^2\\mid|H|$. If $X\\cap Z\\neq\\varnothing$ then $|\\Good|<|Z|^k$.",
+     "boundaries": "With $|Z|=1$ the statement would fail ($X=H=\\{1\\}$), hence the setting's assumption $|Z|\\ge2$ is retained.",
+     "nonvacuity": "$X=\\{\\pm i,\\pm j\\}\\subset Q_8$ attains the center term ($|Z|=2$, orbits of size 2, $|H|=8$); $X=Q_8\\setminus\\{1\\}$ meets the center.",
+     "why_useful": "Necessary conditions ruling out equality for many groups (e.g. those with abelianization of exponent >2, or with $|Z|^2\\nmid|H|$).",
+     "prerequisites": "Theorem 2 (c2); orbit-stabilizer $|H|=|O||C_H(x)|$; Ta's bound $|\\Good|\\le|Z|^k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Structural obstructions to attaining the center term",
+     "statement": "Setting as in the orbitwise criterion: $X$ is a nonempty subset of a finite group $G$, closed under conjugation by $H=\\langle X\\rangle$, $Z=Z(H)$, $k$ the number of $H$-conjugation orbits, $\\mathrm{Good}$ the set of good involutions of $X$ ($\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$). Assume $|Z|\\ge2$. If $|\\mathrm{Good}|=|Z|^k$, then $X\\cap Z=\\varnothing$, $Z\\subseteq[H,H]$, the abelianization $H/[H,H]$ has exponent at most $2$, $|Z|$ divides $|O|$ for every orbit $O$, and consequently $|Z|^2$ divides $|H|$. If $X\\cap Z\\neq\\varnothing$, then $|\\mathrm{Good}|<|Z|^k$.",
+     "motivation": "These necessary conditions quickly rule out equality for many groups, for instance those whose abelianization has exponent greater than $2$ or with $|Z|^2\\nmid|H|$.",
+     "credit": "Haobo Ma and Wenlin Zhang, derived from their orbitwise criterion (Theorem 2), using Ta's bound.",
+     "contribution": "All conclusions are extracted from the condition $zO^{-1}=O$ for every central $z$ and every orbit $O$ given by the criterion. The divisibility $|Z|^2\\mid|H|$ then follows from the orbit-size divisibility together with orbit–stabilizer, $|H|=|O|\\,|C_H(x)|$."
+    },
+    "zh": {
+     "title": "取到中心项的结构性障碍",
+     "statement": "设定同逐轨道判别准则:$X$ 是有限群 $G$ 的非空子集,对 $H=\\langle X\\rangle$ 的共轭封闭,$Z=Z(H)$,$k$ 为 $H$-共轭轨道数,$\\mathrm{Good}$ 为 $X$ 的好对合集($\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$)。设 $|Z|\\ge2$。若 $|\\mathrm{Good}|=|Z|^k$,则 $X\\cap Z=\\varnothing$,$Z\\subseteq[H,H]$,阿贝尔化 $H/[H,H]$ 的指数至多为 $2$,$|Z|$ 整除每个轨道 $O$ 的大小,从而 $|Z|^2$ 整除 $|H|$。若 $X\\cap Z\\neq\\varnothing$,则 $|\\mathrm{Good}|<|Z|^k$。",
+     "motivation": "这些必要条件可快速排除许多群中取等的可能,例如阿贝尔化指数大于 $2$ 或 $|Z|^2\\nmid|H|$ 的群。",
+     "credit": "Haobo Ma 与 Wenlin Zhang,由其逐轨道判别准则(定理 2)推出,并用到 Ta 的上界。",
+     "contribution": "所有结论均从判别准则给出的条件(对每个中心元 $z$ 与每个轨道 $O$ 有 $zO^{-1}=O$)中提取。$|Z|^2\\mid|H|$ 则由轨道大小的整除性与轨道–稳定子公式 $|H|=|O|\\,|C_H(x)|$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Direct consequences of the criterion; a good second target after c2.",
+     "zh": "是判别准则的直接推论,适合在 c2 之后攻克。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-72ab8ace4ae01c75eb198d4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every conclusion is encoded directly. X∩Z=∅ appears as `X ∩ wpZ X = ∅`. Z⊆[H,H] appears as `wpZ X ⊆ ⁅closure X, closure X⁆`, the commutator subgroup of H viewed inside G. Exponent ≤2 of H^ab appears as `∀ q : Abelianization (closure X), q^2 = 1`. Divisibility of each orbit size appears as `Nat.card (wpZ X) ∣ Nat.card (wpOrb X x)`, and |Z|²∣|H| is stated as written. The strictness clause, under (X∩Z).Nonempty, is `wpGoodCount X < |Z|^k`. The only extra assumption is the |Z|≥2 of the Theorem 2 setting the corollary relies on, so a reader of the source would accept this as the result."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "d0b245774ff7514dae6fa61be2d7957a4fbfac9362467085b3590daf47b8682e",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "824b3a5570e9afc224dd0a18f439b1acd0bbf90d1cb2292031782e370d282e6d",
+    "audit_sha256": "c15aedb713493f2ae0b73cc2064cf56d1391d577e5f1ea70456d5a6f3b328531"
+   }
+  },
+  {
+   "id": "direct-afa1d8bbf6b19de611a17ea7",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 8846..9047 sha256 dad7a57735b77d9a56b26840a305a22aa67370791909da10cdcc7b439658b40c"
+   },
+   "lean": "import Mathlib\n\n/-- `Z = Z(H)`, the center of `H = ⟨X⟩`, as a subset of `G`. -/\ndef wpZ {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n/-- `x` and `y` lie in the same `H`-conjugation orbit. -/\ndef wpConjRel {G : Type} [Group G] (X : Set G) (x y : X) : Prop :=\n  ∃ h ∈ Subgroup.closure X, (y : G) = h * (x : G) * h⁻¹\n\n/-- `|X/H|`, the number of `H`-conjugation orbits in `X`. -/\nnoncomputable def wpOrbitCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card (Quot (wpConjRel X))\n\n/-- Good involution (note.tex eq:good): `ρ² = id`, `ρ s_x = s_x ρ`,\n`s_{ρ(x)} = s_x⁻¹`, with `s_x(y) = x y x⁻¹`. -/\ndef wpIsGood {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n      ((ρ w : X) : G) = (x : G) * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * (y : G) * (ρ x : G)⁻¹ = (x : G)⁻¹ * (y : G) * (x : G))\n\n/-- `|Good(Conj X)|`. -/\nnoncomputable def wpGoodCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {ρ : X → X // wpIsGood X ρ}\n\n/-- Quandle automorphism (note.tex §1): bijection `f : X → X` with\n`f(s_x(y)) = s_{f(x)}(f(y))`. -/\ndef wpIsQAut {G : Type} [Group G] (X : Set G) (f : X ≃ X) : Prop :=\n  ∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G) * (f y : G) * (f x : G)⁻¹\n\n/-- `|Aut(Conj X)|`. -/\nnoncomputable def wpAutCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {f : X ≃ X // wpIsQAut X f}\n\n/-- `X = S^d ⊆ Q₈^d` with `S = Q₈ \\ {1, -1}`; in Mathlib's `QuaternionGroup 2`,\n`1 = a 0` and `-1 = a 2`. -/\ndef wpSd (d : ℕ) : Set (Fin d → QuaternionGroup 2) :=\n  {x | ∀ i, x i ≠ 1 ∧ x i ≠ QuaternionGroup.a 2}\n\n/-- Corollary 5 (note.tex `cor:powers`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d →\n    Subgroup.closure (wpSd d) = ⊤ ∧\n    Nat.card (wpZ (wpSd d)) = 2 ^ d ∧\n    wpOrbitCount (wpSd d) = 3 ^ d ∧\n    wpGoodCount (wpSd d) = 2 ^ (d * 3 ^ d) ∧\n    wpGoodCount (wpSd d) =\n      min (wpAutCount (wpSd d)) (Nat.card (wpZ (wpSd d)) ^ wpOrbitCount (wpSd d))\n",
+   "target_sha256": "b5ea5dc06504fad2a703e4bc1ea9f60afb8cdba667f0412b3193f5342fe0ae99",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b5ea5dc06504fad2a703e4bc1ea9f60afb8cdba667f0412b3193f5342fe0ae99",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:38:59.428389980Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; $S=Q_8\\setminus\\{\\pm1\\}=\\{\\pm i,\\pm j,\\pm k\\}$; $Q_8^d$ direct product; $X=S^d$ the tuples with every coordinate in $S$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge1$.",
+     "quantifiers": "For every $d\\ge1$.",
+     "assumptions": "$d\\ge1$.",
+     "conclusions": "$\\langle X\\rangle=Q_8^d$, $|Z(H)|=2^d$, number of $H$-conjugation orbits $3^d$, $|\\Good(\\Conj X)|=2^{d3^d}=\\min(|\\Aut(\\Conj X)|,|Z(H)|^{3^d})$.",
+     "boundaries": "$d=0$ excluded ($X$ would be the trivial group).",
+     "nonvacuity": "Every $d\\ge1$; $d=1$ gives $X=S\\subset Q_8$ with 3 orbits and 8 good involutions.",
+     "why_useful": "Infinite family of equality cases with arbitrarily large center $2^d$ and $3^d$ orbits.",
+     "prerequisites": "Theorem 2 (c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equality family $S^d\\subset Q_8^d$ with $2^{d\\cdot 3^d}$ good involutions",
+     "statement": "Let $d\\ge1$, $S=Q_8\\setminus\\{1,-1\\}$, $H=Q_8^d$ and $X=S^d$ (tuples with every coordinate in $S$). Orbits are $H$-conjugation orbits; $\\mathrm{Good}$ is the set of good involutions of $X$ ($\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ with $s_x(y)=xyx^{-1}$) and $\\mathrm{Aut}$ its quandle automorphisms. Then $X$ generates $H$, $|Z(H)|=2^d$, $|X/H|=3^d$, and $|\\mathrm{Good}|=2^{d\\,3^d}=\\min\\bigl(|\\mathrm{Aut}|,|Z(H)|^{|X/H|}\\bigr)$.",
+     "motivation": "It gives an infinite family of equality cases with arbitrarily large center $2^d$ and $3^d$ orbits, beyond the single $Q_8$ example.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "One checks that $X$ generates $Q_8^d$, that $|Z(H)|=2^d$ and that there are $3^d$ orbits, and verifies the orbit condition $zO^{-1}=O$. The criterion (Theorem 2) then gives $|\\mathrm{Good}|=|Z|^k=(2^d)^{3^d}$ together with equality with the minimum."
+    },
+    "zh": {
+     "title": "等号族 $S^d\\subset Q_8^d$,恰有 $2^{d\\cdot 3^d}$ 个好对合",
+     "statement": "设 $d\\ge1$,$S=Q_8\\setminus\\{1,-1\\}$,$H=Q_8^d$,$X=S^d$(每个坐标都在 $S$ 中的元组)。轨道指 $H$-共轭轨道;$\\mathrm{Good}$ 为 $X$ 的好对合集($\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$,其中 $s_x(y)=xyx^{-1}$),$\\mathrm{Aut}$ 为其拟群自同构集。则 $X$ 生成 $H$,$|Z(H)|=2^d$,$|X/H|=3^d$,且 $|\\mathrm{Good}|=2^{d\\,3^d}=\\min\\bigl(|\\mathrm{Aut}|,|Z(H)|^{|X/H|}\\bigr)$。",
+     "motivation": "给出中心阶 $2^d$ 与轨道数 $3^d$ 可任意大的无穷取等族,超越单个 $Q_8$ 例子。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "验证 $X$ 生成 $Q_8^d$,$|Z(H)|=2^d$,轨道数为 $3^d$,并验证轨道条件 $zO^{-1}=O$。再由判别准则(定理 2)得 $|\\mathrm{Good}|=|Z|^k=(2^d)^{3^d}$ 及与最小值相等。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An application of the criterion with a clean product structure.",
+     "zh": "判别准则的应用,乘积结构清晰。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-72ab8ace4ae01c75eb198d4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Q8^d is the Pi group `Fin d → QuaternionGroup 2`. S^d is the set of tuples whose coordinates all avoid 1 = a 0 and −1 = a 2, which matches S = Q8∖{±1} exactly. The quantifier is over d ≥ 1, and the conclusions are, as in the source: ⟨X⟩=H, |Z(⟨X⟩)|=2^d, number of H-orbits = 3^d, |Good|=2^(d·3^d), and equality with min(|Aut|, |Z|^{|X/H|}). The conjugation-closure of X is not stated, but it is not part of the source claim, and the counted objects are well defined without it."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "8eb9233f7b60b0e8a1e81053eab6e42f919da38d6f4d863f352ac23ba4706593",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "7421ddfefb70d85b709d5cdddcc89b5c00456f2861e4178c1621be56b0ae0785",
+    "audit_sha256": "1f5fe3a27addd0978c1fb2717e5b8c23e813b0a76249c3ecf920455c81f7e495"
+   }
+  },
+  {
+   "id": "direct-613a8b347c23951b033cc255",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 10473..10801 sha256 643caa46ba0f10df008661d9e33c0827aec788f06a78d125b194bed81bbdac45; quote_2: bytes 9940..10070 sha256 90f097fce76e0b1b707da19e23368eff7e992fbb33facd0aab379719314876c5"
+   },
+   "lean": "import Mathlib\n\n/-- `Z = Z(H)`, the center of `H = ⟨X⟩`, as a subset of `G`. -/\ndef wpZ {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n/-- `x` and `y` lie in the same `H`-conjugation orbit. -/\ndef wpConjRel {G : Type} [Group G] (X : Set G) (x y : X) : Prop :=\n  ∃ h ∈ Subgroup.closure X, (y : G) = h * (x : G) * h⁻¹\n\n/-- Number of `H`-conjugation orbits in `X`. -/\nnoncomputable def wpOrbitCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card (Quot (wpConjRel X))\n\n/-- Good involution (note.tex eq:good): `ρ² = id`, `ρ s_x = s_x ρ`,\n`s_{ρ(x)} = s_x⁻¹`, with `s_x(y) = x y x⁻¹`. -/\ndef wpIsGood {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n      ((ρ w : X) : G) = (x : G) * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * (y : G) * (ρ x : G)⁻¹ = (x : G)⁻¹ * (y : G) * (x : G))\n\n/-- `|Good(Conj X)|`. -/\nnoncomputable def wpGoodCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {ρ : X → X // wpIsGood X ρ}\n\n/-- Quandle automorphism (note.tex §1): bijection `f : X → X` with\n`f(s_x(y)) = s_{f(x)}(f(y))`. -/\ndef wpIsQAut {G : Type} [Group G] (X : Set G) (f : X ≃ X) : Prop :=\n  ∀ x y w : X, (w : G) = (x : G) * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G) * (f y : G) * (f x : G)⁻¹\n\n/-- `|Aut(Conj X)|`. -/\nnoncomputable def wpAutCount {G : Type} [Group G] (X : Set G) : ℕ :=\n  Nat.card {f : X ≃ X // wpIsQAut X f}\n\n/-- All conclusions of Corollary 6 for one realization `X ⊆ G` with\n`m` reflections. -/\ndef wpFamilyConclusion {G : Type} [Group G] (X : Set G) (m : ℕ) : Prop :=\n  Subgroup.closure X = ⊤ ∧\n  Nat.card (wpZ X) = 2 ∧\n  wpOrbitCount X = 2 ∧\n  wpAutCount X = m * Nat.totient m ∧\n  wpGoodCount X = (if 4 ∣ m then 4 else 2) ∧\n  (wpGoodCount X = min (wpAutCount X) (Nat.card (wpZ X) ^ wpOrbitCount X) ↔ 4 ∣ m)\n\n/-- `X = {r^a s}` in `H_{m,0} = D_m` (Mathlib `DihedralGroup m`, where\n`r^a s = sr a` up to relabelling: these are exactly the non-rotations). -/\ndef wpDihX (m : ℕ) : Set (DihedralGroup m) :=\n  {g | ∃ a : ZMod m, g = DihedralGroup.sr a}\n\n/-- `X = {r^a s}` in `H_{m,m/2} = Dic_{m/2}` (Mathlib `QuaternionGroup n`,\n`m = 2n`, `r = a 1`, `s = xa 0`, `s² = a n = r^{m/2}`): exactly the\nelements `xa i`. -/\ndef wpDicX (n : ℕ) : Set (QuaternionGroup n) :=\n  {g | ∃ a : ZMod (2 * n), g = QuaternionGroup.xa a}\n\n/-- Corollary 6 (note.tex `cor:families`), for every even `m = 2n ≥ 4`\nand both `t = 0` (dihedral) and `t = m/2` (dicyclic). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    wpFamilyConclusion (wpDihX (2 * n)) (2 * n) ∧\n    wpFamilyConclusion (wpDicX n) (2 * n)\n",
+   "target_sha256": "ea3074662da6afa08db75ad2038a2148f1fff1b2686d58fd860a2ad3a5181d16",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ea3074662da6afa08db75ad2038a2148f1fff1b2686d58fd860a2ad3a5181d16",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:39:08.639719522Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For even $m\\ge4$, $H_{m,t}=\\langle r,s\\mid r^m=1, srs^{-1}=r^{-1}, s^2=r^t\\rangle$, $t\\in\\{0,m/2\\}$: dihedral ($t=0$) and dicyclic ($t=m/2$) groups of order $2m$, with normal form $r^as^b$. $X=\\{r^as: a\\in\\mathbb Z/m\\}$. Good, Aut, center, orbits as in c1. $\\varphi$ Euler's totient.",
+     "domains": "$m$ even, $m\\ge4$; $t\\in\\{0,m/2\\}$.",
+     "quantifiers": "For every even $m\\ge4$ and both values of $t$.",
+     "assumptions": "$m$ even, $m\\ge4$.",
+     "conclusions": "$\\langle X\\rangle=H_{m,t}$; $|Z(H_{m,t})|=2$; $X$ has two conjugation orbits; $|\\Aut(\\Conj X)|=m\\varphi(m)$; $|\\Good(\\Conj X)|=4$ if $4\\mid m$, $2$ if $m\\equiv2\\pmod 4$; equality $|\\Good|=\\min(|\\Aut|,|Z|^k)$ holds iff $4\\mid m$.",
+     "boundaries": "$m=4$ included ($t=2$ gives $Q_8$); odd $m$ and $m=2$ excluded.",
+     "nonvacuity": "Any even $m\\ge4$, e.g. $m=4$, $t=0$ ($D_4$).",
+     "why_useful": "Reproves Kamada--Oshiro Theorem 3.2 and Ta Corollary 10.4 counts in these realizations and gives an infinite family of equality cases for $4\\mid m$.",
+     "prerequisites": "Elhamdadi--MacQuarrie--Restrepo Theorem 2.1/Corollary 2.2 (automorphisms of dihedral quandles); the bound of Ta's Corollary 6.12."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dihedral and dicyclic reflection subquandles: counts, with equality iff $4\\mid m$",
+     "statement": "Let $m\\ge4$ be even, $t\\in\\{0,m/2\\}$, $H_{m,t}=\\langle r,s\\mid r^m=1,\\ srs^{-1}=r^{-1},\\ s^2=r^t\\rangle$ (dihedral for $t=0$, dicyclic for $t=m/2$; order $2m$) and $X=\\{r^as:a\\in\\mathbb Z/m\\}$, with $s_x(y)=xyx^{-1}$. Good involutions of $X$ are maps $\\rho$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$; $\\mathrm{Aut}$ is the group of quandle automorphisms of $X$; $k$ is the number of $H_{m,t}$-conjugation orbits in $X$. Then $X$ generates $H_{m,t}$, $|Z|=2$, $k=2$, $|\\mathrm{Aut}|=m\\varphi(m)$ ($\\varphi$ is Euler's totient), and $|\\mathrm{Good}|=4$ if $4\\mid m$, $|\\mathrm{Good}|=2$ if $m\\equiv2\\pmod4$. Thus $|\\mathrm{Good}|=\\min(|\\mathrm{Aut}|,|Z|^k)$ holds exactly when $4\\mid m$.",
+     "motivation": "It places the $Q_8$ example ($m=4$, $t=2$) in an infinite family and recovers the known good-involution counts for these reflection quandles.",
+     "credit": "Written proof by Haobo Ma and Wenlin Zhang. The good-involution counts were proved earlier by Kamada–Oshiro (Theorem 3.2) and Ta (Corollary 10.4); the automorphism count is due to Elhamdadi–MacQuarrie–Restrepo (Theorem 2.1, Corollary 2.2); the parity-orbit construction is from Proposition 5.9 of Ta's twisted paper.",
+     "contribution": "The two orbits are the parity classes of the exponent $a$, the center has order two, and the automorphism count is imported from the dihedral-quandle result. The orbit criterion (Theorem 2) is then applied to obtain the good-involution count, giving 4 when $4\\mid m$ and 2 when $m\\equiv2\\pmod4$."
+    },
+    "zh": {
+     "title": "二面体与二项(dicyclic)反射子拟群:计数,且恰在 $4\\mid m$ 时取等",
+     "statement": "设 $m\\ge4$ 为偶数,$t\\in\\{0,m/2\\}$,$H_{m,t}=\\langle r,s\\mid r^m=1,\\ srs^{-1}=r^{-1},\\ s^2=r^t\\rangle$($t=0$ 为二面体群,$t=m/2$ 为 dicyclic 群;阶为 $2m$),$X=\\{r^as:a\\in\\mathbb Z/m\\}$,$s_x(y)=xyx^{-1}$。$X$ 的好对合是满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$ 的映射 $\\rho$;$\\mathrm{Aut}$ 为 $X$ 的拟群自同构群;$k$ 为 $X$ 中 $H_{m,t}$-共轭轨道数。则 $X$ 生成 $H_{m,t}$,$|Z|=2$,$k=2$,$|\\mathrm{Aut}|=m\\varphi(m)$($\\varphi$ 为欧拉函数),且 $4\\mid m$ 时 $|\\mathrm{Good}|=4$,$m\\equiv2\\pmod4$ 时 $|\\mathrm{Good}|=2$。因此 $|\\mathrm{Good}|=\\min(|\\mathrm{Aut}|,|Z|^k)$ 恰在 $4\\mid m$ 时成立。",
+     "motivation": "把 $Q_8$ 例子($m=4$,$t=2$)放入无穷族,并重新得到这些反射拟群上已知的好对合计数。",
+     "credit": "书面证明由 Haobo Ma 与 Wenlin Zhang 给出。好对合计数此前由 Kamada–Oshiro(定理 3.2)和 Ta(推论 10.4)证明;自同构数来自 Elhamdadi–MacQuarrie–Restrepo(定理 2.1、推论 2.2);奇偶轨道构造见 Ta 的 twisted 论文命题 5.9。",
+     "contribution": "两个轨道是指数 $a$ 的奇偶类,中心阶为二,自同构数取自二面体拟群的已有结果。再应用轨道判别准则(定理 2)得到好对合数:$4\\mid m$ 时为 4,$m\\equiv2\\pmod4$ 时为 2。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Uses the criterion plus a known automorphism count; more bookkeeping than c1.",
+     "zh": "使用判别准则及已知自同构计数,比 c1 需要更多整理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-72ab8ace4ae01c75eb198d4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Writing the even m ≥ 4 as m=2n with n≥2 is exact. `DihedralGroup (2n)` is H_{m,0}. `QuaternionGroup n` (order 4n=2m, r=a 1 of order 2n, s=xa 0, s²=a n=r^{m/2}, xa 0·a 1·(xa 0)⁻¹=a(−1)) is H_{m,m/2}. In both groups the set {r^a s} is exactly the set of all `sr a` or all `xa a`. The conclusions match: generation, |Z|=2, two orbits, |Aut|=mφ(m), and |Good| = 4 if 4∣m, otherwise 2, where 'otherwise' is exactly m≡2 mod 4 because m is even. The bound eq:bound is attained iff 4∣m. The remark about reproving Kamada–Oshiro and Ta is attribution, not mathematical content."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "f10aaa753838e3b9ec4fc38b7d4827f95591069ea64fa6f03a5f4bd525855411",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "cf5645cba9fbc7eece0b3b3161fa8389fb4751dd7e39c4a4835c2edd44920bdc",
+    "audit_sha256": "51904308045397a409f8c21752ed088f075dd256e7d1ba1dcf7d4e12bd218998"
+   }
+  },
+  {
+   "id": "direct-b25cea78cc87f8cf7673f9fd",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cd887e87839f6ffe1f9ee194bb31fe782cf667ba4044a9067a08a077cc97b369",
+    "bytes": 19652,
+    "locator": "quote_1: bytes 12209..12599 sha256 3eb0ee49c53187189f98fb3ef9f1abb78d5d190942f29deef368cb3b9939927a"
+   },
+   "lean": "import Mathlib\n\n/-- Reflection (dihedral) quandle `R_m` on `ℤ/mℤ`: `s_a(b) = 2a - b`\n(note.tex, proof of `cor:families`). -/\ndef wpS (m : ℕ) (a b : ZMod m) : ZMod m := 2 * a - b\n\n/-- Quandle automorphism of `R_m`: bijection with `f(s_a(b)) = s_{f(a)}(f(b))`. -/\ndef wpIsAutR (m : ℕ) (f : ZMod m ≃ ZMod m) : Prop :=\n  ∀ a b : ZMod m, f (wpS m a b) = wpS m (f a) (f b)\n\n/-- Quandle antiautomorphism of `R_m`: bijection with `f s_a = s_{f(a)}⁻¹ f`,\nwritten as `s_{f(a)}(f(s_a(b))) = f(b)` (this is `f s_a = s_{f(a)}⁻¹ f`\nsince `s_{f(a)}` is a bijection). -/\ndef wpIsAntiR (m : ℕ) (f : ZMod m ≃ ZMod m) : Prop :=\n  ∀ a b : ZMod m, wpS m (f a) (f (wpS m a b)) = f b\n\n/-- Good involution of `R_m`: `ρ² = id`, `ρ s_a = s_a ρ`, `s_{ρ(a)} = s_a⁻¹`\n(the last written as `s_{ρ(a)} ∘ s_a = id`). -/\ndef wpIsGoodR (m : ℕ) (ρ : ZMod m → ZMod m) : Prop :=\n  (∀ a, ρ (ρ a) = a) ∧\n  (∀ a b, ρ (wpS m a b) = wpS m a (ρ b)) ∧\n  (∀ a b, wpS m (ρ a) (wpS m a b) = b)\n\n/-- Symmetric quandles `(R_m, ρ)`, `(R_m, ρ')` are isomorphic iff some quandle\nautomorphism `f` satisfies `f ∘ ρ = ρ' ∘ f`. -/\ndef wpSymIso (m : ℕ) (ρ ρ' : {ρ : ZMod m → ZMod m // wpIsGoodR m ρ}) : Prop :=\n  ∃ f : ZMod m ≃ ZMod m, wpIsAutR m f ∧ ∀ x, f (ρ.1 x) = ρ'.1 (f x)\n\n/-- Corollary 7 (note.tex `cor:siblings`), for every even `m = 2n ≥ 4`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    (∀ f : ZMod (2 * n) ≃ ZMod (2 * n), wpIsAntiR (2 * n) f ↔ wpIsAutR (2 * n) f) ∧\n    (∀ f : ZMod (2 * n) ≃ ZMod (2 * n), wpIsAutR (2 * n) f ↔\n      ∃ u v : ZMod (2 * n), IsUnit v ∧ ∀ a, f a = u + v * a) ∧\n    Nat.card (Quot (wpSymIso (2 * n))) = (if 4 ∣ 2 * n then 3 else 2)\n",
+   "target_sha256": "cf0fc8be0f8dd1c861fb4aa11b1be257f43473bb4c7322f73d15dcbd32fe86c0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf0fc8be0f8dd1c861fb4aa11b1be257f43473bb4c7322f73d15dcbd32fe86c0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:39:18.717585414Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R_m$: the dihedral quandle on $\\mathbb Z/m$ with $s_a(b)=2a-b$ (even $m\\ge4$). $\\Aut R_m$: bijections $f$ with $f s_a=s_{f(a)}f$. $\\operatorname{Anti}R_m$: bijections $f$ with $f s_a=s_{f(a)}^{-1}f$. Good involution $\\rho$ of $R_m$: $\\rho^2=\\mathrm{id}$, $\\rho s_a=s_a\\rho$, $s_{\\rho(a)}=s_a^{-1}$. Symmetric quandles $(R_m,\\rho),(R_m,\\rho')$ are isomorphic iff there is $f\\in\\Aut R_m$ with $f\\rho=\\rho' f$ (as stated in the proof).",
+     "domains": "$m$ even, $m\\ge4$; maps $\\mathbb Z/m\\to\\mathbb Z/m$.",
+     "quantifiers": "For every even $m\\ge4$: for all bijections $f$, ($f\\in\\operatorname{Anti}\\iff f\\in\\Aut$) and ($f\\in\\Aut\\iff\\exists u,\\exists v$ unit, $f(a)=u+va$); and the number of classes is 3 if $4\\mid m$, else 2.",
+     "assumptions": "$m$ even, $m\\ge4$.",
+     "conclusions": "$\\operatorname{Anti}R_m=\\Aut R_m=$ affine maps $a\\mapsto u+va$, $v$ a unit; the number of symmetric-isomorphism classes of $(R_m,\\rho)$ is 3 if $4\\mid m$ and 2 if $m\\equiv2\\pmod4$. (The union being the affine group $\\mathbb Z/m\\rtimes(\\mathbb Z/m)^\\times$ is an immediate restatement.)",
+     "boundaries": "$m=4$ included.",
+     "nonvacuity": "Any even $m\\ge4$; for $m=4$ the four good involutions have 4,0,2,2 fixed points giving 3 classes.",
+     "why_useful": "Answers Ta's Problems 11.1--11.2 for $R_m$ and rederives Ta's Corollary 10.4 classification.",
+     "prerequisites": "Corollary 6 (c6) for the affine description and the good involutions; Ta Example 3.4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Antiautomorphisms of $R_m$ are the affine automorphisms; 3 or 2 symmetric-isomorphism classes",
+     "statement": "Let $m\\ge4$ be even and $R_m$ the dihedral quandle on $\\mathbb Z/m$ with $s_a(b)=2a-b$. Let $\\mathrm{Aut}R_m$ be the bijections $f$ with $fs_a=s_{f(a)}f$ and $\\mathrm{Anti}R_m$ those with $fs_a=s_{f(a)}^{-1}f$. Then $\\mathrm{Anti}R_m=\\mathrm{Aut}R_m=\\{a\\mapsto u+va:u\\in\\mathbb Z/m,\\ v\\in(\\mathbb Z/m)^\\times\\}$, so their union is the affine group $\\mathbb Z/m\\rtimes(\\mathbb Z/m)^\\times$. A good involution $\\rho$ of $R_m$ satisfies $\\rho^2=\\mathrm{id}$, $\\rho s_a=s_a\\rho$, $s_{\\rho(a)}=s_a^{-1}$; symmetric quandles $(R_m,\\rho)$ and $(R_m,\\rho')$ are isomorphic iff $f\\rho=\\rho'f$ for some $f\\in\\mathrm{Aut}R_m$. There are 3 isomorphism classes of $(R_m,\\rho)$ if $4\\mid m$ and 2 if $m\\equiv2\\pmod4$.",
+     "motivation": "It answers Ta's Problems 11.1–11.2 for $R_m$ and rederives Ta's Corollary 10.4 classification.",
+     "credit": "Haobo Ma and Wenlin Zhang. It rederives Ta's Corollary 10.4, refining the Kamada–Oshiro good-involution list (Theorem 3.2); the affine description of automorphisms is due to Elhamdadi–MacQuarrie–Restrepo; the identification of anti-automorphisms with automorphisms follows Ta's Example 3.4.",
+     "contribution": "Anti and Aut coincide by Ta's Example 3.4, and Aut is the affine group by the Elhamdadi–MacQuarrie–Restrepo description. The good involutions of $R_m$ from the previous corollary (4 or 2 of them) are then sorted into classes under conjugation by affine maps, giving 3 classes when $4\\mid m$ (for $m=4$ the four good involutions have 4, 0, 2, 2 fixed points) and 2 otherwise."
+    },
+    "zh": {
+     "title": "$R_m$ 的反自同构即仿射自同构;对称同构类数为 3 或 2",
+     "statement": "设 $m\\ge4$ 为偶数,$R_m$ 为 $\\mathbb Z/m$ 上的二面体拟群,$s_a(b)=2a-b$。$\\mathrm{Aut}R_m$ 为满足 $fs_a=s_{f(a)}f$ 的双射 $f$ 之集,$\\mathrm{Anti}R_m$ 为满足 $fs_a=s_{f(a)}^{-1}f$ 者。则 $\\mathrm{Anti}R_m=\\mathrm{Aut}R_m=\\{a\\mapsto u+va:u\\in\\mathbb Z/m,\\ v\\in(\\mathbb Z/m)^\\times\\}$,故其并为仿射群 $\\mathbb Z/m\\rtimes(\\mathbb Z/m)^\\times$。$R_m$ 的好对合 $\\rho$ 满足 $\\rho^2=\\mathrm{id}$、$\\rho s_a=s_a\\rho$、$s_{\\rho(a)}=s_a^{-1}$;对称拟群 $(R_m,\\rho)$ 与 $(R_m,\\rho')$ 同构当且仅当存在 $f\\in\\mathrm{Aut}R_m$ 使 $f\\rho=\\rho'f$。$(R_m,\\rho)$ 的同构类数在 $4\\mid m$ 时为 3,在 $m\\equiv2\\pmod4$ 时为 2。",
+     "motivation": "回答了 Ta 的问题 11.1–11.2 在 $R_m$ 上的情形,并重新导出 Ta 推论 10.4 的分类。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。该结果重新导出 Ta 的推论 10.4,并细化了 Kamada–Oshiro 的好对合列表(定理 3.2);自同构的仿射描述来自 Elhamdadi–MacQuarrie–Restrepo;反自同构与自同构的等同参照 Ta 的例 3.4。",
+     "contribution": "由 Ta 的例 3.4,Anti 与 Aut 一致;由 Elhamdadi–MacQuarrie–Restrepo 的描述,Aut 即仿射群。再把上一推论给出的 $R_m$ 的好对合(4 个或 2 个)按仿射映射共轭分类,$4\\mid m$ 时得 3 类(例如 $m=4$ 时四个好对合的不动点数为 4、0、2、2),否则为 2 类。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires the full good-involution list for $R_m$ and a class count under the affine group.",
+     "zh": "需要 $R_m$ 的完整好对合列表以及仿射群作用下的类数计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-613a8b347c23951b033cc255"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R_m is encoded on ZMod(2n) with s_a(b)=2a−b, which is the labelling r^a s ↦ a from the proof of Corollary 6. `wpIsAntiR` says s_{f(a)}(f(s_a b)) = f(b), which is equivalent to f s_a = s_{f(a)}⁻¹ f. `wpIsGoodR` encodes the three good-involution axioms. Symmetric-quandle isomorphism is conjugacy by a quandle automorphism, exactly as the proof states; it is an equivalence relation, so the Quot cardinality is the number of classes. The statement asserts Anti=Aut, Aut = affine maps with unit slope, and 3 classes if 4∣m and 2 otherwise (m≡2 mod 4 since m is even), which is the corollary's content."
+   },
+   "provenance": {
+    "whole_key": "83f758fd52a7b5005675fe10d64351b5294885aac8ec2e379fc188bebc5f7a9a",
+    "child_key": "870ebc9a31a1e76c685515948dd3ab48bffc9bf69842cf7801e33f627da5da0b",
+    "whole_proposal_sha256": "a75b5cc84cf4efe1ccb74494afc6cd5e4f88a9dc786181281981d7e1cd4bbe64",
+    "whole_audit_sha256": "46a13cb5d9ef71f7287d31a8e9d1a73cb22a75f1c1ff9c45b8f7db3a47b75a27",
+    "proposal_sha256": "ab6ce2156837d614d0d2cd0c37fe5609ac902b2f15870e0800d78088fb626daf",
+    "audit_sha256": "ddf7bb9ec8388bc44af5e3b7ae51cd044e78f5c1def53f9bea10a7ffb71781ba"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

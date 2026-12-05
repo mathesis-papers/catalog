@@ -1,0 +1,439 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "chen-lin-direction-flip-threshold-limit",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24485686-convergence-of-chen-and-lin-s-direction-flip-threshold",
+  "revision": "0786c3b06504166e550a6cf6d0feebf7ad95d053",
+  "tree": "b32d5b238feefbfbb7e10bcec50dcdb692561413"
+ },
+ "archive_sha256": "d7234d93cb08d361cb682cf21384abc7feb130ce9568e6fef2f29bf212e622d1",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24485686\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24485687\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12860, \"sha256\": \"d7234d93cb08d361cb682cf21384abc7feb130ce9568e6fef2f29bf212e622d1\", \"url\": \"/api/v1/collected-papers/chen-lin-direction-flip-threshold-limit/files/source?version=2\"}, \"work\": \"chen-lin-direction-flip-threshold-limit\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-65d4c6dfb288abb9060680af",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f2dc2d2fb0c3fb6257fe08da396a4c916e6636b79a3f84430bf4c8eac24f2eb5",
+    "bytes": 13993,
+    "locator": "quote_1: bytes 4128..4234 sha256 4c7145d551f6615cb6a76f8bed0c162edbb6cb260473665f26c6b37ac9f5365a; quote_2: bytes 4239..4271 sha256 822e05ef68bd49501fd2e716c510c88aae23872f93453ada57da35535dff959a; quote_3: bytes 4322..4362 sha256 ed859962b3bf747382184717e465783526f1c988be562b828e066b4792f4563f; quote_4: bytes 2092..2189 sha256 4c71700a01b85a3062b8fb0f62e882c97e01dfac1fc2ac524a28c74390e85635"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): a tournament on the vertex set `Fin N` is a loopless\n-- directed graph with exactly one arc between each pair of distinct vertices.\n-- `adj i j = true` encodes the arc `i → j`.\ndef IsTournamentCL {N : ℕ} (adj : Fin N → Fin N → Bool) : Prop :=\n  (∀ i, adj i i = false) ∧ ∀ i j, i ≠ j → (adj i j = true ↔ adj j i = false)\n\n-- Source: a word `w ∈ {+,-}^k` is encoded as `Fin k → Bool` (`true = +`).\n-- The flip count `φ(w)` = number of `i` with `1 ≤ i < k` and `w_i ≠ w_{i+1}` (0-indexed here).\ndef flipsCL {k : ℕ} (w : Fin k → Bool) : ℕ :=\n  (Finset.univ.filter (fun i : Fin k => ∃ h : i.val + 1 < k, w i ≠ w ⟨i.val + 1, h⟩)).card\n\n-- Source: `P(w)` has vertices `0,…,k`, with `i-1 → i` if `w_i = +` and `i → i-1` if\n-- `w_i = -`.  Homomorphisms are arbitrary (not necessarily injective) arc-preserving maps.\ndef homCountCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℕ :=\n  (Finset.univ.filter (fun φ : Fin (k + 1) → Fin N =>\n    ∀ i : Fin k, if w i then adj (φ i.castSucc) (φ i.succ) = true\n      else adj (φ i.succ) (φ i.castSucc) = true)).card\n\n-- Source: `t(w,T) = |Hom(P(w),T)| / N^{k+1}`.\nnoncomputable def densityCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℝ :=\n  (homCountCL w adj : ℝ) / (N : ℝ) ^ (k + 1)\n\n-- Source: `w` is TAS if `t(w,T) ≤ 2^{-k}` for every tournament `T` (at least one vertex).\ndef IsTASCL {k : ℕ} (w : Fin k → Bool) : Prop :=\n  ∀ N : ℕ, 1 ≤ N → ∀ adj : Fin N → Fin N → Bool, IsTournamentCL adj →\n    densityCL w adj ≤ ((1 : ℝ) / 2) ^ k\n\n-- Source eq. (threshold): `f(k) = max{m ∈ {0,…,k} : ∀ w ∈ {+,-}^k, φ(w) < m → w TAS}`.\n-- `m = 0` always qualifies (vacuously), so `Nat.findGreatest` returns exactly this maximum.\nnoncomputable def fCL (k : ℕ) : ℕ := by\n  classical\n  exact Nat.findGreatest (fun m => ∀ w : Fin k → Bool, flipsCL w < m → IsTASCL w) k\n\n-- Source Theorem 1: `𝒟 = {1} ∪ {(φ(w)+1)/|w| : |w| ≥ 1, w not TAS}`, `L = inf 𝒟`.\ndef DCL : Set ℝ :=\n  {1} ∪ {x | ∃ k : ℕ, 1 ≤ k ∧ ∃ w : Fin k → Bool, ¬ IsTASCL w ∧\n    x = ((flipsCL w : ℝ) + 1) / (k : ℝ)}\n\nnoncomputable def LCL : ℝ := sInf DCL\n\ndef wishpool_target_prop : Prop :=\n  Filter.Tendsto (fun n : ℕ => (fCL n : ℝ) / (n : ℝ)) Filter.atTop (nhds LCL) ∧\n    ∀ n : ℕ, 1 ≤ n → LCL - 1 / (n : ℝ) ≤ (fCL n : ℝ) / (n : ℝ)\n",
+   "target_sha256": "f1234a451b6bc70385c9b80bc3f8c483f59633dc9c804674ca6c8fd6738c211a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f1234a451b6bc70385c9b80bc3f8c483f59633dc9c804674ca6c8fd6738c211a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:42:47.906860038Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A tournament on $[N]$ ($N\\ge1$) is a loopless digraph with exactly one arc between each pair of distinct vertices. For $k\\ge0$ and a word $w\\in\\{+,-\\}^k$, $P(w)$ is the oriented path on vertices $0,\\dots,k$ with arc $i-1\\to i$ if $w_i=+$ and $i\\to i-1$ if $w_i=-$. $\\varphi(w)=\\#\\{i:1\\le i<k,\\ w_i\\ne w_{i+1}\\}$ is the number of flips. $t(w,T)=|\\mathrm{Hom}(P(w),T)|/N^{k+1}$, where homomorphisms are arbitrary (not necessarily injective) arc-preserving maps. $w$ is TAS if $t(w,T)\\le 2^{-k}$ for every tournament $T$. The strict threshold is $f(k)=\\max\\{m\\in\\{0,\\dots,k\\}: \\forall w\\in\\{+,-\\}^k,\\ \\varphi(w)<m\\Rightarrow w\\text{ TAS}\\}$. Finally $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|: |w|\\ge1,\\ w\\text{ not TAS}\\}$ and $L=\\inf\\mathcal D$.",
+     "domains": "$n\\in\\mathbb N$; $f(n)\\in\\mathbb N$; $f(n)/n$ and $L$ are real numbers. Words range over all finite sign sequences, and tournaments over all finite nonempty tournaments.",
+     "quantifiers": "(i) $f(n)/n\\to L$ as $n\\to\\infty$. (ii) For all $n\\ge1$: $f(n)/n\\ge L-1/n$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "$\\lim_{n\\to\\infty} f(n)/n = L$, and $f(n)/n\\ge L-1/n$ for every $n\\ge1$. The theorem also states $1/1665\\le L\\le 9/19$. The bound $L\\le 9/19$ is the separate target c5. The bound $L\\ge1/1665$ is quoted from Chen and Lin's Corollary 1.4 and is not proved here, so it is left out of this target.",
+     "boundaries": "$n=0$ only enters the limit, which is unaffected by it ($f(0)/0=0$ in Lean). The lower bound is stated for $n\\ge1$. $f(n)=n$ (every length-$n$ word TAS) is allowed; then the bound follows from $L\\le1$.",
+     "nonvacuity": "There are no hypotheses. $\\mathcal D$ contains 1, so $L$ is a genuine infimum of a nonempty set that is bounded below by 0. The paper exhibits non-TAS words, e.g. $z=++--++--++$ in $T_{128}$, so $\\mathcal D$ has elements other than 1.",
+     "why_useful": "Answers Chen and Lin's Question 6.1 affirmatively. It also gives a finite-obstruction formula for the limit: any single non-TAS word $w$ certifies $\\lim f(n)/n\\le(\\varphi(w)+1)/|w|$.",
+     "prerequisites": "Lemma 2 (amplification, c3), Lemma 3 (padding, c4), the explicit propagation bound (c2), and the identities $\\mu(B_w)=2^kt(w,T)$ and $B_{w^*}=B_w^{\\mathsf T}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Convergence of the direction-flip threshold: f(n)/n tends to L",
+     "statement": "A tournament on $[N]$ ($N\\ge1$) has exactly one arc between each pair of distinct vertices and no loops. For a sign word $w\\in\\{+,-\\}^k$, $P(w)$ is the oriented path on $0,\\dots,k$ with arc $i-1\\to i$ if $w_i=+$ and $i\\to i-1$ if $w_i=-$; $\\varphi(w)=\\#\\{i:1\\le i<k,\\ w_i\\ne w_{i+1}\\}$ is the number of flips; $t(w,T)=|\\mathrm{Hom}(P(w),T)|/N^{k+1}$ counts all (not necessarily injective) arc-preserving maps. $w$ is TAS (tournament anti-Sidorenko) if $t(w,T)\\le 2^{-k}$ for every tournament $T$. The strict threshold is $f(k)=\\max\\{m\\in\\{0,\\dots,k\\}:\\ \\forall w\\in\\{+,-\\}^k,\\ \\varphi(w)<m\\Rightarrow w\\text{ is TAS}\\}$. Let $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|:\\ |w|\\ge1,\\ w\\text{ not TAS}\\}$ and $L=\\inf\\mathcal D$. Then $\\lim_{n\\to\\infty} f(n)/n=L$, and $f(n)/n\\ge L-1/n$ for every $n\\ge1$. (The bounds $1/1665\\le L\\le 9/19$ are not part of this target; $L\\le 9/19$ is the separate target c5.)",
+     "motivation": "Chen and Lin showed that oriented paths with few direction flips are tournament anti-Sidorenko and asked in their Question 6.1 whether the normalized threshold $f(k)/k$ converges. The statement gives a finite-obstruction formula for the limit: a single non-TAS word $w$ certifies $\\lim f(n)/n\\le(\\varphi(w)+1)/|w|$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Question 6.1 of Chen and Lin (arXiv:2609.14655v1). The amplification inequality used is credited to Banks, Harcharras, Neuwirth and Ricard; endpoint-conditioned reflection also appears in Chen, Clemen and Noel.",
+     "contribution": "Take a word violating TAS in some finite tournament and reflect it so that its transfer matrix becomes positive semidefinite. Repeating the reflected word amplifies the violation exponentially (c3), and bounded padding with a sign chosen by a tournament identity (c4) reaches every large length, giving the upper bound on $\\limsup f(n)/n$ (c2). The matching lower bound $f(n)/n\\ge L-1/n$ follows from the definition of $L$ as an infimum."
+    },
+    "zh": {
+     "title": "方向翻转阈值的收敛性：f(n)/n 收敛于 L",
+     "statement": "$[N]$ 上的竞赛图（$N\\ge1$）在每对不同顶点之间恰有一条弧且无环。对符号词 $w\\in\\{+,-\\}^k$，$P(w)$ 是顶点为 $0,\\dots,k$ 的有向路：若 $w_i=+$ 则有弧 $i-1\\to i$，若 $w_i=-$ 则有弧 $i\\to i-1$；$\\varphi(w)=\\#\\{i:1\\le i<k,\\ w_i\\ne w_{i+1}\\}$ 为翻转次数；$t(w,T)=|\\mathrm{Hom}(P(w),T)|/N^{k+1}$，其中同态为保持弧的任意映射（不要求单射）。若对每个竞赛图 $T$ 都有 $t(w,T)\\le 2^{-k}$，则称 $w$ 为 TAS（竞赛图反 Sidorenko）。严格阈值为 $f(k)=\\max\\{m\\in\\{0,\\dots,k\\}:\\ \\forall w\\in\\{+,-\\}^k,\\ \\varphi(w)<m\\Rightarrow w\\text{ 为 TAS}\\}$。令 $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|:\\ |w|\\ge1,\\ w\\text{ 非 TAS}\\}$，$L=\\inf\\mathcal D$。则 $\\lim_{n\\to\\infty} f(n)/n=L$，且对每个 $n\\ge1$ 有 $f(n)/n\\ge L-1/n$。（界 $1/1665\\le L\\le 9/19$ 不属于本目标；$L\\le 9/19$ 是单独的目标 c5。）",
+     "motivation": "Chen 与 Lin 证明了翻转次数少的有向路是竞赛图反 Sidorenko 的，并在问题 6.1 中问归一化阈值 $f(k)/k$ 是否收敛。该结论给出极限的有限障碍公式：任一非 TAS 词 $w$ 都给出 $\\lim f(n)/n\\le(\\varphi(w)+1)/|w|$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，回答了 Chen 与 Lin（arXiv:2609.14655v1）的问题 6.1。所用的放大不等式归功于 Banks、Harcharras、Neuwirth 与 Ricard；带端点条件的反射也出现在 Chen、Clemen 与 Noel 的工作中。",
+     "contribution": "取一个在某有限竞赛图中违反 TAS 的词，将其反射使其转移矩阵半正定。重复反射后的词使违反量指数放大（c3），再用由竞赛图恒等式选取符号的有界填充（c4）达到所有足够大的长度，从而得到 $\\limsup f(n)/n$ 的上界（c2）。匹配的下界 $f(n)/n\\ge L-1/n$ 由 $L$ 是下确界的定义得出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem; it assembles the amplification, padding and propagation steps.",
+     "zh": "主定理，整合了放大、填充与传播三个步骤。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ef005581557baa02d082e8d0"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eeb5ba4a0dfd3a1e7ff47fb4"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-d17f88bd00cae7246588c933"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All definitions match Section 1. `IsTournamentCL` is irreflexive and has exactly one arc per pair of distinct vertices. `flipsCL` counts 0-indexed adjacent sign changes, which is exactly φ. `homCountCL` counts all maps Fin (k+1) → Fin N, including non-injective ones, with edge i oriented φ(i)→φ(i+1) for '+' and reversed for '−'. `densityCL` divides by N^(k+1), and `IsTASCL` quantifies over every tournament with N ≥ 1 and compares with (1/2)^k. `fCL` is `Nat.findGreatest` of the source predicate on {0,…,k}. P(0) holds vacuously, so this is exactly the source maximum. `DCL` and `LCL = sInf DCL` copy 𝒟 and L, and the set is nonempty (it contains 1) and bounded below by 0, so sInf is the true infimum. The limit statement and the per-n bound L − 1/n ≤ f(n)/n for n ≥ 1 are exactly the source's first and third displays. The n = 0 junk value (f(0)/0 = 0) cannot affect the limit. The only gap is that the cited and separately formalized bounds on L are dropped, which is minor."
+   },
+   "provenance": {
+    "whole_key": "468d87e49bd7e34faeddba7968e891cbceff6f6c7a585a23694c31f439088760",
+    "child_key": "389ca08a37e303fb505810eadc8a0670e73f2dc5d0acb5a141a3a59a29f20824",
+    "whole_proposal_sha256": "b16381577d053d22fe89b7f79a74212e8be703f80e6dfdd729fde96fe643a6bd",
+    "whole_audit_sha256": "119e98172b4d8fcf4b0ec10f2b72e6df7ca60c966f8da0d3dcb884b7ee85fc18",
+    "proposal_sha256": "641a27e56a552ca3b896734310dd0449572a766d6cd2571a4b84a9b8d9c37792",
+    "audit_sha256": "cfa1fe8b181089e8b8f2f4a6b9bc49b90451bc7d59182129d939375906ec4cb2"
+   }
+  },
+  {
+   "id": "direct-ef005581557baa02d082e8d0",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f2dc2d2fb0c3fb6257fe08da396a4c916e6636b79a3f84430bf4c8eac24f2eb5",
+    "bytes": 13993,
+    "locator": "quote_1: bytes 4366..4495 sha256 0051e6d594ed220c45b053eb5f828b65210e4c6bf82f2714492b83dd30e07072; quote_2: bytes 4554..4610 sha256 e09b400e94b1142dba004d31918b508d41d5d1fa5d6ebed4f0cc41a81c924618; quote_3: bytes 4626..4706 sha256 dc806153b48bcd9c683d12edcdf1d6a5792c187029e4f5f5af4391d4cba7e521; quote_4: bytes 4740..4784 sha256 84279cabb9f89fd356b345453433bdd031bd37f8e1b6159b2e0b3553fd7703c6"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): a tournament on the vertex set `Fin N` is a loopless\n-- directed graph with exactly one arc between each pair of distinct vertices.\n-- `adj i j = true` encodes the arc `i → j`.\ndef IsTournamentCL {N : ℕ} (adj : Fin N → Fin N → Bool) : Prop :=\n  (∀ i, adj i i = false) ∧ ∀ i j, i ≠ j → (adj i j = true ↔ adj j i = false)\n\n-- Source: a word `w ∈ {+,-}^k` is encoded as `Fin k → Bool` (`true = +`).\n-- The flip count `φ(w)` = number of `i` with `1 ≤ i < k` and `w_i ≠ w_{i+1}` (0-indexed here).\ndef flipsCL {k : ℕ} (w : Fin k → Bool) : ℕ :=\n  (Finset.univ.filter (fun i : Fin k => ∃ h : i.val + 1 < k, w i ≠ w ⟨i.val + 1, h⟩)).card\n\n-- Source: `P(w)` has vertices `0,…,k`, with `i-1 → i` if `w_i = +` and `i → i-1` if\n-- `w_i = -`.  Homomorphisms are arbitrary (not necessarily injective) arc-preserving maps.\ndef homCountCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℕ :=\n  (Finset.univ.filter (fun φ : Fin (k + 1) → Fin N =>\n    ∀ i : Fin k, if w i then adj (φ i.castSucc) (φ i.succ) = true\n      else adj (φ i.succ) (φ i.castSucc) = true)).card\n\n-- Source: `t(w,T) = |Hom(P(w),T)| / N^{k+1}`.\nnoncomputable def densityCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℝ :=\n  (homCountCL w adj : ℝ) / (N : ℝ) ^ (k + 1)\n\n-- Source: `w` is TAS if `t(w,T) ≤ 2^{-k}` for every tournament `T` (at least one vertex).\ndef IsTASCL {k : ℕ} (w : Fin k → Bool) : Prop :=\n  ∀ N : ℕ, 1 ≤ N → ∀ adj : Fin N → Fin N → Bool, IsTournamentCL adj →\n    densityCL w adj ≤ ((1 : ℝ) / 2) ^ k\n\n-- Source eq. (threshold): `f(k) = max{m ∈ {0,…,k} : ∀ w ∈ {+,-}^k, φ(w) < m → w TAS}`.\n-- `m = 0` always qualifies (vacuously), so `Nat.findGreatest` returns exactly this maximum.\nnoncomputable def fCL (k : ℕ) : ℕ := by\n  classical\n  exact Nat.findGreatest (fun m => ∀ w : Fin k → Bool, flipsCL w < m → IsTASCL w) k\n\n-- Source Theorem 1, explicit part: `q = 2^k t(w,T) > 1`, then `N ≥ 2`; with\n-- `c = (N-1)/N` and `M = 1 + ⌊k log(1/c) / log q⌋`, for every `n ≥ 2kM` some word `v`\n-- of length `n` violates TAS in the same `T` (i.e. `2^n t(v,T) > 1`), and\n-- `f(n)/n ≤ (r+1)/k + 2k/n` with `r = φ(w)`.\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 1 ≤ k → ∀ w : Fin k → Bool, ∀ N : ℕ, 1 ≤ N →\n    ∀ adj : Fin N → Fin N → Bool, IsTournamentCL adj →\n      1 < (2 : ℝ) ^ k * densityCL w adj →\n        2 ≤ N ∧\n          ∀ n : ℕ,\n            (2 * (k : ℤ) *\n                (1 + ⌊(k : ℝ) * Real.log (1 / (((N : ℝ) - 1) / (N : ℝ))) /\n                    Real.log ((2 : ℝ) ^ k * densityCL w adj)⌋) ≤ (n : ℤ)) →\n              (∃ v : Fin n → Bool, 1 < (2 : ℝ) ^ n * densityCL v adj) ∧\n                (fCL n : ℝ) / (n : ℝ) ≤\n                  ((flipsCL w : ℝ) + 1) / (k : ℝ) + 2 * (k : ℝ) / (n : ℝ)\n",
+   "target_sha256": "49bd21b7d56f4ca4659168d7759add3a6b60054ada6adbbac8a9f60942768e47",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "49bd21b7d56f4ca4659168d7759add3a6b60054ada6adbbac8a9f60942768e47",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:42:57.382337278Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same notions as c1: tournament, $\\varphi$, $t(w,T)$, the strict threshold $f$. 'A non-TAS word of length $n$ in this same $T$' means a word $v\\in\\{+,-\\}^n$ with $t(v,T)>2^{-n}$, i.e. $2^nt(v,T)>1$. Also $c=(N-1)/N$ and $M=1+\\lfloor k\\log(1/c)/\\log q\\rfloor$.",
+     "domains": "$k,N,n\\in\\mathbb N$; $w\\in\\{+,-\\}^k$; $T$ a tournament on $[N]$; $q,c\\in\\mathbb R$; $M\\in\\mathbb Z$.",
+     "quantifiers": "For all $k\\ge1$, all $w$ of length $k$, all $N\\ge1$ and all tournaments $T$ on $[N]$ with $q=2^kt(w,T)>1$: $N\\ge2$, and for all $n\\ge 2kM$, (there exists $v\\in\\{+,-\\}^n$ with $2^nt(v,T)>1$) and $f(n)/n\\le(r+1)/k+2k/n$.",
+     "assumptions": "$k\\ge1$, and $q=2^kt(w,T)>1$ for one tournament $T$ on $N\\ge1$ vertices.",
+     "conclusions": "$N\\ge2$. For every $n\\ge2kM$ there is a word of length $n$ violating TAS in the same $T$, and $f(n)/n\\le(\\varphi(w)+1)/k+2k/n$.",
+     "boundaries": "$n=2kM$ is included. $M\\ge1$ because $c<1<q$, so $n\\ge2k\\ge2$ and dividing by $n$ is safe.",
+     "nonvacuity": "The paper gives explicit violating pairs: $z=++--++--++$ in the transitive tournament $T_{128}$ (with $2^{10}H-128^{11}>0$), and $(++--)^4+++$ in $T_{4096}$.",
+     "why_useful": "It turns any single finite counterexample into counterexamples at every sufficiently large length with an explicit cutoff. This gives the limsup half of c1 and the bound $L\\le9/19$ (c5).",
+     "prerequisites": "Lemma 2 (c3) applied to $B_w$, Lemma 3 (c4), the mass identity $\\mu(B_w)=2^kt(w,T)$, $B_{w^*}=B_w^{\\mathsf T}$, and the flip identity $\\varphi(W^m)=2m(r+1)-1$ for $W=ww^*$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Propagating one non-TAS word to all large lengths with an explicit cutoff",
+     "statement": "Use the definitions of c1 (tournament, $P(w)$, $\\varphi$, $t(w,T)$, TAS, strict threshold $f$). Let $k\\ge1$, $w\\in\\{+,-\\}^k$ with $r=\\varphi(w)$, and $T$ a tournament on $[N]$ with $q=2^k t(w,T)>1$. Put $c=(N-1)/N$ and $M=1+\\lfloor k\\log(1/c)/\\log q\\rfloor$. Then $N\\ge2$, and for every $n\\ge 2kM$ there is a word $v\\in\\{+,-\\}^n$ with $2^n t(v,T)>1$ (so $v$ is non-TAS, in the same $T$), and $f(n)/n\\le (r+1)/k+2k/n$.",
+     "motivation": "A single finite counterexample should force counterexamples at all large lengths, with a controlled loss in the flip density. This yields the limsup half of c1 and the numerical bound in c5.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the matrix amplification inequality of Banks, Harcharras, Neuwirth and Ricard.",
+     "contribution": "Write $B_w$ for the product of the transfer matrices, so that $\\mu(B_w)=2^k t(w,T)=q$, and note $B_{w^*}=B_w^{\\mathsf T}$ for the reflected word. Amplification (c3) gives $\\mu((B_wB_w^{\\mathsf T})^m)\\ge q^{2m}$ for the word $(ww^*)^m$, whose flip count is $2m(r+1)-1$. Padding (c4) then extends to length $n$ at cost $c^s$, and $M$ is chosen so that this cost is beaten by the gain."
+    },
+    "zh": {
+     "title": "将单个非 TAS 词传播到所有大长度（带显式截断）",
+     "statement": "沿用 c1 中的定义（竞赛图、$P(w)$、$\\varphi$、$t(w,T)$、TAS、严格阈值 $f$）。设 $k\\ge1$，$w\\in\\{+,-\\}^k$，$r=\\varphi(w)$，$T$ 为 $[N]$ 上的竞赛图且 $q=2^k t(w,T)>1$。令 $c=(N-1)/N$，$M=1+\\lfloor k\\log(1/c)/\\log q\\rfloor$。则 $N\\ge2$，且对每个 $n\\ge 2kM$，存在词 $v\\in\\{+,-\\}^n$ 使 $2^n t(v,T)>1$（即 $v$ 在同一个 $T$ 中非 TAS），并且 $f(n)/n\\le (r+1)/k+2k/n$。",
+     "motivation": "单个有限反例应当迫使所有大长度处都有反例，且翻转密度的损失可控。这给出 c1 的 limsup 一半以及 c5 中的数值界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，基于 Banks、Harcharras、Neuwirth 与 Ricard 的矩阵放大不等式。",
+     "contribution": "记 $B_w$ 为转移矩阵之积，则 $\\mu(B_w)=2^k t(w,T)=q$，且反射词满足 $B_{w^*}=B_w^{\\mathsf T}$。放大（c3）给出词 $(ww^*)^m$ 满足 $\\mu((B_wB_w^{\\mathsf T})^m)\\ge q^{2m}$，其翻转数为 $2m(r+1)-1$。再用填充（c4）以代价 $c^s$ 延长到长度 $n$，并选取 $M$ 使增益压过该代价。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The quantitative propagation step; it needs c3 and c4 and careful bookkeeping of constants.",
+     "zh": "定量传播步骤，依赖 c3、c4 且需仔细处理常数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eeb5ba4a0dfd3a1e7ff47fb4"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-d17f88bd00cae7246588c933"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The prop quantifies over k ≥ 1, words w, tournaments on N ≥ 1 vertices, and the hypothesis 1 < 2^k·t(w,T), which is q > 1. It concludes 2 ≤ N, as the source states ('Then $N\\geq2$'). For every n with 2k·M ≤ n, compared in ℤ with M = 1 + ⌊k·log(1/c)/log q⌋ and c = (N−1)/N exactly as in eq. (cutoff), it gives two conclusions. First, there is a word v of length n with 1 < 2^n·t(v,T), which is 'non-TAS in this same T'. Second, f(n)/n ≤ (φ(w)+1)/k + 2k/n, which is eq. (upper). There are no quantifier-order problems. N = 1 makes the hypothesis impossible, so the junk value of `Real.log` there does not matter. Since M ≥ 1, we get n ≥ 2, so the real division is genuine. I re-derived the proof: m ≥ M > k·log(1/c)/log q gives c^{2k}q^{2m} > 1, and f(n) ≤ 2m(r+1) − 1 + s with s < 2k gives the stated bound. So the statement is the source's claim and is true. Making it a key_lemma under claim s1 with an empty claims list is reasonable, because s1 is assigned to c1."
+   },
+   "provenance": {
+    "whole_key": "468d87e49bd7e34faeddba7968e891cbceff6f6c7a585a23694c31f439088760",
+    "child_key": "75e1cccca651370d8a2d2bea5e99a1c188a14d98a85efbe357a3cff26053e53d",
+    "whole_proposal_sha256": "b16381577d053d22fe89b7f79a74212e8be703f80e6dfdd729fde96fe643a6bd",
+    "whole_audit_sha256": "119e98172b4d8fcf4b0ec10f2b72e6df7ca60c966f8da0d3dcb884b7ee85fc18",
+    "proposal_sha256": "74aadd3c3002141b37ba8932f7248d8fb6f4fa8ac7d235d52568efbd22901dcf",
+    "audit_sha256": "ffd73d404f09b2a185cb9831c55e220f7ea2b7fd7b7895624c8b0defe5e93945"
+   }
+  },
+  {
+   "id": "direct-eeb5ba4a0dfd3a1e7ff47fb4",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f2dc2d2fb0c3fb6257fe08da396a4c916e6636b79a3f84430bf4c8eac24f2eb5",
+    "bytes": 13993,
+    "locator": "quote_1: bytes 5502..5576 sha256 fb1e32a269693c87ef7b1a65fa7ba91f50f642c99b6368473ca91acff67bffda; quote_2: bytes 5580..5621 sha256 d87c69c8feefe645c1c93efe0e8c119123a5a4a4826a5a4ef222d0a9833e30ef; quote_3: bytes 5013..5095 sha256 e3034d55bfe5099041b59ea3e76d4006cd20a992188d11c77fd16ac6b7a7310a"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 2): `μ(B) = 1ᵀ B 1 / N`, with `1` the all-one column vector.\nnoncomputable def muCL {N : ℕ} (B : Matrix (Fin N) (Fin N) ℝ) : ℝ :=\n  (∑ i, ∑ j, B i j) / (N : ℝ)\n\n-- Source Lemma 2: for a real `N × N` matrix `B` with `μ(B) > 1` and an integer `m ≥ 0`,\n-- `μ((B Bᵀ)^m) ≥ μ(B)^{2m}`.\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, ∀ B : Matrix (Fin N) (Fin N) ℝ, 1 < muCL B →\n    ∀ m : ℕ, muCL B ^ (2 * m) ≤ muCL ((B * B.transpose) ^ m)\n",
+   "target_sha256": "68ddede56c7349ff0a8fdf1e303fe559fd5d39c196ad3a8646a9e9d6c2ee2a13",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "68ddede56c7349ff0a8fdf1e303fe559fd5d39c196ad3a8646a9e9d6c2ee2a13",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:43:06.594519334Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mu(B)=\\mathbf 1^{\\mathsf T}B\\mathbf 1/N$, the sum of all entries divided by $N$.",
+     "domains": "$N\\in\\mathbb N$, $B\\in\\mathbb R^{N\\times N}$, $m\\in\\mathbb N$.",
+     "quantifiers": "For all $N$ and all real $N\\times N$ matrices $B$ with $\\mu(B)>1$, and for all integers $m\\ge0$.",
+     "assumptions": "$\\mu(B)>1$.",
+     "conclusions": "$\\mu((BB^{\\mathsf T})^m)\\ge\\mu(B)^{2m}$.",
+     "boundaries": "$m=0$ is included and both sides equal 1. $N=0$ makes the hypothesis false ($\\mu=0$).",
+     "nonvacuity": "For example $N=1$, $B=(2)$ gives $\\mu(B)=2>1$. In the paper the lemma is applied to $B=B_w$ for a non-TAS word $w$, where $\\mu(B_w)=q>1$.",
+     "why_useful": "Gives exponential growth of the normalized homomorphism mass under repetition of the reflected word $ww^*$. This is the amplification step behind c1 and c2.",
+     "prerequisites": "Cauchy–Schwarz, the spectral theorem for the symmetric PSD matrix $BB^{\\mathsf T}$, and Jensen's inequality for $x^m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Reflected-power amplification of the mean entry sum",
+     "statement": "For a real $N\\times N$ matrix $B$ put $\\mu(B)=\\mathbf 1^{\\mathsf T}B\\mathbf 1/N$, the sum of all entries divided by $N$. If $\\mu(B)>1$, then for every integer $m\\ge0$, $\\mu\\big((BB^{\\mathsf T})^m\\big)\\ge \\mu(B)^{2m}$.",
+     "motivation": "It gives exponential growth of the normalized homomorphism mass when the reflected word is repeated, which is the amplification step behind c1 and c2.",
+     "credit": "Proved in the note by Haobo Ma and Wenlin Zhang with a spectral proof. The paper says it is the square-matrix case of Banks, Harcharras, Neuwirth and Ricard, Theorem 1.1.",
+     "contribution": "The matrix $BB^{\\mathsf T}$ is symmetric positive semidefinite, so the spectral theorem applies. Cauchy–Schwarz gives $\\mu(BB^{\\mathsf T})\\ge\\mu(B)^2$, and Jensen's inequality for $x\\mapsto x^m$ on the spectral measure carries this to the $m$-th power."
+    },
+    "zh": {
+     "title": "反射幂的元素和均值放大",
+     "statement": "对实 $N\\times N$ 矩阵 $B$，令 $\\mu(B)=\\mathbf 1^{\\mathsf T}B\\mathbf 1/N$，即所有元素之和除以 $N$。若 $\\mu(B)>1$，则对每个整数 $m\\ge0$，$\\mu\\big((BB^{\\mathsf T})^m\\big)\\ge \\mu(B)^{2m}$。",
+     "motivation": "当重复反射词时，它给出归一化同态质量的指数增长，是 c1 与 c2 背后的放大步骤。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在该文中用谱方法证明。文中指出这是 Banks、Harcharras、Neuwirth 与 Ricard 定理 1.1 的方阵情形。",
+     "contribution": "矩阵 $BB^{\\mathsf T}$ 对称半正定，故可用谱定理。Cauchy–Schwarz 给出 $\\mu(BB^{\\mathsf T})\\ge\\mu(B)^2$，再对谱测度用 $x\\mapsto x^m$ 的 Jensen 不等式推到 $m$ 次幂。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained linear-algebra inequality with no graph-theoretic definitions.",
+     "zh": "一个自足的线性代数不等式，不涉及图论定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`muCL B = (∑ i, ∑ j, B i j)/N` is exactly 1ᵀB1/N. The prop says: for every N, every real Fin N × Fin N matrix B with 1 < μ(B), and every m : ℕ, μ(B)^(2m) ≤ μ((B·Bᵀ)^m). This is Lemma 2 word for word. m = 0 is included and both sides equal 1, and N = 0 makes the hypothesis false (μ = 0). The statement holds for arbitrary real B by Cauchy–Schwarz and Jensen, as in the source proof, so nothing is weakened or strengthened."
+   },
+   "provenance": {
+    "whole_key": "468d87e49bd7e34faeddba7968e891cbceff6f6c7a585a23694c31f439088760",
+    "child_key": "e28f221c6c957a10ba99460ea8d282e55bb1358d0dd36a46f12ca1424da43819",
+    "whole_proposal_sha256": "b16381577d053d22fe89b7f79a74212e8be703f80e6dfdd729fde96fe643a6bd",
+    "whole_audit_sha256": "119e98172b4d8fcf4b0ec10f2b72e6df7ca60c966f8da0d3dcb884b7ee85fc18",
+    "proposal_sha256": "3056cbe71e2357affc2b793f545cead935086d11ded6f40eb542f51d90108637",
+    "audit_sha256": "6c55735fc82577072a714ba3b782b65320abdda434d2d0725826812a9146c6b9"
+   }
+  },
+  {
+   "id": "direct-d17f88bd00cae7246588c933",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f2dc2d2fb0c3fb6257fe08da396a4c916e6636b79a3f84430bf4c8eac24f2eb5",
+    "bytes": 13993,
+    "locator": "quote_1: bytes 6195..6271 sha256 928ff45105519478740fbf10ef60c903a873504d44ba6653d7c1eda3886e0658; quote_2: bytes 6275..6321 sha256 15378ff7ebcffbf9e85640bf7d777fe4c29982e3b881c4ec10f76435aff55c20; quote_3: bytes 4851..5012 sha256 860ae4e997d06abb846945636bb65b44354c11bf92eb275e483da9c2a17d1bf8"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): a tournament on the vertex set `Fin N` is a loopless\n-- directed graph with exactly one arc between each pair of distinct vertices.\n-- `adj i j = true` encodes the arc `i → j`.\ndef IsTournamentCL {N : ℕ} (adj : Fin N → Fin N → Bool) : Prop :=\n  (∀ i, adj i i = false) ∧ ∀ i j, i ≠ j → (adj i j = true ↔ adj j i = false)\n\n-- Source (Sec. 2): `A_{ij} = 2/N` if `i → j`, and `0` otherwise.\nnoncomputable def AmatCL {N : ℕ} (adj : Fin N → Fin N → Bool) : Matrix (Fin N) (Fin N) ℝ :=\n  fun i j => if adj i j = true then 2 / (N : ℝ) else 0\n\n-- Source (Sec. 2): `A_+ = A`, `A_- = Aᵀ`, `B_w = A_{w_1} ⋯ A_{w_k}`; the empty product is `I`.\n-- Words are lists of signs (`true = +`), so concatenation `uv` is `u ++ v`.\nnoncomputable def BwordCL {N : ℕ} (adj : Fin N → Fin N → Bool) (w : List Bool) :\n    Matrix (Fin N) (Fin N) ℝ :=\n  (w.map (fun b => if b then AmatCL adj else (AmatCL adj).transpose)).prod\n\n-- Source (Sec. 2): `μ(B) = 1ᵀ B 1 / N`.\nnoncomputable def muCL {N : ℕ} (B : Matrix (Fin N) (Fin N) ℝ) : ℝ :=\n  (∑ i, ∑ j, B i j) / (N : ℝ)\n\n-- Source Lemma 3 (fixed tournament `T` on `[N]`, `N ≥ 1`): for any word `u` and integer\n-- `s ≥ 0`, some word `v` of length `s` satisfies `μ(B_{uv}) ≥ c^s μ(B_u)`, `c = (N-1)/N`.\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 1 ≤ N → ∀ adj : Fin N → Fin N → Bool, IsTournamentCL adj →\n    ∀ u : List Bool, ∀ s : ℕ, ∃ v : List Bool, v.length = s ∧\n      (((N : ℝ) - 1) / (N : ℝ)) ^ s * muCL (BwordCL adj u) ≤ muCL (BwordCL adj (u ++ v))\n",
+   "target_sha256": "9a0242dd7fa7cd8b50666b1be8f1a190b8e8302970d362b91eace2ef8ce9d2ce",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a0242dd7fa7cd8b50666b1be8f1a190b8e8302970d362b91eace2ef8ce9d2ce",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:43:16.684170713Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a tournament $T$ on $[N]$: $A_{ij}=2/N$ if $i\\to j$, else 0. $A_+=A$ and $A_-=A^{\\mathsf T}$. $B_w=A_{w_1}\\cdots A_{w_k}$, with the empty product equal to $I$. $\\mu(B)=\\mathbf1^{\\mathsf T}B\\mathbf1/N$.",
+     "domains": "$N\\ge1$, $T$ a tournament on $[N]$, $u$ a finite sign word of any length (including 0), $s\\in\\mathbb N$, $v\\in\\{+,-\\}^s$.",
+     "quantifiers": "For every tournament $T$ on $N\\ge1$ vertices, every word $u$ and every $s\\ge0$, there exists $v$ of length $s$ with $\\mu(B_{uv})\\ge c^s\\mu(B_u)$.",
+     "assumptions": "$T$ is a tournament on $N\\ge1$ vertices (fixed in Section 2). No other hypotheses.",
+     "conclusions": "$\\exists v$, $|v|=s$, $\\mu(B_{uv})\\ge((N-1)/N)^s\\mu(B_u)$.",
+     "boundaries": "$s=0$ is included ($v$ empty, equality). $u$ may be empty ($B_u=I$, $\\mu=1$). $N=1$ gives $c=0$ and is included.",
+     "nonvacuity": "Any tournament works, e.g. the transitive tournament $T_{128}$ used in the paper.",
+     "why_useful": "Pads a repeated reflected word to any length while losing only a controlled factor $c^s$. This gives the result at every sufficiently large length, not just multiples of $2k$.",
+     "prerequisites": "The tournament identity $(A+A^{\\mathsf T})\\mathbf1=2c\\mathbf1$ and induction on $s$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Tournament padding: a sign extension of length s loses at most a factor c^s",
+     "statement": "Let $T$ be a tournament on $[N]$, $N\\ge1$, with $A_{ij}=2/N$ if $i\\to j$ and $A_{ij}=0$ otherwise. Put $A_+=A$, $A_-=A^{\\mathsf T}$, $B_w=A_{w_1}\\cdots A_{w_k}$ (empty product $=I$), $\\mu(B)=\\mathbf 1^{\\mathsf T}B\\mathbf 1/N$ and $c=(N-1)/N$. For every word $u$ (possibly empty) and every integer $s\\ge0$ there is a word $v\\in\\{+,-\\}^s$ with $\\mu(B_{uv})\\ge c^s\\mu(B_u)$, where $uv$ is concatenation.",
+     "motivation": "It pads a repeated reflected word to any length while losing only a controlled factor $c^s$, so the result holds at every large length and not only at multiples of $2k$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "In a tournament $(A+A^{\\mathsf T})\\mathbf 1=2c\\mathbf 1$, so at each step the two possible next signs together keep a total mass $2c$ times the current one. The better of the two therefore keeps at least a factor $c$, and induction on $s$ gives $c^s$."
+    },
+    "zh": {
+     "title": "竞赛图填充：长度为 s 的符号延伸至多损失因子 c^s",
+     "statement": "设 $T$ 为 $[N]$ 上的竞赛图，$N\\ge1$，当 $i\\to j$ 时 $A_{ij}=2/N$，否则 $A_{ij}=0$。令 $A_+=A$，$A_-=A^{\\mathsf T}$，$B_w=A_{w_1}\\cdots A_{w_k}$（空积为 $I$），$\\mu(B)=\\mathbf 1^{\\mathsf T}B\\mathbf 1/N$，$c=(N-1)/N$。则对每个词 $u$（可为空）及每个整数 $s\\ge0$，存在词 $v\\in\\{+,-\\}^s$ 使 $\\mu(B_{uv})\\ge c^s\\mu(B_u)$，其中 $uv$ 为连接。",
+     "motivation": "它把重复的反射词填充到任意长度而只损失可控因子 $c^s$，因此结论对所有大长度成立，而不仅限于 $2k$ 的倍数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "在竞赛图中 $(A+A^{\\mathsf T})\\mathbf 1=2c\\mathbf 1$，所以每一步两个可能的下一符号合起来保留当前质量的 $2c$ 倍。较好的一个因而至少保留因子 $c$，对 $s$ 归纳即得 $c^s$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short and self-contained once the matrices are set up; a good second target.",
+     "zh": "矩阵设定好后简短且自足，是很好的第二个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`AmatCL` has entries 2/N exactly where `adj i j`, which matches A_{ij} = 2/N for i→j. `BwordCL` is the in-order list product of A (for '+') and Aᵀ (for '−'), with the empty product equal to 1 = I, as in the source. `muCL` is μ. The prop covers every tournament on N ≥ 1 vertices (the fixed T of Section 2), every word u including the empty word, and every s. It asserts that some v with v.length = s satisfies ((N−1)/N)^s·μ(B_u) ≤ μ(B_{u++v}), which is exactly Lemma 3. The statement is true by (A + Aᵀ)1 = 2c·1 and induction, and the s = 0 and N = 1 boundaries are handled correctly."
+   },
+   "provenance": {
+    "whole_key": "468d87e49bd7e34faeddba7968e891cbceff6f6c7a585a23694c31f439088760",
+    "child_key": "4a0d98528be6bcf0b8755eefce6347bbaf69cda99109f0b9019fde20b9ddf440",
+    "whole_proposal_sha256": "b16381577d053d22fe89b7f79a74212e8be703f80e6dfdd729fde96fe643a6bd",
+    "whole_audit_sha256": "119e98172b4d8fcf4b0ec10f2b72e6df7ca60c966f8da0d3dcb884b7ee85fc18",
+    "proposal_sha256": "f4ac6127af058c631e3c47f44ae0d8b9234653b9fed7ec1f705dbccb68a28f12",
+    "audit_sha256": "87587b7cabe132276511a06d321b9f7ca85d35ca2d0588f8d354633a3f05c0d7"
+   }
+  },
+  {
+   "id": "direct-1f01ce66bb4f4757bb480973",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f2dc2d2fb0c3fb6257fe08da396a4c916e6636b79a3f84430bf4c8eac24f2eb5",
+    "bytes": 13993,
+    "locator": "quote_1: bytes 8452..8511 sha256 5ff83ff091b5a28dc6f14f058e3a6de97f044f455f5520daa7a850b0bc2edbea"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): a tournament on the vertex set `Fin N` is a loopless\n-- directed graph with exactly one arc between each pair of distinct vertices.\n-- `adj i j = true` encodes the arc `i → j`.\ndef IsTournamentCL {N : ℕ} (adj : Fin N → Fin N → Bool) : Prop :=\n  (∀ i, adj i i = false) ∧ ∀ i j, i ≠ j → (adj i j = true ↔ adj j i = false)\n\n-- Source: a word `w ∈ {+,-}^k` is encoded as `Fin k → Bool` (`true = +`).\n-- The flip count `φ(w)` = number of `i` with `1 ≤ i < k` and `w_i ≠ w_{i+1}` (0-indexed here).\ndef flipsCL {k : ℕ} (w : Fin k → Bool) : ℕ :=\n  (Finset.univ.filter (fun i : Fin k => ∃ h : i.val + 1 < k, w i ≠ w ⟨i.val + 1, h⟩)).card\n\n-- Source: `P(w)` has vertices `0,…,k`, with `i-1 → i` if `w_i = +` and `i → i-1` if\n-- `w_i = -`.  Homomorphisms are arbitrary (not necessarily injective) arc-preserving maps.\ndef homCountCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℕ :=\n  (Finset.univ.filter (fun φ : Fin (k + 1) → Fin N =>\n    ∀ i : Fin k, if w i then adj (φ i.castSucc) (φ i.succ) = true\n      else adj (φ i.succ) (φ i.castSucc) = true)).card\n\n-- Source: `t(w,T) = |Hom(P(w),T)| / N^{k+1}`.\nnoncomputable def densityCL {k N : ℕ} (w : Fin k → Bool) (adj : Fin N → Fin N → Bool) : ℝ :=\n  (homCountCL w adj : ℝ) / (N : ℝ) ^ (k + 1)\n\n-- Source: `w` is TAS if `t(w,T) ≤ 2^{-k}` for every tournament `T` (at least one vertex).\ndef IsTASCL {k : ℕ} (w : Fin k → Bool) : Prop :=\n  ∀ N : ℕ, 1 ≤ N → ∀ adj : Fin N → Fin N → Bool, IsTournamentCL adj →\n    densityCL w adj ≤ ((1 : ℝ) / 2) ^ k\n\n-- Source Theorem 1: `𝒟 = {1} ∪ {(φ(w)+1)/|w| : |w| ≥ 1, w not TAS}`, `L = inf 𝒟`.\ndef DCL : Set ℝ :=\n  {1} ∪ {x | ∃ k : ℕ, 1 ≤ k ∧ ∃ w : Fin k → Bool, ¬ IsTASCL w ∧\n    x = ((flipsCL w : ℝ) + 1) / (k : ℝ)}\n\nnoncomputable def LCL : ℝ := sInf DCL\n\n-- Source Corollary 4: `L ≤ 9/19 < 1/2`.\ndef wishpool_target_prop : Prop :=\n  LCL ≤ (9 : ℝ) / 19 ∧ (9 : ℝ) / 19 < 1 / 2\n",
+   "target_sha256": "e8d72e54e8d26ea724f86ad5d17796f0e4cc4c1672587e29c8c5ddfcc05036cb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e8d72e54e8d26ea724f86ad5d17796f0e4cc4c1672587e29c8c5ddfcc05036cb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:43:26.291161243Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L=\\inf\\mathcal D$ with $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|: |w|\\ge1, w\\text{ not TAS}\\}$, using the TAS notion from c1.",
+     "domains": "$L\\in\\mathbb R$.",
+     "quantifiers": "None (a closed numerical inequality about $L$).",
+     "assumptions": "None.",
+     "conclusions": "$L\\le 9/19$ (and $9/19<1/2$).",
+     "boundaries": "Non-strict inequality $L\\le9/19$, as in the source.",
+     "nonvacuity": "Not vacuous: it requires showing that $w=(++--)^4+++$ (19 edges, 8 flips) is non-TAS. The paper does this with $2^{19}D>20!$, $D=4967931050777$, in large transitive tournaments.",
+     "why_useful": "Improves Luck's earlier implied bound $\\limsup f(k)/k\\le1/2$ to $\\lim f(k)/k\\le 9/19$.",
+     "prerequisites": "Theorem 1 (c1/c2), the OEIS A058258 values $a(19), a(20)$ (checked independently by verify.py), and the injective homomorphism count in transitive tournaments."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Upper bound L ≤ 9/19 from the word (++--)^4+++",
+     "statement": "Use the definitions of c1: for a sign word $w$, $\\varphi(w)$ is its number of flips, and $w$ is TAS if $t(w,T)\\le 2^{-|w|}$ for every tournament $T$. With $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|:\\ |w|\\ge1,\\ w\\text{ not TAS}\\}$ and $L=\\inf\\mathcal D$: $L\\le 9/19$, and $9/19<1/2$.",
+     "motivation": "It improves the bound $\\limsup f(k)/k\\le 1/2$ implied by Luck's analysis to $\\lim f(k)/k\\le 9/19$. Together with Chen and Lin's lower bound it places $L$ in $[1/1665,9/19]$; the exact value is open.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Permutation counts are from OEIS A058258, and the earlier $1/2$ bound is implied by Luck's analysis, as the paper states.",
+     "contribution": "Show that $w=(++--)^4+++$, with 19 edges and 8 flips, is not TAS. The paper counts injective homomorphisms into large transitive tournaments, using the permutation count with $2^{19}D>20!$ for $D=4967931050777$. The word gives $(8+1)/19=9/19\\in\\mathcal D$, hence $L\\le 9/19$."
+    },
+    "zh": {
+     "title": "由词 (++--)^4+++ 得到上界 L ≤ 9/19",
+     "statement": "沿用 c1 的定义：对符号词 $w$，$\\varphi(w)$ 为其翻转次数；若对每个竞赛图 $T$ 都有 $t(w,T)\\le 2^{-|w|}$，则 $w$ 为 TAS。设 $\\mathcal D=\\{1\\}\\cup\\{(\\varphi(w)+1)/|w|:\\ |w|\\ge1,\\ w\\text{ 非 TAS}\\}$，$L=\\inf\\mathcal D$。则 $L\\le 9/19$，且 $9/19<1/2$。",
+     "motivation": "它把 Luck 的分析所蕴含的界 $\\limsup f(k)/k\\le 1/2$ 改进为 $\\lim f(k)/k\\le 9/19$。结合 Chen 与 Lin 的下界，$L\\in[1/1665,9/19]$；确切值仍未确定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。排列计数来自 OEIS A058258，较早的 $1/2$ 界如文中所述由 Luck 的分析蕴含。",
+     "contribution": "证明 $w=(++--)^4+++$（19 条边、8 次翻转）不是 TAS。文中在大型传递竞赛图中计数单射同态，利用排列计数并验证 $2^{19}D>20!$，其中 $D=4967931050777$。该词给出 $(8+1)/19=9/19\\in\\mathcal D$，故 $L\\le 9/19$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete numerical corollary; it needs a large exact computation of homomorphism counts.",
+     "zh": "具体的数值推论，需要对同态数做大规模精确计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ef005581557baa02d082e8d0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The prop `LCL ≤ 9/19 ∧ 9/19 < 1/2` uses the same L = inf 𝒟 as c1, so it is exactly Corollary 4's display 'L ≤ 9/19 < 1/2'. The witness (++−−)^4+++ is not built into the statement, so the prop is nonvacuous: proving it requires exhibiting a non-TAS word with (φ+1)/k ≤ 9/19. Labelling this corollary other_result is appropriate."
+   },
+   "provenance": {
+    "whole_key": "468d87e49bd7e34faeddba7968e891cbceff6f6c7a585a23694c31f439088760",
+    "child_key": "3a6dd70bab528cbb04fb28f7d35f94e438da6304fc8f27f84a297a48680cc9a6",
+    "whole_proposal_sha256": "b16381577d053d22fe89b7f79a74212e8be703f80e6dfdd729fde96fe643a6bd",
+    "whole_audit_sha256": "119e98172b4d8fcf4b0ec10f2b72e6df7ca60c966f8da0d3dcb884b7ee85fc18",
+    "proposal_sha256": "4addcffe4c5290cd73db848ecad70ee283707f11c763130bd032d00d6a9a480e",
+    "audit_sha256": "edc5044c00a0ccc05a235d7c748d9a319a13a65e60a06fd6de5df3913d377a27"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,516 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "cheng-milne-hall-wiseman-2016-four-qubit-correlation-monogamy",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24405778-mixed-state-extensions-and-a-proof-of-the-cheng-milne-hall-wiseman-2016",
+  "revision": "91fb64d2e2b4d32eb211d91ce113d51128c30f46",
+  "tree": "a4baadac863cbc147edc397b1564d94919769e6d"
+ },
+ "archive_sha256": "e869fe9995fd346857c89ddd19372e6854b0f24577b001ce860c5b25f826503c",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24405778\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24405779\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12860, \"sha256\": \"e869fe9995fd346857c89ddd19372e6854b0f24577b001ce860c5b25f826503c\", \"url\": \"/api/v1/collected-papers/cheng-milne-hall-wiseman-2016-four-qubit-correlation-monogamy/files/source?version=2\"}, \"work\": \"cheng-milne-hall-wiseman-2016-four-qubit-correlation-monogamy\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-b02c30c617836fd6d4e88b35",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 2946..3185 sha256 4250f6bb9112f60924e7a3226d3ef3f8f59e7c69617162d0beff55110d0e0dd2; quote_2: bytes 2464..2566 sha256 7073c248857223bb8227b7207017eba2a0473c8a4b180cda4d7bc9cd47a7cec3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Single-qubit Pauli operators, index 0 = identity, 1 = σ_x, 2 = σ_y, 3 = σ_z\n-- (the source's σ_0, σ_1, σ_2 = σ_x, σ_y, σ_z are `pauli4 (i.succ)` for i : Fin 3).\ndef pauli4 : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => 1\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n-- Tensor product of one operator per qubit on (ℂ²)^{⊗n}, computational basis\n-- indexed by bit strings `Fin n → Fin 2` (\"identity factors are implicit\").\ndef tensorOp {n : ℕ} (M : Fin n → Matrix (Fin 2) (Fin 2) ℂ) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => ∏ k, M k (x k) (y k)\n\n-- Density matrix: ρ ≥ 0 with trace one.\ndef IsDensity {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Expectation Tr(ρ M) (real for Hermitian M).\nnoncomputable def expect {n : ℕ} (ρ M : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : ℝ :=\n  (ρ * M).trace.re\n\n-- (T_{AX})_{ij} = Tr(ρ σ_i^A σ_j^X), i, j ∈ {x, y, z}\nnoncomputable def corrMat {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n    (A X : Fin n) (i j : Fin 3) : ℝ :=\n  expect ρ (tensorOp fun k => if k = A then pauli4 i.succ else if k = X then pauli4 j.succ else 1)\n\n-- ‖T_{AX}‖_F^2 = Σ_{i,j} T_{ij}^2\nnoncomputable def frobSq {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) (A X : Fin n) : ℝ :=\n  ∑ i : Fin 3, ∑ j : Fin 3, corrMat ρ A X i j ^ 2\n\n-- |ψ⟩⟨ψ|\ndef pureState {n : ℕ} (ψ : (Fin n → Fin 2) → ℂ) : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n-- |0000⟩\ndef ket0000 : (Fin 4 → Fin 2) → ℂ := fun x => if x = (fun _ => 0) then 1 else 0\n\n-- (|0000⟩ + |1111⟩)/√2\nnoncomputable def ketGHZ : (Fin 4 → Fin 2) → ℂ := fun x =>\n  if x = (fun _ => 0) ∨ x = (fun _ => 1) then ((Real.sqrt 2)⁻¹ : ℝ) else 0\n\n-- Qubits A, B, C, D are 0, 1, 2, 3.\ndef wishpool_target_prop : Prop :=\n  (∀ ρ : Matrix (Fin 4 → Fin 2) (Fin 4 → Fin 2) ℂ, IsDensity ρ →\n      frobSq ρ 0 1 + frobSq ρ 0 2 + frobSq ρ 0 3 ≤ 3) ∧\n  (frobSq (pureState ket0000) 0 1 + frobSq (pureState ket0000) 0 2\n      + frobSq (pureState ket0000) 0 3 = 3) ∧\n  (frobSq (pureState ketGHZ) 0 1 + frobSq (pureState ketGHZ) 0 2\n      + frobSq (pureState ketGHZ) 0 3 = 3)\n",
+   "target_sha256": "b5919d91a1664d7a348934d7ac7fe361735107832afbb5798446ea64201823bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b5919d91a1664d7a348934d7ac7fe361735107832afbb5798446ea64201823bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:04.928093636Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A four-qubit density matrix is a positive semidefinite operator $\\rho$ of trace one on $(\\mathbb C^2)^{\\otimes 4}$, qubits labelled $A,B,C,D$. With $\\sigma_0=\\sigma_x,\\sigma_1=\\sigma_y,\\sigma_2=\\sigma_z$ and $P_{tij}=\\sigma_i^A\\sigma_j^{X_t}$ (identity on the other qubits), $(X_0,X_1,X_2)=(B,C,D)$, the correlation matrix is $(T_{AX_t})_{ij}=\\operatorname{Tr}(\\rho P_{tij})$ (real), and $\\|T\\|_F^2=\\sum_{i,j}T_{ij}^2$.",
+     "domains": "$\\rho$ ranges over $16\\times16$ complex PSD matrices of trace one; indices $i,j\\in\\{x,y,z\\}$.",
+     "quantifiers": "For all four-qubit density matrices $\\rho$: the inequality. Plus two concrete equality instances.",
+     "assumptions": "$\\rho\\ge 0$, $\\operatorname{Tr}\\rho=1$. No purity or separability assumption.",
+     "conclusions": "$\\|T_{AB}\\|_F^2+\\|T_{AC}\\|_F^2+\\|T_{AD}\\|_F^2\\le 3$; and equality holds for $|0000\\rangle\\langle0000|$ and for the GHZ state $(|0000\\rangle+|1111\\rangle)/\\sqrt2$.",
+     "boundaries": "The bound 3 is attained (non-strict inequality), by the product and GHZ states stated.",
+     "nonvacuity": "Density matrices exist (e.g. $|0000\\rangle\\langle0000|$, for which the sum equals 3 per the source proof: only $\\langle\\sigma_z^A\\sigma_z^X\\rangle=1$ are nonzero).",
+     "why_useful": "Proves the CMHW (2016) Sec. III C Eq. (36) conjecture for all density matrices, which yields the mixed-state steering-volume monogamy (Corollary 3), the many-receiver bounds and the bound $L_{BCD}\\ge a^2$.",
+     "prerequisites": "Correlation complementarity lemma (Lemma 2, Kurzyński et al. 2011 / Wehner–Winter 2008); the partition of the 27 operators $P_{tij}$ into three anticommuting families $\\mathcal F_k=\\{P_{t,k+t,j}\\}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Four-qubit correlation monogamy bound of 3",
+     "statement": "Let $\\rho$ be a four-qubit density matrix (positive semidefinite, trace one, on $(\\mathbb C^2)^{\\otimes4}$) on qubits $A,B,C,D$. Write $\\sigma_x,\\sigma_y,\\sigma_z$ for the Pauli matrices and define the real $3\\times3$ correlation matrix $(T_{AX})_{ij}=\\operatorname{Tr}(\\rho\\,\\sigma_i^A\\sigma_j^X)$ for $X\\in\\{B,C,D\\}$, with identity on the other qubits and $\\|T\\|_F^2=\\sum_{i,j}T_{ij}^2$. Then $\\|T_{AB}\\|_F^2+\\|T_{AC}\\|_F^2+\\|T_{AD}\\|_F^2\\le3$. The constant 3 is attained, both by $|0000\\rangle\\langle0000|$ and by the GHZ state $(|0000\\rangle+|1111\\rangle)/\\sqrt2$.",
+     "motivation": "Cheng, Milne, Hall and Wiseman showed that for pure four-qubit states the normalized steering-ellipsoid volumes of $B,C,D$ as seen from $A$ obey a monogamy inequality. They conjectured, as their Eq. (36), that this extends to mixed states through this bound on correlation matrices. It says that the correlations of $A$ with three other qubits cannot all be large at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The statement was conjectured by Cheng, Milne, Hall and Wiseman (2016, arXiv:1606.02390v2, Sec. III C, Eq. (36)). The product and generalized-GHZ cases were previously treated by Cui, Huang and Zhang (2019). The method is correlation complementarity of Kurzyński et al. (2011) and Wehner–Winter (2008).",
+     "contribution": "The 27 two-body Pauli observables $\\sigma_i^A\\sigma_j^X$ are split into three families of nine, with the pairing $i=k+t$ for $X_t$ in family $k$. Within each family any two operators anticommute. The correlation complementarity lemma then bounds the sum of squared expectations of each family by 1, and the three bounds add up to 3. The argument works for all density matrices, with no purity assumption."
+    },
+    "zh": {
+     "title": "四量子比特关联单配性：界为 3",
+     "statement": "设 $\\rho$ 为作用于 $(\\mathbb C^2)^{\\otimes4}$ 上、标记为 $A,B,C,D$ 的四量子比特密度矩阵（半正定、迹为 1）。记 $\\sigma_x,\\sigma_y,\\sigma_z$ 为 Pauli 矩阵，对 $X\\in\\{B,C,D\\}$ 定义实 $3\\times3$ 关联矩阵 $(T_{AX})_{ij}=\\operatorname{Tr}(\\rho\\,\\sigma_i^A\\sigma_j^X)$（其余量子比特上作用单位算符），并令 $\\|T\\|_F^2=\\sum_{i,j}T_{ij}^2$。则 $\\|T_{AB}\\|_F^2+\\|T_{AC}\\|_F^2+\\|T_{AD}\\|_F^2\\le3$。常数 3 可以取到：$|0000\\rangle\\langle0000|$ 与 GHZ 态 $(|0000\\rangle+|1111\\rangle)/\\sqrt2$ 均取等号。",
+     "motivation": "Cheng、Milne、Hall 与 Wiseman 证明了对四量子比特纯态，从 $A$ 看 $B,C,D$ 的归一化导引椭球体积满足单配性不等式。他们猜想（其 Eq. (36)）可通过关联矩阵的这一界推广到混合态。该界表明 $A$ 与其他三个量子比特的关联不可能同时都很大。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。该命题由 Cheng、Milne、Hall 与 Wiseman（2016，arXiv:1606.02390v2，第 III C 节，Eq. (36)）提出为猜想。乘积态与广义 GHZ 态的情形此前由 Cui、Huang 与 Zhang（2019）处理。方法为 Kurzyński 等（2011）与 Wehner–Winter（2008）的关联互补性。",
+     "contribution": "将 27 个双体 Pauli 可观测量 $\\sigma_i^A\\sigma_j^X$ 分为三族，每族九个，其中接收方 $X_t$ 属于第 $k$ 族的条件是 $i=k+t$。每族内任意两个算符反对易。由关联互补性引理，每族期望平方和不超过 1，三族相加得 3。该论证适用于所有密度矩阵，不需要纯态假设。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main theorem, but its proof needs the complementarity lemma c2 and the Pauli family partition. Attack it after c2.",
+     "zh": "这是主定理，但其证明依赖互补性引理 c2 与 Pauli 算符的分族。建议先完成 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0bb1c5ccfa2b2acb58830101"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The basis `Fin 4 → Fin 2`, the Kronecker product `tensorOp` (entry ∏_k M k (x k) (y k)), the Pauli matrices `pauli4 1..3` and `corrMat ρ A X i j = Re Tr(ρ σ_i^A σ_j^X)` reproduce the source's P_{tij} and (T_{AX_t})_{ij}=Tr(ρP_{tij}); the real part is harmless since ρ and the Pauli words are Hermitian. `IsDensity` is exactly 'ρ≥0, trace one', the universal statement `frobSq ρ 0 1 + frobSq ρ 0 2 + frobSq ρ 0 3 ≤ 3` is Eq. (star) with no added or dropped hypotheses, and both equality witnesses |0000⟩ and (|0000⟩+|1111⟩)/√2 are encoded as rank-one projectors with the correct amplitudes (the only nonzero incident correlations are the zz ones, so both sums are indeed 3). Role main_result and the fields are accurate."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "9244f5f34a4a2905615563a7a99e4c0fef2e68a00b098c820e599e0b5a4d2172",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "c970a8439993bcffc8e7e3aece33dc7d1225aa31e1bfcb9c664c96b0cd77a984",
+    "audit_sha256": "3c9c7c27061e905ff2ffe84244f01210df1e8bf198db691dee59f1051595225b"
+   }
+  },
+  {
+   "id": "direct-0bb1c5ccfa2b2acb58830101",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 3477..3663 sha256 58785258491fa2ec2806005253c71a84102b510ac00383f11c91dc7c3c2804d8"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Correlation complementarity (Lemma 2 of the note): pairwise anticommuting\n-- Hermitian involutions Q_1, ..., Q_r on a finite-dimensional Hilbert space ℂ^d,\n-- and any density matrix ρ (ρ ≥ 0, Tr ρ = 1), satisfy Σ_ℓ Tr(ρ Q_ℓ)^2 ≤ 1.\n-- Tr(ρ Q_ℓ) is real for Hermitian Q_ℓ, so taking the real part is faithful.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : Type) [Fintype d] [DecidableEq d] (r : ℕ) (Q : Fin r → Matrix d d ℂ)\n    (ρ : Matrix d d ℂ),\n    (∀ l, (Q l).IsHermitian) →\n    (∀ l, Q l * Q l = 1) →\n    (∀ l m, l ≠ m → Q l * Q m = -(Q m * Q l)) →\n    ρ.PosSemidef → ρ.trace = 1 →\n    ∑ l, ((ρ * Q l).trace.re) ^ 2 ≤ 1\n",
+   "target_sha256": "7546c3d4b90a332497ad5ac72ba52261ab0cfc8c4134cd148bff40220848381e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7546c3d4b90a332497ad5ac72ba52261ab0cfc8c4134cd148bff40220848381e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:14.224326066Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Density matrix: positive semidefinite, trace one. All other notions (Hermitian, identity, anticommutation) are standard matrix vocabulary.",
+     "domains": "A finite-dimensional complex Hilbert space $\\mathbb C^d$ (any finite index type); $r\\in\\mathbb N$; $Q_1,\\dots,Q_r$ complex $d\\times d$ matrices; $\\rho$ a complex $d\\times d$ matrix.",
+     "quantifiers": "For every dimension, every $r$, every family $Q_\\ell$ and every $\\rho$: hypotheses imply the conclusion.",
+     "assumptions": "Each $Q_\\ell$ Hermitian; $Q_\\ell^2=\\mathbb 1$; $Q_\\ell Q_m=-Q_mQ_\\ell$ for $\\ell\\neq m$; $\\rho\\ge0$, $\\operatorname{Tr}\\rho=1$.",
+     "conclusions": "$\\sum_{\\ell}\\operatorname{Tr}(\\rho Q_\\ell)^2\\le 1$.",
+     "boundaries": "$r=0$ gives the empty sum $0\\le1$; $r=1$ gives $|\\langle Q\\rangle|\\le1$. Equality possible (e.g. an eigenstate of one $Q_\\ell$).",
+     "nonvacuity": "The source's nine-element families $\\mathcal F_k$ of two-qubit Pauli products are pairwise anticommuting Hermitian involutions; e.g. the three single-qubit Pauli matrices with any qubit state.",
+     "why_useful": "This is the tool bounding each of the three nine-operator families in the proof of the main Theorem; it is a general uncertainty-type relation.",
+     "prerequisites": "Positivity of variance $\\operatorname{Tr}(\\rho(H-s\\mathbb 1)^2)\\ge0$ for $H=\\sum a_\\ell Q_\\ell$, $H^2=s\\mathbb 1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Correlation complementarity for anticommuting involutions",
+     "statement": "Let $Q_1,\\dots,Q_r$ be Hermitian complex $d\\times d$ matrices with $Q_\\ell^2=\\mathbb 1$ for all $\\ell$ and $Q_\\ell Q_m=-Q_mQ_\\ell$ for all $\\ell\\neq m$. Then every density matrix $\\rho$ (positive semidefinite, trace one) satisfies $\\sum_{\\ell=1}^r\\operatorname{Tr}(\\rho Q_\\ell)^2\\le1$.",
+     "motivation": "This is an uncertainty-type relation: pairwise anticommuting observables cannot all have sharply defined values in the same state. It is the tool that bounds each family of nine Pauli products in the proof of c1.",
+     "credit": "The note by Ma and Zhang includes a proof. The result is correlation complementarity as used by Kurzyński et al. (2011, Eq. (1)) and the anticommuting-observable bound of Wehner and Winter (2008, Lemma 2).",
+     "contribution": "Put $a_\\ell=\\operatorname{Tr}(\\rho Q_\\ell)$, $s=\\sum_\\ell a_\\ell^2$ and $H=\\sum_\\ell a_\\ell Q_\\ell$. Anticommutation and $Q_\\ell^2=\\mathbb 1$ give $H^2=s\\,\\mathbb 1$. Positivity of $\\operatorname{Tr}(\\rho(H-s\\mathbb 1)^2)$ together with $\\operatorname{Tr}(\\rho H)=s$ then yields $s^2\\le s$, hence $s\\le1$."
+    },
+    "zh": {
+     "title": "反对易对合算符的关联互补性",
+     "statement": "设 $Q_1,\\dots,Q_r$ 为复 $d\\times d$ Hermite 矩阵，满足对所有 $\\ell$ 有 $Q_\\ell^2=\\mathbb 1$，且对所有 $\\ell\\neq m$ 有 $Q_\\ell Q_m=-Q_mQ_\\ell$。则任意密度矩阵 $\\rho$（半正定、迹为 1）都满足 $\\sum_{\\ell=1}^r\\operatorname{Tr}(\\rho Q_\\ell)^2\\le1$。",
+     "motivation": "这是一种不确定性型关系：两两反对易的可观测量不可能在同一状态下同时取得确定值。它是 c1 证明中用来界定每一族九个 Pauli 乘积的工具。",
+     "credit": "Ma 与 Zhang 的文章附有证明。该结果即 Kurzyński 等（2011，Eq. (1)）所用的关联互补性，以及 Wehner 与 Winter（2008，Lemma 2）的反对易可观测量界。",
+     "contribution": "令 $a_\\ell=\\operatorname{Tr}(\\rho Q_\\ell)$，$s=\\sum_\\ell a_\\ell^2$，$H=\\sum_\\ell a_\\ell Q_\\ell$。由反对易性与 $Q_\\ell^2=\\mathbb 1$ 得 $H^2=s\\,\\mathbb 1$。再利用 $\\operatorname{Tr}(\\rho(H-s\\mathbb 1)^2)\\ge0$ 以及 $\\operatorname{Tr}(\\rho H)=s$，得 $s^2\\le s$，故 $s\\le1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained linear-algebra statement with a short variance-positivity proof, so it is the best entry point.",
+     "zh": "这是自包含的线性代数命题，证明只需方差非负性，篇幅短，是最佳入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over an arbitrary finite basis type d, any r and any family Q : Fin r → Matrix d d ℂ with `IsHermitian`, `Q l * Q l = 1` and `Q l * Q m = -(Q m * Q l)` for l ≠ m, exactly the lemma's hypotheses, and over every density matrix (`PosSemidef`, trace 1). The conclusion Σ_l (Re Tr(ρ Q_l))² ≤ 1 equals Σ_l Tr(ρQ_l)² ≤ 1 because these traces are real for Hermitian ρ, Q_l; the hypotheses are satisfiable (Pauli matrices on ℂ²), so nothing is vacuous. Role key_lemma is correct."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "e3e72d78de90ce0747f931857be6175b1fa3a6f2d264b9c02be6c79f4d644e57",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "571f30701f4d86365442f2047c1e6d54d3cda1bffb00bbfb69ca22d0114436c8",
+    "audit_sha256": "78f69a2fa6decf3fc7d1291f5eceab1d3adb1e8050eed624aa599d373ca76f70"
+   }
+  },
+  {
+   "id": "direct-2dc6eda9222421fe1ec7f01b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 5520..5733 sha256 37d4a94e334f7398df509765fec41b82df6739965cd6ab09fbd503382783374c; quote_2: bytes 5246..5448 sha256 6bc9e9357a9a2b0731bd9cbde2453d5d5e5136e021118c95a57453bc1c450f8f"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Single-qubit Pauli operators, index 0 = identity, 1 = σ_x, 2 = σ_y, 3 = σ_z.\ndef pauli4 : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => 1\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n-- Tensor product of one operator per qubit on (ℂ²)^{⊗n}.\ndef tensorOp {n : ℕ} (M : Fin n → Matrix (Fin 2) (Fin 2) ℂ) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => ∏ k, M k (x k) (y k)\n\n-- Density matrix: ρ ≥ 0 with trace one.\ndef IsDensity {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Tr(ρ M)\nnoncomputable def expect {n : ℕ} (ρ M : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : ℝ :=\n  (ρ * M).trace.re\n\n-- Steering ellipsoid of X from A (CMHW Eqs. (4)-(8), note Sec. 2): the set of Bloch\n-- vectors of the normalized conditional states of X produced by positive effects E\n-- on A with nonzero probability Tr(ρ (E ⊗ 1)). The j-th Bloch component of the\n-- conditional state is Tr(ρ (E ⊗ σ_j^X)) / Tr(ρ (E ⊗ 1)).\ndef steeringSet {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) (A X : Fin n) :\n    Set (EuclideanSpace ℝ (Fin 3)) :=\n  {r | ∃ E : Matrix (Fin 2) (Fin 2) ℂ, E.PosSemidef ∧\n      0 < expect ρ (tensorOp fun k => if k = A then E else 1) ∧\n      ∀ j : Fin 3, r j =\n        expect ρ (tensorOp fun k => if k = A then E else if k = X then pauli4 j.succ else 1)\n          / expect ρ (tensorOp fun k => if k = A then E else 1)}\n\n-- v_{X|A}: Lebesgue volume of the steering ellipsoid divided by the Bloch-ball volume 4π/3.\nnoncomputable def steeringVolume {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n    (A X : Fin n) : ℝ :=\n  (MeasureTheory.volume (steeringSet ρ A X)).toReal / (4 * Real.pi / 3)\n\n-- Bell state |Φ⁺⟩ on qubits A, B (0, 1) tensored with a two-qubit state σ on C, D (2, 3).\nnoncomputable def bellTimes (σ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) :\n    Matrix (Fin 4 → Fin 2) (Fin 4 → Fin 2) ℂ :=\n  Matrix.of fun x y =>\n    (if x 0 = x 1 ∧ y 0 = y 1 then (1 / 2 : ℂ) else 0) * σ (x 2, x 3) (y 2, y 3)\n\ndef wishpool_target_prop : Prop :=\n  (∀ ρ : Matrix (Fin 4 → Fin 2) (Fin 4 → Fin 2) ℂ, IsDensity ρ →\n      steeringVolume ρ 0 1 ^ ((2 : ℝ) / 3) + steeringVolume ρ 0 2 ^ ((2 : ℝ) / 3)\n        + steeringVolume ρ 0 3 ^ ((2 : ℝ) / 3) ≤ 1) ∧\n  (∀ σ : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ, σ.PosSemidef → σ.trace = 1 →\n      steeringVolume (bellTimes σ) 0 1 ^ ((2 : ℝ) / 3)\n        + steeringVolume (bellTimes σ) 0 2 ^ ((2 : ℝ) / 3)\n        + steeringVolume (bellTimes σ) 0 3 ^ ((2 : ℝ) / 3) = 1)\n",
+   "target_sha256": "941b6ce780d917d9bf59947a09742e0b256455bd4812b1836510ecada6209109",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "941b6ce780d917d9bf59947a09742e0b256455bd4812b1836510ecada6209109",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:23.679751995Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Steering ellipsoid $\\mathcal E_{X|A}$: the set of Bloch vectors of the normalized conditional states of $X$ obtained when a positive effect $E$ on $A$ (with nonzero probability $\\operatorname{Tr}(\\rho(E\\otimes\\mathbb 1))$) is applied, i.e. vectors $r$ with $r_j=\\operatorname{Tr}(\\rho\\,E^A\\sigma_j^X)/\\operatorname{Tr}(\\rho E^A)$. $v_{X|A}$ is its Lebesgue volume divided by the Bloch-ball volume $4\\pi/3$ (CMHW Eqs. (4)–(8)). Density matrix: PSD, trace one.",
+     "domains": "$\\rho$: four-qubit density matrices; $v_{X|A}\\in[0,1]$ real; exponent $2/3$ real power.",
+     "quantifiers": "For all four-qubit density matrices $\\rho$, the inequality; for all two-qubit density matrices $\\sigma_{CD}$, equality for $|\\Phi^+\\rangle\\langle\\Phi^+|_{AB}\\otimes\\sigma_{CD}$.",
+     "assumptions": "$\\rho\\ge0$, $\\operatorname{Tr}\\rho=1$ (pure or mixed).",
+     "conclusions": "$v_{B|A}^{2/3}+v_{C|A}^{2/3}+v_{D|A}^{2/3}\\le1$, with equality for a Bell state on $AB$ tensored with any state on $CD$ (volumes $(1,0,0)$).",
+     "boundaries": "When $\\rho_A$ is pure all ellipsoids are points and all volumes are 0. Equality attained; $0^{2/3}=0$.",
+     "nonvacuity": "Any four-qubit density matrix qualifies; the Bell example has $v_{B|A}=1$ (the $B$ ellipsoid is the Bloch ball) per the source proof.",
+     "why_useful": "Settles the mixed-state version of CMHW's volume monogamy Eq. (28), previously only proved for pure states and conjectured for mixed states.",
+     "prerequisites": "Theorem (c1) applied to the locally filtered state $\\widehat\\rho=(F\\otimes\\mathbb 1)\\rho(F\\otimes\\mathbb 1)$, $F=(2\\rho_A)^{-1/2}$; invariance of steering ellipsoids under filtering; $v_{X|A}=|\\det\\widehat T_{AX}|$; AM–GM on singular values."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mixed-state steering-volume monogamy",
+     "statement": "For a four-qubit density matrix $\\rho$ and $X\\in\\{B,C,D\\}$, let $\\mathcal E_{X|A}$ be the steering ellipsoid. It is the set of Bloch vectors $r$ with $r_j=\\operatorname{Tr}(\\rho\\,E^A\\sigma_j^X)/\\operatorname{Tr}(\\rho E^A)$, where $E$ ranges over positive effects on $A$ with $\\operatorname{Tr}(\\rho E^A)>0$. Let $v_{X|A}$ be its Lebesgue volume divided by the Bloch-ball volume $4\\pi/3$. Then, for every four-qubit state, pure or mixed, $v_{B|A}^{2/3}+v_{C|A}^{2/3}+v_{D|A}^{2/3}\\le1$. Equality holds for a Bell state on $AB$ tensored with any two-qubit state on $CD$, where the volumes are $(1,0,0)$.",
+     "motivation": "Cheng, Milne, Hall and Wiseman proved this monogamy relation for pure four-qubit states (their Eq. (28)). They conjectured that it holds for mixed states. It limits how much of the Bloch ball the three steering ellipsoids of $A$ can fill together.",
+     "credit": "Proved by Ma and Zhang in this note. The pure-state case (Eq. (28)) and the mixed-state conjecture are due to Cheng, Milne, Hall and Wiseman (2016). Yu, Jing and Li-Jost (2019) discussed numerical support.",
+     "contribution": "Apply local filtering $F=(2\\rho_A)^{-1/2}$ on $A$ to get $\\widehat\\rho=(F\\otimes\\mathbb 1)\\rho(F\\otimes\\mathbb 1)$. This leaves the steering ellipsoids unchanged and gives $v_{X|A}=|\\det\\widehat T_{AX}|$. The singular values of $\\widehat T_{AX}$ and AM–GM bound $|\\det|^{2/3}$ by $\\|\\widehat T_{AX}\\|_F^2/3$. Summing over $X$ and applying c1 to $\\widehat\\rho$ gives the bound $1$."
+    },
+    "zh": {
+     "title": "混合态导引体积的单配性",
+     "statement": "对四量子比特密度矩阵 $\\rho$ 与 $X\\in\\{B,C,D\\}$，令 $\\mathcal E_{X|A}$ 为导引椭球，即满足 $r_j=\\operatorname{Tr}(\\rho\\,E^A\\sigma_j^X)/\\operatorname{Tr}(\\rho E^A)$ 的 Bloch 向量 $r$ 之集合，其中 $E$ 取遍 $A$ 上满足 $\\operatorname{Tr}(\\rho E^A)>0$ 的正效应。令 $v_{X|A}$ 为其 Lebesgue 体积除以 Bloch 球体积 $4\\pi/3$。则对任意四量子比特态（纯态或混合态）有 $v_{B|A}^{2/3}+v_{C|A}^{2/3}+v_{D|A}^{2/3}\\le1$。当 $AB$ 上为 Bell 态、$CD$ 上为任意二量子比特态的张量积时取等号，此时体积为 $(1,0,0)$。",
+     "motivation": "Cheng、Milne、Hall 与 Wiseman 对四量子比特纯态证明了该单配性关系（其 Eq. (28)），并猜想它对混合态成立。它限制了 $A$ 的三个导引椭球合起来能占据多少 Bloch 球。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。纯态情形（Eq. (28)）与混合态猜想出自 Cheng、Milne、Hall 与 Wiseman（2016）。Yu、Jing 与 Li-Jost（2019）讨论过数值证据。",
+     "contribution": "对 $A$ 作局域滤波 $F=(2\\rho_A)^{-1/2}$，得到 $\\widehat\\rho=(F\\otimes\\mathbb 1)\\rho(F\\otimes\\mathbb 1)$。这不改变导引椭球，并给出 $v_{X|A}=|\\det\\widehat T_{AX}|$。借助 $\\widehat T_{AX}$ 的奇异值与算术–几何平均不等式，可得 $|\\det|^{2/3}\\le\\|\\widehat T_{AX}\\|_F^2/3$。对 $X$ 求和并对 $\\widehat\\rho$ 应用 c1，即得上界 $1$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs c1 plus steering ellipsoids, local filtering, and a Lebesgue-volume formalization, which is the heaviest part to formalize.",
+     "zh": "需要 c1，再加上导引椭球、局域滤波以及 Lebesgue 体积的形式化，是形式化中最繁重的部分。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b02c30c617836fd6d4e88b35"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The steering set is defined from first principles as the set of Bloch vectors r_j = Tr(ρ E^A σ_j^X)/Tr(ρ E^A) of the normalized conditional states of X, and v_{X|A} is its Lebesgue volume on EuclideanSpace ℝ (Fin 3) divided by 4π/3, matching the source's definition (CMHW Eqs. (4)–(8)) rather than the derived |det T̂| formula. The universal inequality over all four-qubit density matrices with `Real.rpow` exponent 2/3 (0^(2/3)=0) is exactly Eq. (volume), and the equality case is encoded as |Φ⁺⟩⟨Φ⁺|_{AB} ⊗ σ for every two-qubit density matrix σ, matching 'a Bell state on AB tensored with any state on CD' (volumes (1,0,0)). The source's 'a Bell state' is instantiated by Φ⁺, which is a standard and adequate reading."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "77a8ef11d24e47440683c67bb9d8d42dee0953467d6c1fc3388da90feb0ce05c",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "ee97388268257f79e57852af972917cf1d8aa733ea8d3aa90e2080c47c282752",
+    "audit_sha256": "5a5d846da7f604317414377c9e6b1dda4dba1b1b12e7eee6d3e896279555113c"
+   }
+  },
+  {
+   "id": "direct-be709898c6eb464c93671e82",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 7565..7781 sha256 0e8bdc61eec998e8c3b07da4c7c3460490ae311166cd250950b05bc30812d63b; quote_2: bytes 7448..7521 sha256 a83f8e71177a4744e3103d6ab9a1eefaf768715bad4c2cb312eb7516c5847d5c"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Single-qubit Pauli operators, index 0 = identity, 1 = σ_x, 2 = σ_y, 3 = σ_z.\ndef pauli4 : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => 1\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n-- Pauli word ⊗_k pauli4 (w k) on (ℂ²)^{⊗n}.\ndef pauliWord {n : ℕ} (w : Fin n → Fin 4) : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => ∏ k, pauli4 (w k) (x k) (y k)\n\n-- |ψ⟩⟨ψ|\ndef pureState {n : ℕ} (ψ : (Fin n → Fin 2) → ℂ) : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n-- Tr(ρ M)\nnoncomputable def expect {n : ℕ} (ρ M : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : ℝ :=\n  (ρ * M).trace.re\n\n-- a_q^2: squared length of the Bloch vector of qubit q.\nnoncomputable def blochSq (ρ : Matrix (Fin 4 → Fin 2) (Fin 4 → Fin 2) ℂ) (q : Fin 4) : ℝ :=\n  ∑ i : Fin 3, expect ρ (pauliWord fun k => if k = q then i.succ else 0) ^ 2\n\n-- L for the three qubits other than q (CMHW Eq. (33)): sum of squared three-body\n-- correlations Tr(ρ σ_i σ_j σ_k) on the other qubits, σ ∈ {x, y, z}, identity on q.\nnoncomputable def compCorr (ρ : Matrix (Fin 4 → Fin 2) (Fin 4 → Fin 2) ℂ) (q : Fin 4) : ℝ :=\n  ∑ w ∈ (Finset.univ.filter fun w : Fin 4 → Fin 4 => w q = 0 ∧ ∀ k, k ≠ q → w k ≠ 0),\n    expect ρ (pauliWord w) ^ 2\n\n-- α|0000⟩ + β|1111⟩\ndef ketAB (α β : ℂ) : (Fin 4 → Fin 2) → ℂ := fun x =>\n  if x = (fun _ => 0) then α else if x = (fun _ => 1) then β else 0\n\ndef wishpool_target_prop : Prop :=\n  (∀ ψ : (Fin 4 → Fin 2) → ℂ, ∑ x, ‖ψ x‖ ^ 2 = 1 →\n      ∀ q : Fin 4, blochSq (pureState ψ) q ≤ compCorr (pureState ψ) q) ∧\n  (∀ α β : ℂ, ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1 →\n      ∀ q : Fin 4, compCorr (pureState (ketAB α β)) q = blochSq (pureState (ketAB α β)) q)\n",
+   "target_sha256": "d0ed642dd9bdce901755634b526958e4f7a305fc992a126ba865bc4a1845d97a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d0ed642dd9bdce901755634b526958e4f7a305fc992a126ba865bc4a1845d97a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:32.965590541Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a pure four-qubit state $\\rho=|\\psi\\rangle\\langle\\psi|$, $a$ is the length of the Bloch vector of $A$, so $a^2=\\sum_i\\operatorname{Tr}(\\rho\\sigma_i^A)^2$; $L_{BCD}=\\sum_{i,j,k\\in\\{x,y,z\\}}\\operatorname{Tr}(\\rho\\,\\sigma_i^B\\sigma_j^C\\sigma_k^D)^2$ (CMHW Eq. (33)). Analogously for any omitted qubit $q$: $a_q^2$ and $L$ over the other three qubits.",
+     "domains": "$\\psi\\in\\mathbb C^{16}$ with $\\|\\psi\\|=1$; $q\\in\\{A,B,C,D\\}$; $\\alpha,\\beta\\in\\mathbb C$.",
+     "quantifiers": "For all normalized $\\psi$ and all $q$: $L_{\\hat q}\\ge a_q^2$. For all $\\alpha,\\beta$ with $|\\alpha|^2+|\\beta|^2=1$ and all $q$: equality.",
+     "assumptions": "Purity and normalization of the state.",
+     "conclusions": "$L_{BCD}\\ge a^2$ (and analogues for each omitted qubit); equality for every normalized $\\alpha|0000\\rangle+\\beta|1111\\rangle$.",
+     "boundaries": "Equality attained by the stated family (including product $|0000\\rangle$, where $a=1$).",
+     "nonvacuity": "Normalized four-qubit vectors exist, e.g. $|0000\\rangle$.",
+     "why_useful": "Sharp termwise lower bound on complementary three-body correlations; strengthens the summed inequality of Yu et al. (2019, Eq. (3.12)).",
+     "prerequisites": "Purity identity $\\sum_X\\|T_{AX}\\|_F^2=3+a^2-L_{BCD}$ (CMHW Eq. (34)); Theorem (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three-body correlation lower bound for pure four-qubit states",
+     "statement": "Let $\\rho=|\\psi\\rangle\\langle\\psi|$ be a pure four-qubit state. Let $a^2=\\sum_{i}\\operatorname{Tr}(\\rho\\,\\sigma_i^A)^2$ be the squared Bloch-vector length of $A$. Let $L_{BCD}=\\sum_{i,j,k\\in\\{x,y,z\\}}\\operatorname{Tr}(\\rho\\,\\sigma_i^B\\sigma_j^C\\sigma_k^D)^2$. Then $L_{BCD}\\ge a^2$. The analogous inequality holds for each choice of the omitted qubit. Equality is attained by every normalized state $\\alpha|0000\\rangle+\\beta|1111\\rangle$.",
+     "motivation": "For pure states the three-body correlations among $B,C,D$ are tied to the correlations of $A$ with each of them by a purity identity. A lower bound on them is therefore the complement of the monogamy bound c1.",
+     "credit": "Proved by Ma and Zhang in this note. It uses the purity identity Eq. (34) of Cheng, Milne, Hall and Wiseman (2016) and the Theorem of the note (c1). It strengthens the summed inequality of Yu, Jing and Li-Jost (2019, Eq. (3.12)).",
+     "contribution": "For a pure state, $\\sum_X\\|T_{AX}\\|_F^2=3+a^2-L_{BCD}$ by the CMHW purity identity. Combining this with c1, which says the left side is at most 3, gives $L_{BCD}\\ge a^2$. The same argument applies with any other qubit in the role of $A$. The family $\\alpha|0000\\rangle+\\beta|1111\\rangle$ saturates the bound."
+    },
+    "zh": {
+     "title": "纯四量子比特态三体关联的下界",
+     "statement": "设 $\\rho=|\\psi\\rangle\\langle\\psi|$ 为纯四量子比特态。令 $a^2=\\sum_{i}\\operatorname{Tr}(\\rho\\,\\sigma_i^A)^2$ 为 $A$ 的 Bloch 向量长度平方，$L_{BCD}=\\sum_{i,j,k\\in\\{x,y,z\\}}\\operatorname{Tr}(\\rho\\,\\sigma_i^B\\sigma_j^C\\sigma_k^D)^2$。则 $L_{BCD}\\ge a^2$。对任意被省略的量子比特，类似不等式同样成立。每个归一化态 $\\alpha|0000\\rangle+\\beta|1111\\rangle$ 均取等号。",
+     "motivation": "对纯态，$B,C,D$ 之间的三体关联通过纯度恒等式与 $A$ 同它们每个的关联相联系。因此对三体关联的下界正是单配性上界 c1 的补充。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。证明使用 Cheng、Milne、Hall 与 Wiseman（2016）的纯度恒等式 Eq. (34) 以及本文定理（c1）。它强化了 Yu、Jing 与 Li-Jost（2019，Eq. (3.12)）的求和不等式。",
+     "contribution": "对纯态，由 CMHW 纯度恒等式有 $\\sum_X\\|T_{AX}\\|_F^2=3+a^2-L_{BCD}$。结合 c1（左边至多为 3），得 $L_{BCD}\\ge a^2$。以其他量子比特充当 $A$ 的角色，论证完全相同。族 $\\alpha|0000\\rangle+\\beta|1111\\rangle$ 使该界取等号。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1 once the purity identity is available, but that identity is a separate Pauli-expansion computation.",
+     "zh": "在有纯度恒等式的前提下，它是 c1 的简短推论，但该恒等式本身需要单独的 Pauli 展开计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b02c30c617836fd6d4e88b35"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`blochSq ρ q` = Σ_i Tr(ρσ_i^q)² is a_q², and `compCorr ρ q` sums Tr(ρ P_w)² over exactly the 27 words with identity on q and a non-identity Pauli on each other qubit, which is L of Eq. (33) for the complementary triple. Purity is encoded by ρ = |ψ⟩⟨ψ| with Σ‖ψ x‖² = 1, and the universal quantification over q captures 'the analogous inequality for each choice of the omitted qubit'; the equality family uses all α, β with |α|²+|β|²=1. Hypotheses and conclusion match the corollary."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "3261658def0aa31340684276bc877e87c7f8a5f27be5a1d46300140f42f6d18c",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "7c979e91524645a04ecf6a591f4dc328dfe96b8fe8a631751e72ca574f2fe6b8",
+    "audit_sha256": "88c725aa679e83a6b71cd6af35b97ab15f83a9292acd32dc2dc32846178c9f7a"
+   }
+  },
+  {
+   "id": "direct-89043a2c404ba6d1deb17716",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 8389..8706 sha256 0cbd627e055bc38adadbb0de8eb938d2fac3cb40db13bffc9701d0099a3e018d; quote_2: bytes 9302..9373 sha256 d24b95d55117df34811b424689116ce56b627ce0c2177bd42e8ff82553548d29"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Single-qubit Pauli operators, index 0 = identity, 1 = σ_x, 2 = σ_y, 3 = σ_z.\ndef pauli4 : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => 1\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n-- Tensor product of one operator per qubit on (ℂ²)^{⊗n}.\ndef tensorOp {n : ℕ} (M : Fin n → Matrix (Fin 2) (Fin 2) ℂ) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => ∏ k, M k (x k) (y k)\n\n-- Density matrix: ρ ≥ 0 with trace one.\ndef IsDensity {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Tr(ρ M)\nnoncomputable def expect {n : ℕ} (ρ M : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : ℝ :=\n  (ρ * M).trace.re\n\n-- (T_{AX})_{ij} = Tr(ρ σ_i^A σ_j^X), i, j ∈ {x, y, z}\nnoncomputable def corrMat {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n    (A X : Fin n) (i j : Fin 3) : ℝ :=\n  expect ρ (tensorOp fun k => if k = A then pauli4 i.succ else if k = X then pauli4 j.succ else 1)\n\n-- ‖T_{AX}‖_F^2\nnoncomputable def frobSq {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) (A X : Fin n) : ℝ :=\n  ∑ i : Fin 3, ∑ j : Fin 3, corrMat ρ A X i j ^ 2\n\n-- Steering ellipsoid of X from A (CMHW Eqs. (4)-(8)): Bloch vectors of normalized\n-- conditional states of X produced by positive effects E on A with nonzero probability.\ndef steeringSet {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) (A X : Fin n) :\n    Set (EuclideanSpace ℝ (Fin 3)) :=\n  {r | ∃ E : Matrix (Fin 2) (Fin 2) ℂ, E.PosSemidef ∧\n      0 < expect ρ (tensorOp fun k => if k = A then E else 1) ∧\n      ∀ j : Fin 3, r j =\n        expect ρ (tensorOp fun k => if k = A then E else if k = X then pauli4 j.succ else 1)\n          / expect ρ (tensorOp fun k => if k = A then E else 1)}\n\n-- v_{X|A}: volume of the steering ellipsoid divided by 4π/3.\nnoncomputable def steeringVolume {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n    (A X : Fin n) : ℝ :=\n  (MeasureTheory.volume (steeringSet ρ A X)).toReal / (4 * Real.pi / 3)\n\n-- |0...0⟩⟨0...0| on n qubits\ndef allZeroState (n : ℕ) : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => if x = (fun _ => 0) ∧ y = (fun _ => 0) then 1 else 0\n\n-- Qubit A is 0, receivers X_1, ..., X_m are t.succ for t : Fin m.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m →\n    (∀ ρ : Matrix (Fin (m + 1) → Fin 2) (Fin (m + 1) → Fin 2) ℂ, IsDensity ρ →\n      (∑ t : Fin m, frobSq ρ 0 t.succ ≤ (m : ℝ)) ∧\n      (∑ t : Fin m, steeringVolume ρ 0 t.succ ^ ((2 : ℝ) / 3) ≤ (m : ℝ) / 3) ∧\n      ((1 / (m : ℝ)) * ∑ t : Fin m, steeringVolume ρ 0 t.succ ≤ 1 / 3)) ∧\n    (∑ t : Fin m, frobSq (allZeroState (m + 1)) 0 t.succ = (m : ℝ))\n",
+   "target_sha256": "2037db61f0b4e28083b46c3cc029a83f468b2ee8eb897ba22bf1a68ab19dd19f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2037db61f0b4e28083b46c3cc029a83f468b2ee8eb897ba22bf1a68ab19dd19f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:42.366125215Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 and c3: $T_{AX}$ the $3\\times3$ correlation matrix, $v_{X|A}$ the normalized steering-ellipsoid volume, density matrices PSD of trace one, now on $m+1$ qubits $A,X_1,\\dots,X_m$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge3$; $\\rho$ a $2^{m+1}\\times2^{m+1}$ density matrix.",
+     "quantifiers": "For every $m\\ge3$: for every $(m+1)$-qubit density matrix the three inequalities hold; and the product state $|0\\rangle^{\\otimes(m+1)}$ attains $\\sum_t\\|T_{AX_t}\\|_F^2=m$.",
+     "assumptions": "$m\\ge3$; $\\rho\\ge0$, $\\operatorname{Tr}\\rho=1$.",
+     "conclusions": "$\\sum_{t=1}^m\\|T_{AX_t}\\|_F^2\\le m$, $\\sum_t v_{X_t|A}^{2/3}\\le m/3$, $\\frac1m\\sum_t v_{X_t|A}\\le\\frac13$; the first bound is sharp for every $m\\ge3$.",
+     "boundaries": "$m=3$ recovers c1/c3. Sharpness via $|0\\rangle^{\\otimes(m+1)}$. No optimality is claimed for the volume constants at $m>3$.",
+     "nonvacuity": "For each $m\\ge3$ the product state $|0\\cdots0\\rangle$ is a density matrix, per the source.",
+     "why_useful": "Strengthens CMHW Eqs. (37), (38) for $n=m+1\\ge4$ to $(n-1)/3$ and $1/3$.",
+     "prerequisites": "Theorem (c1) applied to each four-qubit marginal on $A$ and a triple of receivers; double counting with $\\binom{m-1}{2}$; filtering and AM–GM as in c3; $v\\le v^{2/3}$ for $0\\le v\\le1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Many-receiver correlation and volume bounds",
+     "statement": "Let $m\\ge3$ and let $\\rho$ be any $(m+1)$-qubit density matrix on qubits $A,X_1,\\dots,X_m$. Define $T_{AX_t}$ and $v_{X_t|A}$ as in c1 and c3. Then $\\sum_{t=1}^m\\|T_{AX_t}\\|_F^2\\le m$, $\\sum_{t=1}^m v_{X_t|A}^{2/3}\\le m/3$ and $\\frac1m\\sum_{t=1}^m v_{X_t|A}\\le\\frac13$. The correlation bound is sharp for every $m\\ge3$, attained by the product state $|0\\rangle^{\\otimes(m+1)}$.",
+     "motivation": "The four-qubit monogamy relations concern one sender and three receivers. This result asks what survives with $m$ receivers. It strengthens the general-$n$ bounds of Cheng, Milne, Hall and Wiseman to constants $(n-1)/3$ and $1/3$.",
+     "credit": "Proved by Ma and Zhang in this note. It strengthens Eqs. (37)–(38) of Cheng, Milne, Hall and Wiseman (2016).",
+     "contribution": "Apply c1 to the four-qubit marginal on $A$ and each triple of receivers. Summing over all triples counts each receiver in $\\binom{m-1}{2}$ triples, which gives the correlation bound. Local filtering and AM–GM, as in c3, then give the $v^{2/3}$ bound. Since $v\\le v^{2/3}$ for $0\\le v\\le1$, the averaged volume bound follows."
+    },
+    "zh": {
+     "title": "多接收方的关联与体积界",
+     "statement": "设 $m\\ge3$，$\\rho$ 为作用于量子比特 $A,X_1,\\dots,X_m$ 上的任意 $(m+1)$ 量子比特密度矩阵。按 c1 与 c3 定义 $T_{AX_t}$ 与 $v_{X_t|A}$。则 $\\sum_{t=1}^m\\|T_{AX_t}\\|_F^2\\le m$，$\\sum_{t=1}^m v_{X_t|A}^{2/3}\\le m/3$，且 $\\frac1m\\sum_{t=1}^m v_{X_t|A}\\le\\frac13$。关联界对每个 $m\\ge3$ 都是紧的，乘积态 $|0\\rangle^{\\otimes(m+1)}$ 可取到。",
+     "motivation": "四量子比特的单配性关系只涉及一个发送方和三个接收方。该结果考察有 $m$ 个接收方时哪些结论仍然成立。它把 Cheng、Milne、Hall 与 Wiseman 的一般 $n$ 情形的界强化为常数 $(n-1)/3$ 与 $1/3$。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。它强化了 Cheng、Milne、Hall 与 Wiseman（2016）的 Eqs. (37)–(38)。",
+     "contribution": "对 $A$ 与每个接收方三元组所在的四量子比特约化态应用 c1。对所有三元组求和时每个接收方被计入 $\\binom{m-1}{2}$ 次，由此得到关联界。再如 c3 那样使用局域滤波与算术–几何平均不等式，得到 $v^{2/3}$ 的界。由于当 $0\\le v\\le1$ 时 $v\\le v^{2/3}$，平均体积界随之成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A double-counting extension of c1 and c3 to general $m$, needing marginals on arbitrary qubit subsets.",
+     "zh": "这是把 c1 与 c3 通过重复计数推广到一般 $m$，需要处理任意量子比特子集上的约化态。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b02c30c617836fd6d4e88b35"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-2dc6eda9222421fe1ec7f01b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every m ≥ 3 and every (m+1)-qubit density matrix (A = qubit 0, X_t = t.succ, a correct reindexing of t=1..m), the three conclusions Σ‖T_{AX_t}‖²_F ≤ m, Σ v^{2/3} ≤ m/3 and (1/m)Σ v ≤ 1/3 are stated with real arithmetic and the same from-scratch steering-volume definition as c3. Sharpness of the correlation bound for every m ≥ 3 is encoded via the source's own witness |0…0⟩⟨0…0|, for which each T_{AX_t} has the single entry T_zz = 1, so the sum equals m. No hypothesis is dropped or added and the m ≥ 3 boundary matches."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "a1443a5b6d0b1865eb7d164c336b8a4da1e490f8c04e174bf4fc20ca4b21138b",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "ae4ddd21425e4eb9ae7f3f5d543ca1c861cc6a429f5260af96a88b1ba2a72437",
+    "audit_sha256": "94fc28c79eb4bc1389bdd9230eba77da517bf00af6d8a446b035683b6beef6c2"
+   }
+  },
+  {
+   "id": "direct-f563a6d3f1a266430fa502ce",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "633711b5f916b514fc91fc331b2e3761e9d912a7cb64f4039c9dd777876dfbfc",
+    "bytes": 15839,
+    "locator": "quote_1: bytes 9513..9688 sha256 77e2c94dc80cd814eef848ba71d3eca8157596e3a5f5e58ca2da3598b5dbee6b"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Single-qubit Pauli operators, index 0 = identity, 1 = σ_x, 2 = σ_y, 3 = σ_z.\ndef pauli4 : Fin 4 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => 1\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n-- Tensor product of one operator per qubit on (ℂ²)^{⊗n}.\ndef tensorOp {n : ℕ} (M : Fin n → Matrix (Fin 2) (Fin 2) ℂ) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  Matrix.of fun x y => ∏ k, M k (x k) (y k)\n\n-- Density matrix: ρ ≥ 0 with trace one.\ndef IsDensity {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Tr(ρ M)\nnoncomputable def expect {n : ℕ} (ρ M : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) : ℝ :=\n  (ρ * M).trace.re\n\n-- Steering ellipsoid of X from A (CMHW Eqs. (4)-(8)): Bloch vectors of normalized\n-- conditional states of X produced by positive effects E on A with nonzero probability.\ndef steeringSet {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) (A X : Fin n) :\n    Set (EuclideanSpace ℝ (Fin 3)) :=\n  {r | ∃ E : Matrix (Fin 2) (Fin 2) ℂ, E.PosSemidef ∧\n      0 < expect ρ (tensorOp fun k => if k = A then E else 1) ∧\n      ∀ j : Fin 3, r j =\n        expect ρ (tensorOp fun k => if k = A then E else if k = X then pauli4 j.succ else 1)\n          / expect ρ (tensorOp fun k => if k = A then E else 1)}\n\n-- v_{X|A}: volume of the steering ellipsoid divided by 4π/3.\nnoncomputable def steeringVolume {n : ℕ} (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n    (A X : Fin n) : ℝ :=\n  (MeasureTheory.volume (steeringSet ρ A X)).toReal / (4 * Real.pi / 3)\n\n-- Local quantum channels in Kraus form: qubit k undergoes the channel with Kraus\n-- operators K k 0, ..., K k (r-1); the result is\n-- ρ' = Σ_κ (⊗_k K k (κ k)) ρ (⊗_k K k (κ k))†.\ndef localChannel {n r : ℕ} (K : Fin n → Fin r → Matrix (Fin 2) (Fin 2) ℂ)\n    (ρ : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  ∑ κ : Fin n → Fin r,\n    tensorOp (fun k => K k (κ k)) * ρ * (tensorOp (fun k => K k (κ k)))ᴴ\n\n-- Qubit A is 0; receivers are t.succ for t : Fin m. Every qubit (sender and\n-- receivers) undergoes an arbitrary trace-preserving channel Σ_l K†K = 1.\ndef wishpool_target_prop : Prop :=\n  ∀ (m r : ℕ) (ρ : Matrix (Fin (m + 1) → Fin 2) (Fin (m + 1) → Fin 2) ℂ)\n    (K : Fin (m + 1) → Fin r → Matrix (Fin 2) (Fin 2) ℂ),\n    IsDensity ρ →\n    (∀ k, ∑ l, (K k l)ᴴ * K k l = 1) →\n    ∀ t : Fin m, steeringVolume (localChannel K ρ) 0 t.succ ≤ steeringVolume ρ 0 t.succ\n",
+   "target_sha256": "5d329ed4301a03c387dc37a0b3ea95469572b2abb3a04e40f624a390ad8d5cc7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d329ed4301a03c387dc37a0b3ea95469572b2abb3a04e40f624a390ad8d5cc7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:51.739189309Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Steering volume $v_{X|A}$ as in c3. A local trace-preserving quantum channel on a qubit is given by Kraus operators $K_1,\\dots,K_r$ with $\\sum_l K_l^\\dagger K_l=\\mathbb 1$; the local channels on all qubits map $\\rho\\mapsto\\rho'=\\sum_\\kappa(\\otimes_k K_{k,\\kappa_k})\\rho(\\otimes_k K_{k,\\kappa_k})^\\dagger$. $v'$ denotes the volume computed from $\\rho'$.",
+     "domains": "$m\\in\\mathbb N$ receivers plus sender $A$; $\\rho$ an $(m+1)$-qubit density matrix; $r\\in\\mathbb N$; Kraus operators complex $2\\times2$ matrices.",
+     "quantifiers": "For all $m$, $r$, $\\rho$, all families of local trace-preserving channels and every receiver $X$.",
+     "assumptions": "$\\rho$ a density matrix; each local channel trace-preserving (and completely positive by Kraus form).",
+     "conclusions": "$v'_{X|A}\\le v_{X|A}$ for each receiver $X$ (hence the volume inequalities persist).",
+     "boundaries": "Identity channels give equality; channels that make $\\rho'_A$ pure give $v'=0$.",
+     "nonvacuity": "Identity channels ($r=1$, $K=\\mathbb 1$) and any density matrix satisfy the hypotheses.",
+     "why_useful": "Shows the strengthened volume bounds (c3, c5) are robust under local noise.",
+     "prerequisites": "Dual channel on $A$ maps positive effects to positive effects; qubit channels are affine contractions of the Bloch ball with $|\\det|\\le1$; CMHW Sec. IV A, Eqs. (40)–(41)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Steering volumes do not increase under local channels",
+     "statement": "Let $\\rho$ be an $(m+1)$-qubit density matrix with sender $A$ and receivers $X$. Apply arbitrary local trace-preserving quantum channels to the qubits, each given by Kraus operators with $\\sum_l K_l^\\dagger K_l=\\mathbb 1$. Let $\\rho'$ be the resulting state, and let $v$ and $v'$ be the steering volumes computed from $\\rho$ and $\\rho'$. Then $v'_{X|A}\\le v_{X|A}$ for each receiver $X$.",
+     "motivation": "The volume bounds should survive noise acting on individual qubits. Monotonicity under local channels shows that the strengthened bounds hold for noisy states too.",
+     "credit": "The local-noise theorem is due to Cheng, Milne, Hall and Wiseman (2016, Sec. IV A, Eqs. (40)–(41)). Ma and Zhang reprove it for completeness and apply it to the strengthened bounds.",
+     "contribution": "The dual channel on $A$ maps positive effects to positive effects, so the steering ellipsoid can only shrink. The channel on the receiver qubit acts on the Bloch ball as an affine contraction with $|\\det|\\le1$. Together these give $v'_{X|A}\\le v_{X|A}$, so the volume inequalities persist under local noise."
+    },
+    "zh": {
+     "title": "局域信道下导引体积不增",
+     "statement": "设 $\\rho$ 为发送方 $A$、接收方 $X$ 的 $(m+1)$ 量子比特密度矩阵。对各量子比特作任意局域保迹量子信道，每个信道由满足 $\\sum_l K_l^\\dagger K_l=\\mathbb 1$ 的 Kraus 算符给出。令 $\\rho'$ 为所得状态，$v$ 与 $v'$ 分别为由 $\\rho$ 与 $\\rho'$ 算得的导引体积。则对每个接收方 $X$ 有 $v'_{X|A}\\le v_{X|A}$。",
+     "motivation": "体积界应当在作用于单个量子比特的噪声下保持成立。局域信道下的单调性说明强化后的界对含噪声的态同样成立。",
+     "credit": "局域噪声定理出自 Cheng、Milne、Hall 与 Wiseman（2016，第 IV A 节，Eqs. (40)–(41)）。Ma 与 Zhang 为完整起见重新证明，并将其用于强化后的界。",
+     "contribution": "$A$ 上的对偶信道把正效应映为正效应，因此导引椭球只会缩小。接收方量子比特上的信道在 Bloch 球上是 $|\\det|\\le1$ 的仿射压缩。二者结合给出 $v'_{X|A}\\le v_{X|A}$，故体积不等式在局域噪声下保持成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the other targets, but it needs a careful formalization of Kraus channels and steering sets.",
+     "zh": "与其他目标相互独立，但需要仔细形式化 Kraus 信道与导引集。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Local CPTP channels on every qubit are encoded in Kraus form ρ' = Σ_κ (⊗_k K_{k,κ_k}) ρ (⊗_k K_{k,κ_k})† with Σ_l K†K = 1 per qubit, which is exactly the class of arbitrary local trace-preserving quantum channels (including on the sender A). The conclusion `steeringVolume (localChannel K ρ) 0 t.succ ≤ steeringVolume ρ 0 t.succ` for every receiver is the source's v'_{X|A} ≤ v_{X|A}, stated for any number m of receivers, which covers both the four-qubit and many-receiver settings to which the corollary applies. Identity channels make the hypotheses satisfiable, so the statement is non-vacuous."
+   },
+   "provenance": {
+    "whole_key": "7617b0f3734868b9447e455adadd312af30b1af4c59677e6b1d17a29157877d2",
+    "child_key": "0b0c2315bf1aace51676fc8ca3fc9246f2276738874d0e4bcc30ce8ad55f2501",
+    "whole_proposal_sha256": "74c64affaac2a0b7a01651dd67c3d6d3fac8ed18addfd7636247bd0e25d04b58",
+    "whole_audit_sha256": "3a85c24ea65d73be9d9bdaf66252d3f062f59c538db69c79fdc13cc34c1d5235",
+    "proposal_sha256": "131b7fa9837ac5b75f21b8268a3f095758c8edcc66e823a934e2eced906fe595",
+    "audit_sha256": "87ea86f76ca2e39a37dd7918cc3d62402c0fe05ee0bfa073ddc1f1db3cb2d651"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

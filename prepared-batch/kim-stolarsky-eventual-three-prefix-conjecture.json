@@ -1,0 +1,428 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kim-stolarsky-eventual-three-prefix-conjecture",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24485544-correction-of-kim-stolarsky-s-eventual-three-prefix-conjecture",
+  "revision": "348d0f64f90b84a91f9e31661fb710fc1c91a005",
+  "tree": "8034825e2280a2a01ec036ac3ed970663c5842ea"
+ },
+ "archive_sha256": "6a4e5499fb309d7dc0c506b6bc994e20e926558a7499a2f35eef70e64023b11b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24485544\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24485545\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13968, \"sha256\": \"6a4e5499fb309d7dc0c506b6bc994e20e926558a7499a2f35eef70e64023b11b\", \"url\": \"/api/v1/collected-papers/kim-stolarsky-eventual-three-prefix-conjecture/files/source?version=2\"}, \"work\": \"kim-stolarsky-eventual-three-prefix-conjecture\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-8d9fb013cccbd7b55df61b51",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kim-stolarsky-note/note.tex",
+    "sha256": "ab2c33abd449ca48c92f02a38472daff78c5402dc9fae16b2328b13f5998552e",
+    "bytes": 15306,
+    "locator": "quote_1: bytes 2648..2791 sha256 7adea2e26005ceb18f054c9641e471c661225ea98be5c3fb314f1ed6d901ae89; quote_2: bytes 2827..2956 sha256 18316bccfaa2791a1aed44a3124d1bea5f7a94a54b99694628d9915e2a407e18; quote_3: bytes 2972..3344 sha256 fc9db81a0a75cfe454fc98929701d2b042123359cf13a9bdd6906046bdf11d52; quote_4: bytes 1977..2226 sha256 1d0313a9b39c628c25c366fc2bb548020a83392c2a00d20328119c23256a9bcc; quote_5: bytes 1474..1732 sha256 6f737ab2aeb58e657a4beda8f9c0276ef71a9a472572a2ca3f8c18b006e97de4"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n-- Triangular numbers T_j = j(j+1)/2 (source §1, \"Put $T_j=j(j+1)/2$\"), over ℝ.\nnoncomputable def ksT (j : ℝ) : ℝ := j * (j + 1) / 2\n\n-- Source §1: L_{s,o}(x) = ∑_{j=1}^s (2j-1)^3 + x^3 + ∑_{j=2}^s (2j-2+(j-1)x)^3.\nnoncomputable def ksL (s : ℕ) (x : ℝ) : ℝ :=\n  (∑ j ∈ Finset.Icc 1 s, (2 * (j : ℝ) - 1) ^ 3) + x ^ 3 +\n    ∑ j ∈ Finset.Icc 2 s, (2 * (j : ℝ) - 2 + ((j : ℝ) - 1) * x) ^ 3\n\n-- Source §1: R_{s,o}(x) = (T_{2s-1} + (1+T_{s-1}) x)^2.\nnoncomputable def ksR (s : ℕ) (x : ℝ) : ℝ :=\n  (ksT (2 * (s : ℝ) - 1) + (1 + ksT ((s : ℝ) - 1)) * x) ^ 2\n\n-- Source §1: P_{m,o}(x) = ∑_{j=0}^m (4j+1+jx)((j+1)(j-2)+j^2 x).\nnoncomputable def ksP (m : ℕ) (x : ℝ) : ℝ :=\n  ∑ j ∈ Finset.range (m + 1),\n    (4 * (j : ℝ) + 1 + (j : ℝ) * x) * (((j : ℝ) + 1) * ((j : ℝ) - 2) + (j : ℝ) ^ 2 * x)\n\n-- Source §1: Q_m(x) = x P_{m,o}(x) - x^2 + x^3.\nnoncomputable def ksQ (m : ℕ) (x : ℝ) : ℝ := x * ksP m x - x ^ 2 + x ^ 3\n\n-- Complete quotients of the ordinary simple continued fraction (\"successive\n-- floor-and-inverse digits\", source §1): y_0 = y, y_{k+1} = 1 / fract(y_k).\nnoncomputable def ksCQ (y : ℝ) : ℕ → ℝ\n  | 0 => y\n  | k + 1 => (Int.fract (ksCQ y k))⁻¹\n\n-- `y = [l_0; l_1, ..., l_r, ...]` as a prefix: the first r+1 floor digits are the\n-- listed values, and the expansion has not terminated before the last listed digit.\ndef ksHasPrefix (y : ℝ) (l : List ℝ) : Prop :=\n  ∀ i (h : i < l.length), ((⌊ksCQ y i⌋ : ℤ) : ℝ) = l[i] ∧\n    (i + 1 < l.length → Int.fract (ksCQ y i) ≠ 0)\n\n-- Theorem 1 (thm:all), with m = m_n = 10^{4n+2}, n ≥ 1; y_L, y_R, y_Q are the negatives\n-- of the roots below -4 of L_{m+1,o}, R_{m+1,o}, Q_m.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n →\n    (∃! y : ℝ, 4 < y ∧ ksL (10 ^ (4 * n + 2) + 1) (-y) = 0) ∧\n    (∃! y : ℝ, 4 < y ∧ ksR (10 ^ (4 * n + 2) + 1) (-y) = 0) ∧\n    (∃! y : ℝ, 4 < y ∧ ksQ (10 ^ (4 * n + 2)) (-y) = 0)) ∧\n  ∀ yL yR yQ : ℕ → ℝ,\n    (∀ n : ℕ, 1 ≤ n → 4 < yL n ∧ ksL (10 ^ (4 * n + 2) + 1) (-(yL n)) = 0) →\n    (∀ n : ℕ, 1 ≤ n → 4 < yR n ∧ ksR (10 ^ (4 * n + 2) + 1) (-(yR n)) = 0) →\n    (∀ n : ℕ, 1 ≤ n → 4 < yQ n ∧ ksQ (10 ^ (4 * n + 2)) (-(yQ n)) = 0) →\n    (∀ n : ℕ, 1 ≤ n →\n      ksHasPrefix (yL n)\n        [4, 3 * (10 : ℝ) ^ (4 * n + 2) / 4, 3, 4, 1, (9 * (10 : ℝ) ^ (4 * n + 2) - 92) / 404] ∧\n      ksHasPrefix (yR n)\n        [4, (10 : ℝ) ^ (4 * n + 2) / 2 + 2, ((⌊((10 : ℝ) ^ (4 * n + 2) - 3) / 7⌋ : ℤ) : ℝ)] ∧\n      ksHasPrefix (yQ n)\n        [4, 3 * (10 : ℝ) ^ (4 * n + 2) / 4, 3,\n          ((⌊(6 * (10 : ℝ) ^ (4 * n + 2) + 128) / 35⌋ : ℤ) : ℝ)] ∧\n      (ksHasPrefix (yR n)\n        [4, (10 : ℝ) ^ (4 * n + 2) / 2 + 2, ((⌊(10 : ℝ) ^ (4 * n + 2) / 7⌋ : ℤ) : ℝ) - 1]\n          ↔ n % 3 ≠ 2) ∧\n      (ksHasPrefix (yQ n)\n        [4, 3 * (10 : ℝ) ^ (4 * n + 2) / 4, 3,\n          ((⌈(6 * (10 : ℝ) ^ (4 * n + 2) + 100) / 35⌉ : ℤ) : ℝ)]\n          ↔ n % 3 ≠ 2) ∧\n      yL n < yR n ∧ yQ n < yL n ∧ 4 < yQ n) ∧\n    Tendsto (fun n => -(yL n)) atTop (𝓝 (-4)) ∧\n    Tendsto (fun n => -(yR n)) atTop (𝓝 (-4)) ∧\n    Tendsto (fun n => -(yQ n)) atTop (𝓝 (-4)) ∧\n    Tendsto (fun n => ((⌊ksCQ (yL n) 1⌋ : ℤ) : ℝ) / ((⌊ksCQ (yL n) 5⌋ : ℤ) : ℝ))\n      atTop (𝓝 (101 / 3)) ∧\n    Tendsto (fun n => ((⌊ksCQ (yR n) 1⌋ : ℤ) : ℝ) / ((⌊ksCQ (yR n) 2⌋ : ℤ) : ℝ))\n      atTop (𝓝 (7 / 2)) ∧\n    Tendsto (fun n => ((⌊ksCQ (yQ n) 1⌋ : ℤ) : ℝ) / ((⌊ksCQ (yQ n) 3⌋ : ℤ) : ℝ))\n      atTop (𝓝 (35 / 8))\n",
+   "target_sha256": "7fa82c15a5a646da38eeb12f67c17ea6ba161889e2fb246170207bd69e8e4e2d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7fa82c15a5a646da38eeb12f67c17ea6ba161889e2fb246170207bd69e8e4e2d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:34:20.043370544Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_j=j(j+1)/2$. For integers $s$: $L_{s,o}(x)=\\sum_{j=1}^s(2j-1)^3+x^3+\\sum_{j=2}^s(2j-2+(j-1)x)^3$, $R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$, $P_{m,o}(x)=\\sum_{j=0}^m(4j+1+jx)((j+1)(j-2)+j^2x)$, $Q_m(x)=xP_{m,o}(x)-x^2+x^3$, all real polynomials. $m_n=10^{4n+2}$. $-y_L,-y_R,-y_Q$ are the roots below $-4$ of $L_{m+1,o},R_{m+1,o},Q_m$. Continued-fraction prefix $y=[a_0;a_1,\\dots,a_r,\\ldots]$: the successive floor-and-inverse digits of the ordinary simple continued fraction, i.e. complete quotients $y_0=y$, $y_{k+1}=1/\\{y_k\\}$, and $a_k=\\lfloor y_k\\rfloor$ for $k\\le r$ (the expansion not terminating before $a_r$). The 'first partial quotient after the integer part' is $a_1$; 'the next large partial quotient' is $a_5$ for $L$, $a_2$ for $R$, $a_3$ for $Q$ (the positions of $(9m-92)/404$, $\\lfloor (m-3)/7\\rfloor$, $\\lfloor(6m+128)/35\\rfloor$).",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $m=10^{4n+2}$; $x,y\\in\\mathbb R$; digits are integers compared as reals.",
+     "quantifiers": "For every $n\\ge1$: each of the three polynomials has exactly one real root $<-4$. For all sequences $y_L,y_R,y_Q$ of such negated roots (indexed by $n\\ge1$): for every $n\\ge1$ the prefixes, failure equivalences and ordering hold; and as $n\\to\\infty$ the roots tend to $-4$ and the digit ratios converge.",
+     "assumptions": "Only $n\\ge1$ and $m=m_n=10^{4n+2}$.",
+     "conclusions": "(i) unique roots below $-4$; (ii) $y_L=[4;3m/4,3,4,1,(9m-92)/404,\\ldots]$, $y_R=[4;m/2+2,\\lfloor (m-3)/7\\rfloor,\\ldots]$, $y_Q=[4;3m/4,3,\\lfloor(6m+128)/35\\rfloor,\\ldots]$; (iii) the original prefix $y_R=[4;m/2+2,\\lfloor m/7\\rfloor-1,\\ldots]$ holds iff $n\\not\\equiv2\\pmod 3$, and the original $y_Q=[4;3m/4,3,\\lceil(6m+100)/35\\rceil,\\ldots]$ holds iff $n\\not\\equiv 2\\pmod3$; (iv) $y_R>y_L>y_Q>4$; (v) $-y_L,-y_R,-y_Q\\to-4$; (vi) $a_1/a_5\\to101/3$ for $L$, $a_1/a_2\\to7/2$ for $R$, $a_1/a_3\\to35/8$ for $Q$.",
+     "boundaries": "$n=0$ ($m=100$) is excluded, as in the source (the cubic prefix bounds use $m\\ge10^6$). The case $n\\equiv2\\pmod3$ is exactly where the original R and Q prefixes fail.",
+     "nonvacuity": "The only hypothesis is $n\\ge1$, e.g. $n=1$, $m=10^6$; the roots exist (source: $F_L(0)<0$, $F_L$ increasing; $F_Q$ similarly), so the sequences quantified over exist.",
+     "why_useful": "Refutes the simultaneous eventual three-prefix conjecture of Kim–Stolarsky (failure on the infinite progression $n\\equiv2\\pmod3$), confirms the L prefix, gives the corrected R and Q digits, and proves the conjectured ordering and ratio limits.",
+     "prerequisites": "Kim–Stolarsky identity $L_{m+1,o}-R_{m+1,o}=Q_m$; power-sum formulas giving $F_L(z)=-L_{m+1,o}(-4-z)$; the explicit rational sign bounds $P_0,P_1$ (Appendix) and $H_m(t_\\pm)$; the explicit formula of Theorem 2 for $y_R$; congruences $m_n\\bmod 7$, $\\bmod 35$, $10^4\\equiv1\\pmod{101}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected eventual three-prefix theorem for the Kim–Stolarsky root branches at $m=10^{4n+2}$",
+     "statement": "Let $T_j=j(j+1)/2$. Define $L_{s,o}(x)=\\sum_{j=1}^{s}(2j-1)^3+x^3+\\sum_{j=2}^{s}(2j-2+(j-1)x)^3$, $R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$, $P_{m,o}(x)=\\sum_{j=0}^{m}(4j+1+jx)((j+1)(j-2)+j^2x)$ and $Q_m(x)=xP_{m,o}(x)-x^2+x^3$. Continued-fraction digits of $y$: $y_0=y$, $y_{k+1}=1/\\{y_k\\}$, $a_k=\\lfloor y_k\\rfloor$; a prefix $[a_0;a_1,\\dots,a_r,\\ldots]$ means these digits are as listed and the expansion does not terminate before $a_r$. Let $n\\ge1$ and $m=10^{4n+2}$. Then each of $L_{m+1,o},R_{m+1,o},Q_m$ has exactly one root below $-4$; write these roots as $-y_L,-y_R,-y_Q$. (i) $y_L=[4;3m/4,3,4,1,(9m-92)/404,\\ldots]$, $y_R=[4;m/2+2,\\lfloor(m-3)/7\\rfloor,\\ldots]$, $y_Q=[4;3m/4,3,\\lfloor(6m+128)/35\\rfloor,\\ldots]$. (ii) The original prefix $y_R=[4;m/2+2,\\lfloor m/7\\rfloor-1,\\ldots]$ holds iff $n\\not\\equiv2\\pmod3$, and the original prefix $y_Q=[4;3m/4,3,\\lceil(6m+100)/35\\rceil,\\ldots]$ holds iff $n\\not\\equiv2\\pmod3$. (iii) $y_R>y_L>y_Q>4$. (iv) $-y_L,-y_R,-y_Q\\to-4$ as $n\\to\\infty$. (v) As $n\\to\\infty$, $a_1/a_5\\to101/3$ for $y_L$, $a_1/a_2\\to7/2$ for $y_R$, and $a_1/a_3\\to35/8$ for $y_Q$ (ratios of the first partial quotient after the integer part to the next large partial quotient).",
+     "motivation": "Kim and Stolarsky conjectured, for large $n$ with $m=10^{4n+2}$, specific continued-fraction prefixes, an ordering and limiting digit ratios for the roots near $-4$ of three Nicomachus-type polynomials. The note checks whether this eventual three-prefix pattern really holds from some threshold on.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It corrects the conjecture in Kim and Stolarsky, Integers 26 (2026), A98, Remark 3, and uses their Theorem 1 identity $L_{m+1,o}-R_{m+1,o}=Q_m$.",
+     "contribution": "Exact continued-fraction divisions for the roots, together with polynomial sign bounds, give the digits. The $L$ prefix is confirmed, while the original $R$ and $Q$ prefixes fail exactly when $n\\equiv2\\pmod3$ (so no eventual threshold exists), and the corrected digits are $\\lfloor(m-3)/7\\rfloor$ and $\\lfloor(6m+128)/35\\rfloor$. The ordering, root limits and the ratio limits $101/3$, $7/2$, $35/8$ follow from the explicit digits and the congruences of $m_n$ mod $7$, $35$ and $101$."
+    },
+    "zh": {
+     "title": "Kim–Stolarsky 根分支在 $m=10^{4n+2}$ 处的修正“最终三前缀”定理",
+     "statement": "设 $T_j=j(j+1)/2$。定义 $L_{s,o}(x)=\\sum_{j=1}^{s}(2j-1)^3+x^3+\\sum_{j=2}^{s}(2j-2+(j-1)x)^3$，$R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$，$P_{m,o}(x)=\\sum_{j=0}^{m}(4j+1+jx)((j+1)(j-2)+j^2x)$，$Q_m(x)=xP_{m,o}(x)-x^2+x^3$。$y$ 的连分数数字：$y_0=y$，$y_{k+1}=1/\\{y_k\\}$，$a_k=\\lfloor y_k\\rfloor$；前缀 $[a_0;a_1,\\dots,a_r,\\ldots]$ 表示前述数字如所列，且展开在 $a_r$ 之前不终止。设 $n\\ge1$，$m=10^{4n+2}$。则 $L_{m+1,o},R_{m+1,o},Q_m$ 各自恰有一个小于 $-4$ 的根，记为 $-y_L,-y_R,-y_Q$。(i) $y_L=[4;3m/4,3,4,1,(9m-92)/404,\\ldots]$，$y_R=[4;m/2+2,\\lfloor(m-3)/7\\rfloor,\\ldots]$，$y_Q=[4;3m/4,3,\\lfloor(6m+128)/35\\rfloor,\\ldots]$。(ii) 原前缀 $y_R=[4;m/2+2,\\lfloor m/7\\rfloor-1,\\ldots]$ 成立当且仅当 $n\\not\\equiv2\\pmod3$；原前缀 $y_Q=[4;3m/4,3,\\lceil(6m+100)/35\\rceil,\\ldots]$ 成立当且仅当 $n\\not\\equiv2\\pmod3$。(iii) $y_R>y_L>y_Q>4$。(iv) 当 $n\\to\\infty$ 时 $-y_L,-y_R,-y_Q\\to-4$。(v) 当 $n\\to\\infty$ 时，$y_L$ 的 $a_1/a_5\\to101/3$，$y_R$ 的 $a_1/a_2\\to7/2$，$y_Q$ 的 $a_1/a_3\\to35/8$（即整数部分之后第一个部分商与随后的大部分商之比）。",
+     "motivation": "Kim 与 Stolarsky 针对 $m=10^{4n+2}$、$n$ 充分大的情形，对三个 Nicomachus 型多项式在 $-4$ 附近的根猜想了具体的连分数前缀、大小次序和数字比的极限。本文检验这一“最终三前缀”模式是否真从某个阈值起成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它修正了 Kim 与 Stolarsky 在 Integers 26 (2026), A98, Remark 3 中的猜想，并使用了他们定理 1 中的恒等式 $L_{m+1,o}-R_{m+1,o}=Q_m$。",
+     "contribution": "通过对根的精确连分数除法及多项式符号估计得到各数字。$L$ 的前缀得到确认，而原来 $R$、$Q$ 的前缀恰在 $n\\equiv2\\pmod3$ 时失败（因此不存在最终阈值），修正后的数字为 $\\lfloor(m-3)/7\\rfloor$ 与 $\\lfloor(6m+128)/35\\rfloor$。次序、根的极限以及比值极限 $101/3$、$7/2$、$35/8$ 由显式数字及 $m_n$ 模 $7$、$35$、$101$ 的同余得出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem combines the other results with delicate polynomial bounds and congruence case analysis, so it is the hardest.",
+     "zh": "主定理综合了其余结果，并涉及细致的多项式估计与同余分类，难度最大。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0472b8ecc9eb7b1de475c159"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-424730b32b73d180016a7025"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The polynomials ksL, ksR, ksP, ksQ are transcribed from the source sums of §1 (Icc 1 s, Icc 2 s, range (m+1) = 0..m, T_j=j(j+1)/2 over ℝ), with the essential m+1 shifts for L and R and Q_m unshifted, and m = 10^(4n+2) for n ≥ 1. The prefix predicate ksHasPrefix is the floor-and-inverse digit sequence with non-termination before the last listed digit, matching the source's notion of prefix. I checked the digit claims independently: m_n mod 7 = 2,1,4 gives ⌊(m-3)/7⌋ = ⌊m/7⌋-1, ⌊m/7⌋-1, ⌊m/7⌋, and m_n mod 35 = 30,15,25 gives ⌈(6m+100)/35⌉ - ⌊(6m+128)/35⌋ = 0,0,1. So the two biconditionals `ksHasPrefix … ↔ n % 3 ≠ 2` say exactly 'fail exactly for n ≡ 2 (mod 3)'. The ordering `yL < yR ∧ yQ < yL ∧ 4 < yQ` is (eq:order), and the root limits are Tendsto of -y to -4. The ratio limits use the actual digits a1/a5, a1/a2, a1/a3, and these tend to 101/3, 7/2 and 35/8 as claimed. Uniqueness is asserted separately, so quantifying over every root sequence picks out the source's y_L, y_R, y_Q. The hypotheses can be satisfied because the roots exist for n ≥ 1."
+   },
+   "provenance": {
+    "whole_key": "0dda8e25a2a7b65fe90085babe3ec947cb7be298c6a21a3afd94f1ef9f8d3f3d",
+    "child_key": "17b1f3554ab847c23d5d27fa85790f64679886c5c72e3db13ca2b37945c086c5",
+    "whole_proposal_sha256": "439445a21354871eed3471492e63bfe43696984eac75ff19a10c045722579141",
+    "whole_audit_sha256": "029ee728cce3ddaa4c2bc1851893b4db4f03f1d65e8f5741751dfe000406cb77",
+    "proposal_sha256": "ea218419a09b6485e3d8536230d99852fb3f2b49f7986a7437e4e6df284b6bc3",
+    "audit_sha256": "dcb0a14b29fe7c798141e927e6b2e937073cf610329859daec77bfc4f6c5717c"
+   }
+  },
+  {
+   "id": "direct-0472b8ecc9eb7b1de475c159",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kim-stolarsky-note/note.tex",
+    "sha256": "ab2c33abd449ca48c92f02a38472daff78c5402dc9fae16b2328b13f5998552e",
+    "bytes": 15306,
+    "locator": "quote_1: bytes 3743..4208 sha256 802e7b5eabf26a7be95583202647b1dc117b4871da9913b24cf94e9831659249; quote_2: bytes 1565..1616 sha256 268381c5a88be6c2b3e63df716c07c060ebb56ac81f4952c97899228d5a31160"
+   },
+   "lean": "import Mathlib\n\n-- Triangular numbers T_j = j(j+1)/2 (source §1, \"Put $T_j=j(j+1)/2$\"), over ℝ.\nnoncomputable def ksT (j : ℝ) : ℝ := j * (j + 1) / 2\n\n-- Source §1: R_{s,o}(x) = (T_{2s-1} + (1+T_{s-1}) x)^2.\nnoncomputable def ksR (s : ℕ) (x : ℝ) : ℝ :=\n  (ksT (2 * (s : ℝ) - 1) + (1 + ksT ((s : ℝ) - 1)) * x) ^ 2\n\n-- Complete quotients of the ordinary simple continued fraction (\"successive\n-- floor-and-inverse digits\", source §1): y_0 = y, y_{k+1} = 1 / fract(y_k).\nnoncomputable def ksCQ (y : ℝ) : ℕ → ℝ\n  | 0 => y\n  | k + 1 => (Int.fract (ksCQ y k))⁻¹\n\n-- `y = [l_0; l_1, ..., l_r, ...]` as a prefix: the first r+1 floor digits are the\n-- listed values, and the expansion has not terminated before the last listed digit.\ndef ksHasPrefix (y : ℝ) (l : List ℝ) : Prop :=\n  ∀ i (h : i < l.length), ((⌊ksCQ y i⌋ : ℤ) : ℝ) = l[i] ∧\n    (i + 1 < l.length → Int.fract (ksCQ y i) ≠ 0)\n\n-- `y = [l_0; l_1, ..., l_r]` as the full canonical expansion (final digit > 1, as\n-- produced by the floor-and-inverse algorithm): the prefix holds and the expansion\n-- terminates at the last listed digit.\ndef ksIsExpansion (y : ℝ) (l : List ℝ) : Prop :=\n  l ≠ [] ∧ ksHasPrefix y l ∧ Int.fract (ksCQ y (l.length - 1)) = 0\n\n-- Theorem 2 (thm:R): y_R(m) is the negative of the root of R_{m+1,o}.\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, Even m → 12 ≤ m →\n    (∀ x : ℝ, ksR (m + 1) x = 0 ↔\n        x = -((4 * (m : ℝ) ^ 2 + 6 * m + 2) / ((m : ℝ) ^ 2 + m + 2))) ∧\n    ksHasPrefix ((4 * (m : ℝ) ^ 2 + 6 * m + 2) / ((m : ℝ) ^ 2 + m + 2))\n      [4, (m : ℝ) / 2 + 2, ((⌊((m : ℝ) - 3) / 7⌋ : ℤ) : ℝ)] ∧\n    ((7 : ℤ) ∣ ((m : ℤ) - 3) →\n      ksIsExpansion ((4 * (m : ℝ) ^ 2 + 6 * m + 2) / ((m : ℝ) ^ 2 + m + 2))\n        [4, (m : ℝ) / 2 + 2, ((m : ℝ) - 3) / 7])) ∧\n  (∀ n : ℕ,\n    let m : ℝ := (10 : ℝ) ^ (4 * n + 2)\n    let A : ℝ := m / 2 + 2\n    let b : ℝ := ((⌊m / 7⌋ : ℤ) : ℝ)\n    let y : ℝ := (4 * m ^ 2 + 6 * m + 2) / (m ^ 2 + m + 2)\n    (n % 3 = 0 → ksIsExpansion y [4, A, b - 1, 1, 6]) ∧\n    (n % 3 = 1 → ksIsExpansion y [4, A, b - 1, 1, 2, 2]) ∧\n    (n % 3 = 2 → ksIsExpansion y [4, A, b, 7]))\n",
+   "target_sha256": "a3fa4151412d50f65b066e3e8082b7e2312d27dcf3fc4ad5e4b42c6660c77cbf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a3fa4151412d50f65b066e3e8082b7e2312d27dcf3fc4ad5e4b42c6660c77cbf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:34:29.617188932Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_j=j(j+1)/2$; $R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$; $-y_R(m)$ is the root of $R_{m+1,o}$. Continued-fraction prefix/expansion via floor-and-inverse digits: $y_0=y$, $y_{k+1}=1/\\{y_k\\}$, digit $a_k=\\lfloor y_k\\rfloor$. A full canonical expansion $[a_0;\\dots,a_r]$ means these are the digits and $y_r$ is an integer (algorithm terminates; final digit $>1$). $m_n=10^{4n+2}$.",
+     "domains": "$m\\in\\mathbb N$ even, $m\\ge12$; $n\\in\\mathbb N$ ($n\\ge0$); $x\\in\\mathbb R$.",
+     "quantifiers": "For every even $m\\ge12$: root formula, prefix, and termination statement. For every $n\\ge0$, with $m=m_n$: the case-wise full expansion.",
+     "assumptions": "Part 1: $m$ even, $m\\ge12$; termination clause additionally assumes $7\\mid m-3$. Part 2: $m=10^{4n+2}$, $n\\ge0$.",
+     "conclusions": "$R_{m+1,o}(x)=0\\iff x=-(4m^2+6m+2)/(m^2+m+2)$; $y_R(m)=[4;m/2+2,\\lfloor (m-3)/7\\rfloor,\\ldots]$; if $(m-3)/7\\in\\mathbb Z$ then $y_R(m)=[4;m/2+2,(m-3)/7]$ exactly; with $A=m/2+2$, $b=\\lfloor m/7\\rfloor$: $y_R=[4;A,b-1,1,6]$, $[4;A,b-1,1,2,2]$, $[4;A,b,7]$ for $n\\equiv0,1,2\\pmod3$.",
+     "boundaries": "$m=12$ included; odd $m$ not covered. $n=0$ ($m=100$) included in the full-expansion part.",
+     "nonvacuity": "E.g. $m=12$: $y_R=650/158$, digits $4,8,1$ matching $m/2+2=8$, $\\lfloor 9/7\\rfloor=1$; $m=24$ satisfies $7\\mid m-3$. Full-expansion part has no hypothesis besides $n\\in\\mathbb N$.",
+     "why_useful": "Gives the exact root and complete rational expansions, which pinpoint why the original R prefix fails exactly at $n\\equiv2\\pmod 3$ (third digit $b$ instead of $b-1$) and supplies the corrected digit.",
+     "prerequisites": "Elementary division $y_R=4+(2m-6)/D$, $1/(y_R-4)=m/2+2+7/(m-3)$; $m_n\\equiv2\\cdot4^n\\pmod7$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed form and full continued-fraction expansions of the squared odd root $y_R(m)$",
+     "statement": "Let $T_j=j(j+1)/2$ and $R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$, and let $-y_R(m)$ be the root of $R_{m+1,o}$. For every even $m\\ge12$, $R_{m+1,o}(x)=0$ iff $x=-(4m^2+6m+2)/(m^2+m+2)$, so $y_R(m)=(4m^2+6m+2)/(m^2+m+2)$, and $y_R(m)=[4;m/2+2,\\lfloor(m-3)/7\\rfloor,\\ldots]$ (floor-and-inverse digits: $y_0=y$, $y_{k+1}=1/\\{y_k\\}$, $a_k=\\lfloor y_k\\rfloor$; the expansion does not terminate before the listed digits). If $7\\mid m-3$ then the expansion terminates: $y_R(m)=[4;m/2+2,(m-3)/7]$. For $m=m_n=10^{4n+2}$, $n\\ge0$, put $A=m/2+2$ and $b=\\lfloor m/7\\rfloor$. The full canonical expansions are $[4;A,b-1,1,6]$ for $n\\equiv0$, $[4;A,b-1,1,2,2]$ for $n\\equiv1$, and $[4;A,b,7]$ for $n\\equiv2\\pmod3$ (canonical: the last complete quotient is an integer, final digit $>1$).",
+     "motivation": "Exact expansions of the squared odd term show precisely why the original Kim–Stolarsky prefix for $R$ fails when $n\\equiv2\\pmod3$ and supply the corrected digit.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The polynomial $R_{s,o}$ comes from Kim and Stolarsky, Integers 26 (2026), A98, Theorem 1.",
+     "contribution": "Since $R_{m+1,o}$ is the square of a linear polynomial, the root is explicit. Elementary division gives $y_R=4+(2m-6)/D$ and $1/(y_R-4)=m/2+2+7/(m-3)$. Computing $m_n\\bmod 7$ (which is $2\\cdot4^n$) fixes the fractional part of $(m-3)/7$ in each residue class of $n$ mod 3, and the terminal divisions $7/6$, $7/5$, $7$ finish the expansions."
+    },
+    "zh": {
+     "title": "平方奇项根 $y_R(m)$ 的闭式与完整连分数展开",
+     "statement": "设 $T_j=j(j+1)/2$，$R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$，$-y_R(m)$ 为 $R_{m+1,o}$ 的根。对每个偶数 $m\\ge12$：$R_{m+1,o}(x)=0$ 当且仅当 $x=-(4m^2+6m+2)/(m^2+m+2)$，故 $y_R(m)=(4m^2+6m+2)/(m^2+m+2)$，且 $y_R(m)=[4;m/2+2,\\lfloor(m-3)/7\\rfloor,\\ldots]$（取整取倒数法的数字：$y_0=y$，$y_{k+1}=1/\\{y_k\\}$，$a_k=\\lfloor y_k\\rfloor$；展开在所列数字之前不终止）。若 $7\\mid m-3$，则展开终止：$y_R(m)=[4;m/2+2,(m-3)/7]$。对 $m=m_n=10^{4n+2}$，$n\\ge0$，令 $A=m/2+2$，$b=\\lfloor m/7\\rfloor$。完整的标准展开为：$n\\equiv0$ 时 $[4;A,b-1,1,6]$；$n\\equiv1$ 时 $[4;A,b-1,1,2,2]$；$n\\equiv2\\pmod3$ 时 $[4;A,b,7]$（标准指最后一个完全商为整数且末位数字 $>1$）。",
+     "motivation": "平方奇项的精确展开恰好说明了 Kim–Stolarsky 原有 $R$ 前缀为何在 $n\\equiv2\\pmod3$ 时失效，并给出修正后的数字。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。多项式 $R_{s,o}$ 来自 Kim 与 Stolarsky，Integers 26 (2026), A98, 定理 1。",
+     "contribution": "由于 $R_{m+1,o}$ 是一次多项式的平方，根可显式写出。初等除法给出 $y_R=4+(2m-6)/D$ 以及 $1/(y_R-4)=m/2+2+7/(m-3)$。计算 $m_n\\bmod 7$（等于 $2\\cdot4^n$）即可在 $n$ 模 $3$ 的每个剩余类中确定 $(m-3)/7$ 的小数部分，再由末端除法 $7/6$、$7/5$、$7$ 得到完整展开。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and elementary: an explicit rational number, Euclidean divisions and a residue check mod 7.",
+     "zh": "它自成一体且初等：显式有理数、辗转相除和模 $7$ 的剩余检验。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R_{m+1,o}(x) = ((2m+1)(m+1) + (m²+m+2)/2·x)², whose only root is -(4m²+6m+2)/(m²+m+2). So the ∀x ↔ conjunct correctly identifies y_R(m) for even m ≥ 12, and the prefix [4; m/2+2, ⌊(m-3)/7⌋] follows the source divisions (eq:Rdivide). The termination clause is encoded as 7 ∣ (m-3) ⇒ ksIsExpansion [4, m/2+2, (m-3)/7]. ksIsExpansion means the prefix holds and the last complete quotient is an integer, which is the canonical expansion, and its final digit is automatically ≥ 2. The case-wise full expansions for all n ≥ 0 (n=0 included as in the source) check out: they follow from (m-3)/7 = b-1+6/7, b-1+5/7, b+1/7 and the terminal divisions 7/6=[1;6], 7/5=[1;2,2], 7=[7]."
+   },
+   "provenance": {
+    "whole_key": "0dda8e25a2a7b65fe90085babe3ec947cb7be298c6a21a3afd94f1ef9f8d3f3d",
+    "child_key": "872ea2df94c5f864d5e538fa18e89c24411a23588eba0d0d7e9d11c74a36c60c",
+    "whole_proposal_sha256": "439445a21354871eed3471492e63bfe43696984eac75ff19a10c045722579141",
+    "whole_audit_sha256": "029ee728cce3ddaa4c2bc1851893b4db4f03f1d65e8f5741751dfe000406cb77",
+    "proposal_sha256": "c4e189e753c7d78bc383cf574a8680ad0196f987567c336c48fbb6369d80d2ab",
+    "audit_sha256": "5f48aed24922b520b66ac966b4ea8e636007fb0da5b8d0b1fc278ad0e8980e6c"
+   }
+  },
+  {
+   "id": "direct-424730b32b73d180016a7025",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kim-stolarsky-note/note.tex",
+    "sha256": "ab2c33abd449ca48c92f02a38472daff78c5402dc9fae16b2328b13f5998552e",
+    "bytes": 15306,
+    "locator": "quote_1: bytes 8299..8451 sha256 84764b08d13d7066705a0fa04ee2d0534258f4d3140b73f244a0937fea79f38d; quote_2: bytes 5535..5604 sha256 ea787b5cb1a78c2756823bbb9bf71adae753255793a089deb3d753c95e64f6ce; quote_3: bytes 5815..5882 sha256 1eda7de4f4406b43fa306dcecbfc2c1650fff225f788479ac8926591a0f4081d"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n-- Triangular numbers T_j = j(j+1)/2 (source §1, \"Put $T_j=j(j+1)/2$\"), over ℝ.\nnoncomputable def ksT (j : ℝ) : ℝ := j * (j + 1) / 2\n\n-- Source §1: L_{s,o}(x) = ∑_{j=1}^s (2j-1)^3 + x^3 + ∑_{j=2}^s (2j-2+(j-1)x)^3.\nnoncomputable def ksL (s : ℕ) (x : ℝ) : ℝ :=\n  (∑ j ∈ Finset.Icc 1 s, (2 * (j : ℝ) - 1) ^ 3) + x ^ 3 +\n    ∑ j ∈ Finset.Icc 2 s, (2 * (j : ℝ) - 2 + ((j : ℝ) - 1) * x) ^ 3\n\n-- Source §1: R_{s,o}(x) = (T_{2s-1} + (1+T_{s-1}) x)^2.\nnoncomputable def ksR (s : ℕ) (x : ℝ) : ℝ :=\n  (ksT (2 * (s : ℝ) - 1) + (1 + ksT ((s : ℝ) - 1)) * x) ^ 2\n\n-- Source §1: P_{m,o}(x) = ∑_{j=0}^m (4j+1+jx)((j+1)(j-2)+j^2 x).\nnoncomputable def ksP (m : ℕ) (x : ℝ) : ℝ :=\n  ∑ j ∈ Finset.range (m + 1),\n    (4 * (j : ℝ) + 1 + (j : ℝ) * x) * (((j : ℝ) + 1) * ((j : ℝ) - 2) + (j : ℝ) ^ 2 * x)\n\n-- Source §1: Q_m(x) = x P_{m,o}(x) - x^2 + x^3.\nnoncomputable def ksQ (m : ℕ) (x : ℝ) : ℝ := x * ksP m x - x ^ 2 + x ^ 3\n\n-- Corollary cor:order, for every integer m ≥ 12: y_L, y_R, y_Q are the negatives of the\n-- (unique) roots below -4 of L_{m+1,o}, R_{m+1,o}, Q_m; ordering y_R > y_L > y_Q > 4,\n-- and the roots tend to -4 as m → ∞.\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 12 ≤ m →\n    (∃! y : ℝ, 4 < y ∧ ksL (m + 1) (-y) = 0) ∧\n    (∃! y : ℝ, 4 < y ∧ ksR (m + 1) (-y) = 0) ∧\n    (∃! y : ℝ, 4 < y ∧ ksQ m (-y) = 0) ∧\n    ∀ yL yR yQ : ℝ,\n      4 < yL → ksL (m + 1) (-yL) = 0 →\n      4 < yR → ksR (m + 1) (-yR) = 0 →\n      4 < yQ → ksQ m (-yQ) = 0 →\n      yL < yR ∧ yQ < yL) ∧\n  ∀ yL yR yQ : ℕ → ℝ,\n    (∀ m : ℕ, 12 ≤ m → 4 < yL m ∧ ksL (m + 1) (-(yL m)) = 0) →\n    (∀ m : ℕ, 12 ≤ m → 4 < yR m ∧ ksR (m + 1) (-(yR m)) = 0) →\n    (∀ m : ℕ, 12 ≤ m → 4 < yQ m ∧ ksQ m (-(yQ m)) = 0) →\n    Tendsto (fun m => -(yL m)) atTop (𝓝 (-4)) ∧\n    Tendsto (fun m => -(yR m)) atTop (𝓝 (-4)) ∧\n    Tendsto (fun m => -(yQ m)) atTop (𝓝 (-4))\n",
+   "target_sha256": "80249aa3b39415d9b77e8cf783079f6c4830dd9c4a38eed4b6d9cba980bff363",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "80249aa3b39415d9b77e8cf783079f6c4830dd9c4a38eed4b6d9cba980bff363",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:34:39.838574306Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Polynomials $L_{s,o},R_{s,o},P_{m,o},Q_m$ and $T_j$ exactly as in c1. For integer $m\\ge12$, $-y_L(m),-y_R(m),-y_Q(m)$ are the roots below $-4$ of $L_{m+1,o},R_{m+1,o},Q_m$ (unique by the source's argument: $F_L(z)=-L_{m+1,o}(-4-z)$ and $F_Q(z)=-Q_m(-4-z)$ each have exactly one positive zero).",
+     "domains": "$m\\in\\mathbb N$, $m\\ge12$; roots real.",
+     "quantifiers": "For every $m\\ge12$: unique roots below $-4$ exist and any such roots satisfy $y_R>y_L>y_Q$ (each $>4$). For all sequences of such roots indexed by $m\\ge12$: each tends to $4$ as $m\\to\\infty$.",
+     "assumptions": "$m$ an integer with $m\\ge12$.",
+     "conclusions": "Existence and uniqueness of each root $<-4$; $y_R(m)>y_L(m)>y_Q(m)>4$; $-y_L(m),-y_R(m),-y_Q(m)\\to-4$ as $m\\to\\infty$. (The ratio-limit part of the corollary refers back to Theorem 1 along $m=m_n$ and is encoded in c1.)",
+     "boundaries": "$m=12$ included (the factor $m^4-6m^3-39m^2-48m-12$ is positive from $m=12$).",
+     "nonvacuity": "Hypothesis $m\\ge12$ is satisfiable; roots exist by the source's monotonicity argument.",
+     "why_useful": "Proves the ordering conjectured by Kim–Stolarsky for every $m\\ge12$, not only for $m=m_n$, and that all three roots tend to $-4$.",
+     "prerequisites": "$F_L,F_Q$ sign/monotonicity, the explicit root $z_R=(m-3)/B$ from c2, the factorization of $F_L(z_R)$, and $F_Q=F_L+(m-3-Bz)^2$ (from the Kim–Stolarsky identity)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Ordering $y_R>y_L>y_Q>4$ for all $m\\ge12$ and convergence of the roots to $-4$",
+     "statement": "Let $T_j=j(j+1)/2$, $L_{s,o}(x)=\\sum_{j=1}^{s}(2j-1)^3+x^3+\\sum_{j=2}^{s}(2j-2+(j-1)x)^3$, $R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$, $P_{m,o}(x)=\\sum_{j=0}^{m}(4j+1+jx)((j+1)(j-2)+j^2x)$ and $Q_m(x)=xP_{m,o}(x)-x^2+x^3$. For every integer $m\\ge12$, each of $L_{m+1,o}$, $R_{m+1,o}$, $Q_m$ has exactly one root below $-4$; write them $-y_L(m),-y_R(m),-y_Q(m)$. Then $y_R(m)>y_L(m)>y_Q(m)>4$, and $-y_L(m),-y_R(m),-y_Q(m)\\to-4$ as $m\\to\\infty$.",
+     "motivation": "Kim and Stolarsky proposed the ordering of the three roots; the note proves it for every $m\\ge12$, not only along $m=m_n$, and shows the roots approach $-4$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the ordering and limit were proposed in Kim and Stolarsky, Integers 26 (2026), A98, Remark 3.",
+     "contribution": "With $F_L(z)=-L_{m+1,o}(-4-z)$ and $F_Q(z)=-Q_m(-4-z)$, the sign pattern shows each is strictly increasing on $z\\ge0$ with negative value at $0$, giving unique positive zeros. The explicit root $z_R=(m-3)/B$ from the odd-term formula is compared via a factorization of $F_L(z_R)$, positive from $m=12$, and $F_Q=F_L+(m-3-Bz)^2$ from the Kim–Stolarsky identity gives the other inequality."
+    },
+    "zh": {
+     "title": "对所有 $m\\ge12$ 成立的次序 $y_R>y_L>y_Q>4$ 及根趋于 $-4$",
+     "statement": "设 $T_j=j(j+1)/2$，$L_{s,o}(x)=\\sum_{j=1}^{s}(2j-1)^3+x^3+\\sum_{j=2}^{s}(2j-2+(j-1)x)^3$，$R_{s,o}(x)=(T_{2s-1}+(1+T_{s-1})x)^2$，$P_{m,o}(x)=\\sum_{j=0}^{m}(4j+1+jx)((j+1)(j-2)+j^2x)$，$Q_m(x)=xP_{m,o}(x)-x^2+x^3$。对每个整数 $m\\ge12$，$L_{m+1,o}$、$R_{m+1,o}$、$Q_m$ 各自恰有一个小于 $-4$ 的根，记为 $-y_L(m),-y_R(m),-y_Q(m)$。则 $y_R(m)>y_L(m)>y_Q(m)>4$，并且当 $m\\to\\infty$ 时 $-y_L(m),-y_R(m),-y_Q(m)\\to-4$。",
+     "motivation": "Kim 与 Stolarsky 提出了三个根的大小次序；本文对每个 $m\\ge12$（而不仅是 $m=m_n$）证明该次序，并证明三个根趋于 $-4$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该次序与极限由 Kim 与 Stolarsky 在 Integers 26 (2026), A98, Remark 3 中提出。",
+     "contribution": "令 $F_L(z)=-L_{m+1,o}(-4-z)$，$F_Q(z)=-Q_m(-4-z)$，由系数符号模式知其在 $z\\ge0$ 上严格递增且在 $0$ 处为负，故各有唯一正零点。利用奇项公式给出的显式根 $z_R=(m-3)/B$，通过 $F_L(z_R)$ 的因式分解（自 $m=12$ 起为正）进行比较；由 Kim–Stolarsky 恒等式得 $F_Q=F_L+(m-3-Bz)^2$，给出另一不等式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs the explicit root from the odd-term result plus sign and monotonicity estimates, so it is moderately hard.",
+     "zh": "它需要奇项结果中的显式根以及符号与单调性估计，难度适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0472b8ecc9eb7b1de475c159"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every m ≥ 12 the Lean statement asserts unique roots > 4 for L_{m+1,o}, R_{m+1,o} and Q_m. The source proof supports this: F_L is increasing with F_L(0) < 0, F_Q has the same coefficient sign pattern, and y_R = 4+(2m-6)/D. It then asserts yL < yR ∧ yQ < yL for any such roots, with 4 < yQ built into the hypotheses, which is exactly (eq:order) 'for every integer m ≥ 12', odd m included. Root convergence as m → ∞ is stated through arbitrary root sequences, which the uniqueness conjunct pins down. The corollary's clause on ratio limits refers to Theorem 1 along m = m_n and is fully encoded in c1, so leaving it out here loses nothing."
+   },
+   "provenance": {
+    "whole_key": "0dda8e25a2a7b65fe90085babe3ec947cb7be298c6a21a3afd94f1ef9f8d3f3d",
+    "child_key": "4a3a4f5ed52675566bc0f1d92463497da70b32917ab5628b86efe95cde7e6a3b",
+    "whole_proposal_sha256": "439445a21354871eed3471492e63bfe43696984eac75ff19a10c045722579141",
+    "whole_audit_sha256": "029ee728cce3ddaa4c2bc1851893b4db4f03f1d65e8f5741751dfe000406cb77",
+    "proposal_sha256": "658b23e2e818c9f2efa58950fa0135ab62345edc809ebf52f4e39b68c52269c7",
+    "audit_sha256": "cba383d26dff67eaf5a896524d7ddd5d2807b6f1524acbded8c849313fe87fa8"
+   }
+  },
+  {
+   "id": "direct-ff90f3ece871718cddc360ed",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kim-stolarsky-note/note.tex",
+    "sha256": "ab2c33abd449ca48c92f02a38472daff78c5402dc9fae16b2328b13f5998552e",
+    "bytes": 15306,
+    "locator": "quote_1: bytes 9122..9648 sha256 959f4ddea7fa589f0fcd9d35f883bacd7166a4c718dd6c5a15f5574c031a592f"
+   },
+   "lean": "import Mathlib\n\n-- Triangular numbers T_j = j(j+1)/2 (source §1, \"Put $T_j=j(j+1)/2$\"), over ℝ.\nnoncomputable def ksT (j : ℝ) : ℝ := j * (j + 1) / 2\n\n-- Corollary cor:even: the squared even term R_{m,e}(x) = (T_{2m} + (1+T_m) x)^2.\nnoncomputable def ksRe (m : ℕ) (x : ℝ) : ℝ :=\n  (ksT (2 * (m : ℝ)) + (1 + ksT (m : ℝ)) * x) ^ 2\n\n-- Complete quotients of the ordinary simple continued fraction (\"successive\n-- floor-and-inverse digits\", source §1): y_0 = y, y_{k+1} = 1 / fract(y_k).\nnoncomputable def ksCQ (y : ℝ) : ℕ → ℝ\n  | 0 => y\n  | k + 1 => (Int.fract (ksCQ y k))⁻¹\n\n-- `y = [l_0; l_1, ..., l_r, ...]` as a prefix: the first r+1 floor digits are the\n-- listed values, and the expansion has not terminated before the last listed digit.\ndef ksHasPrefix (y : ℝ) (l : List ℝ) : Prop :=\n  ∀ i (h : i < l.length), ((⌊ksCQ y i⌋ : ℤ) : ℝ) = l[i] ∧\n    (i + 1 < l.length → Int.fract (ksCQ y i) ≠ 0)\n\n-- `y = [l_0; l_1, ..., l_r]` as the full canonical expansion (final digit > 1, as\n-- produced by the floor-and-inverse algorithm): the prefix holds and the expansion\n-- terminates at the last listed digit.\ndef ksIsExpansion (y : ℝ) (l : List ℝ) : Prop :=\n  l ≠ [] ∧ ksHasPrefix y l ∧ Int.fract (ksCQ y (l.length - 1)) = 0\n\n-- Corollary cor:even.\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, ∀ x : ℝ, ksRe m x = 0 ↔ x = -((4 * (m : ℝ) ^ 2 + 2 * m) / ((m : ℝ) ^ 2 + m + 2))) ∧\n  (∀ m : ℕ, Even m → 40 ≤ m →\n    ksHasPrefix ((4 * (m : ℝ) ^ 2 + 2 * m) / ((m : ℝ) ^ 2 + m + 2))\n      [3, 1, (m : ℝ) / 2 - 3, 1, 1, ((⌊((m : ℝ) - 10) / 28⌋ : ℤ) : ℝ)]) ∧\n  (∀ n : ℕ,\n    let m : ℝ := (10 : ℝ) ^ (4 * n + 2)\n    let c : ℝ := ((⌊m / 28⌋ : ℤ) : ℝ)\n    let E : ℝ := m / 2 - 3\n    let y : ℝ := (4 * m ^ 2 + 2 * m) / (m ^ 2 + m + 2)\n    (n % 3 = 0 → ksIsExpansion y [3, 1, E, 1, 1, c, 4, 1, 2]) ∧\n    (n % 3 = 1 → ksIsExpansion y [3, 1, E, 1, 1, c - 1, 1, 13]) ∧\n    (n % 3 = 2 → ksIsExpansion y [3, 1, E, 1, 1, c - 1, 1, 3, 1, 2]))\n",
+   "target_sha256": "f103343e9b6c35fd46a593bcb6771bb82035035823c08cdba0e9776c9712a44a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f103343e9b6c35fd46a593bcb6771bb82035035823c08cdba0e9776c9712a44a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:34:50.360564340Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_j=j(j+1)/2$; $R_{m,e}(x)=(T_{2m}+(1+T_m)x)^2$; continued-fraction prefix and full canonical expansion via floor-and-inverse digits as in c2; $m_n=10^{4n+2}$.",
+     "domains": "$m\\in\\mathbb N$; $x\\in\\mathbb R$; $n\\in\\mathbb N$.",
+     "quantifiers": "For every $m$: the root characterization. For every even $m\\ge40$: the six-digit prefix. For every $n\\ge0$ with $m=m_n$: the case-wise full expansion.",
+     "assumptions": "Root part: none beyond $m\\in\\mathbb N$ (the source states none). Prefix: $m$ even, $m\\ge40$. Expansions: $m=10^{4n+2}$, $n\\ge0$.",
+     "conclusions": "$R_{m,e}(x)=0\\iff x=-(4m^2+2m)/(m^2+m+2)$; $y_E(m)=[3;1,m/2-3,1,1,\\lfloor (m-10)/28\\rfloor,\\ldots]$; with $c=\\lfloor m/28\\rfloor$, $E=m/2-3$: $y_E=[3;1,E,1,1,c,4,1,2]$, $[3;1,E,1,1,c-1,1,13]$, $[3;1,E,1,1,c-1,1,3,1,2]$ for $n\\equiv0,1,2\\pmod3$.",
+     "boundaries": "$m=40$ included in the prefix statement; $n=0$ ($m=100$) included in the expansions.",
+     "nonvacuity": "E.g. $m=40$: $(1-e)/e=17.5+7/44$ gives third digit $17=m/2-3$. Expansion part needs only $n\\in\\mathbb N$.",
+     "why_useful": "Explicit squared even-term analogue of the odd expansions, addressing the 'unspecified even phenomena' in Kim–Stolarsky's Remark 3.",
+     "prerequisites": "Elementary divisions with $e=(2m+8)/(m^2+m+2)$; residues of $m_n$ modulo 28."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Root and full continued-fraction expansions of the squared even term $y_E(m)$",
+     "statement": "Let $T_j=j(j+1)/2$ and $R_{m,e}(x)=(T_{2m}+(1+T_m)x)^2$. For every $m\\in\\mathbb N$, $R_{m,e}(x)=0$ iff $x=-y_E(m)$ with $y_E(m)=(4m^2+2m)/(m^2+m+2)$. For every even $m\\ge40$, $y_E(m)=[3;1,m/2-3,1,1,\\lfloor(m-10)/28\\rfloor,\\ldots]$ (floor-and-inverse digits: $y_0=y$, $y_{k+1}=1/\\{y_k\\}$, $a_k=\\lfloor y_k\\rfloor$; not terminating before the listed digits). For $m=m_n=10^{4n+2}$, $n\\ge0$, put $c=\\lfloor m/28\\rfloor$ and $E=m/2-3$. The full canonical expansions are $[3;1,E,1,1,c,4,1,2]$ for $n\\equiv0$, $[3;1,E,1,1,c-1,1,13]$ for $n\\equiv1$, and $[3;1,E,1,1,c-1,1,3,1,2]$ for $n\\equiv2\\pmod3$.",
+     "motivation": "It is the squared even-term analogue of the odd expansions and addresses the unspecified even-case phenomena in Kim and Stolarsky's Remark 3.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; $R_{m,e}$ comes from the even case of the construction of Kim and Stolarsky, Integers 26 (2026), A98.",
+     "contribution": "Since $T_{2m}=m(2m+1)$ and $1+T_m=(m^2+m+2)/2$, the root is explicit. Successive complete quotients of $y_E$ are computed by elementary division, giving the six-digit prefix once $m\\ge40$. For $m_n$, the residues of $m_n$ mod $28$ (16, 8, 4) give fractional parts $3/14$, $13/14$, $11/14$, whose expansions $14/3$, $14/13$, $14/11$ complete the three cases."
+    },
+    "zh": {
+     "title": "平方偶项根 $y_E(m)$ 及其完整连分数展开",
+     "statement": "设 $T_j=j(j+1)/2$，$R_{m,e}(x)=(T_{2m}+(1+T_m)x)^2$。对每个 $m\\in\\mathbb N$，$R_{m,e}(x)=0$ 当且仅当 $x=-y_E(m)$，其中 $y_E(m)=(4m^2+2m)/(m^2+m+2)$。对每个偶数 $m\\ge40$，$y_E(m)=[3;1,m/2-3,1,1,\\lfloor(m-10)/28\\rfloor,\\ldots]$（取整取倒数法的数字：$y_0=y$，$y_{k+1}=1/\\{y_k\\}$，$a_k=\\lfloor y_k\\rfloor$；在所列数字之前不终止）。对 $m=m_n=10^{4n+2}$，$n\\ge0$，令 $c=\\lfloor m/28\\rfloor$，$E=m/2-3$。完整的标准展开为：$n\\equiv0$ 时 $[3;1,E,1,1,c,4,1,2]$；$n\\equiv1$ 时 $[3;1,E,1,1,c-1,1,13]$；$n\\equiv2\\pmod3$ 时 $[3;1,E,1,1,c-1,1,3,1,2]$。",
+     "motivation": "这是奇项展开的平方偶项类比，回应了 Kim 与 Stolarsky 在 Remark 3 中未说明的偶数情形现象。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；$R_{m,e}$ 来自 Kim 与 Stolarsky 构造（Integers 26 (2026), A98）的偶数情形。",
+     "contribution": "由 $T_{2m}=m(2m+1)$ 与 $1+T_m=(m^2+m+2)/2$，根可显式写出。通过初等除法逐步计算 $y_E$ 的完全商，当 $m\\ge40$ 时得到六位前缀。对 $m_n$，其模 $28$ 的余数（16、8、4）给出小数部分 $3/14$、$13/14$、$11/14$，再由 $14/3$、$14/13$、$14/11$ 的展开完成三种情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary like the odd case but with longer chains of divisions and mod-28 bookkeeping.",
+     "zh": "与奇项情形一样初等，但除法链更长，并需处理模 $28$ 的记账。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "T_{2m} = m(2m+1) and 1+T_m = (m²+m+2)/2, so the unique root is -(4m²+2m)/(m²+m+2), as stated. The prefix [3;1,m/2-3,1,1,⌊(m-10)/28⌋] for even m ≥ 40 matches the source chain of complete quotients. I checked this independently: (1-e)/e = m/2-5/2+7/(m+4) has floor m/2-3, then 2-28/(m+18), then 1+28/(m-10) with floor 1 since m > 38, then (m-10)/28. The residues m_n mod 28 = 16, 8, 4 give c+3/14, c-1+13/14, c-1+11/14. With 14/3=[4;1,2], 14/13=[1;13] and 14/11=[1;3,1,2], these give exactly the three ksIsExpansion lists for n ≥ 0."
+   },
+   "provenance": {
+    "whole_key": "0dda8e25a2a7b65fe90085babe3ec947cb7be298c6a21a3afd94f1ef9f8d3f3d",
+    "child_key": "af14585961dbf67ab447a53272b33c0c936b733750fb7c45f561b2bd1c26b409",
+    "whole_proposal_sha256": "439445a21354871eed3471492e63bfe43696984eac75ff19a10c045722579141",
+    "whole_audit_sha256": "029ee728cce3ddaa4c2bc1851893b4db4f03f1d65e8f5741751dfe000406cb77",
+    "proposal_sha256": "5fe5f5cf77f1545b0f769962830d74b4adf599f28a7b9ed925ffec6a7516fa46",
+    "audit_sha256": "c83b5226bf07ff3987fa4e94338df232c8ab37292be60c73e6d97ef3f6fbb0da"
+   }
+  },
+  {
+   "id": "direct-9b73839e7b6375b0474b2468",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kim-stolarsky-note/note.tex",
+    "sha256": "ab2c33abd449ca48c92f02a38472daff78c5402dc9fae16b2328b13f5998552e",
+    "bytes": 15306,
+    "locator": "quote_1: bytes 10340..10547 sha256 65ca8a44d419b1c78cd6394764c501ede01f0e867770b2f249ca45e50cb1e09e"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Corollary cor:distance. A \"polynomial of the form ∑_{j=1}^m (a+bj+cj^2)(d+ej+fj^2)\"\n-- is the polynomial p in the variable m that agrees with this sum at every natural m\n-- (such p exists and is unique). A double zero r of p means (X - r)^2 ∣ p, with p ≠ 0.\n-- Stated in the stronger form the source asserts: integer coefficients a,…,f and\n-- nonnegative integer zeros r, s, at distance exceeding any prescribed bound K.\ndef wishpool_target_prop : Prop :=\n  ∀ K : ℕ, ∃ (a b c d e f : ℤ) (p : ℚ[X]) (r s : ℕ),\n    p ≠ 0 ∧\n    (∀ m : ℕ, p.eval (m : ℚ) =\n      ∑ j ∈ Finset.Icc 1 m,\n        ((a : ℚ) + b * j + c * (j : ℚ) ^ 2) * ((d : ℚ) + e * j + f * (j : ℚ) ^ 2)) ∧\n    (X - C (r : ℚ)) ^ 2 ∣ p ∧\n    (X - C (s : ℚ)) ^ 2 ∣ p ∧\n    r ≠ s ∧\n    K < Int.natAbs ((r : ℤ) - s)\n",
+   "target_sha256": "533e64c8b02579d2262743ec0a15332d630a5d89a66f090d3b4eacb29c2cea63",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "533e64c8b02579d2262743ec0a15332d630a5d89a66f090d3b4eacb29c2cea63",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:35:00.096574980Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For coefficients $a,\\dots,f$, the 'polynomial of the form $\\sum_{j=1}^m(a+bj+cj^2)(d+ej+fj^2)$' is the polynomial $p(m)$ (in the variable $m$) whose value at every natural $m$ is that sum (it exists, of degree $\\le5$, by power-sum formulas, and is unique). A double zero $r$ means $(X-r)^2\\mid p$ with $p\\ne0$.",
+     "domains": "$a,b,c,d,e,f\\in\\mathbb Z$; $p\\in\\mathbb Q[X]$; zeros $r,s\\in\\mathbb N$; bound $K\\in\\mathbb N$.",
+     "quantifiers": "For every $K$ there exist integer coefficients, the corresponding nonzero polynomial $p$, and distinct nonnegative integers $r,s$ that are double zeros of $p$ with $|r-s|>K$.",
+     "assumptions": "None.",
+     "conclusions": "The separation of two double zeros is unbounded, even with integer coefficients and nonnegative integer zeros.",
+     "boundaries": "The zero polynomial is excluded (it would make every point a double zero).",
+     "nonvacuity": "Source: with $b=2/(k+1)$ scaled by $(k+1)^2$, $\\sum_{j=1}^m(k+1-2j)(k+1-2(k+1)j+2j^2)=-m^2(m-k)^2$, double zeros $0,k$; take $k=K+1$.",
+     "why_useful": "Answers the question of Kim–Stolarsky (p. 4) about how far apart two multiple zeros can be.",
+     "prerequisites": "Kim–Stolarsky's displayed identity $\\sum_{j=1}^m(1-bj)(1-2j+bj^2)=-\\tfrac14m^2(b-2+bm)^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No finite bound on the separation of double zeros of sums of products of quadratics",
+     "statement": "For integer coefficients $a,\\dots,f$, let $p\\in\\mathbb Q[X]$ be the polynomial with $p(m)=\\sum_{j=1}^m(a+bj+cj^2)(d+ej+fj^2)$ for every $m\\in\\mathbb N$. For every $K\\in\\mathbb N$ there exist integers $a,\\dots,f$ with $p\\ne0$ and distinct nonnegative integers $r,s$ such that $(X-r)^2\\mid p$, $(X-s)^2\\mid p$ and $|r-s|>K$. Thus there is no finite upper bound on the separation of two double zeros, even with integer coefficients and nonnegative integer zeros.",
+     "motivation": "Kim and Stolarsky asked how far apart two multiple zeros of such polynomials can be.",
+     "credit": "Observed by Haobo Ma and Wenlin Zhang as a specialization of Kim and Stolarsky's own identity (Integers 26 (2026), A98, p. 4); it answers a question of Kim and Stolarsky.",
+     "contribution": "Specializing the Kim–Stolarsky identity $\\sum_{j=1}^m(1-bj)(1-2j+bj^2)=-\\tfrac14m^2(b-2+bm)^2$ with $b=2/(k+1)$ and scaling by $(k+1)^2$ gives $\\sum_{j=1}^m(k+1-2j)(k+1-2(k+1)j+2j^2)=-m^2(m-k)^2$ with integer coefficients. This has double zeros at $0$ and $k$, and taking $k=K+1$ gives separation exceeding $K$."
+    },
+    "zh": {
+     "title": "二次式乘积之和的二重零点间距无有限上界",
+     "statement": "对整数系数 $a,\\dots,f$，设 $p\\in\\mathbb Q[X]$ 为满足对每个 $m\\in\\mathbb N$ 都有 $p(m)=\\sum_{j=1}^m(a+bj+cj^2)(d+ej+fj^2)$ 的多项式。对每个 $K\\in\\mathbb N$，存在整数 $a,\\dots,f$ 使 $p\\ne0$，以及不同的非负整数 $r,s$，使得 $(X-r)^2\\mid p$，$(X-s)^2\\mid p$ 且 $|r-s|>K$。因此两个二重零点的间距没有有限上界，即使系数为整数且零点为非负整数亦然。",
+     "motivation": "Kim 与 Stolarsky 曾问：此类多项式的两个重零点最多可相距多远。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为 Kim 与 Stolarsky 自身恒等式（Integers 26 (2026), A98, 第 4 页）的特例观察得到；它回答了 Kim 与 Stolarsky 的一个问题。",
+     "contribution": "取 Kim–Stolarsky 恒等式 $\\sum_{j=1}^m(1-bj)(1-2j+bj^2)=-\\tfrac14m^2(b-2+bm)^2$ 中 $b=2/(k+1)$ 并乘以 $(k+1)^2$，得到整系数恒等式 $\\sum_{j=1}^m(k+1-2j)(k+1-2(k+1)j+2j^2)=-m^2(m-k)^2$。其二重零点为 $0$ 与 $k$，取 $k=K+1$ 即得间距大于 $K$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained and short, but independent of the continued-fraction theme; a quick polynomial-identity exercise.",
+     "zh": "自成一体且简短，但与连分数主题无关；是一个快速的多项式恒等式练习。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The polynomial 'of the form Σ_{j=1}^m (a+bj+cj²)(d+ej+fj²)' is a polynomial in m. The Lean statement represents it by a p ∈ ℚ[X] that agrees with the sum at every natural m, which determines p uniquely, and p ≠ 0 rules out the degenerate case. The statement asks, for every K, for integer coefficients and distinct nonnegative integer double zeros at distance > K. This is the source's stronger integer-coefficient form, and it implies the general statement. The source witness Σ(k+1-2j)(k+1-2(k+1)j+2j²) = -m²(m-k)² with k = K+1 shows the statement is non-vacuous and is exactly the source argument."
+   },
+   "provenance": {
+    "whole_key": "0dda8e25a2a7b65fe90085babe3ec947cb7be298c6a21a3afd94f1ef9f8d3f3d",
+    "child_key": "2ce02baa7cdccbde72ac5cf6550adbde62b29a44b6477ddb3ccd3e8b60bbea71",
+    "whole_proposal_sha256": "439445a21354871eed3471492e63bfe43696984eac75ff19a10c045722579141",
+    "whole_audit_sha256": "029ee728cce3ddaa4c2bc1851893b4db4f03f1d65e8f5741751dfe000406cb77",
+    "proposal_sha256": "01ca0eb5140e0e6adac34f7074e20175ebd2639fe75323742360fe34af7436bd",
+    "audit_sha256": "86833a1c6dc6d3bb18273a202815bdb7ef01b2469932708086a9222b3b28ac71"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

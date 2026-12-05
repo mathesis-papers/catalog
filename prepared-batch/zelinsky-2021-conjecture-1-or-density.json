@@ -1,0 +1,261 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "zelinsky-2021-conjecture-1-or-density",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24598409-prime-factor-densities-in-euler-forms-a-refutation-of-zelinsky-s-conjecture",
+  "revision": "2ed696a4afe214889be268ad101414baaa8e19e8",
+  "tree": "931b6bab9238aa9acfb17a03ce044c7adff4171d"
+ },
+ "archive_sha256": "b4277f912879c90ad8c08e1a3b30fcecf3bd60d16d95a896e85853a3ba578d00",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24598409\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24598410\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8383, \"sha256\": \"b4277f912879c90ad8c08e1a3b30fcecf3bd60d16d95a896e85853a3ba578d00\", \"url\": \"/api/v1/collected-papers/zelinsky-2021-conjecture-1-or-density/files/source?version=2\"}, \"work\": \"zelinsky-2021-conjecture-1-or-density\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f617f7bb70858ffcddc52f14",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aa3ce9a7c130ccd7f501ce853753e3c4a669ff27e67a818f9843bec51e6f1947",
+    "bytes": 10429,
+    "locator": "quote_1: bytes 2850..3278 sha256 d085ac1bbef99d13078c73afe121fecbe11aeb35a079a471d4180d93301429a7; quote_2: bytes 1717..1842 sha256 c00c19819dda2429aaeb912b8e6901c037bb3dc98bf40623079ee1db9cdaafa9; quote_3: bytes 2605..2736 sha256 38e7dc325e3a605b4c051b609fe56aab82c0277a9d0a2ecbdee2e13b3ace33bd"
+   },
+   "lean": "import Mathlib\n\n-- Euler forms (note.tex, Section 1): positive integers n = q^a m^2 with a, m positive,\n-- q prime, q = a = 1 (mod 4) and q not dividing m.\ndef EulerForm (n : ℕ) : Prop :=\n  ∃ q a m : ℕ, 0 < a ∧ 0 < m ∧ q.Prime ∧ q % 4 = 1 ∧ a % 4 = 1 ∧ ¬ q ∣ m ∧\n    n = q ^ a * m ^ 2\n\n-- E(x) = number of n in E with n ≤ x (note.tex, Section 1).\nnoncomputable def eulerCount (x : ℝ) : ℝ :=\n  (Set.ncard {n : ℕ | EulerForm n ∧ (n : ℝ) ≤ x} : ℝ)\n\n-- E_{α,β}(x): number of n in E, n ≤ x, with Ω(n) ≥ α ω(n) + β (note.tex, eq. (1)).\nnoncomputable def eulerCountAB (α β x : ℝ) : ℝ :=\n  (Set.ncard {n : ℕ | EulerForm n ∧ (n : ℝ) ≤ x ∧\n    α * (ArithmeticFunction.cardDistinctFactors n : ℝ) + β ≤\n      (ArithmeticFunction.cardFactors n : ℝ)} : ℝ)\n\n-- S_{α,β} = {s ≥ 1 : 2Ω(s)+1 ≥ α(ω(s)+1)+β} (note.tex, Section 2).\ndef SetS (α β : ℝ) (s : ℕ) : Prop :=\n  1 ≤ s ∧ α * ((ArithmeticFunction.cardDistinctFactors s : ℝ) + 1) + β ≤\n    2 * (ArithmeticFunction.cardFactors s : ℝ) + 1\n\n-- W_{α,β} = sum over s in S_{α,β} of s^{-2} (note.tex, Section 2).\nnoncomputable def W (α β : ℝ) : ℝ :=\n  ∑' s : ℕ, Set.indicator {s | SetS α β s} (fun s : ℕ => 1 / ((s : ℝ) ^ 2)) s\n\n-- ζ(2) = sum over s ≥ 1 of s^{-2} (note.tex, Section 2).\nnoncomputable def zeta2 : ℝ :=\n  ∑' s : ℕ, 1 / (((s : ℝ) + 1) ^ 2)\n\ndef wishpool_target_prop : Prop :=\n  (∀ α β : ℝ,\n    Asymptotics.IsEquivalent Filter.atTop eulerCount\n        (fun x => zeta2 / 2 * (x / Real.log x)) ∧\n    Asymptotics.IsEquivalent Filter.atTop (eulerCountAB α β)\n        (fun x => W α β / 2 * (x / Real.log x)) ∧\n    0 < W α β ∧\n    Filter.Tendsto (fun x => eulerCountAB α β x / eulerCount x) Filter.atTop\n        (nhds (W α β / zeta2))) ∧\n  (∀ α₁ β₁ α₂ β₂ : ℝ,\n    Filter.Tendsto (fun x => eulerCountAB α₁ β₁ x / eulerCountAB α₂ β₂ x) Filter.atTop\n        (nhds (W α₁ β₁ / W α₂ β₂)) ∧\n    0 < W α₁ β₁ / W α₂ β₂)\n",
+   "target_sha256": "36e5ee67cd8a949c03a484f60788221bc56fd47d59fa024d94591da0ac64b230",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "36e5ee67cd8a949c03a484f60788221bc56fd47d59fa024d94591da0ac64b230",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:54:58.644200100Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Euler forms $E$: positive integers $n=q^am^2$ with $a,m\\ge1$, $q$ prime, $q\\equiv a\\equiv1\\pmod 4$, $q\\nmid m$ (no parity restriction on $m$). $E(x)=\\#\\{n\\in E:n\\le x\\}$. $\\Omega(n)$, $\\omega(n)$: number of prime factors with/without multiplicity (both $0$ at $1$). $E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$. $S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$, $W_{\\alpha,\\beta}=\\sum_{s\\in S_{\\alpha,\\beta}}s^{-2}$, $\\zeta(2)=\\sum_{s\\ge1}s^{-2}$.",
+     "domains": "$x$ real tending to $+\\infty$; $\\alpha,\\beta,\\alpha_1,\\beta_1,\\alpha_2,\\beta_2$ real; $n,s,q,a,m$ positive integers.",
+     "quantifiers": "For all real $\\alpha,\\beta$: $E(x)\\sim\\frac{\\zeta(2)}2\\frac{x}{\\log x}$, $E_{\\alpha,\\beta}(x)\\sim\\frac{W_{\\alpha,\\beta}}2\\frac{x}{\\log x}$, $W_{\\alpha,\\beta}>0$, and $E_{\\alpha,\\beta}(x)/E(x)\\to W_{\\alpha,\\beta}/\\zeta(2)$. For all real $\\alpha_1,\\beta_1,\\alpha_2,\\beta_2$: $E_{\\alpha_1,\\beta_1}(x)/E_{\\alpha_2,\\beta_2}(x)\\to W_{\\alpha_1,\\beta_1}/W_{\\alpha_2,\\beta_2}>0$.",
+     "assumptions": "None beyond $\\alpha,\\beta$ being fixed reals.",
+     "conclusions": "The two asymptotic equivalences, positivity of $W_{\\alpha,\\beta}$, the relative density limit $W_{\\alpha,\\beta}/\\zeta(2)$ within $E$, and the positive limit $W_{\\alpha_1,\\beta_1}/W_{\\alpha_2,\\beta_2}$ of the ratio for any two pairs.",
+     "boundaries": "All real $\\alpha,\\beta$ are allowed, including negative values and $\\alpha\\le2$ (for very negative $\\beta$ the inequality is automatic and $W=\\zeta(2)$). Ratios are only claimed in the limit, so the finitely many $x$ where a count is $0$ are irrelevant.",
+     "nonvacuity": "No hypotheses. $W_{\\alpha,\\beta}>0$ via $s=3^h$ with $2h+1\\ge2\\alpha+\\beta$; checks.txt shows e.g. $E(10^6)=72727$, $E_{3,0}(10^6)=1967$.",
+     "why_useful": "Gives the exact limiting densities, refuting Zelinsky's Conjecture 1 (ratios tend to positive limits, not zero) and correcting Theorem 9 of Zelinsky (2021), which claimed $E_{\\alpha,\\beta}(x)/E(x)\\to0$ for $\\alpha>2$.",
+     "prerequisites": "Unique representation $n=qs^2$ with $q\\equiv1\\pmod 4$ prime and $v_q(s)$ even; prime number theorem in arithmetic progressions $\\pi(y;4,1)\\sim y/(2\\log y)$ (Kedlaya, Theorem 4.12) and the Chebyshev-type bound $\\pi(y;4,1)\\le Cy/\\log y$; tail bound $\\sum_{s>M}s^{-2}\\to0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Asymptotic densities of prime-factor inequalities within Euler forms",
+     "statement": "Euler forms: $E$ is the set of positive integers $n=q^a m^2$ with $a,m\\ge1$, $q$ prime, $q\\equiv a\\equiv1\\pmod 4$ and $q\\nmid m$ (no parity restriction on $m$). Let $\\Omega(n),\\omega(n)$ be the numbers of prime factors of $n$ with and without multiplicity (both $0$ at $1$). Put $E(x)=\\#\\{n\\in E:n\\le x\\}$ and $E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$. Let $S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$, $W_{\\alpha,\\beta}=\\sum_{s\\in S_{\\alpha,\\beta}}s^{-2}$ and $\\zeta(2)=\\sum_{s\\ge1}s^{-2}$. Then for all fixed real $\\alpha,\\beta$, as $x\\to\\infty$: $E(x)\\sim\\frac{\\zeta(2)}2\\frac{x}{\\log x}$, $E_{\\alpha,\\beta}(x)\\sim\\frac{W_{\\alpha,\\beta}}2\\frac{x}{\\log x}$, and $W_{\\alpha,\\beta}>0$. Consequently $E_{\\alpha,\\beta}(x)/E(x)\\to W_{\\alpha,\\beta}/\\zeta(2)$, and for any two fixed pairs $(\\alpha_1,\\beta_1),(\\alpha_2,\\beta_2)$ the ratio $E_{\\alpha_1,\\beta_1}(x)/E_{\\alpha_2,\\beta_2}(x)$ tends to $W_{\\alpha_1,\\beta_1}/W_{\\alpha_2,\\beta_2}>0$.",
+     "motivation": "Zelinsky (2021) studied how often $\\Omega(n)\\ge\\alpha\\omega(n)+\\beta$ holds among Euler forms and predicted that for larger slopes the inequality becomes relatively rarer, with count ratios tending to zero. This theorem computes the true limiting densities exactly and so tests that prediction.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The setting (Euler forms, Conjecture 1, Theorem 9) is from J. Zelinsky, Integers 21 (2021), A76; the proof uses the prime number theorem for arithmetic progressions (Kedlaya, Notes on analytic number theory, Theorem 4.12). The result refutes Zelinsky's Conjecture 1 and corrects his Theorem 9.",
+     "contribution": "Each Euler form is written uniquely as $n=qs^2$ with $q\\equiv1\\pmod 4$ prime and $v_q(s)$ even, so the condition on $n$ reduces to a condition on $s$ (the set $S_{\\alpha,\\beta}$). For each fixed $s$ the primes $q$ are counted with the prime number theorem in progressions, giving density $\\frac12\\frac{x}{s^2\\log x}$. A truncation at $s\\le M$ plus a Chebyshev-type bound and the tail $\\sum_{s>M}s^{-2}\\to0$ gives the asymptotics; positivity follows from $s=3^h$ with $h$ large."
+    },
+    "zh": {
+     "title": "欧拉型数中素因子不等式的渐近密度",
+     "statement": "欧拉型数：$E$ 为形如 $n=q^a m^2$ 的正整数集合，其中 $a,m\\ge1$，$q$ 为素数，$q\\equiv a\\equiv1\\pmod 4$，且 $q\\nmid m$（对 $m$ 的奇偶性无限制）。设 $\\Omega(n),\\omega(n)$ 分别为 $n$ 的计重与不计重素因子个数（在 $1$ 处均为 $0$）。令 $E(x)=\\#\\{n\\in E:n\\le x\\}$，$E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$；令 $S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$，$W_{\\alpha,\\beta}=\\sum_{s\\in S_{\\alpha,\\beta}}s^{-2}$，$\\zeta(2)=\\sum_{s\\ge1}s^{-2}$。则对任意固定实数 $\\alpha,\\beta$，当 $x\\to\\infty$ 时：$E(x)\\sim\\frac{\\zeta(2)}2\\frac{x}{\\log x}$，$E_{\\alpha,\\beta}(x)\\sim\\frac{W_{\\alpha,\\beta}}2\\frac{x}{\\log x}$，且 $W_{\\alpha,\\beta}>0$。因此 $E_{\\alpha,\\beta}(x)/E(x)\\to W_{\\alpha,\\beta}/\\zeta(2)$；对任意两组固定的 $(\\alpha_1,\\beta_1),(\\alpha_2,\\beta_2)$，比值 $E_{\\alpha_1,\\beta_1}(x)/E_{\\alpha_2,\\beta_2}(x)$ 趋于 $W_{\\alpha_1,\\beta_1}/W_{\\alpha_2,\\beta_2}>0$。",
+     "motivation": "Zelinsky (2021) 研究了欧拉型数中 $\\Omega(n)\\ge\\alpha\\omega(n)+\\beta$ 成立的频繁程度，并预测斜率越大该不等式相对越稀少，计数之比趋于零。本定理精确给出真实的极限密度，从而检验了这一预测。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。设定（欧拉型数、猜想 1、定理 9）来自 J. Zelinsky, Integers 21 (2021), A76；证明使用了算术级数中的素数定理（Kedlaya, Notes on analytic number theory, Theorem 4.12）。该结果否定了 Zelinsky 的猜想 1，并修正了其定理 9。",
+     "contribution": "每个欧拉型数可唯一写成 $n=qs^2$，其中 $q\\equiv1\\pmod 4$ 为素数且 $v_q(s)$ 为偶数，于是对 $n$ 的条件化为对 $s$ 的条件（集合 $S_{\\alpha,\\beta}$）。对每个固定的 $s$，用算术级数中的素数定理计数素数 $q$，得到密度 $\\frac12\\frac{x}{s^2\\log x}$。截断 $s\\le M$，再结合 Chebyshev 型上界与尾项 $\\sum_{s>M}s^{-2}\\to0$ 得到渐近式；正性由取 $s=3^h$（$h$ 充分大）得到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the foundational theorem, with a self-contained statement and a proof built from elementary decomposition and the prime number theorem; the other targets build on it.",
+     "zh": "这是基础性定理，陈述自足，证明由初等分解和素数定理构成；其余目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "EulerForm (`∃ q a m, 0 < a ∧ 0 < m ∧ q.Prime ∧ q % 4 = 1 ∧ a % 4 = 1 ∧ ¬ q ∣ m ∧ n = q ^ a * m ^ 2`) is exactly the Section 1 definition, with no parity restriction on m. Ω and ω are `cardFactors`/`cardDistinctFactors` (both 0 at 1). E(x) and E_{α,β}(x) are ncard of finite sets of naturals with `(n:ℝ) ≤ x`, so ncard gives the true count, and the inequality `α*ω + β ≤ Ω` is eq. (1). SetS reproduces `2Ω(s)+1 ≥ α(ω(s)+1)+β` with s ≥ 1. W is a tsum of a nonnegative indicator bounded by 1/s^2, so it is summable and equals the source sum, and zeta2 is Σ_{s≥1} s^{-2} after reindexing. The conclusion bundles every assertion of Theorem 1: both IsEquivalent asymptotics against x/log x, W>0, the relative-density limit W/ζ(2), and for any two pairs the ratio limit W₁/W₂ and its positivity. The quantifiers are 'for all fixed real α, β', as in the source, and nothing is added or dropped. I re-derived the proof (unique q s² representation, PNT in progressions, M-truncation and tail bounds), and the statement is true and not vacuous. Zero denominators at small x do not affect the Tendsto atTop limits."
+   },
+   "provenance": {
+    "whole_key": "1873047658ffd2cbc471c833d1e48862151b752de9af5b5c37e2ffec9744443b",
+    "child_key": "53b18a3625f69289a28a463b016865cfcf21d924965666595f934c9b69aca1b2",
+    "whole_proposal_sha256": "320f399063bcd5b874bc43e6cf075c938c79ba022140b5feb93de8cef71b395c",
+    "whole_audit_sha256": "8ad79721b5290d59934eb9b7513ae98b15da91e57316363b8c419dc4c11822f3",
+    "proposal_sha256": "c8b74462dfa3e0e0cd3a1f571376350ac5161310a3466069e51d2ae62e3f8d27",
+    "audit_sha256": "5894316b799c9ffe3c081691efec838bbf837eeb43ea69ecf02588a032418b8b"
+   }
+  },
+  {
+   "id": "direct-393f22cc3e0f6b1cb56e44cd",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aa3ce9a7c130ccd7f501ce853753e3c4a669ff27e67a818f9843bec51e6f1947",
+    "bytes": 10429,
+    "locator": "quote_1: bytes 8201..8499 sha256 8e215d6a4e434e35c53ab86a5b0bbf37ae0ea152938f0db54fea24dff084782a; quote_2: bytes 2257..2423 sha256 83f001d57d7d1ccd40460efe6f8a68e349fe187049c14c19c73c656e01d5b4a1"
+   },
+   "lean": "import Mathlib\n\n-- Euler forms (note.tex, Section 1): positive integers n = q^a m^2 with a, m positive,\n-- q prime, q = a = 1 (mod 4) and q not dividing m.\ndef EulerForm (n : ℕ) : Prop :=\n  ∃ q a m : ℕ, 0 < a ∧ 0 < m ∧ q.Prime ∧ q % 4 = 1 ∧ a % 4 = 1 ∧ ¬ q ∣ m ∧\n    n = q ^ a * m ^ 2\n\n-- E_{α,β}(x): number of n in E, n ≤ x, with Ω(n) ≥ α ω(n) + β (note.tex, eq. (1)).\nnoncomputable def eulerCountAB (α β x : ℝ) : ℝ :=\n  (Set.ncard {n : ℕ | EulerForm n ∧ (n : ℝ) ≤ x ∧\n    α * (ArithmeticFunction.cardDistinctFactors n : ℝ) + β ≤\n      (ArithmeticFunction.cardFactors n : ℝ)} : ℝ)\n\n-- Refutation of Zelinsky's Conjecture 1 at the nested pair (4,0), (3,0) (note.tex, Section 4):\n-- the first set is contained in the second, yet the count ratio E_{4,0}(x)/E_{3,0}(x)\n-- converges to a limit strictly between 0 and 1 (in particular it does not tend to 0).\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, EulerForm n →\n      4 * (ArithmeticFunction.cardDistinctFactors n : ℝ) + 0 ≤\n        (ArithmeticFunction.cardFactors n : ℝ) →\n      3 * (ArithmeticFunction.cardDistinctFactors n : ℝ) + 0 ≤\n        (ArithmeticFunction.cardFactors n : ℝ)) ∧\n  ∃ L : ℝ, 0 < L ∧ L < 1 ∧\n    Filter.Tendsto (fun x => eulerCountAB 4 0 x / eulerCountAB 3 0 x) Filter.atTop (nhds L)\n",
+   "target_sha256": "fa0faf857897801488fc6bd4e1cef828b8c95d3e8f23945c6cf4036360fe0161",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fa0faf857897801488fc6bd4e1cef828b8c95d3e8f23945c6cf4036360fe0161",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:55:08.126236349Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Euler forms $E$ and $E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$ as in Section 1 of the note (see c1).",
+     "domains": "$n$ positive integers; $x$ real tending to $+\\infty$; $L$ real.",
+     "quantifiers": "(i) For every $n\\in E$: $\\Omega(n)\\ge4\\omega(n)\\Rightarrow\\Omega(n)\\ge3\\omega(n)$. (ii) There exists $L$ with $0<L<1$ such that $E_{4,0}(x)/E_{3,0}(x)\\to L$ as $x\\to\\infty$.",
+     "assumptions": "None; the pairs are fixed at $(\\alpha_1,\\beta_1)=(4,0)$, $(\\alpha_2,\\beta_2)=(3,0)$, which satisfy $\\alpha_1>\\alpha_2>2$ as in Conjecture 1.",
+     "conclusions": "The sets are nested (the inclusion Conjecture 1 requires holds), but the count ratio converges to a limit strictly between $0$ and $1$; hence it does not tend to $0$ and Conjecture 1 is false.",
+     "boundaries": "Only the specific pair $(4,0),(3,0)$; the limit is strictly between 0 and 1 (both endpoints excluded).",
+     "nonvacuity": "$E_{3,0}(x)>0$ for large $x$ (checks.txt: $E_{3,0}(10^6)=1967$, $E_{4,0}(10^6)=439$), so the ratio is eventually a genuine quotient. Strictness: $s=3^4\\in S_{4,0}$, $s=3^3\\in S_{3,0}\\setminus S_{4,0}$.",
+     "why_useful": "This is the explicit counterexample to Zelinsky's Conjecture 1 (Integers 21 (2021), A76, §7), valid even under the nesting the conjecture presupposes; it is the headline refutation of the paper and the statement verified by the cited Lean development.",
+     "prerequisites": "Theorem 1 (c1), giving the limit $W_{4,0}/W_{3,0}$; $S_{4,0}\\subseteq S_{3,0}$ and the witnesses $3^4$, $3^3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Refutation of Zelinsky's Conjecture 1 at the pair (4,0),(3,0)",
+     "statement": "Euler forms: $E$ is the set of positive integers $n=q^a m^2$ with $a,m\\ge1$, $q$ prime, $q\\equiv a\\equiv1\\pmod 4$ and $q\\nmid m$. With $\\Omega,\\omega$ the prime-factor counts with and without multiplicity and $E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$: (i) for every $n\\in E$, $\\Omega(n)\\ge4\\omega(n)$ implies $\\Omega(n)\\ge3\\omega(n)$; (ii) there is a real $L$ with $0<L<1$ such that $E_{4,0}(x)/E_{3,0}(x)\\to L$ as $x\\to\\infty$. In particular the ratio does not tend to $0$, so Conjecture 1 fails even for this nested pair.",
+     "motivation": "Conjecture 1 of Zelinsky asserts, for $\\alpha_1>\\alpha_2>2$, both that the first set of $n$ is included in the second and that the count ratio tends to $0$. This gives a concrete counterexample that satisfies the required inclusion.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), as a consequence of their Theorem 1. It refutes Conjecture 1 of J. Zelinsky, Integers 21 (2021), A76.",
+     "contribution": "Inclusion is immediate since $\\Omega\\ge4\\omega$ implies $\\Omega\\ge3\\omega$. By the main theorem the limit is $L=W_{4,0}/W_{3,0}$. Here $S_{4,0}\\subseteq S_{3,0}$, $s=3^4$ lies in both sets, while $s=3^3$ lies only in $S_{3,0}$, so $0<L<1$."
+    },
+    "zh": {
+     "title": "在数对 (4,0),(3,0) 处对 Zelinsky 猜想 1 的否定",
+     "statement": "欧拉型数：$E$ 为形如 $n=q^a m^2$ 的正整数集合，其中 $a,m\\ge1$，$q$ 为素数，$q\\equiv a\\equiv1\\pmod 4$，且 $q\\nmid m$。设 $\\Omega,\\omega$ 为计重与不计重的素因子个数，$E_{\\alpha,\\beta}(x)=\\#\\{n\\in E:n\\le x,\\ \\Omega(n)\\ge\\alpha\\omega(n)+\\beta\\}$：(i) 对每个 $n\\in E$，若 $\\Omega(n)\\ge4\\omega(n)$ 则 $\\Omega(n)\\ge3\\omega(n)$；(ii) 存在实数 $L$，$0<L<1$，使得 $x\\to\\infty$ 时 $E_{4,0}(x)/E_{3,0}(x)\\to L$。特别地，该比值不趋于 $0$，因此即使对这对嵌套的数对，猜想 1 也不成立。",
+     "motivation": "Zelinsky 的猜想 1 断言：当 $\\alpha_1>\\alpha_2>2$ 时，第一个集合包含于第二个集合，且计数之比趋于 $0$。本目标给出一个满足所需包含关系的具体反例。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），作为其定理 1 的推论。否定了 J. Zelinsky, Integers 21 (2021), A76 中的猜想 1。",
+     "contribution": "包含关系显然，因为 $\\Omega\\ge4\\omega$ 蕴含 $\\Omega\\ge3\\omega$。由主定理，极限为 $L=W_{4,0}/W_{3,0}$。这里 $S_{4,0}\\subseteq S_{3,0}$，$s=3^4$ 属于两个集合，而 $s=3^3$ 只属于 $S_{3,0}$，故 $0<L<1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The statement is concrete and short, but it rests on the main theorem, so it is best read after it.",
+     "zh": "陈述具体简短，但依赖主定理，宜在其后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f617f7bb70858ffcddc52f14"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Section 4 says that for (4,0),(3,0) the sets are nested and the limiting ratio lies strictly between 0 and 1. The Lean states the pointwise nesting `4ω+0 ≤ Ω → 3ω+0 ≤ Ω` for Euler forms and `∃ L, 0 < L ∧ L < 1 ∧ Tendsto (E_{4,0}/E_{3,0}) atTop (nhds L)`. This is exactly that claim. It follows from c1 with L = W_{4,0}/W_{3,0}: S_{4,0} ⊆ S_{3,0}, s=3^4 lies in both (9 ≥ 8), and s=3^3 lies only in S_{3,0} (7 ≥ 6 but 7 < 8), so 0<L<1. The same EulerForm/eulerCountAB encoding as c1 is used. The role other_result fits a corollary that the paper states as the concrete refutation of Conjecture 1."
+   },
+   "provenance": {
+    "whole_key": "1873047658ffd2cbc471c833d1e48862151b752de9af5b5c37e2ffec9744443b",
+    "child_key": "f02b365afb03d22c232dd39498978f26d8c72553eeef5a1697ffa35747050af1",
+    "whole_proposal_sha256": "320f399063bcd5b874bc43e6cf075c938c79ba022140b5feb93de8cef71b395c",
+    "whole_audit_sha256": "8ad79721b5290d59934eb9b7513ae98b15da91e57316363b8c419dc4c11822f3",
+    "proposal_sha256": "a92799bfc95bfdfb849f97069062e0d3a9a3ff69a72381d6a08fb62049c2a7d2",
+    "audit_sha256": "d20a26e70cb13a9b599e46cb41652c595df7547cc882fdb0c20baefd750454d7"
+   }
+  },
+  {
+   "id": "direct-9863ef7813f983687ec5ecb9",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "aa3ce9a7c130ccd7f501ce853753e3c4a669ff27e67a818f9843bec51e6f1947",
+    "bytes": 10429,
+    "locator": "quote_1: bytes 6056..6567 sha256 3ad84477ad5a6063536c7cf4f9588be66d51b18a5276419dd9fb785936937e7a; quote_2: bytes 5176..5354 sha256 539af5d844523e03263e9f1323a5a5b840b0a795e225fecc0531c59c535376fe; quote_3: bytes 5788..6017 sha256 4f95ec681718efb977fd42674c68183353a978dbf333154fe5b782ba929b791d"
+   },
+   "lean": "import Mathlib\n\n-- S_{α,β} = {s ≥ 1 : 2Ω(s)+1 ≥ α(ω(s)+1)+β} (note.tex, Section 2).\ndef SetS (α β : ℝ) (s : ℕ) : Prop :=\n  1 ≤ s ∧ α * ((ArithmeticFunction.cardDistinctFactors s : ℝ) + 1) + β ≤\n    2 * (ArithmeticFunction.cardFactors s : ℝ) + 1\n\n-- W^{(r)}_{α,β}: the sum defining W_{α,β} restricted to s with no prime factor\n-- below r (note.tex, Section 3).\nnoncomputable def Wr (r : ℕ) (α β : ℝ) : ℝ :=\n  ∑' s : ℕ, Set.indicator {s | SetS α β s ∧ ∀ p : ℕ, p.Prime → p ∣ s → r ≤ p}\n    (fun s : ℕ => 1 / ((s : ℝ) ^ 2)) s\n\n-- D_α(t) = 2Ω(t) - α ω(t) (note.tex, Section 3).\nnoncomputable def Dα (α : ℝ) (t : ℕ) : ℝ :=\n  2 * (ArithmeticFunction.cardFactors t : ℝ) - α * (ArithmeticFunction.cardDistinctFactors t : ℝ)\n\n-- T_r: positive integers all of whose prime factors are strictly greater than r,\n-- including 1 (note.tex, Section 3).\ndef Tr (r t : ℕ) : Prop :=\n  1 ≤ t ∧ ∀ p : ℕ, p.Prime → p ∣ t → r < p\n\n-- H_{α,r}(β) = (1 - r^{-2})^{-1} * sum over t in T_r of\n--   r^{β - 2 ceil((β + 2α - 1 - D_α(t))/2)} / t^2   (note.tex, Theorem 2).\nnoncomputable def H (α : ℝ) (r : ℕ) (β : ℝ) : ℝ :=\n  1 / (1 - (r : ℝ) ^ (-2 : ℝ)) *\n    ∑' t : ℕ, Set.indicator {t | Tr r t}\n      (fun t : ℕ => (r : ℝ) ^ (β - 2 * (⌈(β + 2 * α - 1 - Dα α t) / 2⌉ : ℝ)) / ((t : ℝ) ^ 2)) t\n\n-- Theorem 2: r = 2 (next prime r_+ = 3) or r = 3 (next prime r_+ = 5), and r < u < r_+.\ndef wishpool_target_prop : Prop :=\n  ∀ α : ℝ, ∀ r : ℕ, ∀ u : ℝ,\n    ((r = 2 ∧ 2 < u ∧ u < 3) ∨ (r = 3 ∧ 3 < u ∧ u < 5)) →\n      Asymptotics.IsBigO Filter.atTop\n          (fun β : ℝ => Wr r α β - (r : ℝ) ^ (-β) * H α r β)\n          (fun β : ℝ => u ^ (-β)) ∧\n      (∀ β : ℝ, H α r (β + 2) = H α r β) ∧\n      (∃ c C : ℝ, 0 < c ∧ ∀ β : ℝ, c ≤ H α r β ∧ H α r β ≤ C) ∧\n      Filter.Tendsto (fun β : ℝ => Wr r α (β + 2) / Wr r α β) Filter.atTop\n          (nhds ((r : ℝ) ^ (-2 : ℝ)))\n",
+   "target_sha256": "4a60d4882204cba11519d4e324abb88cd9d524ec8cf4d53751a76d90aea528ab",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4a60d4882204cba11519d4e324abb88cd9d524ec8cf4d53751a76d90aea528ab",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:55:16.485190494Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$. $W^{(r)}_{\\alpha,\\beta}=\\sum s^{-2}$ over $s\\in S_{\\alpha,\\beta}$ with no prime factor below $r$. $D_\\alpha(t)=2\\Omega(t)-\\alpha\\omega(t)$. $\\mathcal T_r$: positive integers all of whose prime factors exceed $r$ (including 1). $r_+$: next prime after $r$. $H_{\\alpha,r}(\\beta)=\\frac1{1-r^{-2}}\\sum_{t\\in\\mathcal T_r}r^{\\beta-2\\lceil(\\beta+2\\alpha-1-D_\\alpha(t))/2\\rceil}t^{-2}$.",
+     "domains": "$r\\in\\{2,3\\}$ (so $r_+=3$ resp. $5$); $\\alpha,u,\\beta$ real; $s,t$ positive integers.",
+     "quantifiers": "For all real $\\alpha$, $r\\in\\{2,3\\}$, real $u$ with $r<u<r_+$: (i) $W^{(r)}_{\\alpha,\\beta}-r^{-\\beta}H_{\\alpha,r}(\\beta)=O(u^{-\\beta})$ as $\\beta\\to+\\infty$ over reals; (ii) for all real $\\beta$, $H_{\\alpha,r}(\\beta+2)=H_{\\alpha,r}(\\beta)$; (iii) there exist $c>0$, $C$ with $c\\le H_{\\alpha,r}(\\beta)\\le C$ for all real $\\beta$; (iv) $W^{(r)}_{\\alpha,\\beta+2}/W^{(r)}_{\\alpha,\\beta}\\to r^{-2}$.",
+     "assumptions": "$\\alpha$ fixed real, $r\\in\\{2,3\\}$ (the two values the source uses), $r<u<r_+$.",
+     "conclusions": "The tail asymptotic (i), period 2 (ii), uniform positive lower and finite upper bounds (iii), and the ratio limit $r^{-2}$ (iv).",
+     "boundaries": "$u$ strictly between $r$ and $r_+$ (endpoints excluded). $\\beta\\to+\\infty$ through all reals. $t=1\\in\\mathcal T_r$.",
+     "nonvacuity": "Any $\\alpha$, e.g. $\\alpha=3$, $r=2$, $u=5/2$ satisfies the hypotheses; README/verify.py check the exponent cutoff for slopes $-1,3,4$ and $r=2,3$.",
+     "why_useful": "Gives the exact exponential rate (base 2 for all Euler forms, 3 for odd ones) at which raising the intercept lowers the limiting density, with an explicit oscillating period-2 factor.",
+     "prerequisites": "Euler-product moment bound $\\sum_{t\\in\\mathcal T_r}t^{-2}z^{D_\\alpha(t)}=\\prod_{p>r}(1+z^{2-\\alpha}/(p^2-z^2))<\\infty$ for $1<z<r_+$; decomposition $s=r^kt$; geometric sums. Theorem 1's proof (with restricted summation) interprets $W^{(r)}/Z_r$ as the relative density."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exponential decay of the limiting density in the intercept, with a period-2 factor",
+     "statement": "Let $S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$. Take $r\\in\\{2,3\\}$ (so the next prime $r_+$ is $3$ resp. $5$). Let $W^{(r)}_{\\alpha,\\beta}=\\sum s^{-2}$ over $s\\in S_{\\alpha,\\beta}$ having no prime factor below $r$. Put $D_\\alpha(t)=2\\Omega(t)-\\alpha\\omega(t)$, let $\\mathcal T_r$ be the set of positive integers all of whose prime factors exceed $r$ (including $1$), and $H_{\\alpha,r}(\\beta)=\\frac{1}{1-r^{-2}}\\sum_{t\\in\\mathcal T_r}\\frac{r^{\\beta-2\\lceil(\\beta+2\\alpha-1-D_\\alpha(t))/2\\rceil}}{t^2}$. Fix real $\\alpha$ and real $u$ with $r<u<r_+$. Then: (i) $W^{(r)}_{\\alpha,\\beta}=r^{-\\beta}H_{\\alpha,r}(\\beta)+O_{\\alpha,r,u}(u^{-\\beta})$ as $\\beta\\to+\\infty$ through real values; (ii) $H_{\\alpha,r}(\\beta+2)=H_{\\alpha,r}(\\beta)$ for all real $\\beta$; (iii) there are $0<c\\le C$ with $c\\le H_{\\alpha,r}(\\beta)\\le C$ for all real $\\beta$; (iv) $W^{(r)}_{\\alpha,\\beta+2}/W^{(r)}_{\\alpha,\\beta}\\to r^{-2}$ as $\\beta\\to+\\infty$.",
+     "motivation": "At fixed slope, raising the intercept $\\beta$ makes the inequality $\\Omega\\ge\\alpha\\omega+\\beta$ harder to satisfy. This theorem gives the exact exponential rate: base $2$ for all Euler forms and base $3$ for odd Euler forms, with an explicit bounded oscillating factor.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It complements their corrected densities for the setting of J. Zelinsky, Integers 21 (2021), A76.",
+     "contribution": "Write $s=r^k t$ with $t\\in\\mathcal T_r$. For each $t$ the condition on $s$ becomes a lower bound on $k$, and the geometric sum in $k$ produces the $r^{-\\beta}$ factor together with a ceiling that makes the dependence on $\\beta$ periodic with period $2$. An Euler-product moment bound $\\sum_{t\\in\\mathcal T_r}t^{-2}z^{D_\\alpha(t)}<\\infty$ for $1<z<r_+$ controls the remainder, which gives the $O(u^{-\\beta})$ error and the two-sided bounds on $H$."
+    },
+    "zh": {
+     "title": "极限密度关于截距的指数衰减及周期为 2 的因子",
+     "statement": "设 $S_{\\alpha,\\beta}=\\{s\\ge1:2\\Omega(s)+1\\ge\\alpha(\\omega(s)+1)+\\beta\\}$。取 $r\\in\\{2,3\\}$（此时下一个素数 $r_+$ 分别为 $3$ 与 $5$）。令 $W^{(r)}_{\\alpha,\\beta}$ 为对 $s\\in S_{\\alpha,\\beta}$ 且 $s$ 没有小于 $r$ 的素因子的 $s^{-2}$ 之和。记 $D_\\alpha(t)=2\\Omega(t)-\\alpha\\omega(t)$，$\\mathcal T_r$ 为所有素因子均大于 $r$ 的正整数集合（含 $1$），$H_{\\alpha,r}(\\beta)=\\frac{1}{1-r^{-2}}\\sum_{t\\in\\mathcal T_r}\\frac{r^{\\beta-2\\lceil(\\beta+2\\alpha-1-D_\\alpha(t))/2\\rceil}}{t^2}$。固定实数 $\\alpha$ 与实数 $u$，$r<u<r_+$。则：(i) 当 $\\beta$ 沿实数趋于 $+\\infty$ 时，$W^{(r)}_{\\alpha,\\beta}=r^{-\\beta}H_{\\alpha,r}(\\beta)+O_{\\alpha,r,u}(u^{-\\beta})$；(ii) 对所有实数 $\\beta$，$H_{\\alpha,r}(\\beta+2)=H_{\\alpha,r}(\\beta)$；(iii) 存在 $0<c\\le C$，使对所有实数 $\\beta$ 有 $c\\le H_{\\alpha,r}(\\beta)\\le C$；(iv) $\\beta\\to+\\infty$ 时 $W^{(r)}_{\\alpha,\\beta+2}/W^{(r)}_{\\alpha,\\beta}\\to r^{-2}$。",
+     "motivation": "在固定斜率下，提高截距 $\\beta$ 会使不等式 $\\Omega\\ge\\alpha\\omega+\\beta$ 更难成立。本定理给出精确的指数速率：对所有欧拉型数底为 $2$，对奇欧拉型数底为 $3$，并带有显式的有界振荡因子。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。它补充了他们对 J. Zelinsky, Integers 21 (2021), A76 所研究设定下的修正密度。",
+     "contribution": "将 $s$ 写成 $s=r^k t$，$t\\in\\mathcal T_r$。对每个 $t$，对 $s$ 的条件化为对 $k$ 的下界，对 $k$ 的几何级数求和得到 $r^{-\\beta}$ 因子，并出现一个取整，使对 $\\beta$ 的依赖具有周期 $2$。欧拉乘积型矩估计 $\\sum_{t\\in\\mathcal T_r}t^{-2}z^{D_\\alpha(t)}<\\infty$（$1<z<r_+$）控制余项，由此得到 $O(u^{-\\beta})$ 误差及 $H$ 的上下界。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It has the most intricate statement, with ceilings, a periodic factor and several conclusions, and needs an Euler-product moment estimate.",
+     "zh": "其陈述最为复杂，含取整、周期因子及多个结论，并需要欧拉乘积型矩估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "r is restricted to {2,3} with r_+ written out (3 and 5), matching 'Use r=2 … and r=3'. Wr restricts the W-sum to s whose prime divisors p satisfy r ≤ p ('no prime factor below r'). Tr is t ≥ 1 with all prime factors > r, including 1. Dα = 2Ω − αω. H uses the real rpow `r^(β − 2⌈(β+2α−1−D)/2⌉)/t^2` scaled by 1/(1−r^{-2}), which is exactly the source formula. Both tsums are summable: the H summand is at most r^{D−2α+1}/t², and the moment product converges at z=r<r_+. So the tsums equal the source sums. The four conclusions match the theorem exactly: IsBigO atTop of W − r^{-β}H against u^{-β}, period 2 for all real β, uniform bounds 0<c ≤ H ≤ C, and the ratio limit r^{-2}. I re-checked the decomposition s=r^k t, the threshold k ≥ ⌈(B−D)/2⌉, and the error bounds via the moment sum at z=u. The statement is true and its hypotheses are satisfiable (e.g. r=2, u=5/2)."
+   },
+   "provenance": {
+    "whole_key": "1873047658ffd2cbc471c833d1e48862151b752de9af5b5c37e2ffec9744443b",
+    "child_key": "1ea50434002182ed65892aed1e78f5552de78f7657c1b140b56b5c17fbd1b8e4",
+    "whole_proposal_sha256": "320f399063bcd5b874bc43e6cf075c938c79ba022140b5feb93de8cef71b395c",
+    "whole_audit_sha256": "8ad79721b5290d59934eb9b7513ae98b15da91e57316363b8c419dc4c11822f3",
+    "proposal_sha256": "24ca1cb33636e6c34cb6405252f86eb140ef696e66908cee0fbf36e5978f54eb",
+    "audit_sha256": "22b45f01d189b8dcab0fbf0a7cc382a8996a71259aa80cd91f855fbe3514e33b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

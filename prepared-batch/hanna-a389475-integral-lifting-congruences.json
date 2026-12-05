@@ -1,0 +1,422 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hanna-a389475-integral-lifting-congruences",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409468-integral-lifting-and-extensions-for-hanna-s-oeis-a389475-formulas-4-a-4-b",
+  "revision": "a9288e81c76487e34dbb2345de7e08ddc0b803ac",
+  "tree": "8439f463b82d9d0e0b6666ab7d2521dc9ca1dd51"
+ },
+ "archive_sha256": "b49049ee805d91a564b6010ae1553d72a33df546fdb1b63fa4e054b848f8cbe2",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409468\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24409469\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18696, \"sha256\": \"b49049ee805d91a564b6010ae1553d72a33df546fdb1b63fa4e054b848f8cbe2\", \"url\": \"/api/v1/collected-papers/hanna-a389475-integral-lifting-congruences/files/source?version=2\"}, \"work\": \"hanna-a389475-integral-lifting-congruences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-93476994acf50040d76bea1c",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f33d06f04396eec59126b8bacbb44db21ebca6ac3d7d2c382b4d1f6a7011971b",
+    "bytes": 24946,
+    "locator": "quote_1: bytes 2313..2371 sha256 2feefc4d1b77a34afa5d0052052a0b05a9b35387a9d74b94d6c3140476b6e0c6; quote_2: bytes 2374..2429 sha256 d7220a8849c224a90e0c6c388971bcdc427bb9fdcae0aaf9f2f0da4633e42f35; quote_3: bytes 2678..2799 sha256 0366786aad6d26161a6e9973c6b7a604baad0a215f89763ae6072c7c04a7c5a7; quote_4: bytes 2828..2854 sha256 89b85c7e369e1658eed86d7e3ce963f2a742e3b0f291da8a68b6c48cd2989713; quote_5: bytes 2873..2904 sha256 426ec67566a5739850236ad9bd6435abc4c65dbfe28f9efda3655a58b319289c; quote_6: bytes 2923..2951 sha256 8e1726d8a043ef981cfa2774a85f069251152008f47abe950de58395e1f36845; quote_7: bytes 2981..3042 sha256 d9e73e0379ca865bf39c393e541463b028b49990fb9fad69f595cf668fb0f4c2; quote_8: bytes 3080..3112 sha256 1c48f2da97f578264ff9a956eccb9037323d68cd764585d6cb4f1ab44900747a"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Formal substitution `f(g)` of power series, defined coefficientwise:\n`[x^n] f(g) = ∑_{k ≤ n} [x^k]f · [x^n] g^k`. This is the usual composition\nwhenever `g` has zero coefficient in degree 0 (the source: all substitutions\nare formal, with inner series vanishing at degree zero), which holds at every\nuse below. -/\nnoncomputable def pcomp {R : Type} [CommRing R] (f g : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), coeff k f * coeff n (g ^ k)\n\n/-- `f ∈ x + x^2 R[[x]]`. -/\ndef Normalized {R : Type} [CommRing R] (f : PowerSeries R) : Prop :=\n  coeff 0 f = 0 ∧ coeff 1 f = 1\n\n/-- Equation (eq:A): `A(3x^2) = 2x^2 + A(x)^2 - 2A(x)^3`. -/\ndef EqA {R : Type} [CommRing R] (A : PowerSeries R) : Prop :=\n  pcomp A (C (3 : R) * X ^ 2) = C (2 : R) * X ^ 2 + A ^ 2 - C (2 : R) * A ^ 3\n\n/-- Equation (eq:B): `B(x^2 + 2x^3 + 2B(x)^2) = 3B(x)^2`. -/\ndef EqB {R : Type} [CommRing R] (B : PowerSeries R) : Prop :=\n  pcomp B (X ^ 2 + C (2 : R) * X ^ 3 + C (2 : R) * B ^ 2) = C (3 : R) * B ^ 2\n\n/-- Coefficientwise congruence modulo `m` in `ℤ[[x]]`. -/\ndef CongMod (m : ℤ) (f g : PowerSeries ℤ) : Prop :=\n  ∀ n : ℕ, m ∣ coeff n (f - g)\n\ndef wishpool_target_prop : Prop :=\n  -- (eq:A): unique normalized rational solution, integral, with (4.a), (4.b)\n  (∃ A : PowerSeries ℤ, Normalized A ∧\n      EqA (PowerSeries.map (Int.castRingHom ℚ) A) ∧\n      (∀ f : PowerSeries ℚ, Normalized f → EqA f →\n          f = PowerSeries.map (Int.castRingHom ℚ) A) ∧\n      CongMod 3 (A ^ 3) (pcomp A (X ^ 3)) ∧\n      CongMod 3 (A ^ 2) (X ^ 2 + C 2 * pcomp A (X ^ 3))) ∧\n  -- (eq:B): unique normalized rational solution, integral, with (eq:mod9)\n  (∃ B : PowerSeries ℤ, Normalized B ∧\n      EqB (PowerSeries.map (Int.castRingHom ℚ) B) ∧\n      (∀ f : PowerSeries ℚ, Normalized f → EqB f →\n          f = PowerSeries.map (Int.castRingHom ℚ) B) ∧\n      CongMod 9 (B ^ 2) (X ^ 2 + C 2 * X ^ 3)) ∧\n  -- (eq:allpowers)\n  (∀ f : PowerSeries ℤ, ∀ k : ℕ, CongMod 3 (f ^ (3 * k)) ((pcomp f (X ^ 3)) ^ k))\n",
+   "target_sha256": "c4b64522222f285d8db29c2cf5e811d62c42f5b25873ad7df1e3883e456b423f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c4b64522222f285d8db29c2cf5e811d62c42f5b25873ad7df1e3883e456b423f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:42:34.760388063Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal substitution $f(g)$ for $g$ with zero constant term: $[x^n]f(g)=\\sum_{k\\le n}[x^k]f\\,[x^n]g^k$ (the source: all substitutions are formal with inner series of constant coefficient zero; for $f(x^3)$ with arbitrary $f\\in\\Z[[x]]$ the inner series $x^3$ also has zero constant term). Normalized: $f\\in x+x^2\\Q[[x]]$, i.e. $[x^0]f=0$, $[x^1]f=1$. Congruence modulo an integer $m$: the difference lies in $m\\Z[[x]]$, i.e. every coefficient is divisible by $m$. (eq:A): $A(3x^2)=2x^2+A(x)^2-2A(x)^3$. (eq:B): $B(x^2+2x^3+2B(x)^2)=3B(x)^2$.",
+     "domains": "$A,B$ range over $\\Q[[x]]$ for uniqueness; the integral solutions are in $\\Z[[x]]$ (embedded in $\\Q[[x]]$ by coefficientwise cast). $f\\in\\Z[[x]]$ arbitrary, $k\\in\\mathbb N$. Coefficient indices $n\\in\\mathbb N$.",
+     "quantifiers": "There exists an integral normalized $A$ solving (eq:A) such that every normalized rational solution equals it, and the two mod-3 congruences hold for all coefficient indices; similarly there exists an integral normalized $B$ solving (eq:B), unique among normalized rational solutions, with $B^2\\equiv x^2+2x^3\\pmod 9$ coefficientwise; and for all $f\\in\\Z[[x]]$ and all $k\\ge0$, $f^{3k}\\equiv f(x^3)^k\\pmod 3$ coefficientwise.",
+     "assumptions": "None beyond normalization $A,B=x+O(x^2)$; the Frobenius part holds for every integer power series and every $k\\ge0$.",
+     "conclusions": "(i) (eq:A) has exactly one solution in $x+x^2\\Q[[x]]$, it lies in $\\Z[[x]]$, and $A^3\\equiv A(x^3)$, $A^2\\equiv x^2+2A(x^3)\\pmod 3$. (ii) (eq:B) has exactly one solution in $x+x^2\\Q[[x]]$, it lies in $\\Z[[x]]$, and $B^2\\equiv x^2+2x^3\\pmod 9$. (iii) $f(x)^{3k}\\equiv f(x^3)^k\\pmod3$ for all $f\\in\\Z[[x]]$, $k\\ge 0$.",
+     "boundaries": "All coefficients including degree 0 are covered by the congruences. $k=0$ is included in (iii) (both sides $1$). The exceptional degrees 2 and 3 in the mod-9 congruence are retained exactly by the $x^2+2x^3$ term ($[x^2]B^2=1$, $[x^3]B^2=2$). Sharpness (not asserted in the target): $[x^4]B^2=9$, $[x^4](A^3-A(x^3))=3$.",
+     "nonvacuity": "The statement is existential/universal with no hypotheses to fail; the source lists the solutions $A=x+x^2+7x^3+17x^4+147x^5+O(x^6)$ and $B=x+x^2+4x^3+14x^4+104x^5+O(x^6)$, so the existence parts are not vacuous, and the congruences are non-trivial (e.g. $[x^4](A^3-A(x^3))=3$).",
+     "why_useful": "Proves A389475 Formulas (4.a)-(4.b) and A389474 Formulas (3)-(4) (Formula (3) at every degree $n>3$, Formula (4) for all $n,k\\ge1$ via (iii) with $f=B$), with integrality of the defining series.",
+     "prerequisites": "Lemma (integral lifting, Lemma lem:lift): coefficient recursion $E(f+tx^n)=E(f)-2tx^{n+1}+O(x^{n+2})$ with numerators even since $E(f)\\equiv f(x^2)-f^2\\equiv0$ in $\\mathbb F_2[[x]]$; Frobenius $f(x)^p\\equiv f(x^p)\\pmod p$; for mod 9, writing $B=x+x^2Q$ and $H(1+HQ(H))=3B^2$ with an integral unit."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Integral solutions of Hanna's A389475/A389474 equations and their mod 3 and mod 9 congruences",
+     "statement": "All substitutions are formal (inner series have zero constant term); a series is normalized if it lies in $x+x^2\\mathbb{Q}[[x]]$; $f\\equiv g \\pmod m$ means every coefficient of $f-g$ is divisible by $m$. (i) The equation $A(3x^2)=2x^2+A(x)^2-2A(x)^3$ has exactly one normalized solution in $\\mathbb{Q}[[x]]$; it lies in $\\mathbb{Z}[[x]]$ and satisfies $A(x)^3\\equiv A(x^3)$ and $A(x)^2\\equiv x^2+2A(x^3) \\pmod 3$. (ii) The equation $B(x^2+2x^3+2B(x)^2)=3B(x)^2$ has exactly one normalized solution in $\\mathbb{Q}[[x]]$; it lies in $\\mathbb{Z}[[x]]$ and satisfies $B(x)^2\\equiv x^2+2x^3 \\pmod 9$. (iii) For every $f\\in\\mathbb{Z}[[x]]$ and every integer $k\\ge 0$, $f(x)^{3k}\\equiv f(x^3)^k \\pmod 3$.",
+     "motivation": "Paul D. Hanna's OEIS entries A389475 and A389474 define power series through functional equations involving substitution and list congruences for them. It is natural to first know that these equations determine a unique series with integer coefficients, and then to prove the congruences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The congruences were conjectured by Paul D. Hanna in OEIS A389475 (Formulas (4.a)-(4.b)) and A389474 (Formulas (3)-(4)). The proof uses the standard Frobenius endomorphism (Stacks Project tag 0CC6).",
+     "contribution": "An integral lifting lemma solves the equations by a coefficient recursion with diagonal $-2$; the numerators are even because the residual is $\\equiv f(x^2)-f^2\\equiv 0$ in $\\mathbb{F}_2[[x]]$ (characteristic-two Frobenius). The mod 3 congruences then follow from $f(x)^p\\equiv f(x^p) \\pmod p$ applied to the integral solution. The mod 9 congruence for $B$ is obtained by writing $B=x+x^2Q$ and using $H(1+HQ(H))=3B^2$ with an integral unit."
+    },
+    "zh": {
+     "title": "Hanna 的 A389475/A389474 方程的整系数解及其模 3、模 9 同余",
+     "statement": "所有代入均为形式代入（内层级数常数项为零）；若级数属于 $x+x^2\\mathbb{Q}[[x]]$ 则称其为规范化的；$f\\equiv g \\pmod m$ 表示 $f-g$ 的每个系数都被 $m$ 整除。(i) 方程 $A(3x^2)=2x^2+A(x)^2-2A(x)^3$ 在 $\\mathbb{Q}[[x]]$ 中恰有一个规范化解；它属于 $\\mathbb{Z}[[x]]$，并满足 $A(x)^3\\equiv A(x^3)$ 与 $A(x)^2\\equiv x^2+2A(x^3) \\pmod 3$。(ii) 方程 $B(x^2+2x^3+2B(x)^2)=3B(x)^2$ 在 $\\mathbb{Q}[[x]]$ 中恰有一个规范化解；它属于 $\\mathbb{Z}[[x]]$，并满足 $B(x)^2\\equiv x^2+2x^3 \\pmod 9$。(iii) 对每个 $f\\in\\mathbb{Z}[[x]]$ 及每个整数 $k\\ge 0$，有 $f(x)^{3k}\\equiv f(x^3)^k \\pmod 3$。",
+     "motivation": "Paul D. Hanna 的 OEIS 条目 A389475 和 A389474 通过含代入的函数方程定义幂级数，并列出了相应同余式。自然的做法是先确认这些方程确定唯一的整系数级数，再证明这些同余。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些同余式由 Paul D. Hanna 在 OEIS A389475（公式 (4.a)-(4.b)）与 A389474（公式 (3)-(4)）中猜想。证明使用标准的 Frobenius 自同态（Stacks Project tag 0CC6）。",
+     "contribution": "整提升引理通过对角元为 $-2$ 的系数递推解出方程；由于余项 $\\equiv f(x^2)-f^2\\equiv 0$（在 $\\mathbb{F}_2[[x]]$ 中，特征 2 的 Frobenius），分子均为偶数。模 3 同余由整系数解上的 $f(x)^p\\equiv f(x^p) \\pmod p$ 得到。$B$ 的模 9 同余则通过写 $B=x+x^2Q$ 并利用 $H(1+HQ(H))=3B^2$ 及一个整系数单位元得到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the paper's core, self-contained result, built from an elementary recursion and the Frobenius congruence, and the other targets generalize its method.",
+     "zh": "这是论文的核心且自足的结果，只用初等递推和 Frobenius 同余，其余目标都是其方法的推广。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`EqA` encodes `A(3x^2)=2x^2+A^2-2A^3` via `pcomp A (C 3 * X ^ 2)` and `EqB` encodes `B(x^2+2x^3+2B^2)=3B^2`. The inner series have zero constant term (for EqB this follows from `Normalized`), so the truncated sum `∑_{k≤n}[x^k]f·[x^n]g^k` in `pcomp` is the true composition. The existence of an integral `A`/`B` whose cast solves the equation, together with uniqueness among normalized rational `f`, is exactly 'exactly one solution in x+x^2Q[[x]], and both belong to Z[[x]]'. The three congruences are stated coefficientwise in Z[[x]] (`CongMod 3 (A^3) (pcomp A (X^3))`, `CongMod 3 (A^2) (X^2 + C 2 * pcomp A (X^3))`, `CongMod 9 (B^2) (X^2 + C 2 * X^3)`). This matches the paper's definition 'difference belongs to m·Z[[x]]'. Part (iii) quantifies over all f ∈ Z[[x]] and all k ∈ ℕ, including k=0, as the source does. The 'In particular' OEIS remarks are consequences and need no separate encoding."
+   },
+   "provenance": {
+    "whole_key": "0556f8a7cc6038683a6ddab025a952e52d6c2236969ad575f8cdd2bd77f7dcd1",
+    "child_key": "89904851018707abe7a5498b3b6ee217e0c817abff8a2789d4a5a375eb6f126a",
+    "whole_proposal_sha256": "511393658394b6a104389bc8f006414823eaaf39030e3713e1d0405f7723aa51",
+    "whole_audit_sha256": "7bcd248fb7bc0651381d4557bc4d3567d96d25f7d09cbf0cb02fe22171e1d743",
+    "proposal_sha256": "287aeb886df77ed1f220ff47835deb8f02c152e5490a1953c470a2823cf83917",
+    "audit_sha256": "1f7e34d8ddd9c5f9984c25642178800f4c82bdb1fc6c4eacf4ef5596cc68d44b"
+   }
+  },
+  {
+   "id": "direct-6550b6a88ab091938f9cd74e",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f33d06f04396eec59126b8bacbb44db21ebca6ac3d7d2c382b4d1f6a7011971b",
+    "bytes": 24946,
+    "locator": "quote_1: bytes 5489..5556 sha256 73de0e1677bd34265d1aac88b2931d7489ced9226d1d51bc56bc0d7a6b6b589a; quote_2: bytes 5693..5776 sha256 35e1fd1ed17cdcf0c69ad59a1ca1e5cf14677eab6eff4787e4ca92b2f0af5b29; quote_3: bytes 5926..6237 sha256 68f7a1a44c372d3c334a22beb2647649d7cab7257aba0cca9ac607a210803c63"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Formal substitution `f(g)` of power series, defined coefficientwise:\n`[x^n] f(g) = ∑_{k ≤ n} [x^k]f · [x^n] g^k`. This is the usual composition\nwhenever `g` vanishes in degree zero, which holds at every use below. -/\nnoncomputable def pcomp {R : Type} [CommRing R] (f g : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), coeff k f * coeff n (g ^ k)\n\n/-- `f ∈ x + x^2 R[[x]]`. -/\ndef Normalized {R : Type} [CommRing R] (f : PowerSeries R) : Prop :=\n  coeff 0 f = 0 ∧ coeff 1 f = 1\n\n/-- Equation (eq:family): `f(q x^2) = (q-1) x^2 + f(x)^2 + c f(x)^3`. -/\ndef Family (q c : ℤ) (f : PowerSeries ℚ) : Prop :=\n  pcomp f (C (q : ℚ) * X ^ 2) = C ((q : ℚ) - 1) * X ^ 2 + f ^ 2 + C (c : ℚ) * f ^ 3\n\ndef wishpool_target_prop : Prop :=\n  ∀ q c : ℤ, Odd q → Even c →\n    -- the normalized solution of (eq:family) exists, is unique and integral\n    (∃ F : PowerSeries ℤ, Normalized F ∧ Family q c (PowerSeries.map (Int.castRingHom ℚ) F) ∧\n      ∀ f : PowerSeries ℚ, Normalized f → Family q c f →\n        f = PowerSeries.map (Int.castRingHom ℚ) F) ∧\n    -- Corollary (square-modulus family) for that solution\n    (∀ f : PowerSeries ℚ, Normalized f → Family q c f →\n      ∃ G : PowerSeries ℤ, Normalized G ∧\n        pcomp f (PowerSeries.map (Int.castRingHom ℚ) G) = X ∧\n        pcomp (PowerSeries.map (Int.castRingHom ℚ) G) f = X ∧\n        pcomp G (X ^ 2 + C c * X ^ 3 + C (q - 1) * G ^ 2) = C q * G ^ 2 ∧\n        (∀ n : ℕ, q ^ 2 ∣ coeff n (G ^ 2 - (X ^ 2 + C c * X ^ 3))) ∧\n        (c = 2 → coeff 4 (G ^ 2 - (X ^ 2 + C c * X ^ 3)) = q ^ 2))\n",
+   "target_sha256": "fc2f6e6efd6bdf3f530f5190c44363122fedcde1a484e6465fb6753d5eeb9c77",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fc2f6e6efd6bdf3f530f5190c44363122fedcde1a484e6465fb6753d5eeb9c77",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:42:43.714650953Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "(eq:family): $f(qx^2)=(q-1)x^2+f(x)^2+cf(x)^3$ with $f=x+O(x^2)$. Formal substitution as coefficientwise composition with inner series of zero constant term. Compositional inverse $g$ of $f$: normalized series with $f(g)=x$ and $g(f)=x$. Congruence mod $q^2$: every coefficient of the difference is divisible by $q^2$.",
+     "domains": "$q,c\\in\\Z$; $f\\in\\Q[[x]]$; $g$ has integer coefficients ($G\\in\\Z[[x]]$); coefficient index $n\\in\\mathbb N$.",
+     "quantifiers": "For all integers $q$ odd and $c$ even: (a) there is an integral normalized solution $F$ of (eq:family) that every normalized rational solution equals; (b) for every normalized rational solution $f$ there exists an integral normalized $G$ which is a two-sided compositional inverse of $f$ and satisfies the functional equation, the mod-$q^2$ congruence for every coefficient, and, if $c=2$, $[x^4](G^2-x^2-cx^3)=q^2$.",
+     "assumptions": "$q$ odd, $c$ even (integers); $f$ normalized solution of (eq:family).",
+     "conclusions": "Existence, uniqueness and integrality of the normalized solution $f$ (stated in the paragraph preceding the corollary); its inverse $g$ is integral, $g(x^2+cx^3+(q-1)g^2)=qg^2$, $g^2\\equiv x^2+cx^3\\pmod{q^2}$, and for $c=2$ the $x^4$-coefficient of $g^2-x^2-cx^3$ equals $q^2$.",
+     "boundaries": "$q=\\pm1$ gives a trivial modulus $1$ for the congruence (still included); $c=0$ allowed. Negative $q$ allowed (odd integers). The $c=2$ clause is an exact equality, not just divisibility.",
+     "nonvacuity": "Odd $q$ and even $c$ exist; e.g. $(q,c)=(3,2)$ is A389474 (the source: \"Its $(q,c)=(3,2)$ case is A389474\"), and $(1,-2)$ is A273095. Part (a) asserts existence, so part (b) is non-vacuous.",
+     "why_useful": "A two-parameter family generalizing A389474's mod-9 congruence ($q=3$, $c=2$) to modulus $q^2$, with the sharpness coefficient $q^2$ at degree four.",
+     "prerequisites": "Integral lifting (Lemma lem:lift) for the family: same diagonal $-2$, residual $\\equiv f(x^2)-f^2\\pmod 2$; integrality of compositional inverses via triangular recursion; the unit argument $H(1+HQ(H))=qg^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-$q$, even-$c$ family: the inverse $g$ satisfies $g^2\\equiv x^2+cx^3 \\pmod{q^2}$",
+     "statement": "Let $q$ be an odd integer and $c$ an even integer. The equation $f(qx^2)=(q-1)x^2+f(x)^2+c\\,f(x)^3$ has exactly one normalized solution $f\\in\\mathbb{Q}[[x]]$, and it has integer coefficients. Its compositional inverse $g$ (with $f(g)=g(f)=x$) is integral and satisfies $g\\bigl(x^2+cx^3+(q-1)g(x)^2\\bigr)=q\\,g(x)^2$ and $g(x)^2\\equiv x^2+cx^3 \\pmod{q^2}$. For $c=2$, the coefficient of $x^4$ in $g^2-x^2-cx^3$ is exactly $q^2$.",
+     "motivation": "The case $(q,c)=(3,2)$ is Hanna's A389474, with its mod 9 congruence. The family places this congruence in a two-parameter setting, with modulus $q^2$ and a sharpness statement in degree four.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The family is not posed in the cited OEIS entries; the case $(q,c)=(3,2)$ is Hanna's A389474.",
+     "contribution": "The integral lifting argument is repeated with diagonal $-2$ and residual $\\equiv f(x^2)-f^2 \\pmod 2$, which gives a unique integral $f$. The inverse is integral by a triangular recursion. The congruence modulo $q^2$ comes from the unit argument $H(1+HQ(H))=qg^2$, and the degree-four coefficient is computed directly."
+    },
+    "zh": {
+     "title": "奇 $q$、偶 $c$ 族：逆级数 $g$ 满足 $g^2\\equiv x^2+cx^3 \\pmod{q^2}$",
+     "statement": "设 $q$ 为奇整数，$c$ 为偶整数。方程 $f(qx^2)=(q-1)x^2+f(x)^2+c\\,f(x)^3$ 在 $\\mathbb{Q}[[x]]$ 中恰有一个规范化解 $f$，且其系数为整数。其复合逆 $g$（满足 $f(g)=g(f)=x$）为整系数，并满足 $g\\bigl(x^2+cx^3+(q-1)g(x)^2\\bigr)=q\\,g(x)^2$ 以及 $g(x)^2\\equiv x^2+cx^3 \\pmod{q^2}$。当 $c=2$ 时，$g^2-x^2-cx^3$ 的 $x^4$ 系数恰为 $q^2$。",
+     "motivation": "情形 $(q,c)=(3,2)$ 即 Hanna 的 A389474，其含模 9 同余。该族把这一同余置于双参数框架中，模数为 $q^2$，并在四次项给出精确性结果。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。所引 OEIS 条目中未提出该族；情形 $(q,c)=(3,2)$ 为 Hanna 的 A389474。",
+     "contribution": "以对角元 $-2$、余项 $\\equiv f(x^2)-f^2 \\pmod 2$ 重复整提升论证，得到唯一的整系数 $f$。逆级数的整性由三角递推得到。模 $q^2$ 同余来自单位元论证 $H(1+HQ(H))=qg^2$，四次项系数则直接计算。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows the same lifting method as the first target with two parameters and a careful unit argument, so it is best read after it.",
+     "zh": "它用与第一个目标相同的提升方法，带两个参数并需要细致的单位元论证，宜在其后阅读。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Family q c f` is exactly (eq:family) over Q, with `Odd q`, `Even c` on integers as in the source. The first conjunct adds the existence, uniqueness and integrality of the normalized solution. The paragraph before the corollary proves this, and the corollary's phrase 'the normalized solution' presupposes it. The second conjunct gives, for that solution, an integral normalized G that is a two-sided compositional inverse. It also gives the identity `pcomp G (X^2 + C c * X^3 + C (q-1) * G^2) = C q * G^2`, which is g(x^2+cx^3+(q-1)g^2)=qg^2, and q^2 dividing every coefficient of G^2-x^2-cx^3. Finally, for c=2, the x^4 coefficient of that difference equals q^2. I checked that last value: [x^2]g = c/2 and [x^2]H = q give q^2·c/2. Nothing is weakened or strengthened."
+   },
+   "provenance": {
+    "whole_key": "0556f8a7cc6038683a6ddab025a952e52d6c2236969ad575f8cdd2bd77f7dcd1",
+    "child_key": "2fe58bb8f787c135ed247f8f6f66710ce6af7cdd70bcd00d9d931a4d5c01fe77",
+    "whole_proposal_sha256": "511393658394b6a104389bc8f006414823eaaf39030e3713e1d0405f7723aa51",
+    "whole_audit_sha256": "7bcd248fb7bc0651381d4557bc4d3567d96d25f7d09cbf0cb02fe22171e1d743",
+    "proposal_sha256": "61d35759a927af67e80f64b7582903d8d4f8cb32f9d90aacbd2b5a04cb4e28b4",
+    "audit_sha256": "789108ff44e890d425e9e0191dda20af7cf09b13db3c72c4ad42cd7b49c7449f"
+   }
+  },
+  {
+   "id": "direct-cb447a14e95cb9ad042522e1",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f33d06f04396eec59126b8bacbb44db21ebca6ac3d7d2c382b4d1f6a7011971b",
+    "bytes": 24946,
+    "locator": "quote_1: bytes 7026..7341 sha256 b5fd689b7d17530d4263937a72902cfb8fe2a5b2a201892c229b8ea2dd3203f2"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Formal substitution `f(g)` of power series, defined coefficientwise:\n`[x^n] f(g) = ∑_{k ≤ n} [x^k]f · [x^n] g^k`. This is the usual composition\nwhenever `g` vanishes in degree zero, which holds at every use below. -/\nnoncomputable def pcomp {R : Type} [CommRing R] (f g : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), coeff k f * coeff n (g ^ k)\n\n/-- `f = x + O(x^2)`. -/\ndef Normalized {R : Type} [CommRing R] (f : PowerSeries R) : Prop :=\n  coeff 0 f = 0 ∧ coeff 1 f = 1\n\n/-- `f` has a unique normalized rational solution of `P`, and it is integral. -/\ndef UniqueIntegral (P : PowerSeries ℚ → Prop) : Prop :=\n  ∃ F : PowerSeries ℤ, Normalized F ∧ P (PowerSeries.map (Int.castRingHom ℚ) F) ∧\n    ∀ f : PowerSeries ℚ, Normalized f → P f → f = PowerSeries.map (Int.castRingHom ℚ) F\n\n/-- Prime-degree equation: `f(q x^p) = (q-1) x^p + f^p + c f^{p+1}`. -/\ndef PrimeEq (p : ℕ) (q c : ℤ) (f : PowerSeries ℚ) : Prop :=\n  pcomp f (C (q : ℚ) * X ^ p) = C ((q : ℚ) - 1) * X ^ p + f ^ p + C (c : ℚ) * f ^ (p + 1)\n\n/-- Signed equation: `σ f(σ x^2) = f^2 - 2 f^3`. -/\ndef SignedEq (σ : ℤ) (f : PowerSeries ℚ) : Prop :=\n  C (σ : ℚ) * pcomp f (C (σ : ℚ) * X ^ 2) = f ^ 2 - C (2 : ℚ) * f ^ 3\n\ndef wishpool_target_prop : Prop :=\n  (∀ p : ℕ, p.Prime → ∀ q c : ℤ, q ≡ 1 [ZMOD p] → c ≡ 0 [ZMOD p] →\n      UniqueIntegral (PrimeEq p q c)) ∧\n  (∀ σ : ℤ, (σ = 1 ∨ σ = -1) → UniqueIntegral (SignedEq σ))\n",
+   "target_sha256": "ba15a43ef4092f9308a215b95617c2366ddd7007d656ad653d6f7449485217ad",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ba15a43ef4092f9308a215b95617c2366ddd7007d656ad653d6f7449485217ad",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:42:52.760704572Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Normalized: $f=x+O(x^2)$, i.e. $[x^0]f=0$, $[x^1]f=1$. Formal substitution as coefficientwise composition (inner series $qx^p$, $\\sigma x^2$ have zero constant term). \"Unique rational solution and it is integral\": exactly one normalized $f\\in\\Q[[x]]$ solves the equation, and it lies in $\\Z[[x]]$.",
+     "domains": "$p$ a natural prime; $q,c,\\sigma\\in\\Z$; $f\\in\\Q[[x]]$; the solution in $\\Z[[x]]$.",
+     "quantifiers": "For every prime $p$ and all integers $q\\equiv1$, $c\\equiv0\\pmod p$: there exists integral normalized $F$ solving $f(qx^p)=(q-1)x^p+f^p+cf^{p+1}$ such that every normalized rational solution equals $F$. For each $\\sigma\\in\\{1,-1\\}$: the same for $\\sigma f(\\sigma x^2)=f^2-2f^3$.",
+     "assumptions": "$p$ prime, $q\\equiv 1\\pmod p$, $c\\equiv0\\pmod p$; $\\sigma\\in\\{1,-1\\}$.",
+     "conclusions": "Existence, uniqueness among normalized rational series, and integrality, for the prime-degree equation and both signed equations.",
+     "boundaries": "$p=2$ is included (it recovers the odd-$q$, even-$c$ family). $q=1$, $c=0$ allowed. Negative $q,c$ allowed.",
+     "nonvacuity": "Hypotheses satisfiable, e.g. $(p,q,c)=(3,1,-3)$ is A274396 and $\\sigma=-1$ is A273320 (source: \"The case $(p,q,c)=(3,1,-3)$ is A274396; the signed case $\\sigma=-1$ is A273320\"). Conclusion is existential, not vacuous.",
+     "why_useful": "Covers the defining equations of A274396 and A273320 (and their inverse/iterate identities by substitution), extending the integral lifting to prime degree with diagonal $-p$.",
+     "prerequisites": "Integral lifting argument of Lemma lem:lift with diagonal $-p$ in degree $n+p-1$ and Frobenius $f(x^p)\\equiv f^p\\pmod p$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Prime-degree and signed siblings have unique normalized integral solutions",
+     "statement": "For every prime $p$ and all integers $q\\equiv 1$ and $c\\equiv 0 \\pmod p$, the equation $f(qx^p)=(q-1)x^p+f^p+c\\,f^{p+1}$ has exactly one normalized solution $f=x+O(x^2)$ in $\\mathbb{Q}[[x]]$, and it lies in $\\mathbb{Z}[[x]]$. Likewise, for each $\\sigma\\in\\{1,-1\\}$ the equation $\\sigma f(\\sigma x^2)=f^2-2f^3$ has exactly one normalized solution in $\\mathbb{Q}[[x]]$, and it lies in $\\mathbb{Z}[[x]]$.",
+     "motivation": "The integral lifting method for A389475 is not special to degree 2. Extending it to prime degree $p$ and to signed variants covers further defining equations of Hanna's OEIS entries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The case $(p,q,c)=(3,1,-3)$ is Hanna's A274396 and the signed case $\\sigma=-1$ is A273320.",
+     "contribution": "The integral lifting argument is adapted to degree $p$, with diagonal $-p$ in degree $n+p-1$ and the congruence $f(x^p)\\equiv f^p \\pmod p$ replacing the characteristic-two Frobenius. This gives existence, uniqueness and integrality. The signed equations are handled in the same way."
+    },
+    "zh": {
+     "title": "素数次与带符号的同类方程具有唯一的整系数规范化解",
+     "statement": "对每个素数 $p$ 及所有满足 $q\\equiv 1$、$c\\equiv 0 \\pmod p$ 的整数 $q,c$，方程 $f(qx^p)=(q-1)x^p+f^p+c\\,f^{p+1}$ 在 $\\mathbb{Q}[[x]]$ 中恰有一个规范化解 $f=x+O(x^2)$，且它属于 $\\mathbb{Z}[[x]]$。同样，对每个 $\\sigma\\in\\{1,-1\\}$，方程 $\\sigma f(\\sigma x^2)=f^2-2f^3$ 在 $\\mathbb{Q}[[x]]$ 中恰有一个规范化解，且它属于 $\\mathbb{Z}[[x]]$。",
+     "motivation": "A389475 的整提升方法并不局限于二次。把它推广到素数次和带符号的变体，可以涵盖 Hanna 的 OEIS 条目中更多的定义方程。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。情形 $(p,q,c)=(3,1,-3)$ 为 Hanna 的 A274396，带符号情形 $\\sigma=-1$ 为 A273320。",
+     "contribution": "将整提升论证改写到 $p$ 次：在 $n+p-1$ 次处对角元为 $-p$，并以同余 $f(x^p)\\equiv f^p \\pmod p$ 代替特征 2 的 Frobenius，从而得到存在性、唯一性与整性。带符号方程以同样方式处理。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It extends the lifting argument to prime degree and only asks for existence, uniqueness and integrality, so it is approachable after the first target.",
+     "zh": "它把提升论证推广到素数次，只需证明存在、唯一与整性，读完第一个目标后即可入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`PrimeEq p q c` encodes f(qx^p)=(q-1)x^p+f^p+cf^{p+1} over Q. Its hypotheses are `p.Prime`, `q ≡ 1 [ZMOD p]` and `c ≡ 0 [ZMOD p]`, exactly as in the source. `UniqueIntegral` states that some integral normalized solution exists and that every normalized rational solution equals it, which is 'unique rational solution [with f=x+O(x^2)] and it is integral'. `SignedEq σ` encodes σ f(σx^2)=f^2-2f^3 for σ ∈ {1,-1}, with the same unique-normalized-integral conclusion. The domains, the quantifiers and the boundary cases (p=2, q=1, c=0, negative parameters) all follow the source."
+   },
+   "provenance": {
+    "whole_key": "0556f8a7cc6038683a6ddab025a952e52d6c2236969ad575f8cdd2bd77f7dcd1",
+    "child_key": "4e4939a034a8e850e07128f53a0a54b5ed1cefcabcacd43d665ef6fac2d0a87f",
+    "whole_proposal_sha256": "511393658394b6a104389bc8f006414823eaaf39030e3713e1d0405f7723aa51",
+    "whole_audit_sha256": "7bcd248fb7bc0651381d4557bc4d3567d96d25f7d09cbf0cb02fe22171e1d743",
+    "proposal_sha256": "2ef593446570b5d3ff9095838ac0f8949887aec851c7edbfe17ad81d7357b9bd",
+    "audit_sha256": "da2ca9bd4f2289675a3205dd6ffc551b0471a7f08d4bf86926c940d81d0905b9"
+   }
+  },
+  {
+   "id": "direct-8d7e7d2a9447e48e1182fe44",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f33d06f04396eec59126b8bacbb44db21ebca6ac3d7d2c382b4d1f6a7011971b",
+    "bytes": 24946,
+    "locator": "quote_1: bytes 13690..13796 sha256 da1e5303249b1c304688969d4a87cd59d2097e2e8c6d28e112eb790db293774a; quote_2: bytes 14102..14580 sha256 05a01be57ba456bea38932360f083fe38e0a89e0e0ee23961fdd12912eca9eea; quote_3: bytes 11710..11783 sha256 493fdbd26cc260eef9256d3ffa7a04e554101ee97a096a5aff7b0302a3fea719"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Formal substitution `f(g)` of power series, defined coefficientwise:\n`[x^n] f(g) = ∑_{k ≤ n} [x^k]f · [x^n] g^k`. This is the usual composition\nwhenever `g` vanishes in degree zero, which holds at every use below. -/\nnoncomputable def pcomp {R : Type} [CommRing R] (f g : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), coeff k f * coeff n (g ^ k)\n\n/-- `f = x + O(x^2)`. -/\ndef Normalized {R : Type} [CommRing R] (f : PowerSeries R) : Prop :=\n  coeff 0 f = 0 ∧ coeff 1 f = 1\n\n/-- Source: `h(x) = x^2 + x^3`. -/\nnoncomputable def hh : PowerSeries ℤ := X ^ 2 + X ^ 3\n\n/-- Source: `u_j = h^{∘ j}(x)`, `u_0 = x`. -/\nnoncomputable def uu : ℕ → PowerSeries ℤ\n  | 0 => X\n  | j + 1 => pcomp hh (uu j)\n\n/-- Source: `E(x) = x ∏_{j ≥ 0} (1 + u_j)`, the product taken coefficientwise.\nSince `u_j` has order `2^j > n` for `j > n`, the coefficient of `x^n` equals that of\nthe finite product over `j ≤ n`. -/\nnoncomputable def EE : PowerSeries ℤ :=\n  PowerSeries.mk fun n => coeff n (X * ∏ j ∈ Finset.range (n + 1), (1 + uu j))\n\n/-- Rationalization `ℤ[[x]] → ℚ[[x]]`. -/\nnoncomputable def toQ (f : PowerSeries ℤ) : PowerSeries ℚ :=\n  PowerSeries.map (Int.castRingHom ℚ) f\n\n/-- Real power series with the given integer coefficients (to measure the radius). -/\nnoncomputable def realSeries (f : PowerSeries ℤ) : FormalMultilinearSeries ℝ ℝ ℝ :=\n  FormalMultilinearSeries.ofScalars ℝ (fun n => ((coeff n f : ℤ) : ℝ))\n\ndef wishpool_target_prop : Prop :=\n  -- E is the unique normalized solution of E(h(x)) = x E(x)\n  (Normalized (toQ EE) ∧ pcomp (toQ EE) (toQ hh) = X * toQ EE ∧\n    ∀ g : PowerSeries ℚ, Normalized g → pcomp g (toQ hh) = X * g → g = toQ EE) ∧\n  -- classification of normalized rational solutions of D(h) = x^2 (1 + D)\n  (∀ D : PowerSeries ℚ, Normalized D → pcomp D (toQ hh) = X ^ 2 * (1 + D) →\n    D = X + C (coeff 2 D) * (toQ EE) ^ 2) ∧\n  -- radius of convergence of E is (√5 - 1)/2\n  (realSeries EE).radius = ENNReal.ofReal ((Real.sqrt 5 - 1) / 2) ∧\n  -- for every integer t: integral solution, both residue congruences, and radius for t ≠ 0\n  (∀ t : ℤ,\n    pcomp (X + C t * EE ^ 2) hh = X ^ 2 * (1 + (X + C t * EE ^ 2)) ∧\n    (∀ n : ℕ, 1 < n → (2 : ℤ) ∣ coeff (2 * n - 1) (X + C t * EE ^ 2)) ∧\n    (∀ n : ℕ, 1 < n → (3 : ℤ) ∣ coeff (3 * n - 1) (X + C t * EE ^ 2)) ∧\n    (t ≠ 0 → (realSeries (X + C t * EE ^ 2)).radius = ENNReal.ofReal ((Real.sqrt 5 - 1) / 2)))\n",
+   "target_sha256": "a58ac65077b33ac8c9a359417e3d2325d38f78265a18e502cd968733069ff113",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a58ac65077b33ac8c9a359417e3d2325d38f78265a18e502cd968733069ff113",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:43:02.372356550Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$h(x)=x^2+x^3$; $u_0=x$, $u_{j+1}=h(u_j)$ (so $u_j=h^{\\circ j}(x)$); $E(x)=x\\prod_{j\\ge0}(1+u_j)$, a well-defined formal product since $u_j$ has order $2^j$ (coefficient $n$ uses only $j\\le n$). Normalized: $[x^0]=0$, $[x^1]=1$. The residue congruences: $[x^{2n-1}]D\\equiv0\\pmod2$ and $[x^{3n-1}]D\\equiv0\\pmod3$ for $n>1$ (Hanna's A389472 conjectures, with $d_m=[x^m]D$). Radius of convergence: that of the real power series $\\sum [x^n]f\\,x^n$.",
+     "domains": "$E\\in\\Z[[x]]$; $D\\in\\Q[[x]]$; $t\\in\\Z$; $n\\in\\mathbb N$; radius in $[0,\\infty]$.",
+     "quantifiers": "(a) $E$ is normalized, $E(h)=xE$, and every normalized rational $g$ with $g(h)=xg$ equals $E$. (b) For every normalized rational $D$ with $D(h)=x^2(1+D)$: $D=x+[x^2]D\\cdot E^2$. (c) radius of $E$ is $r=(\\sqrt5-1)/2$. (d) For every integer $t$: $D_t=x+tE^2$ satisfies $D_t(h)=x^2(1+D_t)$ (integrally), for all $n>1$ $2\\mid[x^{2n-1}]D_t$ and $3\\mid[x^{3n-1}]D_t$, and if $t\\neq0$ its radius is $r$.",
+     "assumptions": "Only normalization of $D$ / $g$; $t\\neq0$ for the radius of $D_t$.",
+     "conclusions": "As in quantifiers; in particular A389472 ($t=1$) is $x+E^2$ with radius $(\\sqrt5-1)/2$, and both its residue congruences hold.",
+     "boundaries": "$t=0$: $D=x$, solution included in (b),(d) but excluded from the radius clause (radius of $x$ is infinite). $n=1$ excluded from congruences ($d_1=1$, $d_2=t$). The radius is attained exactly at the fixed point $h(r)=r$.",
+     "nonvacuity": "The A389472 series ($t=1$) is a normalized rational solution of $D(h)=x^2(1+D)$ (source: \"In particular A389472, with $t=1$, satisfies $D=x+E^2$\"), so (b) is not vacuous; (d) quantifies over all integers $t$.",
+     "why_useful": "Links A389472 to A350432, classifies the free second coefficient, gives alternative proofs of the A389472 parity (Perez Fontelles) and mod-3 (Dong) congruences for all $t$, and proves the golden-ratio radius stated in the COMMENTS of A350432 and A389472.",
+     "prerequisites": "Index shift $E(h)=h\\prod_{j\\ge1}(1+u_j)=xE$; recurrence $d_m=\\sum_k d_k\\binom{k}{m+2-2k}$; Lucas-type vanishing of binomials mod $p$; analytic estimates $|u_j(x)|\\le s\\rho^j$ for $|x|\\le s<r$; positivity argument at $h(r)=r$ (Pringsheim-type)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A389472 as $x+tE^2$ via the A350432 product: congruences and golden-ratio radius",
+     "statement": "Let $h(x)=x^2+x^3$, $u_0=x$, $u_{j+1}=h(u_j)$, and $E(x)=x\\prod_{j\\ge0}(1+u_j)$ (a well-defined formal product, since $u_j$ has order $2^j$). (a) $E$ is normalized and satisfies $E(h)=xE$; every normalized rational series $g$ with $g(h)=xg$ equals $E$. (b) Every normalized rational series $D$ with $D(h)=x^2(1+D)$ equals $x+tE^2$ with $t=[x^2]D$. (c) $E$ has radius of convergence $r=(\\sqrt5-1)/2$. (d) For every integer $t$, $D_t=x+tE^2$ has integer coefficients and satisfies $D_t(h)=x^2(1+D_t)$. Writing $d_m=[x^m]D_t$, we have $d_{2n-1}\\equiv 0 \\pmod 2$ and $d_{3n-1}\\equiv 0 \\pmod 3$ for all $n>1$. If $t\\neq 0$, the radius of $D_t$ is also $r$.",
+     "motivation": "Hanna's A389472 conjectures the congruences $d_{2n-1}\\equiv 0 \\pmod 2$ and $d_{3n-1}\\equiv 0 \\pmod 3$ for $n>1$, and the COMMENTS of A350432 and A389472 assert the golden-ratio convergence radius. Linking A389472 to the integral product of A350432 explains all of these at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The product for A350432 is Hanna's Formula (3). The congruences were conjectured by Hanna in A389472 and proved first by Adrian Perez Fontelles (parity, Aug 31, 2026) and Horace Dong (mod 3, Sept 26, 2026). The radius is asserted in Hanna's COMMENTS.",
+     "contribution": "An index shift in the product gives $E(h)=xE$, and uniqueness and the classification $D=x+tE^2$ follow from a triangular recursion. The congruences are reproved by binomial descent from the recurrence $d_m=\\sum_k d_k\\binom{k}{m+2-2k}$ using Lucas-type vanishing of binomials mod $p$. The radius follows from analytic estimates $|u_j(x)|\\le s\\rho^j$ for $|x|\\le s<r$ and a positivity (Pringsheim-type) argument at the fixed point $h(r)=r$."
+    },
+    "zh": {
+     "title": "通过 A350432 的乘积把 A389472 写成 $x+tE^2$：同余与黄金比收敛半径",
+     "statement": "设 $h(x)=x^2+x^3$，$u_0=x$，$u_{j+1}=h(u_j)$，$E(x)=x\\prod_{j\\ge0}(1+u_j)$（因 $u_j$ 的阶为 $2^j$，该形式乘积良定义）。(a) $E$ 是规范化的且满足 $E(h)=xE$；每个满足 $g(h)=xg$ 的规范化有理级数 $g$ 都等于 $E$。(b) 每个满足 $D(h)=x^2(1+D)$ 的规范化有理级数 $D$ 都等于 $x+tE^2$，其中 $t=[x^2]D$。(c) $E$ 的收敛半径为 $r=(\\sqrt5-1)/2$。(d) 对每个整数 $t$，$D_t=x+tE^2$ 为整系数且满足 $D_t(h)=x^2(1+D_t)$。记 $d_m=[x^m]D_t$，则对所有 $n>1$ 有 $d_{2n-1}\\equiv 0 \\pmod 2$ 与 $d_{3n-1}\\equiv 0 \\pmod 3$。若 $t\\neq 0$，则 $D_t$ 的收敛半径也是 $r$。",
+     "motivation": "Hanna 的 A389472 猜想对 $n>1$ 有同余 $d_{2n-1}\\equiv 0 \\pmod 2$ 与 $d_{3n-1}\\equiv 0 \\pmod 3$，A350432 与 A389472 的 COMMENTS 还断言了黄金比收敛半径。把 A389472 与 A350432 的整系数乘积联系起来，可一并解释这些结论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。A350432 的乘积是 Hanna 的公式 (3)。同余式由 Hanna 在 A389472 中猜想，并先后由 Adrian Perez Fontelles（奇偶性，2026 年 8 月 31 日）与 Horace Dong（模 3，2026 年 9 月 26 日）首先证明。收敛半径见于 Hanna 的 COMMENTS。",
+     "contribution": "对乘积做指标平移得到 $E(h)=xE$，唯一性及分类 $D=x+tE^2$ 由三角递推得出。同余式通过二项式下降，由递推 $d_m=\\sum_k d_k\\binom{k}{m+2-2k}$ 及二项式系数模 $p$ 的 Lucas 型消失性重新证明。收敛半径由 $|x|\\le s<r$ 时的解析估计 $|u_j(x)|\\le s\\rho^j$，以及在不动点 $h(r)=r$ 处的正性（Pringsheim 型）论证得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines formal recursion, binomial congruences modulo two primes and real-analytic radius estimates, so it is the hardest target of the paper.",
+     "zh": "它综合了形式递推、模两个素数的二项式同余和实分析的收敛半径估计，是本文最难的目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`uu` iterates h=x^2+x^3 starting from u_0=x. `EE` takes coefficient n of x∏_{j≤n}(1+u_j). This is exact for the infinite product because u_j has order 2^j > n-1 for j > n. Both are built from the source definitions, not from a value table. The clauses cover all of s5. E is normalized, solves E(h)=xE, and is unique among normalized rational solutions. Every normalized rational D with D(h)=x^2(1+D) equals x+[x^2]D·E^2. The radius of E is (√5-1)/2, via `ofScalars` and `FormalMultilinearSeries.radius`, which is the classical radius. For every integer t, x+tE^2 is an integral solution, its coefficients of index 2n-1 are even and those of index 3n-1 are divisible by 3 for n>1 (the A389472 residue congruences), and its radius is r when t≠0. The A389472 statements, including its radius, are the t=1 case covered by the classification. The ℕ subtractions 2n-1 and 3n-1 with n>1 never truncate."
+   },
+   "provenance": {
+    "whole_key": "0556f8a7cc6038683a6ddab025a952e52d6c2236969ad575f8cdd2bd77f7dcd1",
+    "child_key": "c0624779a56f005827f0d8a7a6de54692a4eb0403a5c6d9cb286c49deffa0aa3",
+    "whole_proposal_sha256": "511393658394b6a104389bc8f006414823eaaf39030e3713e1d0405f7723aa51",
+    "whole_audit_sha256": "7bcd248fb7bc0651381d4557bc4d3567d96d25f7d09cbf0cb02fe22171e1d743",
+    "proposal_sha256": "084da0990b88f7912e2a04cda81d4eff70267ba87b026366cf0ca5fc36dde9e3",
+    "audit_sha256": "e353a100b8b877304cea5fedf1b4a66ba9b72e0bd4503da3cee6bd23cc9c01ce"
+   }
+  },
+  {
+   "id": "direct-595699f8cc1507ca7c676128",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f33d06f04396eec59126b8bacbb44db21ebca6ac3d7d2c382b4d1f6a7011971b",
+    "bytes": 24946,
+    "locator": "quote_1: bytes 16832..17243 sha256 6c183186748b08ccea11d8f0524c5ce491186d03ae62c9373e756c8e23b94cf6"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Formal substitution `f(g)` of power series, defined coefficientwise:\n`[x^n] f(g) = ∑_{k ≤ n} [x^k]f · [x^n] g^k`. This is the usual composition\nwhenever `g` vanishes in degree zero, which holds at every use below. -/\nnoncomputable def pcomp {R : Type} [CommRing R] (f g : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ k ∈ Finset.range (n + 1), coeff k f * coeff n (g ^ k)\n\n/-- `f = x + O(x^2)`. -/\ndef Normalized {R : Type} [CommRing R] (f : PowerSeries R) : Prop :=\n  coeff 0 f = 0 ∧ coeff 1 f = 1\n\n/-- Source: `h_{m,ε}(x) = x^m (1 + ε x)`. -/\nnoncomputable def hme (m : ℕ) (ε : ℤ) : PowerSeries ℤ := X ^ m * (1 + C ε * X)\n\n/-- Source: the iterates `h_{m,ε}^{∘ j}(x)`, with `h^{∘0}(x) = x`. -/\nnoncomputable def ume (m : ℕ) (ε : ℤ) : ℕ → PowerSeries ℤ\n  | 0 => X\n  | j + 1 => pcomp (hme m ε) (ume m ε j)\n\n/-- Source: `E_{m,ε}(x) = x ∏_{j ≥ 0} (1 + ε h_{m,ε}^{∘ j}(x))`, taken coefficientwise.\nFor `m ≥ 2` the `j`-th iterate has order `m^j > n` when `j > n`, so the coefficient of\n`x^n` equals that of the finite product over `j ≤ n`. -/\nnoncomputable def Eme (m : ℕ) (ε : ℤ) : PowerSeries ℤ :=\n  PowerSeries.mk fun n => coeff n (X * ∏ j ∈ Finset.range (n + 1), (1 + C ε * ume m ε j))\n\n/-- Rationalization `ℤ[[x]] → ℚ[[x]]`. -/\nnoncomputable def toQ (f : PowerSeries ℤ) : PowerSeries ℚ :=\n  PowerSeries.map (Int.castRingHom ℚ) f\n\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 2 ≤ m → ∀ ε : ℤ,\n    -- E_{m,ε} is a normalized solution of E(h) = x^{m-1} E ...\n    Normalized (Eme m ε) ∧\n    pcomp (Eme m ε) (hme m ε) = X ^ (m - 1) * Eme m ε ∧\n    -- ... the unique normalized rational one ...\n    (∀ g : PowerSeries ℚ, Normalized g → pcomp g (toQ (hme m ε)) = X ^ (m - 1) * g →\n      g = toQ (Eme m ε)) ∧\n    -- ... and its compositional inverse J is integral, with J(x^{m-1} E) = h\n    (∃ J : PowerSeries ℤ, Normalized J ∧\n      pcomp J (Eme m ε) = X ∧ pcomp (Eme m ε) J = X ∧\n      pcomp J (X ^ (m - 1) * Eme m ε) = hme m ε)\n",
+   "target_sha256": "058b8a4ae9cb4cfce5e16ee71ccad80637176b055f4bab1f6f2e6c1d958da27c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "058b8a4ae9cb4cfce5e16ee71ccad80637176b055f4bab1f6f2e6c1d958da27c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:43:12.052780884Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$h_{m,\\epsilon}(x)=x^m(1+\\epsilon x)$; iterates $h^{\\circ0}(x)=x$, $h^{\\circ(j+1)}=h(h^{\\circ j})$; $E_{m,\\epsilon}=x\\prod_{j\\ge0}(1+\\epsilon h^{\\circ j}(x))$ as a formal product (the $j$th iterate has order $m^j$). Normalized: $[x^0]=0$, $[x^1]=1$. Compositional inverse $J$: $J(E)=x$ and $E(J)=x$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge2$; $\\epsilon\\in\\Z$; $E_{m,\\epsilon},J\\in\\Z[[x]]$; competitors $g\\in\\Q[[x]]$.",
+     "quantifiers": "For all $m\\ge2$ and $\\epsilon\\in\\Z$: $E_{m,\\epsilon}$ is normalized and solves the equation; every normalized rational solution equals it; there exists an integral normalized $J$ with $J(E)=x$, $E(J)=x$ and $J(x^{m-1}E)=h$.",
+     "assumptions": "$m\\ge2$, $\\epsilon\\in\\Z$.",
+     "conclusions": "$E_{m,\\epsilon}(h_{m,\\epsilon})=x^{m-1}E_{m,\\epsilon}$; uniqueness among normalized rational solutions; $E_{m,\\epsilon}$ integral (by construction) and its compositional inverse $J_{m,\\epsilon}$ integral; $J_{m,\\epsilon}(x^{m-1}E_{m,\\epsilon})=h_{m,\\epsilon}$.",
+     "boundaries": "$\\epsilon=0$ is included ($E=x$, $h=x^m$). $m=2$ included; $m\\le1$ excluded.",
+     "nonvacuity": "Universal statement over all $m\\ge2$, $\\epsilon\\in\\Z$ with existential conclusions; instances: A350431 ($J_{2,1}$), A350433 ($E_{3,-1}$), A350434 ($J_{4,-1}$), and $(m,\\epsilon)=(2,1)$ recovers the A350432 product.",
+     "why_useful": "Proves defining and product identities of A350431, A350433, A350434 and identifies a transcription discrepancy in A273162 (the product gives $B=E_{2,-1}$, not $A$).",
+     "prerequisites": "Index shift in the product; triangular coefficient recursion in degree $n+m-1$ (since $(n+m-1)/m<n$); integral inversion of normalized series."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Product series $E_{m,\\epsilon}$ for $h=x^m(1+\\epsilon x)$ with integral inverse",
+     "statement": "For $m\\ge2$ and $\\epsilon\\in\\mathbb{Z}$, put $h_{m,\\epsilon}(x)=x^m(1+\\epsilon x)$ and $E_{m,\\epsilon}(x)=x\\prod_{j\\ge0}\\bigl(1+\\epsilon\\,h_{m,\\epsilon}^{\\circ j}(x)\\bigr)$ (a formal product, since the $j$th iterate has order $m^j$). Then $E_{m,\\epsilon}$ is the unique normalized rational solution of $E(h_{m,\\epsilon})=x^{m-1}E$. It is integral, and so is its compositional inverse $J_{m,\\epsilon}$. Moreover $J_{m,\\epsilon}(x^{m-1}E_{m,\\epsilon})=h_{m,\\epsilon}$.",
+     "motivation": "The product identity behind A350432 is not special to $h=x^2+x^3$. The general family describes the defining series and product formulas of several related Hanna sequences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The sequences involved are Hanna's OEIS entries A350431, A350433, A350434 and A273162.",
+     "contribution": "An index shift in the product gives $E(h)=x^{m-1}E$. Uniqueness and integrality follow from a triangular coefficient recursion in degree $n+m-1$, since $(n+m-1)/m<n$. Integral inversion of normalized series gives $J$ and the identity $J(x^{m-1}E)=h$. The note also records that for A273162 the product gives $B=E_{2,-1}$, not $A$, which is a transcription discrepancy."
+    },
+    "zh": {
+     "title": "$h=x^m(1+\\epsilon x)$ 的乘积级数 $E_{m,\\epsilon}$ 及其整系数逆",
+     "statement": "对 $m\\ge2$ 与 $\\epsilon\\in\\mathbb{Z}$，令 $h_{m,\\epsilon}(x)=x^m(1+\\epsilon x)$，$E_{m,\\epsilon}(x)=x\\prod_{j\\ge0}\\bigl(1+\\epsilon\\,h_{m,\\epsilon}^{\\circ j}(x)\\bigr)$（因第 $j$ 次迭代的阶为 $m^j$，这是形式乘积）。则 $E_{m,\\epsilon}$ 是 $E(h_{m,\\epsilon})=x^{m-1}E$ 的唯一规范化有理解，它是整系数的，其复合逆 $J_{m,\\epsilon}$ 也是整系数的，并且 $J_{m,\\epsilon}(x^{m-1}E_{m,\\epsilon})=h_{m,\\epsilon}$。",
+     "motivation": "A350432 背后的乘积恒等式并不限于 $h=x^2+x^3$。该一般族描述了 Hanna 若干相关序列的定义级数与乘积公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。涉及的序列为 Hanna 的 OEIS 条目 A350431、A350433、A350434 与 A273162。",
+     "contribution": "对乘积做指标平移得到 $E(h)=x^{m-1}E$。由于 $(n+m-1)/m<n$，唯一性与整性由 $n+m-1$ 次的三角系数递推得出。规范化级数的整逆给出 $J$ 以及恒等式 $J(x^{m-1}E)=h$。论文还指出，对 A273162，该乘积给出的是 $B=E_{2,-1}$ 而非 $A$，这是一处转录差异。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It generalizes the product identity of the previous target to a family and mostly needs the same triangular recursion, without the analytic or congruence parts.",
+     "zh": "它把上一个目标的乘积恒等式推广为一族，主要只需同样的三角递推，不含分析或同余部分。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hme m ε = X^m(1+εX)`, `ume` gives its iterates starting from x, and `Eme` takes coefficient n of x∏_{j≤n}(1+ε·u_j). This is exact because the j-th iterate has order m^j > n for j > n. The statement covers all m ≥ 2 and ε ∈ ℤ. E is normalized and integral (it is built in Z[[x]]) and satisfies E(h)=x^{m-1}E. It is unique among normalized rational solutions. An integral normalized two-sided inverse J exists with J(x^{m-1}E)=h. `m-1` in ℕ is safe under `2 ≤ m`, and ε=0 is included, as in the source."
+   },
+   "provenance": {
+    "whole_key": "0556f8a7cc6038683a6ddab025a952e52d6c2236969ad575f8cdd2bd77f7dcd1",
+    "child_key": "ea35841c6a862f4731476986bcbb4974feb050722134ea010091a54fe04093c5",
+    "whole_proposal_sha256": "511393658394b6a104389bc8f006414823eaaf39030e3713e1d0405f7723aa51",
+    "whole_audit_sha256": "7bcd248fb7bc0651381d4557bc4d3567d96d25f7d09cbf0cb02fe22171e1d743",
+    "proposal_sha256": "0d1c953c8c4bb1d397b47ea9af9fb654a9415f533a3070e030a0229e826d6d12",
+    "audit_sha256": "bb6c86c8e49eaedf425b6bdaf8e87097f6a75714c40ce1144a6e9a61c667c182"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Integral lifting lemma for $E_A$, $E_B$",
+   "reason": "trivial_specialization_of:c1 (its content, unique normalized rational solution which is integral for (eq:A) and (eq:B), is exactly the first sentence of Theorem thm:main, encoded in c1)"
+  }
+ ]
+}

@@ -1,0 +1,193 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kamin-shchukin-schmidt-van-loock-2023-swap-earliest-dephasing",
+ "version": 1,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23904475-earliest-swapping-for-every-chain-length-kamin-et-al-2023-section-iv-d-1-eq",
+  "revision": "c20f50414e4edab26b0338636f09c3bc2e0a2a18",
+  "tree": "933c54f299ae95154ce86c36aefe6ca77d9e054a"
+ },
+ "archive_sha256": "f2c7ce85df347bfe8ef46202b170129c3baca0698e3ca493ec4e4879eca7e1f8",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23904475\", \"current_version\": 1, \"doi\": \"10.5281/zenodo.23904476\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12096, \"sha256\": \"f2c7ce85df347bfe8ef46202b170129c3baca0698e3ca493ec4e4879eca7e1f8\", \"url\": \"/api/v1/collected-papers/kamin-shchukin-schmidt-van-loock-2023-swap-earliest-dephasing/files/source?version=1\"}, \"work\": \"kamin-shchukin-schmidt-van-loock-2023-swap-earliest-dephasing\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-b45253ab8a00075e8a80d8f5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/earliest-swapping-note-2026-11-02/note.tex",
+    "sha256": "1a9f44df0f8aba778d00943cb88ca150104354bd302b5fc306e72e772a950c79",
+    "bytes": 12854,
+    "locator": "quote_1: bytes 3372..3521 sha256 1d30504d322dd099d34c07dbe439353e4c208339e5d16cb93cead2b9c6376831; quote_2: bytes 4026..4115 sha256 46abe1bba55ceeb94272f78b25cb0d926f1a0ba87d9857dc98dd3ab0f89de458; quote_3: bytes 2201..2315 sha256 09340198a1d3f30d84afde76c504ac32f1a2a78b45ab0e03f1fa6b5b1eed3ef9; quote_4: bytes 3037..3099 sha256 cb87467ac4f09f382e8d4e11b31b272695ebfde12c62a5523400ae09d2d96b0c"
+   },
+   "lean": "import Mathlib\n\n/-! Kamin et al. (2023) Eq. (41): earliest swapping minimizes dephasing.\nReady times are a list `x = [x_1, ..., x_n]` of reals; indices are 0-based\nhere, so the source merge at `i ∈ {1,...,n-1}` is our merge at `i-1`. -/\n\n/-- Source: `T_i x = (x_1,…,x_{i-1}, max(x_i,x_{i+1}), x_{i+2},…,x_n)` (0-based `i`). -/\nnoncomputable def swapMerge (l : List ℝ) (i : ℕ) : List ℝ :=\n  l.take i ++ [max (l.getD i 0) (l.getD (i + 1) 0)] ++ l.drop (i + 2)\n\n/-- Source: merge cost `c_i(x) = |x_i - x_{i+1}|` (0-based `i`). -/\nnoncomputable def swapCost (l : List ℝ) (i : ℕ) : ℝ :=\n  |l.getD i 0 - l.getD (i + 1) 0|\n\n/-- A complete history: a list of valid merges (each `i + 1 < length`) after\nwhich a singleton remains (so `n - 1` merges). -/\ndef IsSwapHistory : List ℝ → List ℕ → Prop\n  | l, [] => l.length = 1\n  | l, i :: is => i + 1 < l.length ∧ IsSwapHistory (swapMerge l i) is\n\n/-- Source: `C_H(x)`, the sum of the merge costs along the history. -/\nnoncomputable def swapHistCost : List ℝ → List ℕ → ℝ\n  | _, [] => 0\n  | l, i :: is => swapCost l i + swapHistCost (swapMerge l i) is\n\n/-- Source: a greedy history chooses, at each stage, a valid pair minimizing\n`max(x_i, x_{i+1})`, ties arbitrary. -/\ndef IsGreedySwapHistory : List ℝ → List ℕ → Prop\n  | l, [] => l.length = 1\n  | l, i :: is =>\n      i + 1 < l.length ∧\n      (∀ j, j + 1 < l.length →\n        max (l.getD i 0) (l.getD (i + 1) 0) ≤ max (l.getD j 0) (l.getD (j + 1) 0)) ∧\n      IsGreedySwapHistory (swapMerge l i) is\n\n/-- Source Eq. (potential): `P(x) = M(x) + ∑_{j=1}^{n-1} max(x_j,x_{j+1}) - ∑_j x_j`,\nwith `M(x) = max_j x_j` (for nonempty nonnegative lists, `foldr max 0` is the maximum). -/\nnoncomputable def swapPotential (l : List ℝ) : ℝ :=\n  l.foldr max 0 + (List.zipWith max l l.tail).sum - l.sum\n\n/-- Source Eq. (slack) `δ_i(x)`, with `a = x_i`, `b = x_{i+1}`, `m = max(a,b)`;\nleft term present iff a left neighbour exists, right term iff a right neighbour exists. -/\nnoncomputable def swapSlack (l : List ℝ) (i : ℕ) : ℝ :=\n  let a := l.getD i 0\n  let b := l.getD (i + 1) 0\n  let m := max a b\n  (if 0 < i then max (l.getD (i - 1) 0) m - max (l.getD (i - 1) 0) a else 0) +\n  (if i + 2 < l.length then max m (l.getD (i + 2) 0) - max b (l.getD (i + 2) 0) else 0)\n\n/-- The list of merge slacks `δ_{i_s}(x^{(s)})`, `s = 0, …, n-2`, along a history. -/\nnoncomputable def swapSlacks : List ℝ → List ℕ → List ℝ\n  | _, [] => []\n  | l, i :: is => swapSlack l i :: swapSlacks (swapMerge l i) is\n\ndef wishpool_target_prop : Prop :=\n  ∀ x : List ℝ, x ≠ [] → (∀ t ∈ x, 0 ≤ t) →\n    -- D*(x) = min_H C_H(x) equals P(x)\n    IsLeast {c : ℝ | ∃ H, IsSwapHistory x H ∧ swapHistCost x H = c} (swapPotential x) ∧\n    -- complete greedy histories exist and every one attains P(x), whatever the ties\n    (∃ H, IsGreedySwapHistory x H) ∧\n    (∀ H, IsGreedySwapHistory x H → swapHistCost x H = swapPotential x) ∧\n    -- exact slack identity, nonnegativity, and characterization of optimal histories\n    (∀ H, IsSwapHistory x H →\n      swapHistCost x H - swapPotential x = (swapSlacks x H).sum ∧\n      (∀ d ∈ swapSlacks x H, 0 ≤ d) ∧\n      (swapHistCost x H = swapPotential x ↔ ∀ d ∈ swapSlacks x H, d = 0))\n",
+   "target_sha256": "03092dc6dd58ffa5ada6427597f9f6491c58b8b7d6f6e2702538463fe5fe857b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "03092dc6dd58ffa5ada6427597f9f6491c58b8b7d6f6e2702538463fe5fe857b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:10.577131175Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Ready times $x=(x_1,\\dots,x_n)$, $n\\ge1$, nonnegative reals. A merge at $i\\in\\{1,\\dots,n-1\\}$ costs $c_i(x)=|x_i-x_{i+1}|$ and produces $T_ix=(x_1,\\dots,x_{i-1},\\max(x_i,x_{i+1}),x_{i+2},\\dots,x_n)$. A complete history $H$ is a sequence of $n-1$ valid merges $i_0,\\dots,i_{n-2}$ with $x^{(0)}=x$, $x^{(s+1)}=T_{i_s}x^{(s)}$; $C_H(x)=\\sum_s c_{i_s}(x^{(s)})$. $D^\\star(x)=\\min_H C_H(x)$ (zero on a singleton). A greedy history chooses at each stage a pair minimizing $\\max(x_i,x_{i+1})$, ties arbitrary. $M(x)=\\max_jx_j$, $P(x)=M(x)+\\sum_{j=1}^{n-1}\\max(x_j,x_{j+1})-\\sum_jx_j$. Merge slack $\\delta_i(x)$ with $a=x_i,b=x_{i+1},m=\\max(a,b)$: $[\\max(x_{i-1},m)-\\max(x_{i-1},a)]$ if $i>1$ (else 0) plus $[\\max(m,x_{i+2})-\\max(b,x_{i+2})]$ if $i+1<n$ (else 0).",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $x\\in\\mathbb R_{\\ge0}^n$; histories are finite sequences of merge indices.",
+     "quantifiers": "For every $n\\ge1$ and every $x\\in\\mathbb R_{\\ge0}^n$: (i) $D^\\star(x)=P(x)$; (ii) every complete greedy history $H$ has $C_H(x)=P(x)$; (iii) for every complete history $H$, $C_H(x)-P(x)=\\sum_s\\delta_{i_s}(x^{(s)})$ with each $\\delta\\ge0$, and $H$ is optimal iff all its slacks vanish.",
+     "assumptions": "$n\\ge1$ and all ready times nonnegative reals. Nothing else.",
+     "conclusions": "$D^\\star(x)=P(x)$ (minimum over complete histories attained and equal to $P$); complete greedy histories exist and every one, whatever the tie choices, costs $P(x)$; the exact regret identity $C_H(x)-P(x)=\\sum_{s=0}^{n-2}\\delta_{i_s}(x^{(s)})$ with all $\\delta_{i_s}(x^{(s)})\\ge0$; a history is optimal iff every merge slack is zero.",
+     "boundaries": "$n=1$: the only history is empty, cost $0=P(x)$, no slacks. Merges at the ends ($i=1$ or $i=n-1$) drop the missing-neighbour term of $\\delta$. Ties in the greedy choice are allowed (weak inequalities). Zero ready times are allowed.",
+     "nonvacuity": "Any nonempty nonnegative vector works, e.g. the source example $x=(1,2,4,3)$ where $P(x)=4$ and the non-greedy history merging the last pair first also costs 4, illustrating that greediness is sufficient but not necessary.",
+     "why_useful": "Settles the all-length earliest-swapping conjecture Eq. (41) of Kamin et al. (verified there only up to length eight), gives a closed form for the optimal dephasing and characterizes all optimal histories; underlies the probabilistic corollaries.",
+     "prerequisites": "Only the one-step identity $c_i(x)+P(T_ix)-P(x)=\\delta_i(x)$, the observation that greedy steps have zero slack, and telescoping; $2\\max(u,v)=u+v+|u-v|$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Earliest swapping minimizes total dephasing, with an exact slack identity",
+     "statement": "Let $x=(x_1,\\dots,x_n)$, $n\\ge1$, be nonnegative real ready times. A merge at $i\\in\\{1,\\dots,n-1\\}$ costs $c_i(x)=|x_i-x_{i+1}|$ and replaces $x_i,x_{i+1}$ by $\\max(x_i,x_{i+1})$, giving $T_ix$. A complete history $H$ is a sequence of $n-1$ merges $i_0,\\dots,i_{n-2}$ with $x^{(0)}=x$, $x^{(s+1)}=T_{i_s}x^{(s)}$, and cost $C_H(x)=\\sum_s c_{i_s}(x^{(s)})$; $D^\\star(x)=\\min_H C_H(x)$ (zero for $n=1$). A greedy history merges at each stage an adjacent pair minimizing $\\max(x_i,x_{i+1})$, with ties broken arbitrarily. Put $M(x)=\\max_j x_j$ and $P(x)=M(x)+\\sum_{j=1}^{n-1}\\max(x_j,x_{j+1})-\\sum_{j=1}^n x_j$. The merge slack is $\\delta_i(x)=[\\max(x_{i-1},m)-\\max(x_{i-1},x_i)]+[\\max(m,x_{i+2})-\\max(x_{i+1},x_{i+2})]$ with $m=\\max(x_i,x_{i+1})$, where the first bracket is omitted if $i=1$ and the second if $i+1=n$. Claim: for every $n\\ge1$ and $x\\in\\mathbb R_{\\ge0}^n$, (i) $D^\\star(x)=P(x)$, i.e. the minimum exists and equals $P(x)$; (ii) complete greedy histories exist and each has $C_H(x)=P(x)$, whatever the tie choices; (iii) for every complete history $H$, $C_H(x)-P(x)=\\sum_{s=0}^{n-2}\\delta_{i_s}(x^{(s)})$ with every term $\\ge0$, so $H$ is optimal iff all its merge slacks vanish.",
+     "motivation": "In a repeater chain with fixed link ready times, entanglement swaps cause dephasing of the earlier-ready links while they wait. Kamin, Shchukin, Schmidt and van Loock conjectured (Eq. (41)) that always swapping the adjacent pair with smallest maximum ready time minimizes total dephasing; they had verified it only up to length eight. This result settles it for every length.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The question is the earliest-swapping conjecture, Eq. (41), of Kamin, Shchukin, Schmidt and van Loock (2023), Phys. Rev. Research 5, 023086, whose Eqs. (38)-(39) define the greedy and optimal costs.",
+     "contribution": "The proof uses the potential $P$. A one-step identity $c_i(x)+P(T_ix)-P(x)=\\delta_i(x)$ (using $2\\max(u,v)=u+v+|u-v|$) shows each merge has nonnegative slack. Greedy steps have zero slack, and telescoping gives $C_H(x)-P(x)=\\sum_s\\delta$. Hence every history costs at least $P$, greedy histories attain it, and a history is optimal iff all slacks vanish. This works for arbitrary real ready times and every tie rule."
+    },
+    "zh": {
+     "title": "最早交换使总退相干最小,并给出精确的松弛量恒等式",
+     "statement": "设 $x=(x_1,\\dots,x_n)$($n\\ge1$)为非负实数准备时间。在位置 $i\\in\\{1,\\dots,n-1\\}$ 的合并代价为 $c_i(x)=|x_i-x_{i+1}|$,并将 $x_i,x_{i+1}$ 替换为 $\\max(x_i,x_{i+1})$,得到 $T_ix$。完整历史 $H$ 是由 $n-1$ 次合并 $i_0,\\dots,i_{n-2}$ 构成的序列,其中 $x^{(0)}=x$,$x^{(s+1)}=T_{i_s}x^{(s)}$,代价 $C_H(x)=\\sum_s c_{i_s}(x^{(s)})$;$D^\\star(x)=\\min_H C_H(x)$($n=1$ 时为 0)。贪心历史在每一步合并使 $\\max(x_i,x_{i+1})$ 最小的相邻对,平局任意选取。记 $M(x)=\\max_j x_j$,$P(x)=M(x)+\\sum_{j=1}^{n-1}\\max(x_j,x_{j+1})-\\sum_{j=1}^n x_j$。合并松弛量为 $\\delta_i(x)=[\\max(x_{i-1},m)-\\max(x_{i-1},x_i)]+[\\max(m,x_{i+2})-\\max(x_{i+1},x_{i+2})]$,其中 $m=\\max(x_i,x_{i+1})$;当 $i=1$ 时省略第一个括号,当 $i+1=n$ 时省略第二个括号。命题:对每个 $n\\ge1$ 及 $x\\in\\mathbb R_{\\ge0}^n$,(i)$D^\\star(x)=P(x)$,即最小值存在且等于 $P(x)$;(ii)完整贪心历史存在,且无论如何处理平局,每个都满足 $C_H(x)=P(x)$;(iii)对每个完整历史 $H$,$C_H(x)-P(x)=\\sum_{s=0}^{n-2}\\delta_{i_s}(x^{(s)})$,且每一项 $\\ge0$,因此 $H$ 最优当且仅当其所有合并松弛量均为零。",
+     "motivation": "在准备时间固定的量子中继链中,纠缠交换会使先就绪的链路在等待期间发生退相干。Kamin、Shchukin、Schmidt 与 van Loock 猜想(式(41)):总是交换最大准备时间最小的相邻对可使总退相干最小;他们仅验证到长度八。本结果对所有长度解决了该猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。该问题即 Kamin、Shchukin、Schmidt 与 van Loock(2023,Phys. Rev. Research 5, 023086)的最早交换猜想(式(41)),其式(38)-(39)定义了贪心代价与最优代价。",
+     "contribution": "证明以势函数 $P$ 为核心。单步恒等式 $c_i(x)+P(T_ix)-P(x)=\\delta_i(x)$(利用 $2\\max(u,v)=u+v+|u-v|$)表明每次合并的松弛量非负。贪心步的松弛量为零,再经叠加求和得 $C_H(x)-P(x)=\\sum_s\\delta$。因此每个历史的代价至少为 $P$,贪心历史达到该值,且历史最优当且仅当所有松弛量为零。该结论对任意实数准备时间及任意平局规则成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and elementary (a one-step identity plus telescoping), and the other target depends on it.",
+     "zh": "它自成一体且较为初等(单步恒等式加叠加求和),另一目标依赖于它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean follows the source's model exactly, with 0-based indices. `swapMerge l i = take i ++ [max x_i x_{i+1}] ++ drop (i+2)` is T_i, and `swapCost` is |x_i - x_{i+1}|. `IsSwapHistory` requires every merge to be valid (`i+1 < length`) and the final list to be a singleton, so a history has exactly n-1 merges. `swapPotential` is M + Σ adjacent maxima − Σ entries. `swapSlack` reproduces δ_i: the left term appears iff the 0-based index is positive (source i>1), and the right term iff `i+2 < length` (source i+1<n). The proposition asserts several things for every nonempty nonnegative real list, all matching Theorem 1. First, `IsLeast` of the set of complete-history costs at P, i.e. D* = min_H C_H = P. Second, existence of a greedy history, plus cost P for every greedy history under an arbitrary tie rule (the greedy rule is a weak ≤ against every valid pair). Third, the exact regret identity with nonnegative slacks. Fourth, the claim that a history is optimal iff all its slacks vanish; optimal is encoded as cost = P, which is equivalent because D* = P. No hypotheses are added or dropped. The statement is nonvacuous (e.g. the source example x=(1,2,4,3), where P=4) and true as encoded."
+   },
+   "provenance": {
+    "whole_key": "1f7a403ecef8724c269e5718d17b4b92d33e88e258209f7743a846729251b14d",
+    "child_key": "7a85f81a27c0433fb74687d74bcc64f69114ce70a4cc70d0fc75a382e806685b",
+    "whole_proposal_sha256": "494a6d12ff6a1482d08668b9b7096a3e3f198cf38e1dd116d0d142ca4a8d868e",
+    "whole_audit_sha256": "bcc3772d2533f5f94b817543f841826e0e8d94bed59239b35f5f85846dd24891",
+    "proposal_sha256": "fc0d08901947a2cc49004e21cec6b8aa1c80a3c153d2802c04a5bc79443b6031",
+    "audit_sha256": "833a0a606f7ce8908bc89a840b5145c91184957a5fcb592ab8b0fa36cb8a5955"
+   }
+  },
+  {
+   "id": "direct-c87501401c27f840707622b9",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/earliest-swapping-note-2026-11-02/note.tex",
+    "sha256": "1a9f44df0f8aba778d00943cb88ca150104354bd302b5fc306e72e772a950c79",
+    "bytes": 12854,
+    "locator": "quote_1: bytes 8059..8342 sha256 4e71862e4b910bd5952b675ff7cc586e05d0197e064e139fc2531a47d71e4a56"
+   },
+   "lean": "import Mathlib\n\n/-! Mean optimal dephasing for i.i.d. geometric ready times (0-based merge indices). -/\n\n/-- Source: `T_i x = (x_1,…,x_{i-1}, max(x_i,x_{i+1}), x_{i+2},…,x_n)` (0-based `i`). -/\nnoncomputable def swapMerge (l : List ℝ) (i : ℕ) : List ℝ :=\n  l.take i ++ [max (l.getD i 0) (l.getD (i + 1) 0)] ++ l.drop (i + 2)\n\n/-- Source: merge cost `c_i(x) = |x_i - x_{i+1}|` (0-based `i`). -/\nnoncomputable def swapCost (l : List ℝ) (i : ℕ) : ℝ :=\n  |l.getD i 0 - l.getD (i + 1) 0|\n\n/-- A complete history: `n - 1` valid merges ending at a singleton. -/\ndef IsSwapHistory : List ℝ → List ℕ → Prop\n  | l, [] => l.length = 1\n  | l, i :: is => i + 1 < l.length ∧ IsSwapHistory (swapMerge l i) is\n\n/-- Source: `C_H(x)`, the total cost of a history. -/\nnoncomputable def swapHistCost : List ℝ → List ℕ → ℝ\n  | _, [] => 0\n  | l, i :: is => swapCost l i + swapHistCost (swapMerge l i) is\n\n/-- Source: `D*(x) = min_H C_H(x)` over complete histories (the set is finite and\nnonempty for nonempty `x`, so the infimum is the minimum). -/\nnoncomputable def swapDstar (x : List ℝ) : ℝ :=\n  sInf {c : ℝ | ∃ H, IsSwapHistory x H ∧ swapHistCost x H = c}\n\n/-- `X_i = Y_i + 1` with `P(Y_i = k) = p q^k`, i.e. `X_i` geometric on `{1,2,…}`\nwith success probability `p`; independence gives the product mass function. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ p : ℝ, 0 < p → p ≤ 1 →\n    let q := 1 - p\n    let f : (Fin n → ℕ) → ℝ := fun y =>\n      (∏ i, p * q ^ (y i)) * swapDstar (List.ofFn (fun i => ((y i : ℝ) + 1)))\n    Summable f ∧\n    ∑' y, f y =\n      (∑ j ∈ Finset.Icc 1 n, (-1 : ℝ) ^ (j + 1) * (n.choose j : ℝ) / (1 - q ^ j))\n        + ((n : ℝ) - 2) / p - ((n : ℝ) - 1) / (p * (2 - p))\n",
+   "target_sha256": "da543ad0e7a35752b8f62d1bc802ac5bd168da4889ae1139487709c99beb191f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "da543ad0e7a35752b8f62d1bc802ac5bd168da4889ae1139487709c99beb191f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:20.983198823Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D^\\star(x)=\\min_H C_H(x)$ over complete merge histories, as in c1 (merge cost $|x_i-x_{i+1}|$, merged entry $\\max(x_i,x_{i+1})$). $X_i$ geometric on $\\{1,2,\\dots\\}$: $\\Pr(X_i=k)=pq^{k-1}$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$ (the proof explicitly includes $n=1$); $p\\in(0,1]$ real; $X\\in\\{1,2,\\dots\\}^n$.",
+     "quantifiers": "For every $n\\ge1$ and every $p\\in(0,1]$, with $q=1-p$ and $X_1,\\dots,X_n$ independent geometric($p$).",
+     "assumptions": "Independence, identical geometric($p$) law on $\\{1,2,\\dots\\}$, $0<p\\le1$.",
+     "conclusions": "$\\mathbb E D^\\star(X)=\\sum_{j=1}^n\\frac{(-1)^{j+1}\\binom nj}{1-q^j}+\\frac{n-2}{p}-\\frac{n-1}{p(2-p)}$ (in particular the expectation is finite).",
+     "boundaries": "$n=1$: both sides are 0. $p=1$: $q=0$, $X\\equiv1$, both sides 0. $p=0$ excluded.",
+     "nonvacuity": "E.g. $n=2$, $p=1/2$: $\\mathbb E|X_1-X_2|=2/p-2/(p(2-p))=4-8/3=4/3$; the source checks $n=1..6$, $p\\in\\{1/3,1/2,1\\}$ exactly.",
+     "why_useful": "Gives an exact closed form for the mean optimal (= earliest-swapping) dephasing under the standard geometric link-generation model, for every chain length.",
+     "prerequisites": "Theorem c1 ($D^\\star=P$), linearity of expectation, tail-sum formula for $\\mathbb E\\max$, and $\\mathbb E\\min(X_1,X_2)=1/(p(2-p))$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mean optimal dephasing for i.i.d. geometric ready times",
+     "statement": "Let $D^\\star(x)=\\min_H C_H(x)$ be the minimal total dephasing over complete merge histories (merge cost $|x_i-x_{i+1}|$, merged entry $\\max(x_i,x_{i+1})$), as in the first target. For every $n\\ge1$ and $p\\in(0,1]$, with $q=1-p$ and $X_1,\\dots,X_n$ independent geometric random variables on $\\{1,2,\\dots\\}$ with $\\Pr(X_i=k)=pq^{k-1}$, the expectation $\\mathbb E D^\\star(X)$ is finite and equals $\\sum_{j=1}^{n}\\frac{(-1)^{j+1}\\binom nj}{1-q^j}+\\frac{n-2}{p}-\\frac{n-1}{p(2-p)}$.",
+     "motivation": "Geometric ready times are the standard model for probabilistic link generation in repeater chains. Since earliest swapping is optimal, an exact mean for the optimal dephasing gives the best achievable average dephasing at every chain length.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, using their optimality theorem ($D^\\star=P$); the swapping model is that of Kamin, Shchukin, Schmidt and van Loock (2023).",
+     "contribution": "By the first target, $D^\\star(X)=P(X)$, a linear combination of $\\max X_j$, adjacent maxima and the $X_j$. Linearity of expectation reduces the problem to $\\mathbb E\\max$ of $n$ i.i.d. geometrics (tail-sum formula and inclusion-exclusion give the binomial sum) and of two geometrics, using $\\mathbb E\\min(X_1,X_2)=1/(p(2-p))$. Combining these terms gives the closed form."
+    },
+    "zh": {
+     "title": "独立同分布几何准备时间下的平均最优退相干",
+     "statement": "设 $D^\\star(x)=\\min_H C_H(x)$ 为完整合并历史上的最小总退相干(合并代价 $|x_i-x_{i+1}|$,合并后的项为 $\\max(x_i,x_{i+1})$),与第一个目标相同。对每个 $n\\ge1$ 与 $p\\in(0,1]$,令 $q=1-p$,$X_1,\\dots,X_n$ 为 $\\{1,2,\\dots\\}$ 上相互独立的几何随机变量,$\\Pr(X_i=k)=pq^{k-1}$,则期望 $\\mathbb E D^\\star(X)$ 有限,且等于 $\\sum_{j=1}^{n}\\frac{(-1)^{j+1}\\binom nj}{1-q^j}+\\frac{n-2}{p}-\\frac{n-1}{p(2-p)}$。",
+     "motivation": "几何分布是量子中继链中概率性链路生成的标准模型。由于最早交换是最优的,最优退相干的精确均值给出了各链长下可达到的最小平均退相干。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明,使用了他们的最优性定理($D^\\star=P$);交换模型来自 Kamin、Shchukin、Schmidt 与 van Loock(2023)。",
+     "contribution": "由第一个目标,$D^\\star(X)=P(X)$,它是 $\\max X_j$、相邻最大值与各 $X_j$ 的线性组合。利用期望的线性性,问题化为 $n$ 个独立同分布几何变量的 $\\mathbb E\\max$(尾和公式与容斥原理给出二项和)以及两个几何变量的情形,并用 $\\mathbb E\\min(X_1,X_2)=1/(p(2-p))$。合并各项即得闭式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs the optimality theorem first, then a routine but computation-heavy expectation calculation.",
+     "zh": "需要先有最优性定理,之后是常规但计算量较大的期望计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b45253ab8a00075e8a80d8f5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The expectation is written as an explicit series over y : Fin n → ℕ. Here X_i = y_i+1 and the weight is the product mass ∏ p q^{y_i}, i.e. the joint law of independent geometrics on {1,2,…} with success probability p. When p=1, Lean's 0^0=1 correctly gives the point mass at X≡1. `swapDstar` is the sInf of a finite nonempty set of history costs (n ≥ 1), so it is the minimum and agrees with the source's D*. Asserting `Summable f` together with the tsum value rules out the junk-value default. Since f ≥ 0, real summability is absolute, so the tsum is the true expectation. The right-hand side copies eq. (mean) exactly: Σ_{j=1}^n (-1)^{j+1}C(n,j)/(1-q^j) + (n-2)/p - (n-1)/(p(2-p)), with real casts that avoid ℕ subtraction. Hand checks: n=1 gives 0, p=1 gives 0, and n=2, p=1/2 gives 4/3 = E|X1-X2|. The domain p∈(0,1], n≥1 matches the source, and the hypotheses are satisfiable."
+   },
+   "provenance": {
+    "whole_key": "1f7a403ecef8724c269e5718d17b4b92d33e88e258209f7743a846729251b14d",
+    "child_key": "d20a4ea54b0323433fcdf2a52811d02a6c5015e10e2bc20d7a6a7aea2f6dcfa0",
+    "whole_proposal_sha256": "494a6d12ff6a1482d08668b9b7096a3e3f198cf38e1dd116d0d142ca4a8d868e",
+    "whole_audit_sha256": "bcc3772d2533f5f94b817543f841826e0e8d94bed59239b35f5f85846dd24891",
+    "proposal_sha256": "a85536d6ce26c4a8338ee363cc64765d1a50e63f1d73ea0cc2b26bf52cdf81b4",
+    "audit_sha256": "38b43327a72934349d2f35b33ccdcacfa31914fbaf8537fceae10c23e2ae74e7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Pathwise optimality implies greedy maximizes E exp(-alpha C) and minimizes E C",
+   "reason": "trivial_specialization_of:c1 — the proof is: apply c1 realization-wise, then use monotonicity of t ↦ e^{-αt} and of expectation; no new mathematics beyond c1."
+  }
+ ]
+}

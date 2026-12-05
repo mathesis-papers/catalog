@@ -1,0 +1,428 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "garber-et-al-2026-tamari-boolean-antichains",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24637597-the-tamari-order-on-maximum-boolean-antichains-garber-et-al-s-question",
+  "revision": "2e441dfdec0d40f1aa25c5848104a72e7bef232b",
+  "tree": "d14fa7f9ca316779846e404cb8aa69941d618039"
+ },
+ "archive_sha256": "bb665136892251a1fc0994c2300eaeef005f779c4c44ccaff6079d766a3406f4",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24637597\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24637598\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 10358, \"sha256\": \"bb665136892251a1fc0994c2300eaeef005f779c4c44ccaff6079d766a3406f4\", \"url\": \"/api/v1/collected-papers/garber-et-al-2026-tamari-boolean-antichains/files/source?version=2\"}, \"work\": \"garber-et-al-2026-tamari-boolean-antichains\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-5f2772657dcf15e82bfd17bb",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5c426be10d45135e42353cdff583fae0e7de75b7b21ae546d49bc89d09ea467f",
+    "bytes": 17428,
+    "locator": "quote_1: bytes 3074..3529 sha256 ebd238303d71da73094d05f3f7466d024aa610867a282efaddb6601bbc82272d; quote_2: bytes 1862..2124 sha256 827f51bcdb17970a729f3d523764221da063b7daa61f13f88ef6a1e572fefc54; quote_3: bytes 2157..2263 sha256 c150aae50bf2652b98c346b1b88e31dabd123cb99c19978af887c4a62756ed6c"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: T_m is the Tamari lattice of full binary trees on m internal nodes,\n-- with the right rotation ((XY)Z) → (X(YZ)) increasing in any subtree.\n-- A full binary tree is a `BinaryTree Unit` (`nil` = leaf, `node` = internal node).\ninductive TamRot : BinaryTree Unit → BinaryTree Unit → Prop\n  | root (x y z : BinaryTree Unit) :\n      TamRot (BinaryTree.node () (BinaryTree.node () x y) z)\n        (BinaryTree.node () x (BinaryTree.node () y z))\n  | left (r : BinaryTree Unit) {a b : BinaryTree Unit} :\n      TamRot a b → TamRot (BinaryTree.node () a r) (BinaryTree.node () b r)\n  | right (l : BinaryTree Unit) {a b : BinaryTree Unit} :\n      TamRot a b → TamRot (BinaryTree.node () l a) (BinaryTree.node () l b)\n\n-- Tamari order: reflexive-transitive closure of right rotations.\ndef tamLE (s t : BinaryTree Unit) : Prop := Relation.ReflTransGen TamRot s t\n\n-- the carrier of T_m: trees with m internal nodes\ndef TamSet (m : ℕ) (t : BinaryTree Unit) : Prop := t.numNodes = m\n\n-- g is the meet (greatest lower bound) of S inside the carrier D;\n-- for S = ∅ this says g is the top element (source: ⋀∅ = ⊤).\ndef IsMeetOn {α : Type} (D : α → Prop) (le : α → α → Prop) (S : Finset α) (g : α) : Prop :=\n  D g ∧ (∀ s ∈ S, le g s) ∧ ∀ x, D x → (∀ s ∈ S, le x s) → le x g\n\n-- j is the join (least upper bound) of a and b inside the carrier D.\ndef IsJoinOn {α : Type} (D : α → Prop) (le : α → α → Prop) (a b j : α) : Prop :=\n  D j ∧ le a j ∧ le b j ∧ ∀ x, D x → le a x → le b x → le j x\n\n-- Source §1, equation (bool): a Boolean antichain is an antichain not containing ⊤\n-- with (⋀S) ∨ (⋀T) = ⋀(S ∩ T) for all S, T ⊆ C.\ndef IsBoolAntichainOn {α : Type} [DecidableEq α] (D : α → Prop) (le : α → α → Prop)\n    (C : Finset α) : Prop :=\n  (∀ c ∈ C, D c) ∧\n  (∀ c ∈ C, ∀ d ∈ C, le c d → c = d) ∧\n  (∀ c ∈ C, ¬ ∀ x, D x → le x c) ∧\n  ∀ S ⊆ C, ∀ T ⊆ C, ∀ gS gT gST j : α,\n    IsMeetOn D le S gS → IsMeetOn D le T gT → IsMeetOn D le (S ∩ T) gST →\n    IsJoinOn D le gS gT j → j = gST\n\n-- inclusion of generated ideals ↓C ⊆ ↓C'\ndef idealLE {α : Type} (D : α → Prop) (le : α → α → Prop) (C C' : Finset α) : Prop :=\n  ∀ x, D x → (∃ c ∈ C, le x c) → ∃ c ∈ C', le x c\n\n-- existence of an order isomorphism between two relational posets\ndef RelIsoExists {α β : Type} (r : α → α → Prop) (s : β → β → Prop) : Prop :=\n  ∃ e : α ≃ β, ∀ x y, r x y ↔ s (e x) (e y)\n\n-- maximum-size (size n) Boolean antichains of T_{n+1}\ndef MaxFam (n : ℕ) : Type :=\n  {C : Finset (BinaryTree Unit) // IsBoolAntichainOn (TamSet (n + 1)) tamLE C ∧ C.card = n}\n\ndef maxFamLE (n : ℕ) (C C' : MaxFam n) : Prop :=\n  idealLE (TamSet (n + 1)) tamLE C.1 C'.1\n\n-- T_n as a type\ndef TamN (n : ℕ) : Type := {t : BinaryTree Unit // t.numNodes = n}\n\ndef tamNLE (n : ℕ) (s t : TamN n) : Prop := tamLE s.1 t.1\n\n-- Source §1: NC_n, noncrossing partitions of [n] in cyclic order, refinement order.\ndef IsNoncrossing {n : ℕ} (P : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ P.parts, ∀ B' ∈ P.parts, B ≠ B' →\n    ∀ a b c d : Fin n, a < b → b < c → c < d → a ∈ B → c ∈ B → b ∈ B' → d ∈ B' → False\n\ndef NCN (n : ℕ) : Type :=\n  {P : Finpartition (Finset.univ : Finset (Fin n)) // IsNoncrossing P}\n\ndef ncLE (n : ℕ) (P Q : NCN n) : Prop := ∀ B ∈ P.1.parts, ∃ B' ∈ Q.1.parts, B ⊆ B'\n\n-- Source §1: D_n, Dyck paths of semilength n\ndef DyckN (n : ℕ) : Type := {p : DyckWord // p.semilength = n}\n\n-- height after the first k steps\ndef dyckHeight (p : DyckWord) (k : ℕ) : ℤ :=\n  ((p.toList.take k).count DyckStep.U : ℤ) - ((p.toList.take k).count DyckStep.D : ℤ)\n\n-- pointwise height order\ndef dyckHeightLE (n : ℕ) (p q : DyckN n) : Prop :=\n  ∀ k : ℕ, dyckHeight p.1 k ≤ dyckHeight q.1 k\n\n-- Source §1: tree–Dyck bijection: leaf ↦ empty path, node with paths P, Q ↦ U P D Q\ndef treeToDyck : BinaryTree Unit → List DyckStep\n  | .nil => []\n  | .node _ l r => DyckStep.U :: (treeToDyck l ++ DyckStep.D :: treeToDyck r)\n\n-- Tamari order transported to Dyck paths through the bijection\ndef dyckTamLE (n : ℕ) (p q : DyckN n) : Prop :=\n  ∃ s t : BinaryTree Unit, s.numNodes = n ∧ t.numNodes = n ∧ tamLE s t ∧\n    treeToDyck s = p.1.toList ∧ treeToDyck t = q.1.toList\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    -- the maximum cardinality of a Boolean antichain in T_{n+1} is n\n    ((∀ C : Finset (BinaryTree Unit),\n        IsBoolAntichainOn (TamSet (n + 1)) tamLE C → C.card ≤ n) ∧\n      (∃ C : Finset (BinaryTree Unit),\n        IsBoolAntichainOn (TamSet (n + 1)) tamLE C ∧ C.card = n)) ∧\n    -- ordered by inclusion of generated ideals, they form a poset isomorphic to T_n\n    RelIsoExists (maxFamLE n) (tamNLE n) ∧\n    -- isomorphic to NC_n (refinement) exactly when n ≤ 2\n    (RelIsoExists (maxFamLE n) (ncLE n) ↔ n ≤ 2) ∧\n    -- isomorphic to D_n (pointwise height order) exactly when n ≤ 2\n    (RelIsoExists (maxFamLE n) (dyckHeightLE n) ↔ n ≤ 2) ∧\n    -- isomorphic to D_n with the transported Tamari order, for every n\n    RelIsoExists (maxFamLE n) (dyckTamLE n)\n",
+   "target_sha256": "af912f2321472b510c0ce2c3e211da28befb4e041156214869f441cc55abe1bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "af912f2321472b510c0ce2c3e211da28befb4e041156214869f441cc55abe1bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:28:33.202665887Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal T_m$: full binary trees with $m$ internal nodes, ordered by the reflexive-transitive closure of the right rotation $((XY)Z)\\to(X(YZ))$ applied in any subtree (a lattice, Huang–Tamari). Boolean antichain in a finite lattice with top $\\top$: an antichain $C$ with $\\top\\notin C$ and $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for all $S,T\\subseteq C$, with $\\bigwedge\\varnothing=\\top$. Generated ideal $\\downarrow C=\\{x: x\\le c$ for some $c\\in C\\}$; families are compared by $\\downarrow C\\subseteq\\downarrow C'$. $\\mathrm{NC}_n$: noncrossing partitions of $[n]$ (cyclic order), refinement order (finer is smaller). $\\mathcal D_n$: Dyck paths of semilength $n$, compared by height at every step. Tree–Dyck bijection: leaf $\\mapsto$ empty path, node with left/right paths $P,Q\\mapsto UPDQ$; Tamari order on $\\mathcal D_n$ is transported through it.",
+     "domains": "$n\\in\\mathbb N$; antichains are finite sets of trees with $n+1$ internal nodes; the comparison posets are $\\mathcal T_n$, $\\mathrm{NC}_n$, $\\mathcal D_n$.",
+     "quantifiers": "For every $n\\ge1$: (a) every Boolean antichain $C$ of $\\mathcal T_{n+1}$ has $|C|\\le n$, and some has $|C|=n$; (b) there is an order isomorphism from the set of size-$n$ Boolean antichains (ordered by ideal inclusion) onto $\\mathcal T_n$; (c) such an isomorphism onto $\\mathrm{NC}_n$ exists iff $n\\le2$; (d) onto $\\mathcal D_n$ with height order iff $n\\le2$; (e) onto $\\mathcal D_n$ with transported Tamari order for every $n$.",
+     "assumptions": "$n\\ge1$ only.",
+     "conclusions": "The maximum cardinality of a Boolean antichain in $\\mathcal T_{n+1}$ is $n$; the maximum ones, ordered by inclusion of generated ideals, form a poset isomorphic to $\\mathcal T_n$; this poset is isomorphic to $\\mathrm{NC}_n$ (refinement) or to $\\mathcal D_n$ (pointwise height) exactly when $n\\le 2$; it is isomorphic to $\\mathcal D_n$ with the transported Tamari order for every $n$.",
+     "boundaries": "$n=1$: all posets are singletons; $n=2$: all are two-element chains (source §3). For $n\\ge3$ the NC and height-order isomorphisms fail (atom count $n-1$ vs $\\binom n2$; at least two coatoms vs a unique coatom). $n=0$ is excluded by the hypothesis $n\\ge1$.",
+     "nonvacuity": "For every $n\\ge1$ the family $\\{r_s(s)\\}_{s=1}^n$ is a size-$n$ Boolean antichain (\"Taking $a_s=s$ gives equality in the size bound\"); finite-check.txt lists 1, 2, 5, 14 maximum families for n = 1..4, matching $|\\mathcal T_n|$.",
+     "why_useful": "Answers the first sentence of Question 6.2 of Garber et al.: it identifies the order on maximum Boolean antichains of Tamari lattices, beyond the Catalan count of Garber et al. Thm 5.4.4.",
+     "prerequisites": "Bracket-vector realization of $\\mathcal T_m$ (Huang–Tamari; Ceballos–Padrol–Sarmiento §4); Lemma (interval criterion, c2); tree mirroring as an anti-automorphism of $\\mathcal T_n$; Kreweras on $\\mathrm{NC}_n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximum Boolean antichains of the Tamari lattice form a smaller Tamari lattice",
+     "statement": "$\\mathcal T_m$ is the set of full binary trees with $m$ internal nodes, ordered by the reflexive-transitive closure of the right rotation $((XY)Z)\\to(X(YZ))$ applied in any subtree (a lattice, by Huang–Tamari). A Boolean antichain in a finite lattice with top $\\top$ is an antichain $C$ with $\\top\\notin C$ such that $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for all $S,T\\subseteq C$, where $\\bigwedge\\varnothing=\\top$. For a family $C$ let $\\downarrow C=\\{x: x\\le c\\text{ for some }c\\in C\\}$; families are compared by $\\downarrow C\\subseteq\\downarrow C'$. $\\mathrm{NC}_n$ is the set of noncrossing partitions of $[n]$ under refinement (finer is smaller); $\\mathcal D_n$ is the set of Dyck paths of semilength $n$, compared by height at every step; the Tamari order on $\\mathcal D_n$ is transported through the bijection leaf $\\mapsto$ empty path, node with left/right subtrees $P,Q\\mapsto UPDQ$. Claim, for every $n\\ge1$: every Boolean antichain of $\\mathcal T_{n+1}$ has at most $n$ elements and some has exactly $n$; the size-$n$ Boolean antichains, ordered by ideal inclusion, form a poset isomorphic to $\\mathcal T_n$; this poset is isomorphic to $\\mathrm{NC}_n$ (refinement) iff $n\\le2$, and to $\\mathcal D_n$ with pointwise height order iff $n\\le2$; and it is isomorphic to $\\mathcal D_n$ with the transported Tamari order for every $n$.",
+     "motivation": "Garber et al. count the maximum Boolean antichains of Tamari lattices (a Catalan number) but ask in Question 6.2 how these are ordered by inclusion of generated ideals. The result identifies this order exactly and shows which other natural Catalan posets do or do not match it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), answering the first sentence of Question 6.2 of Garber, Goltermann, Horiatakis, König and Gottesman. It builds on their classification and Catalan count (Def. 5.4.2, Lem. 5.4.3, Thm. 5.4.4) and on the Huang–Tamari bracket-vector realization of the Tamari lattice.",
+     "contribution": "Using bracket vectors, the interval criterion (c2) shows that maximum Boolean antichains correspond to nested-or-disjoint interval systems, and that ideal inclusion corresponds to the Tamari order on $n$ nodes (via tree mirroring as an anti-automorphism). For $n\\ge3$ the NC and height-order isomorphisms fail by invariants: the number of atoms is $n-1$ versus $\\binom n2$, and the number of coatoms is at least two versus one. The cases $n=1,2$ are singletons and two-element chains."
+    },
+    "zh": {
+     "title": "Tamari 格的最大布尔反链构成更小的 Tamari 格",
+     "statement": "$\\mathcal T_m$ 为具有 $m$ 个内部结点的满二叉树集合，序为在任意子树上作右旋 $((XY)Z)\\to(X(YZ))$ 的自反传递闭包（由 Huang–Tamari 知其为格）。有限格（top 为 $\\top$）中的布尔反链是满足 $\\top\\notin C$ 的反链 $C$，且对所有 $S,T\\subseteq C$ 有 $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$，其中 $\\bigwedge\\varnothing=\\top$。对族 $C$，记 $\\downarrow C=\\{x: \\text{存在 }c\\in C,\\ x\\le c\\}$；族之间按 $\\downarrow C\\subseteq\\downarrow C'$ 比较。$\\mathrm{NC}_n$ 为 $[n]$ 的非交叉分拆集合，按加细序（更细者更小）；$\\mathcal D_n$ 为半长 $n$ 的 Dyck 路径集合，按每一步的高度比较；$\\mathcal D_n$ 上的 Tamari 序通过如下双射传递：叶 $\\mapsto$ 空路径，左右子树对应路径为 $P,Q$ 的结点 $\\mapsto UPDQ$。结论：对每个 $n\\ge1$，$\\mathcal T_{n+1}$ 的每个布尔反链至多有 $n$ 个元素且存在恰有 $n$ 个元素者；大小为 $n$ 的布尔反链按生成理想的包含序构成与 $\\mathcal T_n$ 同构的偏序集；该偏序集与 $\\mathrm{NC}_n$（加细序）同构当且仅当 $n\\le2$，与带逐点高度序的 $\\mathcal D_n$ 同构当且仅当 $n\\le2$；而与带传递 Tamari 序的 $\\mathcal D_n$ 对每个 $n$ 都同构。",
+     "motivation": "Garber 等人计数了 Tamari 格的最大布尔反链（卡特兰数），但在问题 6.2 中询问这些反链按生成理想的包含如何排序。本结果精确确定了这一序，并说明其他自然的卡特兰偏序集何时匹配、何时不匹配。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，回答 Garber、Goltermann、Horiatakis、König 与 Gottesman 问题 6.2 的第一句。证明建立在他们的分类与卡特兰计数（Def. 5.4.2、Lem. 5.4.3、Thm. 5.4.4）以及 Tamari 格的 Huang–Tamari 括号向量实现之上。",
+     "contribution": "利用括号向量，区间判据（c2）表明最大布尔反链对应嵌套或不交的区间系统，且理想包含对应 $n$ 个结点上的 Tamari 序（借助树的镜像为反自同构）。当 $n\\ge3$ 时，NC 与高度序的同构因不变量而失败：原子数为 $n-1$ 对 $\\binom n2$，余原子数至少为二对唯一。$n=1,2$ 时分别为单点集与二元链。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem, combining the interval criterion with several order-isomorphism and non-isomorphism arguments; it is the hardest target.",
+     "zh": "这是主定理，结合了区间判据与多个序同构及非同构论证，是最难的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-03cbc771ef3da644dab6572e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean model takes T_m to be `BinaryTree Unit` with `numNodes = m`, ordered by `ReflTransGen TamRot`. Here `TamRot` is the right rotation node(node(x,y),z) -> node(x,node(y,z)) applied at the root or inside either subtree, which is exactly the source's '((XY)Z)->(X(YZ)) increasing in any subtree'. `IsBoolAntichainOn` uses relational glb/lub inside the carrier, and the empty meet is the greatest element. Since T_{n+1} is a lattice, these meets and joins exist and are unique, so the definition agrees with equation (bool), with the antichain condition and with 'not containing ⊤'. `idealLE` is literally inclusion of the generated ideals. `MaxFam n` collects the Boolean antichains of size n. The five conjuncts match the theorem's five assertions: the size bound and that it is attained; isomorphism with T_n; isomorphism with NC_n (refinement, with the a<b<c<d noncrossing test) iff n≤2; isomorphism with D_n (height at every prefix, in ℤ) iff n≤2; and isomorphism with D_n under the Tamari order transported by leaf↦[], node(l,r)↦U l D r, which is exactly the source's bijection. The hypothesis is n≥1, as in the source. The statement is not vacuous: the source's a_s=s family, and finite-check's counts 1,2,5,14, show that MaxFam is nonempty and has |T_n| elements."
+   },
+   "provenance": {
+    "whole_key": "5afc59691783d8dbdea4c025bbc18ca97696a66a30eee9bf97daa6bbb755a8c7",
+    "child_key": "17994750e74c7d85db71df434e230865b63f6806a5d3623a5ca6acd10be436e6",
+    "whole_proposal_sha256": "bab4ee13f471451332b60a8585d19a968a8991a6121e20e81182ff8cc9abf6f5",
+    "whole_audit_sha256": "d21ef2ec6bd1f2ad8e223d58fa9d003407b83b485fcea768d86b8bfc88ed98ef",
+    "proposal_sha256": "59b48285f4b658243fb51429273e947557b634a5715db48a195275408a5b826e",
+    "audit_sha256": "ecdfa80b3acce2be658ac9a607987628b895460073f7e53c79dd4f8aafa6fb6d"
+   }
+  },
+  {
+   "id": "direct-03cbc771ef3da644dab6572e",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5c426be10d45135e42353cdff583fae0e7de75b7b21ae546d49bc89d09ea467f",
+    "bytes": 17428,
+    "locator": "quote_1: bytes 5490..5570 sha256 c26c75671e30d1e9c3b351ce92a4a340c061df5d7dccd1b1691b6b64bb70a69e; quote_2: bytes 5602..5654 sha256 441d55c47496d07f4f0d131f54fb2c2dc65c5d2f77cb46c015e5dc62555e4c8d; quote_3: bytes 4698..4792 sha256 b603da05ce76f0cb0510e7d32f0c25effd5964c00fb72eb07097dc9ef7dc00cc; quote_4: bytes 4184..4253 sha256 88711dc15523f3993dc6d2074be4cc0f04b60b6428f8343db57dd9cedf4321ad"
+   },
+   "lean": "import Mathlib\n\n-- Source §2, eq. (bracket): right-bracketing-function realization of T_m:\n-- vectors b = (b(1),…,b(m)) with i ≤ b(i) ≤ m and (i ≤ j ≤ b(i) ⇒ b(j) ≤ b(i)),\n-- ordered coordinatewise. Coordinate i : Fin m stands for position i.val + 1.\ndef BrkSet (m : ℕ) (b : Fin m → ℕ) : Prop :=\n  ∀ i j : Fin m, i.val + 1 ≤ b i ∧ b i ≤ m ∧ (i ≤ j → j.val + 1 ≤ b i → b j ≤ b i)\n\ndef brkLE {m : ℕ} (b c : Fin m → ℕ) : Prop := ∀ i, b i ≤ c i\n\n-- Source §2: for 1 ≤ a ≤ s ≤ n, r_s(a) has value s on [a,s] and m elsewhere (m = n+1).\ndef rvec (m s a : ℕ) : Fin m → ℕ :=\n  fun i => if a ≤ i.val + 1 ∧ i.val + 1 ≤ s then s else m\n\n-- g is the meet of S inside the carrier D (for S = ∅: the top element, ⋀∅ = ⊤).\ndef IsMeetOn {α : Type} (D : α → Prop) (le : α → α → Prop) (S : Finset α) (g : α) : Prop :=\n  D g ∧ (∀ s ∈ S, le g s) ∧ ∀ x, D x → (∀ s ∈ S, le x s) → le x g\n\n-- j is the join of a and b inside the carrier D.\ndef IsJoinOn {α : Type} (D : α → Prop) (le : α → α → Prop) (a b j : α) : Prop :=\n  D j ∧ le a j ∧ le b j ∧ ∀ x, D x → le a x → le b x → le j x\n\n-- Source §1, eq. (bool): antichain not containing ⊤ with (⋀S) ∨ (⋀T) = ⋀(S ∩ T).\ndef IsBoolAntichainOn {α : Type} [DecidableEq α] (D : α → Prop) (le : α → α → Prop)\n    (C : Finset α) : Prop :=\n  (∀ c ∈ C, D c) ∧\n  (∀ c ∈ C, ∀ d ∈ C, le c d → c = d) ∧\n  (∀ c ∈ C, ¬ ∀ x, D x → le x c) ∧\n  ∀ S ⊆ C, ∀ T ⊆ C, ∀ gS gT gST j : α,\n    IsMeetOn D le S gS → IsMeetOn D le T gT → IsMeetOn D le (S ∩ T) gST →\n    IsJoinOn D le gS gT j → j = gST\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ a : ℕ → ℕ, (∀ s, 1 ≤ s → s ≤ n → 1 ≤ a s ∧ a s ≤ s) →\n    (IsBoolAntichainOn (BrkSet (n + 1)) brkLE\n        ((Finset.Icc 1 n).image (fun s => rvec (n + 1) s (a s))) ↔\n      ∀ s t : ℕ, 1 ≤ s → s < t → t ≤ n → a t ≤ s → a t ≤ a s)\n",
+   "target_sha256": "316d5bf85de1ef18682a1225848ea83f7dae210d6e8f3f6511ed729bae45cd56",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "316d5bf85de1ef18682a1225848ea83f7dae210d6e8f3f6511ed729bae45cd56",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:28:43.291173718Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bracket-vector model of $\\mathcal T_m$: vectors $b=(b(1),\\dots,b(m))$ with $i\\le b(i)\\le m$ and $i\\le j\\le b(i)\\Rightarrow b(j)\\le b(i)$, ordered coordinatewise. With $m=n+1$ and $1\\le a\\le s\\le n$, $r_s(a)$ has value $s$ on $[a,s]$ and $m$ elsewhere. Boolean antichain as in §1: antichain, not containing $\\top$, with $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$, $\\bigwedge\\varnothing=\\top$.",
+     "domains": "$n\\ge1$ natural; $a_s\\in\\mathbb N$ with $1\\le a_s\\le s$ for $1\\le s\\le n$; $s,t\\in[n]$.",
+     "quantifiers": "For all $n\\ge1$ and all arrays $(a_s)_{1\\le s\\le n}$ with $1\\le a_s\\le s$: the family $\\{r_s(a_s)\\}$ is Boolean iff for all $s<t$ in $[n]$, $a_t\\le s\\Rightarrow a_t\\le a_s$.",
+     "assumptions": "$1\\le a_s\\le s\\le n$ (needed for $r_s(a_s)$ to be defined, as in the source).",
+     "conclusions": "$\\{r_s(a_s):1\\le s\\le n\\}$ is a Boolean antichain in $\\mathcal T_{n+1}$ exactly when $s<t,\\ a_t\\le s\\Rightarrow a_t\\le a_s$ (intervals $[a_s,s]$ nested or disjoint).",
+     "boundaries": "$n=1$: single vector $r_1(1)$, condition vacuous, family Boolean. Equality $a_t=s$ is included in the hypothesis $a_t\\le s$.",
+     "nonvacuity": "$a_s=s$ satisfies the condition (source: 'Taking $a_s=s$ gives equality'); for $n=3$, $a_2=1,a_3=2$ violates it (source §4: rows $r_2(1)$, $r_3(2)$ cross), so both sides of the equivalence occur.",
+     "why_useful": "Reduces the maximum Boolean antichains of $\\mathcal T_{n+1}$ to nested-or-disjoint interval systems, giving the order isomorphism with $\\mathcal T_n$ and the count in Corollary c3.",
+     "prerequisites": "Bracket-vector realization of the Tamari lattice with coordinatewise meets (Huang–Tamari; Ceballos–Padrol–Sarmiento)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Interval criterion for row vectors to form a Boolean antichain",
+     "statement": "Bracket-vector model of $\\mathcal T_m$: vectors $b=(b(1),\\dots,b(m))$ with $i\\le b(i)\\le m$ and $i\\le j\\le b(i)\\Rightarrow b(j)\\le b(i)$, ordered coordinatewise. Put $m=n+1$; for $1\\le a\\le s\\le n$ let $r_s(a)$ be the vector with value $s$ on $[a,s]$ and $m$ elsewhere. A Boolean antichain in a finite lattice with top $\\top$ is an antichain $C$ with $\\top\\notin C$ such that $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for all $S,T\\subseteq C$, where $\\bigwedge\\varnothing=\\top$. Claim: for every $n\\ge1$ and every array $(a_s)_{1\\le s\\le n}$ with $1\\le a_s\\le s$, the family $\\{r_s(a_s):1\\le s\\le n\\}$ is a Boolean antichain in $\\mathcal T_{n+1}$ if and only if for all $s<t$ in $[n]$, $a_t\\le s\\Rightarrow a_t\\le a_s$ (i.e. the intervals $[a_s,s]$ are nested or disjoint).",
+     "motivation": "It reduces the maximum Boolean antichains of $\\mathcal T_{n+1}$ to combinatorial nested-or-disjoint interval systems, which drives the isomorphism with $\\mathcal T_n$ and the counting formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), using the bracket-vector realization of the Tamari lattice due to Huang–Tamari and Ceballos–Padrol–Sarmiento.",
+     "contribution": "Since meets in the bracket-vector lattice are coordinatewise minima, the Boolean identity can be checked explicitly on the vectors $r_s(a_s)$. The check shows it holds exactly when no two intervals $[a_s,s]$ and $[a_t,t]$ cross. For example, $a_2=1,a_3=2$ gives crossing rows $r_2(1),r_3(2)$ and fails."
+    },
+    "zh": {
+     "title": "行向量构成布尔反链的区间判据",
+     "statement": "$\\mathcal T_m$ 的括号向量模型：向量 $b=(b(1),\\dots,b(m))$ 满足 $i\\le b(i)\\le m$ 且 $i\\le j\\le b(i)\\Rightarrow b(j)\\le b(i)$，按坐标序比较。令 $m=n+1$；对 $1\\le a\\le s\\le n$，$r_s(a)$ 为在 $[a,s]$ 上取值 $s$、其余位置取值 $m$ 的向量。有限格（top 为 $\\top$）中的布尔反链是满足 $\\top\\notin C$ 的反链 $C$，且对所有 $S,T\\subseteq C$ 有 $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$，其中 $\\bigwedge\\varnothing=\\top$。结论：对每个 $n\\ge1$ 及满足 $1\\le a_s\\le s$ 的数组 $(a_s)_{1\\le s\\le n}$，族 $\\{r_s(a_s):1\\le s\\le n\\}$ 是 $\\mathcal T_{n+1}$ 中的布尔反链当且仅当对 $[n]$ 中所有 $s<t$ 有 $a_t\\le s\\Rightarrow a_t\\le a_s$（即区间 $[a_s,s]$ 嵌套或不交）。",
+     "motivation": "它把 $\\mathcal T_{n+1}$ 的最大布尔反链化为组合性的嵌套或不交区间系统，从而推出与 $\\mathcal T_n$ 的同构及计数公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，使用 Huang–Tamari 与 Ceballos–Padrol–Sarmiento 的 Tamari 格括号向量实现。",
+     "contribution": "括号向量格中的交是坐标取最小，故可在向量 $r_s(a_s)$ 上显式验证布尔等式。验证表明它成立当且仅当任两个区间 $[a_s,s]$ 与 $[a_t,t]$ 不交叉。例如 $a_2=1,a_3=2$ 给出交叉的行 $r_2(1),r_3(2)$，条件不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete, explicit lattice computation with coordinatewise operations; a good second target after the self-contained c5.",
+     "zh": "这是用坐标运算完成的具体格计算，是继自含的 c5 之后的良好第二目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`BrkSet (n+1)` is exactly condition (bracket), with 0-based `Fin` coordinates shifted by one (i.val+1 ≤ b i ≤ m, and i ≤ j with j.val+1 ≤ b i implies b j ≤ b i). `brkLE` is the coordinatewise order. `rvec m s a` takes the value s on positions [a,s] and m elsewhere, which is the source's r_s(a). The family is the image of s ∈ [1,n]. The hypothesis 1 ≤ a s ≤ s on [1,n] is the source's standing condition for r_s(a_s) to be defined. The right-hand side, for 1≤s<t≤n with a t ≤ s, gives a t ≤ a s, which is condition (lam) with the correct quantifier ranges. The Boolean predicate (antichain, no top, equation (bool) via unique glb/lub in the bracket-vector lattice) is the source's notion. The equivalence is non-trivial both ways: a_s=s satisfies (lam), and an array with crossing intervals such as a_2=1, a_3=2 violates it."
+   },
+   "provenance": {
+    "whole_key": "5afc59691783d8dbdea4c025bbc18ca97696a66a30eee9bf97daa6bbb755a8c7",
+    "child_key": "19aaf7740cd7f87e0d404ce4e60dc4da4d18b422e181f1ab7bd1126625379f10",
+    "whole_proposal_sha256": "bab4ee13f471451332b60a8585d19a968a8991a6121e20e81182ff8cc9abf6f5",
+    "whole_audit_sha256": "d21ef2ec6bd1f2ad8e223d58fa9d003407b83b485fcea768d86b8bfc88ed98ef",
+    "proposal_sha256": "4680ece9211fe663abc65342b39809019d924d6e25c52b4db919629ec9eaf780",
+    "audit_sha256": "073341fb93c292c6a829f6f0607c4ea60357880295cbbc08afaaec92bad63e7e"
+   }
+  },
+  {
+   "id": "direct-83a9346a948d4642321a590f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5c426be10d45135e42353cdff583fae0e7de75b7b21ae546d49bc89d09ea467f",
+    "bytes": 17428,
+    "locator": "quote_1: bytes 10063..10187 sha256 992b3d2704084d2ef27063614e1f5bb759b22db2261691484d1a078fd1c48fb7; quote_2: bytes 10191..10249 sha256 8b8d3b99109affb86e4a797b6e83fd786fefe82fdfa2b74e1d8ec7c93dbff87b"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: T_m is the Tamari lattice of full binary trees on m internal nodes,\n-- with the right rotation ((XY)Z) → (X(YZ)) increasing in any subtree.\n-- A full binary tree is a `BinaryTree Unit` (`nil` = leaf, `node` = internal node).\ninductive TamRot : BinaryTree Unit → BinaryTree Unit → Prop\n  | root (x y z : BinaryTree Unit) :\n      TamRot (BinaryTree.node () (BinaryTree.node () x y) z)\n        (BinaryTree.node () x (BinaryTree.node () y z))\n  | left (r : BinaryTree Unit) {a b : BinaryTree Unit} :\n      TamRot a b → TamRot (BinaryTree.node () a r) (BinaryTree.node () b r)\n  | right (l : BinaryTree Unit) {a b : BinaryTree Unit} :\n      TamRot a b → TamRot (BinaryTree.node () l a) (BinaryTree.node () l b)\n\n-- Tamari order: reflexive-transitive closure of right rotations.\ndef tamLE (s t : BinaryTree Unit) : Prop := Relation.ReflTransGen TamRot s t\n\n-- the carrier of T_m: trees with m internal nodes\ndef TamSet (m : ℕ) (t : BinaryTree Unit) : Prop := t.numNodes = m\n\n-- g is the meet of S inside the carrier D (for S = ∅: the top element, ⋀∅ = ⊤).\ndef IsMeetOn {α : Type} (D : α → Prop) (le : α → α → Prop) (S : Finset α) (g : α) : Prop :=\n  D g ∧ (∀ s ∈ S, le g s) ∧ ∀ x, D x → (∀ s ∈ S, le x s) → le x g\n\n-- j is the join of a and b inside the carrier D.\ndef IsJoinOn {α : Type} (D : α → Prop) (le : α → α → Prop) (a b j : α) : Prop :=\n  D j ∧ le a j ∧ le b j ∧ ∀ x, D x → le a x → le b x → le j x\n\n-- Source §1, eq. (bool): antichain not containing ⊤ with (⋀S) ∨ (⋀T) = ⋀(S ∩ T).\ndef IsBoolAntichainOn {α : Type} [DecidableEq α] (D : α → Prop) (le : α → α → Prop)\n    (C : Finset α) : Prop :=\n  (∀ c ∈ C, D c) ∧\n  (∀ c ∈ C, ∀ d ∈ C, le c d → c = d) ∧\n  (∀ c ∈ C, ¬ ∀ x, D x → le x c) ∧\n  ∀ S ⊆ C, ∀ T ⊆ C, ∀ gS gT gST j : α,\n    IsMeetOn D le S gS → IsMeetOn D le T gT → IsMeetOn D le (S ∩ T) gST →\n    IsJoinOn D le gS gT j → j = gST\n\ndef wishpool_target_prop : Prop :=\n  ∀ n k : ℕ, 1 ≤ n → k ≤ n →\n    (({A : Finset (BinaryTree Unit) |\n        IsBoolAntichainOn (TamSet (n + 1)) tamLE A ∧ A.card = k ∧\n        ∃ B : Finset (BinaryTree Unit),\n          IsBoolAntichainOn (TamSet (n + 1)) tamLE B ∧ B.card = n ∧ A ⊆ B}.ncard : ℕ) : ℚ) =\n      (1 / ((k : ℚ) + 1) * ((2 * k).choose k : ℚ)) * ((n + k).choose (2 * k) : ℚ)\n",
+   "target_sha256": "8541061c02efd1caefb80336b400c5e641e826575dd8c499f9578b0e9f9d3579",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8541061c02efd1caefb80336b400c5e641e826575dd8c499f9578b0e9f9d3579",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:28:53.951164177Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal T_{n+1}$ and Boolean antichains as in c1 (trees with rotation order; equation (bool)). $C_k=\\frac1{k+1}\\binom{2k}{k}$ (Catalan number).",
+     "domains": "$n,k\\in\\mathbb N$ with $n\\ge1$, $0\\le k\\le n$.",
+     "quantifiers": "For all $n\\ge1$ and $0\\le k\\le n$.",
+     "assumptions": "$0\\le k\\le n$; $n\\ge1$ as in the setting of Theorem 1.",
+     "conclusions": "The number of Boolean antichains $A$ of $\\mathcal T_{n+1}$ with $|A|=k$ such that $A\\subseteq B$ for some Boolean antichain $B$ with $|B|=n$ equals $C_k\\binom{n+k}{2k}$.",
+     "boundaries": "$k=0$: count 1 (empty family). $k=n$: $C_n$ maximum families. Endpoints included.",
+     "nonvacuity": "finite-check.txt: n=4 gives counts (1, 10, 30, 35, 14) for k=0..4, matching the formula, so the counted sets are nonempty.",
+     "why_useful": "Partially addresses Question 6.1 of Garber et al. (number of size-k Boolean antichains) for the subclass extending to a maximum family; summing over k gives the large Schröder numbers.",
+     "prerequisites": "Lemma c2 (interval criterion), the size bound of Theorem c1, Catalan generating function."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counting Boolean antichains that extend to a maximum one",
+     "statement": "Let $\\mathcal T_{n+1}$ be the Tamari lattice of full binary trees with $n+1$ internal nodes (right rotation $((XY)Z)\\to(X(YZ))$ order), with Boolean antichains defined as: antichains $C$ with $\\top\\notin C$ and $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for all $S,T\\subseteq C$, $\\bigwedge\\varnothing=\\top$. Let $C_k=\\frac1{k+1}\\binom{2k}{k}$. Claim: for all $n\\ge1$ and $0\\le k\\le n$, the number of Boolean antichains $A$ of $\\mathcal T_{n+1}$ with $|A|=k$ that are contained in some Boolean antichain $B$ with $|B|=n$ equals $C_k\\binom{n+k}{2k}$.",
+     "motivation": "Garber et al. ask (Question 6.1) for the number of size-$k$ Boolean antichains; this gives the answer for the subclass extendible to a maximum family, and summing over $k$ yields the large Schröder numbers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note) via the interval encoding; Question 6.1 is due to Garber, Goltermann, Horiatakis, König and Gottesman.",
+     "contribution": "Through the interval criterion and the maximum-size bound, sub-families of maximum families correspond to partial nested-or-disjoint interval systems. These are counted by choosing which $k$ of the positions are used and arranging them with a Catalan-type structure, giving $C_k\\binom{n+k}{2k}$. For $n=4$ the formula gives $1,10,30,35,14$, matching a finite computation."
+    },
+    "zh": {
+     "title": "可扩充为最大布尔反链的布尔反链计数",
+     "statement": "设 $\\mathcal T_{n+1}$ 为具有 $n+1$ 个内部结点的满二叉树的 Tamari 格（右旋 $((XY)Z)\\to(X(YZ))$ 所生成的序），布尔反链定义为：满足 $\\top\\notin C$ 且对所有 $S,T\\subseteq C$ 有 $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$（$\\bigwedge\\varnothing=\\top$）的反链 $C$。令 $C_k=\\frac1{k+1}\\binom{2k}{k}$。结论：对所有 $n\\ge1$ 与 $0\\le k\\le n$，$\\mathcal T_{n+1}$ 中满足 $|A|=k$ 且包含于某个 $|B|=n$ 的布尔反链 $B$ 的布尔反链 $A$ 的个数等于 $C_k\\binom{n+k}{2k}$。",
+     "motivation": "Garber 等人在问题 6.1 中询问大小为 $k$ 的布尔反链的个数；本结果给出可扩充为最大族的子类的答案，对 $k$ 求和得到大 Schröder 数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）通过区间编码证明；问题 6.1 由 Garber、Goltermann、Horiatakis、König 与 Gottesman 提出。",
+     "contribution": "借助区间判据与最大大小界，最大族的子族对应部分的嵌套或不交区间系统。通过选取使用的 $k$ 个位置并配以卡特兰型结构来计数，得到 $C_k\\binom{n+k}{2k}$。当 $n=4$ 时公式给出 $1,10,30,35,14$，与有限计算一致。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A counting corollary of the interval encoding; approachable once c2 and the size bound are understood.",
+     "zh": "这是区间编码的计数推论；理解 c2 与大小界后即可着手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5f2772657dcf15e82bfd17bb"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-03cbc771ef3da644dab6572e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The set counted is the Finsets A of trees in T_{n+1} that are Boolean antichains of card k and are contained in some Boolean antichain B of card n. This is exactly 'size-k Boolean antichains contained in some size-n Boolean antichain'. The set is finite, so `ncard` gives the true count. The right-hand side is computed in ℚ as (1/(k+1))·C(2k,k)·C(n+k,2k), so there is no ℕ-division pitfall. The ranges 0≤k≤n, including both endpoints, match the source. Spot checks against finite-check agree: for n=4 the formula gives 1,10,30,35,14."
+   },
+   "provenance": {
+    "whole_key": "5afc59691783d8dbdea4c025bbc18ca97696a66a30eee9bf97daa6bbb755a8c7",
+    "child_key": "9af0a49b3c068fff8c6019e1bfa3b2a3858036c90bb990db310a44f96af8d522",
+    "whole_proposal_sha256": "bab4ee13f471451332b60a8585d19a968a8991a6121e20e81182ff8cc9abf6f5",
+    "whole_audit_sha256": "d21ef2ec6bd1f2ad8e223d58fa9d003407b83b485fcea768d86b8bfc88ed98ef",
+    "proposal_sha256": "0b6e874dabd2d67cc7a7e4db154500fb5e3d5912bcc121cbaf7677a30ed40f92",
+    "audit_sha256": "7bb8a32dca20ba11d6ed958b160d766b0cfc1d1f6c9e42c80fa4cc18036d94f2"
+   }
+  },
+  {
+   "id": "direct-10df9b8c6863631b4791f672",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5c426be10d45135e42353cdff583fae0e7de75b7b21ae546d49bc89d09ea467f",
+    "bytes": 17428,
+    "locator": "quote_1: bytes 12523..12666 sha256 1630b26989ad1c0c1b946037331acf22ff75fabd230f81146cc11f14dc94431d; quote_2: bytes 12670..12726 sha256 1974b96a7d8ebe6470a362bc0e3cdc05f1b9c64ce4d4b1123d77301ab7eaa42e; quote_3: bytes 12730..13101 sha256 7a816aa9f44e4d1354e381ea810b281ac42d5d4823b442576f0c9902b9174fe9"
+   },
+   "lean": "import Mathlib\n\n-- g is the meet of S inside the carrier D (for S = ∅: the top element, ⋀∅ = ⊤).\ndef IsMeetOn {α : Type} (D : α → Prop) (le : α → α → Prop) (S : Finset α) (g : α) : Prop :=\n  D g ∧ (∀ s ∈ S, le g s) ∧ ∀ x, D x → (∀ s ∈ S, le x s) → le x g\n\n-- j is the join of a and b inside the carrier D.\ndef IsJoinOn {α : Type} (D : α → Prop) (le : α → α → Prop) (a b j : α) : Prop :=\n  D j ∧ le a j ∧ le b j ∧ ∀ x, D x → le a x → le b x → le j x\n\n-- Source §1, eq. (bool): a Boolean family (antichain) is an antichain not containing ⊤\n-- with (⋀S) ∨ (⋀T) = ⋀(S ∩ T) for all S, T ⊆ C.\ndef IsBoolAntichainOn {α : Type} [DecidableEq α] (D : α → Prop) (le : α → α → Prop)\n    (C : Finset α) : Prop :=\n  (∀ c ∈ C, D c) ∧\n  (∀ c ∈ C, ∀ d ∈ C, le c d → c = d) ∧\n  (∀ c ∈ C, ¬ ∀ x, D x → le x c) ∧\n  ∀ S ⊆ C, ∀ T ⊆ C, ∀ gS gT gST j : α,\n    IsMeetOn D le S gS → IsMeetOn D le T gT → IsMeetOn D le (S ∩ T) gST →\n    IsJoinOn D le gS gT j → j = gST\n\n-- Boolean family in the lattice J(P) = `LowerSet P` (lower sets incl. ∅, ordered by ⊆)\nnoncomputable def IsBoolJ (P : Type) [PartialOrder P] (C : Finset (LowerSet P)) : Prop :=\n  @IsBoolAntichainOn (LowerSet P) (Classical.decEq _) (fun _ => True) (· ≤ ·) C\n\n-- inclusion of generated ideals ↓C ⊆ ↓C'\ndef idealLE {α : Type} [LE α] (C C' : Finset α) : Prop :=\n  ∀ x : α, (∃ c ∈ C, x ≤ c) → ∃ c ∈ C', x ≤ c\n\n-- existence of an order isomorphism between two relational posets\ndef RelIsoExists {α β : Type} (r : α → α → Prop) (s : β → β → Prop) : Prop :=\n  ∃ e : α ≃ β, ∀ x y, r x y ↔ s (e x) (e y)\n\n-- Source: P_m = {x ∈ P : {a ∈ M : x ≤ a} = {m}}, M the maximal elements\ndef InPm {P : Type} [PartialOrder P] (m x : P) : Prop :=\n  ∀ a : P, IsMax a → (x ≤ a ↔ a = m)\n\n-- P_m \\ {m} as a subtype\nabbrev PmMinus {P : Type} [PartialOrder P] (m : P) : Type := {x : P // InPm m x ∧ x ≠ m}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (P : Type) [Fintype P] [PartialOrder P],\n    -- Boolean ⇔ complements nonempty and pairwise disjoint\n    (∀ C : Finset (LowerSet P), IsBoolJ P C ↔\n      ((∀ L ∈ C, ((L : Set P)ᶜ).Nonempty) ∧\n        ∀ L ∈ C, ∀ L' ∈ C, L ≠ L' → Disjoint ((L : Set P)ᶜ) ((L' : Set P)ᶜ))) ∧\n    -- the maximum size is |M|\n    (∀ C : Finset (LowerSet P), IsBoolJ P C → C.card ≤ Nat.card {m : P // IsMax m}) ∧\n    (∃ C : Finset (LowerSet P), IsBoolJ P C ∧ C.card = Nat.card {m : P // IsMax m}) ∧\n    -- the size-|M| families, ordered by inclusion of generated ideals, form ∏_m J(P_m \\ {m})\n    RelIsoExists\n      (fun C C' : {C : Finset (LowerSet P) // IsBoolJ P C ∧\n          C.card = Nat.card {m : P // IsMax m}} => idealLE C.1 C'.1)\n      (fun f g : ((m : {m : P // IsMax m}) → LowerSet (PmMinus m.1)) => f ≤ g)\n",
+   "target_sha256": "bdad256254caff70bb92de9bb4d0756971126ab043ce20a211a5941d55cb1c18",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bdad256254caff70bb92de9bb4d0756971126ab043ce20a211a5941d55cb1c18",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:05.214036468Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal J(P)$: lattice of lower sets of $P$ (including $\\varnothing$) under inclusion, top $P$. Boolean family: antichain not containing $\\top$ with $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$, $\\bigwedge\\varnothing=\\top$ (§1). $M$: maximal elements of $P$. $P_m=\\{x\\in P:\\{a\\in M:x\\le a\\}=\\{m\\}\\}$. Generated ideal $\\downarrow C$ in $\\mathcal J(P)$; families ordered by $\\downarrow C\\subseteq\\downarrow C'$. Product ordered componentwise.",
+     "domains": "$P$ any finite poset; families are finite sets of lower sets of $P$.",
+     "quantifiers": "For every finite poset $P$: for every family $C$, (Boolean $\\iff$ complements nonempty, pairwise disjoint); every Boolean family has size $\\le|M|$ and one has size $|M|$; there is an order isomorphism from size-$|M|$ Boolean families (ideal inclusion) onto $\\prod_{m\\in M}\\mathcal J(P_m\\setminus\\{m\\})$.",
+     "assumptions": "$P$ finite poset.",
+     "conclusions": "Characterization of Boolean families by complements; maximum size $|M|$; the order isomorphism with the product.",
+     "boundaries": "$P=\\varnothing$: $M=\\varnothing$, the only maximum family is the empty family and the product is a singleton (included). Families of size 0 are Boolean (vacuous).",
+     "nonvacuity": "The family of complements of the singletons $\\{m\\}$, $m\\in M$, is a Boolean family of size $|M|$ (source proof).",
+     "why_useful": "Describes the order on maximum Boolean families in every finite distributive lattice, addressing the second sentence of Question 6.2 of Garber et al. in the distributive case.",
+     "prerequisites": "Pairwise-join criterion for Boolean antichains (Garber et al., Lem. 2.4); Li's disjoint-upper-set description (Thm. 5.1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximum Boolean families in a distributive lattice J(P)",
+     "statement": "For a finite poset $P$ let $\\mathcal J(P)$ be its lattice of lower sets (including $\\varnothing$) under inclusion, with top $P$, and let $M$ be the set of maximal elements of $P$. For $m\\in M$ put $P_m=\\{x\\in P:\\{a\\in M:x\\le a\\}=\\{m\\}\\}$. A Boolean family in $\\mathcal J(P)$ is a Boolean antichain: an antichain $C$ with $\\top\\notin C$ and $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for $S,T\\subseteq C$, $\\bigwedge\\varnothing=\\top$; families are compared by inclusion of generated ideals $\\downarrow C$. Claim: a family is Boolean iff the complements of its members are nonempty, pairwise disjoint upper sets; the maximum size of a Boolean family is $|M|$; and the size-$|M|$ families form a poset isomorphic to $\\prod_{m\\in M}\\mathcal J(P_m\\setminus\\{m\\})$ with the componentwise order. For $P=\\varnothing$ the product is a singleton (the empty family).",
+     "motivation": "It addresses the second sentence of Question 6.2 of Garber et al. by describing the order on maximum Boolean families for every finite distributive lattice.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note) for the order description; the Boolean characterization is attributed to Li (Thm 5.1, as cited in Garber et al.), starting from Garber et al.'s pairwise-join criterion (Lem. 2.4).",
+     "contribution": "Using the disjoint-upper-set description, a maximum family must pick exactly one complement upper set per maximal element of $P$, each containing $m$ and avoiding the other maximal elements. Such choices correspond to lower sets of $P_m\\setminus\\{m\\}$ for each $m$, and ideal inclusion becomes componentwise inclusion."
+    },
+    "zh": {
+     "title": "分配格 J(P) 中的最大布尔族",
+     "statement": "对有限偏序集 $P$，令 $\\mathcal J(P)$ 为其下集格（含 $\\varnothing$），按包含序，top 为 $P$；令 $M$ 为 $P$ 的极大元集合。对 $m\\in M$ 令 $P_m=\\{x\\in P:\\{a\\in M:x\\le a\\}=\\{m\\}\\}$。$\\mathcal J(P)$ 中的布尔族即布尔反链：满足 $\\top\\notin C$ 且对 $S,T\\subseteq C$ 有 $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$（$\\bigwedge\\varnothing=\\top$）的反链 $C$；族之间按生成理想 $\\downarrow C$ 的包含比较。结论：一个族是布尔的当且仅当其成员的补集是非空且两两不交的上集；布尔族的最大大小为 $|M|$；大小为 $|M|$ 的族构成与 $\\prod_{m\\in M}\\mathcal J(P_m\\setminus\\{m\\})$（按分量序）同构的偏序集。当 $P=\\varnothing$ 时该乘积为单点集（空族）。",
+     "motivation": "它通过对每个有限分配格描述最大布尔族上的序，回应了 Garber 等人问题 6.2 的第二句。",
+     "credit": "序的描述由 Haobo Ma 与 Wenlin Zhang（本文）证明；布尔性的刻画归于 Li（Thm 5.1，见 Garber 等人所引），其出发点为 Garber 等人的成对并判据（Lem. 2.4）。",
+     "contribution": "利用不交上集的描述，最大族须对 $P$ 的每个极大元恰好选取一个补上集，其含 $m$ 且不含其他极大元。这样的选择对应于每个 $m$ 的 $P_m\\setminus\\{m\\}$ 的下集，而理想包含变为分量包含。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained poset argument independent of the Tamari machinery, but with several parts to verify.",
+     "zh": "这是独立于 Tamari 工具的自含偏序论证，但需验证多个部分。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "J(P) is Mathlib's `LowerSet P` (which includes ∅, has top P and is ordered by inclusion), and the Boolean predicate is the source's notion with the empty meet equal to top. The first conjunct says Boolean iff the complements are nonempty and pairwise disjoint for distinct members. Complements of lower sets are automatically upper sets, and disjoint nonempty complements already force the antichain condition, so this is exactly the source's characterization. The second and third conjuncts give the bound |M| via `Nat.card {m // IsMax m}` and show it is attained. The last conjunct is an order isomorphism between the size-|M| families (ordered by ideal inclusion) and the Pi type over maximal m of `LowerSet {x // InPm m x ∧ x ≠ m}`, ordered componentwise. Here `InPm m x` (∀ a maximal, x ≤ a ↔ a = m) is exactly {a∈M : x≤a} = {m}. The case P=∅ is covered: the index type is empty, so the product is a singleton, matching the source's final sentence."
+   },
+   "provenance": {
+    "whole_key": "5afc59691783d8dbdea4c025bbc18ca97696a66a30eee9bf97daa6bbb755a8c7",
+    "child_key": "4362f9c32cbc7380a6987b653e863ea5413ec85b1040bdea461af488f61b3557",
+    "whole_proposal_sha256": "bab4ee13f471451332b60a8585d19a968a8991a6121e20e81182ff8cc9abf6f5",
+    "whole_audit_sha256": "d21ef2ec6bd1f2ad8e223d58fa9d003407b83b485fcea768d86b8bfc88ed98ef",
+    "proposal_sha256": "39b28f12b2e5f68cbf7c9934e02f9acfca485ddc5547817ec0343b5e9e391553",
+    "audit_sha256": "ebcf7f5a49e1de4b279113a4dc936324e668b26ad56282841db40ee66adb6463"
+   }
+  },
+  {
+   "id": "direct-a2385a0cbe893387b44cf14e",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5c426be10d45135e42353cdff583fae0e7de75b7b21ae546d49bc89d09ea467f",
+    "bytes": 17428,
+    "locator": "quote_1: bytes 14336..14471 sha256 06bc6947d9e32c0ae2420e8747bd4ed998ed1b5554e346c8a71ddd81103ad7ce"
+   },
+   "lean": "import Mathlib\n\n-- g is the meet of S inside the carrier D (for S = ∅: the top element, ⋀∅ = ⊤).\ndef IsMeetOn {α : Type} (D : α → Prop) (le : α → α → Prop) (S : Finset α) (g : α) : Prop :=\n  D g ∧ (∀ s ∈ S, le g s) ∧ ∀ x, D x → (∀ s ∈ S, le x s) → le x g\n\n-- j is the join of a and b inside the carrier D.\ndef IsJoinOn {α : Type} (D : α → Prop) (le : α → α → Prop) (a b j : α) : Prop :=\n  D j ∧ le a j ∧ le b j ∧ ∀ x, D x → le a x → le b x → le j x\n\n-- Source §1, eq. (bool): a Boolean antichain is an antichain not containing ⊤\n-- with (⋀S) ∨ (⋀T) = ⋀(S ∩ T) for all S, T ⊆ C.\ndef IsBoolAntichainOn {α : Type} [DecidableEq α] (D : α → Prop) (le : α → α → Prop)\n    (C : Finset α) : Prop :=\n  (∀ c ∈ C, D c) ∧\n  (∀ c ∈ C, ∀ d ∈ C, le c d → c = d) ∧\n  (∀ c ∈ C, ¬ ∀ x, D x → le x c) ∧\n  ∀ S ⊆ C, ∀ T ⊆ C, ∀ gS gT gST j : α,\n    IsMeetOn D le S gS → IsMeetOn D le T gT → IsMeetOn D le (S ∩ T) gST →\n    IsJoinOn D le gS gT j → j = gST\n\ndef wishpool_target_prop : Prop :=\n  ∀ (L : Type) [Lattice L] [Fintype L] [Nonempty L],\n    {A : Finset L |\n        @IsBoolAntichainOn L (Classical.decEq L) (fun _ => True) (· ≤ ·) A ∧\n        -- the generated upper set ↑A is a nonempty interval [a, b] of L\n        ∃ a b : L, a ≤ b ∧ {x : L | ∃ c ∈ A, c ≤ x} = Set.Icc a b}.ncard =\n      Fintype.card L - 1\n",
+   "target_sha256": "078375d362f8783b96c48549c450ffcb33c24c782cc8b5b6b9de7675fd32346c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "078375d362f8783b96c48549c450ffcb33c24c782cc8b5b6b9de7675fd32346c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:15.530132049Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Boolean antichain as in §1. Generated upper set $\\uparrow A=\\{x:\\exists a\\in A,\\ a\\le x\\}$. Interval: $[a,b]=\\{x:a\\le x\\le b\\}$; nonempty means $a\\le b$.",
+     "domains": "$L$ a nonempty finite lattice; $A$ finite subsets of $L$.",
+     "quantifiers": "For every nonempty finite lattice $L$.",
+     "assumptions": "$L$ finite, nonempty lattice.",
+     "conclusions": "$\\#\\{A$ Boolean antichain $:\\ \\uparrow A=[a,b]$ for some $a\\le b\\}=|L|-1$.",
+     "boundaries": "$|L|=1$: count 0 (the only singleton is $\\{\\top\\}$, not Boolean; the empty family generates the empty set, excluded). The empty family is excluded by nonemptiness of the interval.",
+     "nonvacuity": "Every singleton $\\{x\\}$ with $x\\ne\\top$ qualifies (source proof), e.g. the two-element lattice has exactly one.",
+     "why_useful": "Answers Question 6.3 of Garber et al. for the upper set generated by the antichain.",
+     "prerequisites": "Elementary: minimal elements of $\\uparrow A$ are $A$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Boolean antichains whose upper set is an interval number |L|−1",
+     "statement": "Let $L$ be a nonempty finite lattice with top $\\top$. A Boolean antichain is an antichain $C$ with $\\top\\notin C$ such that $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$ for all $S,T\\subseteq C$, where $\\bigwedge\\varnothing=\\top$. For an antichain $A$ let $\\uparrow A=\\{x:\\exists a\\in A,\\ a\\le x\\}$. Claim: the number of Boolean antichains $A$ such that $\\uparrow A=[a,b]=\\{x:a\\le x\\le b\\}$ for some $a\\le b$ equals $|L|-1$.",
+     "motivation": "It answers (in this reading) Question 6.3 of Garber et al. about Boolean antichains whose generated upper set is an interval.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), answering Question 6.3 of Garber, Goltermann, Horiatakis, König and Gottesman in this reading.",
+     "contribution": "The minimal elements of $\\uparrow A$ are exactly $A$, so an interval upper set $[a,b]$ forces $A=\\{a\\}$ and $b=\\top$. Every singleton $\\{x\\}$ with $x\\ne\\top$ is Boolean, while $\\{\\top\\}$ and the empty family are excluded. This gives $|L|-1$ families."
+    },
+    "zh": {
+     "title": "生成上集为区间的布尔反链共 |L|−1 个",
+     "statement": "设 $L$ 为非空有限格，top 为 $\\top$。布尔反链是满足 $\\top\\notin C$ 的反链 $C$，且对所有 $S,T\\subseteq C$ 有 $(\\bigwedge S)\\vee(\\bigwedge T)=\\bigwedge(S\\cap T)$，其中 $\\bigwedge\\varnothing=\\top$。对反链 $A$，令 $\\uparrow A=\\{x:\\exists a\\in A,\\ a\\le x\\}$。结论：使得对某个 $a\\le b$ 有 $\\uparrow A=[a,b]=\\{x:a\\le x\\le b\\}$ 的布尔反链 $A$ 的个数等于 $|L|-1$。",
+     "motivation": "它在此解读下回答了 Garber 等人的问题 6.3，即生成上集为区间的布尔反链。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，在此解读下回答 Garber、Goltermann、Horiatakis、König 与 Gottesman 的问题 6.3。",
+     "contribution": "$\\uparrow A$ 的极小元恰为 $A$，所以区间上集 $[a,b]$ 迫使 $A=\\{a\\}$ 且 $b=\\top$。每个 $x\\ne\\top$ 的单点族 $\\{x\\}$ 都是布尔的，而 $\\{\\top\\}$ 与空族被排除。由此得到 $|L|-1$ 个族。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary and self-contained: it needs only the definition of Boolean antichain and finite lattices.",
+     "zh": "初等且自含：只需布尔反链的定义与有限格的知识。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "L is an arbitrary finite nonempty lattice. The Boolean predicate uses the greatest element for the empty meet, which exists in a finite nonempty lattice, so it agrees with equation (bool). 'Generated upper set is a nonempty interval' is encoded as ∃ a ≤ b with {x | ∃ c∈A, c≤x} = Icc a b, which is faithful. The count is `ncard` of a finite set, compared with `Fintype.card L - 1`, and card ≥ 1 rules out truncation. The statement is non-trivial and true: the qualifying antichains are exactly the singletons {x} with x ≠ ⊤. When |L|=1 the count is 0, as the source implies."
+   },
+   "provenance": {
+    "whole_key": "5afc59691783d8dbdea4c025bbc18ca97696a66a30eee9bf97daa6bbb755a8c7",
+    "child_key": "ba0c619927221e68a5628813bf52a051fd249e2179220508a34cb76654071aa6",
+    "whole_proposal_sha256": "bab4ee13f471451332b60a8585d19a968a8991a6121e20e81182ff8cc9abf6f5",
+    "whole_audit_sha256": "d21ef2ec6bd1f2ad8e223d58fa9d003407b83b485fcea768d86b8bfc88ed98ef",
+    "proposal_sha256": "946ca351e79c9fbe6d67cc0fd42010c50296b690b967e16dca3eac7f2c52dbad",
+    "audit_sha256": "94d78dcd0e27a15a1aa835f726dd0f280ce7b01a6f82b879dea8cf4185deb9fd"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

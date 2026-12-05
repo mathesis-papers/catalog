@@ -1,0 +1,507 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "huang-stoica-xia-zhong-2020-tree-equations-nonconstant",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23935003-counterexamples-to-conjectures-3-and-4-of-huang-stoica-xia-and-zhong-arxiv",
+  "revision": "182c0eba925ac8ecabee6122bd2ff6887815d0eb",
+  "tree": "ebfcd07a425c2a5d3ed7e8fe0253fe9c0519a2d1"
+ },
+ "archive_sha256": "2a6ba6d8f60e700da4b7252088e84ce50bb4ea230d1b4152bbb3250254a1c25a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23935003\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23935004\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14150, \"sha256\": \"2a6ba6d8f60e700da4b7252088e84ce50bb4ea230d1b4152bbb3250254a1c25a\", \"url\": \"/api/v1/collected-papers/huang-stoica-xia-zhong-2020-tree-equations-nonconstant/files/source?version=2\"}, \"work\": \"huang-stoica-xia-zhong-2020-tree-equations-nonconstant\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a02dbbf2764b16192d8665a7",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 2705..3308 sha256 0bc9b15cd0554a1c40f12544053f6f30d99060a92168e3022d52175eb4cee503; quote_2: bytes 2121..2215 sha256 0aac3d7c178285cd5a139ababba475605d03204f7e43214d93b647853767ec38; quote_3: bytes 2565..2615 sha256 59835c93e189cd15bf1502edf34b782a19be91773dfaa02bfb405f0fd4a5cc0a"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Edge residual `E_{ij} = (R_i^2 + R_j^2)/ℓ_{ij} - R_i - R_j` (note.tex, eq:motion). -/\nnoncomputable def treeResidual {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  (treeR G ℓ i ^ 2 + treeR G ℓ j ^ 2) / ℓ i j - treeR G ℓ i - treeR G ℓ j\n\n/-- Positive symmetric edge lengths solving eq:motion on every edge. -/\ndef IsPosSolution {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  (∀ i j, G.Adj i j → 0 < ℓ i j) ∧ (∀ i j, G.Adj i j → ℓ i j = ℓ j i) ∧\n    ∀ i j, G.Adj i j → treeResidual G ℓ i j = 0\n\n/-- `G` is a realization of `T_q` (the `(q+1)`-regular tree) when `k = q+1`. -/\ndef IsRegTree {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=\n  G.IsTree ∧ ∀ v, (G.neighborSet v).ncard = k\n\n/-- Vertices of the construction in the proof of Theorem `thm:family`:\nspine vertices `v_n` (`n ∈ ℤ`), and branch vertices indexed by the spine index `n`,\nthe branch number `k ∈ {0,…,q-2}` (there are `q-1` branches) and a finite word over\n`{1,…,q}` (the empty word is the branch root, joined to `v_n`). -/\ninductive SpineVert (q : ℕ) : Type\n  | spine : ℤ → SpineVert q\n  | branch : ℤ → Fin (q - 1) → List (Fin q) → SpineVert q\n\n/-- Generating relation: `v_n v_{n+1}`; `v_n` to each branch root at `n`;\na word to each of its one-letter extensions (extension at the front, an isomorphic\nlabelling of the `q`-ary tree). -/\ndef spineRel (q : ℕ) : SpineVert q → SpineVert q → Prop\n  | .spine n, .spine m => m = n + 1\n  | .spine n, .branch m _ w => m = n ∧ w = []\n  | .branch n k w, .branch m k' w' => m = n ∧ k' = k ∧ ∃ x : Fin q, w' = x :: w\n  | _, _ => False\n\n/-- The graph of the construction (symmetrization of `spineRel`). -/\ndef spineGraph (q : ℕ) : SimpleGraph (SpineVert q) := SimpleGraph.fromRel (spineRel q)\n\n/-- Lengths of Theorem `thm:family`: `s_n = t r^n`, `a = (r^2+1)/(r+1)`;\nspine edge `v_n v_{n+1}` has length `a s_n`; every branch edge at `n`, including the\nattachment edge, has length `s_n`. -/\nnoncomputable def spineLen (q : ℕ) (t r : ℝ) : SpineVert q → SpineVert q → ℝ\n  | .spine n, .spine m => (r ^ 2 + 1) / (r + 1) * (t * r ^ (min n m))\n  | .spine _, .branch m _ _ => t * r ^ m\n  | .branch m _ _, _ => t * r ^ m\n\ndef wishpool_target_prop : Prop :=\n  ∀ (q : ℕ), 2 ≤ q → ∀ (t r : ℝ), 0 < t → 0 < r → r ≠ 1 →\n    IsRegTree (spineGraph q) (q + 1) ∧\n    IsPosSolution (spineGraph q) (spineLen q t r) ∧\n    (∀ n : ℤ, spineLen q t r (.spine n) (.spine (n + 1)) = (r ^ 2 + 1) / (r + 1) * (t * r ^ n)) ∧\n    (∀ (n : ℤ) (k : Fin (q - 1)) (w : List (Fin q)),\n      spineLen q t r (.spine n) (.branch n k w) = t * r ^ n ∧\n      ∀ x : Fin q, spineLen q t r (.branch n k (x :: w)) (.branch n k w) = t * r ^ n) ∧\n    (∀ n : ℤ, treeR (spineGraph q) (spineLen q t r) (.spine n) = t * r ^ n) ∧\n    (∀ (n : ℤ) (k : Fin (q - 1)) (w : List (Fin q)),\n      treeR (spineGraph q) (spineLen q t r) (.branch n k w) = t * r ^ n) ∧\n    (∃ i j i' j', (spineGraph q).Adj i j ∧ (spineGraph q).Adj i' j' ∧\n      spineLen q t r i j ≠ spineLen q t r i' j')\n",
+   "target_sha256": "2ebf8caa8c5cdf14e377dabccf71aba440251a711f98538535213a5546afc9ed",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2ebf8caa8c5cdf14e377dabccf71aba440251a711f98538535213a5546afc9ed",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:18:52.534201094Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a graph with positive symmetric edge lengths $\\ell_{ij}$: $c_i=\\sum_{j\\sim i}\\ell_{ij}^{-1}$, $d_i=\\sum_{j\\sim i}\\ell_{ij}^{-2}$, $R_i=c_i/d_i$. A (positive) solution is a positive symmetric length assignment with $\\E_{ij}=\\frac{R_i^2+R_j^2}{\\ell_{ij}}-R_i-R_j=0$ on every edge (eq. (3.1) of HSXZ, eq:motion). $T_q$ is the infinite $(q+1)$-regular tree. The construction: vertices are spine vertices $v_n$, $n\\in\\mathbb Z$, and for each $n$ and each of $q-1$ branch labels a copy of the rooted $q$-ary tree whose vertices are finite words over $\\{1,\\dots,q\\}$ (empty word joined to $v_n$, each word joined to its $q$ one-letter extensions). Lengths: $s_n=tr^n$, $a=(r^2+1)/(r+1)$; $\\ell(v_nv_{n+1})=as_n$; every branch edge at $n$ (including the attachment) has length $s_n$. Nonconstant means not all edge lengths are equal.",
+     "domains": "$q\\in\\mathbb N$, $t,r\\in\\mathbb R$, $n\\in\\mathbb Z$ (integer powers $r^n$), branch label in $\\{0,\\dots,q-2\\}$, words in $\\{1..q\\}^*$.",
+     "quantifiers": "For all $q\\ge2$, all $t>0$, all $r>0$ with $r\\neq1$: the explicitly constructed graph is a $(q+1)$-regular tree, the explicit lengths form a positive solution, the lengths and ratios are as stated for every $n$, branch and word, and there exist two edges with different lengths.",
+     "assumptions": "$q\\ge2$ integer, $t>0$, $r>0$, $r\\ne1$.",
+     "conclusions": "The graph is a tree (connected, acyclic) in which every vertex has exactly $q+1$ neighbours (so it realizes $T_q$); the lengths are positive, symmetric and satisfy $\\E_{ij}=0$ on every edge; $\\ell(v_nv_{n+1})=as_n$, attachment and branch edges at $n$ have length $s_n$; $R_{v_n}=s_n$ and $R_i=s_n$ at every vertex of a branch attached at $v_n$; the length assignment is not constant.",
+     "boundaries": "$r=1$ is excluded (it gives the constant solution, as the note remarks); $q=1$ excluded (no branches); $t>0$ strictly.",
+     "nonvacuity": "Hypotheses are satisfied e.g. by $q=r=2$, $t=1$, the cubic example in the note (spine lengths $(5/3)2^n$, branch lengths $2^n$).",
+     "why_useful": "Gives explicit positive nonconstant solutions on every $T_q$, $q\\ge2$, refuting Conjectures 3 and 4 of HSXZ; these are not half-half solutions.",
+     "prerequisites": "Only the definitions; the proof is the direct computation $a(r+1)=r^2+1$ giving $R_{v_n}=s_n$, and residual checks on the three edge types."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit nonconstant positive solutions on every T_q",
+     "statement": "For a graph with positive symmetric edge lengths $\\ell_{ij}$, put $c_i=\\sum_{j\\sim i}\\ell_{ij}^{-1}$, $d_i=\\sum_{j\\sim i}\\ell_{ij}^{-2}$, $R_i=c_i/d_i$. A positive solution is a positive symmetric length assignment with $E_{ij}=\\frac{R_i^2+R_j^2}{\\ell_{ij}}-R_i-R_j=0$ on every edge. $T_q$ is the infinite $(q+1)$-regular tree. Fix an integer $q\\ge2$, $t>0$, $r>0$ with $r\\ne1$. Put $s_n=tr^n$ and $a=\\frac{r^2+1}{r+1}$. Take a bi-infinite spine $(v_n)_{n\\in\\mathbb Z}$ and attach to each $v_n$ exactly $q-1$ disjoint rooted $q$-ary trees. Give the spine edge $v_nv_{n+1}$ length $as_n$, and give every branch edge at $v_n$ (attachment edge included) length $s_n$. Then the graph is a tree in which every vertex has $q+1$ neighbours, the lengths form a positive solution, $R_{v_n}=s_n$ and $R_i=s_n$ at every vertex of a branch attached at $v_n$, and the lengths are not all equal.",
+     "motivation": "Huang–Stoica–Xia–Zhong conjectured that positive solutions of their tree equations of motion are constant. Explicit solutions test this directly, and here every branch vertex has equal incident lengths, which defeats the local-equality version of the conjecture.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), answering conjectures of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1, Section 5.2, p. 32); the equations are eq. (3.1) there.",
+     "contribution": "The proof is a direct computation. The identity $a(r+1)=r^2+1$ gives $R_{v_n}=s_n$, and branch vertices see equal incident lengths, so their ratio is $s_n$. The residual $E_{ij}$ is then checked on the three edge types: spine, attachment and branch. Since $r\\ne1$, the spine lengths differ."
+    },
+    "zh": {
+     "title": "每个 T_q 上的显式非常数正解",
+     "statement": "对于边长 $\\ell_{ij}>0$ 对称的图,记 $c_i=\\sum_{j\\sim i}\\ell_{ij}^{-1}$,$d_i=\\sum_{j\\sim i}\\ell_{ij}^{-2}$,$R_i=c_i/d_i$。正解指满足正性与对称性、且在每条边上 $E_{ij}=\\frac{R_i^2+R_j^2}{\\ell_{ij}}-R_i-R_j=0$ 的边长赋值。$T_q$ 是无穷 $(q+1)$-正则树。固定整数 $q\\ge2$、$t>0$、$r>0$ 且 $r\\ne1$。令 $s_n=tr^n$,$a=\\frac{r^2+1}{r+1}$。取双向无穷脊 $(v_n)_{n\\in\\mathbb Z}$,并在每个 $v_n$ 上恰好接 $q-1$ 棵互不相交的有根 $q$ 叉树。脊边 $v_nv_{n+1}$ 的长度为 $as_n$,$v_n$ 处每条分支边(含连接边)的长度为 $s_n$。则该图是每个顶点恰有 $q+1$ 个邻点的树,这些长度构成正解,$R_{v_n}=s_n$,且接在 $v_n$ 上的分支的每个顶点处 $R_i=s_n$,而边长并非全部相等。",
+     "motivation": "Huang–Stoica–Xia–Zhong 猜想其树运动方程的正解必为常数。显式解可直接检验该猜想;这里每个分支顶点的关联边长相等,从而推翻了“局部相等”版本的猜想。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),回应 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1,第5.2节,第32页)的猜想;方程即该文的 (3.1)。",
+     "contribution": "证明是直接计算。恒等式 $a(r+1)=r^2+1$ 给出 $R_{v_n}=s_n$;分支顶点的关联边长相等,故其比值为 $s_n$。然后在脊边、连接边和分支边三类边上验证残差 $E_{ij}=0$。由于 $r\\ne1$,脊边长度互不相同。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained, needs only the definitions and a short computation, and every other target builds on or concerns this family.",
+     "zh": "它自成一体,只需定义和简短计算,其余目标都建立在这一族解之上或与之相关。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The concrete model `SpineVert q` with `spineRel` (spine n ~ spine (n+1); spine n ~ branch n k []; branch n k w ~ branch n k (x :: w)) is exactly the proof's graph: spine vertices have 2 + (q-1) neighbours, branch vertices one parent and q children, and the conclusion explicitly requires `IsRegTree (spineGraph q) (q+1)`, so it is asserted to be a realization of T_q rather than assumed. `spineLen` gives a*t*r^(min n m) on spine edges (so v_n v_{n+1} gets a s_n symmetrically, with zpow over ℤ) and t*r^n on every attachment and branch edge at n; c_i, d_i, R_i and the residual E_ij are the source's eq:definitions and eq:motion verbatim. Hypotheses q ≥ 2, t > 0, r > 0, r ≠ 1 are exactly the theorem's, and the conclusions (positive symmetric solution, stated lengths, R = s_n at v_n and at every branch vertex at n, two edges of different length) are exactly the claimed content; Fin (q-1) is nonempty because q ≥ 2, so the ℕ subtraction is harmless."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "dd92e051eeb2faa7ca352ac6111a7c1e662e1db065f6afd5c7bc7367303d837d",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "2a339ff6c38410d3b911585bbad70e9991cb7079c7b13f59933a3a23c80975d2",
+    "audit_sha256": "799a65abf1a9701d4f8699371f165ab274a834992e567364c4fbc591b93a3d00"
+   }
+  },
+  {
+   "id": "direct-d8fd0e4ef107305b4479a648",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 5176..5354 sha256 ee3fb7a6aecf4ebcdd458269934cdac30407179b948845404f2c9c2343296ec3; quote_2: bytes 1672..1974 sha256 acb76dc9f890e9ce20d2fc5be6bc960a0e7ba22a37dec49418ed39967a761cde"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Edge residual `E_{ij} = (R_i^2 + R_j^2)/ℓ_{ij} - R_i - R_j` (note.tex, eq:motion). -/\nnoncomputable def treeResidual {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  (treeR G ℓ i ^ 2 + treeR G ℓ j ^ 2) / ℓ i j - treeR G ℓ i - treeR G ℓ j\n\n/-- Positive symmetric edge lengths solving eq:motion on every edge. -/\ndef IsPosSolution {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  (∀ i j, G.Adj i j → 0 < ℓ i j) ∧ (∀ i j, G.Adj i j → ℓ i j = ℓ j i) ∧\n    ∀ i j, G.Adj i j → treeResidual G ℓ i j = 0\n\n/-- `G` is a realization of `T_q` (the `(q+1)`-regular tree) when `k = q+1`. -/\ndef IsRegTree {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=\n  G.IsTree ∧ ∀ v, (G.neighborSet v).ncard = k\n\n/-- All edge lengths are equal. -/\ndef IsConstLen {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  ∀ i j i' j', G.Adj i j → G.Adj i' j' → ℓ i j = ℓ i' j'\n\n/-- Vertex `i` has equal incident lengths. -/\ndef EqualStar {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : Prop :=\n  ∀ x y, G.Adj i x → G.Adj i y → ℓ i x = ℓ i y\n\n/-- Conjecture 4 of HSXZ as described in note.tex: every positive solution on `T_2`\n(the 3-regular tree) has all edge lengths equal. -/\ndef HSXZConj4 : Prop :=\n  ∀ (V : Type) (G : SimpleGraph V) (ℓ : V → V → ℝ),\n    IsRegTree G 3 → IsPosSolution G ℓ → IsConstLen G ℓ\n\n/-- Conjecture 3 of HSXZ on `T_q` as described in note.tex: if one vertex has equal\nincident lengths, the positive solution has all edge lengths equal. -/\ndef HSXZConj3 (q : ℕ) : Prop :=\n  ∀ (V : Type) (G : SimpleGraph V) (ℓ : V → V → ℝ),\n    IsRegTree G (q + 1) → IsPosSolution G ℓ → (∃ i, EqualStar G ℓ i) → IsConstLen G ℓ\n\ndef wishpool_target_prop : Prop :=\n  ¬ HSXZConj4 ∧\n  ∀ q : ℕ, 2 ≤ q →\n    ¬ HSXZConj3 q ∧\n    ∃ (V : Type) (G : SimpleGraph V) (ℓ : V → V → ℝ) (f : ℤ → V),\n      IsRegTree G (q + 1) ∧ IsPosSolution G ℓ ∧\n      Function.Injective f ∧ (∀ n, G.Adj (f n) (f (n + 1))) ∧\n      (∀ w, w ∉ Set.range f → EqualStar G ℓ w) ∧\n      ¬ IsConstLen G ℓ\n",
+   "target_sha256": "5173a6f92a87658bec5cc9760f6f446438c7f3efb7ceb6d6adbffc0b2c8755f9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5173a6f92a87658bec5cc9760f6f446438c7f3efb7ceb6d6adbffc0b2c8755f9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:03.010737936Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_i,d_i,R_i$, residual $\\E_{ij}$ and positive solution as in c1 (eq:definitions, eq:motion). $T_q$: infinite $(q+1)$-regular tree. Conjecture 4 (as stated in the note): every positive solution on $T_2$ is constant (all edge lengths equal). Conjecture 3 on $T_q$ (as stated in the note): if a positive solution on $T_q$ has one vertex with equal incident lengths, then it is globally constant. A bi-infinite path is an injective map $f:\\mathbb Z\\to V$ with $f(n)\\sim f(n+1)$.",
+     "domains": "Vertex types arbitrary (Lean `Type`), lengths real, $q\\in\\mathbb N$.",
+     "quantifiers": "(i) It is not the case that for all 3-regular trees $G$ and all positive solutions $\\ell$, $\\ell$ is constant. (ii) For every $q\\ge2$: Conjecture 3 on $T_q$ fails, and there exist a $(q+1)$-regular tree $G$, a positive solution $\\ell$ and a bi-infinite path $f$ such that every vertex off the path has equal incident lengths and $\\ell$ is not constant.",
+     "assumptions": "$q\\ge2$ in part (ii).",
+     "conclusions": "Negation of Conjecture 4; for every $q\\ge2$ negation of Conjecture 3 on $T_q$, together with existence of a nonconstant positive solution on $T_q$ having equal incident lengths at every vertex outside some bi-infinite path.",
+     "boundaries": "$q=1$ excluded (the note recalls the $q=1$ case of Conjecture 3 is Theorem 9 of HSXZ and true).",
+     "nonvacuity": "This is an existence/refutation statement; the witness is the family of Theorem thm:family (c1), e.g. $q=r=2,t=1$.",
+     "why_useful": "Settles (negatively) Conjectures 3 and 4 in Section 5.2 of HSXZ.",
+     "prerequisites": "Theorem thm:family (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Refutation of Conjectures 4 and 3 of HSXZ",
+     "statement": "Definitions of $c_i,d_i,R_i$, positive solution and $T_q$ as in the family theorem (c1). Conjecture 4 (as stated in the note): every positive solution on $T_2$ is constant. Conjecture 3 on $T_q$: if a positive solution on $T_q$ has one vertex with equal incident lengths, it is constant. Claim: Conjecture 4 is false; and for every $q\\ge2$, Conjecture 3 is false on $T_q$. Moreover there is a $(q+1)$-regular tree with a nonconstant positive solution and a bi-infinite path such that every vertex off the path has equal incident lengths.",
+     "motivation": "These conjectures from Section 5.2 of Huang–Stoica–Xia–Zhong would make positive tree solutions rigid. Deciding them determines whether nonconstant solutions can exist on regular trees.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), refuting conjectures posed by Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1, Section 5.2, p. 32). The case $q=1$ of Conjecture 3 is Theorem 9 of their paper and is true.",
+     "contribution": "The witnesses are the geometric-spine solutions of the family theorem (c1). They are positive, nonconstant, and every branch vertex has equal incident lengths. Taking $q=2$ refutes Conjecture 4, and general $q\\ge2$ refutes Conjecture 3, even when equal stars are required at every vertex off a bi-infinite path."
+    },
+    "zh": {
+     "title": "推翻 HSXZ 的猜想 4 与猜想 3",
+     "statement": "$c_i,d_i,R_i$、正解与 $T_q$ 的定义同族定理(c1)。猜想 4(按本文表述):$T_2$ 上每个正解都是常数。$T_q$ 上的猜想 3:若 $T_q$ 上的正解在某一顶点处关联边长相等,则它是常数。结论:猜想 4 不成立;且对每个 $q\\ge2$,$T_q$ 上的猜想 3 不成立。进一步,存在 $(q+1)$-正则树上的非常数正解与一条双向无穷路径,使路径外每个顶点的关联边长都相等。",
+     "motivation": "Huang–Stoica–Xia–Zhong 第5.2节的这些猜想若成立,将使树上的正解具有刚性。判定它们即决定正则树上是否存在非常数解。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),推翻 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1,第5.2节,第32页)提出的猜想。猜想 3 的 $q=1$ 情形即其论文的定理 9,是成立的。",
+     "contribution": "反例取自族定理(c1)中的几何脊解:它们为正、非常数,且每个分支顶点的关联边长相等。取 $q=2$ 推翻猜想 4,一般的 $q\\ge2$ 推翻猜想 3,即使要求路径外每个顶点的星形边长相等也成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline consequence, but its proof is just c1 applied to specific parameters.",
+     "zh": "它是主要推论,但证明只是把 c1 用于具体参数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a02dbbf2764b16192d8665a7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement negates HSXZConj4 (every positive solution on a 3-regular tree has all edge lengths equal) and, for every q ≥ 2, negates HSXZConj3 q (one equal-star vertex forces constancy on a (q+1)-regular tree), matching the corollary's two parts. The strengthened clause 'even when equal incident lengths are required at every vertex outside a bi-infinite path' is encoded as existence of an injective f : ℤ → V with f n ~ f (n+1), `EqualStar` at every vertex off `Set.range f`, and `¬ IsConstLen`, which is exactly the source's assertion. `ncard = k` with k ≥ 3 forces finite neighbour sets, so the finsum-based R_i are the genuine finite sums."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "7065e18a8a5e111d4ff8c05b8631c185303d105adf3be40ad98f61ca6c61bbb1",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "32d556cd78aa04e62588d04b0621ab5536821adcb26e3ee9fdc283b7073a4cbc",
+    "audit_sha256": "f801b8c156054904d45be8760f51627ff155049dfee783e0954fa7fa039b0e94"
+   }
+  },
+  {
+   "id": "direct-4c667fdf7adcbf692117fd82",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 6191..6614 sha256 9871ee260910543b57517569564fd7435486aa58c6fb1077ef38aa9a7c297b78"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Edge residual `E_{ij} = (R_i^2 + R_j^2)/ℓ_{ij} - R_i - R_j` (note.tex, eq:motion). -/\nnoncomputable def treeResidual {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  (treeR G ℓ i ^ 2 + treeR G ℓ j ^ 2) / ℓ i j - treeR G ℓ i - treeR G ℓ j\n\n/-- Positive symmetric edge lengths solving eq:motion on every edge. -/\ndef IsPosSolution {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  (∀ i j, G.Adj i j → 0 < ℓ i j) ∧ (∀ i j, G.Adj i j → ℓ i j = ℓ j i) ∧\n    ∀ i j, G.Adj i j → treeResidual G ℓ i j = 0\n\n/-- `G` is a realization of `T_q` (the `(q+1)`-regular tree) when `k = q+1`. -/\ndef IsRegTree {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=\n  G.IsTree ∧ ∀ v, (G.neighborSet v).ncard = k\n\ndef wishpool_target_prop : Prop :=\n  ∀ (q : ℕ), 2 ≤ q →\n  ∀ (V : Type) (H : SimpleGraph V) (ℓ : V → V → ℝ),\n    H.IsTree →\n    (∀ i, (H.neighborSet i).Finite) →\n    (∃ i j, H.Adj i j) →\n    (∀ i, (H.neighborSet i).ncard ≤ q + 1) →\n    IsPosSolution H ℓ →\n    ∃ (W : Type) (G : SimpleGraph W) (e : V → W) (ℓ' : W → W → ℝ),\n      Function.Injective e ∧\n      (∀ i j, G.Adj (e i) (e j) ↔ H.Adj i j) ∧\n      IsRegTree G (q + 1) ∧\n      IsPosSolution G ℓ' ∧\n      (∀ i j, H.Adj i j → ℓ' (e i) (e j) = ℓ i j) ∧\n      (∀ i, treeR G ℓ' (e i) = treeR H ℓ i) ∧\n      -- every new edge at an original vertex `i` (the attachment edge) has length `R_i`\n      (∀ i w, w ∉ Set.range e → G.Adj (e i) w → ℓ' (e i) w = treeR H ℓ i) ∧\n      -- every new vertex lies in a branch attached at some `i`, all of whose edges\n      -- have length `R_i`\n      (∀ w, w ∉ Set.range e → ∃ i, ∀ x, G.Adj w x → ℓ' w x = treeR H ℓ i)\n",
+   "target_sha256": "4f5b0ea9ae1dec18de20a59e81c27e719349805f1e0ae412481646c4b34c5a4a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4f5b0ea9ae1dec18de20a59e81c27e719349805f1e0ae412481646c4b34c5a4a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:13.149639987Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_i,d_i,R_i$, residual and positive solution as in c1; $T_q$ the $(q+1)$-regular tree. An extension: an injective map $e:V(H)\\to V(G)$ with $G$ a realization of $T_q$, $e(i)\\sim_G e(j)\\iff i\\sim_H j$, and new lengths agreeing with the old on old edges.",
+     "domains": "$q\\in\\mathbb N$; $H$ a simple graph on an arbitrary type $V$; $\\ell:V\\times V\\to\\mathbb R$; the extension lives on some type $W$.",
+     "quantifiers": "For all $q\\ge2$, all $H$, $\\ell$ satisfying the hypotheses, there exist $W$, $G$, $e$, $\\ell'$ with the stated properties.",
+     "assumptions": "$H$ is a tree (connected, acyclic), locally finite, has at least one edge, every vertex has degree $\\le q+1$, and $\\ell$ is a positive solution on $H$.",
+     "conclusions": "$G$ is a $(q+1)$-regular tree containing $H$ as the induced subgraph on $e(V)$; $\\ell'$ is a positive solution on $G$; $\\ell'(e(i),e(j))=\\ell(i,j)$ for edges of $H$; $R'_{e(i)}=R_i$ for all $i$; every new edge at $e(i)$ (attachment edge) has length $R_i$; every new vertex has all incident edges of a common length $R_i$ for some original $i$ (the branch at $i$).",
+     "boundaries": "Vertices of $H$ of degree exactly $q+1$ get $m_i=0$ branches. Trees with no edge are excluded (then $R_i$ is $0/0$).",
+     "nonvacuity": "The note applies it to the line ($H=T_1$, all degrees 2) with the source's line solutions (Corollary cor:patterns), e.g. lengths $L_n=2^{-n}$.",
+     "why_useful": "Lifts every solution on a lower-degree tree (in particular all line solutions classified in HSXZ Section 5.1) to $T_q$ for every $q\\ge2$ without changing vertex ratios.",
+     "prerequisites": "Only the identity $c_i=R_id_i$ and the residual computation $2R_i^2/R_i-2R_i=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Extending tree solutions to T_q by constant-length branches",
+     "statement": "Definitions of $c_i,d_i,R_i$, positive solution and $T_q$ as in c1. Let $q\\ge2$ and let $H$ be a connected locally finite tree with at least one edge and all degrees at most $q+1$, with a positive solution. Then there is a $(q+1)$-regular tree $G$ containing $H$ as an induced subgraph and a positive solution on $G$ that agrees with the original lengths on edges of $H$, keeps every vertex ratio $R_i$ of $H$, and is built as follows: at each $i\\in H$ attach $m_i=q+1-\\deg_H(i)$ disjoint rooted $q$-ary trees, giving every branch edge (attachment included) length $R_i$.",
+     "motivation": "It lifts solutions on trees of lower degree, such as the line solutions classified in HSXZ Section 5.1, to $T_q$ for every $q\\ge2$, without changing vertex ratios.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), using the equations of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1).",
+     "contribution": "At a branch vertex all incident lengths equal $R_i$, so its ratio is again $R_i$ and its edge residual is $2R_i^2/R_i-2R_i=0$. At an original vertex the new edges of length $R_i$ add $m_i/R_i$ to $c_i$ and $m_i/R_i^2$ to $d_i$, which leaves $c_i/d_i=R_i$ unchanged. So all residuals still vanish."
+    },
+    "zh": {
+     "title": "用常长分支把树上的解延拓到 T_q",
+     "statement": "$c_i,d_i,R_i$、正解与 $T_q$ 的定义同 c1。设 $q\\ge2$,$H$ 为至少有一条边、局部有限且各顶点度数不超过 $q+1$ 的连通树,并带有正解。则存在 $(q+1)$-正则树 $G$,以 $H$ 为其诱导子图,且 $G$ 上有正解:在 $H$ 的边上与原长度一致,保持 $H$ 每个顶点的比值 $R_i$,并按如下方式构造:在每个 $i\\in H$ 处接 $m_i=q+1-\\deg_H(i)$ 棵互不相交的有根 $q$ 叉树,每条分支边(含连接边)长度取 $R_i$。",
+     "motivation": "它把低度数树上的解(如 HSXZ 第5.1节分类的直线解)提升到每个 $q\\ge2$ 的 $T_q$ 上,且不改变顶点比值。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),使用 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1)的方程。",
+     "contribution": "分支顶点的关联边长全为 $R_i$,故其比值仍为 $R_i$,边残差为 $2R_i^2/R_i-2R_i=0$。在原顶点处,长度为 $R_i$ 的新边使 $c_i$ 增加 $m_i/R_i$、$d_i$ 增加 $m_i/R_i^2$,从而 $c_i/d_i=R_i$ 不变。因此所有残差仍为零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a clean general lemma with an elementary proof, and c4 needs it.",
+     "zh": "这是一个证明初等的一般引理,c4 需要用到它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Hypotheses match the lemma exactly: q ≥ 2, H a tree (connected and acyclic), locally finite (`(H.neighborSet i).Finite`), at least one edge, degrees ≤ q+1 (`ncard ≤ q+1`, meaningful given finiteness), and ℓ a positive solution. The conclusion gives an injective induced-subgraph embedding e into a (q+1)-regular tree G with a positive solution ℓ' agreeing with ℓ on H's edges and with `treeR G ℓ' (e i) = treeR H ℓ i`, which is exactly 'extends to a positive solution on T_q, preserving all original edge lengths and vertex ratios'; attachment edges are required to have length R_i as in the source. Hypotheses are satisfiable (e.g. the bi-infinite line with constant lengths), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "ae9cd75719447e726ef82a45510ac2448d0984432c8bb926327758276c59dad1",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "80f0e99363e16f12557433bd79e34f0c2c3fa808c459454b91e9d2c4283c55fd",
+    "audit_sha256": "1fa9c78ba893044714d6cb78ceab2b5b672ff125f3fb016ad6cec7877f65b27a"
+   }
+  },
+  {
+   "id": "direct-3f0a900c2fcfab1a1f443852",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 7222..7618 sha256 edcfd04999f30fbb09fa185442a5d724f123334aa067c5aba001e4d9195b1c8d"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Edge residual `E_{ij} = (R_i^2 + R_j^2)/ℓ_{ij} - R_i - R_j` (note.tex, eq:motion). -/\nnoncomputable def treeResidual {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  (treeR G ℓ i ^ 2 + treeR G ℓ j ^ 2) / ℓ i j - treeR G ℓ i - treeR G ℓ j\n\n/-- Positive symmetric edge lengths solving eq:motion on every edge. -/\ndef IsPosSolution {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  (∀ i j, G.Adj i j → 0 < ℓ i j) ∧ (∀ i j, G.Adj i j → ℓ i j = ℓ j i) ∧\n    ∀ i j, G.Adj i j → treeResidual G ℓ i j = 0\n\n/-- `G` is a realization of `T_q` (the `(q+1)`-regular tree) when `k = q+1`. -/\ndef IsRegTree {V : Type} (G : SimpleGraph V) (k : ℕ) : Prop :=\n  G.IsTree ∧ ∀ v, (G.neighborSet v).ncard = k\n\n/-- All edge lengths are equal. -/\ndef IsConstLen {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  ∀ i j i' j', G.Adj i j → G.Adj i' j' → ℓ i j = ℓ i' j'\n\n/-- Vertex `i` has equal incident lengths. -/\ndef EqualStar {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : Prop :=\n  ∀ x y, G.Adj i x → G.Adj i y → ℓ i x = ℓ i y\n\ndef wishpool_target_prop : Prop :=\n  ∀ (q : ℕ), 2 ≤ q →\n  ∀ (b : ℤ → ℕ), (∀ n, b n = 2 ∨ b n = 3) →\n  ∀ (L : ℤ → ℝ), 0 < L 0 → (∀ n, L (n - 1) = (b n : ℝ) * L n) →\n    ∃ (V : Type) (G : SimpleGraph V) (ℓ : V → V → ℝ) (f : ℤ → V),\n      IsRegTree G (q + 1) ∧ IsPosSolution G ℓ ∧\n      Function.Injective f ∧ (∀ n, G.Adj (f n) (f (n + 1))) ∧\n      (∀ n, ℓ (f n) (f (n + 1)) = L n) ∧\n      (∀ w, w ∉ Set.range f → EqualStar G ℓ w) ∧\n      ¬ IsConstLen G ℓ ∧\n      ((∃ m n, b m = 2 ∧ b n = 3) → ¬ ∃ c ρ : ℝ, ∀ n : ℤ, L n = c * ρ ^ n)\n",
+   "target_sha256": "56582f0c71dc7bca948d61a9a0f605c5ef9a20f2899b03ca0ec80b9b896ce587",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "56582f0c71dc7bca948d61a9a0f605c5ef9a20f2899b03ca0ec80b9b896ce587",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:22.555009753Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_i,d_i,R_i$, residual, positive solution, $T_q$ as in c1. The spine is a bi-infinite path $f:\\mathbb Z\\to V$, $f(n)\\sim f(n+1)$; the line edge $v_nv_{n+1}$ has length $L_n$ (so the ratio at $v_n$ uses $L_{n-1},L_n$, as in the proof). A geometric progression: $L_n=c\\rho^n$ for all $n\\in\\mathbb Z$.",
+     "domains": "$q\\in\\mathbb N$, $b:\\mathbb Z\\to\\{2,3\\}$, $L:\\mathbb Z\\to\\mathbb R$, $c,\\rho\\in\\mathbb R$.",
+     "quantifiers": "For all $q\\ge2$, all $b$ with values in $\\{2,3\\}$, all $L$ with $L_0>0$ and $L_{n-1}=b_nL_n$ for all $n$: there exist a $(q+1)$-regular tree, a positive solution and a bi-infinite path with the stated properties.",
+     "assumptions": "$q\\ge2$; $b_n\\in\\{2,3\\}$ for all $n\\in\\mathbb Z$; $L_0>0$; $L_{n-1}/L_n=b_n$ (encoded as $L_{n-1}=b_nL_n$, equivalent given positivity which follows from $L_0>0$).",
+     "conclusions": "There is a positive solution on a realization of $T_q$ with an injective bi-infinite path whose edge $f(n)f(n+1)$ has length $L_n$; every vertex off the path has equal incident lengths; the solution is not constant; and if both values 2 and 3 occur in $b$, there are no reals $c,\\rho$ with $L_n=c\\rho^n$ for all $n$.",
+     "boundaries": "Constant sequences $b$ are allowed (then the last clause is vacuous); $q=1$ excluded.",
+     "nonvacuity": "E.g. $b_n=2$ for $n\\le0$, $b_n=3$ for $n>0$, $L_0=1$; the note says any periodic or nonperiodic binary sequence may be chosen.",
+     "why_useful": "Lifts the source's line classification to every $T_q$, including even $q$, realizing the scale-pattern flexibility of HSXZ Remark 13.",
+     "prerequisites": "Theorem 10 of HSXZ (Section 5.1, pp. 28–29: these line lengths solve eq:motion); Lemma lem:extension (c3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary two-choice spine patterns on T_q",
+     "statement": "Definitions as in c1. Fix $q\\ge2$ and any sequence $(b_n)_{n\\in\\mathbb Z}$ with $b_n\\in\\{2,3\\}$. Choose $L_0>0$ and define positive lengths $L_n$ by $L_{n-1}/L_n=b_n$. Then there is a positive solution on a $(q+1)$-regular tree with a bi-infinite spine path whose edge $v_nv_{n+1}$ has length $L_n$, such that every vertex off the spine has equal incident lengths and the solution is nonconstant. If both values 2 and 3 occur among the $b_n$, then $L_n$ is not of the form $c\\rho^n$.",
+     "motivation": "HSXZ Remark 13 suggests scale-pattern flexibility for line solutions. This result carries the freedom of choosing the ratios $b_n$ over to every $T_q$, including even $q$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on Theorem 10 of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1, Section 5.1), which says these line lengths solve the equation.",
+     "contribution": "By Theorem 10 of HSXZ, the lengths $L_n$ give a positive solution on the line. The extension lemma (c3) then attaches constant-length branches at every spine vertex to reach $T_q$. Off the spine every vertex has equal incident lengths, and the spine ratios $L_{n-1}/L_n\\in\\{2,3\\}$ are not constant when both values occur."
+    },
+    "zh": {
+     "title": "T_q 上任意二选一的脊模式",
+     "statement": "定义同 c1。固定 $q\\ge2$ 与任意序列 $(b_n)_{n\\in\\mathbb Z}$,$b_n\\in\\{2,3\\}$。取 $L_0>0$,并由 $L_{n-1}/L_n=b_n$ 定义正长度 $L_n$。则存在 $(q+1)$-正则树上的正解及一条双向无穷脊路径,使边 $v_nv_{n+1}$ 的长度为 $L_n$,脊外每个顶点的关联边长相等,且该解非常数。若 $b_n$ 中 2 与 3 都出现,则 $L_n$ 不具有 $c\\rho^n$ 的形式。",
+     "motivation": "HSXZ 注记 13 提示直线解的尺度模式具有灵活性。本结果把自由选取比值 $b_n$ 的自由度推广到每个 $T_q$(包括偶数 $q$)上。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),建立在 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1,第5.1节)的定理 10 之上,该定理说明这些直线边长满足方程。",
+     "contribution": "由 HSXZ 定理 10,长度 $L_n$ 给出直线上的正解。再用延拓引理(c3)在每个脊顶点处接常长分支,得到 $T_q$ 上的解。脊外每个顶点的关联边长相等;当 2 与 3 都出现时,脊上比值 $L_{n-1}/L_n$ 不是常数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It depends on an external result (HSXZ Theorem 10) and on the extension lemma, so it is the least self-contained target here.",
+     "zh": "它依赖外部结果(HSXZ 定理 10)和延拓引理,是这里最不自成一体的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-4c667fdf7adcbf692117fd82"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The sequence b : ℤ → ℕ with values in {2,3}, L 0 > 0 and the recursion `L (n-1) = b n * L n` (equivalent to L_{n-1}/L_n = b_n given positivity, which follows from L 0 > 0) exactly encode the hypotheses. The conclusion asks for a (q+1)-regular tree carrying a positive solution and an injective bi-infinite path whose edge f n f (n+1) has length L n, equal stars off the path, nonconstancy, and, when both 2 and 3 occur, no c, ρ with L n = c ρ^n for all n ∈ ℤ; this is precisely the corollary. I independently checked the statement is true: with f(b)=b(1+b)/(1+b^2)=6/5 for b∈{2,3} and g(b)=(1+b)/(1+b^2)∈{3/5,2/5}, both roots of g^2-g+6/25=0, so every {2,3} line is a solution, and the extension lemma lifts it."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "5d04f7091803e52eaa0174fd335b986745b5c6d90bacaa5966a5711280ab5cd6",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "6b2422969dd41b483f91c4d8ca87b0a76ede41d15817a8d6866df83e84d70c4a",
+    "audit_sha256": "fcd277f798e0781074dcadca717ba8fd4d3b9cced8a4755b342e3ca5b4ad4ebe"
+   }
+  },
+  {
+   "id": "direct-8c0606e37728b19844812814",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 8500..8683 sha256 f33aa8dfc3de1ac541ad95598bae31a54f49ca0fd48108674215275df0ddbc21"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Edge residual `E_{ij} = (R_i^2 + R_j^2)/ℓ_{ij} - R_i - R_j` (note.tex, eq:motion). -/\nnoncomputable def treeResidual {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  (treeR G ℓ i ^ 2 + treeR G ℓ j ^ 2) / ℓ i j - treeR G ℓ i - treeR G ℓ j\n\n/-- Positive symmetric edge lengths solving eq:motion on every edge. -/\ndef IsPosSolution {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) : Prop :=\n  (∀ i j, G.Adj i j → 0 < ℓ i j) ∧ (∀ i j, G.Adj i j → ℓ i j = ℓ j i) ∧\n    ∀ i j, G.Adj i j → treeResidual G ℓ i j = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) (G : SimpleGraph V) (ℓ : V → V → ℝ),\n    G.IsTree →\n    (∀ i, (G.neighborSet i).Finite) →\n    (∃ i j, G.Adj i j) →\n    IsPosSolution G ℓ →\n    ((∃ s : ℝ, ∀ i j, G.Adj i j → ℓ i j = s) ↔ (∃ s : ℝ, ∀ i, treeR G ℓ i = s))\n",
+   "target_sha256": "800eda0f5f60202fbabe82bd3d1f6eeb008bef82dc0b507ef1d5c65fe453a993",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "800eda0f5f60202fbabe82bd3d1f6eeb008bef82dc0b507ef1d5c65fe453a993",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:32.676996838Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_i,d_i,R_i$, residual and positive solution as in c1.",
+     "domains": "$G$ a simple graph on an arbitrary type $V$; $\\ell:V\\times V\\to\\mathbb R$.",
+     "quantifiers": "For all such $G$, $\\ell$ satisfying the hypotheses: ($\\exists s,\\ \\forall$ edges $ij$, $\\ell_{ij}=s$) $\\iff$ ($\\exists s,\\ \\forall$ vertices $i$, $R_i=s$).",
+     "assumptions": "$G$ is a tree (connected, acyclic), locally finite, has at least one edge; $\\ell$ is a positive solution.",
+     "conclusions": "Edge lengths are all equal iff the vertex ratios are all equal.",
+     "boundaries": "Edgeless trees excluded (ratios would be $0/0$).",
+     "nonvacuity": "Any constant solution satisfies the hypotheses; c1's family gives positive solutions with nonconstant ratios.",
+     "why_useful": "A global replacement for the failed local equal-star condition of Conjecture 3.",
+     "prerequisites": "Direct computation from eq:motion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Constant edge lengths if and only if constant vertex ratios",
+     "statement": "Definitions as in c1. Let $G$ be a connected locally finite tree with at least one edge and let $\\ell$ be a positive solution. Then all edge lengths are equal if and only if all vertex ratios $R_i$ are equal.",
+     "motivation": "The local condition of Conjecture 3 (equal incident lengths at one vertex) fails to force constancy. This gives a global condition that does.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), for the equations of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1).",
+     "contribution": "If all lengths equal $s$, then $R_i=s$ for every $i$. Conversely, if $R_i\\equiv\\rho$, then $E_{ij}=0$ gives $2\\rho^2/\\ell_{ij}-2\\rho=0$, so $\\ell_{ij}=\\rho$ on every edge."
+    },
+    "zh": {
+     "title": "边长恒定当且仅当顶点比值恒定",
+     "statement": "定义同 c1。设 $G$ 为至少有一条边的连通局部有限树,$\\ell$ 为正解。则所有边长相等当且仅当所有顶点比值 $R_i$ 相等。",
+     "motivation": "猜想 3 的局部条件(某一顶点关联边长相等)并不能推出常数性。这里给出一个确实有效的整体条件。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),针对 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1)的方程。",
+     "contribution": "若所有边长等于 $s$,则每个 $R_i=s$。反之,若 $R_i\\equiv\\rho$,则由 $E_{ij}=0$ 得 $2\\rho^2/\\ell_{ij}-2\\rho=0$,故每条边上 $\\ell_{ij}=\\rho$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short, self-contained computation that is independent of the other targets.",
+     "zh": "一个简短、自成一体的计算,与其他目标无关。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses (tree, locally finite, at least one edge, positive solution) are those of the corollary, and the conclusion `(∃ s, ∀ i j, G.Adj i j → ℓ i j = s) ↔ (∃ s, ∀ i, treeR G ℓ i = s)` is 'edge lengths globally constant iff vertex ratios globally constant'. Connectedness plus one edge gives every vertex a neighbour, so c_i, d_i > 0 and R_i > 0, making both directions of the source proof go through; there is no encoding accident (e.g. 0/0) since edgeless graphs are excluded."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "6416597676a1b573b649138bdaa5e945fa20dc1748444c74a8d12bb53d73ccda",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "cb630b6aa3afa46b62ed5533b27c69dda8ee4c149f8d0155049a2b7be6721e2b",
+    "audit_sha256": "4cc479eed23e51b64dfe17693d34c47db1e3a3a0b1a4a4342ffaa8f8d43a9533"
+   }
+  },
+  {
+   "id": "direct-d8967b24b562386504b924ea",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6410aad4e631faaf755d59fbabc48afbd5135aa12018a17ead90f42abb0d4409",
+    "bytes": 15877,
+    "locator": "quote_1: bytes 9229..9637 sha256 386df0af35f24670638e99fbf180c1bbb1f1bdcc3f995df62e972e34fffcdc5e; quote_2: bytes 9724..9825 sha256 42558ef725b795589ce369a3487e32188aadb560182ca2465bdf5b94ff4af68a"
+   },
+   "lean": "import Mathlib\n\n/-- `c_i = ∑_{j ∼ i} ℓ_{ij}^{-1}` (note.tex, eq:definitions). -/\nnoncomputable def treeC {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, (ℓ i j)⁻¹\n\n/-- `d_i = ∑_{j ∼ i} ℓ_{ij}^{-2}` (note.tex, eq:definitions). -/\nnoncomputable def treeD {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  ∑ᶠ j ∈ G.neighborSet i, ((ℓ i j) ^ 2)⁻¹\n\n/-- `R_i = c_i / d_i` (note.tex, eq:definitions). -/\nnoncomputable def treeR {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i : V) : ℝ :=\n  treeC G ℓ i / treeD G ℓ i\n\n/-- Tree curvature, Equation (4.10) of HSXZ as quoted in note.tex:\n`K_{ij} = (2/ℓ_{ij}^2)(1/d_i + 1/d_j) - (R_i + R_j)/ℓ_{ij}`. -/\nnoncomputable def treeK {V : Type} (G : SimpleGraph V) (ℓ : V → V → ℝ) (i j : V) : ℝ :=\n  2 / ℓ i j ^ 2 * (1 / treeD G ℓ i + 1 / treeD G ℓ j) - (treeR G ℓ i + treeR G ℓ j) / ℓ i j\n\n/-- Vertices of the construction of Theorem `thm:family` (see c1). -/\ninductive SpineVert (q : ℕ) : Type\n  | spine : ℤ → SpineVert q\n  | branch : ℤ → Fin (q - 1) → List (Fin q) → SpineVert q\n\n/-- Generating adjacency relation of the construction of Theorem `thm:family`. -/\ndef spineRel (q : ℕ) : SpineVert q → SpineVert q → Prop\n  | .spine n, .spine m => m = n + 1\n  | .spine n, .branch m _ w => m = n ∧ w = []\n  | .branch n k w, .branch m k' w' => m = n ∧ k' = k ∧ ∃ x : Fin q, w' = x :: w\n  | _, _ => False\n\n/-- The graph of the construction (symmetrization of `spineRel`). -/\ndef spineGraph (q : ℕ) : SimpleGraph (SpineVert q) := SimpleGraph.fromRel (spineRel q)\n\n/-- Lengths of Theorem `thm:family`: spine edge `v_n v_{n+1}` has length `a s_n`,\n`a = (r^2+1)/(r+1)`, `s_n = t r^n`; branch and attachment edges at `n` have length `s_n`. -/\nnoncomputable def spineLen (q : ℕ) (t r : ℝ) : SpineVert q → SpineVert q → ℝ\n  | .spine n, .spine m => (r ^ 2 + 1) / (r + 1) * (t * r ^ (min n m))\n  | .spine _, .branch m _ _ => t * r ^ m\n  | .branch m _ _, _ => t * r ^ m\n\ndef wishpool_target_prop : Prop :=\n  (∀ (q : ℕ), 2 ≤ q → ∀ (t r : ℝ), 0 < t → 0 < r → r ≠ 1 →\n    let B : ℝ := (q : ℝ) - 1 + (r + 1) ^ 2 / (r ^ 2 + 1);\n    (∀ (n : ℤ) (k : Fin (q - 1)) (w : List (Fin q)) (x : Fin q),\n      treeK (spineGraph q) (spineLen q t r) (.branch n k (x :: w)) (.branch n k w)\n        = 4 / ((q : ℝ) + 1) - 2) ∧\n    (∀ (n : ℤ) (k : Fin (q - 1)),\n      treeK (spineGraph q) (spineLen q t r) (.spine n) (.branch n k [])\n        = 2 / B + 2 / ((q : ℝ) + 1) - 2) ∧\n    2 / B + 2 / ((q : ℝ) + 1) - 2 > 4 / ((q : ℝ) + 1) - 2 ∧\n    (∃ i j i' j', (spineGraph q).Adj i j ∧ (spineGraph q).Adj i' j' ∧\n      treeK (spineGraph q) (spineLen q t r) i j ≠ treeK (spineGraph q) (spineLen q t r) i' j')) ∧\n  (let B : ℝ := (2 : ℝ) - 1 + ((2 : ℝ) + 1) ^ 2 / ((2 : ℝ) ^ 2 + 1);\n    4 / ((2 : ℝ) + 1) - 2 = -2 / 3 ∧ 2 / B + 2 / ((2 : ℝ) + 1) - 2 = -13 / 21)\n",
+   "target_sha256": "ff0188187c699b9c0841cbd5a42e01470099b2c9441fb3a186957e2da183374e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ff0188187c699b9c0841cbd5a42e01470099b2c9441fb3a186957e2da183374e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:42.668966421Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$c_i,d_i,R_i$ as in c1; tree curvature (eq. (4.10) of HSXZ as quoted): $K_{ij}=\\frac2{\\ell_{ij}^2}(\\frac1{d_i}+\\frac1{d_j})-\\frac{R_i+R_j}{\\ell_{ij}}$. The geometric-spine solution is the explicit graph and lengths of c1. $B=q-1+(r+1)^2/(r^2+1)$.",
+     "domains": "$q\\in\\mathbb N$, $t,r\\in\\mathbb R$, $n\\in\\mathbb Z$, branch label in $\\{0..q-2\\}$, words over $\\{1..q\\}$.",
+     "quantifiers": "For all $q\\ge2$, $t>0$, $r>0$, $r\\ne1$: for every branch-internal edge $K=4/(q+1)-2$; for every attachment edge $K=2/B+2/(q+1)-2$; the latter is strictly larger; and some two edges have different curvature. Separately, at $q=r=2$ the values are $-2/3$ and $-13/21$.",
+     "assumptions": "$q\\ge2$, $t>0$, $r>0$, $r\\ne1$ (the nonconstant members of the family).",
+     "conclusions": "$K_{\\rm branch}=\\frac4{q+1}-2$, $K_{\\rm attach}=\\frac2B+\\frac2{q+1}-2$, $K_{\\rm attach}>K_{\\rm branch}$, curvature not constant; cubic values $-2/3$, $-13/21$.",
+     "boundaries": "$r=1$ excluded (then $B=q+1$ and the two curvatures coincide).",
+     "nonvacuity": "Same instances as c1, e.g. the cubic $q=r=2$, $t=1$ example.",
+     "why_useful": "Distinguishes these solutions from constant-curvature metrics on trees and from the half-half curvature formulas of HSXZ Remark 11.",
+     "prerequisites": "Equation (4.10) of HSXZ; computations of $d_i$ in the proof of Theorem thm:family (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The geometric-spine solutions have nonconstant tree curvature",
+     "statement": "Definitions as in c1. Define the tree curvature $K_{ij}=\\frac{2}{\\ell_{ij}^2}\\left(\\frac1{d_i}+\\frac1{d_j}\\right)-\\frac{R_i+R_j}{\\ell_{ij}}$ (eq. (4.10) of HSXZ). For the solutions of c1 ($q\\ge2$, $t>0$, $r>0$, $r\\ne1$), put $B=q-1+\\frac{(r+1)^2}{r^2+1}$. Every edge inside a branch has $K_{\\rm branch}=\\frac4{q+1}-2$, every attachment edge has $K_{\\rm attach}=\\frac2B+\\frac2{q+1}-2$, and $K_{\\rm attach}>K_{\\rm branch}$, so the curvature is not constant. For $q=r=2$ the values are $-2/3$ and $-13/21$.",
+     "motivation": "It shows these solutions differ from constant-curvature metrics on trees, so they are genuinely new relative to the constant solutions.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the curvature formula is eq. (4.10) of Huang, Stoica, Xia and Zhong (arXiv:2006.06716v1).",
+     "contribution": "It uses the values of $d_i$ computed in the proof of the family theorem (c1) and substitutes them into $K_{ij}$ for the two edge types. The inequality $K_{\\rm attach}>K_{\\rm branch}$ is strict exactly when $r\\ne1$, since at $r=1$ we get $B=q+1$ and the curvatures coincide."
+    },
+    "zh": {
+     "title": "几何脊解的树曲率非常数",
+     "statement": "定义同 c1。定义树曲率 $K_{ij}=\\frac{2}{\\ell_{ij}^2}\\left(\\frac1{d_i}+\\frac1{d_j}\\right)-\\frac{R_i+R_j}{\\ell_{ij}}$(HSXZ 式 (4.10))。对 c1 中的解($q\\ge2$,$t>0$,$r>0$,$r\\ne1$),令 $B=q-1+\\frac{(r+1)^2}{r^2+1}$。分支内部每条边满足 $K_{\\rm branch}=\\frac4{q+1}-2$,每条连接边满足 $K_{\\rm attach}=\\frac2B+\\frac2{q+1}-2$,且 $K_{\\rm attach}>K_{\\rm branch}$,故曲率非常数。当 $q=r=2$ 时两值分别为 $-2/3$ 与 $-13/21$。",
+     "motivation": "这说明这些解不同于树上的常曲率度量,相对于常数解确为新解。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文);曲率公式为 Huang、Stoica、Xia 与 Zhong(arXiv:2006.06716v1)的式 (4.10)。",
+     "contribution": "利用 c1 定理证明中算出的 $d_i$ 值,把它们代入两类边的 $K_{ij}$。不等式 $K_{\\rm attach}>K_{\\rm branch}$ 恰在 $r\\ne1$ 时严格成立,因为 $r=1$ 时 $B=q+1$,两个曲率相等。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an explicit computation on top of c1's family and adds a geometric reading of the result.",
+     "zh": "它是在 c1 的解族上做的显式计算,给结果补充几何解读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a02dbbf2764b16192d8665a7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`treeK` is HSXZ (4.10) as quoted, K_ij = 2/ℓ^2 (1/d_i + 1/d_j) - (R_i+R_j)/ℓ, evaluated on the same concrete model as c1; the branch-internal edge (branch n k (x::w), branch n k w) and attachment edge (spine n, branch n k []) are exactly the two edge types of the corollary. B = (q:ℝ) - 1 + (r+1)^2/(r^2+1) is a real expression without ℕ truncation, and I verified the formulas: d = (q+1)/s_n^2 at branch vertices gives 4/(q+1)-2, d = B/s_n^2 at v_n gives 2/B+2/(q+1)-2, and at q=r=2 B=14/5 gives -2/3 and -13/21. The statement also includes the strict inequality and nonconstancy of curvature under q ≥ 2, t > 0, r > 0, r ≠ 1, matching 'every nonconstant geometric-spine solution'."
+   },
+   "provenance": {
+    "whole_key": "f9d603845204dbe3efaf1f3665beecc38c98f9582763801bd5093ff02b5cc1f9",
+    "child_key": "5b4f729bdee9f1856d014d83bab241422a4ddc4cc52b35f8763dfc6b915c7cf2",
+    "whole_proposal_sha256": "cf7dbb26ff430a137dc0cca9d14c5520c53cf9dff4ef8318350c794b94448fdf",
+    "whole_audit_sha256": "88b80f3fb01476bd8bd23c456c61fdf8fc44b9eb32b3dd5b2c4e40116ebe4eb3",
+    "proposal_sha256": "732b4fa419b43b5f3c961a35826076a17edfff0e50d3445e9f430f6a3505f297",
+    "audit_sha256": "4a90cd4c1ae290c64b189da9b7bec8030652aa9136063f8ba07afb6f62368e72"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

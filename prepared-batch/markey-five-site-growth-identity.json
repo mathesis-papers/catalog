@@ -1,0 +1,693 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "markey-five-site-growth-identity",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24483899-proof-of-markey-s-five-site-growth-identity-and-shannon-s-region-formulas",
+  "revision": "fae40befb143cab5e0d46044a1a007d82df99686",
+  "tree": "b648ea25cfd31d65b7b3163f34ec39271b447c9b"
+ },
+ "archive_sha256": "365afc3e7f8e9cfab53e3a2a3c20e3f2957ca41eeba33228acf1f75287d62261",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24483899\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24483900\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15872, \"sha256\": \"365afc3e7f8e9cfab53e3a2a3c20e3f2957ca41eeba33228acf1f75287d62261\", \"url\": \"/api/v1/collected-papers/markey-five-site-growth-identity/files/source?version=3\"}, \"work\": \"markey-five-site-growth-identity\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-9c4d5ef6453833c399475d3c",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 3841..4226 sha256 f366e71e82d30c9b9e73191b0ed1608ca5081592270c54e9b4b11130217fea7b; quote_2: bytes 1480..1556 sha256 fe0de2bff0bdec8068135d114cefda3ba3093c0a5fe382d5420a6da75a647f74; quote_3: bytes 1779..1989 sha256 0b959a63cb13639d8af1107e79d2440a6ee7d7b91a4fbfe7565b7b0d4aee66a7"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: the six neighbour displacements D of the triangular lattice in axial coordinates\ndef markeyD : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- note.tex §1: S_m(0) = {(j,0) : 0 ≤ j < m},\n-- S_m(n+1) = S_m(n) ∪ {p : |(p+D) ∩ S_m(n)| ≥ 2}  (simultaneous update)\ndef markeyGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | p.2 = 0 ∧ 0 ≤ p.1 ∧ p.1 < (m : ℤ)}\n  | n + 1 => markeyGrowth m n ∪ {p | 2 ≤ {d | d ∈ markeyD ∧ p + d ∈ markeyGrowth m n}.ncard}\n\n-- note.tex §1: a_m(n) = |S_m(n)|\nnoncomputable def markeyA (m n : ℕ) : ℕ := (markeyGrowth m n).ncard\n\n-- note.tex §1: Shannon's construction: retain two distinct initial points and at each\n-- step adjoin the intersections of distinct circles centred at retained points, all of\n-- radius the initial separation.\ndef shannonPts (p₀ p₁ : ℂ) : ℕ → Set ℂ\n  | 0 => {p₀, p₁}\n  | n + 1 => shannonPts p₀ p₁ n ∪\n      {z | ∃ c₁ ∈ shannonPts p₀ p₁ n, ∃ c₂ ∈ shannonPts p₀ p₁ n, c₁ ≠ c₂ ∧\n        dist z c₁ = dist p₀ p₁ ∧ dist z c₂ = dist p₀ p₁}\n\n-- v(n): number of retained points at iteration n\nnoncomputable def shannonV (p₀ p₁ : ℂ) (n : ℕ) : ℕ := (shannonPts p₀ p₁ n).ncard\n\n-- note.tex eq. (polygon): P(L,n)\ndef markeyP (L n : ℤ) : Set (ℤ × ℤ) :=\n  {q | 0 ≤ q.1 ∧ q.1 ≤ L ∧ 0 ≤ q.2 ∧ q.2 ≤ L ∧ n < q.1 + q.2 ∧ q.1 + q.2 < 2 * L - n ∧\n    q.1 ≡ q.2 [ZMOD 3]}\n\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 2 ≤ m → m ≤ 5 → ∀ n : ℕ, 2 ≤ n →\n      Set.BijOn (fun p : ℤ × ℤ => (p.1 - p.2 + (n : ℤ), p.1 + 2 * p.2 + (n : ℤ)))\n        (markeyGrowth m n) (markeyP ((m : ℤ) - 1 + 2 * (n : ℤ)) (n : ℤ))) ∧\n  (∀ p₀ p₁ : ℂ, p₀ ≠ p₁ → ∀ n : ℕ, shannonV p₀ p₁ n = markeyA 2 n) ∧\n  (∀ p₀ p₁ : ℂ, p₀ ≠ p₁ → ∀ n : ℕ, 2 ≤ n → markeyA 5 n = shannonV p₀ p₁ n + 4 * n + 7)\n",
+   "target_sha256": "789cd7d5ad5cca54b92df9cb60d716c622adf0b2a85645e8b78bc7e5bf508626",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "789cd7d5ad5cca54b92df9cb60d716c622adf0b2a85645e8b78bc7e5bf508626",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:12:36.186257697Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Triangular lattice in axial coordinates $(x,y)\\in\\mathbb Z^2$ with neighbour set $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$. For $2\\le m\\le5$: $S_m(0)=\\{(j,0):0\\le j<m\\}$, $S_m(n+1)=S_m(n)\\cup\\{p:|(p+D)\\cap S_m(n)|\\ge2\\}$ (simultaneous update), $a_m(n)=|S_m(n)|$. $P(L,n)=\\{(u,v)\\in\\mathbb Z^2: 0\\le u,v\\le L,\\ n<u+v<2L-n,\\ u\\equiv v\\pmod 3\\}$. Shannon's construction: given two distinct points $p_0,p_1$ of the plane, $T(0)=\\{p_0,p_1\\}$ and $T(n+1)=T(n)\\cup\\{z:$ $z$ lies on two distinct circles of radius $|p_0-p_1|$ centred at points of $T(n)\\}$; $v(n)=|T(n)|$.",
+     "domains": "$m\\in\\mathbb N$ with $2\\le m\\le5$; $n\\in\\mathbb N$; lattice points in $\\mathbb Z^2$; $L=m-1+2n\\in\\mathbb Z$; initial points $p_0\\ne p_1$ in the Euclidean plane (modelled as $\\mathbb C$).",
+     "quantifiers": "(i) for all $m\\in[2,5]$ and all $n\\ge2$, the map $(x,y)\\mapsto(x-y+n,x+2y+n)$ is a bijection $S_m(n)\\to P(m-1+2n,n)$; (ii) for all distinct $p_0,p_1$ and all $n\\ge0$, $v(n)=a_2(n)$; (iii) for all distinct $p_0,p_1$ and all $n\\ge2$, $a_5(n)=v(n)+4n+7$.",
+     "assumptions": "$2\\le m\\le 5$, $n\\ge2$ for the shape and for the difference identity; $p_0\\neq p_1$ (\"two distinct initial points\"). No other hypotheses.",
+     "conclusions": "The shape bijection (i), the identification $v(n)=a_2(n)$ for every $n\\ge0$ (ii), and Markey's identity $a_5(n)=v(n)+4n+7$ for $n\\ge2$ (iii).",
+     "boundaries": "The restriction $n\\ge2$ is essential: the source notes $a_5(0)-v(0)=3$ and $a_5(1)-v(1)=9$. The shape statement is only asserted for $n\\ge2$ (at $n=1$ the shape is a different set of three rows). $v=a_2$ holds including $n=0$.",
+     "nonvacuity": "All hypotheses are satisfiable: e.g. $m=5,n=2$, $p_0=0,p_1=1$; $S_5(2)$ is listed explicitly in the source (rows $y=-2,\\dots,2$), and the totals $v=2,4,8$ at $n=0,1,2$ are given. The sets are finite so the cardinalities are genuine.",
+     "why_useful": "Proves Markey's conjecture in OEIS A400701 and gives the exact geometry of threshold-two triangular growth from collinear seeds, from which all counting formulas in the paper follow.",
+     "prerequisites": "Lemma (hexagon boundary law, c2); the explicit computation of $S_m(1)$ and $S_m(2)$; classification of unit-circle intersections of lattice centres (Section 3); the count $|P(L,n)|=\\sum_r b_r(L)^2-2C(n)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hexagonal shape of threshold-two growth and Markey's identity a_5(n) = v(n) + 4n + 7",
+     "statement": "Work in axial coordinates $(x,y)\\in\\mathbb Z^2$ on the triangular lattice with neighbour set $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$. For $2\\le m\\le5$ let $S_m(0)=\\{(j,0):0\\le j<m\\}$ and $S_m(n+1)=S_m(n)\\cup\\{p:|(p+D)\\cap S_m(n)|\\ge2\\}$ (simultaneous update), and $a_m(n)=|S_m(n)|$. Let $P(L,n)=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ n<u+v<2L-n,\\ u\\equiv v\\pmod 3\\}$. Shannon's construction: for distinct points $p_0,p_1$ of the plane, $T(0)=\\{p_0,p_1\\}$ and $T(n+1)=T(n)\\cup\\{z: z$ lies on two distinct circles of radius $|p_0-p_1|$ centred at points of $T(n)\\}$, and $v(n)=|T(n)|$. Claims: (i) for $2\\le m\\le5$ and $n\\ge2$, $(x,y)\\mapsto(x-y+n,\\,x+2y+n)$ is a bijection from $S_m(n)$ onto $P(m-1+2n,n)$; (ii) $v(n)=a_2(n)$ for all $n\\ge0$ and all distinct $p_0,p_1$; (iii) $a_5(n)=v(n)+4n+7$ for all $n\\ge2$.",
+     "motivation": "Growth from collinear seeds under a 'two occupied neighbours' rule is a natural cellular process, and Shannon's circle-intersection construction is a classical geometric one. The identity $a_5=v+4n+7$ was conjectured by Markey in OEIS A400701; the exact shape of the occupied set gives all counting formulas of the paper.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The identity is Markey's conjecture recorded in OEIS A400701; $v(n)$ is Shannon's sequence A374338.",
+     "contribution": "After the determinant-3 change of coordinates, the occupied set at time $n\\ge2$ is shown by induction (using the hexagon boundary law, c2, together with explicit computation of $S_m(1)$ and $S_m(2)$) to be the residue-class points of an expanding hexagon. Shannon's construction is identified with two-site growth, so $v=a_2$. Counting lattice points in the hexagons for $m=2$ and $m=5$ and subtracting gives $4n+7$."
+    },
+    "zh": {
+     "title": "阈值为二的生长的六边形形状与 Markey 恒等式 a_5(n) = v(n) + 4n + 7",
+     "statement": "在三角格点的轴坐标 $(x,y)\\in\\mathbb Z^2$ 中，邻居集为 $D=\\{(1,0),(0,1),(-1,1),(-1,0),(0,-1),(1,-1)\\}$。对 $2\\le m\\le5$，令 $S_m(0)=\\{(j,0):0\\le j<m\\}$，$S_m(n+1)=S_m(n)\\cup\\{p:|(p+D)\\cap S_m(n)|\\ge2\\}$（同步更新），$a_m(n)=|S_m(n)|$。令 $P(L,n)=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ n<u+v<2L-n,\\ u\\equiv v\\pmod 3\\}$。Shannon 构造：对平面上两个不同的点 $p_0,p_1$，$T(0)=\\{p_0,p_1\\}$，$T(n+1)=T(n)\\cup\\{z: z$ 位于以 $T(n)$ 中点为圆心、半径为 $|p_0-p_1|$ 的两个不同圆上$\\}$，$v(n)=|T(n)|$。结论：(i) 对 $2\\le m\\le5$ 和 $n\\ge2$，映射 $(x,y)\\mapsto(x-y+n,\\,x+2y+n)$ 是 $S_m(n)$ 到 $P(m-1+2n,n)$ 的双射；(ii) 对所有不同的 $p_0,p_1$ 及所有 $n\\ge0$，$v(n)=a_2(n)$；(iii) 对所有 $n\\ge2$，$a_5(n)=v(n)+4n+7$。",
+     "motivation": "从共线种子出发、按“至少两个已占邻居”规则的生长是自然的元胞过程，而 Shannon 的圆交点构造是经典的几何构造。恒等式 $a_5=v+4n+7$ 由 Markey 在 OEIS A400701 中猜想；占据集的精确形状给出本文所有计数公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该恒等式是 OEIS A400701 中 Markey 的猜想；$v(n)$ 是 Shannon 的序列 A374338。",
+     "contribution": "经行列式为 3 的坐标变换后，利用六边形边界律（c2）以及对 $S_m(1)$、$S_m(2)$ 的显式计算，通过归纳证明 $n\\ge2$ 时占据集恰为不断扩张的六边形中的剩余类点。Shannon 构造被识别为两点生长，故 $v=a_2$。对 $m=2$ 与 $m=5$ 的六边形计数并相减即得 $4n+7$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the central theorem; it needs the boundary law, base cases and a lattice-point count, so it is the hardest and best attacked after the pieces.",
+     "zh": "这是核心定理，需要边界律、基础情形与格点计数，难度最高，宜在掌握各部分之后再处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-f661569af8443292b527a997"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "markeyGrowth transcribes the source recursion S_m(0)={(j,0):0<=j<m}, S_m(n+1)=S_m(n) ∪ {p : |(p+D)∩S_m(n)|>=2} directly (counting moves d∈D with p+d∈S equals |(p+D)∩S| since translation is injective), and shannonPts adjoins exactly the points lying on two circles of radius dist p₀ p₁ about distinct retained centres, which is Shannon's rule; quantifying over all distinct p₀,p₁ ∈ ℂ is justified by the source's similarity remark. markeyP matches eq. (polygon) with strict sum bounds and u≡v mod 3, L=(m:ℤ)-1+2n, the map is (x-y+n, x+2y+n), and the three conjuncts reproduce the bijection for 2<=m<=5, n>=2, v(n)=a_2(n) for all n>=0, and a_5(n)=v(n)+4n+7 for n>=2 (stated additively in ℕ, so no truncation). Spot checks (e.g. |P(5,2)|=8=v(2), a_5(2)=23) confirm the statement is non-vacuous and consistent with the source values."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "83a67c8161d3094531e5bc419c0b925b09dcea4f755a06b95c6a91b7309113da",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "f5949e3d4d51f7599971758b6e1ed4257811908a527ff84843960172f240712c",
+    "audit_sha256": "402937fd95256a6f1c594887dbf905dff4f22d40380a3c21fa54ca7c3d17f265"
+   }
+  },
+  {
+   "id": "direct-f661569af8443292b527a997",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 4508..4657 sha256 175d3135c78f6cf400967fee44e022cc71f6f9bd0bd4d8b7f83baa2684bf783d; quote_2: bytes 4313..4379 sha256 bd39e38a589cf0e4c385c02ff14247c6386062c41e5e1d69e7e7161492f72518; quote_3: bytes 4421..4470 sha256 6cd8216b2055851539c7d373871cfa333dca77a13c3d7f1a5a589929a20d7c6e"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §2: H(A,L) = {(u,v) ∈ ℤ² : 0 ≤ u,v ≤ L, A ≤ u+v ≤ 2L-A}\ndef markeyH (A L : ℤ) : Set (ℤ × ℤ) :=\n  {q | 0 ≤ q.1 ∧ q.1 ≤ L ∧ 0 ≤ q.2 ∧ q.2 ≤ L ∧ A ≤ q.1 + q.2 ∧ q.1 + q.2 ≤ 2 * L - A}\n\n-- note.tex §2: transformed neighbour moves E\ndef markeyE : Set (ℤ × ℤ) := {(1, 1), (-1, 2), (2, -1), (-1, -1), (1, -2), (-2, 1)}\n\n-- \"p has at least two distinct E-neighbors in H(A,L)\": at least two e ∈ E with p+e ∈ H(A,L)\n-- (distinct moves give distinct neighbours p+e).\ndef wishpool_target_prop : Prop :=\n  ∀ A L : ℤ, 3 ≤ A → A + 2 ≤ L → ∀ p : ℤ × ℤ,\n    (p ∈ markeyH A L ∨ 2 ≤ {e | e ∈ markeyE ∧ p + e ∈ markeyH A L}.ncard) ↔\n      p + (1, 1) ∈ markeyH (A + 1) (L + 2)\n",
+   "target_sha256": "7bce946acaec7c12058a1ad54bf35ab2359d96f879fe400d0cd0d8dc0ded67bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7bce946acaec7c12058a1ad54bf35ab2359d96f879fe400d0cd0d8dc0ded67bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:12:44.923647631Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H(A,L)=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$; $E=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$ (the lattice neighbour moves after the coordinate change). An $E$-neighbour of $p$ in $H(A,L)$ is a point $p+e\\in H(A,L)$ with $e\\in E$.",
+     "domains": "$A,L\\in\\mathbb Z$, $p\\in\\mathbb Z^2$.",
+     "quantifiers": "For all integers $A,L$ with $A\\ge3$ and $L\\ge A+2$, and for all $p\\in\\mathbb Z^2$: the equivalence holds.",
+     "assumptions": "$A\\ge3$, $L\\ge A+2$.",
+     "conclusions": "$p\\in H(A,L)$ or $|\\{e\\in E: p+e\\in H(A,L)\\}|\\ge2$ if and only if $p+(1,1)\\in H(A+1,L+2)$.",
+     "boundaries": "Endpoints $A=3$ and $L=A+2$ are included. Inequalities in $H$ are non-strict.",
+     "nonvacuity": "E.g. $A=3$, $L=5$ (used in the source with $A=n+1$, $L=m-1+2n$, $n\\ge2$); the source's verify.py tests $3\\le A\\le10$, $2\\le L-A\\le10$.",
+     "why_useful": "This is the induction step of the shape theorem: one round of threshold-two growth turns the hexagon into the next hexagon, shifted by $(1,1)$ in transformed coordinates.",
+     "prerequisites": "Elementary case analysis (table of boundary cases in the proof)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hexagon boundary law: one growth step turns H(A,L) into a shifted H(A+1,L+2)",
+     "statement": "Let $H(A,L)=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$ and $E=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$. For all integers $A\\ge3$, $L\\ge A+2$ and all $p\\in\\mathbb Z^2$: $p\\in H(A,L)$ or $|\\{e\\in E: p+e\\in H(A,L)\\}|\\ge2$ if and only if $p+(1,1)\\in H(A+1,L+2)$.",
+     "motivation": "$E$ is the set of lattice neighbour moves after the coordinate change, so the statement says one round of threshold-two growth maps a hexagon to the next hexagon. It is the induction step of the shape theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof is an elementary case analysis over the boundary positions of the hexagon, tabulating which points outside $H(A,L)$ have at least two neighbours inside. The endpoint cases $A=3$ and $L=A+2$ are included."
+    },
+    "zh": {
+     "title": "六边形边界律：一步生长把 H(A,L) 变为平移后的 H(A+1,L+2)",
+     "statement": "令 $H(A,L)=\\{(u,v)\\in\\mathbb Z^2:0\\le u,v\\le L,\\ A\\le u+v\\le 2L-A\\}$，$E=\\{(1,1),(-1,2),(2,-1),(-1,-1),(1,-2),(-2,1)\\}$。对所有整数 $A\\ge3$、$L\\ge A+2$ 及所有 $p\\in\\mathbb Z^2$：$p\\in H(A,L)$ 或 $|\\{e\\in E: p+e\\in H(A,L)\\}|\\ge2$ 当且仅当 $p+(1,1)\\in H(A+1,L+2)$。",
+     "motivation": "$E$ 是坐标变换后的格点邻居位移集合，因此该命题说明一轮阈值为二的生长把一个六边形映为下一个六边形。它是形状定理的归纳步骤。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "证明是对六边形边界位置的初等分情形讨论，列表给出 $H(A,L)$ 外哪些点在内部至少有两个邻居。端点情形 $A=3$ 与 $L=A+2$ 也包含在内。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained, elementary, a finite case analysis, and needs none of the other targets.",
+     "zh": "它自成一体，是初等的有限分情形讨论，不依赖其他目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "markeyH and markeyE are verbatim transcriptions of H(A,L) (non-strict bounds 0<=u,v<=L, A<=u+v<=2L-A) and the six transformed moves E. 'At least two distinct E-neighbors there' is encoded as ncard {e∈E | p+e∈H(A,L)} >= 2, which equals the number of distinct neighbour points because p+e is injective in e; the hypotheses A>=3, L>=A+2 over ℤ and the conclusion p+(1,1)∈H(A+1,L+2) are exactly the source's, and unfolding the latter gives the source's expanded inequalities (-1<=u,v<=L+1, A-1<=u+v<=2L-A+1)."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "60d361909e2b0bbb4bd0b8ea39b79298fddd21d603e0c1f92c0de3d28ded087a",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "cf57d967394e567c2cccfbd1ed2187b705842cc8a0f6f5975554a9f52a44f6f5",
+    "audit_sha256": "d72aef6c32694e217de8264706ba7b81ab07d494e9bb5870a9a2941b6c9e0cab"
+   }
+  },
+  {
+   "id": "direct-eb2a2305d776e72eb00109a0",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 10603..11019 sha256 57ee87464f43520a76b8f461fbb74a376981f9c9ca9a6fca688a57efe060ec26"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: the six neighbour displacements D of the triangular lattice in axial coordinates\ndef markeyD : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- note.tex §1: S_m(0) = {(j,0) : 0 ≤ j < m},\n-- S_m(n+1) = S_m(n) ∪ {p : |(p+D) ∩ S_m(n)| ≥ 2}  (simultaneous update)\ndef markeyGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | p.2 = 0 ∧ 0 ≤ p.1 ∧ p.1 < (m : ℤ)}\n  | n + 1 => markeyGrowth m n ∪ {p | 2 ≤ {d | d ∈ markeyD ∧ p + d ∈ markeyGrowth m n}.ncard}\n\n-- note.tex §1: a_m(n) = |S_m(n)|\nnoncomputable def markeyA (m n : ℕ) : ℕ := (markeyGrowth m n).ncard\n\n-- note.tex §1: Shannon's construction: retain two distinct initial points and at each\n-- step adjoin the intersections of distinct circles centred at retained points, all of\n-- radius the initial separation.\ndef shannonPts (p₀ p₁ : ℂ) : ℕ → Set ℂ\n  | 0 => {p₀, p₁}\n  | n + 1 => shannonPts p₀ p₁ n ∪\n      {z | ∃ c₁ ∈ shannonPts p₀ p₁ n, ∃ c₂ ∈ shannonPts p₀ p₁ n, c₁ ≠ c₂ ∧\n        dist z c₁ = dist p₀ p₁ ∧ dist z c₂ = dist p₀ p₁}\n\n-- v(n): number of retained points at iteration n\nnoncomputable def shannonV (p₀ p₁ : ℂ) (n : ℕ) : ℕ := (shannonPts p₀ p₁ n).ncard\n\ndef wishpool_target_prop : Prop :=\n  (∀ p₀ p₁ : ℂ, p₀ ≠ p₁ → ∀ n : ℕ, 1 ≤ n →\n      (shannonV p₀ p₁ n : ℚ) =\n        if n % 3 = 0 then (3 * (n : ℚ) ^ 2 + 5 * n) / 3\n        else if n % 3 = 1 then (3 * (n : ℚ) ^ 2 + 5 * n + 4) / 3\n        else (3 * (n : ℚ) ^ 2 + 5 * n + 2) / 3) ∧\n  (∀ n : ℕ, 2 ≤ n →\n      (markeyA 5 n : ℚ) = (3 * (n : ℚ) ^ 2 + 17 * n + 25 - 2 * (((n - 1) % 3 : ℕ) : ℚ)) / 3) ∧\n  markeyA 5 0 = 5 ∧ markeyA 5 1 = 13 ∧\n  (∀ n : ℕ, markeyA 3 n = if 0 < n ∧ n % 3 = 0 then n ^ 2 + 3 * n + 1 else n ^ 2 + 3 * n + 3) ∧\n  (∀ n : ℕ, (markeyA 4 n : ℚ) = (3 * (n : ℚ) ^ 2 + 13 * n + 12 + 2 * ((n % 3 : ℕ) : ℚ)) / 3)\n",
+   "target_sha256": "5df50a2eadf996b300dec22434fb3137668ce8c6f350d0678fdbc94c58642a17",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5df50a2eadf996b300dec22434fb3137668ce8c6f350d0678fdbc94c58642a17",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:12:56.055745261Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_m(n)$, $a_m(n)=|S_m(n)|$ and Shannon's $v(n)$ exactly as in c1 (threshold-two growth on the triangular lattice from $m$ collinear sites; retained points of the fixed-radius circle-intersection construction from two distinct points).",
+     "domains": "$n\\in\\mathbb N$; values compared in $\\mathbb Q$ (the right-hand sides are integers).",
+     "quantifiers": "For all distinct initial points and all $n\\ge1$: formula for $v(n)$. For all $n\\ge2$: formula for $a_5(n)$. For all $n\\ge0$: formulas for $a_3(n)$ and $a_4(n)$.",
+     "assumptions": "$n\\ge1$ for $v$, $n\\ge2$ for $a_5$ (plus stated values at $0,1$), $n\\ge0$ for $a_3,a_4$; initial points distinct.",
+     "conclusions": "$v(n)=(3n^2+5n+\\{0,4,2\\})/3$ according as $n\\equiv0,1,2\\pmod 3$; $a_5(n)=(3n^2+17n+25-2((n-1)\\bmod3))/3$ for $n\\ge2$, $a_5(0)=5$, $a_5(1)=13$; $a_3(n)=n^2+3n+1$ if $n>0$ and $3\\mid n$, else $n^2+3n+3$; $a_4(n)=(3n^2+13n+12+2(n\\bmod 3))/3$.",
+     "boundaries": "$v$ formula excludes $n=0$ ($v(0)=2$). $a_5$ formula excludes $n=0,1$, whose values are given separately. $a_3(0)=3$ falls in the 'otherwise' case.",
+     "nonvacuity": "Unconditional for each $n$ in range; e.g. $v(1)=4$, $v(2)=8$, $a_5(0)=5$, $a_5(1)=13$ are recorded in the source.",
+     "why_useful": "Gives the explicit OEIS formulas for A374338, A400699, A400700, A400701.",
+     "prerequisites": "Theorem (c1) shape, the counting formula $|P(L,n)|=\\sum_r b_r(L)^2-2C(n)$ and the slice counts of $C(n)$; $a_m(0)=m$, $a_m(1)=3m-2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed quasipolynomial formulas for v(n), a_3(n), a_4(n), a_5(n)",
+     "statement": "With $S_m(n)$, $a_m(n)=|S_m(n)|$ and Shannon's $v(n)$ as in the first target (threshold-two growth on the triangular lattice from $m$ collinear sites; the fixed-radius circle-intersection construction from two distinct points): for $n\\ge1$, $v(n)=(3n^2+5n)/3,\\ (3n^2+5n+4)/3,\\ (3n^2+5n+2)/3$ according as $n\\equiv0,1,2\\pmod3$. For $n\\ge2$, $a_5(n)=\\big(3n^2+17n+25-2((n-1)\\bmod3)\\big)/3$, with $a_5(0)=5$, $a_5(1)=13$. For $n\\ge0$, $a_3(n)=n^2+3n+1$ if $n>0$ and $n\\equiv0\\pmod3$, and $a_3(n)=n^2+3n+3$ otherwise; $a_4(n)=\\big(3n^2+13n+12+2(n\\bmod3)\\big)/3$.",
+     "motivation": "These are the explicit forms of the OEIS sequences A374338, A400699, A400700 and A400701, previously known only as data and conjectures.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the sequences are recorded in OEIS A374338 (Shannon) and A400699–A400701 (Markey).",
+     "contribution": "Using the hexagon description of the occupied sets, the number of residue-class points is computed as a sum of squares of row counts minus a correction term from the cut corners, and its dependence on $n \\bmod 3$ is evaluated. This yields the quasipolynomials for every $m$ from 3 to 5 and, via $v=a_2$, for $v$."
+    },
+    "zh": {
+     "title": "v(n)、a_3(n)、a_4(n)、a_5(n) 的拟多项式闭式公式",
+     "statement": "沿用第一个目标中的 $S_m(n)$、$a_m(n)=|S_m(n)|$ 与 Shannon 的 $v(n)$（三角格点上由 $m$ 个共线点出发的阈值为二的生长；由两个不同点出发的等半径圆交点构造）：对 $n\\ge1$，按 $n\\equiv0,1,2\\pmod3$，$v(n)=(3n^2+5n)/3,\\ (3n^2+5n+4)/3,\\ (3n^2+5n+2)/3$。对 $n\\ge2$，$a_5(n)=\\big(3n^2+17n+25-2((n-1)\\bmod3)\\big)/3$，且 $a_5(0)=5$，$a_5(1)=13$。对 $n\\ge0$，若 $n>0$ 且 $n\\equiv0\\pmod3$ 则 $a_3(n)=n^2+3n+1$，否则 $a_3(n)=n^2+3n+3$；$a_4(n)=\\big(3n^2+13n+12+2(n\\bmod3)\\big)/3$。",
+     "motivation": "这些是 OEIS 序列 A374338、A400699、A400700、A400701 的显式形式，此前仅以数据和猜想形式出现。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些序列记录于 OEIS A374338（Shannon）与 A400699–A400701（Markey）。",
+     "contribution": "利用占据集的六边形描述，把剩余类点的个数写成各行点数平方和减去切角修正项，并按 $n \\bmod 3$ 求值。由此得到 $m=3,4,5$ 的拟多项式，并通过 $v=a_2$ 得到 $v$ 的公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows from the shape theorem by a counting computation and is a natural second step.",
+     "zh": "它由形状定理经计数计算得到，是自然的第二步。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9c4d5ef6453833c399475d3c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All four formulas are stated with the source's index ranges (v for n>=1, a_5 for n>=2 plus a_5(0)=5, a_5(1)=13, a_3 and a_4 for all n>=0), the /3 formulas are compared in ℚ so no ℕ division truncation occurs, and (n-1)%3 is only evaluated for n>=2. The a_3 case split 'n>0 and n≡0 mod 3' matches the source exactly, and spot checks (v(1)=4, v(3)=14, a_4(0)=4, a_4(1)=10, a_3(1)=7, a_5(2)=23) agree with the paper's values and with a_m(1)=3m-2."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "45f9af242217035517a17d048721893e83c9edbaf2b816b75b1372704bbf4d90",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "448a017726501f77408049593500dba533c56ee1f88ca34839674a87fbc1884f",
+    "audit_sha256": "f352313fa73a61a60b2f9b50ae0a73994b8e95e56481dabbd63d2e709a6c65ba"
+   }
+  },
+  {
+   "id": "direct-4b924c14b87a4c29be588609",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 11383..11644 sha256 ca81470ddd17613edf8e4340a3c9bad3b39ede4ac71df2799b42903639889f92; quote_2: bytes 11212..11253 sha256 54f1e339d09c11450adbcda7ffa1bda89ab1f3c3afba6f6c58b76a529b768ea1"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: the six neighbour displacements D of the triangular lattice in axial coordinates\ndef markeyD : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- note.tex §1: S_m(0) = {(j,0) : 0 ≤ j < m},\n-- S_m(n+1) = S_m(n) ∪ {p : |(p+D) ∩ S_m(n)| ≥ 2}  (simultaneous update)\ndef markeyGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | p.2 = 0 ∧ 0 ≤ p.1 ∧ p.1 < (m : ℤ)}\n  | n + 1 => markeyGrowth m n ∪ {p | 2 ≤ {d | d ∈ markeyD ∧ p + d ∈ markeyGrowth m n}.ncard}\n\n-- note.tex §1: a_m(n) = |S_m(n)|\nnoncomputable def markeyA (m n : ℕ) : ℕ := (markeyGrowth m n).ncard\n\n-- note.tex §4: Δ²a(n) = a(n+2) - 2a(n+1) + a(n), computed in ℤ\nnoncomputable def markeyD2 (m n : ℕ) : ℤ :=\n  (markeyA m (n + 2) : ℤ) - 2 * (markeyA m (n + 1) : ℤ) + (markeyA m n : ℤ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → markeyD2 3 n = if n % 3 = 2 then 6 else 0) ∧\n  (∀ n : ℕ, markeyD2 4 n = if n % 3 = 0 then 2 else if n % 3 = 1 then 0 else 4) ∧\n  (∀ n : ℕ, 2 ≤ n → markeyD2 5 n = 2 * ((n % 3 : ℕ) : ℤ))\n",
+   "target_sha256": "5a54887f042121b6e7e163a02d0c8257afccfe6a5fa0bd279a4d0c6aa41e0322",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5a54887f042121b6e7e163a02d0c8257afccfe6a5fa0bd279a4d0c6aa41e0322",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:13:05.846472060Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_m(n)=|S_m(n)|$ as in c1; $\\Delta^2a(n)=a(n+2)-2a(n+1)+a(n)$ (integer valued).",
+     "domains": "$n\\in\\mathbb N$, differences in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge1$ (for $a_3$), all $n\\ge0$ (for $a_4$), all $n\\ge2$ (for $a_5$).",
+     "assumptions": "Only the index ranges stated.",
+     "conclusions": "$\\Delta^2a_3(n)=6$ if $n\\equiv2$ and $0$ otherwise ($n\\ge1$); $\\Delta^2a_4(n)=2,0,4$ for $n\\equiv0,1,2$ ($n\\ge0$); $\\Delta^2a_5(n)=2(n\\bmod 3)$ ($n\\ge2$).",
+     "boundaries": "Excluded initial values: $\\Delta^2a_3(0)=2$, $\\Delta^2a_5(0)=2$, $\\Delta^2a_5(1)=0$ do not follow the pattern.",
+     "nonvacuity": "Each statement concerns concrete integers for every $n$ in range.",
+     "why_useful": "Proves the historical period-three patterns in the OEIS entries A400699, A400700, A400701.",
+     "prerequisites": "Corollary c3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Period-three second differences of a_3, a_4, a_5",
+     "statement": "Write $\\Delta^2a(n)=a(n+2)-2a(n+1)+a(n)$. Then $\\Delta^2a_3(n)=6$ if $n\\equiv2\\pmod3$ and $0$ otherwise, for $n\\ge1$; $\\Delta^2a_4(n)=2,0,4$ according as $n\\equiv0,1,2\\pmod3$, for $n\\ge0$; and $\\Delta^2a_5(n)=2(n\\bmod3)$ for $n\\ge2$. Here $a_m(n)=|S_m(n)|$ are the threshold-two growth counts of the first target.",
+     "motivation": "The OEIS entries A400699–A400701 recorded period-three patterns in the second differences; these are the structural reason the sequences are quasipolynomial.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the patterns are those recorded in the October 2026 OEIS entry histories.",
+     "contribution": "Direct computation of second differences from the closed formulas of the previous target, checked in each residue class modulo 3. The early indices excluded in the ranges do not follow the pattern."
+    },
+    "zh": {
+     "title": "a_3、a_4、a_5 的周期为 3 的二阶差分",
+     "statement": "记 $\\Delta^2a(n)=a(n+2)-2a(n+1)+a(n)$。则对 $n\\ge1$，$\\Delta^2a_3(n)$ 在 $n\\equiv2\\pmod3$ 时为 $6$，否则为 $0$；对 $n\\ge0$，按 $n\\equiv0,1,2\\pmod3$，$\\Delta^2a_4(n)=2,0,4$；对 $n\\ge2$，$\\Delta^2a_5(n)=2(n\\bmod3)$。其中 $a_m(n)=|S_m(n)|$ 为第一个目标中阈值为二生长的计数。",
+     "motivation": "OEIS 条目 A400699–A400701 记录了二阶差分的周期为 3 的规律；这正是这些序列为拟多项式的结构原因。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些规律即 2026 年 10 月 OEIS 条目历史中所记录者。",
+     "contribution": "由上一目标的闭式公式直接计算二阶差分，并在模 3 的每个剩余类中验证。范围外的初始下标不符合该规律。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Once the closed formulas are available this is a short direct computation.",
+     "zh": "有了闭式公式后，这只是一个简短的直接计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eb2a2305d776e72eb00109a0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "markeyD2 implements Δ²a(n)=a(n+2)-2a(n+1)+a(n) in ℤ from the ℕ counts, avoiding truncated subtraction. The three conjuncts reproduce the residue patterns with the source's ranges (n>=1 for a_3, n>=0 for a_4, n>=2 for a_5) and leave out the excluded initial values Δ²a_3(0)=2, Δ²a_5(0)=2, Δ²a_5(1)=0, just as the source does; e.g. Δ²a_3(1)=19-26+7=0 matches."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "37e348606d43e9b27ba0e120dd0741508c0e1e0eb82ab804503e27f6a10f4d24",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "5bb2f1de8e0ba4e4790b02acf390d7fa6019a6e43f162906af78b259dac436dd",
+    "audit_sha256": "fe3d58a80fc6be29a60183436dc4ccfa4198bd90b8097b16ac259b48fb7b2cc6"
+   }
+  },
+  {
+   "id": "direct-e47e6b9ee29cfa84ce5c2af0",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 13248..13521 sha256 d943c4d0d493c98e26365285b3e90f83389386a3640f8268d19bc9af4bf8a838; quote_2: bytes 12780..13157 sha256 12eca0dca215d770e3e58a4b8acea3301fc43ff626c929d7e8a3e5e42ce29473"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: Shannon's construction: retain two distinct initial points and at each\n-- step adjoin the intersections of distinct circles centred at retained points, all of\n-- radius the initial separation.\ndef shannonPts (p₀ p₁ : ℂ) : ℕ → Set ℂ\n  | 0 => {p₀, p₁}\n  | n + 1 => shannonPts p₀ p₁ n ∪\n      {z | ∃ c₁ ∈ shannonPts p₀ p₁ n, ∃ c₂ ∈ shannonPts p₀ p₁ n, c₁ ≠ c₂ ∧\n        dist z c₁ = dist p₀ p₁ ∧ dist z c₂ = dist p₀ p₁}\n\n-- v(n): number of retained points at iteration n\nnoncomputable def shannonV (p₀ p₁ : ℂ) (n : ℕ) : ℕ := (shannonPts p₀ p₁ n).ncard\n\n-- the set of connected components of a subset X of the plane\ndef planeComponents (X : Set ℂ) : Set (Set ℂ) :=\n  {C | ∃ x ∈ X, C = connectedComponentIn X x}\n\n-- note.tex §5: at iteration n ≥ 1 the drawn circles have centres S_2(n-1) (= shannonPts (n-1))\n-- and radius the initial separation; their retained vertices are shannonPts n.\n-- e(n): curved edges between consecutive retained vertices on these circles, i.e. for each\n-- drawn circle, the arcs into which its retained vertices cut it.\nnoncomputable def shannonE (p₀ p₁ : ℂ) (n : ℕ) : ℕ :=\n  ∑ᶠ c ∈ shannonPts p₀ p₁ (n - 1),\n    (planeComponents (Metric.sphere c (dist p₀ p₁) \\ shannonPts p₀ p₁ n)).ncard\n\n-- r(n): number of bounded regions of the arrangement of the drawn circles\nnoncomputable def shannonR (p₀ p₁ : ℂ) (n : ℕ) : ℕ :=\n  {C | C ∈ planeComponents (⋃ c ∈ shannonPts p₀ p₁ (n - 1), Metric.sphere c (dist p₀ p₁))ᶜ ∧\n      Bornology.IsBounded C}.ncard\n\ndef wishpool_target_prop : Prop :=\n  ∀ p₀ p₁ : ℂ, p₀ ≠ p₁ →\n    shannonE p₀ p₁ 1 = 6 ∧ shannonR p₀ p₁ 1 = 3 ∧\n    (∀ n : ℕ, 2 ≤ n →\n      (shannonE p₀ p₁ n : ℤ) =\n        if n % 3 = 2 then 6 * (n : ℤ) ^ 2 - 4 * n + 2 else 6 * (n : ℤ) ^ 2 - 4 * n - 2) ∧\n    (∀ n : ℕ, 2 ≤ n →\n      (shannonR p₀ p₁ n : ℚ) =\n        if n % 3 = 0 then (15 * (n : ℚ) ^ 2 - 17 * n - 3) / 3\n        else if n % 3 = 1 then (15 * (n : ℚ) ^ 2 - 17 * n - 7) / 3\n        else (15 * (n : ℚ) ^ 2 - 17 * n + 7) / 3)\n",
+   "target_sha256": "ad9e4cc50235cdbc136db201ed08f22b6857054df4abdfce77f03031b5ca956f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ad9e4cc50235cdbc136db201ed08f22b6857054df4abdfce77f03031b5ca956f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:13:15.370545982Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Shannon's construction $T(n)$ as in c1, radius $\\rho=|p_0-p_1|$. At iteration $n\\ge1$ the drawn circles are the circles of radius $\\rho$ centred at the points of $T(n-1)$, and the retained vertices are $T(n)$. $e(n)$ = number of curved edges between consecutive retained vertices on these circles, i.e. $\\sum_{c\\in T(n-1)}$ (number of arcs into which the vertices of $T(n)$ on the circle about $c$ cut it). $r(n)$ = number of bounded regions (bounded connected components of the complement) of the union of the drawn circles.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; distinct points $p_0,p_1$ of the plane.",
+     "quantifiers": "For all distinct $p_0,p_1$: $e(1)=6$, $r(1)=3$, and for all $n\\ge2$ the two quasipolynomial formulas.",
+     "assumptions": "$p_0\\ne p_1$; $n\\ge2$ for the formulas.",
+     "conclusions": "$e(1)=6$, $r(1)=3$; for $n\\ge2$, $e(n)=6n^2-4n+2$ if $n\\equiv2\\pmod3$ and $6n^2-4n-2$ otherwise; $r(n)=(15n^2-17n+\\{-3,-7,7\\})/3$ for $n\\equiv0,1,2\\pmod 3$.",
+     "boundaries": "$n=1$ is exceptional ($r(1)=3$ is the absolute value of the $n\\equiv1$ formula, which gives $-3$); $n=0$ is not covered.",
+     "nonvacuity": "For $p_0=0$, $p_1=1$, $n=1$: two unit circles with 4 retained vertices, giving $6$ edges and $3$ bounded regions; the source also computes $e(2)=18$.",
+     "why_useful": "Proves Shannon's three conjectured region formulas (OEIS A374337) and the edge formula (A374339).",
+     "prerequisites": "c1 (shape and $v=a_2$), c3 (formula for $v$), incidence counting on hexagon boundaries, connectivity of the arrangement and Euler's formula $r=e-v+1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Curved-edge and bounded-region counts of Shannon's circle arrangement",
+     "statement": "For distinct $p_0,p_1$ let $T(n)$ be Shannon's construction with radius $\\rho=|p_0-p_1|$. At iteration $n\\ge1$ the drawn circles are those of radius $\\rho$ centred at points of $T(n-1)$, and the retained vertices are $T(n)$. Let $e(n)$ be the number of curved edges between consecutive retained vertices on these circles, and $r(n)$ the number of bounded regions of the arrangement. Then $e(1)=6$, $r(1)=3$, and for $n\\ge2$: $e(n)=6n^2-4n+2$ if $n\\equiv2\\pmod3$ and $6n^2-4n-2$ if $n\\equiv0,1\\pmod3$; $r(n)=(15n^2-17n-3)/3,\\ (15n^2-17n-7)/3,\\ (15n^2-17n+7)/3$ according as $n\\equiv0,1,2\\pmod3$.",
+     "motivation": "Shannon conjectured formulas for the number of regions of this circle arrangement (OEIS A374337); the edge counts form A374339.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the region formulas were conjectured by S. R. Shannon (OEIS A374337), and the edge sequence is A374339.",
+     "contribution": "Since $v=a_2$, vertices lie on the hexagon description; the proof counts incidences of retained vertices on the drawn circles, using the hexagon boundary structure, to get the number of edges. Connectivity of the arrangement and Euler's formula $r=e-v+1$ then give the region count, with $n=1$ treated separately."
+    },
+    "zh": {
+     "title": "Shannon 圆排布的曲边数与有界区域数",
+     "statement": "对不同的 $p_0,p_1$，令 $T(n)$ 为半径 $\\rho=|p_0-p_1|$ 的 Shannon 构造。第 $n\\ge1$ 次迭代时，所画的圆是以 $T(n-1)$ 中的点为圆心、半径为 $\\rho$ 的圆，保留的顶点为 $T(n)$。令 $e(n)$ 为这些圆上相邻保留顶点之间的曲边数，$r(n)$ 为该排布的有界区域数。则 $e(1)=6$，$r(1)=3$，且对 $n\\ge2$：$n\\equiv2\\pmod3$ 时 $e(n)=6n^2-4n+2$，$n\\equiv0,1\\pmod3$ 时 $e(n)=6n^2-4n-2$；按 $n\\equiv0,1,2\\pmod3$，$r(n)=(15n^2-17n-3)/3,\\ (15n^2-17n-7)/3,\\ (15n^2-17n+7)/3$。",
+     "motivation": "Shannon 曾猜想该圆排布区域数的公式（OEIS A374337）；边数构成 A374339。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；区域数公式由 S. R. Shannon 猜想（OEIS A374337），边数序列为 A374339。",
+     "contribution": "由 $v=a_2$，顶点落在六边形描述中；证明利用六边形边界结构统计保留顶点在所画圆上的关联数，得到边数。再由排布的连通性与 Euler 公式 $r=e-v+1$ 得到区域数，$n=1$ 单独处理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the lattice description with incidence counting and planar topology, so it is among the hardest targets.",
+     "zh": "它把格点描述、关联计数与平面拓扑结合起来，是最困难的目标之一。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9c4d5ef6453833c399475d3c"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eb2a2305d776e72eb00109a0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source defines the iteration-n arrangement as circles of the initial radius centred at S_2(n-1) with retained vertices S_2(n); shannonE sums, over centres in shannonPts (n-1), the number of connected components of the circle minus shannonPts n, which is the number of curved edges between consecutive retained vertices, and shannonR counts the bounded connected components of the complement of the union of these circles, i.e. bounded regions. The conclusions e(1)=6, r(1)=3 and the residue-class formulas for n>=2 (e in ℤ, r in ℚ for the /3 expressions) match the corollary exactly, and Euler consistency checks (e(2)=18, r(2)=11=18-8+1) show the encoding is non-vacuous and agrees with the paper."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "fcfa8916cbd5880db550e1d8dc3d7a4bf547773355bf9f34a902202395d6b781",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "e6c58b21df29f9c6677d7b6105e0b2b47e6f7b58e1ded1efc057dfc71366eaf6",
+    "audit_sha256": "5c667853c9f0df8cc58f12e8b305f445531ee91a452591f70cbf2d76e825933f"
+   }
+  },
+  {
+   "id": "direct-c43258202ae4c3a23e697b97",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 15573..15842 sha256 c89a1bc7e06130a021f8597a43f67c4218aa9d11eb02d65faf5b01698776b85d"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: Shannon's construction: retain two distinct initial points and at each\n-- step adjoin the intersections of distinct circles centred at retained points, all of\n-- radius the initial separation.\ndef shannonPts (p₀ p₁ : ℂ) : ℕ → Set ℂ\n  | 0 => {p₀, p₁}\n  | n + 1 => shannonPts p₀ p₁ n ∪\n      {z | ∃ c₁ ∈ shannonPts p₀ p₁ n, ∃ c₂ ∈ shannonPts p₀ p₁ n, c₁ ≠ c₂ ∧\n        dist z c₁ = dist p₀ p₁ ∧ dist z c₂ = dist p₀ p₁}\n\n-- v(n): number of retained points at iteration n (v(0) = 2)\nnoncomputable def shannonV (p₀ p₁ : ℂ) (n : ℕ) : ℕ := (shannonPts p₀ p₁ n).ncard\n\n-- circles (as subsets of the plane) drawn by stage n: those centred at retained points\ndef shannonCircles (p₀ p₁ : ℂ) (n : ℕ) : Set (Set ℂ) :=\n  {C | ∃ c ∈ shannonPts p₀ p₁ n, C = Metric.sphere c (dist p₀ p₁)}\n\n-- note.tex Cor. (circles): c(n) counts circles first drawn at stage n, the two initial\n-- circles counting at n = 0.\nnoncomputable def shannonNewCircles (p₀ p₁ : ℂ) : ℕ → ℕ\n  | 0 => (shannonCircles p₀ p₁ 0).ncard\n  | n + 1 => (shannonCircles p₀ p₁ (n + 1) \\ shannonCircles p₀ p₁ n).ncard\n\ndef wishpool_target_prop : Prop :=\n  ∀ p₀ p₁ : ℂ, p₀ ≠ p₁ →\n    shannonNewCircles p₀ p₁ 0 = 2 ∧\n    (∀ n : ℕ, 1 ≤ n →\n      (shannonNewCircles p₀ p₁ n : ℤ) = (shannonV p₀ p₁ n : ℤ) - (shannonV p₀ p₁ (n - 1) : ℤ)) ∧\n    PowerSeries.mk (fun n => (shannonNewCircles p₀ p₁ n : ℚ)) =\n      (2 + 2 * PowerSeries.X ^ 2 + 4 * PowerSeries.X ^ 4 - 2 * PowerSeries.X ^ 5) *\n        ((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X + PowerSeries.X ^ 2) : PowerSeries ℚ)⁻¹\n",
+   "target_sha256": "7983e3f937a693ee076154393600b2fe2814778a715bc5c50f91b04cc5c6b66c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7983e3f937a693ee076154393600b2fe2814778a715bc5c50f91b04cc5c6b66c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:13:25.545066893Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Shannon's construction $T(n)$, $v(n)=|T(n)|$ as in c1. The circles drawn by stage $n$ are those of radius $|p_0-p_1|$ centred at points of $T(n)$ (two initial circles at stage 0). $c(0)$ = number of initial circles, $c(n)$ = number of circles drawn by stage $n$ but not by stage $n-1$.",
+     "domains": "$n\\in\\mathbb N$; formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all distinct $p_0,p_1$: $c(0)=2$, for all $n\\ge1$ $c(n)=v(n)-v(n-1)$, and the power series identity.",
+     "assumptions": "$p_0\\ne p_1$.",
+     "conclusions": "$c(0)=2$; $c(n)=v(n)-v(n-1)$ for $n\\ge1$; $\\sum_{n\\ge0}c(n)z^n=(2+2z^2+4z^4-2z^5)/((1-z)^2(1+z+z^2))$ as formal power series.",
+     "boundaries": "$n=0$ handled separately with $v(0)=2$.",
+     "nonvacuity": "Any distinct pair, e.g. $0,1$; source: $v(3)-v(2)=6$ circles at stage 3.",
+     "why_useful": "Counts the circles added at each stage and distinguishes this sequence from A264788 (which has value 4 at stage 3).",
+     "prerequisites": "c3 (formula for $v$); distinct centres give distinct circles."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Newly drawn circles in Shannon's construction and their generating function",
+     "statement": "In Shannon's construction (radius $|p_0-p_1|$, $p_0\\ne p_1$), the circles drawn by stage $n$ are those centred at points of $T(n)$, with two initial circles at stage $0$. Let $c(n)$ be the number of circles drawn by stage $n$ but not by stage $n-1$. Then $c(0)=2$, $c(n)=v(n)-v(n-1)$ for $n\\ge1$ (with $v(0)=2$), and as formal power series $\\sum_{n\\ge0}c(n)z^n=\\dfrac{2+2z^2+4z^4-2z^5}{(1-z)^2(1+z+z^2)}$.",
+     "motivation": "It counts the circles added at each stage and distinguishes this sequence from A264788, which has a different value at stage 3.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Distinct centres give distinct circles, so $c(n)=v(n)-v(n-1)$. The generating function then follows by summing the closed formula for $v$ from the formulas target."
+    },
+    "zh": {
+     "title": "Shannon 构造中新画的圆及其生成函数",
+     "statement": "在 Shannon 构造中（半径 $|p_0-p_1|$，$p_0\\ne p_1$），到第 $n$ 阶段所画的圆是以 $T(n)$ 中的点为圆心的圆，第 $0$ 阶段有两个初始圆。令 $c(n)$ 为到第 $n$ 阶段已画、但到第 $n-1$ 阶段尚未画出的圆的个数。则 $c(0)=2$，$n\\ge1$ 时 $c(n)=v(n)-v(n-1)$（其中 $v(0)=2$），且作为形式幂级数 $\\sum_{n\\ge0}c(n)z^n=\\dfrac{2+2z^2+4z^4-2z^5}{(1-z)^2(1+z+z^2)}$。",
+     "motivation": "它统计每个阶段新增的圆，并把该序列与 A264788 区分开（后者在第 3 阶段取值不同）。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "不同的圆心给出不同的圆，故 $c(n)=v(n)-v(n-1)$。再对公式目标中 $v$ 的闭式求和即得生成函数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of the formula for $v$ plus the observation that distinct centres give distinct circles.",
+     "zh": "它是 $v$ 的公式加上“不同圆心对应不同圆”这一观察的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9c4d5ef6453833c399475d3c"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eb2a2305d776e72eb00109a0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Circles are modelled as subsets of ℂ (spheres of radius dist p₀ p₁ about retained points), c(0) is the number of initial circles, and c(n+1) is the number of circles in the stage-(n+1) family that are not in the stage-n family, which is 'circles first drawn at stage n'; the identity c(n)=v(n)-v(n-1) is therefore a real statement and is computed in ℤ. The generating function uses multiplication by the inverse of (1-X)^2(1+X+X^2) in PowerSeries ℚ (constant coefficient 1, so a genuine inverse), and the first coefficients 2,2,4,6,10,10 agree with v(0..5)=2,4,8,14,24,34."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "e8a5a8526441710ad3f8d140b1c62d907710c0f746c7135976b0ad71af8f8379",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "5f12838ef8ca09ffb818f863fddfbeb3cd0e188d8d0d2bde0cff3d0b6b2ac65e",
+    "audit_sha256": "8e0b99e602c418bd50a24a50c27fbdf6b95c58e07f78c692dd5edcd37c71f6a6"
+   }
+  },
+  {
+   "id": "direct-b324a0a6c5dca66fba86e913",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 16495..16587 sha256 b51be6851e6f9a95cb1ec8a9c9fd7064047db82e8f7fb7113cd6c5b8db2d2a48; quote_2: bytes 16401..16456 sha256 2ce58d894dfc1559c0150f4e0a5376053c340a7137500d5e208e83f8f4230e95"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: the six neighbour displacements D of the triangular lattice in axial coordinates\ndef markeyD : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- note.tex §1: S_m(0) = {(j,0) : 0 ≤ j < m},\n-- S_m(n+1) = S_m(n) ∪ {p : |(p+D) ∩ S_m(n)| ≥ 2}  (simultaneous update)\ndef markeyGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | p.2 = 0 ∧ 0 ≤ p.1 ∧ p.1 < (m : ℤ)}\n  | n + 1 => markeyGrowth m n ∪ {p | 2 ≤ {d | d ∈ markeyD ∧ p + d ∈ markeyGrowth m n}.ncard}\n\n-- note.tex §1: a_m(n) = |S_m(n)|\nnoncomputable def markeyA (m n : ℕ) : ℕ := (markeyGrowth m n).ncard\n\n-- note.tex §1: Shannon's construction: retain two distinct initial points and at each\n-- step adjoin the intersections of distinct circles centred at retained points, all of\n-- radius the initial separation.\ndef shannonPts (p₀ p₁ : ℂ) : ℕ → Set ℂ\n  | 0 => {p₀, p₁}\n  | n + 1 => shannonPts p₀ p₁ n ∪\n      {z | ∃ c₁ ∈ shannonPts p₀ p₁ n, ∃ c₂ ∈ shannonPts p₀ p₁ n, c₁ ≠ c₂ ∧\n        dist z c₁ = dist p₀ p₁ ∧ dist z c₂ = dist p₀ p₁}\n\n-- v(n): number of retained points at iteration n\nnoncomputable def shannonV (p₀ p₁ : ℂ) (n : ℕ) : ℕ := (shannonPts p₀ p₁ n).ncard\n\n-- note.tex §5: p(n) = coefficient of z^n in Barker's A265676 series\n-- P(z) = z(1+5z+6z^2+11z^3-5z^4) / ((1-z)^3 (1+z+z^2))\nnoncomputable def petalCoeff (n : ℕ) : ℚ :=\n  PowerSeries.coeff n\n    (PowerSeries.X * (1 + 5 * PowerSeries.X + 6 * PowerSeries.X ^ 2 + 11 * PowerSeries.X ^ 3\n        - 5 * PowerSeries.X ^ 4) *\n      ((1 - PowerSeries.X) ^ 3 * (1 + PowerSeries.X + PowerSeries.X ^ 2) : PowerSeries ℚ)⁻¹)\n\ndef wishpool_target_prop : Prop :=\n  (∀ p₀ p₁ : ℂ, p₀ ≠ p₁ → ∀ n : ℕ, 1 ≤ n →\n      petalCoeff n = 3 * (shannonV p₀ p₁ n : ℚ) - 6 * n - 5) ∧\n  (∀ n : ℕ, 2 ≤ n → petalCoeff (n + 3) = 3 * (markeyA 5 n : ℚ) - 2)\n",
+   "target_sha256": "07edc80b58c0fe75ce89c25dd282f9a6776800916a378d1365d135740e794380",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "07edc80b58c0fe75ce89c25dd282f9a6776800916a378d1365d135740e794380",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:13:34.599042348Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$p(n)$ is the coefficient of $z^n$ in $P(z)=z(1+5z+6z^2+11z^3-5z^4)/((1-z)^3(1+z+z^2))$ (Barker's recorded A265676 generating function). $v$, $a_5$ as in c1.",
+     "domains": "$n\\in\\mathbb N$; coefficients in $\\mathbb Q$ (they are integers).",
+     "quantifiers": "For all distinct initial points and all $n\\ge1$: first relation. For all $n\\ge2$: second relation.",
+     "assumptions": "$n\\ge1$, resp. $n\\ge2$; initial points distinct.",
+     "conclusions": "$p(n)=3v(n)-6n-5$ ($n\\ge1$) and $p(n+3)=3a_5(n)-2$ ($n\\ge2$).",
+     "boundaries": "The second relation is only claimed for $n\\ge2$.",
+     "nonvacuity": "E.g. $n=1$: $p(1)=1=3\\cdot4-6-5$.",
+     "why_useful": "Makes explicit Pfoertner's observed link between A265676 and A400701 at the level of the recorded power series.",
+     "prerequisites": "c3, c8 (generating functions)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coefficient relations between Barker's petal series and v, a_5",
+     "statement": "Let $P(z)=\\dfrac{z(1+5z+6z^2+11z^3-5z^4)}{(1-z)^3(1+z+z^2)}=\\sum_n p(n)z^n$ (Barker's recorded generating function for A265676). Then $p(n)=3v(n)-6n-5$ for $n\\ge1$ and $p(n+3)=3a_5(n)-2$ for $n\\ge2$, where $v$ is Shannon's count and $a_5$ the five-site growth count.",
+     "motivation": "It makes explicit, at the level of the recorded power series, a link between A265676 and A400701 observed by Pfoertner.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the series is due to C. Barker (2015) and the observation to Pfoertner (October 2026).",
+     "contribution": "Expand the rational series for $p(n)$ by partial fractions into a quasipolynomial and compare it with the closed formulas for $v$ and $a_5$ in each residue class mod 3. The geometric petal interpretation is not addressed."
+    },
+    "zh": {
+     "title": "Barker 花瓣级数的系数与 v、a_5 的关系",
+     "statement": "令 $P(z)=\\dfrac{z(1+5z+6z^2+11z^3-5z^4)}{(1-z)^3(1+z+z^2)}=\\sum_n p(n)z^n$（Barker 记录的 A265676 生成函数）。则 $n\\ge1$ 时 $p(n)=3v(n)-6n-5$，$n\\ge2$ 时 $p(n+3)=3a_5(n)-2$，其中 $v$ 为 Shannon 计数，$a_5$ 为五点生长计数。",
+     "motivation": "它在已记录幂级数的层面上明确了 Pfoertner 观察到的 A265676 与 A400701 之间的联系。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该级数归功于 C. Barker（2015），观察归功于 Pfoertner（2026 年 10 月）。",
+     "contribution": "把 $p(n)$ 的有理级数用部分分式展开为拟多项式，并在模 3 的各剩余类中与 $v$ 和 $a_5$ 的闭式比较。几何上的花瓣解释不在讨论范围内。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A formal-series computation once the closed formulas are known.",
+     "zh": "在已知闭式公式后，这是一个形式幂级数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eb2a2305d776e72eb00109a0"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-115f6ef57bfe66b4ee570cd0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "petalCoeff is the coefficient of z^n in z(1+5z+6z^2+11z^3-5z^4)·((1-z)^3(1+z+z^2))^{-1} in PowerSeries ℚ, which is Barker's series as displayed in the source, with no petal geometry encoded (matching the source's explicit scope limit). Both relations p(n)=3v(n)-6n-5 (n>=1, for all distinct initial points) and p(n+3)=3a_5(n)-2 (n>=2) are stated in ℚ with the correct ranges; checks p(1)=1 and p(5)=67=3·23-2 confirm consistency."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "5200344fdc5818b1cf659c7114e61b2f36ecd965c0bfe363979d12df0e898cca",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "44963b274a4ece71c3f7db7910d19780896fe51b4731bd65733bfd3be63f0d0f",
+    "audit_sha256": "3c2344eb66f8e47a4bc2d89a67b7554285bc372499646b7e5e96d1d5d2913212"
+   }
+  },
+  {
+   "id": "direct-115f6ef57bfe66b4ee570cd0",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bf9846be75e9009a2aab34a04ada9835f4f7055aa8bd9cf583e9c77e3c1ce88d",
+    "bytes": 22794,
+    "locator": "quote_1: bytes 12114..12286 sha256 71832885d7ec9fc450a5ec09661687c94acf381e18f867b5dd1f77c5a9297628; quote_2: bytes 11960..12094 sha256 3fc76fa7d70b6e6a631394ba536bdc6812071ceea46e604150c044347c6e8416"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: the six neighbour displacements D of the triangular lattice in axial coordinates\ndef markeyD : Set (ℤ × ℤ) := {(1, 0), (0, 1), (-1, 1), (-1, 0), (0, -1), (1, -1)}\n\n-- note.tex §1: S_m(0) = {(j,0) : 0 ≤ j < m},\n-- S_m(n+1) = S_m(n) ∪ {p : |(p+D) ∩ S_m(n)| ≥ 2}  (simultaneous update)\ndef markeyGrowth (m : ℕ) : ℕ → Set (ℤ × ℤ)\n  | 0 => {p | p.2 = 0 ∧ 0 ≤ p.1 ∧ p.1 < (m : ℤ)}\n  | n + 1 => markeyGrowth m n ∪ {p | 2 ≤ {d | d ∈ markeyD ∧ p + d ∈ markeyGrowth m n}.ncard}\n\n-- note.tex §1: a_m(n) = |S_m(n)|\nnoncomputable def markeyA (m n : ℕ) : ℕ := (markeyGrowth m n).ncard\n\n-- note.tex §4: F_m(z) = Σ_{n ≥ 0} a_m(n) z^n as a formal power series over ℚ\nnoncomputable def markeyF (m : ℕ) : PowerSeries ℚ := PowerSeries.mk (fun n => (markeyA m n : ℚ))\n\n-- common denominator (1 - z^3)(1 - z)^2\nnoncomputable def markeyDen : PowerSeries ℚ := (1 - PowerSeries.X ^ 3) * (1 - PowerSeries.X) ^ 2\n\ndef wishpool_target_prop : Prop :=\n  markeyF 3 = (3 + PowerSeries.X + 2 * PowerSeries.X ^ 2 - 3 * PowerSeries.X ^ 3\n      + 5 * PowerSeries.X ^ 4 - 2 * PowerSeries.X ^ 5) * markeyDen⁻¹ ∧\n  markeyF 4 = 2 * (2 + PowerSeries.X + PowerSeries.X ^ 2 - 2 * PowerSeries.X ^ 3\n      + PowerSeries.X ^ 4) * markeyDen⁻¹ ∧\n  markeyF 5 = (5 + 3 * PowerSeries.X + 2 * PowerSeries.X ^ 2 - 5 * PowerSeries.X ^ 3\n      + PowerSeries.X ^ 4 - 2 * PowerSeries.X ^ 5 + 2 * PowerSeries.X ^ 6) * markeyDen⁻¹\n",
+   "target_sha256": "196aef97041c4aa688878704fd739ea65e363eb64583fd19971415c553345bce",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "196aef97041c4aa688878704fd739ea65e363eb64583fd19971415c553345bce",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:13:45.348558667Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_m(n)$ as in c1; $F_m(z)=\\sum_{n\\ge0}a_m(n)z^n$ as a formal power series.",
+     "domains": "Formal power series over $\\mathbb Q$.",
+     "quantifiers": "None beyond the series identities (each is an equality of power series, i.e. for all coefficients).",
+     "assumptions": "None.",
+     "conclusions": "$F_3=(3+z+2z^2-3z^3+5z^4-2z^5)/((1-z^3)(1-z)^2)$, $F_4=2(2+z+z^2-2z^3+z^4)/((1-z^3)(1-z)^2)$, $F_5=(5+3z+2z^2-5z^3+z^4-2z^5+2z^6)/((1-z^3)(1-z)^2)$.",
+     "boundaries": "All coefficients $n\\ge0$, including the exceptional initial values.",
+     "nonvacuity": "Concrete identity of power series; constant terms $3,4,5$ match $a_m(0)=m$.",
+     "why_useful": "Proves Irvine's recorded generating functions and the associated linear recurrences in OEIS A400699, A400700, A400701.",
+     "prerequisites": "c3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational generating functions for a_3, a_4, a_5 (Irvine's formulas)",
+     "statement": "With $F_m(z)=\\sum_{n\\ge0}a_m(n)z^n$ as formal power series: $F_3=\\dfrac{3+z+2z^2-3z^3+5z^4-2z^5}{(1-z^3)(1-z)^2}$, $F_4=\\dfrac{2(2+z+z^2-2z^3+z^4)}{(1-z^3)(1-z)^2}$, $F_5=\\dfrac{5+3z+2z^2-5z^3+z^4-2z^5+2z^6}{(1-z^3)(1-z)^2}$.",
+     "motivation": "These are the generating functions recorded in OEIS A400699, A400700 and A400701, and they give the associated linear recurrences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the generating functions were recorded by S. A. Irvine (October 2026).",
+     "contribution": "Multiply the claimed series by $(1-z^3)(1-z)^2$ and check the resulting coefficients against the closed quasipolynomial formulas, including the exceptional initial values."
+    },
+    "zh": {
+     "title": "a_3、a_4、a_5 的有理生成函数（Irvine 公式）",
+     "statement": "记 $F_m(z)=\\sum_{n\\ge0}a_m(n)z^n$ 为形式幂级数：$F_3=\\dfrac{3+z+2z^2-3z^3+5z^4-2z^5}{(1-z^3)(1-z)^2}$，$F_4=\\dfrac{2(2+z+z^2-2z^3+z^4)}{(1-z^3)(1-z)^2}$，$F_5=\\dfrac{5+3z+2z^2-5z^3+z^4-2z^5+2z^6}{(1-z^3)(1-z)^2}$。",
+     "motivation": "这些是 OEIS A400699、A400700、A400701 中记录的生成函数，并给出相应的线性递推。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些生成函数由 S. A. Irvine 记录（2026 年 10 月）。",
+     "contribution": "把所述级数乘以 $(1-z^3)(1-z)^2$，将所得系数与拟多项式闭式公式（含例外的初始值）逐项核对。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A routine coefficient check once the closed formulas are available.",
+     "zh": "有了闭式公式后，这是例行的系数核对。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eb2a2305d776e72eb00109a0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "markeyF m is Σ a_m(n) z^n as a formal power series over ℚ and the three identities use the exact numerators of the source with the common denominator (1-z^3)(1-z)^2 inverted in PowerSeries ℚ. Multiplying the known values of a_3 (3,7,13,19,31,43) by 1-2z+z^2-z^3+2z^4-z^5 reproduces the numerator 3+z+2z^2-3z^3+5z^4-2z^5, so the statement is faithful and covers all coefficients including the exceptional initial values; this prose result has no claim id, so claims=[] is appropriate."
+   },
+   "provenance": {
+    "whole_key": "5126bc4eca750c3e793b33f0b8ef6c55664cc1cecbc6c0981902c2b918f425e7",
+    "child_key": "8127d98bbc2037f98e48f0e2c0352f597f65c55a639202bf0a101333bed5fa0b",
+    "whole_proposal_sha256": "74aedeecae464705bb3f8ed678bd4339c8a1fea36da59de3310c84c0d8c735eb",
+    "whole_audit_sha256": "c48d9ce9bbb53ad2f498abc038afcc091f31af56d809521ec931a35fcaa7724b",
+    "proposal_sha256": "a8411d18b76e474ed58a0c7ebe21d20a5ef149cac145d04f1bb20a8f1da3f643",
+    "audit_sha256": "d8ed607ea5f1355d853c1a7de60f6c8c7d7de8de639cfb75459d3d1dd30d10ad"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

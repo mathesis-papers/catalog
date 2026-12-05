@@ -1,0 +1,686 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a401248-first-two-dense-divisor-block-minimum",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409070-complete-fibre-extension-of-xausa-s-endpoint-minima-2026-oeis-a401248",
+  "revision": "31e0ce2192da3bbbd8ee5c976d994298c8da68ed",
+  "tree": "333b5d633e191689c9aa10c3771594305d7c5ccf"
+ },
+ "archive_sha256": "91b57bc9e70f18b7d4709f51d41be2f2d0d9ea14617368109fb8572bb75a4ab0",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409070\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24409071\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17834, \"sha256\": \"91b57bc9e70f18b7d4709f51d41be2f2d0d9ea14617368109fb8572bb75a4ab0\", \"url\": \"/api/v1/collected-papers/oeis-a401248-first-two-dense-divisor-block-minimum/files/source?version=3\"}, \"work\": \"oeis-a401248-first-two-dense-divisor-block-minimum\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3a4241b682b85caefa1abaf8",
+   "candidate": "c1",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 5505..5733 sha256 6cd72596b94d70dafe5820c842061c41c99f366376dc4ea2e13e2955e683a774; quote_2: bytes 5900..5942 sha256 46bd1abe6f72a444084e3c3473fe42536cc77393c3b6f681d723faa7bfb3d65a; quote_3: bytes 1921..1985 sha256 1b897cb62685b1980523f7a5dcd415697ca94596938ad9da6eee1452ee30dd28"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 2): `u` is `t`-dense if consecutive elements of `D(u)` have\n-- ratio at most `t` (consecutive = no divisor of `u` strictly between).\ndef IsTDense (t : ℝ) (u : ℕ) : Prop :=\n  ∀ c ∈ u.divisors, ∀ e ∈ u.divisors, c < e →\n    (∀ x ∈ u.divisors, ¬ (c < x ∧ x < e)) → (e : ℝ) ≤ t * (c : ℝ)\n\n-- Source (Section 1): the sorted divisor list of `n` is cut exactly at the\n-- consecutive pairs `d_i < d_{i+1}` with `d_{i+1} > t d_i`; the maximal blocks\n-- `B_1, ..., B_r` are the pieces. Two divisors `d, e` lie in the same block iff\n-- no cut occurs between them, i.e. every consecutive pair `c < c'` of divisors\n-- of `n` with `min d e ≤ c` and `c' ≤ max d e` satisfies `c' ≤ t c`.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- Theorem (thm:main). The block containing `1` is `B_1`, the block containing\n-- `n` is `B_r`, and the blocks `B_k` are exactly the sets `block t n d`, `d ∣ n`.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ t : ℝ, 1 ≤ t →\n  ∀ u : ℕ, u ∣ n → IsTDense t u → (∀ w : ℕ, w ∣ n → IsTDense t w → w ≤ u) →\n    Nat.Coprime u (n / u) ∧\n    (∀ p : ℕ, p.Prime → p ∣ n / u → t * (u : ℝ) < (p : ℝ)) ∧\n    -- the fibres `b D(u)`, `b ∣ v`, are pairwise disjoint\n    (∀ b ∈ (n / u).divisors, ∀ b' ∈ (n / u).divisors, b ≠ b' →\n      Disjoint (u.divisors.image (fun a => b * a))\n               (u.divisors.image (fun a => b' * a))) ∧\n    -- each maximal block is the union of the fibres it contains\n    (∀ d ∈ n.divisors,\n      block t n d =\n        ((n / u).divisors.filter\n            (fun b => u.divisors.image (fun a => b * a) ⊆ block t n d)).biUnion\n          (fun b => u.divisors.image (fun a => b * a))) ∧\n    -- `τ(u) ∣ T_t(n,k)`\n    (∀ d ∈ n.divisors, u.divisors.card ∣ (block t n d).card) ∧\n    -- `T_t(n,1) = T_t(n,r) = τ(u) = min_k T_t(n,k)`\n    (block t n 1).card = u.divisors.card ∧\n    (block t n n).card = u.divisors.card ∧\n    (∀ d ∈ n.divisors, u.divisors.card ≤ (block t n d).card)\n",
+   "target_sha256": "9c73ffd6a30f0b9f6171c38a3543d07b7a50aafc93d0a5cf10491f6e3be1d59a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9c73ffd6a30f0b9f6171c38a3543d07b7a50aafc93d0a5cf10491f6e3be1d59a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:14:50.960296430Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal D(n)=\\{1=d_1<\\dots<d_{\\tau(n)}=n\\}$. For real $t\\ge1$ the list is cut exactly at consecutive pairs with $d_{i+1}>t d_i$ (equality stays within a block); the resulting maximal contiguous blocks are $B_1,\\dots,B_r$ in increasing order and $T_t(n,k)=|B_k|$. A positive integer $u$ is $t$-dense if consecutive elements of $\\mathcal D(u)$ have ratio at most $t$. $u$ is the largest $t$-dense divisor of $n$, $v=n/u$, $b\\mathcal D(u)=\\{ba: a\\mid u\\}$.",
+     "domains": "$n,u,v,b,a,p$ positive integers; $t$ real.",
+     "quantifiers": "For all $n\\ge1$, all real $t\\ge1$, with $u$ the largest $t$-dense divisor of $n$: the conclusions hold for every block $B_k$ ($1\\le k\\le r$), every $b\\mid v$, and every prime $p\\mid v$.",
+     "assumptions": "$n\\ge1$, $t\\ge1$ real, $u$ the largest $t$-dense divisor of $n$ (exists since 1 is $t$-dense).",
+     "conclusions": "$\\gcd(u,v)=1$; every prime $p\\mid v$ satisfies $p>tu$; the sets $b\\mathcal D(u)$, $b\\mid v$, are pairwise disjoint and each maximal block is the union of those it contains; $\\tau(u)\\mid T_t(n,k)$ for all $k$; $T_t(n,1)=T_t(n,r)=\\min_k T_t(n,k)=\\tau(u)$.",
+     "boundaries": "$n=1$ (one block $\\{1\\}$, $u=1$) and $t=1$ are included, as is $u=n$ (a single block). Equality $d_{i+1}=t d_i$ does not cut.",
+     "nonvacuity": "Source example: $n=70$, $t=2$: $u=2$, $v=35$, fibres $\\{1,2\\},\\{5,10\\},\\{7,14\\},\\{35,70\\}$, block lengths $(2,4,2)$.",
+     "why_useful": "Proves Pol's A401248 Formulas Conjectures 1 and 2 (endpoint minima) and strengthens them to divisibility of every block length by $\\tau(u)$ for every real threshold $t\\ge1$.",
+     "prerequisites": "Lemma (lem:enlarge) (candidate c2); unique factorization; the complement map $d\\mapsto n/d$ reverses blocks."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dense divisor blocks are unions of complete scaled copies of D(u)",
+     "statement": "Let $\\mathcal D(n)=\\{1=d_1<\\dots<d_{\\tau(n)}=n\\}$ be the divisors of $n$. For real $t\\ge1$ cut this list exactly at consecutive pairs with $d_{i+1}>t\\,d_i$ (equality does not cut); the maximal contiguous pieces are the blocks $B_1,\\dots,B_r$ in increasing order, and $T_t(n,k)=|B_k|$. A positive integer $u$ is $t$-dense if consecutive elements of $\\mathcal D(u)$ have ratio at most $t$. Let $n\\ge1$, $t\\ge1$ real, let $u$ be the largest $t$-dense divisor of $n$ (it exists since $1$ is $t$-dense) and $v=n/u$. Then $\\gcd(u,v)=1$ and every prime $p\\mid v$ satisfies $p>tu$; the sets $b\\mathcal D(u)=\\{ba:a\\mid u\\}$, $b\\mid v$, are pairwise disjoint, and every block $B_k$ is the union of those of them it contains; consequently $\\tau(u)\\mid T_t(n,k)$ for all $k$, and $T_t(n,1)=T_t(n,r)=\\min_k T_t(n,k)=\\tau(u)$. The cases $n=1$, $t=1$ and $u=n$ are included.",
+     "motivation": "OEIS A401248 records the minimum length of a maximal 2-dense block of divisors, and Pol conjectured that this minimum is attained by the first block and by the last block. The theorem explains this for every threshold $t\\ge1$, not only $2$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Endpoint minima for thresholds $K\\ge2$ were previously proved by Xausa and Claude AI (Oct. 28, 2026); the dense/rough decomposition used is classical (Tenenbaum, Weingartner). The result strengthens Hriday Rungta's divisor-block identities and proves the endpoint-minimum conjectures of Omar E. Pol in the Formulas section of A401248.",
+     "contribution": "Using the interval characterization and enlargement lemma, every prime of $n/u$ is shown to exceed $tu$ (otherwise $up$ would be a larger dense divisor). The divisor list is then cut at the pairs with $d_{i+1}>td_i$, and an elementary argument shows that a dense copy $b\\mathcal D(u)$ cannot cross a block boundary, so each block is a disjoint union of complete copies. The complement map $d\\mapsto n/d$ reverses the blocks, which gives the statement for the last block; the first block is $\\mathcal D(u)$ itself."
+    },
+    "zh": {
+     "title": "稠密因子块是 D(u) 的完整缩放拷贝之并",
+     "statement": "设 $\\mathcal D(n)=\\{1=d_1<\\dots<d_{\\tau(n)}=n\\}$ 为 $n$ 的全体因子。对实数 $t\\ge1$,仅在相邻因子满足 $d_{i+1}>t\\,d_i$ 处切开该列表(等号不切开),所得极大连续段依次为块 $B_1,\\dots,B_r$,记 $T_t(n,k)=|B_k|$。若 $\\mathcal D(u)$ 中相邻元素之比至多为 $t$,则称正整数 $u$ 为 $t$-稠密。设 $n\\ge1$,实数 $t\\ge1$,$u$ 为 $n$ 的最大 $t$-稠密因子(因 $1$ 是 $t$-稠密的,故存在),$v=n/u$。则 $\\gcd(u,v)=1$,且 $v$ 的每个素因子 $p$ 满足 $p>tu$;集合 $b\\mathcal D(u)=\\{ba:a\\mid u\\}$($b\\mid v$)两两不交,且每个块 $B_k$ 恰为其所含这些集合之并;因此对所有 $k$ 有 $\\tau(u)\\mid T_t(n,k)$,并且 $T_t(n,1)=T_t(n,r)=\\min_k T_t(n,k)=\\tau(u)$。$n=1$、$t=1$ 及 $u=n$ 的情形均包含在内。",
+     "motivation": "OEIS A401248 记录因子的极大 2-稠密块长度的最小值,Pol 猜想该最小值在首块与末块取得。该定理对任意阈值 $t\\ge1$(而非仅 $2$)解释了这一现象。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。阈值 $K\\ge2$ 的端点最小值此前已由 Xausa 与 Claude AI(2026 年 10 月 28 日)证明;所用的稠密/粗糙分解是经典结果(Tenenbaum、Weingartner)。该结果加强了 Hriday Rungta 的因子块恒等式,并证明了 Omar E. Pol 在 A401248 公式部分提出的端点最小值猜想。",
+     "contribution": "借助区间刻画与扩张引理,证明 $n/u$ 的每个素因子都大于 $tu$(否则 $up$ 将是更大的稠密因子)。随后在满足 $d_{i+1}>td_i$ 处切开因子列表,并用初等论证说明稠密拷贝 $b\\mathcal D(u)$ 不会跨越块边界,故每块是若干完整拷贝的不交并。补因子映射 $d\\mapsto n/d$ 将块反向,由此得到末块的结论;首块恰为 $\\mathcal D(u)$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main structural theorem and the hardest target; the other results build on it.",
+     "zh": "这是主要的结构性定理,也是最难的目标,其余结果均建立其上。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-315d14f4b8c09f0e76b5566f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "IsTDense encodes 'consecutive elements of D(u) have ratio at most t' exactly (consecutive = no divisor strictly between, real comparison e <= t*c), and SameBlock/block encode the maximal blocks obtained by cutting exactly at consecutive pairs with d_{i+1} > t d_i (equality does not cut), so block t n 1 = B_1, block t n n = B_r, and {block t n d : d | n} = {B_k}. 'u the largest t-dense divisor' is given by u | n, IsTDense t u and maximality, which is satisfiable (1 is t-dense) and determines u uniquely. The conclusion lists gcd(u, n/u)=1, every prime p | v has t*u < p, pairwise disjointness of the fibres bD(u), each block equal to the union of the fibres it contains, tau(u) | |block|, both endpoint lengths equal tau(u), and tau(u) <= every block length (= min). This is exactly Theorem 1 for all n >= 1 and real t >= 1, with no added or dropped hypotheses."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "c042b57ec7af70adb0589dbb1575cfc5e7257c0511e50d784b71eb3bf5765a5a",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "6c2e1524b6c4e05bba7078c1519686bc0b85cc7c25fb36c888507135f66a5801",
+    "audit_sha256": "569046814fb725418b9f3bb0a15047f0597b5abf71fde024fbc30757971464aa"
+   }
+  },
+  {
+   "id": "direct-315d14f4b8c09f0e76b5566f",
+   "candidate": "c2",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 4501..4721 sha256 a912188900ec4e7f9b93b7e383612ee6cc06c78670bb69b7d4a1d6a347807b06; quote_2: bytes 4311..4416 sha256 86cba059cbc68ed5c6ebceee2277746e832904d14f4d7187f439f1ab6881fe43"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 2): a positive integer `u` is `t`-dense if consecutive\n-- elements of `D(u)` have ratio at most `t`. Consecutive divisors `c < e` of `u`\n-- are divisors with no divisor of `u` strictly between them.\ndef IsTDense (t : ℝ) (u : ℕ) : Prop :=\n  ∀ c ∈ u.divisors, ∀ e ∈ u.divisors, c < e →\n    (∀ x ∈ u.divisors, ¬ (c < x ∧ x < e)) → (e : ℝ) ≤ t * (c : ℝ)\n\n-- Lemma (lem:enlarge)\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℝ, 1 ≤ t →\n    (∀ u : ℕ, 1 ≤ u →\n      (IsTDense t u ↔\n        ∀ x : ℝ, 1 ≤ x → x < (u : ℝ) →\n          ∃ d ∈ u.divisors, x < (d : ℝ) ∧ (d : ℝ) ≤ t * x)) ∧\n    (∀ u p : ℕ, 1 ≤ u → IsTDense t u → 2 ≤ p → (p : ℝ) ≤ t * (u : ℝ) →\n      IsTDense t (u * p))\n",
+   "target_sha256": "800d0fef2f0f2ccd6159fa58c97a33270a9484e5f6e6ac23b7c42defbbc730ac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "800d0fef2f0f2ccd6159fa58c97a33270a9484e5f6e6ac23b7c42defbbc730ac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:03.207742434Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A positive integer $u$ is $t$-dense if consecutive elements of $\\mathcal D(u)$ (its sorted divisors) have ratio at most $t$.",
+     "domains": "$t$ real; $u$ positive integer; $x$ real; $d$ a divisor of $u$; $p$ integer $\\ge2$.",
+     "quantifiers": "For all real $t\\ge1$: (i) for all $u\\ge1$, [$u$ is $t$-dense] iff [for all real $x$ with $1\\le x<u$ there is $d\\mid u$ with $x<d\\le tx$]; (ii) for all $u\\ge1$ and all integers $p\\ge2$, if $u$ is $t$-dense and $p\\le tu$ then $up$ is $t$-dense.",
+     "assumptions": "$t\\ge1$; in (ii) $u$ is $t$-dense, $p\\ge2$ integer, $p\\le tu$.",
+     "conclusions": "The equivalence (i) and the $t$-density of $up$ in (ii).",
+     "boundaries": "$u=1$ included (both sides vacuous). $p\\le tu$ with equality allowed; $p$ need not be prime.",
+     "nonvacuity": "E.g. $t=2$, $u=2$ is $2$-dense and $p=3\\le4$, giving $6$ ($1,2,3,6$) which is $2$-dense.",
+     "why_useful": "Used in Theorem (thm:main) to show every prime of $v=n/u$ exceeds $tu$ (otherwise $up$ would be a larger dense divisor).",
+     "prerequisites": "None beyond the definition."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Interval characterization of t-dense numbers and enlargement by a small factor",
+     "statement": "A positive integer $u$ is $t$-dense if consecutive elements of its sorted divisor set $\\mathcal D(u)$ have ratio at most $t$. Let $t\\ge1$ be real. (i) For every positive integer $u$: $u$ is $t$-dense if and only if for every real $x$ with $1\\le x<u$ there is a divisor $d\\mid u$ with $x<d\\le tx$. (ii) If $u$ is $t$-dense and $p\\ge2$ is an integer with $p\\le tu$ (equality allowed, $p$ not necessarily prime), then $up$ is $t$-dense.",
+     "motivation": "Part (ii) is the tool showing that every prime of $n/u$ must exceed $tu$, since otherwise $up$ would be a larger $t$-dense divisor of $n$.",
+     "credit": "Proved (self-contained) by Haobo Ma and Wenlin Zhang; the source says the dense/rough characterization is classical (Tenenbaum, Lemma 2.2; Weingartner).",
+     "contribution": "The equivalence translates the ratio condition on consecutive divisors into the existence of a divisor in every interval $(x,tx]$ with $1\\le x<u$. The enlargement statement is then verified for $up$ through this interval criterion, using the hypothesis $p\\le tu$."
+    },
+    "zh": {
+     "title": "t-稠密数的区间刻画及乘以小因子后的扩张",
+     "statement": "若有序因子集 $\\mathcal D(u)$ 中相邻元素之比至多为 $t$,则称正整数 $u$ 为 $t$-稠密。设实数 $t\\ge1$。(i) 对任意正整数 $u$:$u$ 是 $t$-稠密的当且仅当对每个实数 $x$($1\\le x<u$)存在因子 $d\\mid u$ 使 $x<d\\le tx$。(ii) 若 $u$ 是 $t$-稠密的,且 $p\\ge2$ 为整数、$p\\le tu$(允许取等,$p$ 不必为素数),则 $up$ 也是 $t$-稠密的。",
+     "motivation": "(ii) 用来证明 $n/u$ 的每个素因子必须大于 $tu$,否则 $up$ 将是 $n$ 的更大的 $t$-稠密因子。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 自含地证明;原文指出稠密/粗糙刻画是经典结果(Tenenbaum 引理 2.2;Weingartner)。",
+     "contribution": "等价性把相邻因子比值的条件转化为:对每个 $1\\le x<u$,区间 $(x,tx]$ 内存在因子。扩张结论则通过该区间判据,利用假设 $p\\le tu$ 对 $up$ 加以验证。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained, needs only the definition, and is a short elementary lemma.",
+     "zh": "它自含,只需定义,且是简短的初等引理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The equivalence is stated for every real t >= 1 and every positive integer u, with x ranging over reals in [1,u) and d over divisors of u with x < d <= t x, exactly as in Lemma 1. The enlargement part takes p in ℕ with p >= 2 and (p:ℝ) <= t*u, u t-dense, and concludes IsTDense t (u*p), matching the source (p need not be prime, equality allowed). The u=1 boundary is included and both parts are nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "883764948fec9cfe3423efd6060f528bcecf090d3dbd5a3804dbc79adc0ae496",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "a98237dff98ccac36e7341262f45996ef25638560aa67bb80df20b551425126d",
+    "audit_sha256": "6c668945eff195a7d8a4b8553980fd06dc6f93041a0624b11381f40b8a20a390"
+   }
+  },
+  {
+   "id": "direct-b22ac12cfeb3e54feaf94ee6",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 8111..8183 sha256 5b435484d1a756a76bdabbb9f3b6c382433b2cab609238a9f125c704a11c564a; quote_2: bytes 8307..8439 sha256 150f51dd70e4d39d3ffcc746abd80be0b9c4844724277a9c9e76b4c0e7f38a3f"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 2): `u` is `t`-dense if consecutive elements of `D(u)` have\n-- ratio at most `t` (consecutive = no divisor of `u` strictly between).\ndef IsTDense (t : ℝ) (u : ℕ) : Prop :=\n  ∀ c ∈ u.divisors, ∀ e ∈ u.divisors, c < e →\n    (∀ x ∈ u.divisors, ¬ (c < x ∧ x < e)) → (e : ℝ) ≤ t * (c : ℝ)\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- `C_k = {b ∣ v : b D(u) ⊆ B_k}` for the block `B_k = block t n d`.\nopen Classical in\nnoncomputable def fibreIndex (t : ℝ) (n u d : ℕ) : Finset ℕ :=\n  (n / u).divisors.filter (fun b => u.divisors.image (fun a => b * a) ⊆ block t n d)\n\n-- Corollary (cor:weights). The blocks `B_1,…,B_r` are the distinct sets\n-- `block t n d`, `d ∣ n`; `r` is their number.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ t : ℝ, 1 ≤ t →\n  ∀ u : ℕ, u ∣ n → IsTDense t u → (∀ w : ℕ, w ∣ n → IsTDense t w → w ≤ u) →\n    -- the sets `C_k` partition `D(v)`: each is nonempty, each `b ∣ v` lies in\n    -- some `C_k`, and in only one block's `C_k`\n    (∀ d ∈ n.divisors, (fibreIndex t n u d).Nonempty) ∧\n    (∀ b ∈ (n / u).divisors, ∃ d ∈ n.divisors, b ∈ fibreIndex t n u d) ∧\n    (∀ b ∈ (n / u).divisors, ∀ d ∈ n.divisors, ∀ d' ∈ n.divisors,\n      b ∈ fibreIndex t n u d → b ∈ fibreIndex t n u d' → block t n d = block t n d') ∧\n    -- weighted sums\n    (∀ s : ℕ, ∀ d ∈ n.divisors,\n      ∑ x ∈ block t n d, x ^ s =\n        ArithmeticFunction.sigma s u * ∑ b ∈ fibreIndex t n u d, b ^ s) ∧\n    -- `gcd_k T_t(n,k) = τ(u)`\n    (n.divisors.image (fun d => (block t n d).card)).gcd id = u.divisors.card ∧\n    -- `r ≤ τ(v)`\n    (n.divisors.image (block t n)).card ≤ (n / u).divisors.card ∧\n    -- the first block minimizes each weighted sum, with value `σ_s(u)`\n    (∀ s : ℕ, ∑ x ∈ block t n 1, x ^ s = ArithmeticFunction.sigma s u ∧\n      ∀ d ∈ n.divisors, ∑ x ∈ block t n 1, x ^ s ≤ ∑ x ∈ block t n d, x ^ s)\n",
+   "target_sha256": "e6b3941e8244f5df64baa35dff36c95589b094ccb56658a1d7fd05404ff9064d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e6b3941e8244f5df64baa35dff36c95589b094ccb56658a1d7fd05404ff9064d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:13.488181191Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (blocks $B_k$, $T_t(n,k)$, $t$-dense, $u$, $v$). $C_k=\\{b\\mid v: b\\mathcal D(u)\\subseteq B_k\\}$; $\\sigma_s(u)=\\sum_{a\\mid u}a^s$.",
+     "domains": "$n\\ge1$ integer, $t\\ge1$ real, $s\\ge0$ integer, $k\\in\\{1,\\dots,r\\}$.",
+     "quantifiers": "For all $n\\ge1$, real $t\\ge1$, with $u$ the largest $t$-dense divisor: the $C_k$ partition $\\mathcal D(v)$; for all integers $s\\ge0$ and all $k$, the weighted-sum identity; plus the gcd, block-count and minimality statements.",
+     "assumptions": "Those of Theorem (thm:main): $n\\ge1$, $t\\ge1$, $u$ largest $t$-dense divisor of $n$.",
+     "conclusions": "The sets $C_k$ partition $\\mathcal D(v)$; $\\sum_{d\\in B_k}d^s=\\sigma_s(u)\\sum_{b\\in C_k}b^s$ for every $s\\ge0$ and $k$; $\\gcd_k T_t(n,k)=\\tau(u)$; $r\\le\\tau(v)$; $\\sum_{d\\in B_1}d^s=\\sigma_s(u)\\le\\sum_{d\\in B_k}d^s$ for every $k$.",
+     "boundaries": "$s=0$ included (block lengths); $n=1$ included.",
+     "nonvacuity": "$n=70$, $t=2$: $u=2$, $v=35$, $C_1=\\{1\\}$, $C_2=\\{5,7\\}$, $C_3=\\{35\\}$; with $s=1$ the middle block sum is $3\\cdot12=36$.",
+     "why_useful": "Gives weighted (sigma-type) block sums and the exact gcd of block lengths, and bounds the number of blocks by $\\tau(v)$.",
+     "prerequisites": "Theorem (thm:main) (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted divisor sums over blocks, gcd of block lengths and block-count bound",
+     "statement": "Use the blocks $B_1,\\dots,B_r$ of $\\mathcal D(n)$ at real threshold $t\\ge1$ (cut exactly where $d_{i+1}>t\\,d_i$), with $T_t(n,k)=|B_k|$. Let $n\\ge1$, $u$ the largest $t$-dense divisor of $n$, $v=n/u$, and $C_k=\\{b\\mid v: b\\mathcal D(u)\\subseteq B_k\\}$. Then the $C_k$ partition $\\mathcal D(v)$; for every integer $s\\ge0$ and every $k$, $\\sum_{d\\in B_k}d^s=\\sigma_s(u)\\sum_{b\\in C_k}b^s$, where $\\sigma_s(u)=\\sum_{a\\mid u}a^s$; $\\gcd_k T_t(n,k)=\\tau(u)$; $r\\le\\tau(v)$; and $\\sum_{d\\in B_1}d^s=\\sigma_s(u)\\le\\sum_{d\\in B_k}d^s$ for every $k$.",
+     "motivation": "It turns the block structure into quantitative statements: sigma-type block sums, the exact gcd of block lengths, and an upper bound on the number of blocks.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a consequence of their main theorem; it relates to Hriday Rungta's divisor-block identities, which the paper strengthens.",
+     "contribution": "By the main theorem each block is a disjoint union of the sets $b\\mathcal D(u)$ with $b\\in C_k$, so the power sums factor as $\\sigma_s(u)\\sum_{b\\in C_k}b^s$. In particular block lengths are $\\tau(u)|C_k|$, and the first block corresponds to $C_1=\\{1\\}$. Since the $C_k$ partition $\\mathcal D(v)$, there are at most $\\tau(v)$ blocks and the gcd of the lengths is $\\tau(u)$."
+    },
+    "zh": {
+     "title": "各块上的加权因子和、块长的最大公约数与块数上界",
+     "statement": "考虑 $\\mathcal D(n)$ 在实阈值 $t\\ge1$ 下的块 $B_1,\\dots,B_r$(恰在 $d_{i+1}>t\\,d_i$ 处切开),$T_t(n,k)=|B_k|$。设 $n\\ge1$,$u$ 为 $n$ 的最大 $t$-稠密因子,$v=n/u$,$C_k=\\{b\\mid v: b\\mathcal D(u)\\subseteq B_k\\}$。则 $C_k$ 构成 $\\mathcal D(v)$ 的一个划分;对每个整数 $s\\ge0$ 与每个 $k$,$\\sum_{d\\in B_k}d^s=\\sigma_s(u)\\sum_{b\\in C_k}b^s$,其中 $\\sigma_s(u)=\\sum_{a\\mid u}a^s$;$\\gcd_k T_t(n,k)=\\tau(u)$;$r\\le\\tau(v)$;且对每个 $k$ 有 $\\sum_{d\\in B_1}d^s=\\sigma_s(u)\\le\\sum_{d\\in B_k}d^s$。",
+     "motivation": "它把块结构转化为定量结论:sigma 型块和、块长的精确最大公约数以及块数的上界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为其主定理的推论证明;与本文所加强的 Hriday Rungta 因子块恒等式相关。",
+     "contribution": "由主定理,每个块是 $b\\in C_k$ 的集合 $b\\mathcal D(u)$ 的不交并,因此幂和分解为 $\\sigma_s(u)\\sum_{b\\in C_k}b^s$。特别地,块长为 $\\tau(u)|C_k|$,首块对应 $C_1=\\{1\\}$。由于 $C_k$ 划分 $\\mathcal D(v)$,块数至多为 $\\tau(v)$,块长的最大公约数为 $\\tau(u)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of the main theorem once its fibre structure is available.",
+     "zh": "在得到主定理的纤维结构后,它是直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3a4241b682b85caefa1abaf8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "fibreIndex t n u d is precisely C_k = {b | v : bD(u) ⊆ B_k}, and the partition of D(v) is encoded as nonemptiness of each C_k, coverage of every b | v, and uniqueness of the containing block, which is the meaning of 'partition'. The weighted-sum identity is stated for every s : ℕ and every block with ArithmeticFunction.sigma s u = sum_{a|u} a^s; gcd_k T = tau(u) is Finset.gcd over the set of block lengths (same values as over k), r <= tau(v) uses r = number of distinct blocks, and the first-block minimality with value sigma_s(u) is stated for every s. Hypotheses are exactly those of Theorem 1, so this is Corollary 2 verbatim."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "c59cd56d8ea976be22fdb2b2ecb488b21acaf49b5546f1d005d40b89fbe5b1af",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "cbdaf639644545380c31758c9df567807b5eb430e1b67475dcacc62c39131149",
+    "audit_sha256": "58415ea09a5ef7759d45366f8eae92b40864bba99e8f64d8e747b27721855750"
+   }
+  },
+  {
+   "id": "direct-1c09ae15f947d0da954c55da",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 12219..12271 sha256 f5059e400b10d8818a92ee938142df006e16b0e151ffd4ae4b8792d7120f3b32; quote_2: bytes 12276..12324 sha256 769cb9bf1c630a3c4d088829eca41fe83ea2eb26e9703fb47a68759cdd323b8c; quote_3: bytes 12328..12601 sha256 dee2d1fe6c50045c5604cc04200cd68af40ab7ecfdcc34a744426e7e2ac2370c; quote_4: bytes 23748..23887 sha256 31bfa2be9578d82d819ea3f905f5160ee07b960f7e3a472d918a59641730ee54"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 2): `u` is `t`-dense if consecutive elements of `D(u)` have\n-- ratio at most `t` (consecutive = no divisor of `u` strictly between).\ndef IsTDense (t : ℝ) (u : ℕ) : Prop :=\n  ∀ c ∈ u.divisors, ∀ e ∈ u.divisors, c < e →\n    (∀ x ∈ u.divisors, ¬ (c < x ∧ x < e)) → (e : ℝ) ≤ t * (c : ℝ)\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- `O(n,k)`: number of odd divisors in the block `block 2 n d`.\nopen Classical in\nnoncomputable def oddCount (n d : ℕ) : ℕ :=\n  ((block 2 n d).filter (fun x => Odd x)).card\n\n-- Row `n` of A379288 (source bibliography): odd divisors `h` of `n` such that\n-- there is no divisor `j` of `n` with `j < h < 2j`.\nopen Classical in\nnoncomputable def a379288Row (n : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun h => Odd h ∧ ¬ ∃ j ∈ n.divisors, j < h ∧ h < 2 * j)\n\n-- Block starts at threshold two: divisors that are the least element of their\n-- own block (the ordering of both sets is the increasing order).\nopen Classical in\nnoncomputable def blockStarts (n : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun h => ∀ x ∈ block 2 n h, h ≤ x)\n\n-- Corollary (cor:starts). `n = 2^e m`, `e = ν₂(n)`, `m = n / 2^e` odd;\n-- `u` the largest 2-dense divisor of `n`; `r` = number of distinct blocks.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n  ∀ u : ℕ, u ∣ n → IsTDense 2 u → (∀ w : ℕ, w ∣ n → IsTDense 2 w → w ≤ u) →\n    ((oddCount n 1 : ℚ) = (u.divisors.card : ℚ) / ((n.factorization 2 : ℚ) + 1)) ∧\n    ((oddCount n n : ℚ) = (u.divisors.card : ℚ) / ((n.factorization 2 : ℚ) + 1)) ∧\n    (∀ d ∈ n.divisors, oddCount n 1 ≤ oddCount n d) ∧\n    (Odd n → oddCount n 1 = 1 ∧ oddCount n n = 1) ∧\n    blockStarts n = a379288Row n ∧\n    (n.divisors.image (block 2 n)).card ≤ (n / 2 ^ n.factorization 2).divisors.card\n",
+   "target_sha256": "c135cd69ad6aa05c83113be9b49dbde2372c8fcf4d35dae7ec79affa6abc2263",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c135cd69ad6aa05c83113be9b49dbde2372c8fcf4d35dae7ec79affa6abc2263",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:24.195395060Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Threshold $t=2$ blocks $B_1,\\dots,B_r$ of $\\mathcal D(n)$ as in c1; $O(n,k)$ = number of odd divisors in $B_k$; $u$ largest 2-dense divisor of $n$; $n=2^e m$, $m$ odd. Row $n$ of A379288: odd divisors $h$ of $n$ for which there is no divisor $j$ of $n$ with $j<h<2j$. Block starts: least elements of the blocks, in increasing order.",
+     "domains": "$n\\ge1$ integer; $e\\ge0$, $m$ odd positive integers.",
+     "quantifiers": "For all $n\\ge1$ with $u$ the largest 2-dense divisor of $n$.",
+     "assumptions": "$n\\ge1$; $u$ largest 2-dense divisor; $t=2$.",
+     "conclusions": "$\\min_k O(n,k)=O(n,1)=O(n,r)=\\tau(u)/(e+1)$; if $n$ odd, $O(n,1)=O(n,r)=1$; the set of block starts equals row $n$ of A379288 (both listed increasingly); $r\\le\\tau(m)$.",
+     "boundaries": "$n=1$ included; odd $n$ ($e=0$) included.",
+     "nonvacuity": "$n=70$: $e=1$, $u=2$, $O=(1,2,1)$, $\\tau(u)/(e+1)=1$; block starts $\\{1,5,35\\}$ = odd divisors of 70 not strictly inside $(j,2j)$.",
+     "why_useful": "Proves A379288 Conjecture 2 and the A401249 endpoint odd minima; recovers Sloane's bound $r\\le\\tau(m)$.",
+     "prerequisites": "Theorem (thm:main) (c1) and the binary-fibre identity $T_2(n,k)=(e+1)O(n,k)$ (c7)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-divisor endpoint minima and block starts at threshold two (A379288 Conjecture 2)",
+     "statement": "Take $t=2$: the blocks $B_1,\\dots,B_r$ of $\\mathcal D(n)$ are cut exactly where $d_{i+1}>2d_i$. Let $u$ be the largest 2-dense divisor of $n$, $n=2^em$ with $m$ odd, and $O(n,k)$ the number of odd divisors in $B_k$. Then $\\min_kO(n,k)=O(n,1)=O(n,r)=\\tau(u)/(e+1)$; in particular both endpoint values are $1$ for odd $n$. The set of block starts (least elements of the blocks, in increasing order) equals row $n$ of A379288, i.e. the odd divisors $h$ of $n$ for which no divisor $j$ of $n$ satisfies $j<h<2j$. Moreover $r\\le\\tau(m)$.",
+     "motivation": "It proves a conjecture from the comments of OEIS A379288 on block starts, the odd endpoint minima (A401249), and recovers Sloane's bound on the number of blocks (A237271).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Odd endpoint minima were previously proved by Xausa and Claude AI (2026); the binary-fibre identity is due to Rungta; the bound $r\\le\\tau(m)$ is Sloane's (A237271, Formulas, Jan. 19, 2021). The block-start statement is A379288, Comments, Conjecture 2 (June 26, 2025).",
+     "contribution": "The endpoint theorem $T_2(n,1)=T_2(n,r)=\\min_k T_2(n,k)=\\tau(u)$ combined with the binary-fibre identity $T_2(n,k)=(e+1)O(n,k)$ gives the odd-divisor minima. For block starts, $1$ starts the first block, an even divisor $h$ cannot start a block since $h/2$ also divides $n$, and for odd $h>1$ with predecessor $c$ the A379288 retention condition is $h\\ge2c$, which by oddness is the strict cut condition $h>2c$. Each block contains at least one odd divisor, and there are $\\tau(m)$ odd divisors, so $r\\le\\tau(m)$."
+    },
+    "zh": {
+     "title": "阈值为二时的奇因子端点最小值与块起点(A379288 猜想 2)",
+     "statement": "取 $t=2$:$\\mathcal D(n)$ 的块 $B_1,\\dots,B_r$ 恰在 $d_{i+1}>2d_i$ 处切开。设 $u$ 为 $n$ 的最大 2-稠密因子,$n=2^em$($m$ 为奇数),$O(n,k)$ 为 $B_k$ 中奇因子的个数。则 $\\min_kO(n,k)=O(n,1)=O(n,r)=\\tau(u)/(e+1)$;特别地,$n$ 为奇数时两端值均为 $1$。块起点(各块的最小元素,按递增顺序)之集等于 A379288 的第 $n$ 行,即满足下述条件的 $n$ 的奇因子 $h$:不存在 $n$ 的因子 $j$ 使 $j<h<2j$。此外 $r\\le\\tau(m)$。",
+     "motivation": "它证明了 OEIS A379288 评论中关于块起点的一个猜想以及奇因子端点最小值(A401249),并恢复了 Sloane 关于块数(A237271)的上界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。奇数端点最小值此前已由 Xausa 与 Claude AI(2026)证明;二进制纤维恒等式归功于 Rungta;界 $r\\le\\tau(m)$ 为 Sloane 所得(A237271 公式部分,2021 年 1 月 19 日)。块起点命题即 A379288 评论中的猜想 2(2025 年 6 月 26 日)。",
+     "contribution": "端点定理 $T_2(n,1)=T_2(n,r)=\\min_k T_2(n,k)=\\tau(u)$ 与二进制纤维恒等式 $T_2(n,k)=(e+1)O(n,k)$ 结合,给出奇因子最小值。关于块起点:$1$ 是首块的起点;偶因子 $h$ 不能开启新块,因为 $h/2$ 也整除 $n$;对奇数 $h>1$,设其前驱为 $c$,A379288 的保留条件为 $h\\ge2c$,由奇偶性即严格切开条件 $h>2c$。每个块至少含一个奇因子,而奇因子共 $\\tau(m)$ 个,故 $r\\le\\tau(m)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Specializes the main theorem to threshold two, with number-theoretic bookkeeping about odd parts.",
+     "zh": "它是主定理在阈值二下的特化,并包含关于奇部的数论整理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3a4241b682b85caefa1abaf8"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-deb93b7c4af1c14c5d079da9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With t=2 blocks and O(n,k) = number of odd elements of the block, the statement asserts O(n,1) = O(n,r) = tau(u)/(e+1) in ℚ (avoiding ℕ division) with e = ν_2(n), and O(n,1) <= O(n,k) for every block, which together give min_k O = O(n,1) = O(n,r) = tau(u)/(e+1). The odd-n endpoint values 1, the block-start set equality with row n of A379288 (defined as odd divisors h with no divisor j having j < h < 2j, matching the source's description of A379288) and r <= tau(m) with m = n/2^e are all included. Since both lists are in increasing order, the Finset equality is equivalent to the ordered-list claim."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "a6e7992685fde6596ad5f6b1d611df721c6c8febd03c404e53375c31e0b14479",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "c762a4f411d28becb90980b1ddc32bfdb2efa99e11e4dbb0494fba708187f8e9",
+    "audit_sha256": "ceded218d191fb75c54aa81e553cc17587fbf1d75ecf30fd9c54c5177f299180"
+   }
+  },
+  {
+   "id": "direct-3b9ea8a50783d6d3c567af45",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 13850..13960 sha256 5860240a64611c97d6624399f33f86dbe4335538e1efb5949aaf9b2850d29dcf; quote_2: bytes 13991..14039 sha256 df931aafa3b2284656beafd08ef0aef29ae531b71c639c3b11cf71c0d9a9854d"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- A005279 (source bibliography): numbers having divisors `d, e` with `d < e < 2d`.\ndef InA005279 (n : ℕ) : Prop :=\n  ∃ d ∈ n.divisors, ∃ e ∈ n.divisors, d < e ∧ e < 2 * d\n\n-- Corollary (cor:close): with `n = 2^e m`, `m` odd, and `r` the number of\n-- threshold-two blocks, `n ∈ A005279 ↔ τ(m) > r`.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (InA005279 n ↔\n      (n.divisors.image (block 2 n)).card < (n / 2 ^ n.factorization 2).divisors.card)\n",
+   "target_sha256": "ac3917bced5b541a493be6cc2675f737cd2ab9a94b9db4167ac18a910a9c0c07",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ac3917bced5b541a493be6cc2675f737cd2ab9a94b9db4167ac18a910a9c0c07",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:35.428750582Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A005279: positive integers having divisors $d,e$ with $d<e<2d$. $n=2^e m$ with $m$ odd; $r$ = number of maximal 2-dense blocks of $\\mathcal D(n)$ (as in c1 with $t=2$).",
+     "domains": "$n$ positive integer.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$n\\in$ A005279 $\\iff\\tau(m)>r$.",
+     "boundaries": "$n=1$: not in A005279, $\\tau(1)=1=r$.",
+     "nonvacuity": "$n=70$: $5<7<10$ so $70\\in$A005279; $\\tau(35)=4>3=r$. $n=15$: not in A005279, $\\tau(15)=4=r$.",
+     "why_useful": "Settles A379288 Conjecture 4.",
+     "prerequisites": "Binary-fibre identity (c7), block structure (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strictly close divisors iff tau(m) exceeds the number of blocks (A379288 Conjecture 4)",
+     "statement": "Write $n=2^em$ with $m$ odd and let $r$ be the number of maximal 2-dense blocks of $\\mathcal D(n)$ (cut exactly where $d_{i+1}>2d_i$). Then $n$ has two divisors $a<b<2a$ (i.e. $n$ belongs to A005279) if and only if $\\tau(m)>r$.",
+     "motivation": "It gives a block-count criterion for the existence of two divisors strictly within a factor of two, settling a conjecture from the comments of A379288.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the statement is A379288, Comments, Conjecture 4 (Feb. 22, 2026). A005279 is the OEIS sequence asking for divisors $a<b<2a$.",
+     "contribution": "If $a<b<2a$ are divisors, they lie in one block and have different odd parts (two members of the same binary fibre have ratio a positive power of two), so that block contains at least two odd divisors and $\\tau(m)>r$. Conversely, $\\tau(m)>r$ forces a block to contain two binary fibres; along that block there is an adjacent pair with distinct odd parts whose ratio is at most two but cannot equal two, giving the strict inequality."
+    },
+    "zh": {
+     "title": "存在严格相近因子当且仅当 tau(m) 大于块数(A379288 猜想 4)",
+     "statement": "记 $n=2^em$($m$ 为奇数),$r$ 为 $\\mathcal D(n)$ 的极大 2-稠密块数(恰在 $d_{i+1}>2d_i$ 处切开)。则 $n$ 有两个因子 $a<b<2a$(即 $n$ 属于 A005279)当且仅当 $\\tau(m)>r$。",
+     "motivation": "它给出存在两个严格在二倍之内的因子的块数判据,解决了 A379288 评论中的一个猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;该命题即 A379288 评论中的猜想 4(2026 年 2 月 22 日)。A005279 是要求存在因子 $a<b<2a$ 的 OEIS 序列。",
+     "contribution": "若 $a<b<2a$ 为因子,则二者在同一块内且奇部不同(同一二进制纤维中的两个元素之比是 $2$ 的正整数幂),故该块至少含两个奇因子,从而 $\\tau(m)>r$。反之,$\\tau(m)>r$ 迫使某块含两条二进制纤维;沿该块存在奇部不同的相邻一对,其比值至多为 $2$ 且不可能等于 $2$,由此得到严格不等式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence once the binary-fibre structure of blocks is available.",
+     "zh": "在得到块的二进制纤维结构后,它是简短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3a4241b682b85caefa1abaf8"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-deb93b7c4af1c14c5d079da9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "InA005279 n is the existence of divisors d < e < 2d, matching the source's description of A005279, and r is the number of distinct threshold-two blocks. With m = n / 2^(ν_2 n) (exact division, odd part), the statement is InA005279 n ↔ r < tau(m) for all n >= 1, which is Corollary 4 exactly; the n=1 boundary evaluates correctly (false ↔ 1<1)."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "03cddf1c1d573efe801808dcc44d78ce259ad82307886494a61aceadf1c1e6b1",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "46c6a1ad6899820b49eb1ce218ebc0e851ba04a63d0edd0647ee7e6d4d44596f",
+    "audit_sha256": "aa353e2a0d983467dc581b1b2e86d343c480d0b5efd61ca6ad3a9efb9a949b77"
+   }
+  },
+  {
+   "id": "direct-c282c463ae11472e589b7051",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 14568..14827 sha256 00cb99a5781f4ac9fa1641e84945a7ffc388825a048dbb952073c19e30c64944"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- `r`: the number of maximal `t`-dense blocks of `D(n)`.\nopen Classical in\nnoncomputable def numBlocks (t : ℝ) (n : ℕ) : ℕ :=\n  (n.divisors.image (block t n)).card\n\n-- Corollary (cor:parity), with the threshold-two specializations at `h^2`\n-- and `h(2h-1)` (A237271 values, identified with `numBlocks 2` in the source).\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → ∀ t : ℝ, 1 ≤ t →\n    (Odd (numBlocks t n) ↔\n      ∃ a ∈ n.divisors, (a : ℝ) ≤ (n : ℝ) / a ∧ (n : ℝ) / a ≤ t * (a : ℝ))) ∧\n  (∀ h : ℕ, 1 ≤ h → Odd (numBlocks 2 (h ^ 2)) ∧ Odd (numBlocks 2 (h * (2 * h - 1))))\n",
+   "target_sha256": "6cd55a9f24bdd65a6ebb6bd606a94b0356a39b3f9a816f645039df6d11fbc52a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6cd55a9f24bdd65a6ebb6bd606a94b0356a39b3f9a816f645039df6d11fbc52a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:45.716499672Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$r$ = number of maximal $t$-dense blocks of $\\mathcal D(n)$ (as in c1). The A237271 values are identified (in the source, via the cited characterization) with $r$ at $t=2$.",
+     "domains": "$n\\ge1$ integer, $t\\ge1$ real, $a\\mid n$, $h\\ge1$ integer.",
+     "quantifiers": "For all $n\\ge1$ and real $t\\ge1$: $r$ odd iff there exists $a\\mid n$ with $a\\le n/a\\le ta$. For all $h\\ge1$: $r$ at $t=2$ is odd for $n=h^2$ and $n=h(2h-1)$.",
+     "assumptions": "$n\\ge1$, $t\\ge1$; $h\\ge1$.",
+     "conclusions": "The parity equivalence and the two odd-count specializations.",
+     "boundaries": "$a=\\sqrt n$ allowed (equality $a=n/a$); $n=1$ gives one block and $a=1$.",
+     "nonvacuity": "$n=70,t=2$: $r=3$, and $a=7$: $7\\le10\\le14$. $n=15$: $r=3$ with $a=3$: $3\\le5\\le6$.",
+     "why_useful": "General parity criterion; implies A237271 Conjectures 4 and 5.",
+     "prerequisites": "Complement symmetry and boundary argument from Theorem (thm:main) (c1); A237271 = block count at t=2 (c8 and cited characterization)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Parity criterion for the number of t-dense divisor blocks",
+     "statement": "Let $n\\ge1$ and real $t\\ge1$, and let $r$ be the number of blocks of $\\mathcal D(n)$ (cut exactly where $d_{i+1}>t\\,d_i$). Then $r$ is odd if and only if there is a divisor $a\\mid n$ with $a\\le n/a\\le ta$. Consequently, at $t=2$, $r$ is odd for $n=h^2$ and for $n=h(2h-1)$, for every integer $h\\ge1$ (the values of A237271 at $h^2$ and $h(2h-1)$).",
+     "motivation": "It gives a clean criterion for the parity of the number of blocks and settles conjectures on the sequence A237271.",
+     "credit": "The general criterion is due to Haobo Ma and Wenlin Zhang. The special cases (A237271, Comments, Conjectures 4 and 5, Oct. 21, 2025) were previously proved by Kenta Kitamura (Aug. 13, 2026), including in Lean.",
+     "contribution": "The proof uses the complement symmetry $d\\mapsto n/d$, which reverses the order of the blocks, together with the boundary argument of the main theorem; blocks pair off except possibly a self-complementary middle block, which exists exactly when some divisor $a\\le n/a$ has $n/a\\le ta$. For $n=h^2$ one takes $a=h$, and for $n=h(2h-1)$ one takes $a=h$ with $n/a=2h-1\\le2h$."
+    },
+    "zh": {
+     "title": "t-稠密因子块个数的奇偶判据",
+     "statement": "设 $n\\ge1$,实数 $t\\ge1$,$r$ 为 $\\mathcal D(n)$ 的块数(恰在 $d_{i+1}>t\\,d_i$ 处切开)。则 $r$ 为奇数当且仅当存在因子 $a\\mid n$ 使 $a\\le n/a\\le ta$。因此在 $t=2$ 时,对每个整数 $h\\ge1$,$n=h^2$ 与 $n=h(2h-1)$ 的块数 $r$ 均为奇数(即 A237271 在 $h^2$ 与 $h(2h-1)$ 处的值)。",
+     "motivation": "它给出块数奇偶性的简洁判据,并解决了关于序列 A237271 的猜想。",
+     "credit": "一般判据由 Haobo Ma 与 Wenlin Zhang 给出。特殊情形(A237271 评论中的猜想 4 与 5,2025 年 10 月 21 日)此前已由 Kenta Kitamura 证明(2026 年 8 月 13 日),包括在 Lean 中。",
+     "contribution": "证明利用补因子映射 $d\\mapsto n/d$(它反转块的顺序)以及主定理中的边界论证;块两两配对,至多剩下一个自补的中间块,该块存在恰当某个因子 $a\\le n/a$ 满足 $n/a\\le ta$。对 $n=h^2$ 取 $a=h$,对 $n=h(2h-1)$ 取 $a=h$,此时 $n/a=2h-1\\le2h$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Uses the complement symmetry and boundary argument of the main theorem and the block count at $t=2$.",
+     "zh": "使用主定理的补对称与边界论证,以及 $t=2$ 时的块数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3a4241b682b85caefa1abaf8"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-6aaf70ad20adac50e550620d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The parity criterion is stated for all n >= 1 and real t >= 1: Odd r ↔ ∃ a | n with a <= n/a <= t a, with real division that is exact since a | n and a >= 1, matching Corollary 5 including the square case a = sqrt n. The specializations at h^2 and h(2h-1) with h >= 1 avoid ℕ truncation (2h-1 >= 1), and are exactly the arithmetic content of the paper's consequence."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "f14b856c4ed2253f19f5fcf3a7ded911aee6116228c6742521252760934581e6",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "e08664d1b83fe4959a9bce5306022a286e83c562340311ce2b09606d565b7204",
+    "audit_sha256": "c5edadd8495ba153dfbf36931fd6278b5786151f0e9b43f90dad3c3eae813e54"
+   }
+  },
+  {
+   "id": "direct-deb93b7c4af1c14c5d079da9",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 10449..10509 sha256 d62658749c6f008ff94b964d76efc4c4931a2f2dae01163268ba735eb36d9ae1; quote_2: bytes 11018..11039 sha256 492b406b200d818795b6dcd0121df2feabf7c2d2e6d2cfb80c3879850bc3a648; quote_3: bytes 11649..11674 sha256 788041d88aadf35621e0c3e29fcd6d4fe68462a5c675a202f28756fb3fe1f927"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- Section 3, Corollary (Symmetry and binary fibres), threshold two,\n-- `n = 2^e m` with `e = ν₂(n)`:\n--   `T_2(n,k) = T_2(n,r+1-k)` (complement `x ↦ n/x` maps blocks to blocks),\n--   `∑_k T_2(n,k) = τ(n)` (blocks partition `D(n)`),\n--   `T_2(n,k) = (e+1) O(n,k)`,  `S(n,k) = (2^{e+1}-1) U(n,k)`.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (∀ d ∈ n.divisors,\n      (block 2 n d).image (fun x => n / x) = block 2 n (n / d)) ∧\n    (∑ B ∈ n.divisors.image (block 2 n), B.card) = n.divisors.card ∧\n    (∀ d ∈ n.divisors,\n      (block 2 n d).card =\n        (n.factorization 2 + 1) * ((block 2 n d).filter (fun x => Odd x)).card) ∧\n    (∀ d ∈ n.divisors,\n      ∑ x ∈ block 2 n d, x =\n        (2 ^ (n.factorization 2 + 1) - 1) *\n          ∑ x ∈ (block 2 n d).filter (fun x => Odd x), x)\n",
+   "target_sha256": "bb25914cca2064b100556bc196d35dc04a4d898cb685c059916b069796383e03",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bb25914cca2064b100556bc196d35dc04a4d898cb685c059916b069796383e03",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:56.655665484Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Threshold-two blocks as in c1; $n=2^e m$, $m$ odd; $O(n,k)$, $U(n,k)$ = number and sum of odd divisors in $B_k$; $S(n,k)$ = sum of divisors in $B_k$.",
+     "domains": "$n\\ge1$ integer, $1\\le k\\le r$.",
+     "quantifiers": "For all $n\\ge1$ and all $k$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$d\\mapsto n/d$ maps $B_k$ onto $B_{r+1-k}$ (so $T_2(n,k)=T_2(n,r+1-k)$); $\\sum_k T_2(n,k)=\\tau(n)$; $T_2(n,k)=(e+1)O(n,k)$; $S(n,k)=(2^{e+1}-1)U(n,k)$.",
+     "boundaries": "$n=1$, odd $n$ ($e=0$) included.",
+     "nonvacuity": "$n=70$: $e=1$, lengths $(2,4,2)$, odd counts $(1,2,1)$; first block sum $3=3\\cdot1$.",
+     "why_useful": "Gives A401248 = A001511 * A401249, A400194 = A001511 * A400195, the A384149 sum identity and the A401249 formula conjectures.",
+     "prerequisites": "Boundary argument of Theorem (thm:main)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Palindrome, row-sum and binary-fibre identities at threshold two",
+     "statement": "At $t=2$, let $B_1,\\dots,B_r$ be the blocks of $\\mathcal D(n)$ (cut exactly where $d_{i+1}>2d_i$), $T_2(n,k)=|B_k|$, $n=2^em$ with $m$ odd, $O(n,k)$ and $U(n,k)$ the number and sum of odd divisors in $B_k$, and $S(n,k)$ the sum of all divisors in $B_k$. Then $d\\mapsto n/d$ maps $B_k$ onto $B_{r+1-k}$, so $T_2(n,k)=T_2(n,r+1-k)$; $\\sum_{k=1}^rT_2(n,k)=\\tau(n)$; $T_2(n,k)=(e+1)O(n,k)$; and $S(n,k)=(2^{e+1}-1)U(n,k)$.",
+     "motivation": "These identities give multiplicative relations among OEIS sequences (A401248 = A001511 · A401249, A400194 = A001511 · A400195), the A384149 sum identity and the A401249 formula conjectures.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; earlier proofs are due to Hriday Rungta (A384222, Oct. 20, 2026; A384149, Oct. 23, 2026; A400194, Oct. 12, 2026).",
+     "contribution": "The complement map reverses divisor order and preserves the cut condition (via the boundary argument of the main theorem), giving the palindrome and the row sum. Multiplying by $2$ never creates a cut, so each odd divisor in a block carries its whole chain $d,2d,\\dots,2^ed$ in that block, and the block splits into complete binary chains of length $e+1$, which yields the two multiplicative formulas."
+    },
+    "zh": {
+     "title": "阈值为二时的回文、行和与二进制纤维恒等式",
+     "statement": "取 $t=2$,$B_1,\\dots,B_r$ 为 $\\mathcal D(n)$ 的块(恰在 $d_{i+1}>2d_i$ 处切开),$T_2(n,k)=|B_k|$,$n=2^em$($m$ 为奇数),$O(n,k)$、$U(n,k)$ 分别为 $B_k$ 中奇因子的个数与和,$S(n,k)$ 为 $B_k$ 中全体因子之和。则 $d\\mapsto n/d$ 将 $B_k$ 映为 $B_{r+1-k}$,故 $T_2(n,k)=T_2(n,r+1-k)$;$\\sum_{k=1}^rT_2(n,k)=\\tau(n)$;$T_2(n,k)=(e+1)O(n,k)$;且 $S(n,k)=(2^{e+1}-1)U(n,k)$。",
+     "motivation": "这些恒等式给出若干 OEIS 序列间的乘性关系(A401248 = A001511 · A401249,A400194 = A001511 · A400195)、A384149 的求和恒等式以及 A401249 的公式猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 重新证明;此前的证明归功于 Hriday Rungta(A384222,2026 年 10 月 20 日;A384149,2026 年 10 月 23 日;A400194,2026 年 10 月 12 日)。",
+     "contribution": "补因子映射反转因子次序并保持切开条件(借助主定理的边界论证),由此得到回文性与行和。乘以 $2$ 不会产生切口,故块中每个奇因子的整条链 $d,2d,\\dots,2^ed$ 都在该块内,块分解为长度 $e+1$ 的完整二进制链,从而得到两个乘性公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary identities at threshold two; the main theorem's boundary argument is the main input.",
+     "zh": "阈值二下的初等恒等式;主要输入是主定理的边界论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3a4241b682b85caefa1abaf8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The four identities of the unnumbered Corollary (Symmetry and binary fibres) are stated for all n >= 1 at t=2: complement maps blocks onto blocks, the sum of the distinct block cardinalities is tau(n), |B| = (e+1)·#odd(B), and sum(B) = (2^{e+1}-1)·sum of odd elements of B. 2^(e+1)-1 >= 1 in ℕ so no truncation occurs, and the statements are nonvacuous (e.g. n=70)."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "6efb309aa2bb538576edd64ca747c9d1e3a437efe4e9ad34c8e7edb97756fa1d",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "383f3f3e3e587a6d1768c75ab30e3d0d136516d88f67ee3e032a332ec7ce3d3b",
+    "audit_sha256": "958134a65c0d4e5fed5f2cb365f3b42d6a132db57e7981173f2b7d61becb9df4"
+   }
+  },
+  {
+   "id": "direct-6aaf70ad20adac50e550620d",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "2214e96c105ba644bfb20f29eb53d928b678e1dcaeabbca4d0011ac5420b148e",
+    "bytes": 25668,
+    "locator": "quote_1: bytes 9154..9219 sha256 bab97fd9fb7367b1a672e0fd14ac4ac06186009f636ae3beae4741cd67df4a78; quote_2: bytes 10090..10164 sha256 f360fb9fa460215cfecf0c4b73208010fbb4df7c47a94e1882fcc3baaabdc0d1; quote_3: bytes 13522..13603 sha256 f2c13148b45609a64ece342f0a8a8447723aebfc43c23ea8d718f492054e9f40"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): blocks of `D(n)` are obtained by cutting at consecutive\n-- pairs `c < c'` with `c' > t c`; `d, e` are in the same block iff no cut lies\n-- between them.\ndef SameBlock (t : ℝ) (n d e : ℕ) : Prop :=\n  ∀ c ∈ n.divisors, ∀ c' ∈ n.divisors, min d e ≤ c → c < c' → c' ≤ max d e →\n    (∀ x ∈ n.divisors, ¬ (c < x ∧ x < c')) → (c' : ℝ) ≤ t * (c : ℝ)\n\n-- The maximal block of `D(n)` containing the divisor `d`.\nopen Classical in\nnoncomputable def block (t : ℝ) (n d : ℕ) : Finset ℕ :=\n  n.divisors.filter (fun e => SameBlock t n d e)\n\n-- Source eq. (count): `R(n) = 1 + (number of i < τ(n) with d_{i+1} odd and d_{i+1} ≥ 2 d_i)`,\n-- encoded via consecutive divisor pairs `(d_i, d_{i+1})`.\nopen Classical in\nnoncomputable def countR (n : ℕ) : ℕ :=\n  1 + ((Finset.product n.divisors n.divisors).filter (fun p =>\n        p.1 < p.2 ∧ (∀ x ∈ n.divisors, ¬ (p.1 < x ∧ x < p.2)) ∧\n        Odd p.2 ∧ 2 * p.1 ≤ p.2)).card\n\n-- Section 3: `R(n) = r`, the number of threshold-two blocks; and the\n-- block starts are `{1} ∪ {d_{i+1} : d_{i+1} > 2 d_i}`.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    countR n = (n.divisors.image (block 2 n)).card ∧\n    n.divisors.filter (fun h => ∀ x ∈ block 2 n h, h ≤ x) =\n      insert 1 (n.divisors.filter (fun h => ∃ c ∈ n.divisors, c < h ∧\n        (∀ x ∈ n.divisors, ¬ (c < x ∧ x < h)) ∧ 2 * c < h))\n",
+   "target_sha256": "4faad1d25a0d92b6ccb319b6e2c8f9c49b28465633844df82962b5f1d769ba0f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4faad1d25a0d92b6ccb319b6e2c8f9c49b28465633844df82962b5f1d769ba0f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:08.993823572Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R(n)=1+\\#\\{i<\\tau(n): d_{i+1}$ odd and $d_{i+1}\\ge2d_i\\}$ over consecutive divisors; $r$ = number of threshold-two blocks (c1).",
+     "domains": "$n\\ge1$ integer.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$R(n)=r$; the set of block starts (least elements of blocks) is $\\{1\\}\\cup\\{d_{i+1}: d_{i+1}>2d_i\\}$.",
+     "boundaries": "$n=1$: $R=1=r$, starts $\\{1\\}$.",
+     "nonvacuity": "$n=70$: gaps at $2\\to5$ and $14\\to35$, $R=3=r$, starts $\\{1,5,35\\}$.",
+     "why_useful": "Links the block count to the arithmetic characterization of A237271, giving Pol's second formula conjecture; fixes the A237271/A379288 Conjecture 3 boundary convention.",
+     "prerequisites": "Elementary: even gap endpoints have half a divisor in between."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Divisor-gap count equals the number of 2-dense blocks; block-start list",
+     "statement": "For $n\\ge1$ with divisors $d_1<\\dots<d_{\\tau(n)}$, let $R(n)=1+\\#\\{i<\\tau(n): d_{i+1}\\text{ is odd and }d_{i+1}\\ge2d_i\\}$. Then $R(n)$ equals the number $r$ of maximal 2-dense blocks of $\\mathcal D(n)$ (cut exactly where $d_{i+1}>2d_i$), and the set of block starts (least elements of the blocks) is $\\{1\\}\\cup\\{d_{i+1}: d_{i+1}>2d_i\\}$.",
+     "motivation": "It links the block count to an arithmetic description of A237271 and fixes the boundary convention: the initial $1$ must be included, since counting only actual predecessor pairs gives $r-1$.",
+     "credit": "The count equality appears in Google DeepMind's AlphaProof Nexus target_theorem_0 (2026); an elementary proof is given by Haobo Ma and Wenlin Zhang.",
+     "contribution": "An even $d_{i+1}$ with $d_{i+1}\\ge2d_i$ has the divisor $d_{i+1}/2\\ge d_i$ below it, which forces $d_{i+1}=2d_i$; hence every strict cut $d_{i+1}>2d_i$ has odd right endpoint and the condition defining $R(n)$ counts exactly the cuts. The block starts are then $1$ together with the right endpoints of the cuts."
+    },
+    "zh": {
+     "title": "因子间隙计数等于 2-稠密块数;块起点列表",
+     "statement": "对 $n\\ge1$,设其因子为 $d_1<\\dots<d_{\\tau(n)}$,令 $R(n)=1+\\#\\{i<\\tau(n): d_{i+1}\\text{ 为奇数且 }d_{i+1}\\ge2d_i\\}$。则 $R(n)$ 等于 $\\mathcal D(n)$ 的极大 2-稠密块数 $r$(恰在 $d_{i+1}>2d_i$ 处切开),且块起点(各块的最小元素)之集为 $\\{1\\}\\cup\\{d_{i+1}: d_{i+1}>2d_i\\}$。",
+     "motivation": "它把块数与 A237271 的算术刻画联系起来,并确定边界约定:必须计入起始的 $1$,因为只数实际的前驱对会得到 $r-1$。",
+     "credit": "该计数等式出现在 Google DeepMind 的 AlphaProof Nexus target_theorem_0(2026)中;初等证明由 Haobo Ma 与 Wenlin Zhang 给出。",
+     "contribution": "若 $d_{i+1}$ 为偶数且 $d_{i+1}\\ge2d_i$,则 $d_{i+1}/2\\ge d_i$ 也是其下方的因子,迫使 $d_{i+1}=2d_i$;因此每个严格切口 $d_{i+1}>2d_i$ 的右端点为奇数,$R(n)$ 的定义条件恰好数出切口。块起点即 $1$ 与各切口的右端点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary and self-contained, needing only the divisor list and one parity observation.",
+     "zh": "初等且自含,只需因子列表和一个奇偶性观察。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "countR counts consecutive divisor pairs (c,h) with h odd and 2c <= h, plus one, exactly the displayed R(n) (each i < tau(n) corresponds to one consecutive pair), and the statement R(n) = r is the content of Section 3's elementary argument; the cited geometric identification with A237271 is correctly not encoded. The block-start set {least elements of blocks} = {1} ∪ {h : predecessor c with h > 2c} matches the source's convention statement, including n = 1."
+   },
+   "provenance": {
+    "whole_key": "7e0eafe648b67c04604362e3d720e6c4e11a534bd1caf69a28c470a22c56f529",
+    "child_key": "6562d4ab724bd9394aec0b2937c32dba1936a5b1e1175cb0641160f5d0c9ad60",
+    "whole_proposal_sha256": "a5d4397ba808382c5cf15880f897579f2e0730aeb8e46cf039f361cf69d98e5f",
+    "whole_audit_sha256": "9b4bde7488d1704ae64d1f52281af9ea8df0e59ed3ffb04f55a393f58b5986fc",
+    "proposal_sha256": "105df74e50418ac463c28f3ea390232d28af2cb47ea5e95b1f7bf16c94371638",
+    "audit_sha256": "fec084e84ee439a902eea61db93a437489561163b88b3ae0d785f04d0d515397"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

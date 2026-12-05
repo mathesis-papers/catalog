@@ -1,0 +1,857 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "araujo-brauer-complete-mapping",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24369099-rank-ideal-consequences-of-dong-s-solution-to-the-brauer-complete-mapping",
+  "revision": "de88ddc5bd8eb1551325e7ea9814e04e6aceb747",
+  "tree": "04d9eb89e960f20f4e23021595f91ac42a941ee7"
+ },
+ "archive_sha256": "2db06303c790283befde4a0ebc2b43435c341149a6b2375f287a5262dab9214f",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24369099\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24369100\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21239, \"sha256\": \"2db06303c790283befde4a0ebc2b43435c341149a6b2375f287a5262dab9214f\", \"url\": \"/api/v1/collected-papers/araujo-brauer-complete-mapping/files/source?version=2\"}, \"work\": \"araujo-brauer-complete-mapping\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f8090d6944357a88fdb4ff59",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 2902..2958 sha256 43e46c34fa1135914a2b58e8232adbcb8dbb611dad917e5f062bb74adddee14f; quote_2: bytes 2977..3065 sha256 9b25c5d8c30914ddfbc8d5a3b449e3f6ea07d384621a0d26344e6db908b8c108; quote_3: bytes 3066..3207 sha256 cc1f775070d147a46761e87fe94e5b6609b7566cc8002d72badf49198d8b913d; quote_4: bytes 3208..3453 sha256 43ba92f9e1f4bf88184f3ee2207a6cab0ac7a3fbcf38ac243849721b69f28df0; quote_5: bytes 3579..3688 sha256 b5c15200ea870c0e7f03a674fd6ded393b120275c86c386e816ea7a70d9a3c57"
+   },
+   "lean": "import Mathlib\n\n/-- Points of a diagram of degree `n` (note §1): `Sum.inl i` is point `i` of the upper\nrow, `Sum.inr i` is point `i` of the lower row. -/\nabbrev BrDVtx (n : ℕ) := Fin n ⊕ Fin n\n\n/-- Partial Brauer diagrams `PB_n` (note §1: partitions of the two rows into blocks of size\ntwo, singleton blocks allowed), encoded by the involution sending each point to its block\npartner (a fixed point is a singleton block). -/\ndef BrPBSet (n : ℕ) : Set (BrDVtx n → BrDVtx n) := {d | ∀ x, d (d x) = x}\n\n/-- Brauer diagrams `B_n` (note §1: partitions of the two rows into pairs): fixed-point-free\ninvolutions of the `2n` points. -/\ndef BrBSet (n : ℕ) : Set (BrDVtx n → BrDVtx n) := {d | (∀ x, d (d x) = x) ∧ ∀ x, d x ≠ x}\n\n/-- Stacking: the first diagram occupies rows `0` (its upper row) and `1` (its lower row). -/\ndef brTopEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (0, i)\n  | Sum.inr i => (1, i)\n\n/-- Stacking: the second diagram occupies rows `1` (its upper row) and `2` (its lower row);\nrow `1` is the identified middle row. -/\ndef brBotEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (1, i)\n  | Sum.inr i => (2, i)\n\n/-- The exterior rows of the stacked picture. -/\ndef brExtEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (0, i)\n  | Sum.inr i => (2, i)\n\n/-- Edges of the stacked three-row graph: the pair-blocks of both diagrams. -/\ndef brStackAdj (n : ℕ) (d₁ d₂ : BrDVtx n → BrDVtx n) (u v : Fin 3 × Fin n) : Prop :=\n  (∃ x, d₁ x ≠ x ∧ brTopEmb n x = u ∧ brTopEmb n (d₁ x) = v) ∨\n  (∃ x, d₂ x ≠ x ∧ brBotEmb n x = u ∧ brBotEmb n (d₂ x) = v)\n\nopen Classical in\n/-- Diagram product (note §1): identify the lower row of `d₁` with the upper row of `d₂` and\nretain connectivity on the two exterior rows; middle-row-only components are discarded.\nThe partner of an exterior point is the (unique) other exterior point in its connected\ncomponent; if there is none the point is a singleton. -/\nnoncomputable def brMul (n : ℕ) (d₁ d₂ : BrDVtx n → BrDVtx n) (x : BrDVtx n) : BrDVtx n :=\n  if h : ∃ y, y ≠ x ∧\n      Relation.ReflTransGen (brStackAdj n d₁ d₂) (brExtEmb n x) (brExtEmb n y)\n  then Classical.choose h else x\n\n/-- Rank (note §1): the number of through blocks, i.e. blocks meeting both rows. -/\ndef brRank (n : ℕ) (d : BrDVtx n → BrDVtx n) : ℕ :=\n  (Finset.univ.filter (fun i : Fin n => (d (Sum.inl i)).isRight = true)).card\n\n/-- A complete mapping of the (multiplicatively closed) subset `S` with multiplication `mul`:\na permutation `α` of `S` such that `x ↦ x α(x)` is also a permutation of `S`. -/\ndef BrHasCMOn {X : Type} (mul : X → X → X) (S : Set X) : Prop :=\n  ∃ α θ : S ≃ S, ∀ x : S, (θ x : X) = mul x (α x)\n\n/-- The rank-`r` principal factor of `D` (note §1: the rank class with a zero adjoined for\nrank-losing products), as a subset of `Option` (with `none` the zero). -/\ndef brFactorSet (n : ℕ) (D : Set (BrDVtx n → BrDVtx n)) (r : ℕ) :\n    Set (Option (BrDVtx n → BrDVtx n)) :=\n  {o | o = none ∨ ∃ d ∈ D, brRank n d = r ∧ o = some d}\n\n/-- Multiplication of the rank-`r` principal factor. -/\nnoncomputable def brFactorMul (n r : ℕ) :\n    Option (BrDVtx n → BrDVtx n) → Option (BrDVtx n → BrDVtx n) → Option (BrDVtx n → BrDVtx n)\n  | some x, some y => if brRank n (brMul n x y) = r then some (brMul n x y) else none\n  | _, _ => none\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    -- (1) whole monoids\n    ((BrHasCMOn (brMul n) (BrBSet n) ↔ (n = 1 ∨ 4 ≤ n)) ∧\n     (BrHasCMOn (brMul n) (BrPBSet n) ↔ (n = 1 ∨ 4 ≤ n))) ∧\n    -- (2) proper principal factors\n    (∀ r : ℕ, r < n → (∃ d ∈ BrBSet n, brRank n d = r) →\n      BrHasCMOn (brFactorMul n r) (brFactorSet n (BrBSet n) r)) ∧\n    (∀ r : ℕ, r < n → (∃ d ∈ BrPBSet n, brRank n d = r) →\n      (BrHasCMOn (brFactorMul n r) (brFactorSet n (BrPBSet n) r) ↔ ¬ (n = 3 ∧ r = 2))) ∧\n    -- (3) rank ideals, plus rank-preserving transversals in every included rank class\n    (∀ q : ℕ, q ≤ n → (∃ d ∈ BrBSet n, brRank n d ≤ q) →\n      ((BrHasCMOn (brMul n) {d | d ∈ BrBSet n ∧ brRank n d ≤ q} ↔\n          ((n ≠ 2 ∧ n ≠ 3) ∨ q < n)) ∧\n       (((n ≠ 2 ∧ n ≠ 3) ∨ q < n) → ∀ r : ℕ, r ≤ q → (∃ d ∈ BrBSet n, brRank n d = r) →\n          BrHasCMOn (brMul n) {d | d ∈ BrBSet n ∧ brRank n d = r}))) ∧\n    (∀ q : ℕ, q ≤ n → (∃ d ∈ BrPBSet n, brRank n d ≤ q) →\n      ((BrHasCMOn (brMul n) {d | d ∈ BrPBSet n ∧ brRank n d ≤ q} ↔\n          ((n ≠ 2 ∧ n ≠ 3) ∨ q ≤ 1)) ∧\n       (((n ≠ 2 ∧ n ≠ 3) ∨ q ≤ 1) → ∀ r : ℕ, r ≤ q → (∃ d ∈ BrPBSet n, brRank n d = r) →\n          BrHasCMOn (brMul n) {d | d ∈ BrPBSet n ∧ brRank n d = r})))\n",
+   "target_sha256": "c5232ebc806778daf9c1380b6202a15548cf4c50110e84772916a5e410a45636",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c5232ebc806778daf9c1380b6202a15548cf4c50110e84772916a5e410a45636",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:02.472986032Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A complete mapping of a finite semigroup $S$ is a permutation $\\alpha$ of $S$ such that $x\\mapsto x\\alpha(x)$ is also a permutation; for a subsemigroup (rank ideal, rank class) the same with $S$ replaced by that subset. $\\B_n$: partitions of two $n$-point rows (upper, lower) into pairs; $\\PB_n$: partitions into blocks of size 1 or 2. Product: stack the first diagram above the second, identify the lower row of the first with the upper row of the second, and retain connectivity on the two exterior rows (closed middle components are discarded). Rank = number of through blocks (blocks meeting both rows). Rank-$r$ principal factor: the rank-$r$ class with a zero adjoined, products that lose rank being set to zero (the note's convention, §1). Proper = rank $r<n$ (not the group of units). $I_q(D)=\\{x\\in D:\\mathrm{rank}(x)\\le q\\}$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; ranks $r,q\\in\\mathbb N$ with $r<n$ (factors), $q\\le n$ (ideals), $r\\le q$ (included rank classes).",
+     "quantifiers": "For all $n\\ge1$: (1) [$\\B_n$ has a CM $\\iff n=1\\lor n\\ge4$] and the same for $\\PB_n$; (2) for all $r<n$ with nonempty rank-$r$ class: the rank-$r$ factor of $\\B_n$ has a CM, and that of $\\PB_n$ has one iff $(n,r)\\neq(3,2)$; (3) for all $q\\le n$ with $I_q$ nonempty: $I_q(\\B_n)$ has a CM iff $n\\notin\\{2,3\\}\\lor q<n$; $I_q(\\PB_n)$ has a CM iff $n\\notin\\{2,3\\}\\lor q\\le1$; and in the affirmative cases, for every $r\\le q$ with nonempty rank-$r$ class, that class has a complete mapping under the diagram product (so its products retain rank $r$).",
+     "assumptions": "$n\\ge1$; in (2) the rank class is nonempty and $r<n$; in (3) $0\\le q\\le n$ and $I_q$ nonempty.",
+     "conclusions": "As in quantifiers: existence equivalences (1) and (3), existence/exception (2), and rank-preserving transversals in each included rank class in every affirmative case of (3).",
+     "boundaries": "$n=1$ included (both monoids have the identity as CM). $n=2,3$: whole monoids fail; ideals with $q<n$ (Brauer) or $q\\le1$ (partial Brauer) succeed. $q=n$ gives the whole monoid. $q=0$ for odd $n$ Brauer gives an empty ideal and is excluded by the nonemptiness hypothesis; Brauer ranks of wrong parity give empty classes, excluded by hypothesis.",
+     "nonvacuity": "All hypotheses are satisfied e.g. by $n=4$ (B_4 has rank classes 0, 2, 4); the exceptional cases $n=2,3$ and $(n,r)=(3,2)$ in $\\PB_3$ make the equivalences non-trivial in both directions (note, proof of Theorem: unit-group sign argument and Dong's obstruction for $B(\\Sym_2,3)$).",
+     "why_useful": "Settles the existence clauses of Problem 15.11 of Araújo et al. (Dong's theorem, reproved here) and adds the complete classification for rank ideals.",
+     "prerequisites": "Rank filtration (c2), sandwich transversal lemmas (c3, c4, c5), overlay/subset/half-diagram lemmas (c6, c7, c8), Hall–Paige theorem for $\\Sym_r$, $r\\ge4$ (cited from ABCHK Theorem 1.1), reduction to principal factors (ABCHK Theorems 4.4, 6.2, Cor. 7.6), Dong's obstruction (Proposition 6.2), half-diagram counts and their parities."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Complete mappings of Brauer and partial Brauer monoids, their principal factors and rank ideals",
+     "statement": "A complete mapping of a finite semigroup $S$ (or of a subset closed under the product) is a permutation $\\alpha$ of $S$ such that $x\\mapsto x\\alpha(x)$ is also a permutation. Let $B_n$ (resp. $PB_n$) be the Brauer (resp. partial Brauer) monoid: partitions of two $n$-point rows into blocks of size 2 (resp. size 1 or 2). The product stacks the first diagram above the second, identifies the lower row of the first with the upper row of the second, and keeps connectivity on the two outer rows (closed middle components are discarded). The rank is the number of blocks meeting both rows. The rank-$r$ principal factor is the rank-$r$ class with a zero adjoined, rank-losing products being $0$. Let $I_q(D)=\\{x\\in D:\\operatorname{rank}(x)\\le q\\}$. For every $n\\ge1$: (1) each of $B_n$ and $PB_n$ has a complete mapping iff $n=1$ or $n\\ge4$; (2) every proper (rank $r<n$, nonempty) principal factor of $B_n$ has a complete mapping, and so does every such factor of $PB_n$ except the rank-two factor when $n=3$; (3) for $0\\le q\\le n$ with $I_q$ nonempty, $I_q(B_n)$ has a complete mapping iff $n\\notin\\{2,3\\}$ or $q<n$, and $I_q(PB_n)$ has one iff $n\\notin\\{2,3\\}$ or $q\\le 1$. In every affirmative case of (3), each nonempty rank class of rank $r\\le q$ has a complete mapping under the diagram product, i.e. a transversal whose products keep rank $r$.",
+     "motivation": "Problem 15.11 of Araújo, Bentz, Cameron, Hendrey and Kinyon asks which Brauer and partial Brauer monoids, and their principal factors, admit complete mappings. Complete mappings generalize the classical group-theoretic notion (Hall–Paige) to semigroups, and diagram monoids are a central family of examples.",
+     "credit": "Parts 1 and 2 are Horace Dong's theorem (Theorem 1.1, September/October 2026), which answers Problem 15.11 of Araújo, Bentz, Cameron, Hendrey and Kinyon; the note by Haobo Ma and Wenlin Zhang reproves it rankwise. Part 3 (rank ideals) is the authors' consequence. The proof builds on Araújo–Bentz–Cameron–Hendrey–Kinyon (reduction to principal factors, Hall–Paige) and the East–Mitchell–Ruškuc–Torpey conventions for diagrams.",
+     "contribution": "Rank preservation (c2) splits a complete mapping into rank-preserving transversals of the rank classes, reducing everything to principal factors, which are Rees matrix semigroups over $\\Sym_r$ with sandwich matrices built from half-diagram transports. For ranks where $\\Sym_r$ has a complete mapping ($r\\ne2,3$, via Hall–Paige) or the index set is even, sandwich transversals exist directly (c3). The odd-index rank-2 and rank-3 cases use adjacent-subset pairings and a signed 3-cycle (c4–c8). The failures for $n=2,3$ and for rank two in $PB_3$ come from a sign/parity obstruction (Dong)."
+    },
+    "zh": {
+     "title": "Brauer 与部分 Brauer 幺半群、其主因子及秩理想的完全映射",
+     "statement": "有限半群 $S$(或对乘积封闭的子集)的完全映射是 $S$ 的一个置换 $\\alpha$,使得 $x\\mapsto x\\alpha(x)$ 也是置换。设 $B_n$(相应地 $PB_n$)为 Brauer(相应地部分 Brauer)幺半群:把上下两行各 $n$ 个点划分为大小为 2(相应地大小为 1 或 2)的块。乘积是把第一个图放在第二个图上方,将第一个图的下行与第二个图的上行等同,并保留两条外行之间的连通性(中间封闭的连通分支舍去)。秩为同时与上下两行相交的块的个数。秩为 $r$ 的主因子是秩 $r$ 类添加零元,丢失秩的乘积记为 $0$。记 $I_q(D)=\\{x\\in D:\\operatorname{rank}(x)\\le q\\}$。对任意 $n\\ge1$:(1) $B_n$ 与 $PB_n$ 各自有完全映射当且仅当 $n=1$ 或 $n\\ge4$;(2) $B_n$ 的每个真(秩 $r<n$ 且非空)主因子都有完全映射,$PB_n$ 的每个这样的因子也有,唯一例外是 $n=3$ 时的秩 2 因子;(3) 对 $0\\le q\\le n$ 且 $I_q$ 非空,$I_q(B_n)$ 有完全映射当且仅当 $n\\notin\\{2,3\\}$ 或 $q<n$,而 $I_q(PB_n)$ 有完全映射当且仅当 $n\\notin\\{2,3\\}$ 或 $q\\le 1$。在(3)的每个肯定情形中,每个秩 $r\\le q$ 的非空秩类在图乘积下都有完全映射,即存在乘积保持秩 $r$ 的截面。",
+     "motivation": "Araújo、Bentz、Cameron、Hendrey 与 Kinyon 的问题 15.11 询问哪些 Brauer 与部分 Brauer 幺半群及其主因子具有完全映射。完全映射把经典的群论概念(Hall–Paige)推广到半群,而图幺半群是其中核心的一类例子。",
+     "credit": "第 1、2 部分是 Horace Dong 的定理(定理 1.1,2026 年 9/10 月),回答了 Araújo、Bentz、Cameron、Hendrey 与 Kinyon 的问题 15.11;Haobo Ma 与 Wenlin Zhang 的笔记按秩重新证明了它。第 3 部分(秩理想)是作者们的推论。证明基于 Araújo–Bentz–Cameron–Hendrey–Kinyon(归约到主因子、Hall–Paige)以及 East–Mitchell–Ruškuc–Torpey 的图约定。",
+     "contribution": "秩保持性(c2)把完全映射分解为各秩类上保持秩的截面,从而归约到主因子,即 $\\Sym_r$ 上以半图传输构造的夹心矩阵的 Rees 矩阵半群。当 $\\Sym_r$ 有完全映射($r\\ne2,3$,由 Hall–Paige)或指标集为偶数时,夹心截面直接存在(c3)。奇指标的秩 2、秩 3 情形使用相邻子集配对和带符号的 3-圈(c4–c8)。$n=2,3$ 及 $PB_3$ 秩 2 的失败来自符号/奇偶障碍(Dong)。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main theorem and assembles all the other lemmas together with outside results (Hall–Paige, ABCHK reductions, Dong's obstruction).",
+     "zh": "这是主定理,汇集了其余所有引理以及外部结果(Hall–Paige、ABCHK 的归约、Dong 的障碍)。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a25baf86c69052f3e543aa3e"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-064887a116d6c8ab8ff74db3"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-42e8988fde7edadce890baa4"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-1a524afe91763ea0b999a7c5"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-3e8cdf972edf8f7fbe7d5684"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Diagrams are involutions of Fin n ⊕ Fin n, fixed-point-free for B_n, with fixed points as singleton blocks for PB_n. The product `brMul` stacks the two diagrams on three rows and takes, for each exterior point, the other exterior point of its connected component. That point is unique because exterior vertices have degree ≤ 1 and middle vertices degree ≤ 2. This is the EMRT product described in §1, and `brRank` counts the through blocks correctly. Parts (1)–(3) match Theorem 1 exactly: the ranges n ≥ 1, r < n (proper factors) and q ≤ n, the nonemptiness hypotheses, the iff conditions `n = 1 ∨ 4 ≤ n`, `¬(n = 3 ∧ r = 2)`, `(n ≠ 2 ∧ n ≠ 3) ∨ q < n` and `... ∨ q ≤ 1`, and the rank-preserving transversals. `BrHasCMOn` requires both α and x ↦ xα(x) to be permutations of the subset, which is the definition of a complete mapping in the note."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "2388b0ace37c74f680e29f12a32743c02b3e15450710c83de6662d8606fb628d",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "4f1303222fa13981e9806e1e2cf8b2ffb459845c963d6fe0768653ac4c1e1c59",
+    "audit_sha256": "a7cf49d3fbb0c9e422a5b13d74f8a30b145fa7e55874f7073321df8cdca1acef"
+   }
+  },
+  {
+   "id": "direct-a25baf86c69052f3e543aa3e",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 6030..6243 sha256 3ed1b88bb99d29f5fa7cdc05e3333addb8f5ebdebef2c669acf6a063d7f4a67a"
+   },
+   "lean": "import Mathlib\n\n/-- Lemma (Rank filtration), note §1: for a finite semigroup `S`, a function\n`ℓ : S → ℤ` with `ℓ(xy) ≤ min(ℓ x, ℓ y)`, a complete mapping `α` (a permutation such that\n`θ : x ↦ x α(x)` is a permutation), both `α` and `θ` preserve every level of `ℓ`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (S : Type) [Semigroup S] [Finite S] (ℓ : S → ℤ),\n    (∀ x y : S, ℓ (x * y) ≤ min (ℓ x) (ℓ y)) →\n    ∀ α : S ≃ S, Function.Bijective (fun x => x * α x) →\n      ∀ x : S, ℓ (α x) = ℓ x ∧ ℓ (x * α x) = ℓ x\n",
+   "target_sha256": "1bad65d5bc541fd08b2a05b1127bebf955b322de255a78d5a17d362e179f6f8b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1bad65d5bc541fd08b2a05b1127bebf955b322de255a78d5a17d362e179f6f8b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:11.629842895Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Complete mapping: a permutation $\\alpha$ of $S$ such that $\\theta(x)=x\\alpha(x)$ is a permutation. 'Preserve every level' means $\\ell(\\alpha(x))=\\ell(x)$ and $\\ell(\\theta(x))=\\ell(x)$ for all $x$ (equivalently each level set is mapped onto itself).",
+     "domains": "$S$ a finite semigroup, $\\ell:S\\to\\mathbb Z$, $\\alpha$ a permutation of $S$, $x\\in S$.",
+     "quantifiers": "For all finite semigroups $S$, all $\\ell$ with the inequality, all complete $\\alpha$, for all $x$: $\\ell(\\alpha x)=\\ell(x)$ and $\\ell(x\\alpha x)=\\ell(x)$.",
+     "assumptions": "$S$ finite; $\\ell(xy)\\le\\min(\\ell(x),\\ell(y))$ for all $x,y$; $\\alpha$ bijective and $x\\mapsto x\\alpha(x)$ bijective.",
+     "conclusions": "$\\alpha$ and $\\theta$ preserve every level of $\\ell$.",
+     "boundaries": "$S$ empty is allowed (vacuous). Constant $\\ell$ is allowed (trivial conclusion).",
+     "nonvacuity": "Diagram rank on $\\B_n$ satisfies the inequality (note, proof of the lemma) and $\\B_4$ has complete mappings (Theorem, part 1); also any finite group with a complete mapping and constant $\\ell$.",
+     "why_useful": "Shows complete mappings of diagram monoids and their rank ideals split into rank-preserving transversals of the rank classes, reducing existence to principal factors and giving the rank-ideal criterion.",
+     "prerequisites": "Only finiteness and injectivity; sublevel-set form of ABCHK Proposition 3.1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank filtration: complete mappings preserve levels of a submultiplicative grading",
+     "statement": "Let $S$ be a finite semigroup and $\\ell:S\\to\\mathbb Z$ a function with $\\ell(xy)\\le\\min(\\ell(x),\\ell(y))$ for all $x,y\\in S$. If $\\alpha$ is a complete mapping of $S$ (a permutation such that $\\theta(x)=x\\alpha(x)$ is also a permutation), then $\\ell(\\alpha(x))=\\ell(x)$ and $\\ell(\\theta(x))=\\ell(x)$ for all $x\\in S$; equivalently, $\\alpha$ and $\\theta$ map each level set of $\\ell$ onto itself.",
+     "motivation": "Diagram rank is submultiplicative, so this lemma shows that a complete mapping of a diagram monoid or rank ideal splits into complete-mapping-like pieces on each rank class. This reduces existence questions to principal factors.",
+     "credit": "Proved in the note by Haobo Ma and Wenlin Zhang; the authors describe it as the sublevel-set form of Proposition 3.1 of Araújo, Bentz, Cameron, Hendrey and Kinyon.",
+     "contribution": "Using finiteness and injectivity, one shows that $\\alpha$ and $\\theta$ cannot increase $\\ell$ on any sublevel set $\\{\\ell\\le k\\}$ without contradicting bijectivity. Since $\\theta(x)=x\\alpha(x)$ has level at most $\\ell(x)$ and at most $\\ell(\\alpha(x))$, counting elements in sublevel sets forces equality at every level."
+    },
+    "zh": {
+     "title": "秩滤过:完全映射保持次乘性分级的各层",
+     "statement": "设 $S$ 为有限半群,$\\ell:S\\to\\mathbb Z$ 满足对所有 $x,y\\in S$ 有 $\\ell(xy)\\le\\min(\\ell(x),\\ell(y))$。若 $\\alpha$ 是 $S$ 的完全映射(置换,且 $\\theta(x)=x\\alpha(x)$ 也是置换),则对所有 $x\\in S$ 有 $\\ell(\\alpha(x))=\\ell(x)$ 且 $\\ell(\\theta(x))=\\ell(x)$;等价地,$\\alpha$ 与 $\\theta$ 把 $\\ell$ 的每个水平集映到自身上。",
+     "motivation": "图的秩是次乘性的,因此该引理表明图幺半群或秩理想的完全映射会分解为各秩类上的类完全映射片段,从而把存在性问题归约到主因子。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在笔记中证明;作者称其为 Araújo、Bentz、Cameron、Hendrey 与 Kinyon 的命题 3.1 的下水平集形式。",
+     "contribution": "利用有限性与单射性,证明 $\\alpha$ 与 $\\theta$ 在任何下水平集 $\\{\\ell\\le k\\}$ 上都不能使 $\\ell$ 增大,否则与双射性矛盾。由于 $\\theta(x)=x\\alpha(x)$ 的层数至多为 $\\ell(x)$ 与 $\\ell(\\alpha(x))$,对下水平集计数即得每一层都取等号。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a short, self-contained statement about finite semigroups needing no diagram machinery, so a newcomer can attack it immediately.",
+     "zh": "这是关于有限半群的简短自含命题,不需要图的相关工具,新手可立即着手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over every finite semigroup S, every ℓ : S → ℤ with `ℓ (x * y) ≤ min (ℓ x) (ℓ y)`, and every permutation α for which x ↦ x * α x is bijective. These are exactly the lemma's hypotheses. The conclusion `ℓ (α x) = ℓ x ∧ ℓ (x * α x) = ℓ x` for all x is the same as saying α and θ map every level set of ℓ onto itself. That is the meaning of 'preserve every level', and nothing is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "a08bae8018c63039c37c166f6f3083d37ecdd1c18a3b3f5168b2ee476915e370",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "e9bc2177a2fd2d6bbc4809c190f34ed073ef3b8e5f37982fa9527ec2f9deb367",
+    "audit_sha256": "27cbe2139c3a9bdd840fea261b49793316adbe98c1fc5ac3ead4dfad98b8107e"
+   }
+  },
+  {
+   "id": "direct-064887a116d6c8ab8ff74db3",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 6893..7162 sha256 b36b63db9417f4abb23aecaf11bddc62dd242a2b53f8f8aa516769a084ac8f36; quote_2: bytes 7199..7336 sha256 c620640659e956d1ee893895800f45aa741b52c045b8982a074a69a24a676439"
+   },
+   "lean": "import Mathlib\n\n/-- Transversal of a square sandwich matrix `P : I → I → G ∪ {0}` (`none` = `0`), note §2:\nbijections `α` (multiplier) and `θ` (product) of the nonzero triples `I × G × I` with\n`θ(i,g,d) = (i, g · p_{d,j} · h, e)` where `α(i,g,d) = (j,h,e)` and `p_{d,j} ≠ 0`\n(Rees product `(i,g,d)(j,h,e) = (i, g p_{d,j} h, e)`). -/\ndef SandwichTransversal {I G : Type} [Mul G] (P : I → I → Option G) : Prop :=\n  ∃ α θ : (I × G × I) ≃ (I × G × I), ∀ x : I × G × I,\n    ∃ p : G, P x.2.2 (α x).1 = some p ∧ θ x = (x.1, x.2.1 * p * (α x).2.1, (α x).2.2)\n\n/-- Lemma (note §2): with diagonal sandwich entries `1`, a complete mapping of `G` yields a\ntransversal; for `|I|` even the same holds for `G = C₂` and `G = 𝔖₃`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ (I : Type) [Fintype I] [Nonempty I] (G : Type) [Group G] [Fintype G]\n      (P : I → I → Option G), (∀ d, P d d = some 1) →\n      (∃ β : G ≃ G, Function.Bijective (fun g => g * β g)) → SandwichTransversal P) ∧\n  (∀ (I : Type) [Fintype I] [Nonempty I], Even (Fintype.card I) →\n      (∀ P : I → I → Option (Multiplicative (ZMod 2)), (∀ d, P d d = some 1) →\n        SandwichTransversal P) ∧\n      (∀ P : I → I → Option (Equiv.Perm (Fin 3)), (∀ d, P d d = some 1) →\n        SandwichTransversal P))\n",
+   "target_sha256": "5f5243977c0402b71bb66e5a6ae2db1e2104d19a9843a72c3f1e4a56b67f8852",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5f5243977c0402b71bb66e5a6ae2db1e2104d19a9843a72c3f1e4a56b67f8852",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:20.894340Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sandwich matrix $P=(p_{d,e})_{d,e\\in I}$ over $G\\cup\\{0\\}$ with $p_{d,d}=1$. Nonzero triples $I\\times G\\times I$ with Rees product $(i,g,d)(j,h,e)=(i,g\\,p_{d,j}\\,h,e)$ when $p_{d,j}\\ne0$ (else $0$). A transversal is a permutation $\\alpha$ of the nonzero triples such that each product $x\\alpha(x)$ is nonzero and $x\\mapsto x\\alpha(x)$ is a permutation of the nonzero triples. Complete mapping of a group: permutation $\\beta$ with $g\\mapsto g\\beta(g)$ a permutation.",
+     "domains": "$I$ a nonempty finite set; $G$ a finite group; $P:I\\times I\\to G\\cup\\{0\\}$.",
+     "quantifiers": "(a) For all $I$, $G$, $P$ with diagonal 1: if $G$ has a complete mapping then $P$ has a transversal. (b) For all $I$ with $|I|$ even and all $P$ over $C_2\\cup\\{0\\}$, resp. $\\Sym_3\\cup\\{0\\}$, with diagonal 1, $P$ has a transversal.",
+     "assumptions": "$I$ nonempty finite, $p_{d,d}=1$ for all $d$; (a) $G$ has a complete mapping; (b) $|I|$ even.",
+     "conclusions": "$P$ has a transversal.",
+     "boundaries": "$|I|=1$ allowed in (a); in (b) $|I|\\ge2$ by evenness and nonemptiness. Off-diagonal entries arbitrary (may be 0).",
+     "nonvacuity": "Trivial group with any $I$ (rank 0/1 factors of the note); $C_2$ and $\\Sym_3$ with $I$ of even size, e.g. the rank-2 and rank-3 factors with an even number of half diagrams (note §4).",
+     "why_useful": "Supplies rank transversals for all ranks except the odd-index exceptional families, and the even-$m$ direction of the Brandt corollary.",
+     "prerequisites": "Lemma lifting the sign quotient (c5) for the $\\Sym_3$ case; explicit bijections for the other cases."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sandwich transversals from group complete mappings, and for C2 and S3 with even index set",
+     "statement": "Let $I$ be a nonempty finite set, $G$ a finite group, and $P=(p_{d,e})_{d,e\\in I}$ a matrix over $G\\cup\\{0\\}$ with $p_{d,d}=1$ for all $d$. On the nonzero triples $I\\times G\\times I$ use the Rees product $(i,g,d)(j,h,e)=(i,\\,g\\,p_{d,j}\\,h,\\,e)$ when $p_{d,j}\\ne0$ (and $0$ otherwise). A transversal of $P$ is a permutation $\\alpha$ of the nonzero triples such that every product $x\\alpha(x)$ is nonzero and $x\\mapsto x\\alpha(x)$ is a permutation of the nonzero triples. Then: (a) if $G$ has a complete mapping (a permutation $\\beta$ with $g\\mapsto g\\beta(g)$ a permutation), $P$ has a transversal; (b) if $|I|$ is even, $P$ has a transversal when $G=C_2$ and when $G=\\Sym_3$.",
+     "motivation": "Principal factors of diagram monoids are Rees matrix semigroups over $\\Sym_r$, and a complete mapping of such a factor is exactly a transversal of its sandwich matrix. This lemma provides transversals in every case except the odd-index rank-2 and rank-3 families.",
+     "credit": "Proved in the note by Ma and Zhang; the note says the even case is a case of Corollary 7.6 of Araújo, Bentz, Cameron, Hendrey and Kinyon.",
+     "contribution": "Part (a) lifts a group complete mapping to the triples, using the diagonal-1 condition so that products stay nonzero. For $C_2$ and $\\Sym_3$ with $|I|$ even, explicit bijections are built by pairing up index elements; the $\\Sym_3$ case goes through the sign-quotient lift (c5)."
+    },
+    "zh": {
+     "title": "由群的完全映射得到夹心截面,以及指标集为偶数时 C2 与 S3 的情形",
+     "statement": "设 $I$ 为非空有限集,$G$ 为有限群,$P=(p_{d,e})_{d,e\\in I}$ 为 $G\\cup\\{0\\}$ 上的矩阵,且对所有 $d$ 有 $p_{d,d}=1$。在非零三元组 $I\\times G\\times I$ 上取 Rees 乘积:当 $p_{d,j}\\ne0$ 时 $(i,g,d)(j,h,e)=(i,\\,g\\,p_{d,j}\\,h,\\,e)$,否则为 $0$。$P$ 的截面是非零三元组的一个置换 $\\alpha$,使每个乘积 $x\\alpha(x)$ 非零,且 $x\\mapsto x\\alpha(x)$ 是非零三元组的置换。则:(a) 若 $G$ 有完全映射(置换 $\\beta$ 使 $g\\mapsto g\\beta(g)$ 也是置换),则 $P$ 有截面;(b) 若 $|I|$ 为偶数,则当 $G=C_2$ 及 $G=\\Sym_3$ 时 $P$ 都有截面。",
+     "motivation": "图幺半群的主因子是 $\\Sym_r$ 上的 Rees 矩阵半群,这种因子的完全映射恰好是其夹心矩阵的截面。该引理在除奇指标的秩 2、秩 3 族之外的所有情形给出截面。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明;笔记指出偶数情形属于 Araújo、Bentz、Cameron、Hendrey 与 Kinyon 的推论 7.6 的一个特例。",
+     "contribution": "(a) 把群的完全映射提升到三元组上,并利用对角线为 1 的条件保证乘积非零。对 $|I|$ 为偶数的 $C_2$ 与 $\\Sym_3$,通过把指标元素两两配对构造显式双射;$\\Sym_3$ 的情形借助符号商提升(c5)。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary but needs the Rees-matrix setup and the sign-quotient lift; it handles the generic ranks before the hard odd-index families.",
+     "zh": "它较初等,但需要 Rees 矩阵设定与符号商提升;它处理一般的秩,之后才是困难的奇指标族。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-1a524afe91763ea0b999a7c5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`SandwichTransversal P` asks for bijections α and θ of the nonzero triples I × G × I such that every used sandwich entry p_{d,j} is nonzero and θ(i,g,d) = (i, g p_{d,j} h, e). This is the Rees product of eq. (rees) and the definition of a transversal in §2 ('both the chosen multiplier and the resulting product permute all nonzero triples'). The standing assumptions (I nonempty and finite, diagonal entries 1) are kept. The two parts (G has a complete mapping; |I| even with G = C₂ = Multiplicative (ZMod 2) or G = 𝔖₃) match the lemma. Because the statement quantifies over all such P, Mathlib composing permutations in the opposite order from the note's right action does not matter."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "09f2dd5c9ad6654399ff858499df2299a9748aea6c7b7f05c1261c4da83683ea",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "70a5d91866ae4e7383379aea297fb458383c1c7a0f67276a626236860eaab134",
+    "audit_sha256": "9d5f8eacf523c5490e2a6c4acce54ebf31a05c54a8dca209cdb1a932f1e6d4f3"
+   }
+  },
+  {
+   "id": "direct-42e8988fde7edadce890baa4",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 8377..8522 sha256 5729cd560b226dc56392cfaf5dc6365866707c180a5fb5665e8a0bd11d5edf91; quote_2: bytes 8556..8586 sha256 17afc80a3ff0123f7765e77bc54f6012ad5159149e7d2f0021f691b05bd9da18; quote_3: bytes 8602..8646 sha256 e9dbdfb7b74c8aeb874c06a1e17af4c9790754d997b73eedcd2003bb2f6bb36b"
+   },
+   "lean": "import Mathlib\n\n/-- Transversal of a square sandwich matrix `P : I → I → G ∪ {0}` (`none` = `0`), note §2:\nbijections `α` (multiplier) and `θ` (product) of the nonzero triples `I × G × I` with\n`θ(i,g,d) = (i, g · p_{d,j} · h, e)` where `α(i,g,d) = (j,h,e)` and `p_{d,j} ≠ 0`. -/\ndef SandwichTransversal {I G : Type} [Mul G] (P : I → I → Option G) : Prop :=\n  ∃ α θ : (I × G × I) ≃ (I × G × I), ∀ x : I × G × I,\n    ∃ p : G, P x.2.2 (α x).1 = some p ∧ θ x = (x.1, x.2.1 * p * (α x).2.1, (α x).2.2)\n\nopen Classical in\n/-- Lemma (signed-cycle transversal; Dong, Lemma 4.4), note §2: `P` has entries in\n`{0, +1, -1}` (here `Option ℤˣ`), diagonal `1`; `ρ` permutes `I` with `p_{d,ρ d} = w_d ≠ 0`;\nif on every cycle `C` of `ρ`, `∏_{d ∈ C} w_d = (-1)^{|C|}`, then `P` has a transversal\nover `{+1,-1}`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (I : Type) [Fintype I] [Nonempty I] (P : I → I → Option ℤˣ),\n    (∀ d, P d d = some 1) →\n    ∀ (ρ : Equiv.Perm I) (w : I → ℤˣ), (∀ d, P d (ρ d) = some (w d)) →\n      (∀ d : I, ∏ e ∈ Finset.univ.filter (fun e => ρ.SameCycle d e), w e =\n          (-1 : ℤˣ) ^ (Finset.univ.filter (fun e => ρ.SameCycle d e)).card) →\n      SandwichTransversal P\n",
+   "target_sha256": "2bbf7abd899c6a209588ff0bf3c3dd5732b08a34df131714652b067afb476739",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2bbf7abd899c6a209588ff0bf3c3dd5732b08a34df131714652b067afb476739",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:31.702215384Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sandwich matrix and transversal as in c3, with group $\\{+1,-1\\}$. Cycle of $\\rho$: an orbit $C$ of the permutation $\\rho$ of $I$.",
+     "domains": "$I$ nonempty finite; $P:I\\times I\\to\\{0,+1,-1\\}$; $\\rho$ a permutation of $I$; $w:I\\to\\{\\pm1\\}$.",
+     "quantifiers": "For all $I$, $P$ with diagonal 1, all $\\rho$, $w$ with $p_{d,\\rho d}=w_d$ for all $d$: if for every cycle $C$, $\\prod_{d\\in C}w_d=(-1)^{|C|}$, then $P$ has a transversal.",
+     "assumptions": "Entries in $\\{0,\\pm1\\}$, diagonal 1, $p_{d,\\rho d}=w_d\\ne0$, cycle sign condition.",
+     "conclusions": "$P$ has a transversal over $\\{+1,-1\\}$.",
+     "boundaries": "Fixed points of $\\rho$ violate the condition ($w_d=p_{d,d}=1\\ne-1$), so $\\rho$ is necessarily fixed-point free; cycles of every length $\\ge2$ allowed.",
+     "nonvacuity": "Lemma (signed half-diagram cycles, c8) provides $\\rho$ with 2-cycles of sign product $+1$ and one 3-cycle of sign product $-1$, satisfying the condition (note §4).",
+     "why_useful": "Gives the sign-quotient transversal for the odd-index rank-2 and rank-3 Brauer factors where the even lemma fails.",
+     "prerequisites": "Elementary; Dong, Lemma 4.4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed-cycle transversal criterion for ±1 sandwich matrices",
+     "statement": "Let $I$ be a nonempty finite set and $P:I\\times I\\to\\{0,+1,-1\\}$ a sandwich matrix with $p_{d,d}=1$ for all $d$, over the group $\\{\\pm1\\}$ (transversals defined as in c3). Suppose $\\rho$ is a permutation of $I$ and $w:I\\to\\{\\pm1\\}$ satisfies $p_{d,\\rho d}=w_d\\ne0$ for all $d$. If on every cycle $C$ of $\\rho$ one has $\\prod_{d\\in C}w_d=(-1)^{|C|}$, then $P$ has a transversal over $\\{+1,-1\\}$.",
+     "motivation": "For the odd-index rank-2 and rank-3 Brauer factors the even-index lemma (c3) does not apply. This criterion converts a signed cycle structure on the index set into a transversal.",
+     "credit": "This is Lemma 4.4 of Dong, reproved by Ma and Zhang in the note.",
+     "contribution": "The condition forces $\\rho$ to be fixed-point free, since a fixed point would give $w_d=1\\ne-1$. One then writes down a transversal cycle by cycle, using the nonzero entries $p_{d,\\rho d}$ and the prescribed sign product. The proof is elementary."
+    },
+    "zh": {
+     "title": "±1 夹心矩阵的带符号圈截面判据",
+     "statement": "设 $I$ 为非空有限集,$P:I\\times I\\to\\{0,+1,-1\\}$ 是群 $\\{\\pm1\\}$ 上的夹心矩阵,且对所有 $d$ 有 $p_{d,d}=1$(截面的定义同 c3)。设 $\\rho$ 为 $I$ 的置换,$w:I\\to\\{\\pm1\\}$ 满足对所有 $d$ 有 $p_{d,\\rho d}=w_d\\ne0$。若对 $\\rho$ 的每个圈 $C$ 都有 $\\prod_{d\\in C}w_d=(-1)^{|C|}$,则 $P$ 在 $\\{+1,-1\\}$ 上有截面。",
+     "motivation": "对奇指标的秩 2、秩 3 Brauer 因子,偶指标引理(c3)不适用。该判据把指标集上的带符号圈结构转化为截面。",
+     "credit": "这是 Dong 的引理 4.4,由 Ma 与 Zhang 在笔记中重新证明。",
+     "contribution": "该条件迫使 $\\rho$ 无不动点,因为不动点会给出 $w_d=1\\ne-1$。然后利用非零元 $p_{d,\\rho d}$ 与规定的符号乘积,逐个圈写出截面。证明是初等的。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a purely combinatorial statement about signed matrices and a permutation, with no diagram theory needed.",
+     "zh": "这是关于带符号矩阵与置换的纯组合命题,不需要图理论。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Entries in {0, ±1} are encoded as `Option ℤˣ` with diagonal `some 1`, and `P d (ρ d) = some (w d)` encodes p_{d,ρd} = w_d ≠ 0. For every d, the cycle condition takes the product over the ρ-cycle of d (`SameCycle d ·`), and this cycle includes d itself even when ρ fixes d. So the condition ∏ w = (-1)^{|C|} is imposed on every cycle, singleton cycles included, exactly as in the source. Fixed points are therefore excluded in both versions. The conclusion is a transversal over {±1}."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "994d07f80d6dc9a67b6a5f35fc9cf6fe28bafe05b3d813c40b2b2dcdf5494e9d",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "49288c5bf4a482855f0f308b3152c18ec35f96fa8afdfcb85fafb3e16beed8b7",
+    "audit_sha256": "c1add82ea844d1567dc2e1a65894ec5646e67c75e7b0f3dca260ac44b25ffb20"
+   }
+  },
+  {
+   "id": "direct-1a524afe91763ea0b999a7c5",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 9578..9705 sha256 37b9b8cede5b7c222c94d3ec158276d6805cc5a175004d5f1681e99ec2e0fab2"
+   },
+   "lean": "import Mathlib\n\n/-- Transversal of a square sandwich matrix `P : I → I → G ∪ {0}` (`none` = `0`), note §2:\nbijections `α` (multiplier) and `θ` (product) of the nonzero triples `I × G × I` with\n`θ(i,g,d) = (i, g · p_{d,j} · h, e)` where `α(i,g,d) = (j,h,e)` and `p_{d,j} ≠ 0`. -/\ndef SandwichTransversal {I G : Type} [Mul G] (P : I → I → Option G) : Prop :=\n  ∃ α θ : (I × G × I) ≃ (I × G × I), ∀ x : I × G × I,\n    ∃ p : G, P x.2.2 (α x).1 = some p ∧ θ x = (x.1, x.2.1 * p * (α x).2.1, (α x).2.2)\n\n/-- Lemma (lifting the sign quotient), note §2: a transversal for the sign quotient\n`sgn ∘ P` (entries in `{0,±1}`) of a sandwich matrix `P` over `𝔖₃ ∪ {0}` (diagonal `1`, the\nstanding convention of §2) lifts to a transversal for `P`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (I : Type) [Fintype I] [Nonempty I] (P : I → I → Option (Equiv.Perm (Fin 3))),\n    (∀ d, P d d = some 1) →\n    SandwichTransversal (fun d e => (P d e).map Equiv.Perm.sign) →\n    SandwichTransversal P\n",
+   "target_sha256": "0982f0dfcb53d5a9921593e587e2d1e79de76bbb513c146e508505b61c32b896",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0982f0dfcb53d5a9921593e587e2d1e79de76bbb513c146e508505b61c32b896",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:42.888391690Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Sandwich matrix $P$ over $\\Sym_3\\cup\\{0\\}$ indexed by $I$ with diagonal 1 (standing convention of §2); its sign quotient is $\\sgn\\circ P$ over $\\{\\pm1\\}\\cup\\{0\\}$ ($0\\mapsto0$). Transversal as in c3.",
+     "domains": "$I$ nonempty finite; $P:I\\times I\\to\\Sym_3\\cup\\{0\\}$.",
+     "quantifiers": "For all $I$, $P$ with diagonal 1: if $\\sgn\\circ P$ has a transversal then $P$ has one.",
+     "assumptions": "Diagonal entries 1 (section convention); a transversal of the sign quotient exists.",
+     "conclusions": "$P$ has a transversal.",
+     "boundaries": "Any $I$ size; zero entries preserved by the quotient.",
+     "nonvacuity": "The sign quotient of the rank-3 factors of $\\B_{7+4k}$ has a transversal by c4 and c8 (note §4); also any $P$ with even $|I|$ via the $C_2$ case of c3.",
+     "why_useful": "Reduces the rank-3 ($\\Sym_3$) case to the sign quotient, used both for even index sets and the odd-index rank-3 family.",
+     "prerequisites": "Explicit $A_3$ instance of ABCHK Lemma 6.3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lifting sign-quotient transversals from {±1} to S3",
+     "statement": "Let $I$ be a nonempty finite set and $P:I\\times I\\to\\Sym_3\\cup\\{0\\}$ a sandwich matrix with $p_{d,d}=1$ for all $d$. Its sign quotient is $\\operatorname{sgn}\\circ P$, a matrix over $\\{\\pm1\\}\\cup\\{0\\}$ (with $0\\mapsto0$). If the sign quotient has a transversal (as in c3), then $P$ has a transversal.",
+     "motivation": "It reduces the rank-3 case, whose group is $\\Sym_3$, to the simpler sign quotient. This is used both for even index sets and for the odd-index rank-3 family.",
+     "credit": "Proved in the note by Ma and Zhang, as the explicit $A_3$ instance of Lemma 6.3 of Araújo, Bentz, Cameron, Hendrey and Kinyon.",
+     "contribution": "Since $A_3=\\ker(\\operatorname{sgn})$ has a complete mapping, one lifts a transversal of the quotient fibrewise. In each sign class, the $A_3$-coordinates are adjusted by a complete mapping of $A_3$ so that both the multiplier and the product remain permutations."
+    },
+    "zh": {
+     "title": "把符号商截面从 {±1} 提升到 S3",
+     "statement": "设 $I$ 为非空有限集,$P:I\\times I\\to\\Sym_3\\cup\\{0\\}$ 是夹心矩阵,且对所有 $d$ 有 $p_{d,d}=1$。其符号商为 $\\operatorname{sgn}\\circ P$,即 $\\{\\pm1\\}\\cup\\{0\\}$ 上的矩阵($0\\mapsto0$)。若符号商有截面(定义同 c3),则 $P$ 有截面。",
+     "motivation": "它把群为 $\\Sym_3$ 的秩 3 情形归约到更简单的符号商,既用于偶指标集,也用于奇指标的秩 3 族。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明,是 Araújo、Bentz、Cameron、Hendrey 与 Kinyon 的引理 6.3 的显式 $A_3$ 实例。",
+     "contribution": "由于 $A_3=\\ker(\\operatorname{sgn})$ 有完全映射,可沿纤维把商的截面提升。在每个符号类中,用 $A_3$ 的完全映射调整 $A_3$ 坐标,使乘子与乘积仍为置换。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short group-theoretic lifting argument, but its setup depends on the sandwich-transversal definitions.",
+     "zh": "这是简短的群论提升论证,但其设定依赖于夹心截面的定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The sign quotient is `(P d e).map Equiv.Perm.sign`, which sends 0 to 0 and a nonzero entry to its sign. Diagonal 1 is the standing convention of §2. The statement says a transversal of the quotient gives a transversal of P over 𝔖₃ ∪ {0}, which is exactly Lemma (lift). Swapping the multiplication order via g ↦ g⁻¹ preserves signs and the class of all diagonal-one matrices, so the convention difference is harmless."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "3991f8d6c4b15a3e18f9077acb5be4f5014774db25c0bd2e47ea75400481dce1",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "24bd771ff03a21e14f4a63fd624de2214fd5e042c189dc9ec0d11eec166b0852",
+    "audit_sha256": "b10585b12ec7da4043d7f36254a3c300710ac3f69100ebd205c2c1f58cd25801"
+   }
+  },
+  {
+   "id": "direct-2024ccd46ed1c3ba6da249cc",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 10607..10821 sha256 28c5c16f805d195ee889b6592848d2502d21c17f0f3be5547c5ef6030b883fa4; quote_2: bytes 10825..10877 sha256 726b1b25d4596a62ba038c7cef60cf13e77dd286be5d0781306bf64faf7458f3; quote_3: bytes 10881..10991 sha256 af2808cce49db6874278cc0daab46fd7281149b1e5949ec96da2c19a8a4bcd62"
+   },
+   "lean": "import Mathlib\n\n/-- A Brauer half diagram on `{0,…,n-1}` (note §1: an `r`-subset `T` of through vertices and\na perfect matching of its complement), encoded as an involution `h` of `Fin n` whose fixed\npoints are exactly the through vertices and which pairs the remaining vertices. -/\ndef HalfInvol (n : ℕ) (h : Fin n → Fin n) : Prop := ∀ x, h (h x) = x\n\n/-- Through set of a half diagram: its fixed points. -/\ndef halfThrough (n : ℕ) (h : Fin n → Fin n) : Finset (Fin n) :=\n  Finset.univ.filter (fun x => h x = x)\n\n/-- Overlay of `K` and `L` in the middle row (note §3): the complement-matching edges of both\nhalf diagrams, as a multigraph on `Fin n`. -/\ndef overlayAdj (n : ℕ) (K L : Fin n → Fin n) (u v : Fin n) : Prop :=\n  (K u ≠ u ∧ K u = v) ∨ (L u ≠ u ∧ L u = v)\n\n/-- Connectivity in the overlay. -/\ndef overlayConn (n : ℕ) (K L : Fin n → Fin n) : Fin n → Fin n → Prop :=\n  Relation.ReflTransGen (overlayAdj n K L)\n\n/-- Sign of the transport `f : T → T'` computed in the increasing labels of the two through\nsets: `(-1)^(number of inversions)`; since both labellings are increasing, inversions of the labelled\npermutation in `𝔖_r` are exactly the pairs `x < x'` in `T` with `f x' < f x`. -/\ndef transportSign (n : ℕ) (T : Finset (Fin n)) (f : Fin n → Fin n) : ℤ :=\n  (-1) ^ ((T ×ˢ T).filter (fun p => p.1 < p.2 ∧ f p.2 < f p.1)).card\n\n/-- Lemma (note §3, overlay lemma). -/\ndef wishpool_target_prop : Prop :=\n  -- nonzero transport for equal or adjacent through sets, identity for equal ones,\n  -- reversal gives the inverse\n  (∀ (n : ℕ) (K L : Fin n → Fin n), HalfInvol n K → HalfInvol n L →\n    (halfThrough n K = halfThrough n L ∨\n      ((halfThrough n K).card = (halfThrough n L).card ∧\n        (halfThrough n K ∩ halfThrough n L).card + 1 = (halfThrough n K).card)) →\n    (∀ x ∈ halfThrough n K, ∃! y, y ∈ halfThrough n L ∧ overlayConn n K L x y) ∧\n    (∀ y ∈ halfThrough n L, ∃! x, x ∈ halfThrough n K ∧ overlayConn n K L x y) ∧\n    (∀ x y, overlayConn n K L x y ↔ overlayConn n L K y x) ∧\n    (halfThrough n K = halfThrough n L →\n      ∀ x ∈ halfThrough n K, ∀ y ∈ halfThrough n L, overlayConn n K L x y → y = x)) ∧\n  -- the signed triangle\n  (∀ (n : ℕ) (S : Finset (Fin n)) (a b c : Fin n),\n    a ≠ b → a ≠ c → b ≠ c → a ∉ S → b ∉ S → c ∉ S →\n    ∀ K₁ K₂ K₃ : Fin n → Fin n, HalfInvol n K₁ → HalfInvol n K₂ → HalfInvol n K₃ →\n      halfThrough n K₁ = insert a (insert b S) →\n      halfThrough n K₂ = insert a (insert c S) →\n      halfThrough n K₃ = insert b (insert c S) →\n      ∀ f₁₂ f₂₃ f₃₁ : Fin n → Fin n,\n        (∀ x ∈ halfThrough n K₁, f₁₂ x ∈ halfThrough n K₂ ∧ overlayConn n K₁ K₂ x (f₁₂ x)) →\n        (∀ x ∈ halfThrough n K₂, f₂₃ x ∈ halfThrough n K₃ ∧ overlayConn n K₂ K₃ x (f₂₃ x)) →\n        (∀ x ∈ halfThrough n K₃, f₃₁ x ∈ halfThrough n K₁ ∧ overlayConn n K₃ K₁ x (f₃₁ x)) →\n        transportSign n (halfThrough n K₁) f₁₂ * transportSign n (halfThrough n K₂) f₂₃ *\n          transportSign n (halfThrough n K₃) f₃₁ = -1)\n",
+   "target_sha256": "6462fd873f7a5d18328bc85a5646ff3d507577f20a3b206008f2dca86071ebad",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6462fd873f7a5d18328bc85a5646ff3d507577f20a3b206008f2dca86071ebad",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:08:53.834123281Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A Brauer half diagram on $\\{0,\\dots,n-1\\}$: a through set $T$ ($r$-subset) and a perfect matching of its complement. Overlay of $K$, $L$: the multigraph on $\\{0,\\dots,n-1\\}$ with the complement-matching edges of both. Transport $p_{K,L}$: if each through vertex of $K$ is connected in the overlay to exactly one through vertex of $L$, the induced bijection $T_K\\to T_L$ (an element of $\\Sym_r$ via the increasing labellings); otherwise $0$. Sign of a transport: sign of that element of $\\Sym_r$.",
+     "domains": "$n\\in\\mathbb N$; half diagrams $K,L,K_1,K_2,K_3$ on $n$ points; $S\\subseteq\\{0..n-1\\}$; $a,b,c\\in\\{0..n-1\\}$.",
+     "quantifiers": "(i) For all $n$, $K$, $L$ with $T_K=T_L$ or $|T_K|=|T_L|$, $|T_K\\cap T_L|=|T_K|-1$: transport nonzero (both directions), reversal is inverse, and equal through sets give identity. (ii) For all $n,S,a,b,c$ distinct outside $S$, all half diagrams with through sets $S\\cup\\{a,b\\},S\\cup\\{a,c\\},S\\cup\\{b,c\\}$: $\\sgn p_{K_1,K_2}\\sgn p_{K_2,K_3}\\sgn p_{K_3,K_1}=-1$.",
+     "assumptions": "As in quantifiers; the complement matchings are arbitrary.",
+     "conclusions": "Nonzero transport, identity for equal through sets, inverse under reversal, and triangle sign product $-1$.",
+     "boundaries": "$S$ may be empty ($r=2$). $T_K\\cap T_L$ vertices are isolated in the overlay and transport to themselves.",
+     "nonvacuity": "E.g. $n=7$, $S=\\{3\\}$, $\\{a,b,c\\}=\\{0,1,2\\}$ (note, proof of Lemma subset), with any perfect matchings of the 4-point complements.",
+     "why_useful": "Provides all nonzero sandwich entries and the negative triangle needed for the signed-cycle criterion in the odd-index families.",
+     "prerequisites": "Elementary path/cycle structure of a union of two matchings."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Overlay transports of Brauer half diagrams and the signed triangle",
+     "statement": "A Brauer half diagram on $\\{0,\\dots,n-1\\}$ is a through set $T$ (an $r$-subset) together with a perfect matching of its complement. The overlay of $K,L$ is the multigraph on $\\{0,\\dots,n-1\\}$ formed by the matching edges of both. The transport $p_{K,L}$ is the bijection $T_K\\to T_L$ (an element of $\\Sym_r$ via increasing labellings) if each through vertex of $K$ is connected in the overlay to exactly one through vertex of $L$, and $0$ otherwise; its sign is the sign of that permutation. (i) If $T_K=T_L$, or $|T_K|=|T_L|$ and $|T_K\\cap T_L|=|T_K|-1$, then the transport is nonzero in both directions, reversal gives the inverse, and equal through sets give the identity. (ii) If $a,b,c$ are distinct points outside $S$ and $K_1,K_2,K_3$ have through sets $S\\cup\\{a,b\\}$, $S\\cup\\{a,c\\}$, $S\\cup\\{b,c\\}$, then $\\operatorname{sgn}p_{K_1,K_2}\\operatorname{sgn}p_{K_2,K_3}\\operatorname{sgn}p_{K_3,K_1}=-1$.",
+     "motivation": "These transports are the nonzero entries of the sandwich matrices of Brauer principal factors. The negative triangle is the source of the sign obstruction and of the 3-cycle in the odd-index families.",
+     "credit": "Proved in the note by Ma and Zhang; the note says it retains Dong's signed-triangle mechanism.",
+     "contribution": "The overlay of two matchings is a union of paths and cycles, which is enough to read off the transport when the through sets agree or differ by one vertex. The triangle sign is computed by following the overlay paths among the three through sets."
+    },
+    "zh": {
+     "title": "Brauer 半图的叠加传输与带符号三角形",
+     "statement": "$\\{0,\\dots,n-1\\}$ 上的 Brauer 半图由一个贯穿集 $T$($r$ 元子集)及其补集上的完美匹配构成。$K,L$ 的叠加是 $\\{0,\\dots,n-1\\}$ 上由两者的匹配边构成的多重图。若 $K$ 的每个贯穿点在叠加中恰与 $L$ 的一个贯穿点相连,则传输 $p_{K,L}$ 是由此诱导的双射 $T_K\\to T_L$(通过递增标号视为 $\\Sym_r$ 的元素),否则为 $0$;其符号为该置换的符号。(i) 若 $T_K=T_L$,或 $|T_K|=|T_L|$ 且 $|T_K\\cap T_L|=|T_K|-1$,则两个方向的传输都非零,反向传输是逆元,贯穿集相同时传输为恒等。(ii) 若 $a,b,c$ 是 $S$ 之外互异的点,$K_1,K_2,K_3$ 的贯穿集分别为 $S\\cup\\{a,b\\}$、$S\\cup\\{a,c\\}$、$S\\cup\\{b,c\\}$,则 $\\operatorname{sgn}p_{K_1,K_2}\\operatorname{sgn}p_{K_2,K_3}\\operatorname{sgn}p_{K_3,K_1}=-1$。",
+     "motivation": "这些传输是 Brauer 主因子夹心矩阵的非零元。负三角形是符号障碍以及奇指标族中 3-圈的来源。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明;笔记指出它保留了 Dong 的带符号三角形机制。",
+     "contribution": "两个匹配的叠加是路与圈的并,这足以在贯穿集相同或相差一个顶点时读出传输。三角形的符号则通过沿三个贯穿集之间的叠加路径计算得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary graph combinatorics but needs the half-diagram and transport definitions; it underlies c8 and c10.",
+     "zh": "它是初等的图组合,但需要半图与传输的定义;它是 c8 与 c10 的基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Half diagrams are involutions of Fin n: the fixed points are the through set and the 2-cycles are the complement matching. This is a bijective encoding of the definition in §1. The overlay is the union of both matchings. Nonzero transport is encoded as a unique connected through vertex in each direction, and identity transport for equal through sets is stated explicitly. 'Differ by one vertex' is encoded as equal cardinality with an intersection one smaller. For the triangle, the hypotheses on a, b, c and S match the source (distinct, outside S). The sign uses the inversion count in the increasing labellings, which is the sign of the labelled transport in 𝔖_r. The conclusion is a product of −1 over any transport functions, which are uniquely determined on the through sets."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "0ca2a1412dcf64992880c87bd150011622f365df7fa3dc448accf0fcf3ead195",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "0df850ffbbf524580370a28b56498fcaa5bd0349207fddb9876a035ae00db9cb",
+    "audit_sha256": "cf46cf92e8024f18cd7e6b739b7224fe573bb340357ae35b4070a39a1bf3be5a"
+   }
+  },
+  {
+   "id": "direct-d259e478bd0b5d3d79d4729c",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 12078..12318 sha256 7429f23c796d7e8a5412bcc8dd8e3e2e4540927ec7a9398986cb4161d2afcd75"
+   },
+   "lean": "import Mathlib\n\n/-- Lemma (note §3, adjacent-subset pairing): for `(n,r) = (6+4k,2)` or `(7+4k,3)`, `k ≥ 0`,\nthe `r`-subsets of `{0,…,n-1}` can be paired with adjacent subsets (intersection size `r-1`),\nleaving exactly three unpaired sets `S ∪ {a,b}, S ∪ {a,c}, S ∪ {b,c}` with `a,b,c` distinct\nand outside `S`. The pairing is encoded as a fixed-point-free involution `π` on the\nremaining `r`-subsets. -/\ndef wishpool_target_prop : Prop :=\n  ∀ k n r : ℕ, ((n = 6 + 4 * k ∧ r = 2) ∨ (n = 7 + 4 * k ∧ r = 3)) →\n    ∃ (S : Finset (Fin n)) (a b c : Fin n),\n      a ≠ b ∧ a ≠ c ∧ b ≠ c ∧ a ∉ S ∧ b ∉ S ∧ c ∉ S ∧ S.card + 2 = r ∧\n      ∃ π : Finset (Fin n) → Finset (Fin n),\n        ∀ A : Finset (Fin n), A.card = r →\n          A ≠ insert a (insert b S) → A ≠ insert a (insert c S) → A ≠ insert b (insert c S) →\n            (π A).card = r ∧\n            π A ≠ insert a (insert b S) ∧ π A ≠ insert a (insert c S) ∧\n            π A ≠ insert b (insert c S) ∧\n            π (π A) = A ∧ π A ≠ A ∧ (A ∩ π A).card + 1 = r\n",
+   "target_sha256": "029f841313985c1cafa35b1e3db0d04e604294c23968a1048649000e5f374866",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "029f841313985c1cafa35b1e3db0d04e604294c23968a1048649000e5f374866",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:09:02.712347142Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Adjacent $r$-subsets: $|A\\cap B|=r-1$. A pairing: a partition of the $r$-subsets other than the three exceptional ones into adjacent pairs. The three sets have the form $S\\cup\\{a,b\\},S\\cup\\{a,c\\},S\\cup\\{b,c\\}$ with $a,b,c$ distinct and outside $S$.",
+     "domains": "$k\\in\\mathbb N$; $(n,r)=(6+4k,2)$ or $(7+4k,3)$; subsets of $\\{0,\\dots,n-1\\}$.",
+     "quantifiers": "For all $k\\ge0$ and both families: there exist $S,a,b,c$ and a pairing of the remaining $r$-subsets.",
+     "assumptions": "$(n,r)$ in one of the two families.",
+     "conclusions": "Existence of such an adjacent pairing leaving exactly the three sets unpaired.",
+     "boundaries": "$k=0$ included ($n=6$, $n=7$), with explicit pairings in the source.",
+     "nonvacuity": "The families are nonempty; explicit lists at $(6,2)$ and $(7,3)$ in the proof.",
+     "why_useful": "Combinatorial input producing the permutation of half diagrams in c8 for the odd-index cases.",
+     "prerequisites": "Explicit base pairings and a four-vertex extension list (induction on $k$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Adjacent pairing of r-subsets leaving a triangle, for (6+4k,2) and (7+4k,3)",
+     "statement": "Call two $r$-subsets of $\\{0,\\dots,n-1\\}$ adjacent if they intersect in $r-1$ elements. For $(n,r)=(6+4k,2)$ or $(7+4k,3)$ with $k\\ge0$, there exist $S$ and distinct $a,b,c\\notin S$, and a partition of all $r$-subsets other than $S\\cup\\{a,b\\}$, $S\\cup\\{a,c\\}$, $S\\cup\\{b,c\\}$ into adjacent pairs.",
+     "motivation": "This is the combinatorial input that pairs up the through sets of half diagrams, leaving only the triangle of c6, in the odd-index families where the number of half diagrams is odd.",
+     "credit": "Proved in the note by Ma and Zhang; the note presents this adjacent-subset pairing in place of Dong's fibre-representative selection.",
+     "contribution": "Explicit pairings are given for the base cases $(6,2)$ and $(7,3)$. Induction on $k$ extends a pairing from $n$ to $n+4$ using an explicit list for the four new vertices."
+    },
+    "zh": {
+     "title": "(6+4k,2) 与 (7+4k,3) 情形下留下一个三角形的 r 元子集相邻配对",
+     "statement": "称 $\\{0,\\dots,n-1\\}$ 的两个 $r$ 元子集相邻,若它们的交有 $r-1$ 个元素。对 $(n,r)=(6+4k,2)$ 或 $(7+4k,3)$($k\\ge0$),存在 $S$ 与互异的 $a,b,c\\notin S$,使得除 $S\\cup\\{a,b\\}$、$S\\cup\\{a,c\\}$、$S\\cup\\{b,c\\}$ 之外的所有 $r$ 元子集可以划分为相邻对。",
+     "motivation": "这是把半图的贯穿集两两配对、只留下 c6 中三角形的组合输入,用于半图个数为奇数的奇指标族。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明;笔记用这种相邻子集配对取代了 Dong 的纤维代表元选取。",
+     "contribution": "对基本情形 $(6,2)$ 与 $(7,3)$ 给出显式配对。对 $k$ 归纳,利用新增四个顶点的显式列表把配对从 $n$ 扩展到 $n+4$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite-combinatorics statement, approachable on its own, though the base cases require careful explicit lists.",
+     "zh": "这是具体的有限组合命题,可独立入手,但基本情形需要仔细的显式列表。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For (n,r) = (6+4k, 2) or (7+4k, 3), the statement asserts S, a, b, c that are distinct and outside S, with |S| + 2 = r. It also asserts a map π that acts as a fixed-point-free involution on the r-subsets other than the three exceptional ones, with π mapping them to r-subsets that are also non-exceptional. Each pair satisfies |A ∩ πA| = r − 1. This is exactly an adjacent pairing that leaves exactly the three triangle sets of Lemma (overlay) unpaired, and the case k = 0 is included."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "61c229545f791e0861b192b7c8841f43a419f40b9b20a6142bceac77b7d5be69",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "837bc418ebc8f3c8797804bb008bfe04f30d39b9f9b920a12f402183da4160db",
+    "audit_sha256": "1c418221932dc0a9aca104c932769649f103bc11000259279e57dd85021c1882"
+   }
+  },
+  {
+   "id": "direct-3e8cdf972edf8f7fbe7d5684",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 13517..13791 sha256 99590cc1f557b8581d1c6571983dce0b53f8060e5d6f0675ce4d89bd2d2866b6"
+   },
+   "lean": "import Mathlib\n\n/-- Brauer half diagrams of rank `r` on `{0,…,n-1}` (note §1: an `r`-subset of through\nvertices and a perfect matching of its complement), encoded as involutions of `Fin n` with\nexactly `r` fixed points (the through vertices). -/\ndef HalfDiag (n r : ℕ) : Type :=\n  {h : Fin n → Fin n // (∀ x, h (h x) = x) ∧ (Finset.univ.filter (fun x => h x = x)).card = r}\n\n/-- Through set of a half diagram: its fixed points. -/\ndef halfThrough (n : ℕ) (h : Fin n → Fin n) : Finset (Fin n) :=\n  Finset.univ.filter (fun x => h x = x)\n\n/-- Overlay of `K` and `L` in the middle row (note §3): the complement-matching edges of both\nhalf diagrams. -/\ndef overlayAdj (n : ℕ) (K L : Fin n → Fin n) (u v : Fin n) : Prop :=\n  (K u ≠ u ∧ K u = v) ∨ (L u ≠ u ∧ L u = v)\n\n/-- Connectivity in the overlay. -/\ndef overlayConn (n : ℕ) (K L : Fin n → Fin n) : Fin n → Fin n → Prop :=\n  Relation.ReflTransGen (overlayAdj n K L)\n\n/-- Sign of a transport `f : T → T'` in the increasing labels of the through sets:\n`(-1)^(number of pairs x < x' in T with f x' < f x)`. -/\ndef transportSign (n : ℕ) (T : Finset (Fin n)) (f : Fin n → Fin n) : ℤ :=\n  (-1) ^ ((T ×ˢ T).filter (fun p => p.1 < p.2 ∧ f p.2 < f p.1)).card\n\n/-- Lemma (note §3, signed half-diagram cycles): for `(n,r) = (6+4k,2)` or `(7+4k,3)` the set\nof rank-`r` Brauer half diagrams has a permutation `ρ` with one three-cycle and all other\ncycles of length two, such that every cyclic transport `p_{K,ρK}` exists (is nonzero), the\nsign product on each two-cycle is `+1` and on the three-cycle is `-1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ k n r : ℕ, ((n = 6 + 4 * k ∧ r = 2) ∨ (n = 7 + 4 * k ∧ r = 3)) →\n    ∃ (ρ : Equiv.Perm (HalfDiag n r)) (K₀ : HalfDiag n r),\n      -- cycle type: one three-cycle through `K₀`, all other cycles of length two\n      (ρ K₀ ≠ K₀ ∧ ρ (ρ K₀) ≠ K₀ ∧ ρ (ρ (ρ K₀)) = K₀) ∧\n      (∀ K : HalfDiag n r, K ≠ K₀ → K ≠ ρ K₀ → K ≠ ρ (ρ K₀) → ρ K ≠ K ∧ ρ (ρ K) = K) ∧\n      -- all cyclic transports exist\n      (∀ K : HalfDiag n r, ∀ x ∈ halfThrough n K.1,\n        ∃! y, y ∈ halfThrough n (ρ K).1 ∧ overlayConn n K.1 (ρ K).1 x y) ∧\n      -- signs of the (uniquely determined) transports\n      (∀ f : HalfDiag n r → Fin n → Fin n,\n        (∀ K : HalfDiag n r, ∀ x ∈ halfThrough n K.1,\n          f K x ∈ halfThrough n (ρ K).1 ∧ overlayConn n K.1 (ρ K).1 x (f K x)) →\n        (∀ K : HalfDiag n r, K ≠ K₀ → K ≠ ρ K₀ → K ≠ ρ (ρ K₀) →\n          transportSign n (halfThrough n K.1) (f K) *\n            transportSign n (halfThrough n (ρ K).1) (f (ρ K)) = 1) ∧\n        transportSign n (halfThrough n K₀.1) (f K₀) *\n          transportSign n (halfThrough n (ρ K₀).1) (f (ρ K₀)) *\n          transportSign n (halfThrough n (ρ (ρ K₀)).1) (f (ρ (ρ K₀))) = -1)\n",
+   "target_sha256": "9a41574c525ccd565250bdf5cfc19146f476a27f9c9731e05935acc6993e5f43",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a41574c525ccd565250bdf5cfc19146f476a27f9c9731e05935acc6993e5f43",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:09:11.780346135Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Brauer half diagrams of rank $r$, transports and their signs as in c6; 'cyclic transports' are $p_{K,\\rho K}$; sign product on a cycle is the product of $\\sgn p_{K,\\rho K}$ over its members.",
+     "domains": "$k\\in\\mathbb N$; $(n,r)=(6+4k,2)$ or $(7+4k,3)$; the finite set of rank-$r$ Brauer half diagrams on $n$ points.",
+     "quantifiers": "For all $k$ and both families, there exists a permutation $\\rho$ of the half diagrams with one 3-cycle and all other cycles 2-cycles, such that all $p_{K,\\rho K}$ are nonzero and the sign products are $+1$ on 2-cycles and $-1$ on the 3-cycle.",
+     "assumptions": "$(n,r)$ in one of the two families.",
+     "conclusions": "As stated.",
+     "boundaries": "$k=0$ included.",
+     "nonvacuity": "The number of half diagrams $\\binom nr(n-r-1)!!$ is odd in these families (note §4), so a 3-cycle is forced in any such fixed-point-free structure; families nonempty.",
+     "why_useful": "Feeds the signed-cycle criterion (c4) to obtain transversals for the odd-index rank-2 and rank-3 Brauer factors.",
+     "prerequisites": "c6 and c7; odd count $(n-r-1)!!$ of complement matchings."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed two/three-cycle permutation of rank-r Brauer half diagrams in the odd-index families",
+     "statement": "For $(n,r)=(6+4k,2)$ or $(7+4k,3)$ with $k\\ge0$, the set of rank-$r$ Brauer half diagrams on $n$ points has a permutation $\\rho$ with exactly one 3-cycle and all other cycles of length 2, such that every transport $p_{K,\\rho K}$ (as in c6) is nonzero, the product of the signs $\\operatorname{sgn}p_{K,\\rho K}$ over each 2-cycle is $+1$, and the product over the 3-cycle is $-1$.",
+     "motivation": "This supplies the permutation $\\rho$ required by the signed-cycle criterion (c4), giving transversals for the odd-index rank-2 and rank-3 Brauer factors.",
+     "credit": "Proved in the note by Ma and Zhang, following Dong's paired half diagrams and signed triangle.",
+     "contribution": "The pairing of through sets from c7 is lifted to half diagrams, pairing diagrams with adjacent through sets so that transports exist by c6(i). The three exceptional through sets are handled by the signed triangle of c6(ii), which gives the 3-cycle with sign product $-1$. The number of half diagrams is odd in these families, so a 3-cycle is forced."
+    },
+    "zh": {
+     "title": "奇指标族中秩 r Brauer 半图的带符号二圈/三圈置换",
+     "statement": "对 $(n,r)=(6+4k,2)$ 或 $(7+4k,3)$($k\\ge0$),$n$ 个点上的秩 $r$ Brauer 半图集合存在置换 $\\rho$,它恰有一个 3-圈,其余圈长均为 2,并且每个传输 $p_{K,\\rho K}$(定义见 c6)都非零,每个 2-圈上符号 $\\operatorname{sgn}p_{K,\\rho K}$ 的乘积为 $+1$,3-圈上的乘积为 $-1$。",
+     "motivation": "它提供带符号圈判据(c4)所需的置换 $\\rho$,从而给出奇指标秩 2、秩 3 Brauer 因子的截面。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明,沿用 Dong 的配对半图与带符号三角形。",
+     "contribution": "把 c7 中贯穿集的配对提升到半图,将贯穿集相邻的图配成对,由 c6(i) 保证传输存在。三个例外贯穿集由 c6(ii) 的带符号三角形处理,给出符号乘积为 $-1$ 的 3-圈。这些族中半图个数为奇数,因此 3-圈是必然的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the pairing, transport and sign computations into one global construction and is the technical heart of the odd-index cases.",
+     "zh": "它把配对、传输与符号计算合成一个整体构造,是奇指标情形的技术核心。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-2024ccd46ed1c3ba6da249cc"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-d259e478bd0b5d3d79d4729c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`HalfDiag n r` (involutions with exactly r fixed points) is exactly the set of rank-r Brauer half diagrams. The cycle-type clauses force one 3-cycle through K₀ and a 2-cycle at every other K. The existence clause asks only for a unique connected y for each x. Injectivity of the induced map is not stated, but it is automatic because components of the overlay are paths. Signs are required for every admissible transport function: +1 on each pair {K, ρK} and −1 on the 3-cycle. This matches Lemma (half) for both families and all k ≥ 0."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "f2a5719eafa7de94073fdefa585653a5ed3946775452dfdbec590797cfb7add8",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "157c9d9f7770e925fca2469b2cdc68ecb0b313ce7dff6fb152cc3bcd05a35868",
+    "audit_sha256": "b8b12a62940959749fc814013b66edd3cbc4324c930f558225abdc9c47ba127d"
+   }
+  },
+  {
+   "id": "direct-ec95e6e244e5235223cefca6",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 19791..19944 sha256 8701f789778b8157471e2d44f61d83810b7c4d366f585ce7446e4f476927563a"
+   },
+   "lean": "import Mathlib\n\n/-- Brandt semigroup `B(𝔖_r, m)` (Rees matrix semigroup over `𝔖_r ∪ {0}` with the `m × m`\nidentity sandwich matrix), note §4: elements `(i,g,j)` and a zero (`none`), with\n`(i,g,j)(k,h,l) = (i,gh,l)` if `j = k` and `0` otherwise. -/\ndef brandtMul (m r : ℕ) :\n    Option (Fin m × Equiv.Perm (Fin r) × Fin m) → Option (Fin m × Equiv.Perm (Fin r) × Fin m) →\n      Option (Fin m × Equiv.Perm (Fin r) × Fin m)\n  | some (i, g, j), some (k, h, l) => if j = k then some (i, g * h, l) else none\n  | _, _ => none\n\n/-- Corollary (identity sandwich matrices), note §4: for `r = 2, 3` and `m ≥ 1`, `B(𝔖_r, m)`\nhas a complete mapping iff `m` is even. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, (r = 2 ∨ r = 3) → ∀ m : ℕ, 1 ≤ m →\n    ((∃ α : Option (Fin m × Equiv.Perm (Fin r) × Fin m) ≃\n          Option (Fin m × Equiv.Perm (Fin r) × Fin m),\n        Function.Bijective (fun x => brandtMul m r x (α x))) ↔ Even m)\n",
+   "target_sha256": "ab2bb2c7782b77cccf574f29344da68698b525cf8f29c406b2f1e17a04172659",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ab2bb2c7782b77cccf574f29344da68698b525cf8f29c406b2f1e17a04172659",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:09:20.203724021Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Brandt semigroup $B(G,m)$: $\\{1..m\\}\\times G\\times\\{1..m\\}\\cup\\{0\\}$ with $(i,g,j)(k,h,l)=(i,gh,l)$ if $j=k$ and $0$ otherwise, $0$ absorbing (Rees matrix semigroup with identity sandwich matrix). Complete mapping as in c1, on the whole semigroup including $0$.",
+     "domains": "$r\\in\\{2,3\\}$, $m\\in\\mathbb N$, $m\\ge1$.",
+     "quantifiers": "For all $r\\in\\{2,3\\}$ and $m\\ge1$: $B(\\Sym_r,m)$ has a complete mapping $\\iff$ $m$ even.",
+     "assumptions": "$r\\in\\{2,3\\}$, $m\\ge1$.",
+     "conclusions": "Existence iff $m$ even.",
+     "boundaries": "$m=1$ (the groups $\\Sym_2$, $\\Sym_3$ with zero): no complete mapping. $m=3$, $r=2$ is the exceptional factor of $\\PB_3$.",
+     "nonvacuity": "Both directions are nontrivial: $m=2$ yes, $m=1,3$ no (note, proof of Theorem and Corollary).",
+     "why_useful": "Exact answer for the identity-sandwich subcase of ABCHK Problem 15.9.",
+     "prerequisites": "c3 (even $m$, a case of ABCHK Cor. 7.6); sign-product parity argument (Dong, Proposition 6.2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Brandt semigroups B(S_r, m), r = 2, 3: complete mapping iff m even",
+     "statement": "For $r\\in\\{2,3\\}$ and $m\\ge1$, let $B(\\Sym_r,m)=(\\{1,\\dots,m\\}\\times\\Sym_r\\times\\{1,\\dots,m\\})\\cup\\{0\\}$ with product $(i,g,j)(k,h,l)=(i,gh,l)$ if $j=k$ and $0$ otherwise, $0$ being absorbing (the Rees matrix semigroup with identity sandwich matrix). Then $B(\\Sym_r,m)$ has a complete mapping, on the whole semigroup including $0$, if and only if $m$ is even.",
+     "motivation": "This gives the exact answer in the identity-sandwich subcase of Problem 15.9 of Araújo et al. It also explains why $m=3$, $r=2$ (the rank-two factor of $PB_3$) and $m=1$ fail.",
+     "credit": "Proved in the note by Ma and Zhang. The even case is a case of Corollary 7.6 of Araújo, Bentz, Cameron, Hendrey and Kinyon, and the odd case generalizes Dong's obstruction (Proposition 6.2).",
+     "contribution": "For even $m$ a transversal comes from the even-index lemma (c3). For odd $m$, a sign-product parity argument in the style of Dong's obstruction shows that no complete mapping can exist."
+    },
+    "zh": {
+     "title": "Brandt 半群 B(S_r, m)(r = 2, 3):有完全映射当且仅当 m 为偶数",
+     "statement": "对 $r\\in\\{2,3\\}$ 与 $m\\ge1$,令 $B(\\Sym_r,m)=(\\{1,\\dots,m\\}\\times\\Sym_r\\times\\{1,\\dots,m\\})\\cup\\{0\\}$,乘积为:若 $j=k$ 则 $(i,g,j)(k,h,l)=(i,gh,l)$,否则为 $0$,$0$ 为吸收元(即以单位矩阵为夹心矩阵的 Rees 矩阵半群)。则 $B(\\Sym_r,m)$(包括 $0$ 在内的整个半群)有完全映射当且仅当 $m$ 为偶数。",
+     "motivation": "这给出了 Araújo 等人问题 15.9 在单位夹心矩阵子情形下的精确答案,也解释了为何 $m=3$、$r=2$($PB_3$ 的秩 2 因子)与 $m=1$ 失败。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明。偶数情形是 Araújo、Bentz、Cameron、Hendrey 与 Kinyon 推论 7.6 的一个特例,奇数情形推广了 Dong 的障碍(命题 6.2)。",
+     "contribution": "对偶数 $m$,截面来自偶指标引理(c3)。对奇数 $m$,用 Dong 障碍式的符号乘积奇偶性论证说明完全映射不可能存在。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean standalone statement about Brandt semigroups; the even direction reuses c3 and the odd direction is a parity argument.",
+     "zh": "这是关于 Brandt 半群的简洁独立命题;偶数方向复用 c3,奇数方向是奇偶性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-064887a116d6c8ab8ff74db3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`brandtMul` is the Rees matrix multiplication with identity sandwich matrix over 𝔖_r ∪ {0}, with 0 absorbing, i.e. B(𝔖_r, m). The complete mapping lives on the whole semigroup, zero included. The statement is ∀ r ∈ {2,3}, ∀ m ≥ 1, (complete mapping ↔ Even m), which is exactly Corollary (brandt). Using Mathlib's composition order gives an isomorphic semigroup via g ↦ g⁻¹, so the statement is unaffected."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "ca31d1b02524aa770d18321d64ac940c999b0ade5fc5323def36cb69bb2cc5a5",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "d7c39d8a89947ff687e1a992bfed6964f65695a62e02cbd109f0a2b2a4bf16d3",
+    "audit_sha256": "106212d8e011f00691c4fb6d5c799ef81f03479e9723841ba6d0e662c6071d2a"
+   }
+  },
+  {
+   "id": "direct-9aa66f00e18e9124bc7c9ffd",
+   "candidate": "c10",
+   "claims": [
+    "s11"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dac08909ab3b82379b5e64fa92c0cb27ce6bc55f8819e7a26f39ad5f3b82cb57",
+    "bytes": 28741,
+    "locator": "quote_1: bytes 20394..20602 sha256 cf278a4772771365a85f37f53448d3566e3b7dfa8f4760ca62ded1b7069b0273"
+   },
+   "lean": "import Mathlib\n\n/-- Points of a diagram of degree `n` (note §1): `Sum.inl i` is point `i` of the upper\nrow, `Sum.inr i` is point `i` of the lower row. -/\nabbrev BrDVtx (n : ℕ) := Fin n ⊕ Fin n\n\n/-- Partial Brauer diagrams `PB_n` (note §1: partitions of the two rows into blocks of size\ntwo, singleton blocks allowed), encoded by the involution sending each point to its block\npartner (a fixed point is a singleton block). -/\ndef BrPBSet (n : ℕ) : Set (BrDVtx n → BrDVtx n) := {d | ∀ x, d (d x) = x}\n\n/-- Brauer diagrams `B_n` (note §1: partitions of the two rows into pairs): fixed-point-free\ninvolutions of the `2n` points. -/\ndef BrBSet (n : ℕ) : Set (BrDVtx n → BrDVtx n) := {d | (∀ x, d (d x) = x) ∧ ∀ x, d x ≠ x}\n\n/-- Stacking: the first diagram occupies rows `0` (its upper row) and `1` (its lower row). -/\ndef brTopEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (0, i)\n  | Sum.inr i => (1, i)\n\n/-- Stacking: the second diagram occupies rows `1` (its upper row) and `2` (its lower row);\nrow `1` is the identified middle row. -/\ndef brBotEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (1, i)\n  | Sum.inr i => (2, i)\n\n/-- The exterior rows of the stacked picture. -/\ndef brExtEmb (n : ℕ) : BrDVtx n → Fin 3 × Fin n\n  | Sum.inl i => (0, i)\n  | Sum.inr i => (2, i)\n\n/-- Edges of the stacked three-row graph: the pair-blocks of both diagrams. -/\ndef brStackAdj (n : ℕ) (d₁ d₂ : BrDVtx n → BrDVtx n) (u v : Fin 3 × Fin n) : Prop :=\n  (∃ x, d₁ x ≠ x ∧ brTopEmb n x = u ∧ brTopEmb n (d₁ x) = v) ∨\n  (∃ x, d₂ x ≠ x ∧ brBotEmb n x = u ∧ brBotEmb n (d₂ x) = v)\n\nopen Classical in\n/-- Diagram product (note §1): identify the lower row of `d₁` with the upper row of `d₂` and\nretain connectivity on the two exterior rows; middle-row-only components are discarded.\nThe partner of an exterior point is the (unique) other exterior point in its connected\ncomponent; if there is none the point is a singleton. -/\nnoncomputable def brMul (n : ℕ) (d₁ d₂ : BrDVtx n → BrDVtx n) (x : BrDVtx n) : BrDVtx n :=\n  if h : ∃ y, y ≠ x ∧\n      Relation.ReflTransGen (brStackAdj n d₁ d₂) (brExtEmb n x) (brExtEmb n y)\n  then Classical.choose h else x\n\n/-- Rank (note §1): the number of through blocks, i.e. blocks meeting both rows. -/\ndef brRank (n : ℕ) (d : BrDVtx n → BrDVtx n) : ℕ :=\n  (Finset.univ.filter (fun i : Fin n => (d (Sum.inl i)).isRight = true)).card\n\n/-- The set of complete mappings of the (multiplicatively closed) subset `S`: permutations\n`α` of `S` such that `x ↦ x α(x)` is also a permutation `θ` of `S`. -/\ndef brCMSet {X : Type} (mul : X → X → X) (S : Set X) : Set (S ≃ S) :=\n  {α | ∃ θ : S ≃ S, ∀ x : S, (θ x : X) = mul x (α x)}\n\n/-- The rank-`r` class with a zero adjoined for rank-losing products (note §1), as a subset\nof `Option` (with `none` the zero). -/\ndef brFactorSet (n : ℕ) (D : Set (BrDVtx n → BrDVtx n)) (r : ℕ) :\n    Set (Option (BrDVtx n → BrDVtx n)) :=\n  {o | o = none ∨ ∃ d ∈ D, brRank n d = r ∧ o = some d}\n\n/-- Multiplication of the rank-`r` class with zero adjoined. -/\nnoncomputable def brFactorMul (n r : ℕ) :\n    Option (BrDVtx n → BrDVtx n) → Option (BrDVtx n → BrDVtx n) → Option (BrDVtx n → BrDVtx n)\n  | some x, some y => if brRank n (brMul n x y) = r then some (brMul n x y) else none\n  | _, _ => none\n\n/-- Number of Brauer half diagrams of rank `r` on `n` points (`r` through vertices, perfect\nmatching of the complement): involutions of `Fin n` with exactly `r` fixed points. -/\nnoncomputable def brHalfCount (n r : ℕ) : ℕ :=\n  Nat.card {h : Fin n → Fin n //\n    (∀ x, h (h x) = x) ∧ (Finset.univ.filter (fun x => h x = x)).card = r}\n\n/-- Number of rank-zero partial Brauer half diagrams on `n` points (a partial matching of all\n`n` points; unmatched points are singletons): involutions of `Fin n`. -/\nnoncomputable def pbHalfCount0 (n : ℕ) : ℕ :=\n  Nat.card {h : Fin n → Fin n // ∀ x, h (h x) = x}\n\n/-- Corollary (all mappings of the minimal rank factors), note §4: the minimal rank class `J`\nof `B_n` (rank `n % 2`), or the rank-zero class of `PB_n`, with `m` half diagrams, and its\nfactor with an additional zero, each have exactly `(m!)^(2m)` complete mappings. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (Nat.card (brCMSet (brMul n) {d | d ∈ BrBSet n ∧ brRank n d = n % 2}) =\n        (Nat.factorial (brHalfCount n (n % 2))) ^ (2 * brHalfCount n (n % 2)) ∧\n     Nat.card (brCMSet (brFactorMul n (n % 2)) (brFactorSet n (BrBSet n) (n % 2))) =\n        (Nat.factorial (brHalfCount n (n % 2))) ^ (2 * brHalfCount n (n % 2))) ∧\n    (Nat.card (brCMSet (brMul n) {d | d ∈ BrPBSet n ∧ brRank n d = 0}) =\n        (Nat.factorial (pbHalfCount0 n)) ^ (2 * pbHalfCount0 n) ∧\n     Nat.card (brCMSet (brFactorMul n 0) (brFactorSet n (BrPBSet n) 0)) =\n        (Nat.factorial (pbHalfCount0 n)) ^ (2 * pbHalfCount0 n))\n",
+   "target_sha256": "0f9a394a7c409a0ab3ab7fc11396db237bdd5a5285c2dc0c113e880605a48c6d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0f9a394a7c409a0ab3ab7fc11396db237bdd5a5285c2dc0c113e880605a48c6d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:09:30.110076032Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Diagrams, product, rank as in c1. Minimal rank class of $\\B_n$: rank $n\\bmod 2$. Half diagrams of that class: Brauer half diagrams of rank $n\\bmod2$ (through set plus perfect matching of complement); for $\\PB_n$ rank 0: partial matchings of $n$ points. $J$ is closed under the product; its factor with additional zero is $J\\cup\\{0\\}$ with $0$ absorbing. A complete mapping: permutation $\\alpha$ with $x\\mapsto x\\alpha(x)$ a permutation.",
+     "domains": "$n\\ge1$; $m$ = number of half diagrams of the relevant rank.",
+     "quantifiers": "For all $n\\ge1$: number of complete mappings of $J$ equals $(m!)^{2m}$, and the same for $J\\cup\\{0\\}$; for both $\\B_n$ and $\\PB_n$.",
+     "assumptions": "$n\\ge1$ (positive degree, as throughout).",
+     "conclusions": "Counts equal $(m!)^{2m}$.",
+     "boundaries": "$n=1$: Brauer $m=1$ (count 1); $n=2$ Brauer rank 0: $m=1$. Verified example: 2-by-2 rectangular band has 16 = (2!)^4 complete mappings.",
+     "nonvacuity": "$J$ is nonempty for every $n\\ge1$; e.g. $\\PB_2$ rank 0 has $m=2$ and count $16$ (note, verification section).",
+     "why_useful": "Partial answer to the 'individual mappings' clause of Problem 15.11: full enumeration for the minimal factors.",
+     "prerequisites": "c6 (any two minimal half diagrams transport, so $J$ is a rectangular band)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exactly (m!)^{2m} complete mappings of the minimal Brauer and rank-zero partial Brauer factors",
+     "statement": "Let $n\\ge1$ and let $J$ be the minimal rank class of $B_n$ (rank $n\\bmod2$) or the rank-zero class of $PB_n$, under the diagram product. Let $m$ be the number of half diagrams of that rank (Brauer half diagrams of rank $n\\bmod 2$, resp. partial matchings of $n$ points). Then $J$ has exactly $(m!)^{2m}$ complete mappings, and so does $J\\cup\\{0\\}$ with $0$ adjoined as an absorbing element.",
+     "motivation": "Problem 15.11 also concerns the individual complete mappings, not only their existence. For the minimal factors this gives a full enumeration.",
+     "credit": "Proved in the note by Ma and Zhang.",
+     "contribution": "By c6, any two minimal half diagrams have a nonzero transport, so $J$ is an $m\\times m$ rectangular band. For rectangular bands the complete mappings can be counted directly, and the count is $(m!)^{2m}$. Adjoining zero adds no new complete mappings, because a complete mapping must fix $0$. For $m=2$ this gives $16=(2!)^4$."
+    },
+    "zh": {
+     "title": "最小 Brauer 因子与秩零部分 Brauer 因子恰有 (m!)^{2m} 个完全映射",
+     "statement": "设 $n\\ge1$,$J$ 为 $B_n$ 的最小秩类(秩为 $n\\bmod2$)或 $PB_n$ 的秩零类,取图乘积。设 $m$ 为该秩的半图个数(秩为 $n\\bmod2$ 的 Brauer 半图,相应地 $n$ 个点上的部分匹配)。则 $J$ 恰有 $(m!)^{2m}$ 个完全映射,添加吸收零元后的 $J\\cup\\{0\\}$ 也恰有 $(m!)^{2m}$ 个。",
+     "motivation": "问题 15.11 还涉及具体的完全映射,而不只是存在性。对最小因子,这给出了完整的计数。",
+     "credit": "由 Ma 与 Zhang 在笔记中证明。",
+     "contribution": "由 c6,任意两个最小半图之间的传输非零,故 $J$ 是 $m\\times m$ 矩形带。对矩形带可直接计数完全映射,个数为 $(m!)^{2m}$。添加零元不产生新的完全映射,因为完全映射必须固定 $0$。当 $m=2$ 时得到 $16=(2!)^4$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a concrete counting result on rectangular bands once the half-diagram structure is understood, and is independent of the existence argument.",
+     "zh": "在理解半图结构之后,这是矩形带上的具体计数结果,且独立于存在性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-2024ccd46ed1c3ba6da249cc"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "J is the rank-(n mod 2) class of B_n, which is the minimal Brauer rank (0 for even n, 1 for odd n as in the proof), or the rank-0 class of PB_n. In each case m is the number of matching half diagrams: involutions of Fin n with n mod 2 fixed points, or all involutions for partial rank 0. Each count is (m!)^(2m), stated both for J under the diagram product and for J with an absorbing zero adjoined. Complete mappings are counted as the set of α that admit a θ; θ is determined by α, so this is exactly the number of complete mappings. The quantifier n ≥ 1 follows the note's positive-degree convention."
+   },
+   "provenance": {
+    "whole_key": "6d9c4fba9fb7731b3e7ec269ff3ac1f4e9a95653a4974085dc7bdc303817d612",
+    "child_key": "169b8635e9c480149d70a0fb5adaef35b0bba0e1083def053ffcda85049f053e",
+    "whole_proposal_sha256": "bd2502aae2cb5d6a200f01df297a9468d85cd8200cefcec38aef7348e11f22b2",
+    "whole_audit_sha256": "d67b50e05fe067ad7fb2f2baa2677fb4ea57be1691c7b3bc3cbe951ac55c30f2",
+    "proposal_sha256": "0d2a173c36af41b3ab0649b8400ffcfecb80f747c0f481d1222ec780b021abc2",
+    "audit_sha256": "c4ce0dfb0ac7855e525b493af02d8f5c89696932e13b004a3e00494abbecdc5c"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s9"
+   ],
+   "title": "Rank constraints on α, θ, α⁻¹θ; cycles in one rank class; union of rank-preserving transversals",
+   "reason": "trivial_specialization_of:c2 — the forward assertions are the rank-filtration lemma (c2) applied to diagram rank plus closure of rank-preserving permutations under inverse and composition; the converse is immediate from disjointness of rank classes (and is already encoded in c1 part 3)."
+  }
+ ]
+}

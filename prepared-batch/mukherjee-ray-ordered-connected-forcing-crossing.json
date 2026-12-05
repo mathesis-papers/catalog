@@ -1,0 +1,356 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "mukherjee-ray-ordered-connected-forcing-crossing",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24477546-three-leaf-counterexamples-to-mukherjee-and-ray-s-connected-forcing",
+  "revision": "c9b46ebfe5f8853bcd4669ce61dd1709be4b21c7",
+  "tree": "ad5030bbca18c0db17849dccc1cf6aaf22661fd4"
+ },
+ "archive_sha256": "b9b4d3e71fb8b15f6018092a678047a647f2fa2fdeb466c2b3048a7f492d5e2b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24477546\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24477547\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16531, \"sha256\": \"b9b4d3e71fb8b15f6018092a678047a647f2fa2fdeb466c2b3048a7f492d5e2b\", \"url\": \"/api/v1/collected-papers/mukherjee-ray-ordered-connected-forcing-crossing/files/source?version=2\"}, \"work\": \"mukherjee-ray-ordered-connected-forcing-crossing\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-1685a9a1e0e7f77500916699",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "68b8e50632bb0b52b434fee76e9f28a97ea314efbdfb46cc5646a8b727d24338",
+    "bytes": 16898,
+    "locator": "quote_1: bytes 3167..3461 sha256 82609e67f85cb632b29c1b58c6491182218fd85b15c8d9a49aed8cd085466239; quote_2: bytes 2519..2593 sha256 945f6caf5ab28892ba1a04e36fae2474601503fc2f0d6c4a3162479ec8434c01"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n-- Source (note.tex, Sec. 1): \"A colored vertex with exactly one uncolored neighbor\n-- forces that neighbor to become colored.\" `ZFColored G S v` means that `v` is\n-- eventually colored starting from the initial set `S` (least set containing `S`\n-- closed under the forcing rule: if `v` is colored and every neighbor of `v`\n-- other than `w` is colored, then `w` becomes colored).\ninductive ZFColored {V : Type} (G : SimpleGraph V) (S : Finset V) : V → Prop\n  | base {v : V} : v ∈ S → ZFColored G S v\n  | force {v w : V} : ZFColored G S v → G.Adj v w →\n      (∀ u, G.Adj v u → u ≠ w → ZFColored G S u) → ZFColored G S w\n\n-- Source: \"A set $S$ is a connected zero forcing set if its successive forces color\n-- the whole graph and the initially induced subgraph $G[S]$ is connected.\"\ndef IsConnectedForcingSet {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  (∀ v, ZFColored G S v) ∧ (G.induce (S : Set V)).Connected\n\n-- Source: \"$\\ZC(G,i)$ for the number of these sets of size $i$\".\nnoncomputable def ZC {V : Type} [Fintype V] (G : SimpleGraph V) (i : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Finset V)).filter\n    (fun S => S.card = i ∧ IsConnectedForcingSet G S)).card\n\n-- Source cutoff (eq:low)--(eq:high): an integer `ℓ` with `1 ≤ ℓ ≤ n`,\n-- `f i ≤ g i` for `1 ≤ i ≤ ℓ` and `f i ≥ g i` for `ℓ < i ≤ n`.\ndef IsCutoff (f g : ℕ → ℕ) (n ℓ : ℕ) : Prop :=\n  1 ≤ ℓ ∧ ℓ ≤ n ∧ (∀ i, 1 ≤ i → i ≤ ℓ → f i ≤ g i) ∧ (∀ i, ℓ < i → i ≤ n → g i ≤ f i)\n\ndef HasCutoff (f g : ℕ → ℕ) (n : ℕ) : Prop := ∃ ℓ, IsCutoff f g n ℓ\n\n-- Source: \"$S_{h_1,\\ldots,h_k}$ be the tree consisting of a center and $k$ arms,\n-- each a path of $h_j$ edges\". Vertex `none` is the center; `some ⟨j, t⟩` is the\n-- vertex at distance `t+1` from the center along arm `j`.\ndef SpiderV {k : ℕ} (h : Fin k → ℕ) : Type := Option (Σ j : Fin k, Fin (h j))\n\ninstance {k : ℕ} (h : Fin k → ℕ) : Fintype (SpiderV h) := by\n  unfold SpiderV; infer_instance\n\ndef spiderRel {k : ℕ} (h : Fin k → ℕ) : SpiderV h → SpiderV h → Prop\n  | none, some x => x.2.val = 0\n  | some x, some y => x.1 = y.1 ∧ y.2.val = x.2.val + 1\n  | _, _ => False\n\ndef spider {k : ℕ} (h : Fin k → ℕ) : SimpleGraph (SpiderV h) :=\n  SimpleGraph.fromRel (spiderRel h)\n\nnoncomputable def numLeaves {V : Type} [Fintype V] (G : SimpleGraph V) : ℕ :=\n  (Finset.univ.filter (fun v => G.degree v = 1)).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ a b : ℕ, 4 ≤ a → 4 ≤ b →\n    let n := a + b + 2\n    let hA : Fin 3 → ℕ := ![1, a, b]\n    let hB : Fin 3 → ℕ := ![2, 2, a + b - 3]\n    (spider hA).IsTree ∧ (spider hB).IsTree ∧\n    Fintype.card (SpiderV hA) = n ∧ Fintype.card (SpiderV hB) = n ∧\n    numLeaves (spider hA) = 3 ∧ numLeaves (spider hB) = 3 ∧\n    ((ZC (spider hA) 4 : ℤ) - ZC (spider hB) 4 = -2) ∧\n    ((ZC (spider hA) 6 : ℤ) - ZC (spider hB) 6 = 1) ∧\n    ((ZC (spider hA) (n - 2) : ℤ) - ZC (spider hB) (n - 2) = -1) ∧\n    ¬ HasCutoff (ZC (spider hA)) (ZC (spider hB)) n ∧\n    ¬ HasCutoff (ZC (spider hB)) (ZC (spider hA)) n\n",
+   "target_sha256": "a1ed3d552cf2396969bec19a7e4cca3b1e52a777c9d334cbc7f04d915eb2350b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a1ed3d552cf2396969bec19a7e4cca3b1e52a777c9d334cbc7f04d915eb2350b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:30:53.480173776Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Forcing rule: a colored vertex with exactly one uncolored neighbor forces that neighbor to become colored. A set $S$ is a connected zero forcing set of $G$ if successive forces starting from $S$ color all of $V(G)$ and the induced subgraph $G[S]$ is connected (singletons are connected; the empty set is not). $Z_C(G,i)$ is the number of connected zero forcing sets of size $i$. $S_{h_1,\\dots,h_k}$ is the tree consisting of a center and $k$ arms, each a path of $h_j$ edges, distinct arms meeting only at the center. For trees $T_1,T_2$ on $n$ vertices a cutoff is an integer $\\ell$ with $1\\le\\ell\\le n$ such that $Z_C(T_1,i)\\le Z_C(T_2,i)$ for $1\\le i\\le\\ell$ and $Z_C(T_1,i)\\ge Z_C(T_2,i)$ for $\\ell<i\\le n$. A leaf is a vertex of degree 1.",
+     "domains": "$a,b$ natural numbers; $n=a+b+2$; $\\ell$ ranges over integers (naturals suffice since $1\\le\\ell$); $i$ over naturals.",
+     "quantifiers": "For all $a,b\\ge 4$: (A and B are trees with $n$ vertices and 3 leaves) and $d_4=-2$, $d_6=1$, $d_{n-2}=-1$ and there is no $\\ell$ that is a cutoff for $(A,B)$ and no $\\ell$ that is a cutoff for $(B,A)$.",
+     "assumptions": "$a,b$ integers with $a\\ge4$, $b\\ge4$.",
+     "conclusions": "$A=S_{1,a,b}$ and $B=S_{2,2,a+b-3}$ are trees on $n=a+b+2$ vertices with three leaves; $d_i=Z_C(A,i)-Z_C(B,i)$ satisfies $d_4=-2$, $d_6=1$, $d_{n-2}=-1$; neither $(A,B)$ nor $(B,A)$ has a cutoff.",
+     "boundaries": "Smallest case $a=b=4$, $n=10$ is included (then $n-2=8$, distinct from 4 and 6). $a+b-3\\ge5$ so no truncated subtraction occurs. Cutoff range $1\\le\\ell\\le n$ includes both endpoints.",
+     "nonvacuity": "Hypotheses are satisfied by $a=b=4$; the source (Corollary cor:allorders) displays $Z_C^A=3x^3+5x^4+7x^5+9x^6+7x^7+5x^8+3x^9+x^{10}$ and $Z_C^B=3x^3+7x^4+8x^5+8x^6+8x^7+6x^8+3x^9+x^{10}$ for this instance.",
+     "why_useful": "Answers Mukherjee and Ray's Problem 5.3 negatively even for trees with equal numbers of leaves (three) and even when the order of the pair may be exchanged, at every order $n\\ge10$ (taking $a=4$, $b=n-6$).",
+     "prerequisites": "The spider enumeration lemma (lem:enumeration; Brimkov 2017 Proposition 7.11, Mukherjee-Ray Lemma 3.3), giving $x^{-3}Z_C^A=F_a+F_b+(1+x)F_aF_b$ and $x^{-3}Z_C^B=(1+x)^2+(2+3x+2x^2+x^3)F_{a+b-3}$, plus coefficient extraction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three-leaf spiders $S_{1,a,b}$ and $S_{2,2,a+b-3}$ have no crossing cutoff in either order",
+     "statement": "A vertex set $S$ of a graph $G$ is a connected zero forcing set if repeatedly applying the forcing rule (a coloured vertex with exactly one uncoloured neighbour colours that neighbour), starting from $S$, colours all of $V(G)$, and the induced subgraph $G[S]$ is connected (the empty set is excluded). Let $Z_C(G,i)$ be the number of connected zero forcing sets of $G$ of size $i$. The spider $S_{h_1,\\dots,h_k}$ is a centre with $k$ arms, arm $j$ a path of $h_j$ edges, arms meeting only at the centre. For trees $T_1,T_2$ on $n$ vertices, a cutoff is an integer $\\ell$ with $1\\le\\ell\\le n$ such that $Z_C(T_1,i)\\le Z_C(T_2,i)$ for $1\\le i\\le\\ell$ and $Z_C(T_1,i)\\ge Z_C(T_2,i)$ for $\\ell<i\\le n$. Theorem: for all integers $a,b\\ge4$, put $n=a+b+2$, $A=S_{1,a,b}$, $B=S_{2,2,a+b-3}$. Both are trees on $n$ vertices with three leaves, and $d_i=Z_C(A,i)-Z_C(B,i)$ satisfies $d_4=-2$, $d_6=1$, $d_{n-2}=-1$. Consequently neither $(A,B)$ nor $(B,A)$ has a cutoff.",
+     "motivation": "Mukherjee and Ray (Problem 5.3) asked whether the connected zero forcing coefficient sequences of two trees of the same order always cross at most once in a prescribed direction. The result shows this fails even for trees with the same number of leaves and even if the order of the pair may be swapped.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers Problem 5.3 of Mukherjee and Ray (arXiv:2611.10985) and uses Brimkov's spider enumeration (PhD thesis 2017, Proposition 7.11), stated polynomially in Mukherjee–Ray Lemma 3.3.",
+     "contribution": "The spider formula gives $x^{-3}Z_C^A=F_a+F_b+(1+x)F_aF_b$ and $x^{-3}Z_C^B=(1+x)^2+(2+3x+2x^2+x^3)F_{a+b-3}$, where $F_h=1+x+\\dots+x^{h-1}$. Extracting coefficients at sizes 4, 6 and $n-2$ gives differences $-2,1,-1$. A cutoff for $(A,B)$ would force $d_i\\le0$ up to $\\ell$ and $d_i\\ge0$ after, which the sign pattern $-,+,-$ forbids; the negated pattern $+,-,+$ for $(B,A)$ forbids the reverse. Taking $a=4$, $b=n-6$ gives examples at every $n\\ge10$."
+    },
+    "zh": {
+     "title": "三叶蜘蛛树 $S_{1,a,b}$ 与 $S_{2,2,a+b-3}$ 在任一顺序下都没有交叉截断点",
+     "statement": "若从 $S$ 出发反复使用染色规则(已染色顶点若恰有一个未染色邻点,则将该邻点染色)能染遍 $V(G)$,且导出子图 $G[S]$ 连通(空集除外),则称 $S$ 为图 $G$ 的连通零强迫集。记 $Z_C(G,i)$ 为 $G$ 中大小为 $i$ 的连通零强迫集的个数。蜘蛛树 $S_{h_1,\\dots,h_k}$ 是一个中心点加 $k$ 条臂,第 $j$ 条臂是含 $h_j$ 条边的路,各臂仅在中心相交。对 $n$ 个顶点的树 $T_1,T_2$,截断点(cutoff)是满足 $1\\le\\ell\\le n$ 的整数 $\\ell$,使得当 $1\\le i\\le\\ell$ 时 $Z_C(T_1,i)\\le Z_C(T_2,i)$,当 $\\ell<i\\le n$ 时 $Z_C(T_1,i)\\ge Z_C(T_2,i)$。定理:对所有整数 $a,b\\ge4$,令 $n=a+b+2$,$A=S_{1,a,b}$,$B=S_{2,2,a+b-3}$。二者都是 $n$ 个顶点、三片叶子的树,且 $d_i=Z_C(A,i)-Z_C(B,i)$ 满足 $d_4=-2$,$d_6=1$,$d_{n-2}=-1$。因此 $(A,B)$ 与 $(B,A)$ 都不存在截断点。",
+     "motivation": "Mukherjee 与 Ray(问题 5.3)问:同阶两棵树的连通零强迫系数序列是否总是在指定方向上至多交叉一次。该结果表明,即使两棵树叶子数相同、即使允许交换顺序,答案也是否定的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它回答了 Mukherjee 与 Ray(arXiv:2611.10985)的问题 5.3,并使用 Brimkov 的蜘蛛树计数(博士论文 2017,命题 7.11;Mukherjee–Ray 引理 3.3 给出其多项式形式)。",
+     "contribution": "由蜘蛛树公式得 $x^{-3}Z_C^A=F_a+F_b+(1+x)F_aF_b$,$x^{-3}Z_C^B=(1+x)^2+(2+3x+2x^2+x^3)F_{a+b-3}$,其中 $F_h=1+x+\\dots+x^{h-1}$。提取大小为 4、6、$n-2$ 处的系数,差分别为 $-2,1,-1$。$(A,B)$ 的截断点要求 $d_i$ 在 $\\ell$ 之前 $\\le0$、之后 $\\ge0$,符号模式 $-,+,-$ 排除了这一点;其相反模式 $+,-,+$ 排除了 $(B,A)$ 的截断点。取 $a=4$,$b=n-6$ 即得每个 $n\\ge10$ 的例子。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem; it needs the spider formula (c2) and careful coefficient extraction.",
+     "zh": "主定理;依赖蜘蛛树公式(c2)及仔细的系数提取。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-df902a392b784d5de12fa555"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The forcing closure `ZFColored` is the least set containing S closed under the source rule ('a colored vertex with exactly one uncolored neighbor forces that neighbor'), and `IsConnectedForcingSet` adds `(G.induce S).Connected`, which in Mathlib includes nonemptiness, so the empty set is correctly excluded and singletons are allowed, as in the source. `spider ![1,a,b]` and `spider ![2,2,a+b-3]` are built from the definition of S_{h_1,...,h_k} (center `none`, arm j a path of h_j edges); they have 1+1+a+b = 1+2+2+(a+b-3) = n vertices, and a+b-3 ≥ 5 means the ℕ subtraction is exact. The conclusion has every clause of Theorem 1: both graphs are trees, both have n vertices and three degree-1 vertices, and the ℤ-cast differences are d_4=-2, d_6=1, d_{n-2}=-1 (n-2=a+b, exact). `¬ HasCutoff` for both orders uses `IsCutoff` = (1≤ℓ≤n, f i ≤ g i for 1≤i≤ℓ, g i ≤ f i for ℓ<i≤n), which is exactly (eq:low)-(eq:high) with T1=f, T2=g. Taking ℓ in ℕ with 1≤ℓ loses nothing compared with the source's integer ℓ. The hypotheses a,b≥4 match the source and are satisfiable (a=b=4), and the n=10 values in the source agree with the claimed differences (5-7, 9-8, 5-6)."
+   },
+   "provenance": {
+    "whole_key": "495d25c97072513cb17ea5ad55deb64e89f6b7743c2273b8cc11236c971008d2",
+    "child_key": "abb67c908ef61489956498fbe0506c0b402ac45da5aed712dfadff73f084b3b9",
+    "whole_proposal_sha256": "eb40800237493c07ae2c4e6fa0f712b1240dea79b497d3d3529b769145a08295",
+    "whole_audit_sha256": "07a9898f73faa7eb7e7d9191cba32616fc5191391afbc179c5bd78d285fe4496",
+    "proposal_sha256": "0876f496f02ecd85fec7088c6718f549a16b27f28f0b0d97c750fa705260ff07",
+    "audit_sha256": "aaa05947f484e417719cc98aa36380aec365f6651be284bea18927d85267741d"
+   }
+  },
+  {
+   "id": "direct-df902a392b784d5de12fa555",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "68b8e50632bb0b52b434fee76e9f28a97ea314efbdfb46cc5646a8b727d24338",
+    "bytes": 16898,
+    "locator": "quote_1: bytes 3716..3887 sha256 3030f29c0dea1c5f8067bc39e1f840a4589c4d658697fd3ec5bdfcfa5492fce1; quote_2: bytes 3088..3133 sha256 629005e3c8a6c2f10a51ad4f36f4edfde7bdc81eb3293c741f357ee6ca76db9d"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n-- Source (note.tex, Sec. 1): \"A colored vertex with exactly one uncolored neighbor\n-- forces that neighbor to become colored.\" `ZFColored G S v` means that `v` is\n-- eventually colored starting from the initial set `S` (least set containing `S`\n-- closed under the forcing rule: if `v` is colored and every neighbor of `v`\n-- other than `w` is colored, then `w` becomes colored).\ninductive ZFColored {V : Type} (G : SimpleGraph V) (S : Finset V) : V → Prop\n  | base {v : V} : v ∈ S → ZFColored G S v\n  | force {v w : V} : ZFColored G S v → G.Adj v w →\n      (∀ u, G.Adj v u → u ≠ w → ZFColored G S u) → ZFColored G S w\n\n-- Source: \"A set $S$ is a connected zero forcing set if its successive forces color\n-- the whole graph and the initially induced subgraph $G[S]$ is connected.\"\ndef IsConnectedForcingSet {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  (∀ v, ZFColored G S v) ∧ (G.induce (S : Set V)).Connected\n\n-- Source: \"$\\ZC(G,i)$ for the number of these sets of size $i$\".\nnoncomputable def ZC {V : Type} [Fintype V] (G : SimpleGraph V) (i : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Finset V)).filter\n    (fun S => S.card = i ∧ IsConnectedForcingSet G S)).card\n\n-- Source: \"$S_{h_1,\\ldots,h_k}$ be the tree consisting of a center and $k$ arms,\n-- each a path of $h_j$ edges\". Vertex `none` is the center; `some ⟨j, t⟩` is the\n-- vertex at distance `t+1` from the center along arm `j`.\ndef SpiderV {k : ℕ} (h : Fin k → ℕ) : Type := Option (Σ j : Fin k, Fin (h j))\n\ninstance {k : ℕ} (h : Fin k → ℕ) : Fintype (SpiderV h) := by\n  unfold SpiderV; infer_instance\n\ndef spiderRel {k : ℕ} (h : Fin k → ℕ) : SpiderV h → SpiderV h → Prop\n  | none, some x => x.2.val = 0\n  | some x, some y => x.1 = y.1 ∧ y.2.val = x.2.val + 1\n  | _, _ => False\n\ndef spider {k : ℕ} (h : Fin k → ℕ) : SimpleGraph (SpiderV h) :=\n  SimpleGraph.fromRel (spiderRel h)\n\n-- Source: \"Put $F_h(x)=1+x+\\cdots+x^{h-1}$ for $h\\geq1$.\"\nnoncomputable def Fpoly (h : ℕ) : Polynomial ℕ :=\n  ∑ i ∈ Finset.range h, (Polynomial.X : Polynomial ℕ) ^ i\n\n-- Lemma (spider enumeration): the coefficient of `x^i` in\n-- `x^k (x ∏_j F_{h_j} + ∑_j ∏_{t ≠ j} F_{h_t})` equals `Z_C(S_h, i)` for every `i`.\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 3 ≤ k → ∀ h : Fin k → ℕ, (∀ j, 1 ≤ h j) →\n    ∀ i : ℕ, ZC (spider h) i =\n      ((Polynomial.X : Polynomial ℕ) ^ k *\n        (Polynomial.X * ∏ j, Fpoly (h j) +\n          ∑ j, ∏ t ∈ Finset.univ.erase j, Fpoly (h t))).coeff i\n",
+   "target_sha256": "5d064503bb4f4b62ccaa58a78e94eee79eac3c68d0e7db555fb3ee29e9821550",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d064503bb4f4b62ccaa58a78e94eee79eac3c68d0e7db555fb3ee29e9821550",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:31:02.655093312Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Connected zero forcing set and $Z_C(G,i)$ as in c1; $Z_C^G(x)=\\sum_{i=1}^{|V(G)|}Z_C(G,i)x^i$. $S_{h_1,\\dots,h_k}$: a center and $k$ arms, arm $j$ a path of $h_j$ edges, arms meeting only at the center. $F_h(x)=1+x+\\dots+x^{h-1}$.",
+     "domains": "$k$ a natural number, $h_1,\\dots,h_k$ positive integers, polynomials with natural-number coefficients.",
+     "quantifiers": "For all $k\\ge3$ and all positive $h_1,\\dots,h_k$: polynomial identity, i.e. for every $i$ the $x^i$ coefficients agree.",
+     "assumptions": "$k\\ge3$; every $h_j\\ge1$.",
+     "conclusions": "$Z_C^{S_{h_1,\\ldots,h_k}}(x)=x^k\\left(x\\prod_{j}F_{h_j}(x)+\\sum_{j}\\prod_{t\\ne j}F_{h_t}(x)\\right)$.",
+     "boundaries": "$k=3$ included; unit arm lengths $h_j=1$ (so $F_1=1$) included. The coefficient at $x^0$ is $0$ on both sides.",
+     "nonvacuity": "E.g. $k=3$, $h=(1,4,4)$ gives the polynomial of $S_{1,4,4}$ displayed in the source's Corollary cor:allorders.",
+     "why_useful": "Gives all connected forcing counts of three-armed (and $k$-armed) trees; it drives the main theorem and the one-long-arm and minimum-size formulas in Corollary prop:families.",
+     "prerequisites": "Elementary counting: every connected forcing set contains the center, meets each arm in an initial segment, and at most one arm-segment is empty."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Connected zero forcing polynomial of a spider",
+     "statement": "A vertex set $S$ of a graph $G$ is a connected zero forcing set if repeatedly applying the forcing rule (a coloured vertex with exactly one uncoloured neighbour colours that neighbour), starting from $S$, colours all of $V(G)$, and $G[S]$ is connected (the empty set is excluded). Let $Z_C^G(x)=\\sum_i Z_C(G,i)x^i$ with $Z_C(G,i)$ the number of such sets of size $i$, and $F_h(x)=1+x+\\dots+x^{h-1}$. The spider $S_{h_1,\\dots,h_k}$ is a centre with $k$ arms, arm $j$ a path of $h_j$ edges. Theorem: for $k\\ge3$ and positive integers $h_1,\\dots,h_k$, $$Z_C^{S_{h_1,\\dots,h_k}}(x)=x^k\\Big(x\\prod_{j=1}^kF_{h_j}(x)+\\sum_{j=1}^k\\prod_{t\\ne j}F_{h_t}(x)\\Big).$$",
+     "motivation": "It gives all connected forcing counts of three-armed (and $k$-armed) trees in closed form, which is what the counterexamples to the crossing question are built from.",
+     "credit": "First proved by Brimkov (PhD thesis, Rice University, 2017, Proposition 7.11), written polynomially by Mukherjee and Ray (arXiv:2611.10985, Lemma 3.3). Reproved by Haobo Ma and Wenlin Zhang with an elementary counting argument.",
+     "contribution": "Every connected forcing set contains the centre and meets each arm in an initial segment starting at the centre, with at most one arm segment empty. Counting the possible segment lengths arm by arm gives the products of the $F_{h_j}$, and the powers of $x$ account for the vertices forced to lie in the set, yielding the formula."
+    },
+    "zh": {
+     "title": "蜘蛛树的连通零强迫多项式",
+     "statement": "若从 $S$ 出发反复使用染色规则(已染色顶点若恰有一个未染色邻点,则将该邻点染色)能染遍 $V(G)$,且 $G[S]$ 连通(空集除外),则称 $S$ 为连通零强迫集。记 $Z_C(G,i)$ 为大小为 $i$ 的此类集合个数,$Z_C^G(x)=\\sum_i Z_C(G,i)x^i$,$F_h(x)=1+x+\\dots+x^{h-1}$。蜘蛛树 $S_{h_1,\\dots,h_k}$ 是中心点加 $k$ 条臂,第 $j$ 条臂是含 $h_j$ 条边的路。定理:对 $k\\ge3$ 及正整数 $h_1,\\dots,h_k$, $$Z_C^{S_{h_1,\\dots,h_k}}(x)=x^k\\Big(x\\prod_{j=1}^kF_{h_j}(x)+\\sum_{j=1}^k\\prod_{t\\ne j}F_{h_t}(x)\\Big).$$",
+     "motivation": "它以闭式给出三臂(及 $k$ 臂)树的全部连通强迫计数,正是构造交叉问题反例的基础。",
+     "credit": "最早由 Brimkov 证明(博士论文,莱斯大学,2017,命题 7.11),Mukherjee 与 Ray(arXiv:2611.10985,引理 3.3)写成多项式形式。Haobo Ma 与 Wenlin Zhang 用初等计数方法重新证明。",
+     "contribution": "每个连通强迫集都含中心点,且在每条臂上取从中心开始的初始段,至多一条臂的初始段为空。逐臂计数可能的初始段长度得到各 $F_{h_j}$ 的乘积,$x$ 的幂对应必然属于该集合的顶点,从而得到公式。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained elementary counting lemma, and the best entry point for newcomers.",
+     "zh": "自成一体的初等计数引理,是新手最合适的切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Fpoly h = ∑_{i<h} X^i` is exactly F_h = 1+x+...+x^{h-1}. The identity is stated coefficientwise for every i : ℕ, comparing `ZC (spider h) i` with the i-th coefficient of X^k(X∏F_{h_j} + ∑_j ∏_{t≠j} F_{h_t}) in ℕ[X]. This is equivalent to the source's polynomial identity, because Z_C^G starts at i=1 and ZC G 0 = 0 (the empty induced graph is not connected), and both sides vanish above |V|. The hypotheses k≥3 and h_j≥1 for all j are exactly the source's 'k≥3 and positive arm lengths', and the spider type correctly gives arm j exactly h_j non-center vertices. The role key_lemma fits: the main proof depends on it, and the fields credit Brimkov and Mukherjee-Ray correctly."
+   },
+   "provenance": {
+    "whole_key": "495d25c97072513cb17ea5ad55deb64e89f6b7743c2273b8cc11236c971008d2",
+    "child_key": "6a39b1412f721d2304c2c1a47f785a8bc39603f08114acb1425e7da9dc38dc2e",
+    "whole_proposal_sha256": "eb40800237493c07ae2c4e6fa0f712b1240dea79b497d3d3529b769145a08295",
+    "whole_audit_sha256": "07a9898f73faa7eb7e7d9191cba32616fc5191391afbc179c5bd78d285fe4496",
+    "proposal_sha256": "76a912e2b04f926d23b7d52611c4959501fa3dfa92ef78f274d27cf29d176b84",
+    "audit_sha256": "bcb4da98cc0f8708792ef75588fc3162d2c5e6eb73e430b4761bf6eb57dfb727"
+   }
+  },
+  {
+   "id": "direct-fdc83f3d106acff6d6cbb4e2",
+   "candidate": "c3",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "68b8e50632bb0b52b434fee76e9f28a97ea314efbdfb46cc5646a8b727d24338",
+    "bytes": 16898,
+    "locator": "quote_1: bytes 8966..9153 sha256 8ab99e7b25ab3d0d0408c672d315e13395a722bce9ee157e6f112980fbbe9d5e"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n-- Source (note.tex, Sec. 1): \"A colored vertex with exactly one uncolored neighbor\n-- forces that neighbor to become colored.\" `ZFColored G S v` means that `v` is\n-- eventually colored starting from the initial set `S` (least set containing `S`\n-- closed under the forcing rule: if `v` is colored and every neighbor of `v`\n-- other than `w` is colored, then `w` becomes colored).\ninductive ZFColored {V : Type} (G : SimpleGraph V) (S : Finset V) : V → Prop\n  | base {v : V} : v ∈ S → ZFColored G S v\n  | force {v w : V} : ZFColored G S v → G.Adj v w →\n      (∀ u, G.Adj v u → u ≠ w → ZFColored G S u) → ZFColored G S w\n\n-- Source: \"A set $S$ is a connected zero forcing set if its successive forces color\n-- the whole graph and the initially induced subgraph $G[S]$ is connected.\"\ndef IsConnectedForcingSet {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  (∀ v, ZFColored G S v) ∧ (G.induce (S : Set V)).Connected\n\n-- Source: \"$\\ZC(G,i)$ for the number of these sets of size $i$\".\nnoncomputable def ZC {V : Type} [Fintype V] (G : SimpleGraph V) (i : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Finset V)).filter\n    (fun S => S.card = i ∧ IsConnectedForcingSet G S)).card\n\n-- Source cutoff (eq:low)--(eq:high): an integer `ℓ` with `1 ≤ ℓ ≤ n`,\n-- `f i ≤ g i` for `1 ≤ i ≤ ℓ` and `f i ≥ g i` for `ℓ < i ≤ n`.\ndef IsCutoff (f g : ℕ → ℕ) (n ℓ : ℕ) : Prop :=\n  1 ≤ ℓ ∧ ℓ ≤ n ∧ (∀ i, 1 ≤ i → i ≤ ℓ → f i ≤ g i) ∧ (∀ i, ℓ < i → i ≤ n → g i ≤ f i)\n\ndef HasCutoff (f g : ℕ → ℕ) (n : ℕ) : Prop := ∃ ℓ, IsCutoff f g n ℓ\n\n-- The star $K_{1,n-1}$ on `Fin n` with center `0` (every vertex other than `0`\n-- is adjacent exactly to `0`).\ndef starGraph (n : ℕ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (fun i j : Fin n => i.val = 0 ∨ j.val = 0)\n\n-- Corollary (cor:small): (1) for every `n ≥ 4`, the ordered pair (P_n, K_{1,n-1})\n-- has no cutoff, while the reversed pair has exactly the cutoff `n - 2`;\n-- (2) at orders 1, 2, 3 every ordered pair of trees has a cutoff, so the smallest\n-- order of a counterexample to the literal ordered question is four.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 4 ≤ n →\n    ¬ HasCutoff (ZC (SimpleGraph.pathGraph n)) (ZC (starGraph n)) n ∧\n    ∀ ℓ : ℕ, IsCutoff (ZC (starGraph n)) (ZC (SimpleGraph.pathGraph n)) n ℓ ↔ ℓ = n - 2) ∧\n  (∀ n : ℕ, 1 ≤ n → n ≤ 3 → ∀ T₁ T₂ : SimpleGraph (Fin n), T₁.IsTree → T₂.IsTree →\n    HasCutoff (ZC T₁) (ZC T₂) n)\n",
+   "target_sha256": "4a6394ec52112de54ba688977e57944bea802e0b0369852e7cf82b934cf5082a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4a6394ec52112de54ba688977e57944bea802e0b0369852e7cf82b934cf5082a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:31:11.919653016Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Connected zero forcing set, $Z_C(G,i)$ and cutoff as in c1. $P_n$ is the path on $n$ vertices; $K_{1,n-1}$ the star with one center adjacent to $n-1$ leaves. A counterexample to the literal ordered question (Mukherjee-Ray Problem 5.3) is an ordered pair $(T_1,T_2)$ of trees on $n$ vertices with no cutoff.",
+     "domains": "$n$ natural number; trees on an $n$-element vertex set (labelled on $\\{0,\\dots,n-1\\}$); $\\ell$ natural number.",
+     "quantifiers": "(i) For all $n\\ge4$: no $\\ell$ is a cutoff for $(P_n,K_{1,n-1})$, and for all $\\ell$: $\\ell$ is a cutoff for $(K_{1,n-1},P_n)$ iff $\\ell=n-2$. (ii) For all $n\\in\\{1,2,3\\}$ and all trees $T_1,T_2$ on $n$ vertices, $(T_1,T_2)$ has a cutoff.",
+     "assumptions": "$n\\ge4$ in part (i); $1\\le n\\le3$ in part (ii).",
+     "conclusions": "Part (i) shows order 4 has a counterexample (and every $n\\ge4$); part (ii) shows no ordered pair of trees of order 1, 2 or 3 is a counterexample. Together: the smallest order of a counterexample is four.",
+     "boundaries": "$n=4$ included (star $K_{1,3}$, $n-2=2$). Order 0 has no trees.",
+     "nonvacuity": "Part (i) applies at $n=4$; part (ii) applies to the path on 1, 2, 3 vertices (the unique tree up to isomorphism, as the source notes).",
+     "why_useful": "Gives the smallest literal ordered counterexample to Problem 5.3 using the posers' own four-vertex examples, and pins down the reversed cutoff exactly.",
+     "prerequisites": "Path and star polynomials $Z_C^{P_n}=2x+\\sum_{i=2}^n(n-i+1)x^i$, $Z_C^{K_{1,n-1}}=(n-1)x^{n-1}+x^n$ (Corollary prop:families; Brimkov Propositions 7.7, 7.11)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Path versus star: the smallest ordered counterexample has order four",
+     "statement": "A vertex set $S$ of a graph $G$ is a connected zero forcing set if repeatedly applying the forcing rule (a coloured vertex with exactly one uncoloured neighbour colours that neighbour), starting from $S$, colours all of $V(G)$, and $G[S]$ is connected (the empty set is excluded). Let $Z_C(G,i)$ count such sets of size $i$; a cutoff for an ordered pair $(T_1,T_2)$ of $n$-vertex trees is an integer $\\ell$ with $1\\le\\ell\\le n$, $Z_C(T_1,i)\\le Z_C(T_2,i)$ for $1\\le i\\le\\ell$ and $Z_C(T_1,i)\\ge Z_C(T_2,i)$ for $\\ell<i\\le n$. Let $P_n$ be the path and $K_{1,n-1}$ the star on $n$ vertices. Theorem: (i) for every $n\\ge4$, $(P_n,K_{1,n-1})$ has no cutoff, while $\\ell$ is a cutoff for $(K_{1,n-1},P_n)$ if and only if $\\ell=n-2$. (ii) For $n\\in\\{1,2,3\\}$ every ordered pair of trees on $n$ vertices has a cutoff. Hence the smallest order of a counterexample to the literal ordered question is four.",
+     "motivation": "It locates the smallest failure of Mukherjee and Ray's literal ordered question, using their own four-vertex examples.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The path and star polynomials are Brimkov's (2017); the four-vertex polynomials are printed by Mukherjee and Ray (Section 4).",
+     "contribution": "It uses $Z_C^{P_n}=2x+\\sum_{i=2}^n(n-i+1)x^i$ and $Z_C^{K_{1,n-1}}=(n-1)x^{n-1}+x^n$. Comparing coefficients, the path exceeds the star at size 1, so $(P_n,K_{1,n-1})$ has no cutoff; for the reverse order the star is $\\le$ the path exactly up to size $n-2$ and $\\ge$ it afterwards, so $n-2$ is the unique cutoff. Orders 1–3 are checked directly."
+    },
+    "zh": {
+     "title": "路与星:最小的有序反例阶数为四",
+     "statement": "若从 $S$ 出发反复使用染色规则(已染色顶点若恰有一个未染色邻点,则将该邻点染色)能染遍 $V(G)$,且 $G[S]$ 连通(空集除外),则称 $S$ 为连通零强迫集。记 $Z_C(G,i)$ 为大小为 $i$ 的此类集合个数;$n$ 个顶点的有序树对 $(T_1,T_2)$ 的截断点是满足 $1\\le\\ell\\le n$ 的整数 $\\ell$,使得 $1\\le i\\le\\ell$ 时 $Z_C(T_1,i)\\le Z_C(T_2,i)$,$\\ell<i\\le n$ 时 $Z_C(T_1,i)\\ge Z_C(T_2,i)$。设 $P_n$ 为 $n$ 个顶点的路,$K_{1,n-1}$ 为 $n$ 个顶点的星。定理:(i) 对每个 $n\\ge4$,$(P_n,K_{1,n-1})$ 没有截断点,而 $\\ell$ 是 $(K_{1,n-1},P_n)$ 的截断点当且仅当 $\\ell=n-2$。(ii) 对 $n\\in\\{1,2,3\\}$,任何 $n$ 个顶点的有序树对都有截断点。因此字面有序问题的反例的最小阶数为四。",
+     "motivation": "它利用 Mukherjee 与 Ray 自己的四顶点例子,确定其字面有序问题失效的最小阶数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。路与星的多项式来自 Brimkov(2017);四顶点多项式由 Mukherjee 与 Ray(第 4 节)给出。",
+     "contribution": "利用 $Z_C^{P_n}=2x+\\sum_{i=2}^n(n-i+1)x^i$ 与 $Z_C^{K_{1,n-1}}=(n-1)x^{n-1}+x^n$。比较系数:路在大小 1 处大于星,故 $(P_n,K_{1,n-1})$ 无截断点;反向时星在大小不超过 $n-2$ 处 $\\le$ 路,之后 $\\ge$ 路,故 $n-2$ 是唯一截断点。阶数 1–3 直接验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short explicit comparison of path and star polynomials plus a small-case check.",
+     "zh": "路与星多项式的简短显式比较,加上小阶数验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement encodes every part of Corollary cor:small. For every n≥4 the pair (pathGraph n, star centered at 0) has no cutoff, and `IsCutoff star path n ℓ ↔ ℓ = n-2` gives both existence and uniqueness of the reverse cutoff; n-2 is exact since n≥4. 'Smallest order is four' becomes part (i) at n=4 together with part (ii): every ordered pair of trees on Fin n with 1≤n≤3 has a cutoff. Order 0 is correctly excluded because IsTree requires nonemptiness, and labelling on Fin n is without loss of generality. `starGraph` via `fromRel (i=0 ∨ j=0)` (loops removed) is K_{1,n-1}, and Mathlib's pathGraph is P_n. I checked the claim by hand against the path/star coefficients: star_i=0 ≤ path_i for i≤n-2, n-1>2 at i=n-1, and equality at n. That leaves ℓ=n-2 as the only cutoff."
+   },
+   "provenance": {
+    "whole_key": "495d25c97072513cb17ea5ad55deb64e89f6b7743c2273b8cc11236c971008d2",
+    "child_key": "a173f173b8f3801d1d38260fbc17ee2987f8da788fb5e6bda7bc0dcdaef9a40a",
+    "whole_proposal_sha256": "eb40800237493c07ae2c4e6fa0f712b1240dea79b497d3d3529b769145a08295",
+    "whole_audit_sha256": "07a9898f73faa7eb7e7d9191cba32616fc5191391afbc179c5bd78d285fe4496",
+    "proposal_sha256": "0fd10935f14c2e38e153ecf60a2840f15d93f60650c60f99d13d3a6d48c91657",
+    "audit_sha256": "720db175920d1948b9fb9420038327264f3d5dd4679a18f008b609295cddf5ad"
+   }
+  },
+  {
+   "id": "direct-84df542f916a8ad2ea8ae84a",
+   "candidate": "c4",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "68b8e50632bb0b52b434fee76e9f28a97ea314efbdfb46cc5646a8b727d24338",
+    "bytes": 16898,
+    "locator": "quote_1: bytes 10159..10340 sha256 d3990156eb10be7e0c1620cb451ff8c565e81f52e4e84f258e28533461bff240"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n-- Source (note.tex, Sec. 1): \"A colored vertex with exactly one uncolored neighbor\n-- forces that neighbor to become colored.\" `ZFColored G S v` means that `v` is\n-- eventually colored starting from the initial set `S` (least set containing `S`\n-- closed under the forcing rule: if `v` is colored and every neighbor of `v`\n-- other than `w` is colored, then `w` becomes colored).\ninductive ZFColored {V : Type} (G : SimpleGraph V) (S : Finset V) : V → Prop\n  | base {v : V} : v ∈ S → ZFColored G S v\n  | force {v w : V} : ZFColored G S v → G.Adj v w →\n      (∀ u, G.Adj v u → u ≠ w → ZFColored G S u) → ZFColored G S w\n\n-- Source: \"A set $S$ is a connected zero forcing set if its successive forces color\n-- the whole graph and the initially induced subgraph $G[S]$ is connected.\"\ndef IsConnectedForcingSet {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  (∀ v, ZFColored G S v) ∧ (G.induce (S : Set V)).Connected\n\n-- Source: \"$\\ZC(G,i)$ for the number of these sets of size $i$\".\nnoncomputable def ZC {V : Type} [Fintype V] (G : SimpleGraph V) (i : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Finset V)).filter\n    (fun S => S.card = i ∧ IsConnectedForcingSet G S)).card\n\n-- Connected simple unicyclic graphs with five vertices and two leaves, labelled on\n-- `Fin 5` (every 5-vertex graph is isomorphic to one on `Fin 5`, and `ZC` is an\n-- isomorphism invariant). A connected graph is unicyclic iff it has as many edges\n-- as vertices; a leaf is a vertex of degree one.\ndef InClass (G : SimpleGraph (Fin 5)) : Prop :=\n  G.Connected ∧ G.edgeFinset.card = 5 ∧\n  (Finset.univ.filter (fun v => G.degree v = 1)).card = 2\n\n-- Corollary (cor:unicyclic): in this class there is neither a coefficientwise least\n-- nor a coefficientwise greatest connected zero forcing polynomial.\ndef wishpool_target_prop : Prop :=\n  (¬ ∃ G₀ : SimpleGraph (Fin 5), InClass G₀ ∧\n      ∀ G : SimpleGraph (Fin 5), InClass G → ∀ i : ℕ, ZC G₀ i ≤ ZC G i) ∧\n  (¬ ∃ G₀ : SimpleGraph (Fin 5), InClass G₀ ∧\n      ∀ G : SimpleGraph (Fin 5), InClass G → ∀ i : ℕ, ZC G i ≤ ZC G₀ i)\n",
+   "target_sha256": "ac654e31a8d9faafba7c0c6c41a6820b7222072f77eee7140106ef1a536b9167",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ac654e31a8d9faafba7c0c6c41a6820b7222072f77eee7140106ef1a536b9167",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:31:21.973676410Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Connected zero forcing set and $Z_C(G,i)$ as in c1. A unicyclic graph is a connected simple graph with exactly one cycle (equivalently, connected with $|E|=|V|$). A leaf is a vertex of degree 1. Polynomial $P$ is coefficientwise $\\le Q$ if every coefficient of $P$ is $\\le$ the corresponding one of $Q$.",
+     "domains": "Simple graphs on 5 vertices (labelled on $\\{0,\\dots,4\\}$).",
+     "quantifiers": "There is no $G_0$ in the class with $Z_C(G_0,i)\\le Z_C(G,i)$ for all $G$ in the class and all $i$; and there is no $G_0$ in the class with $Z_C(G,i)\\le Z_C(G_0,i)$ for all $G$ in the class and all $i$.",
+     "assumptions": "Class: connected, unicyclic, five vertices, exactly two leaves.",
+     "conclusions": "Neither a least nor a greatest element of the class under coefficientwise comparison of $Z_C$ polynomials.",
+     "boundaries": "The class is nonempty (two isomorphism classes); the statement is not vacuous as the class is nonempty.",
+     "nonvacuity": "Source: triangle 0,1,2 with leaves 3,4 attached as edges 03,04 (graph U) or 03,14 (graph V), with $Z_C^U=4x^3+4x^4+x^5$ and $Z_C^V=2x^2+5x^3+3x^4+x^5$.",
+     "why_useful": "Answers negatively the extremal clause of Mukherjee and Ray's Problem 5.2 for unicyclic graphs, already in a two-element class.",
+     "prerequisites": "Classification of the class into two isomorphism classes and explicit enumeration of their connected forcing sets."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No least or greatest connected forcing polynomial among 5-vertex unicyclic graphs with two leaves",
+     "statement": "A vertex set $S$ of a graph $G$ is a connected zero forcing set if repeatedly applying the forcing rule (a coloured vertex with exactly one uncoloured neighbour colours that neighbour), starting from $S$, colours all of $V(G)$, and $G[S]$ is connected (the empty set is excluded). Let $Z_C(G,i)$ count such sets of size $i$. Consider the class of connected simple graphs on five vertices with exactly one cycle and exactly two leaves (vertices of degree 1). Theorem: there is no graph $G_0$ in the class with $Z_C(G_0,i)\\le Z_C(G,i)$ for all $i$ and all $G$ in the class, and none with $Z_C(G_0,i)\\ge Z_C(G,i)$ for all $i$ and all $G$ in the class.",
+     "motivation": "It answers negatively the extremal clause of Mukherjee and Ray's Problem 5.2 for unicyclic graphs: a fixed-leaf class need not have extremal polynomials.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, answering Mukherjee and Ray's Problem 5.2. The triangle with two leaves also appears in Brimkov's thesis, Section 7.2.",
+     "contribution": "The class has two isomorphism classes: a triangle with both leaves at one vertex ($Z_C=4x^3+4x^4+x^5$) and a triangle with leaves at two different vertices ($Z_C=2x^2+5x^3+3x^4+x^5$). The first is smaller at sizes 2 and 3 but larger at size 4, so neither is coefficientwise comparable to the other, and neither is least or greatest."
+    },
+    "zh": {
+     "title": "含两片叶子的 5 顶点单圈图中不存在连通强迫多项式的最小或最大者",
+     "statement": "若从 $S$ 出发反复使用染色规则(已染色顶点若恰有一个未染色邻点,则将该邻点染色)能染遍 $V(G)$,且 $G[S]$ 连通(空集除外),则称 $S$ 为连通零强迫集。记 $Z_C(G,i)$ 为大小为 $i$ 的此类集合个数。考虑恰含一个圈、恰含两片叶子(度为 1 的顶点)的 5 顶点连通简单图所成的类。定理:该类中不存在 $G_0$,使得对所有 $i$ 及类中所有 $G$ 都有 $Z_C(G_0,i)\\le Z_C(G,i)$;也不存在 $G_0$ 使得对所有 $i$ 及所有 $G$ 都有 $Z_C(G_0,i)\\ge Z_C(G,i)$。",
+     "motivation": "它对单圈图否定地回答了 Mukherjee 与 Ray 问题 5.2 的极值部分:固定叶子数的类未必有极值多项式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明,回答 Mukherjee 与 Ray 的问题 5.2。带两片叶子的三角形也出现在 Brimkov 论文第 7.2 节。",
+     "contribution": "该类有两个同构类:两片叶子接在三角形同一顶点($Z_C=4x^3+4x^4+x^5$)和接在不同顶点($Z_C=2x^2+5x^3+3x^4+x^5$)。前者在大小 2、3 处较小而在大小 4 处较大,故二者在系数意义下不可比较,既无最小者也无最大者。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite check on two explicit graphs, independent of the other results.",
+     "zh": "对两个具体图的有限验证,与其他结果无关。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`InClass` (connected, 5 edges on Fin 5, exactly two degree-1 vertices) is exactly 'connected simple unicyclic with five vertices and two leaves', because a connected graph has exactly one cycle iff |E|=|V|. Labelled quantification is harmless since ZC is isomorphism-invariant and every 5-vertex graph has a copy on Fin 5. The two negated existentials state that no member is coefficientwise ≤ all members and no member is coefficientwise ≥ all members, which is precisely 'neither a coefficientwise least nor a coefficientwise greatest polynomial'. The class is nonempty (the source's U and V), so the statement is not vacuously true. The comparison over all i ∈ ℕ is harmless because coefficients outside 1..5 are 0 for every member."
+   },
+   "provenance": {
+    "whole_key": "495d25c97072513cb17ea5ad55deb64e89f6b7743c2273b8cc11236c971008d2",
+    "child_key": "45d91d68a02b2c8a70b36cba1a47ea3a6eb8b27da8ed275a602d6554df046d76",
+    "whole_proposal_sha256": "eb40800237493c07ae2c4e6fa0f712b1240dea79b497d3d3529b769145a08295",
+    "whole_audit_sha256": "07a9898f73faa7eb7e7d9191cba32616fc5191391afbc179c5bd78d285fe4496",
+    "proposal_sha256": "5a4f72ff1a8e564cc99b4e4ca5caa6d05805bed6cc4224db64a107b72cf6c3a7",
+    "audit_sha256": "9b04545b4153f7861f545b5f8e37ae17815ab04d808b47416f31c8133d3dbf59"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Three-leaf counterexamples at every order n >= 10, explicit n = 10 polynomials",
+   "reason": "trivial_specialization_of:c1 (take a=4, b=n-6; the n=10 polynomials are the substitution a=b=4 in the spider formula c2)."
+  },
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Polynomials of paths, stars, cycles, one-long-arm spiders; minimum connected forcing sets of spiders",
+   "reason": "known_cited_result: the source states these are prior results reproved for convenience: path and cycle formulas are Brimkov's Propositions 7.7 and 7.8, the star is a specialization of his Proposition 7.11, the one-long-arm formula is Mukherjee and Ray's Corollary 3.8, and the minimum-size count is Brimkov and Davila's Theorem 13 and Corollary 14; the spider parts are also specializations of c2."
+  }
+ ]
+}

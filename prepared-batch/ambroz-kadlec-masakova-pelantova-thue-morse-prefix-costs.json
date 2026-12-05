@@ -1,0 +1,783 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ambroz-kadlec-masakova-pelantova-thue-morse-prefix-costs",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488905-a-signed-weight-extension-of-frid-s-recurrence-for-the-thue-morse-prefix",
+  "revision": "e18e6bd058f23e8dc37a379117414c445078f1b1",
+  "tree": "7e1282d85f47412d9fcda757b59910a96daf1ed3"
+ },
+ "archive_sha256": "22b635b5a533a68f55930da395f6b9e1e5a490ffd3b983c6058b5689219d4a02",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488905\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24488906\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15781, \"sha256\": \"22b635b5a533a68f55930da395f6b9e1e5a490ffd3b983c6058b5689219d4a02\", \"url\": \"/api/v1/collected-papers/ambroz-kadlec-masakova-pelantova-thue-morse-prefix-costs/files/source?version=2\"}, \"work\": \"ambroz-kadlec-masakova-pelantova-thue-morse-prefix-costs\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-274f14143b1b55417f5a1481",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 3076..3303 sha256 1087b9aa0c6eea03aa80d0896c418760e702e1d030302a60a4c36a518c0742f3; quote_2: bytes 2010..2230 sha256 b86c53abfed4a7099f29c469c4b182188eb2887254a6ca79abe7bb82d4b9fb58"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- t[i:j) = t_i ⋯ t_{j-1} (note.tex §3)\ndef tmFactor (i j : ℕ) : List Bool :=\n  ((List.range j).map tmLetter).drop i\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := tmFactor 0 n\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- pl(w): minimum number of consecutive nonempty palindromic factors (note.tex §1)\nnoncomputable def palLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ IsPal u}\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- P(n) = pl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def P (n : ℕ) : ℕ := palLength (tmPrefix n)\n\n-- C(n) = cpl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def C (n : ℕ) : ℕ := combinedLength (tmPrefix n)\n\n-- W(z): least k ≥ 0 with z = ∑_{h=1}^k ε_h 2^{e_h}, ε_h ∈ {-1,1}, e_h ≥ 0,\n-- repeated exponents allowed (note.tex §1)\nnoncomputable def W (z : ℤ) : ℕ :=\n  sInf {k : ℕ | ∃ ε : Fin k → ℤ, ∃ e : Fin k → ℕ,\n    (∀ h, ε h = 1 ∨ ε h = -1) ∧ z = ∑ h, ε h * 2 ^ (e h)}\n\n-- Theorem 1 (note.tex)\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, C n = W (n : ℤ) ∧ C n ≤ P n ∧ P n ≤ 2 * C n) ∧\n  (∀ k : ℕ, 1 ≤ k → ∃ a b : ℕ, 0 < a ∧ 0 < b ∧\n    P a = k ∧ C a = k ∧ P b = 2 * k ∧ C b = k)\n",
+   "target_sha256": "db75067b7fb42be62a7d6d11d9aea7eab83f0ec10a38d1dddf53a15bd415c879",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "db75067b7fb42be62a7d6d11d9aea7eab83f0ec10a38d1dddf53a15bd415c879",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:01:46.237269901Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thue–Morse word $t$: $t_0=0$, $t_{2m}=t_m$, $t_{2m+1}=1-t_m$. For a binary word $w$, $E(w)$ exchanges 0 and 1; $w$ is a palindrome if $w=\\mathrm{rev}(w)$, an antipalindrome if $w=E(\\mathrm{rev}(w))$. $\\mathrm{pl}(w)$ (resp. $\\mathrm{cpl}(w)$) is the minimum number of consecutive nonempty factors in a factorization of $w$ into palindromes (resp. palindromes or antipalindromes); both are 0 for the empty word. $P(n)=\\mathrm{pl}(t_0\\cdots t_{n-1})$, $C(n)=\\mathrm{cpl}(t_0\\cdots t_{n-1})$. For $z\\in\\mathbb Z$, $W(z)$ is the least $k\\ge0$ with $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$, $\\varepsilon_h\\in\\{-1,1\\}$, $e_h\\in\\mathbb Z_{\\ge0}$, repeated exponents allowed.",
+     "domains": "$n,k,a,b\\in\\mathbb N$; $W$ evaluated at the integer $n$.",
+     "quantifiers": "(i) For all $n\\ge0$: $C(n)=W(n)$, $C(n)\\le P(n)$, $P(n)\\le 2C(n)$. (ii) For all $k\\ge1$ there exist $a,b\\ge1$ with $P(a)=C(a)=k$ and $P(b)=2k$, $C(b)=k$.",
+     "assumptions": "None beyond $n\\ge0$ and $k\\ge1$.",
+     "conclusions": "$C(n)=W(n)$ and $C(n)\\le P(n)\\le 2C(n)$ for every $n\\ge0$; both endpoints of the comparison are attained at every positive combined cost $k$.",
+     "boundaries": "$n=0$ included (all values 0). $k=0$ excluded in the attainment part (only $n=0$ has cost 0, and $a,b$ must be positive).",
+     "nonvacuity": "Unconditional statement over all $n$. Example from the source: the prefix $01$ has $C(2)=1$, $P(2)=2$, so the factor two is attained.",
+     "why_useful": "Gives an arithmetic closed form for the mixed pal-antipal prefix cost and proves the sharp factor-two assertion of AKMP, Section 6.",
+     "prerequisites": "Lemma 2 (signed-weight recurrences), Lemma 3 (cut lemma, giving $W\\le C$), the one-letter Lipschitz bound for pl/cpl, substitution $\\mu$ and $\\tau=\\mu^2$ arguments; attainment uses Corollaries 4 and 8 (the latter via Frid's recurrence, Theorem 4 of Frid 2019)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Combined prefix length equals signed binary weight; sharp factor-two comparison",
+     "statement": "Let $t=t_0t_1\\cdots$ be the Thue–Morse word: $t_0=0$, $t_{2m}=t_m$, $t_{2m+1}=1-t_m$. For a binary word $w$, $E(w)$ swaps 0 and 1; $w$ is a palindrome if $w=\\mathrm{rev}(w)$ and an antipalindrome if $w=E(\\mathrm{rev}(w))$. $\\mathrm{pl}(w)$ (resp. $\\mathrm{cpl}(w)$) is the least number of consecutive nonempty factors in a factorization of $w$ into palindromes (resp. palindromes or antipalindromes), and $0$ for the empty word. Put $P(n)=\\mathrm{pl}(t_0\\cdots t_{n-1})$, $C(n)=\\mathrm{cpl}(t_0\\cdots t_{n-1})$. For $z\\in\\mathbb Z$, $W(z)$ is the least $k\\ge0$ such that $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$ with $\\varepsilon_h\\in\\{-1,1\\}$, $e_h\\in\\mathbb Z_{\\ge0}$ (repeated exponents allowed). Then for every $n\\ge0$: $C(n)=W(n)$ and $C(n)\\le P(n)\\le 2C(n)$. Moreover, for every $k\\ge1$ there are positive $a,b$ with $P(a)=C(a)=k$ and $P(b)=2k$, $C(b)=k$ (so both endpoints of the comparison occur at every positive combined cost).",
+     "motivation": "Ambrož, Kadlec, Masáková and Pelantová observed in tables that allowing antipalindromes roughly halves the palindromic factor count of Thue–Morse prefixes but not more. A closed arithmetic formula for the mixed length turns this finite-table observation into a theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It proves the sharp factor-two assertion of Ambrož, Kadlec, Masáková and Pelantová (arXiv:1812.00711v2, Section 6). It extends Frid (2019, Theorem 4) and uses the classical signed-binary-weight sequence (OEIS A007302; Kropf–Wagner) and desubstitution ideas of Blondin-Massé, Brlek, Garon and Labbé.",
+     "contribution": "The inequality $W\\le C$ comes from a cut lemma: each allowed factor in a factorization raises $W$ of the cut position by at most 1. The reverse bound and $P\\le 2C$ are obtained by desubstitution via $\\mu(0)=01,\\mu(1)=10$ and $\\tau=\\mu^2$, using the signed-weight recurrences. Attainment of both endpoints at every cost uses explicit families and Frid's recurrence for $P$."
+    },
+    "zh": {
+     "title": "组合前缀长度等于带符号二进制权重；精确的二倍比较",
+     "statement": "设 $t=t_0t_1\\cdots$ 为 Thue–Morse 词：$t_0=0$，$t_{2m}=t_m$，$t_{2m+1}=1-t_m$。对二进制词 $w$，$E(w)$ 表示交换 0 与 1；若 $w=\\mathrm{rev}(w)$ 则称 $w$ 为回文，若 $w=E(\\mathrm{rev}(w))$ 则称其为反回文。$\\mathrm{pl}(w)$（相应地 $\\mathrm{cpl}(w)$）是把 $w$ 分解为连续非空因子且每个因子为回文（相应地回文或反回文）时所需因子个数的最小值，空词取 0。令 $P(n)=\\mathrm{pl}(t_0\\cdots t_{n-1})$，$C(n)=\\mathrm{cpl}(t_0\\cdots t_{n-1})$。对 $z\\in\\mathbb Z$，$W(z)$ 是使 $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$（$\\varepsilon_h\\in\\{-1,1\\}$，$e_h\\in\\mathbb Z_{\\ge0}$，指数可重复）成立的最小 $k\\ge0$。则对每个 $n\\ge0$：$C(n)=W(n)$ 且 $C(n)\\le P(n)\\le 2C(n)$。此外，对每个 $k\\ge1$ 存在正整数 $a,b$ 使 $P(a)=C(a)=k$，且 $P(b)=2k$、$C(b)=k$（即比较的两个端点在每个正的组合代价处都能取到）。",
+     "motivation": "Ambrož、Kadlec、Masáková 与 Pelantová 从表格中观察到：允许反回文大约使 Thue–Morse 前缀的回文因子数减半，但不会更少。混合长度的算术闭式公式把这一有限表格观察变成了定理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它证明了 Ambrož、Kadlec、Masáková 与 Pelantová（arXiv:1812.00711v2，第 6 节）中关于二倍界精确性的断言；推广了 Frid（2019，定理 4），并用到经典的带符号二进制权重序列（OEIS A007302；Kropf–Wagner）以及 Blondin-Massé、Brlek、Garon 与 Labbé 的去替换思想。",
+     "contribution": "不等式 $W\\le C$ 来自切割引理：分解中每个允许因子使切割位置处的 $W$ 至多增加 1。反向不等式与 $P\\le 2C$ 通过 $\\mu(0)=01,\\mu(1)=10$ 及 $\\tau=\\mu^2$ 的去替换，结合带符号权重递推得到。两个端点在每个代价处的可达性使用显式族与 Frid 关于 $P$ 的递推。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem, and its proof draws on the cut lemma and the weight recurrences.",
+     "zh": "这是主定理，其证明依赖切割引理与权重递推。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2f8f6891b9e9236ad5802edd"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-2c6a51cc70977e6a285b045b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "tmLetter follows the source recurrence t_0=0, t_{2m}=t_m, t_{2m+1}=1-t_m (n+1 even -> t((n+1)/2), odd -> !t((n+1)/2)), tmPrefix n = t_0..t_{n-1}, IsPal/IsAntipal are w=rev w and w=E(rev w), and palLength/combinedLength are sInf of lengths of factorizations into nonempty allowed words (nonempty set; the empty word gets 0 via the empty list), exactly the source pl/cpl. W is the sInf of k with ±1 signs and natural exponents (repeats allowed), exactly the source definition, and is well defined for every integer. The proposition `(∀ n, C n = W n ∧ C n ≤ P n ∧ P n ≤ 2 * C n) ∧ (∀ k ≥ 1, ∃ a b > 0, P a = k ∧ C a = k ∧ P b = 2*k ∧ C b = k)` is precisely Theorem 1 including the attainment clause P(b)=2C(b)=2k, with no added or dropped hypotheses."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "d42d2ac9a64e1e777775f1b8c3ad8c0220ea3dfe8934d2fdee2d89babdc00304",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "96c7cbadaedb9c370de043ddb7eb5dda46bdde92268f7c53e5d5f7a1c53eacd2",
+    "audit_sha256": "371a10e6c1770549a2797552dba7fa9eb8db14e69fcf5e20c55b9ba8914bfc00"
+   }
+  },
+  {
+   "id": "direct-2f8f6891b9e9236ad5802edd",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 4326..4687 sha256 e3ef554878675003941058d4cc24a57f7cb191b7b283909dce2e4354d38a4b31"
+   },
+   "lean": "import Mathlib\n\n-- W(z): least k ≥ 0 with z = ∑_{h=1}^k ε_h 2^{e_h}, ε_h ∈ {-1,1}, e_h ≥ 0,\n-- repeated exponents allowed (note.tex §1)\nnoncomputable def W (z : ℤ) : ℕ :=\n  sInf {k : ℕ | ∃ ε : Fin k → ℤ, ∃ e : Fin k → ℕ,\n    (∀ h, ε h = 1 ∨ ε h = -1) ∧ z = ∑ h, ε h * 2 ^ (e h)}\n\n-- Lemma 2 (note.tex, lem:weight)\ndef wishpool_target_prop : Prop :=\n  W 0 = 0 ∧ W 1 = 1 ∧\n  (∀ z : ℤ, W (-z) = W z ∧ |(W (z + 1) : ℤ) - (W z : ℤ)| ≤ 1) ∧\n  (∀ m : ℕ,\n    W (2 * (m : ℤ)) = W m ∧\n    W (2 * (m : ℤ) + 1) = 1 + min (W m) (W ((m : ℤ) + 1)) ∧\n    W (4 * (m : ℤ)) = W m ∧\n    W (4 * (m : ℤ) + 1) = W m + 1 ∧\n    W (4 * (m : ℤ) + 2) = 1 + min (W m) (W ((m : ℤ) + 1)) ∧\n    W (4 * (m : ℤ) + 3) = W ((m : ℤ) + 1) + 1)\n",
+   "target_sha256": "a1e954322c6b19ffb3cc72bbf0a85e215b85aa87a31104e19f6c3d65cfea4b9b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a1e954322c6b19ffb3cc72bbf0a85e215b85aa87a31104e19f6c3d65cfea4b9b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:01:57.238217420Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$W(z)$ for $z\\in\\mathbb Z$: the least $k\\ge0$ such that $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$ with $\\varepsilon_h\\in\\{-1,1\\}$, $e_h\\in\\mathbb Z_{\\ge0}$, repeated exponents allowed.",
+     "domains": "$z\\in\\mathbb Z$, $m\\in\\mathbb Z_{\\ge0}$.",
+     "quantifiers": "For all $z\\in\\mathbb Z$ the symmetry and Lipschitz statements; for all $m\\ge0$ the binary and base-4 recurrences.",
+     "assumptions": "$m\\ge0$ for the recurrences.",
+     "conclusions": "$W(0)=0$, $W(1)=1$; $W(-z)=W(z)$, $|W(z+1)-W(z)|\\le1$; $W(2m)=W(m)$, $W(2m+1)=1+\\min\\{W(m),W(m+1)\\}$; $W(4m)=W(m)$, $W(4m+1)=W(m)+1$, $W(4m+2)=1+\\min\\{W(m),W(m+1)\\}$, $W(4m+3)=W(m+1)+1$.",
+     "boundaries": "$m=0$ included: e.g. $W(1)=1+\\min\\{W(0),W(1)\\}=1$, $W(3)=W(1)+1=2$.",
+     "nonvacuity": "Unconditional identities about a total function on $\\mathbb Z$.",
+     "why_useful": "Supplies the arithmetic recurrences used in the cut lemma, the upper bound $C\\le W$, the bound $P\\le 2W$, and all corollaries.",
+     "prerequisites": "Elementary: subadditivity of $W$ from concatenating representations; cancellation/merging of unit terms in a minimal representation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Recurrences for the minimal signed binary weight",
+     "statement": "For $z\\in\\mathbb Z$, $W(z)$ is the least $k\\ge0$ such that $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$ with $\\varepsilon_h\\in\\{-1,1\\}$, $e_h\\in\\mathbb Z_{\\ge0}$ (repeated exponents allowed). Then $W(0)=0$, $W(1)=1$, and for all $z\\in\\mathbb Z$: $W(-z)=W(z)$ and $|W(z+1)-W(z)|\\le1$. For all integers $m\\ge0$: $W(2m)=W(m)$ and $W(2m+1)=1+\\min\\{W(m),W(m+1)\\}$; consequently $W(4m)=W(m)$, $W(4m+1)=W(m)+1$, $W(4m+2)=1+\\min\\{W(m),W(m+1)\\}$, $W(4m+3)=W(m+1)+1$.",
+     "motivation": "These arithmetic recurrences let combinatorial statements about Thue–Morse prefix factorizations be handled by induction on binary digits.",
+     "credit": "Proof by Ma and Zhang. As the paper states, the sequence and recurrences of this type are classical (OEIS A007302 with Wilson's 2005 and Fox's 2013 recurrences; Kropf–Wagner on nonadjacent forms).",
+     "contribution": "The proof is elementary: subadditivity of $W$ from concatenating representations, and cancellation/merging of unit terms in a minimal representation, which reduces representations of even and odd numbers to those of $m$ and $m\\pm1$."
+    },
+    "zh": {
+     "title": "最小带符号二进制权重的递推",
+     "statement": "对 $z\\in\\mathbb Z$，$W(z)$ 是使 $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$（$\\varepsilon_h\\in\\{-1,1\\}$，$e_h\\in\\mathbb Z_{\\ge0}$，指数可重复）成立的最小 $k\\ge0$。则 $W(0)=0$，$W(1)=1$，且对所有 $z\\in\\mathbb Z$：$W(-z)=W(z)$，$|W(z+1)-W(z)|\\le1$。对所有整数 $m\\ge0$：$W(2m)=W(m)$，$W(2m+1)=1+\\min\\{W(m),W(m+1)\\}$；因而 $W(4m)=W(m)$，$W(4m+1)=W(m)+1$，$W(4m+2)=1+\\min\\{W(m),W(m+1)\\}$，$W(4m+3)=W(m+1)+1$。",
+     "motivation": "这些算术递推使得关于 Thue–Morse 前缀分解的组合命题可以通过对二进制位的归纳来处理。",
+     "credit": "由 Ma 与 Zhang 证明。正如论文所述，该序列及此类递推是经典的（OEIS A007302，附 Wilson 2005 与 Fox 2013 的递推；Kropf–Wagner 关于非相邻形式）。",
+     "contribution": "证明是初等的：由表示的拼接得到 $W$ 的次可加性，并对最小表示中的单位项做抵消与合并，从而把偶数与奇数的表示化归为 $m$ 与 $m\\pm1$ 的表示。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary statements about an integer function; no Thue–Morse background is needed.",
+     "zh": "关于整数函数的自足初等命题，无需 Thue–Morse 背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "W is defined from the source signed-binary sum definition, not from a recurrence or OEIS values. The statement lists W(0)=0, W(1)=1, symmetry and the 1-Lipschitz bound for all z ∈ ℤ (computed in ℤ, so no truncated subtraction), and the binary and base-4 recurrences for m : ℕ cast to ℤ, matching Lemma 2 term-by-term with the source domain m ≥ 0."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "942f3007855ef834400d620da29217976f3f4e3c86882f4d8e35b00b09e7c39e",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "dea29d6e27a853c26ea695418d95e578074cbc7196916b292534f08a258b3d7d",
+    "audit_sha256": "655d1721c3412cccca74b5fcf308b4fa43dbe5a925a6a6a3135459ec05730f6c"
+   }
+  },
+  {
+   "id": "direct-2c6a51cc70977e6a285b045b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 6493..6601 sha256 dc24aaafb103dcf0cf1eecb719a6994945d886c2ef7bd1b4900bbda83f658363; quote_2: bytes 6330..6462 sha256 44aaf629b397a67a1f1a6d6b95e2cb6bebe679039e26e530f7174d985dac758a"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- t[i:j) = t_i ⋯ t_{j-1} (note.tex §3)\ndef tmFactor (i j : ℕ) : List Bool :=\n  ((List.range j).map tmLetter).drop i\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- W(z): least k ≥ 0 with z = ∑_{h=1}^k ε_h 2^{e_h}, ε_h ∈ {-1,1}, e_h ≥ 0,\n-- repeated exponents allowed (note.tex §1)\nnoncomputable def W (z : ℤ) : ℕ :=\n  sInf {k : ℕ | ∃ ε : Fin k → ℤ, ∃ e : Fin k → ℕ,\n    (∀ h, ε h = 1 ∨ ε h = -1) ∧ z = ∑ h, ε h * 2 ^ (e h)}\n\n-- Lemma 3 (note.tex, lem:cut). \"Allowed\" = nonempty palindrome or antipalindrome;\n-- nonemptiness is automatic from i < j.\ndef wishpool_target_prop : Prop :=\n  ∀ i j : ℕ, i < j → (IsPal (tmFactor i j) ∨ IsAntipal (tmFactor i j)) →\n    W (j : ℤ) ≤ W (i : ℤ) + 1\n",
+   "target_sha256": "e3e4cc754bbe022c6595a0c754c06e5b42b91cc3392056223091c849fb05d1fa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e3e4cc754bbe022c6595a0c754c06e5b42b91cc3392056223091c849fb05d1fa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:08.982883925Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$t$ the Thue–Morse word as in c1; $t[i:j)=t_i\\cdots t_{j-1}$; a nonempty factor is allowed if it is a palindrome or an antipalindrome; $W$ the minimal signed binary weight.",
+     "domains": "$i,j\\in\\mathbb N$.",
+     "quantifiers": "For all $i<j$: if $t[i:j)$ is allowed then $W(j)\\le W(i)+1$.",
+     "assumptions": "$0\\le i<j$ and $t[i:j)$ is a palindrome or an antipalindrome.",
+     "conclusions": "$W(j)\\le W(i)+1$.",
+     "boundaries": "$i=j$ excluded (empty factor). $i=0$ included.",
+     "nonvacuity": "Every factor of length one is a palindrome, so e.g. $i=0,j=1$ satisfies the hypotheses; also $t[0:2)=01$ is an antipalindrome.",
+     "why_useful": "Summing over the cuts of any mixed factorization gives $W(n)\\le C(n)$, the lower half of $C=W$.",
+     "prerequisites": "Lemma 2; the substitution identity $\\mathrm{rev}(\\mu(v))=\\mu(E(\\mathrm{rev}(v)))$ for $\\mu(0)=01,\\mu(1)=10$; absence of length-5 palindromes in $t$; strong induction on $j-i$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed-weight cut lemma for allowed Thue–Morse factors",
+     "statement": "Let $t$ be the Thue–Morse word ($t_0=0$, $t_{2m}=t_m$, $t_{2m+1}=1-t_m$) and write $t[i:j)=t_i\\cdots t_{j-1}$. Call a nonempty binary word allowed if it is a palindrome or an antipalindrome ($w=E(\\mathrm{rev}(w))$, $E$ swapping 0 and 1). Let $W(z)$ be the least $k\\ge0$ with $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$, $\\varepsilon_h\\in\\{-1,1\\}$, $e_h\\in\\mathbb Z_{\\ge0}$. If $0\\le i<j$ and $t[i:j)$ is allowed, then $W(j)\\le W(i)+1$.",
+     "motivation": "Summing the inequality over the cuts of any palindrome/antipalindrome factorization of a prefix gives $W(n)\\le C(n)$, the lower half of $C=W$.",
+     "credit": "Proved by Ma and Zhang. The palindrome/antipalindrome interchange and centered desubstitution already appear in Blondin-Massé, Brlek, Garon and Labbé (2008, Section 5).",
+     "contribution": "Strong induction on $j-i$, using the identity $\\mathrm{rev}(\\mu(v))=\\mu(E(\\mathrm{rev}(v)))$ for $\\mu(0)=01,\\mu(1)=10$, the absence of palindromes of length 5 in $t$, and the signed-weight recurrences to pass from an allowed factor to a shorter allowed factor of the preimage."
+    },
+    "zh": {
+     "title": "允许的 Thue–Morse 因子的带符号权重切割引理",
+     "statement": "设 $t$ 为 Thue–Morse 词（$t_0=0$，$t_{2m}=t_m$，$t_{2m+1}=1-t_m$），记 $t[i:j)=t_i\\cdots t_{j-1}$。称非空二进制词为允许的，若它是回文或反回文（$w=E(\\mathrm{rev}(w))$，$E$ 交换 0 与 1）。设 $W(z)$ 为使 $z=\\sum_{h=1}^k\\varepsilon_h2^{e_h}$（$\\varepsilon_h\\in\\{-1,1\\}$，$e_h\\in\\mathbb Z_{\\ge0}$）成立的最小 $k\\ge0$。若 $0\\le i<j$ 且 $t[i:j)$ 是允许的，则 $W(j)\\le W(i)+1$。",
+     "motivation": "对某前缀的任一回文/反回文分解的各切割点求和，即得 $W(n)\\le C(n)$，这是 $C=W$ 的下半部分。",
+     "credit": "由 Ma 与 Zhang 证明。回文与反回文的互换及以中心为准的去替换已见于 Blondin-Massé、Brlek、Garon 与 Labbé（2008，第 5 节）。",
+     "contribution": "对 $j-i$ 作强归纳，利用 $\\mu(0)=01,\\mu(1)=10$ 时的恒等式 $\\mathrm{rev}(\\mu(v))=\\mu(E(\\mathrm{rev}(v)))$、$t$ 中不含长度为 5 的回文，以及带符号权重递推，把允许因子下降为原像中更短的允许因子。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Key lemma for the main theorem; it needs the substitution structure of $t$.",
+     "zh": "主定理的关键引理，需要用到 $t$ 的替换结构。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2f8f6891b9e9236ad5802edd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "tmFactor i j = drop i (t_0..t_{j-1}) = t_i..t_{j-1}, the half-open factor t[i:j). With i < j the factor is nonempty, so `IsPal ∨ IsAntipal` is exactly 'allowed'; the conclusion `W j ≤ W i + 1` (ℕ, no subtraction) is the source inequality for 0 ≤ i < j. Hypotheses are satisfiable (e.g. i=0, j=1)."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "85aba22d36f9f84be24cadd5d3519354e6357925212d4efab074cf38c3627081",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "9cb0f4c5c387fd29a323a2fe6b35e98f0a5e7043648274e758f4293bd928872f",
+    "audit_sha256": "c04c6f0541f21533ba802b7299675444c482f16f5618ced125b69fa19c93a8f2"
+   }
+  },
+  {
+   "id": "direct-007091634a536719bcee09aa",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 10635..10752 sha256 371b97b3df34d16c8bbb96db3d4b91bc4404b7c4fe0a92b35446cc7aca4a7229"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := (List.range n).map tmLetter\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- pl(w): minimum number of consecutive nonempty palindromic factors (note.tex §1)\nnoncomputable def palLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ IsPal u}\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- P(n) = pl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def P (n : ℕ) : ℕ := palLength (tmPrefix n)\n\n-- C(n) = cpl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def C (n : ℕ) : ℕ := combinedLength (tmPrefix n)\n\n-- a_0 = 1, a_{r+1} = 4 a_r - 1 (Corollary 4); computed in ℤ to avoid truncation\ndef aSeq : ℕ → ℤ\n  | 0 => 1\n  | r + 1 => 4 * aSeq r - 1\n\n-- Corollary 4 (note.tex, cor:equal)\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, (aSeq r : ℚ) = (2 * 4 ^ r + 1) / 3 ∧\n    P (aSeq r).toNat = r + 1 ∧ C (aSeq r).toNat = r + 1\n",
+   "target_sha256": "ec4b5339aeee260cfe8d19cc2aeffe089348d41aef7c32c970b093590ca5441f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ec4b5339aeee260cfe8d19cc2aeffe089348d41aef7c32c970b093590ca5441f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:19.098051573Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P,C$ as in c1; $a_0=1$, $a_{r+1}=4a_r-1$.",
+     "domains": "$r\\in\\mathbb N$; $a_r$ positive integers.",
+     "quantifiers": "For every $r\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$a_r=(2\\cdot4^r+1)/3$ and $P(a_r)=C(a_r)=r+1$.",
+     "boundaries": "$r=0$: $a_0=1$, $P(1)=C(1)=1$.",
+     "nonvacuity": "Unconditional for all $r$.",
+     "why_useful": "Proves the AKMP suggestion of arbitrarily large equal ordinary and combined costs with an explicit family (Table 2).",
+     "prerequisites": "c1 ($C=W$, $C\\le P$), Lemma 2 residue-three formula, Lipschitz bound for pl."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit family with equal ordinary and mixed prefix costs",
+     "statement": "With $t$, $P$, $C$ as in the main theorem ($P(n)$, $C(n)$ are the least numbers of palindromes, resp. palindromes or antipalindromes, in a factorization of $t_0\\cdots t_{n-1}$), let $a_0=1$ and $a_{r+1}=4a_r-1$. Then for every $r\\ge0$, $a_r=(2\\cdot4^r+1)/3$ and $P(a_r)=C(a_r)=r+1$.",
+     "motivation": "Ambrož et al. suggested that arbitrarily large equal ordinary and mixed costs occur (their Table 2); this gives an explicit infinite family.",
+     "credit": "Proved by Ma and Zhang, answering the suggestion of Ambrož, Kadlec, Masáková and Pelantová (arXiv:1812.00711v2, Section 6 / Table 2).",
+     "contribution": "By $C=W$ and $C\\le P$ it suffices to show $W(a_r)=r+1$ and $P(a_r)\\le r+1$. The residue-three formula $W(4m+3)=W(m+1)+1$ computes $W(a_r)$, and the one-letter Lipschitz bound for $\\mathrm{pl}$ gives the matching upper bound for $P$."
+    },
+    "zh": {
+     "title": "普通与混合前缀代价相等的显式族",
+     "statement": "沿用主定理中的 $t$、$P$、$C$（$P(n)$、$C(n)$ 分别是把 $t_0\\cdots t_{n-1}$ 分解为回文、相应地回文或反回文时所需因子个数的最小值），设 $a_0=1$，$a_{r+1}=4a_r-1$。则对每个 $r\\ge0$，$a_r=(2\\cdot4^r+1)/3$，且 $P(a_r)=C(a_r)=r+1$。",
+     "motivation": "Ambrož 等人提出普通代价与混合代价可任意大地相等（其表 2）；这里给出显式无穷族。",
+     "credit": "由 Ma 与 Zhang 证明，回答了 Ambrož、Kadlec、Masáková 与 Pelantová（arXiv:1812.00711v2，第 6 节/表 2）的提法。",
+     "contribution": "由 $C=W$ 与 $C\\le P$，只需证 $W(a_r)=r+1$ 与 $P(a_r)\\le r+1$。余数为 3 的公式 $W(4m+3)=W(m+1)+1$ 给出 $W(a_r)$，而 $\\mathrm{pl}$ 的单字母 Lipschitz 界给出 $P$ 的相应上界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete explicit family once $C=W$ is available.",
+     "zh": "在 $C=W$ 之后是具体的显式族。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-274f14143b1b55417f5a1481"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2f8f6891b9e9236ad5802edd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "aSeq is the source recursion a_0=1, a_{r+1}=4a_r-1 computed in ℤ, the closed form is asserted in ℚ, and P, C are applied to (aSeq r).toNat; since the first conjunct forces aSeq r = (2·4^r+1)/3 > 0, toNat is harmless. The conclusion P(a_r)=C(a_r)=r+1 for all r ≥ 0 matches Corollary 4 exactly."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "83cbc8db8dccb74f98eb9f88e3523ba7e262fe3bae36fa1d61ef20ccb252a222",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "bc505695fa2c8e62f432402f61b50b78be3e3e77f5ca6ef6fa2c7cd88d532c19",
+    "audit_sha256": "9de059f9ef37caf6f91f489a90d464b2794de266dece987f9f6b46446019107f"
+   }
+  },
+  {
+   "id": "direct-90e7124e91e92fba9bba7f81",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 11108..11220 sha256 cf1df7c50e942c4dea441abedd8587b4192462679a3d34c6b3b2149f539ea9cf"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := (List.range n).map tmLetter\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- pl(w): minimum number of consecutive nonempty palindromic factors (note.tex §1)\nnoncomputable def palLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ IsPal u}\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- P(n) = pl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def P (n : ℕ) : ℕ := palLength (tmPrefix n)\n\n-- C(n) = cpl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def C (n : ℕ) : ℕ := combinedLength (tmPrefix n)\n\n-- Corollary 5 (note.tex, cor:first): for k ≥ 1, g_k = (2·4^{k-1}+1)/3 is the least\n-- n ≥ 1 with C(n) = k, and also the least n ≥ 1 with P(n) = C(n) = k.\n-- g_k is passed as the natural number g with (g : ℚ) = (2·4^{k-1}+1)/3.\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 1 ≤ k → ∀ g : ℕ, (g : ℚ) = (2 * 4 ^ (k - 1) + 1) / 3 →\n    IsLeast {n : ℕ | 1 ≤ n ∧ C n = k} g ∧\n    IsLeast {n : ℕ | 1 ≤ n ∧ P n = k ∧ C n = k} g\n",
+   "target_sha256": "d7bdc4c3b5c13aa9f7ac31f643a6f65882decacd13b072dbd021b663b5b3e3db",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d7bdc4c3b5c13aa9f7ac31f643a6f65882decacd13b072dbd021b663b5b3e3db",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:29.576217784Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P,C$ as in c1; $g_k=(2\\cdot4^{k-1}+1)/3$ (an integer).",
+     "domains": "$k\\ge1$ integer; $n\\ge1$ integer.",
+     "quantifiers": "For each $k\\ge1$: $g_k$ is the least $n\\ge1$ with $C(n)=k$, and also the least $n\\ge1$ with $P(n)=C(n)=k$.",
+     "assumptions": "$k\\ge1$.",
+     "conclusions": "$\\min\\{n\\ge1:C(n)=k\\}=\\min\\{n\\ge1:P(n)=C(n)=k\\}=g_k$ (both minima exist).",
+     "boundaries": "$k=1$: $g_1=1$. $k=0$ excluded.",
+     "nonvacuity": "$g_k$ is an integer since $2\\cdot4^{k-1}+1\\equiv0\\pmod 3$; e.g. $g_1=1,g_2=3,g_3=11$.",
+     "why_useful": "Determines every first occurrence in AKMP's Table 2, not only the displayed rows; also gives the growth rate (c6).",
+     "prerequisites": "Corollary 4 (c4), Lemma 2, $C=W$ (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "First occurrence of each mixed prefix cost and of equal costs",
+     "statement": "With $P$, $C$ as in the main theorem, for $k\\ge1$ put $g_k=(2\\cdot4^{k-1}+1)/3$ (an integer). Then $\\min\\{n\\ge1:C(n)=k\\}=\\min\\{n\\ge1:P(n)=C(n)=k\\}=g_k$; in particular both minima exist.",
+     "motivation": "It determines every first occurrence in Table 2 of Ambrož et al., not only the displayed rows, and drives the growth rate of $C$.",
+     "credit": "Proved by Ma and Zhang. The record positions are OEIS A007583; the equal-cost prefix interpretation is the note's contribution.",
+     "contribution": "The family of the previous result shows $g_k$ has $P=C=k$. Minimality follows from $C=W$ and the recurrences for $W$, which show that $W(n)=k$ forces $n\\ge g_k$."
+    },
+    "zh": {
+     "title": "每个混合前缀代价及相等代价的首次出现",
+     "statement": "沿用主定理中的 $P$、$C$，对 $k\\ge1$ 令 $g_k=(2\\cdot4^{k-1}+1)/3$（整数）。则 $\\min\\{n\\ge1:C(n)=k\\}=\\min\\{n\\ge1:P(n)=C(n)=k\\}=g_k$；特别地两个最小值都存在。",
+     "motivation": "它确定了 Ambrož 等人表 2 中每一个首次出现位置，而不仅是表中所列各行，并给出 $C$ 的增长率。",
+     "credit": "由 Ma 与 Zhang 证明。记录位置对应 OEIS A007583；相等代价前缀的解释是本文的贡献。",
+     "contribution": "上一结果中的族说明 $g_k$ 满足 $P=C=k$。极小性由 $C=W$ 及 $W$ 的递推得出：$W(n)=k$ 蕴含 $n\\ge g_k$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Exact extremal statement built on the main theorem and the explicit family.",
+     "zh": "建立在主定理与显式族之上的精确极值命题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-274f14143b1b55417f5a1481"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2f8f6891b9e9236ad5802edd"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-007091634a536719bcee09aa"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For k ≥ 1 and the (existing, unique) natural g with (g:ℚ) = (2·4^{k-1}+1)/3, the statement asserts IsLeast {n | 1 ≤ n ∧ C n = k} g and IsLeast {n | 1 ≤ n ∧ P n = k ∧ C n = k} g, which is exactly the source equality of the two minima with g_k (including existence of the minima). k-1 is safe under 1 ≤ k and the universally quantified g is not vacuous because 2·4^{k-1}+1 ≡ 0 mod 3."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "cefdc7e6963990be9c7ba662470f10a7bac33051d2ca4d2c46cabe42cbbf46a6",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "a25055522eb452c79eddccea02ebea3b449e0f8fccd937d46a4a3cfc111472c7",
+    "audit_sha256": "30292091310147f749ce11cc3830ff1a3f0e149d21a343864593126f10e685d2"
+   }
+  },
+  {
+   "id": "direct-206a4ec0e134a77073bdfc3b",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 12088..12235 sha256 40c265615bab8e145cc0cc3a7dd9401e3423eefe93f56a8c6735788b3cceb54c"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := (List.range n).map tmLetter\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- C(n) = cpl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def C (n : ℕ) : ℕ := combinedLength (tmPrefix n)\n\n-- Corollary 6 (note.tex, cor:growth). Upper and lower limits are taken in EReal,\n-- so that the statement is not affected by boundedness side conditions.\ndef wishpool_target_prop : Prop :=\n  Filter.limsup (fun n : ℕ => (((C n : ℝ) / Real.log n : ℝ) : EReal)) Filter.atTop\n      = ((1 / Real.log 4 : ℝ) : EReal) ∧\n  Filter.liminf (fun n : ℕ => (((C n : ℝ) / Real.log n : ℝ) : EReal)) Filter.atTop\n      = ((0 : ℝ) : EReal)\n",
+   "target_sha256": "cf7b09eba4447ab9cd2495b632c93aa22f07eb2c947b865e88f752b85068770f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf7b09eba4447ab9cd2495b632c93aa22f07eb2c947b865e88f752b85068770f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:40.095239530Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$C(n)$ as in c1.",
+     "domains": "$n\\in\\mathbb N$, ratios in $\\mathbb R$.",
+     "quantifiers": "Limits as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "$\\limsup_{n\\to\\infty}C(n)/\\ln n=1/\\ln 4$ and $\\liminf_{n\\to\\infty}C(n)/\\ln n=0$.",
+     "boundaries": "Values at $n=0,1$ (where $\\ln n=0$) are irrelevant to the limits.",
+     "nonvacuity": "Unconditional asymptotic statement.",
+     "why_useful": "Exact logarithmic upper growth rate of the combined length, complementing Frid's $\\limsup P(n)/\\ln n=3/(4\\ln 2)$.",
+     "prerequisites": "Corollary 5 (c5), $C(2^r)=W(2^r)=1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Logarithmic upper and lower limits of the mixed prefix cost",
+     "statement": "With $C(n)$ the combined pal-antipal length of $t_0\\cdots t_{n-1}$ as in the main theorem, $\\limsup_{n\\to\\infty}C(n)/\\ln n=1/\\ln4$ and $\\liminf_{n\\to\\infty}C(n)/\\ln n=0$.",
+     "motivation": "It gives the exact logarithmic upper growth rate of the combined length, complementing Frid's $\\limsup P(n)/\\ln n=3/(4\\ln2)$.",
+     "credit": "Proved by Ma and Zhang; the analogous result for ordinary length is Frid's Corollary 16.",
+     "contribution": "The limsup follows from the first occurrences $g_k\\sim\\frac{2}{3}4^{k-1}$ of cost $k$, and the liminf is $0$ because $C(2^r)=W(2^r)=1$."
+    },
+    "zh": {
+     "title": "混合前缀代价的对数型上、下极限",
+     "statement": "设 $C(n)$ 为 $t_0\\cdots t_{n-1}$ 的组合回文-反回文长度（同主定理），则 $\\limsup_{n\\to\\infty}C(n)/\\ln n=1/\\ln4$，$\\liminf_{n\\to\\infty}C(n)/\\ln n=0$。",
+     "motivation": "它给出组合长度精确的对数上增长率，与 Frid 的 $\\limsup P(n)/\\ln n=3/(4\\ln2)$ 互补。",
+     "credit": "由 Ma 与 Zhang 证明；普通长度的类似结果是 Frid 的推论 16。",
+     "contribution": "上极限由代价 $k$ 的首次出现位置 $g_k\\sim\\frac{2}{3}4^{k-1}$ 得出；下极限为 $0$ 是因为 $C(2^r)=W(2^r)=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Asymptotic corollary of the first-occurrence theorem.",
+     "zh": "首次出现定理的渐近推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-90e7124e91e92fba9bba7f81"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-274f14143b1b55417f5a1481"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "limsup and liminf along atTop of C(n)/ln n are taken in EReal, avoiding junk values from boundedness; the n ≤ 1 junk ratios (division by log 0 or log 1 = 0) do not affect tail limits. The targets 1/ln 4 and 0 are exactly Corollary 6."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "827ae9aa34d55db367eef25fcba6bfc8f21bf72360f4eb44c2bce9818df27043",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "982173df87b0b7b00f31f4a7d60e1caba746392892db70fb8a28e9c4e6b5ef35",
+    "audit_sha256": "52bbca2e27d6dc3ff222660e4e99333b4e84ad801e01aa316f1cb823ab5d1a9d"
+   }
+  },
+  {
+   "id": "direct-a29c27b3b07c780f8978e030",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 12597..12754 sha256 e723a971d0e3bd358b0f8935ca09804119946cc530913ebcb2ba772fb9d775a2"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := (List.range n).map tmLetter\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- Corollary 7 (note.tex, cor:types)\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (IsPal (tmPrefix n) ↔ ∃ r : ℕ, n = 4 ^ r) ∧\n    (IsAntipal (tmPrefix n) ↔ ∃ r : ℕ, n = 2 * 4 ^ r)\n",
+   "target_sha256": "6ad1e1b1658c35db33fb1a7cf7576b648d40023beb8c7175d9d3c58c745a5fee",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6ad1e1b1658c35db33fb1a7cf7576b648d40023beb8c7175d9d3c58c745a5fee",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:50.261117378Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thue–Morse word, palindrome, antipalindrome as in c1.",
+     "domains": "$n\\ge1$, $r\\ge0$ integers.",
+     "quantifiers": "For every $n\\ge1$: $t_0\\cdots t_{n-1}$ is a palindrome iff $\\exists r\\ge0$, $n=4^r$; it is an antipalindrome iff $\\exists r\\ge0$, $n=2\\cdot4^r$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "The two equivalences above.",
+     "boundaries": "$n=0$ excluded (empty word is both). $r=0$ included: lengths 1 and 2.",
+     "nonvacuity": "Prefixes $0$ (palindrome), $01$ (antipalindrome), $0110$ (palindrome) instantiate both sides.",
+     "why_useful": "Complete classification of allowed Thue–Morse prefixes.",
+     "prerequisites": "c1 ($C=W$), $W(n)=1$ iff $n$ is a power of 2 for $n>0$, the reflection identity for $\\mu$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Classification of palindromic and antipalindromic Thue–Morse prefixes",
+     "statement": "Let $t$ be the Thue–Morse word ($t_0=0$, $t_{2m}=t_m$, $t_{2m+1}=1-t_m$). For $n\\ge1$, the prefix $t_0\\cdots t_{n-1}$ is a palindrome iff $n=4^r$ for some $r\\ge0$, and it is an antipalindrome (equal to $E(\\mathrm{rev}(\\cdot))$ of itself, $E$ swapping 0 and 1) iff $n=2\\cdot4^r$ for some $r\\ge0$.",
+     "motivation": "It completely describes which Thue–Morse prefixes are allowed single factors, i.e. have combined length one.",
+     "credit": "Proved by Ma and Zhang; the interchange of types under $\\mu$ is also Ambrož–Masáková–Pelantová, Observation 1(iv)–(v).",
+     "contribution": "Prefixes with $C(n)=1$ are exactly those with $W(n)=1$, i.e. $n$ a power of 2. The reflection identity for $\\mu$ then decides, by the parity of the exponent, whether the prefix is a palindrome or an antipalindrome."
+    },
+    "zh": {
+     "title": "回文与反回文 Thue–Morse 前缀的分类",
+     "statement": "设 $t$ 为 Thue–Morse 词（$t_0=0$，$t_{2m}=t_m$，$t_{2m+1}=1-t_m$）。对 $n\\ge1$，前缀 $t_0\\cdots t_{n-1}$ 是回文当且仅当存在 $r\\ge0$ 使 $n=4^r$；它是反回文（等于自身的 $E(\\mathrm{rev}(\\cdot))$，$E$ 交换 0 与 1）当且仅当存在 $r\\ge0$ 使 $n=2\\cdot4^r$。",
+     "motivation": "它完整刻画了哪些 Thue–Morse 前缀本身是允许因子，即组合长度为 1。",
+     "credit": "由 Ma 与 Zhang 证明；$\\mu$ 下类型互换也见于 Ambrož–Masáková–Pelantová 的观察 1(iv)–(v)。",
+     "contribution": "$C(n)=1$ 的前缀恰为 $W(n)=1$ 者，即 $n$ 为 2 的幂；再由 $\\mu$ 的反转恒等式，按指数奇偶判定该前缀是回文还是反回文。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A clean, concrete classification a newcomer can test by hand on short prefixes.",
+     "zh": "清晰具体的分类，新手可在短前缀上手工验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-274f14143b1b55417f5a1481"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every n ≥ 1, the prefix is a palindrome iff n = 4^r for some r : ℕ and an antipalindrome iff n = 2·4^r, exactly Corollary 7 with r ≥ 0. The nonempty restriction is kept (n = 0 would break both equivalences, since the empty word is both)."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "e58b5aac7609e1a74f3979dbac6678a7e732162ba0c578a064655be064263a1c",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "bc3019e5e91df3ec0e1c7c31912f72eff14dcb61a1b7d94df78f5fd9dda1414e",
+    "audit_sha256": "d6d423e500e6a5b04626a983132ea7a09f4cc8d11072b5a7aba8adbb655cfe78"
+   }
+  },
+  {
+   "id": "direct-151eea8ccf60769255c27cde",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 13579..13811 sha256 a7ed998025a31f87319f088de715f69863f2607f48dea25d7beb7b5441cd02f9"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- prefix t_0 ⋯ t_{n-1} (note.tex §1)\ndef tmPrefix (n : ℕ) : List Bool := (List.range n).map tmLetter\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- pl(w): minimum number of consecutive nonempty palindromic factors (note.tex §1)\nnoncomputable def palLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ IsPal u}\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- P(n) = pl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def P (n : ℕ) : ℕ := palLength (tmPrefix n)\n\n-- C(n) = cpl(t_0 ⋯ t_{n-1}) (note.tex §1)\nnoncomputable def C (n : ℕ) : ℕ := combinedLength (tmPrefix n)\n\n-- F(n) = 64 n + 10 (Corollary 8)\ndef F (n : ℕ) : ℕ := 64 * n + 10\n\n-- Corollary 8 (note.tex, cor:sharp); v_r = F^r(0), z_r = F^r(2)\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, P (F n) = P n + 4 ∧ C (F n) = C n + 2) ∧\n  (∀ r : ℕ, P (F^[r] 0) = 4 * r ∧ C (F^[r] 0) = 2 * r ∧\n    P (F^[r] 2) = 4 * r + 2 ∧ C (F^[r] 2) = 2 * r + 1)\n",
+   "target_sha256": "6beb435e572028f6d711ade5eb420d21565aecce2325c08c4a92718b6a8fe40a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6beb435e572028f6d711ade5eb420d21565aecce2325c08c4a92718b6a8fe40a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:02:59.356578186Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P,C$ as in c1; $F(n)=64n+10$; $v_0=0$, $z_0=2$, $v_{r+1}=F(v_r)$, $z_{r+1}=F(z_r)$.",
+     "domains": "$n,r\\in\\mathbb N$.",
+     "quantifiers": "For every $n\\ge0$; for every $r\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$P(F(n))=P(n)+4$, $C(F(n))=C(n)+2$; $(P(v_r),C(v_r))=(4r,2r)$ and $(P(z_r),C(z_r))=(4r+2,2r+1)$.",
+     "boundaries": "$r=0$ included: $(P(0),C(0))=(0,0)$, $(P(2),C(2))=(2,1)$.",
+     "nonvacuity": "Unconditional.",
+     "why_useful": "Gives prefixes with $P=2C$ at every positive combined cost (the factor-two endpoint of c1).",
+     "prerequisites": "Frid's recurrence for $P$ (Frid 2019, Theorem 4, equations (1)–(4)), Lemma 2, $C=W$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The map 64n+10 shifts (P,C) by (4,2): factor-two endpoint at every cost",
+     "statement": "With $P$, $C$ as in the main theorem, let $F(n)=64n+10$. Then for every $n\\ge0$, $P(F(n))=P(n)+4$ and $C(F(n))=C(n)+2$. Consequently, with $v_0=0$, $z_0=2$, $v_{r+1}=F(v_r)$, $z_{r+1}=F(z_r)$, we get $(P(v_r),C(v_r))=(4r,2r)$ and $(P(z_r),C(z_r))=(4r+2,2r+1)$.",
+     "motivation": "It supplies prefixes with $P=2C$ at every positive combined cost, the sharp endpoint of the factor-two comparison.",
+     "credit": "Proved by Ma and Zhang, using Frid's published recurrence for $P$ (Frid 2019, Theorem 4).",
+     "contribution": "The value $P(F(n))$ is computed from Frid's recurrence, while $C(F(n))=W(64n+10)=W(n)+2$ follows from $C=W$ and the recurrences for $W$. Iterating from $0$ and $2$ gives the two families."
+    },
+    "zh": {
+     "title": "映射 64n+10 使 (P,C) 平移 (4,2)：每个代价处的二倍端点",
+     "statement": "沿用主定理中的 $P$、$C$，设 $F(n)=64n+10$。则对每个 $n\\ge0$，$P(F(n))=P(n)+4$，$C(F(n))=C(n)+2$。因此取 $v_0=0$，$z_0=2$，$v_{r+1}=F(v_r)$，$z_{r+1}=F(z_r)$，有 $(P(v_r),C(v_r))=(4r,2r)$，$(P(z_r),C(z_r))=(4r+2,2r+1)$。",
+     "motivation": "它在每个正的组合代价处给出 $P=2C$ 的前缀，即二倍比较的精确端点。",
+     "credit": "由 Ma 与 Zhang 证明，使用了 Frid 已发表的关于 $P$ 的递推（Frid 2019，定理 4）。",
+     "contribution": "$P(F(n))$ 由 Frid 递推算出，而 $C(F(n))=W(64n+10)=W(n)+2$ 由 $C=W$ 及 $W$ 的递推得出。从 $0$ 与 $2$ 出发迭代即得两个族。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Relies on Frid's external recurrence together with $C=W$.",
+     "zh": "依赖 Frid 的外部递推以及 $C=W$。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-274f14143b1b55417f5a1481"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2f8f6891b9e9236ad5802edd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F n = 64n+10 on ℕ, and both shift identities P(F n)=P n+4 and C(F n)=C n+2 are stated for all n. The sequences v_r, z_r are the iterates F^[r] 0 and F^[r] 2, which satisfy the source recursions with v_0=0, z_0=2, and the asserted values (4r,2r), (4r+2,2r+1) match Corollary 8."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "74d23d935580bdb094382c56016bf185d06ffa20b8859744cf01878a94592093",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "a20043d7754bcff3f4ae753e5b9e289c188da1d0ebad066b810b0c6caf49151c",
+    "audit_sha256": "54cd30d11ff9d330420f206dd1aa4724ea7663bfe270b59064cfcae4f2059a29"
+   }
+  },
+  {
+   "id": "direct-eac6367973b3654d3192c906",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "600dc954a9025b216f87302ee57cb269a48af6698191a03cebae0d2e190cdb73",
+    "bytes": 21211,
+    "locator": "quote_1: bytes 14334..14444 sha256 33ccae20cde73e80e86352ff6b585ec4eb8a0addb26cbe132393ae8a02eaf6f8; quote_2: bytes 14662..14732 sha256 85d3f8faa7ac78de22f1afe5c68d01f3b550bfb51afc063582afec721889bd9f"
+   },
+   "lean": "import Mathlib\n\n-- Thue–Morse word (note.tex §1): t_0 = 0, t_{2m} = t_m, t_{2m+1} = 1 - t_m.\n-- Letters encoded as Bool, `false` = 0, `true` = 1.\ndef tmLetter : ℕ → Bool\n  | 0 => false\n  | n + 1 =>\n    if (n + 1) % 2 = 0 then tmLetter ((n + 1) / 2) else !tmLetter ((n + 1) / 2)\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- t[i:j) = t_i ⋯ t_{j-1} (note.tex §3)\ndef tmFactor (i j : ℕ) : List Bool :=\n  ((List.range j).map tmLetter).drop i\n\n-- palindrome: w = rev(w) (note.tex §1)\ndef IsPal (w : List Bool) : Prop := w = w.reverse\n\n-- antipalindrome: w = E(rev(w)), E exchanges 0 and 1 (note.tex §1)\ndef IsAntipal (w : List Bool) : Prop := w = w.reverse.map (fun b => !b)\n\n-- pl(w): minimum number of consecutive nonempty palindromic factors (note.tex §1)\nnoncomputable def palLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ IsPal u}\n\n-- cpl(w): minimum number of consecutive nonempty factors, each a palindrome\n-- or an antipalindrome (note.tex §1)\nnoncomputable def combinedLength (w : List Bool) : ℕ :=\n  sInf {k : ℕ | ∃ L : List (List Bool), L.flatten = w ∧ L.length = k ∧\n    ∀ u ∈ L, u ≠ [] ∧ (IsPal u ∨ IsAntipal u)}\n\n-- Shifted-factor counterexample (note.tex §5): t[1:7) = 110100 is an\n-- antipalindrome with mixed cost 1 and ordinary cost 3, so pl ≤ 2·cpl fails\n-- for arbitrary (non-prefix) factors.\ndef wishpool_target_prop : Prop :=\n  tmFactor 1 7 = [true, true, false, true, false, false] ∧\n  IsAntipal (tmFactor 1 7) ∧\n  combinedLength (tmFactor 1 7) = 1 ∧\n  palLength (tmFactor 1 7) = 3 ∧\n  ¬ (palLength (tmFactor 1 7) ≤ 2 * combinedLength (tmFactor 1 7))\n",
+   "target_sha256": "37c194fedd6f185788807d32cfaef192f55198f8f48ca0e310263025550f3363",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "37c194fedd6f185788807d32cfaef192f55198f8f48ca0e310263025550f3363",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:09.041997662Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "pl, cpl, $t[i:j)$, antipalindrome as in c1/c3.",
+     "domains": "The specific word $t[1:7)$.",
+     "quantifiers": "None (a concrete instance).",
+     "assumptions": "None.",
+     "conclusions": "$t[1:7)=110100$ is an antipalindrome, $\\mathrm{cpl}(t[1:7))=1$, $\\mathrm{pl}(t[1:7))=3$, hence $\\mathrm{pl}\\le2\\,\\mathrm{cpl}$ fails for this non-prefix factor.",
+     "boundaries": "Not applicable.",
+     "nonvacuity": "Concrete statement.",
+     "why_useful": "Shows that the prefix restriction in the factor-two theorem is necessary.",
+     "prerequisites": "Direct finite check of factorizations."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Factor-two comparison fails for shifted factors",
+     "statement": "Let $t$ be the Thue–Morse word and $t[1:7)=t_1\\cdots t_6=110100$. Let $\\mathrm{pl}(w)$ (resp. $\\mathrm{cpl}(w)$) be the least number of consecutive nonempty factors in a factorization of $w$ into palindromes (resp. palindromes or antipalindromes; $w$ is an antipalindrome if $w=E(\\mathrm{rev}(w))$, $E$ swapping 0 and 1). Then $110100$ is an antipalindrome, $\\mathrm{cpl}(110100)=1$ and $\\mathrm{pl}(110100)=3$. Hence $\\mathrm{pl}\\le2\\,\\mathrm{cpl}$ fails for this non-prefix factor.",
+     "motivation": "It shows that the restriction to prefixes in the factor-two theorem is necessary.",
+     "credit": "Observed by Ma and Zhang.",
+     "contribution": "A finite check: $110100$ equals $E$ of its reverse, so it is a single antipalindrome, whereas no factorization into fewer than three palindromes exists."
+    },
+    "zh": {
+     "title": "二倍比较对平移因子不成立",
+     "statement": "设 $t$ 为 Thue–Morse 词，$t[1:7)=t_1\\cdots t_6=110100$。设 $\\mathrm{pl}(w)$（相应地 $\\mathrm{cpl}(w)$）是把 $w$ 分解为连续非空因子且每个因子为回文（相应地回文或反回文；若 $w=E(\\mathrm{rev}(w))$，$E$ 交换 0 与 1，则 $w$ 为反回文）时所需因子个数的最小值。则 $110100$ 是反回文，$\\mathrm{cpl}(110100)=1$，而 $\\mathrm{pl}(110100)=3$。因此对该非前缀因子，$\\mathrm{pl}\\le2\\,\\mathrm{cpl}$ 不成立。",
+     "motivation": "它说明二倍定理中限制为前缀是必要的。",
+     "credit": "由 Ma 与 Zhang 给出。",
+     "contribution": "有限验证：$110100$ 等于其反转的 $E$，故为单个反回文；而不存在分成少于三个回文的分解。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A finite concrete check, the easiest entry point.",
+     "zh": "有限的具体验证，最容易入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "tmFactor 1 7 = t_1..t_6 = 110100 (t = 0110100…), encoded [true,true,false,true,false,false]. The statement asserts this factor is an antipalindrome with cpl = 1 and pl = 3, so pl ≤ 2·cpl fails, which is exactly the source's shifted-factor remark. It is an unnumbered remark, so claims: [] and role other_result are appropriate."
+   },
+   "provenance": {
+    "whole_key": "71376d300f38eae60ca07b73dca08271bb804287ec3a5f86af437891e91d3f5f",
+    "child_key": "7f51c6d049f2d1b85b29e97837b0e9f63be8cf32e513c51035531667b5c0ceb8",
+    "whole_proposal_sha256": "cdca89b37a80492848cf2276e5c0fffb116069303ea57756e5349c1c0eac4dfa",
+    "whole_audit_sha256": "cc17904956d8bc37f33fd99b69a3e05d711f836fa3bd48c20ed2fde2a9548800",
+    "proposal_sha256": "3b53784b7c4d3337b6f1e1980b1110c4024f81e36c08639510479f83f1b3dda0",
+    "audit_sha256": "a96195b275b5541e530d74a10096beb8563d8a48518a0d7db3f2df72edf89a80"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

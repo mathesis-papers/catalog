@@ -1,0 +1,429 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "schulte-implicit-power-coefficients",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24484081-proving-werner-schulte-s-coefficient-and-lattice-path-conjectures-by",
+  "revision": "b02a5cc42c32a402a6076c892c05f3087050cf81",
+  "tree": "202a20fde08ffe4beae1e51099b82ae0501cc8be"
+ },
+ "archive_sha256": "fe756bf1771b360e3447e6a647dd95af043c6d5fbb1bf018720d6d240d1efcc7",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24484081\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24484082\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19161, \"sha256\": \"fe756bf1771b360e3447e6a647dd95af043c6d5fbb1bf018720d6d240d1efcc7\", \"url\": \"/api/v1/collected-papers/schulte-implicit-power-coefficients/files/source?version=3\"}, \"work\": \"schulte-implicit-power-coefficients\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-94a89c9ef5cf94f3143ef7b1",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/schulte-implicit-power-coefficients-v3/note.tex",
+    "sha256": "3ca7772b176499c0f3889e8ea754b66ae3a4cbb5eb9968ff3f6add382587d641",
+    "bytes": 27173,
+    "locator": "quote_1: bytes 4569..4862 sha256 00921d989ab419ecaeca8f1a76ec9b3db871285f2187465e9718b87427f39fb0; quote_2: bytes 4903..4973 sha256 75d53dc5d8efb4a413cc71dac37f036096f07ed61240be039840bc2a1a9fe432; quote_3: bytes 5036..5217 sha256 52480d53e6c798be2e4e2a85f4a01e787422d934767e6f23bbc0aea50d883d29; quote_4: bytes 5233..5576 sha256 0e617e00609b638ac620d901d6b11c6cd9c590e6574e9a7e3f1759c60dcc610c"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, Section 1): integer powers, including negative ones, of a\n-- series with term of degree zero equal to 1 are defined by multiplication and\n-- its formal reciprocal.  `invOfUnit f 1` is the formal reciprocal of `f` when\n-- its degree-zero coefficient is `1`.\nnoncomputable def zpowPS {R : Type} [CommRing R] (f : PowerSeries R) (n : ℤ) :\n    PowerSeries R :=\n  if 0 ≤ n then f ^ n.toNat else (PowerSeries.invOfUnit f 1) ^ (-n).toNat\n\n-- Source: \"For an integer $d\\geq1$ put $Q_d(t)=1+t+\\cdots+t^d$.\"\nnoncomputable def Qd (R : Type) [CommRing R] (d : ℕ) : PowerSeries R :=\n  ∑ i ∈ Finset.range (d + 1), (PowerSeries.X : PowerSeries R) ^ i\n\n-- Source equation (native): $P_{d,n}\\in1+x\\mathbb Z[[x]]$ and\n-- $P_{d,n}(x)=Q_d(xP_{d,n}(x)^n)$.\ndef Native (d : ℕ) (n : ℤ) (P : PowerSeries ℤ) : Prop :=\n  PowerSeries.coeff 0 P = 1 ∧\n    P = ∑ i ∈ Finset.range (d + 1), (PowerSeries.X * zpowPS P n) ^ i\n\ndef wishpool_target_prop : Prop :=\n  (∀ d : ℕ, 1 ≤ d → ∀ n : ℤ, ∃! P : PowerSeries ℤ, Native d n P) ∧\n  (∀ d : ℕ, 1 ≤ d → ∀ n : ℤ, ∀ P : PowerSeries ℤ, Native d n P → ∀ m : ℤ,\n    PowerSeries.coeff 0 (zpowPS P m) = 1 ∧\n    (∀ k : ℕ, 1 ≤ k →\n      -- equation (denominatorfree)\n      ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n        (m : ℚ) / (k : ℚ) *\n          ((PowerSeries.coeff (k - 1)\n              (PowerSeries.derivative (R := ℤ) (Qd ℤ d) *\n                zpowPS (Qd ℤ d) (n * k + m - 1)) : ℤ) : ℚ) ∧\n      -- equation (boundary), first line\n      (n * k + m ≠ 0 →\n        ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n          (m : ℚ) / ((n * k + m : ℤ) : ℚ) *\n            ((PowerSeries.coeff k (zpowPS (Qd ℤ d) (n * k + m)) : ℤ) : ℚ)) ∧\n      -- equation (boundary), second line\n      (n * k + m = 0 →\n        ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n          (m : ℚ) / (k : ℚ) *\n            (1 - ((d : ℚ) + 1) * (if (d + 1) ∣ k then (1 : ℚ) else 0))) ∧\n      -- equation (alternating) for d = 2, 3 and N ≠ 0\n      ((d = 2 ∨ d = 3) → n * k + m ≠ 0 →\n        ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n          (m : ℚ) / ((n * k + m : ℤ) : ℚ) *\n            ∑ j ∈ Finset.range (k + 1),\n              (((-((d : ℤ) - 1)) ^ j * Ring.choose (n * k + m) j *\n                Ring.choose ((d : ℤ) * (n * k + m) - 2 * (j : ℤ)) (k - j) : ℤ) : ℚ))) ∧\n    -- for n ≥ 0, m ≥ 1: (alternating) also at k = 0, truncation at min(k, N),\n    -- and nonnegativity of the remaining upper indices\n    ((d = 2 ∨ d = 3) → 0 ≤ n → 1 ≤ m → ∀ k : ℕ,\n      ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n          (m : ℚ) / ((n * k + m : ℤ) : ℚ) *\n            ∑ j ∈ Finset.range (k + 1),\n              (((-((d : ℤ) - 1)) ^ j * Ring.choose (n * k + m) j *\n                Ring.choose ((d : ℤ) * (n * k + m) - 2 * (j : ℤ)) (k - j) : ℤ) : ℚ) ∧\n      ((PowerSeries.coeff k (zpowPS P m) : ℤ) : ℚ) =\n          (m : ℚ) / ((n * k + m : ℤ) : ℚ) *\n            ∑ j ∈ Finset.range (min k (n * k + m).toNat + 1),\n              (((-((d : ℤ) - 1)) ^ j * Ring.choose (n * k + m) j *\n                Ring.choose ((d : ℤ) * (n * k + m) - 2 * (j : ℤ)) (k - j) : ℤ) : ℚ) ∧\n      (∀ j : ℕ, j ≤ min k (n * k + m).toNat →\n        0 ≤ n * k + m ∧ 0 ≤ (d : ℤ) * (n * k + m) - 2 * (j : ℤ))))\n",
+   "target_sha256": "9c006393e5c0d09aa189790130b775246f90cd8dc334c82d0051ad073a42c860",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9c006393e5c0d09aa189790130b775246f90cd8dc334c82d0051ad073a42c860",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:36.886501172Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q_d(t)=1+t+\\cdots+t^d$. $[x^k]F$ is the coefficient of $x^k$. Integer powers (including negative) of a series with constant term $1$ are defined by multiplication and the formal reciprocal. $\\binom Ab$ for $A\\in\\mathbb Z$, $b\\ge0$ is the polynomial binomial coefficient $A(A-1)\\cdots(A-b+1)/b!$. $\\mathbf 1_{d+1\\mid k}$ is $1$ if $d+1\\mid k$, else $0$. $P_{d,n}$ is the unique series in $1+x\\mathbb Z[[x]]$ with $P_{d,n}=Q_d(xP_{d,n}^n)$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge1$; $n,m\\in\\mathbb Z$; $k\\in\\mathbb N$; $P_{d,n}\\in\\mathbb Z[[x]]$; coefficient identities are equalities of rationals; $j$ ranges over $0..k$ (or $0..\\min(k,N)$).",
+     "quantifiers": "For all $d\\ge1$ and $n\\in\\mathbb Z$ there exists a unique $P$ with $P(0)=1$ and $P=Q_d(xP^n)$. For all such $d,n$, for this $P$ and every $m\\in\\mathbb Z$: $[x^0]P^m=1$ and, for every $k\\ge1$ (with $N=nk+m$), the denominator-free formula, the two-case formula, and (for $d\\in\\{2,3\\}$, $N\\ne0$) the alternating formula hold; moreover for $d\\in\\{2,3\\}$, $n\\ge0$, $m\\ge1$ and every $k\\ge0$ the alternating formula holds with the sum over $0..k$ and over $0..\\min(k,N)$, and all upper indices $N$, $dN-2j$ for $j\\le\\min(k,N)$ are nonnegative.",
+     "assumptions": "$d\\ge1$. For the coefficient formulas, $k\\ge1$; the case split $N\\ne0$ / $N=0$; the alternating formula requires $d\\in\\{2,3\\}$ and $N\\ne0$; the $k=0$ and truncation statements require $n\\ge0$, $m\\ge1$.",
+     "conclusions": "Unique existence of $P_{d,n}\\in1+x\\mathbb Z[[x]]$ with $P_{d,n}=Q_d(xP_{d,n}^n)$; $[x^0]P_{d,n}^m=1$; for $k\\ge1$: $[x^k]P_{d,n}^m=\\frac mk[t^{k-1}]Q_d'(t)Q_d(t)^{N-1}$; $=\\frac mN[t^k]Q_d^N$ if $N\\ne0$; $=\\frac mk(1-(d+1)\\mathbf 1_{d+1\\mid k})$ if $N=0$; for $d=2,3$, $N\\ne0$: $=\\frac mN\\sum_{j=0}^k(-(d-1))^j\\binom Nj\\binom{dN-2j}{k-j}$; for $n\\ge0,m\\ge1$ this also holds at $k=0$, the sum may stop at $\\min(k,N)$, and the remaining upper indices are nonnegative.",
+     "boundaries": "The zero-denominator case $N=nk+m=0$ is included with the explicit value. $k=0$ is covered by the constant-coefficient statement for all $m$, and by the alternating formula for $n\\ge0,m\\ge1$. $n=0$ and $m=0$ and negative $n,m$ are all included. $d=1$ is included for the general formulas.",
+     "nonvacuity": "Existence is part of the conclusion. The source gives the explicit instance $P_{3,-1}=1+x-x^4+O(x^5)$ with $[x^1]P_{3,-1}=1$ at $n=-1,m=1,k=1$, where $nk+m=0$. For $d=3$, $n=m=1$ the formula gives A036765.",
+     "why_useful": "Proves Schulte's conjectured $B(m,n,k)$ and $A(n,k)$ formulas in A262082 (d=3) and the coefficient conjectures in A261440 (d=2), and extends them to all integer parameters with a precise value at the removable division by zero.",
+     "prerequisites": "Coefficient recursion for unique existence; Lagrange inversion (Gessel, Theorem 2.1.1); $\\log Q_d=\\log(1-t^{d+1})-\\log(1-t)$; the identity $Q_d=(1+t)^d-(d-1)t(1+t)^{d-2}$ for $d=2,3$ and the formal binomial expansion (Blanco G\\'omez's quadrinomial identity)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coefficients of integer powers of the implicit series $P=Q_d(xP^n)$ for all integer parameters",
+     "statement": "Let $Q_d(t)=1+t+\\cdots+t^d$ with $d\\ge1$, and let $n\\in\\mathbb Z$. There is a unique series $P=P_{d,n}\\in1+x\\mathbb Z[[x]]$ with $P=Q_d(xP^n)$ (integer powers, including negative ones, are taken via the formal reciprocal). For every $m\\in\\mathbb Z$, $[x^0]P^m=1$, and for $k\\ge1$, writing $N=nk+m$: $[x^k]P^m=\\frac mk[t^{k-1}]Q_d'(t)Q_d(t)^{N-1}$; this equals $\\frac mN[t^k]Q_d(t)^N$ if $N\\ne0$, and $\\frac mk\\bigl(1-(d+1)\\mathbf 1_{d+1\\mid k}\\bigr)$ if $N=0$. For $d\\in\\{2,3\\}$ and $N\\ne0$, $[x^k]P^m=\\frac mN\\sum_{j=0}^k(-(d-1))^j\\binom Nj\\binom{dN-2j}{k-j}$, where $\\binom Ab=A(A-1)\\cdots(A-b+1)/b!$ for integer $A$. If moreover $n\\ge0$ and $m\\ge1$, this alternating formula also holds at $k=0$, the sum may stop at $\\min(k,N)$, and all upper indices $N$, $dN-2j$ occurring are nonnegative.",
+     "motivation": "Werner Schulte conjectured explicit alternating binomial formulas for the coefficients of powers of $P=1+xP^n+x^2P^{2n}+x^3P^{3n}$ (OEIS A262082) and of its trinomial analogue (A261440). This result proves them and extends them to all integer parameters, including the removable zero denominator $nk+m=0$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The positive-power transfer is Kruchinin's 2011 Theorem 8.1 (retained as Theorem 28 of Kruchinin–Kruchinin 2013; later Kruchinin–Perminova 2021). The alternating quadrinomial identity is Blanco Gómez (2026, Section 2). The conjectures were posed by Werner Schulte (OEIS A262082, A261440). Lagrange inversion is used as in Gessel.",
+     "contribution": "Unique existence follows from a coefficient recursion. Lagrange inversion applied to $xP^n$ gives the transfer formula, extended to all integers $n,m$. The case $N=0$ is handled using $\\log Q_d=\\log(1-t^{d+1})-\\log(1-t)$. For $d=2,3$ the identity $Q_d=(1+t)^d-(d-1)t(1+t)^{d-2}$ and a binomial expansion give the alternating sum."
+    },
+    "zh": {
+     "title": "隐式级数 $P=Q_d(xP^n)$ 的整数次幂系数(全体整数参数)",
+     "statement": "设 $Q_d(t)=1+t+\\cdots+t^d$($d\\ge1$),$n\\in\\mathbb Z$。存在唯一的级数 $P=P_{d,n}\\in1+x\\mathbb Z[[x]]$ 满足 $P=Q_d(xP^n)$(整数幂,含负幂,通过形式倒数定义)。对任意 $m\\in\\mathbb Z$,$[x^0]P^m=1$;对 $k\\ge1$,记 $N=nk+m$:$[x^k]P^m=\\frac mk[t^{k-1}]Q_d'(t)Q_d(t)^{N-1}$;当 $N\\ne0$ 时它等于 $\\frac mN[t^k]Q_d(t)^N$,当 $N=0$ 时等于 $\\frac mk\\bigl(1-(d+1)\\mathbf 1_{d+1\\mid k}\\bigr)$。对 $d\\in\\{2,3\\}$ 且 $N\\ne0$,$[x^k]P^m=\\frac mN\\sum_{j=0}^k(-(d-1))^j\\binom Nj\\binom{dN-2j}{k-j}$,其中整数 $A$ 的 $\\binom Ab=A(A-1)\\cdots(A-b+1)/b!$。若再有 $n\\ge0$ 且 $m\\ge1$,则该交错和公式在 $k=0$ 时也成立,求和可截止于 $\\min(k,N)$,且出现的上指标 $N$、$dN-2j$ 均非负。",
+     "motivation": "Werner Schulte 猜想了 $P=1+xP^n+x^2P^{2n}+x^3P^{3n}$ 的幂系数(OEIS A262082)及其三项式类似物(A261440)的显式交错二项式公式。本结果证明了这些猜想,并推广到全体整数参数,包括可去的零分母情形 $nk+m=0$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。正幂次的传递公式即 Kruchinin 2011 年的定理 8.1(见 Kruchinin–Kruchinin 2013 的定理 28,及后来的 Kruchinin–Perminova 2021)。交错四项式恒等式来自 Blanco Gómez(2026,第 2 节)。猜想由 Werner Schulte 提出(OEIS A262082、A261440)。Lagrange 反演的用法同 Gessel。",
+     "contribution": "唯一存在性由系数递推得到。对 $xP^n$ 应用 Lagrange 反演得到传递公式,并推广到全体整数 $n,m$。$N=0$ 的情形借助 $\\log Q_d=\\log(1-t^{d+1})-\\log(1-t)$ 处理。对 $d=2,3$,利用恒等式 $Q_d=(1+t)^d-(d-1)t(1+t)^{d-2}$ 及二项展开得到交错和。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the central result that the other targets build on, but its proof needs Lagrange inversion and the quadrinomial identity.",
+     "zh": "这是其他目标所依赖的核心结果,但其证明需要 Lagrange 反演与四项式恒等式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `Native d n P` (coeff 0 P = 1 and P = ∑_{i≤d} (X * zpowPS P n)^i) is exactly equation (native) with Q_d = 1+t+…+t^d, and `zpowPS` uses `invOfUnit f 1`, which is the formal reciprocal for the series it is applied to (P, Q_d and their powers all have constant term 1), as the source defines integer powers. The target asserts ∃! P for every d ≥ 1 and n ∈ ℤ, then for every m ∈ ℤ: [x^0]P^m = 1, the denominator-free formula `m/k * [t^{k-1}] Q_d' Q_d^{nk+m-1}` for k ≥ 1, both lines of (boundary) under `n*k+m ≠ 0` and `n*k+m = 0`, and (alternating) for d ∈ {2,3} and N ≠ 0. `Ring.choose : ℤ → ℕ → ℤ` is the polynomial binomial convention the source uses, and `k - j` is exact because j ≤ k. The final block (d ∈ {2,3}, n ≥ 0, m ≥ 1, every k ≥ 0) encodes the k = 0 extension, truncation at `min k (n*k+m).toNat` (exact because N ≥ 1) and nonnegativity of N and dN−2j for j ≤ min(k,N), which holds because d ≥ 2. No hypothesis is added or dropped, the m = 0, n = 0, negative and N = 0 boundary cases are kept as in the source, and the fields describe the statement accurately."
+   },
+   "provenance": {
+    "whole_key": "a561357b22dafff67f46e7bdf25a7f0f8dfcbb2dd2b1ba89ceb16d104e3ca8b2",
+    "child_key": "0826492ddecb407378d51b8dcdcfdd4bd6ff6f10e2ba4245b432e698aeda9b2f",
+    "whole_proposal_sha256": "03128b0ad18d31a72b07e8c591a36a901d7d7efb31891bc1e0795ba91138c9f1",
+    "whole_audit_sha256": "fcea4f9bcb89ee2b3429279b2a49eda428dea7310ebf6ab23dead20fdd68b453",
+    "proposal_sha256": "20fab376405b5da599b418bb7db0993af093e1d218b8736b94ac1bd49d1d1f08",
+    "audit_sha256": "28329723f3e6bd54bc6aa8b122584bb8a9060ee6105eb75cf4f63b72d76a63d3"
+   }
+  },
+  {
+   "id": "direct-7ba5b241ca268f0c74f10b7f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/schulte-implicit-power-coefficients-v3/note.tex",
+    "sha256": "3ca7772b176499c0f3889e8ea754b66ae3a4cbb5eb9968ff3f6add382587d641",
+    "bytes": 27173,
+    "locator": "quote_1: bytes 7759..8025 sha256 1c0a4a4d071bdf6d8de13146c35ce7566a2d2126301bc790867d9c23c528e31c"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, Section 1): integer powers of a series whose degree-zero\n-- coefficient is 1 are defined by multiplication and the formal reciprocal.\nnoncomputable def zpowPS {R : Type} [CommRing R] (f : PowerSeries R) (n : ℤ) :\n    PowerSeries R :=\n  if 0 ≤ n then f ^ n.toNat else (PowerSeries.invOfUnit f 1) ^ (-n).toNat\n\n-- Source equation (native): $P_{d,n}\\in1+x\\mathbb Z[[x]]$ and\n-- $P_{d,n}(x)=Q_d(xP_{d,n}(x)^n)$ with $Q_d(t)=1+t+\\cdots+t^d$.\ndef Native (d : ℕ) (n : ℤ) (P : PowerSeries ℤ) : Prop :=\n  PowerSeries.coeff 0 P = 1 ∧\n    P = ∑ i ∈ Finset.range (d + 1), (PowerSeries.X * zpowPS P n) ^ i\n\n-- A path of length L is encoded by the sequence of step labels\n-- s t ∈ {0, ..., d}; label i is the step (1, i*n - 1).  Height after the\n-- first j steps, starting from height m - 1.\ndef pathHeight {L : ℕ} (d n m : ℕ) (s : Fin L → Fin (d + 1)) (j : ℕ) : ℤ :=\n  ((m : ℤ) - 1) +\n    ∑ t ∈ (Finset.univ : Finset (Fin L)).filter (fun t => t.val < j),\n      (((s t : ℕ) : ℤ) * (n : ℤ) - 1)\n\n-- Number of paths of length n*k+m-1 from height m-1 to height 0 with steps\n-- (1, i*n-1), 0 ≤ i ≤ d, all of whose heights are nonnegative.\nnoncomputable def pathCount (d n m k : ℕ) : ℕ :=\n  Nat.card {s : Fin (n * k + m - 1) → Fin (d + 1) //\n      (∀ j : ℕ, j ≤ n * k + m - 1 → 0 ≤ pathHeight d n m s j) ∧\n        pathHeight d n m s (n * k + m - 1) = 0}\n\ndef wishpool_target_prop : Prop :=\n  ∀ d n m : ℕ, 1 ≤ d → 1 ≤ n → 1 ≤ m →\n    ∀ P : PowerSeries ℤ, Native d (n : ℤ) P →\n      ∀ k : ℕ, PowerSeries.coeff k (P ^ m) = ((pathCount d n m k : ℕ) : ℤ)\n",
+   "target_sha256": "5c45ecb87ce104df3a127c2ef2620f48eb24fdb754cbd9109f013e6c5e164dd6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5c45ecb87ce104df3a127c2ef2620f48eb24fdb754cbd9109f013e6c5e164dd6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:57.747757905Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_{d,n}$ is the unique series in $1+x\\mathbb Z[[x]]$ with $P_{d,n}=Q_d(xP_{d,n}^n)$, $Q_d=1+t+\\cdots+t^d$. A path of length $L$ is a sequence of $L$ steps, each of the form $(1,in-1)$ with $0\\le i\\le d$; its heights are the partial sums started at $m-1$.",
+     "domains": "$d,n,m$ positive integers; $k\\in\\mathbb N$; paths are sequences in $\\{0,\\dots,d\\}^{nk+m-1}$ (step labels); heights are integers.",
+     "quantifiers": "For all positive integers $d,n,m$, for the series $P=P_{d,n}$, for all $k\\ge0$: $[x^k]P^m$ equals the number of such paths.",
+     "assumptions": "$d\\ge1$, $n\\ge1$, $m\\ge1$; $P$ satisfies $P(0)=1$, $P=Q_d(xP^n)$.",
+     "conclusions": "$[x^k]P_{d,n}^m=\\#\\{$paths of length $nk+m-1$ from height $m-1$ to height $0$ with steps $(1,in-1)$, $0\\le i\\le d$, all heights $\\ge0\\}$. (For $m=1$: excursions of length $nk$, a direct specialization.)",
+     "boundaries": "$k=0$ included (the $m$-leaf forest; path of $m-1$ down-steps). Heights at both endpoints are included in the nonnegativity condition. $m=1$ gives excursions.",
+     "nonvacuity": "By c1 / Theorem 1, $P_{d,n}$ exists for all $d\\ge1$, $n$. E.g. $d=3,n=m=1$ gives A036765 (Dyck paths with no four consecutive up-steps, as the source notes).",
+     "why_useful": "Proves Conjectures 1 and 2 of A262082 (d=3) and the two path conjectures of A261440 (d=2), with arbitrary $m$.",
+     "prerequisites": "Plane-tree / ordered-forest decomposition of $P_{d,n}^m$ (Sokal, Gessel §4.5) and the preorder (Łukasiewicz) coding of forests as paths."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Nonnegative lattice-path interpretation of the coefficients of $P_{d,n}^m$",
+     "statement": "Let $d,n,m$ be positive integers and $P=P_{d,n}$ the unique series in $1+x\\mathbb Z[[x]]$ with $P=Q_d(xP^n)$, where $Q_d=1+t+\\cdots+t^d$. For every $k\\ge0$, $[x^k]P^m$ equals the number of paths of length $nk+m-1$ from height $m-1$ to height $0$, with steps $(1,in-1)$ for $0\\le i\\le d$, all of whose heights (including both endpoints) are nonnegative. For $m=1$ these are excursions of length $nk$.",
+     "motivation": "Schulte conjectured that these coefficients count nonnegative lattice paths: two path conjectures in A262082 ($d=3$) and two in A261440 ($d=2$). This gives the combinatorial meaning of the coefficients, for arbitrary $m$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the conjectures are Werner Schulte's. The tree/forest mechanism is classical (Sokal, Gessel). Yan (2025) later proved the case $d=2$, $m=1$, identifying that family with earlier work of Yang–Zhang–Yang (2024).",
+     "contribution": "An ordered-forest bijection is used: $P^m$ is read as the generating function of ordered forests of $m$ trees built from the equation $P=Q_d(xP^n)$. Preorder (Łukasiewicz) coding turns each forest into a step sequence of the stated form, and the nonnegativity of the heights corresponds to the forest condition."
+    },
+    "zh": {
+     "title": "$P_{d,n}^m$ 系数的非负格路解释",
+     "statement": "设 $d,n,m$ 为正整数,$P=P_{d,n}$ 为 $1+x\\mathbb Z[[x]]$ 中满足 $P=Q_d(xP^n)$ 的唯一级数,其中 $Q_d=1+t+\\cdots+t^d$。对每个 $k\\ge0$,$[x^k]P^m$ 等于满足下列条件的路径数:长度为 $nk+m-1$,从高度 $m-1$ 到高度 $0$,步长为 $(1,in-1)$($0\\le i\\le d$),且所有高度(含两端)均非负。当 $m=1$ 时,这些路径是长度为 $nk$ 的 excursion。",
+     "motivation": "Schulte 猜想这些系数计数非负格路:A262082($d=3$)中有两条路径猜想,A261440($d=2$)中有两条。本结果给出了系数的组合意义,且 $m$ 任意。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;猜想由 Werner Schulte 提出。树/森林机制是经典的(Sokal、Gessel)。Yan(2025)后来证明了 $d=2$、$m=1$ 的情形,并指出该族与 Yang–Zhang–Yang(2024)的早期工作一致。",
+     "contribution": "证明使用有序森林双射:把 $P^m$ 视为由方程 $P=Q_d(xP^n)$ 构造的 $m$ 棵树的有序森林的生成函数。先序(Łukasiewicz)编码把每个森林变为上述形式的步长序列,高度非负对应森林条件。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a concrete, self-contained counting statement whose proof is a classical bijection and does not use the analytic formulas.",
+     "zh": "这是一个具体、自成一体的计数命题,证明是经典双射,不依赖解析公式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A path is encoded as `s : Fin (n*k+m-1) → Fin (d+1)`, where label i means the step (1, i*n−1). `pathHeight` starts at m−1 and adds the step increments of the first j steps. `pathCount` requires every height for 0 ≤ j ≤ L to be nonnegative and the final height to be 0, which is exactly the source's 'paths of length nk+m−1, from height m−1 to height 0, with steps (1,in−1) for 0≤i≤d, all of whose heights are nonnegative'. The hypotheses d, n, m ≥ 1 match 'Let d,n,m be positive integers'. Because m ≥ 1, the ℕ subtraction in the length is exact. The conclusion `coeff k (P^m) = pathCount d n m k` covers every k ≥ 0, including k = 0, which the proof treats. The counting is over step sequences, so different paths are counted separately and nothing is double-counted."
+   },
+   "provenance": {
+    "whole_key": "a561357b22dafff67f46e7bdf25a7f0f8dfcbb2dd2b1ba89ceb16d104e3ca8b2",
+    "child_key": "9b1adf37efc5995e413296183568dddc88c8aa4e08444185a8ee37bdd99f2c0b",
+    "whole_proposal_sha256": "03128b0ad18d31a72b07e8c591a36a901d7d7efb31891bc1e0795ba91138c9f1",
+    "whole_audit_sha256": "fcea4f9bcb89ee2b3429279b2a49eda428dea7310ebf6ab23dead20fdd68b453",
+    "proposal_sha256": "63b7893612a1a707b3ed6f986d571c0877277bf3d23540defba649dfe6df1631",
+    "audit_sha256": "2dfbc2d1d2fa34e2817dbcd0ae1c87c66cfd07db621f9467d5590acbf752fc4a"
+   }
+  },
+  {
+   "id": "direct-9624fc7e210da8e318eb2970",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/schulte-implicit-power-coefficients-v3/note.tex",
+    "sha256": "3ca7772b176499c0f3889e8ea754b66ae3a4cbb5eb9968ff3f6add382587d641",
+    "bytes": 27173,
+    "locator": "quote_1: bytes 11098..11652 sha256 7501621a4b1438439bca0daa0c32cbacc26f6512047e031e0479ef94c14301cc"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, Section 1): integer powers of a series whose degree-zero\n-- coefficient is 1 are defined by multiplication and the formal reciprocal.\nnoncomputable def zpowPS {R : Type} [CommRing R] (f : PowerSeries R) (n : ℤ) :\n    PowerSeries R :=\n  if 0 ≤ n then f ^ n.toNat else (PowerSeries.invOfUnit f 1) ^ (-n).toNat\n\n-- Source: $Q_d(t)=1+t+\\cdots+t^d$.\nnoncomputable def Qd (R : Type) [CommRing R] (d : ℕ) : PowerSeries R :=\n  ∑ i ∈ Finset.range (d + 1), (PowerSeries.X : PowerSeries R) ^ i\n\n-- Source equation (native): $P_{d,n}\\in1+x\\mathbb Z[[x]]$ and\n-- $P_{d,n}(x)=Q_d(xP_{d,n}(x)^n)$.\ndef Native (d : ℕ) (n : ℤ) (P : PowerSeries ℤ) : Prop :=\n  PowerSeries.coeff 0 P = 1 ∧\n    P = ∑ i ∈ Finset.range (d + 1), (PowerSeries.X * zpowPS P n) ^ i\n\n-- Formal logarithm of a rational series F with F(0) = 1: the unique series\n-- with zero degree-zero coefficient whose derivative is F'/F, i.e.\n-- [x^k] log F = (1/k) [x^(k-1)] F' F^{-1} for k ≥ 1.\nnoncomputable def logPS (F : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun k =>\n    if k = 0 then 0\n    else (1 / (k : ℚ)) *\n      PowerSeries.coeff (k - 1)\n        (PowerSeries.derivative (R := ℚ) F * PowerSeries.invOfUnit F 1)\n\n-- Composition f(g) for g with zero degree-zero coefficient:\n-- [x^k] f(g) = Σ_{i ≤ k} [x^i] f · [x^k] g^i.\nnoncomputable def compPS {R : Type} [CommRing R] (f g : PowerSeries R) :\n    PowerSeries R :=\n  PowerSeries.mk fun k =>\n    ∑ i ∈ Finset.range (k + 1), PowerSeries.coeff i f * PowerSeries.coeff k (g ^ i)\n\nnoncomputable def toQ (P : PowerSeries ℤ) : PowerSeries ℚ :=\n  PowerSeries.map (Int.castRingHom ℚ) P\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ n : ℤ, ∀ P : PowerSeries ℤ, Native d n P →\n    -- equation (logformula)\n    (n ≠ 0 → ∀ k : ℕ, 1 ≤ k →\n      PowerSeries.coeff k (logPS (toQ P)) =\n        1 / ((n : ℚ) * (k : ℚ)) *\n          PowerSeries.coeff k (zpowPS (Qd ℚ d) (n * k))) ∧\n    -- the case n = 0\n    (n = 0 → ∀ k : ℕ, 1 ≤ k →\n      PowerSeries.coeff k (logPS (toQ P)) =\n        (1 - ((d : ℚ) + 1) * (if (d + 1) ∣ k then (1 : ℚ) else 0)) / (k : ℚ)) ∧\n    -- equation (composition), first identity\n    (∀ a : ℤ, ∀ Pa : PowerSeries ℤ, Native d a Pa →\n      P = compPS Pa (PowerSeries.X * zpowPS P (n - a))) ∧\n    -- equation (composition), second identity\n    compPS P (PowerSeries.X * PowerSeries.invOfUnit (zpowPS (Qd ℤ d) n) 1) = Qd ℤ d ∧\n    -- equation (rational)\n    (d = 2 →\n      P = (1 + PowerSeries.X * zpowPS P n) ^ 2 *\n            PowerSeries.invOfUnit (1 + PowerSeries.X * zpowPS P (n - 1)) 1)\n",
+   "target_sha256": "ad793f1f459783a9dcdd49e41a8e980ed1386ce9bdd9f64a729db1eca8621692",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ad793f1f459783a9dcdd49e41a8e980ed1386ce9bdd9f64a729db1eca8621692",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:17:06.661966584Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_{d,n}$, $Q_d$, integer powers and the indicator as in c1. $\\log F$ for $F$ with $F(0)=1$ is the formal logarithm: the series with zero constant term whose derivative is $F'/F$. $F(G)$ for $G$ with zero constant term is formal composition.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge1$; $n,a\\in\\mathbb Z$; $k\\in\\mathbb N$; series in $\\mathbb Z[[x]]$, logarithm coefficients in $\\mathbb Q$.",
+     "quantifiers": "For all $d\\ge1$, $n\\in\\mathbb Z$, with $P=P_{d,n}$: (i) if $n\\ne0$, for all $k\\ge1$ the log formula; (ii) if $n=0$, for all $k\\ge1$ the explicit value; (iii) for all $a\\in\\mathbb Z$, $P_{d,n}(x)=P_{d,a}(xP_{d,n}^{n-a})$; (iv) $P_{d,n}(x/Q_d(x)^n)=Q_d(x)$; (v) if $d=2$, the rational identity.",
+     "assumptions": "$d\\ge1$; $k\\ge1$ for the log coefficients; $n\\ne0$ for (logformula); $n=0$ for the explicit value; $d=2$ for (rational).",
+     "conclusions": "$[x^k]\\log P_{d,n}=\\frac1{nk}[t^k]Q_d(t)^{nk}$ ($n\\ne0$); $=(1-(d+1)\\mathbf 1_{d+1\\mid k})/k$ ($n=0$); $P_{d,n}(x)=P_{d,a}(xP_{d,n}(x)^{n-a})$; $P_{d,n}(x/Q_d(x)^n)=Q_d(x)$; $P_{2,n}=(1+xP_{2,n}^n)^2/(1+xP_{2,n}^{n-1})$.",
+     "boundaries": "$n=0$ handled separately ($P_{d,0}=Q_d$). $a=n$ makes (iii) trivial. Negative $n$, $a$ and $nk<0$ (negative powers of $Q_d$) are included.",
+     "nonvacuity": "$P_{d,n}$ exists for all $d\\ge1,n\\in\\mathbb Z$ (Theorem 1). E.g. $P_{d,0}=Q_d$; $d=3,n=1$ gives A036765.",
+     "why_useful": "Gives Bala's logarithmic formulas, the corrected exponential formula for A262082/A261440, and Hanna/Arndt/Bala reversion formulas ($xP_{3,n}^n$ is the inverse of $x/Q_3(x)^n$); the rational form proves the A261440 rational identity.",
+     "prerequisites": "Theorem 1 (c1); Lagrange inversion applied to $\\log Q_d$; uniqueness by coefficient recursion; compositional inverses of series with linear coefficient 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Logarithmic coefficients, substitution identities and the $d=2$ rational form of $P_{d,n}$",
+     "statement": "Let $d\\ge1$, $n\\in\\mathbb Z$, $P=P_{d,n}$ the unique series in $1+x\\mathbb Z[[x]]$ with $P=Q_d(xP^n)$, and $\\log$ the formal logarithm. For $k\\ge1$: if $n\\ne0$, $[x^k]\\log P=\\frac1{nk}[t^k]Q_d(t)^{nk}$; if $n=0$, $[x^k]\\log P=\\bigl(1-(d+1)\\mathbf 1_{d+1\\mid k}\\bigr)/k$. For all integers $n,a$: $P_{d,n}(x)=P_{d,a}\\bigl(xP_{d,n}(x)^{n-a}\\bigr)$ and $P_{d,n}\\bigl(x/Q_d(x)^n\\bigr)=Q_d(x)$. For $d=2$ and every integer $n$: $P_{2,n}=\\dfrac{(1+xP_{2,n}^n)^2}{1+xP_{2,n}^{n-1}}$.",
+     "motivation": "These formulas give the logarithmic coefficient formulas recorded by Bala in OEIS, the corrected exponential formula for A262082/A261440, the reversion formulas of Hanna, Arndt and Bala ($xP_{3,n}^n$ is the compositional inverse of $x/Q_3(x)^n$), and the rational identity in A261440.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The logarithmic mechanism is classical (Banderier–Flajolet Corollary 2; Gessel §2.2). The special cases were recorded in OEIS by Bala, Hanna and Arndt.",
+     "contribution": "Lagrange inversion applied to $\\log Q_d$ gives the logarithmic coefficients. The substitution identities rest on uniqueness of the solution (coefficient recursion) and on inversion of series with linear coefficient 1. The $d=2$ rational identity is derived from the defining equation using Theorem 1 (the first target)."
+    },
+    "zh": {
+     "title": "对数系数、代换恒等式与 $P_{d,n}$ 的 $d=2$ 有理形式",
+     "statement": "设 $d\\ge1$,$n\\in\\mathbb Z$,$P=P_{d,n}$ 为 $1+x\\mathbb Z[[x]]$ 中满足 $P=Q_d(xP^n)$ 的唯一级数,$\\log$ 为形式对数。对 $k\\ge1$:若 $n\\ne0$,$[x^k]\\log P=\\frac1{nk}[t^k]Q_d(t)^{nk}$;若 $n=0$,$[x^k]\\log P=\\bigl(1-(d+1)\\mathbf 1_{d+1\\mid k}\\bigr)/k$。对所有整数 $n,a$:$P_{d,n}(x)=P_{d,a}\\bigl(xP_{d,n}(x)^{n-a}\\bigr)$ 且 $P_{d,n}\\bigl(x/Q_d(x)^n\\bigr)=Q_d(x)$。对 $d=2$ 与任意整数 $n$:$P_{2,n}=\\dfrac{(1+xP_{2,n}^n)^2}{1+xP_{2,n}^{n-1}}$。",
+     "motivation": "这些公式给出 Bala 在 OEIS 中记录的对数系数公式、A262082/A261440 的修正指数公式、Hanna、Arndt 与 Bala 的反演公式($xP_{3,n}^n$ 是 $x/Q_3(x)^n$ 的复合逆),以及 A261440 中的有理恒等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。对数机制是经典的(Banderier–Flajolet 推论 2;Gessel §2.2)。特例由 Bala、Hanna 与 Arndt 记录于 OEIS。",
+     "contribution": "对 $\\log Q_d$ 应用 Lagrange 反演得到对数系数。代换恒等式依赖于解的唯一性(系数递推)以及线性系数为 1 的级数的求逆。$d=2$ 的有理恒等式由定义方程并借助定理 1(第一个目标)推出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a corollary-level collection that is accessible once the first result is available.",
+     "zh": "它是推论性质的结果集合,在掌握第一个结果之后较易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-94a89c9ef5cf94f3143ef7b1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`logPS` gives [x^k] log F = (1/k)[x^{k−1}] F'F^{−1} for k ≥ 1 and 0 at k = 0, which is the formal logarithm of a series with constant term 1. The two log statements (n ≠ 0, with `1/(n*k) * [x^k] Q_d^{nk}` and the integer power taken over ℚ; and n = 0, with the indicator formula) reproduce the source for all k ≥ 1. `compPS f g` = ∑_{i≤k} f_i [x^k] g^i is correct formal composition, because every inner argument used (X·P^{n−a} and X·(Q_d^n)^{−1}) has zero constant term. So both identities in (composition) are stated faithfully for all integers n and a, with P_{d,a} given as any `Pa` satisfying `Native d a Pa` (unique by c1). The d = 2 rational identity is stated as multiplication by the reciprocal of the unit 1 + X·P^{n−1}, which is exactly the source's quotient."
+   },
+   "provenance": {
+    "whole_key": "a561357b22dafff67f46e7bdf25a7f0f8dfcbb2dd2b1ba89ceb16d104e3ca8b2",
+    "child_key": "d0192d39ec69e4d43fc5c2791e02e4551c24e67cad7b930447a85187b32e3940",
+    "whole_proposal_sha256": "03128b0ad18d31a72b07e8c591a36a901d7d7efb31891bc1e0795ba91138c9f1",
+    "whole_audit_sha256": "fcea4f9bcb89ee2b3429279b2a49eda428dea7310ebf6ab23dead20fdd68b453",
+    "proposal_sha256": "7bd261e09573f98459a3475519bfd0de5ad585eb37e89c24c2f15cdf4385e67e",
+    "audit_sha256": "7998d73e030c2db537eb9af2bf5e72699e40d3adcfdacdccbf5374ad7aa60310"
+   }
+  },
+  {
+   "id": "direct-86d2bbac10ca8a542ba662aa",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/schulte-implicit-power-coefficients-v3/note.tex",
+    "sha256": "3ca7772b176499c0f3889e8ea754b66ae3a4cbb5eb9968ff3f6add382587d641",
+    "bytes": 27173,
+    "locator": "quote_1: bytes 13179..13871 sha256 92b73100113ea9b9a19d50ae92135624badb2c8ff8e4bf7095b6e7b340e7100a"
+   },
+   "lean": "import Mathlib\n\n-- Source: $Q_3(t)=1+t+t^2+t^3$.\nnoncomputable def Q3 : PowerSeries ℤ :=\n  ∑ i ∈ Finset.range 4, (PowerSeries.X : PowerSeries ℤ) ^ i\n\n-- Source (Corollary rows): $C_{N,k}=[t^k]Q_3(t)^N$ for $N\\geq0$, with\n-- $C_{N,k}=0$ for $k<0$.\nnoncomputable def C (N : ℕ) (k : ℤ) : ℤ :=\n  if k < 0 then 0 else PowerSeries.coeff k.toNat (Q3 ^ N)\n\n-- Source equation (native) for d = 3 and a natural exponent n:\n-- $P\\in1+x\\mathbb Z[[x]]$, $P=Q_3(xP^n)$.\ndef Native3 (n : ℕ) (P : PowerSeries ℤ) : Prop :=\n  PowerSeries.coeff 0 P = 1 ∧\n    P = ∑ i ∈ Finset.range 4, (PowerSeries.X * P ^ n) ^ i\n\ndef wishpool_target_prop : Prop :=\n  -- equation (positive)\n  (∀ N k : ℕ, C N k =\n      ∑ b ∈ Finset.range (k / 2 + 1), ((N.choose b * N.choose (k - 2 * b) : ℕ) : ℤ)) ∧\n  -- equation (inclusion), N ≥ 1 (upper index N+k-4i-1 ≥ 0 since 4i ≤ k)\n  (∀ N k : ℕ, 1 ≤ N → C N k =\n      ∑ i ∈ Finset.range (k / 4 + 1),\n        (-1 : ℤ) ^ i * ((N.choose i * (N + k - 4 * i - 1).choose (k - 4 * i) : ℕ) : ℤ)) ∧\n  -- support and positivity\n  (∀ N : ℕ, ∀ k : ℤ, C N k ≠ 0 ↔ (0 ≤ k ∧ k ≤ 3 * (N : ℤ))) ∧\n  (∀ N : ℕ, ∀ k : ℤ, 0 ≤ k → k ≤ 3 * (N : ℤ) → 0 < C N k) ∧\n  -- boundary values and symmetry\n  (∀ N : ℕ, C N 0 = 1 ∧ C N (3 * (N : ℤ)) = 1) ∧\n  (∀ N : ℕ, ∀ k : ℤ, 0 ≤ k → k ≤ 3 * (N : ℤ) → C N k = C N (3 * (N : ℤ) - k)) ∧\n  -- recurrence\n  (∀ N : ℕ, ∀ k : ℤ, C (N + 1) k = ∑ i ∈ Finset.range 4, C N (k - (i : ℤ))) ∧\n  -- row sums (the support is 0 ≤ k ≤ 3N)\n  (∀ N : ℕ, ∑ k ∈ Finset.range (3 * N + 1), C N k = 4 ^ N) ∧\n  (∀ N : ℕ, 0 < N → ∑ k ∈ Finset.range (3 * N + 1), (-1 : ℤ) ^ k * C N k = 0) ∧\n  -- power coefficient m C_{N,k} / N for n ≥ 0, m ≥ 1, N = nk + m\n  (∀ n m : ℕ, 1 ≤ m → ∀ P : PowerSeries ℤ, Native3 n P → ∀ k : ℕ,\n    ((PowerSeries.coeff k (P ^ m) : ℤ) : ℚ) =\n      (m : ℚ) * (C (n * k + m) k : ℚ) / ((n * k + m : ℕ) : ℚ))\n",
+   "target_sha256": "4bde82ee9bf12764789c0bd045901a1c5eff769d336fc219fb9a543f8f1bd205",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4bde82ee9bf12764789c0bd045901a1c5eff769d336fc219fb9a543f8f1bd205",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:17:16.832568443Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q_3(t)=1+t+t^2+t^3$; $C_{N,k}=[t^k]Q_3(t)^N$ for $N\\ge0$, $C_{N,k}=0$ for $k<0$. $P_{3,n}$ is the unique series in $1+x\\mathbb Z[[x]]$ with $P=Q_3(xP^n)$.",
+     "domains": "$N\\in\\mathbb N$; $k\\in\\mathbb Z$ (nonnegative in the two sum formulas); $n\\in\\mathbb N$, $m\\in\\mathbb N$ with $m\\ge1$.",
+     "quantifiers": "Each identity is universally quantified over $N$ and $k$ (and $n,m,k$ for the last assertion).",
+     "assumptions": "$N\\ge1$ for the inclusion–exclusion formula; $N>0$ for the alternating row sum; $0\\le k\\le3N$ for positivity and symmetry; $n\\ge0,m\\ge1$ for the power-coefficient assertion.",
+     "conclusions": "(positive) $C_{N,k}=\\sum_{b=0}^{\\lfloor k/2\\rfloor}\\binom Nb\\binom N{k-2b}$; (inclusion) $C_{N,k}=\\sum_{i=0}^{\\lfloor k/4\\rfloor}(-1)^i\\binom Ni\\binom{N+k-4i-1}{k-4i}$; $C_{N,k}\\ne0\\iff0\\le k\\le3N$ and $C_{N,k}>0$ there; $C_{N,0}=C_{N,3N}=1$; $C_{N,k}=C_{N,3N-k}$; $C_{N+1,k}=\\sum_{i=0}^3C_{N,k-i}$; $\\sum_kC_{N,k}=4^N$; $\\sum_k(-1)^kC_{N,k}=0$ for $N>0$; $[x^k]P_{3,n}^m=mC_{N,k}/N$ with $N=nk+m$.",
+     "boundaries": "$N=0$: $C_{0,k}=\\mathbf 1_{k=0}$, included in all but the inclusion formula and alternating sum. $k<0$ gives $0$ by convention. $n=0$ included in the last assertion.",
+     "nonvacuity": "All statements are unconditional identities for every $N\\ge0$ (e.g. $N=1$: row $1,1,1,1$); $P_{3,n}$ exists by Theorem 1.",
+     "why_useful": "Records the quadrinomial-coefficient (A008287) identities used to rewrite the power coefficients; with Theorem 1 gives Bala's positive binomial formulas at $n=1,2,3$.",
+     "prerequisites": "$Q_3=(1+t)(1+t^2)=(1-t^4)/(1-t)$; composition counting; Theorem 1 (c1) for the last assertion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quadrinomial row identities for $C_{N,k}=[t^k](1+t+t^2+t^3)^N$",
+     "statement": "Let $C_{N,k}=[t^k](1+t+t^2+t^3)^N$ for $N\\ge0$, with $C_{N,k}=0$ for $k<0$. Then $C_{N,k}=\\sum_{b=0}^{\\lfloor k/2\\rfloor}\\binom Nb\\binom N{k-2b}$, and for $N\\ge1$, $C_{N,k}=\\sum_{i=0}^{\\lfloor k/4\\rfloor}(-1)^i\\binom Ni\\binom{N+k-4i-1}{k-4i}$. The support is $0\\le k\\le3N$ with positive values throughout; $C_{N,0}=C_{N,3N}=1$ and $C_{N,k}=C_{N,3N-k}$. Also $C_{N+1,k}=\\sum_{i=0}^3C_{N,k-i}$, $\\sum_kC_{N,k}=4^N$, and $\\sum_k(-1)^kC_{N,k}=0$ for $N>0$. Finally, for $n\\ge0$, $m\\ge1$, $N=nk+m$ and $P=P_{3,n}$, $[x^k]P^m=mC_{N,k}/N$.",
+     "motivation": "These are the quadrinomial-coefficient (OEIS A008287) identities used to rewrite the power coefficients; together with the first result they give Bala's positive binomial formulas at $n=1,2,3$.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang. The identities are recorded in A008287 (Shevelev 2010, Bala 2013); related proofs are by Myerson (2014) and Belbachir–Mendonça (2026).",
+     "contribution": "Using $Q_3=(1+t)(1+t^2)=(1-t^4)/(1-t)$, the two sum formulas come from a product expansion and from inclusion–exclusion. The positivity, symmetry, recursion and row-sum statements follow by composition counting. The last assertion is the first result with $d=3$."
+    },
+    "zh": {
+     "title": "四项式行恒等式:$C_{N,k}=[t^k](1+t+t^2+t^3)^N$",
+     "statement": "对 $N\\ge0$ 令 $C_{N,k}=[t^k](1+t+t^2+t^3)^N$,且 $k<0$ 时 $C_{N,k}=0$。则 $C_{N,k}=\\sum_{b=0}^{\\lfloor k/2\\rfloor}\\binom Nb\\binom N{k-2b}$,且当 $N\\ge1$ 时 $C_{N,k}=\\sum_{i=0}^{\\lfloor k/4\\rfloor}(-1)^i\\binom Ni\\binom{N+k-4i-1}{k-4i}$。支撑集为 $0\\le k\\le3N$,其上取值全为正;$C_{N,0}=C_{N,3N}=1$,$C_{N,k}=C_{N,3N-k}$。此外 $C_{N+1,k}=\\sum_{i=0}^3C_{N,k-i}$,$\\sum_kC_{N,k}=4^N$,且 $N>0$ 时 $\\sum_k(-1)^kC_{N,k}=0$。最后,对 $n\\ge0$、$m\\ge1$、$N=nk+m$、$P=P_{3,n}$,有 $[x^k]P^m=mC_{N,k}/N$。",
+     "motivation": "这些是用于改写幂系数的四项式系数(OEIS A008287)恒等式;与第一个结果合起来给出 Bala 在 $n=1,2,3$ 时的正二项式公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 重新证明。这些恒等式记录于 A008287(Shevelev 2010,Bala 2013);相关证明见 Myerson(2014)与 Belbachir–Mendonça(2026)。",
+     "contribution": "利用 $Q_3=(1+t)(1+t^2)=(1-t^4)/(1-t)$,两个求和公式分别来自乘积展开与容斥原理。正性、对称性、递推与行和由组合计数得到。最后一条断言即第一个结果在 $d=3$ 时的情形。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Most of it is elementary binomial and generating-function combinatorics that can be attacked directly, without the implicit series.",
+     "zh": "大部分是初等的二项式与生成函数组合恒等式,无需隐式级数即可直接着手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-94a89c9ef5cf94f3143ef7b1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`C N k` is coeff k (Q_3^N) for k ≥ 0 and 0 for k < 0, as in the source. Equations (positive) and (inclusion) are stated with `Nat.choose`, ℕ floors and ℕ subtractions. Each subtraction is exact: k−2b because b ≤ ⌊k/2⌋, k−4i because 4i ≤ k, and N+k−4i−1 because N ≥ 1. The support/positivity iff, C_{N,0} = C_{N,3N} = 1, symmetry on the support, the recurrence for all integer k, the row sum 4^N, the alternating row sum for N > 0, and the power coefficient m·C_{N,k}/N for n ≥ 0, m ≥ 1 (with `Native3` over ℕ powers) all reproduce the corollary with the same hypotheses. Row sums are taken over range(3N+1). That equals the full sum because the support statement is itself part of the target and is true. The note on Bala's formulas is commentary that follows from these identities."
+   },
+   "provenance": {
+    "whole_key": "a561357b22dafff67f46e7bdf25a7f0f8dfcbb2dd2b1ba89ceb16d104e3ca8b2",
+    "child_key": "dd623866cd6a3a808f1a4c57d4eeccb6a828bf48e6b58809485a31a752164f39",
+    "whole_proposal_sha256": "03128b0ad18d31a72b07e8c591a36a901d7d7efb31891bc1e0795ba91138c9f1",
+    "whole_audit_sha256": "fcea4f9bcb89ee2b3429279b2a49eda428dea7310ebf6ab23dead20fdd68b453",
+    "proposal_sha256": "1edad976517b725942cdb4830752e4c482cd1aa2ac1f174d911e095f2d920d44",
+    "audit_sha256": "43b9c731cc70f1457d2f180fbee647d70d7847e9edccf45dc8cddb510d170b57"
+   }
+  },
+  {
+   "id": "direct-bc3803020d97bce09bd69cc8",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/schulte-implicit-power-coefficients-v3/note.tex",
+    "sha256": "3ca7772b176499c0f3889e8ea754b66ae3a4cbb5eb9968ff3f6add382587d641",
+    "bytes": 27173,
+    "locator": "quote_1: bytes 15118..15223 sha256 a34ef2eb555a5655e99c2a9a30e0092e05141bb58cf15f6b357953ba2d4e2365; quote_2: bytes 15258..15776 sha256 aef5c77ca4261218613a95483163858a44d6bea97d0f5f065dad384791f86f83"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Section 1): integer powers of a series whose degree-zero\n-- coefficient is 1 are defined by multiplication and the formal reciprocal.\nnoncomputable def zpowPS {R : Type} [CommRing R] (f : PowerSeries R) (n : ℤ) :\n    PowerSeries R :=\n  if 0 ≤ n then f ^ n.toNat else (PowerSeries.invOfUnit f 1) ^ (-n).toNat\n\n-- Source equation (native) for d = 3: $P\\in1+x\\mathbb Z[[x]]$,\n-- $P=Q_3(xP^n)$ with $Q_3(t)=1+t+t^2+t^3$.\ndef Native3 (n : ℤ) (P : PowerSeries ℤ) : Prop :=\n  PowerSeries.coeff 0 P = 1 ∧\n    P = ∑ i ∈ Finset.range 4, (PowerSeries.X * zpowPS P n) ^ i\n\n-- Formal logarithm of a rational series F with F(0) = 1:\n-- [x^k] log F = (1/k) [x^(k-1)] F' F^{-1} for k ≥ 1, and 0 for k = 0.\nnoncomputable def logPS (F : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun k =>\n    if k = 0 then 0\n    else (1 / (k : ℚ)) *\n      PowerSeries.coeff (k - 1)\n        (PowerSeries.derivative (R := ℚ) F * PowerSeries.invOfUnit F 1)\n\nnoncomputable def toQ (P : PowerSeries ℤ) : PowerSeries ℚ :=\n  PowerSeries.map (Int.castRingHom ℚ) P\n\n-- Source: $S_r(v)=\\sum_{j=0}^r\\binom rj^2v^j$, evaluated at a series v.\nnoncomputable def S (r : ℕ) (v : PowerSeries ℚ) : PowerSeries ℚ :=\n  ∑ j ∈ Finset.range (r + 1), (((r.choose j) ^ 2 : ℕ) : ℚ) • v ^ j\n\n-- Source: $R_r(v)=\\sum_{j=0}^{r-1}\\binom{r-1}j\\binom rj v^j$ (r ≥ 1),\n-- evaluated at a series v.\nnoncomputable def Rpoly (r : ℕ) (v : PowerSeries ℚ) : PowerSeries ℚ :=\n  ∑ j ∈ Finset.range r, (((r - 1).choose j * r.choose j : ℕ) : ℚ) • v ^ j\n\ndef wishpool_target_prop : Prop :=\n  -- equation (hanna1); the formal sum over r ≥ 1 is read coefficientwise:\n  -- the r-th summand has order ≥ r, so only r ≤ k contributes to x^k\n  (∀ n : ℤ, ∀ P : PowerSeries ℤ, Native3 n P → ∀ k : ℕ,\n    PowerSeries.coeff k (logPS (toQ P)) =\n      ∑ r ∈ Finset.Icc 1 k, (1 / (r : ℚ)) *\n        PowerSeries.coeff k\n          ((PowerSeries.X * zpowPS (toQ P) (n - 1)) ^ r *\n            S r (PowerSeries.X * zpowPS (toQ P) n))) ∧\n  -- equation (hanna2) for P = P_{3,1}; the r-th summand has order ≥ 2r\n  (∀ P : PowerSeries ℤ, Native3 1 P → ∀ k : ℕ,\n    PowerSeries.coeff k (logPS ((1 - PowerSeries.X) * toQ P)) =\n      ∑ r ∈ Finset.Icc 1 k, (1 / (r : ℚ)) *\n        PowerSeries.coeff k\n          ((PowerSeries.X ^ 2 * toQ P *\n              PowerSeries.invOfUnit ((1 - PowerSeries.X) ^ 2) 1) ^ r *\n            Rpoly r PowerSeries.X)) ∧\n  -- equation (eulertransform), a, b ≥ 0\n  (∀ a b : ℕ,\n    (PowerSeries.mk fun j => ((((a + j).choose j * (b + j).choose j : ℕ) : ℤ)) :\n        PowerSeries ℤ) =\n      (∑ j ∈ Finset.range (a + 1),\n          (((a.choose j * b.choose j : ℕ) : ℤ)) • (PowerSeries.X : PowerSeries ℤ) ^ j) *\n        PowerSeries.invOfUnit ((1 - PowerSeries.X) ^ (a + b + 1)) 1)\n",
+   "target_sha256": "936b54f277c9426ae51c17128b1349ba0f4e0eeed51779dcd51f8d5fd2b9fee2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "936b54f277c9426ae51c17128b1349ba0f4e0eeed51779dcd51f8d5fd2b9fee2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:17:26.917075476Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_r(v)=\\sum_{j=0}^r\\binom rj^2v^j$; $R_r(v)=\\sum_{j=0}^{r-1}\\binom{r-1}j\\binom rjv^j$ ($r\\ge1$). $P_{3,n}$ is the unique series in $1+x\\mathbb Z[[x]]$ with $P=Q_3(xP^n)$, $Q_3=1+t+t^2+t^3$. $\\log$ is the formal logarithm of a series with constant term 1; integer powers via the formal reciprocal.",
+     "domains": "$n\\in\\mathbb Z$; $r\\ge1$; $a,b\\in\\mathbb N$; series over $\\mathbb Q$ (resp. $\\mathbb Z$ for the Euler transform).",
+     "quantifiers": "For every integer $n$ with $P=P_{3,n}$: (hanna1). For $P=P_{3,1}$: (hanna2). For all $a,b\\ge0$: (eulertransform) as an identity of formal power series in $v$.",
+     "assumptions": "$P$ satisfies $P(0)=1$, $P=Q_3(xP^n)$ ($n=1$ for hanna2); $a,b\\ge0$.",
+     "conclusions": "$\\log P=\\sum_{r\\ge1}\\frac{(xP^{n-1})^r}{r}S_r(xP^n)$; $\\log((1-x)P_{3,1})=\\sum_{r\\ge1}\\frac1r\\bigl(\\frac{x^2P}{(1-x)^2}\\bigr)^rR_r(x)$; $\\sum_{j\\ge0}\\binom{a+j}j\\binom{b+j}jv^j=\\frac{\\sum_j\\binom aj\\binom bjv^j}{(1-v)^{a+b+1}}$.",
+     "boundaries": "Negative and zero $n$ included in (hanna1). $a=0$ or $b=0$ included in the Euler transform.",
+     "nonvacuity": "$P_{3,n}$ exists for every integer $n$ (Theorem 1); $n=1,2,3$ reproduce Hanna's formulas in A036765, A186241, A200731.",
+     "why_useful": "Proves Hanna's binomial-square exponential identities in A036765, A186241, A200731 (and their infinite-binomial-sum versions via the Euler transform).",
+     "prerequisites": "Bivariate Lagrange inversion for $T=u(1+T)(1+vT)$; Theorem 1; Leibniz rule and Pascal's identity for the Euler transform."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hanna's binomial-square logarithm identities for $P_{3,n}$ and the Euler transform",
+     "statement": "Let $S_r(v)=\\sum_{j=0}^r\\binom rj^2v^j$ and $R_r(v)=\\sum_{j=0}^{r-1}\\binom{r-1}j\\binom rjv^j$ for $r\\ge1$. For every integer $n$ and $P=P_{3,n}$: $\\log P=\\sum_{r\\ge1}\\frac{(xP^{n-1})^r}{r}S_r(xP^n)$. For $P=P_{3,1}$: $\\log\\bigl((1-x)P\\bigr)=\\sum_{r\\ge1}\\frac1r\\Bigl(\\frac{x^2P}{(1-x)^2}\\Bigr)^rR_r(x)$. For $a,b\\ge0$, as formal series in $v$: $\\sum_{j\\ge0}\\binom{a+j}j\\binom{b+j}jv^j=\\dfrac{\\sum_j\\binom aj\\binom bjv^j}{(1-v)^{a+b+1}}$.",
+     "motivation": "These prove Hanna's binomial-square exponential identities in OEIS A036765, A186241 and A200731 (the cases $n=1,2,3$), and their infinite-binomial-sum versions via the Euler transform.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The identities are due to Paul D. Hanna (OEIS, 2011), as recorded in A036765, A186241 and A200731.",
+     "contribution": "Bivariate Lagrange inversion applied to $T=u(1+T)(1+vT)$ is combined with the first result to obtain the logarithm of $P_{3,n}$. The Euler transform follows from the Leibniz rule and Pascal's identity."
+    },
+    "zh": {
+     "title": "$P_{3,n}$ 的 Hanna 二项式平方对数恒等式与 Euler 变换",
+     "statement": "对 $r\\ge1$ 令 $S_r(v)=\\sum_{j=0}^r\\binom rj^2v^j$,$R_r(v)=\\sum_{j=0}^{r-1}\\binom{r-1}j\\binom rjv^j$。对每个整数 $n$ 及 $P=P_{3,n}$:$\\log P=\\sum_{r\\ge1}\\frac{(xP^{n-1})^r}{r}S_r(xP^n)$。对 $P=P_{3,1}$:$\\log\\bigl((1-x)P\\bigr)=\\sum_{r\\ge1}\\frac1r\\Bigl(\\frac{x^2P}{(1-x)^2}\\Bigr)^rR_r(x)$。对 $a,b\\ge0$,作为 $v$ 的形式幂级数:$\\sum_{j\\ge0}\\binom{a+j}j\\binom{b+j}jv^j=\\dfrac{\\sum_j\\binom aj\\binom bjv^j}{(1-v)^{a+b+1}}$。",
+     "motivation": "这些结果证明了 OEIS A036765、A186241、A200731 中 Hanna 的二项式平方指数恒等式($n=1,2,3$),以及通过 Euler 变换得到的无穷二项式和形式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些恒等式属于 Paul D. Hanna(OEIS,2011),记录于 A036765、A186241 与 A200731。",
+     "contribution": "对 $T=u(1+T)(1+vT)$ 应用二元 Lagrange 反演,并结合第一个结果得到 $P_{3,n}$ 的对数。Euler 变换由 Leibniz 法则与 Pascal 恒等式得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs bivariate Lagrange inversion on top of the first result and the most delicate bookkeeping of formal sums.",
+     "zh": "它在第一个结果之上还需要二元 Lagrange 反演,且形式和的处理最为细致。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-94a89c9ef5cf94f3143ef7b1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both infinite sums over r ≥ 1 are checked one coefficient at a time, with only r ∈ [1,k] kept. This truncation is exact. In (hanna1) the r-th summand (xP^{n−1})^r S_r(xP^n) has order exactly r, since S_r has constant term 1. In (hanna2) the r-th summand has order 2r. At k = 0 both sides are 0. `S` and `Rpoly` match the source definitions of S_r and R_r. Negative powers use the formal reciprocal over ℚ, and (1−x)^{−2} is `invOfUnit`. (hanna1) is quantified over every integer n, and (hanna2) is stated for n = 1, as in the source. The Euler transform is an identity of series in ℤ[[v]] for all a, b ≥ 0. Its right-hand sum is cut off at j ≤ a, which is exact because binom(a,j) = 0 for j > a."
+   },
+   "provenance": {
+    "whole_key": "a561357b22dafff67f46e7bdf25a7f0f8dfcbb2dd2b1ba89ceb16d104e3ca8b2",
+    "child_key": "b2e52354408c1231d14d5495ebed67072946b03dc5796babaf7d59be42916e7b",
+    "whole_proposal_sha256": "03128b0ad18d31a72b07e8c591a36a901d7d7efb31891bc1e0795ba91138c9f1",
+    "whole_audit_sha256": "fcea4f9bcb89ee2b3429279b2a49eda428dea7310ebf6ab23dead20fdd68b453",
+    "proposal_sha256": "9b57f9bf645b1f3c345ae4763300c74c6a055b3cf40ccc50f38b7b17dbae65c7",
+    "audit_sha256": "236cbfee47c89136bfee0076363b040c925e05402c01764ad41bf4d2d4d50f4f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

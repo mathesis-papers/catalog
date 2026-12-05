@@ -1,0 +1,793 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a386381-ordinary-euler-totient-propagation",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24636719-shorter-shifts-for-kurkov-s-euler-divisor-conjecture",
+  "revision": "ea544012b42b82cbbcd6466c69b219eaf42857de",
+  "tree": "b82d87c0f935cff44ccdc93fa47ecf74b5efa055"
+ },
+ "archive_sha256": "831c30069b5cdbb4b1c8c7e46a1430dbdd3f3a3789d1e30bcc3d6810b8a9cd7e",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24636719\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.24636720\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16900, \"sha256\": \"831c30069b5cdbb4b1c8c7e46a1430dbdd3f3a3789d1e30bcc3d6810b8a9cd7e\", \"url\": \"/api/v1/collected-papers/oeis-a386381-ordinary-euler-totient-propagation/files/source?version=4\"}, \"work\": \"oeis-a386381-ordinary-euler-totient-propagation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a5a15c2c586ebda5198f5a7c",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 2429..2676 sha256 5e4793fd858af5e50df1a369de4e66d87db257a319e266f1346c493d4707161e"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Theorem 1 (both clauses).\ndef wishpool_target_prop : Prop :=\n  (∀ d k : ℕ, 2 < d → d ∣ eulerUD k → ∀ m : ℕ, d ∣ eulerUD (k + m * Nat.totient d)) ∧\n  (∀ k : ℕ, k ≠ 3 → ∀ m : ℕ,\n    eulerUD k ∣ eulerUD (k + m * Nat.totient (eulerUD k)))\n",
+   "target_sha256": "09d2638e6dc36b02860c8ccc6611f9178ced41d8a3b04d2d71ed5d2cb2890bb6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "09d2638e6dc36b02860c8ccc6611f9178ced41d8a3b04d2d71ed5d2cb2890bb6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:08:42.651963152Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_n$ are the ordinary Euler up/down numbers (OEIS A000111), defined by $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$; values $1,1,1,2,5,16,61,272,\\dots$. $\\varphi$ is Euler's totient.",
+     "domains": "$d,k,m$ nonnegative integers.",
+     "quantifiers": "Clause 1: for all $d,k$ with $d>2$ and $d\\mid E_k$, for all $m\\ge0$: $d\\mid E_{k+m\\varphi(d)}$. Clause 2: for all $k\\ne3$ and all $m\\ge0$: $E_k\\mid E_{k+m\\varphi(E_k)}$.",
+     "assumptions": "Clause 1: $d>2$, $d\\mid E_k$. Clause 2: $k\\ne3$.",
+     "conclusions": "$d\\mid E_{k+m\\varphi(d)}$ for all $m\\ge0$; and $E_k\\mid E_{k+m\\varphi(E_k)}$ for all $k\\neq 3$, $m\\ge0$.",
+     "boundaries": "$m=0$ included (trivial). $d\\le2$ excluded; $d=2$ genuinely fails (Corollary 6: $2\\mid E_3$ but $2\\nmid E_4$). $k=3$ excluded from clause 2. $k=0,1,2$ are covered since $E_k=1$.",
+     "nonvacuity": "$65\\mid E_{12}=2702765$ (source example); $E_4=5$ with $d=5$; $8\\mid E_7=272$.",
+     "why_useful": "Settles both clauses of Kurkov's Conjecture 2 with a self-contained argument that handles all early indices explicitly.",
+     "prerequisites": "Lemma 3 (odd prime powers, via Lemma 2), Lemma 4 (2-adic divisibility), multiplicativity of $\\varphi$, monotonicity $E_{n+2}\\ge E_{n+1}$ from the recurrence. Also follows from Young (2001, Thm 3.3) / Carlitz (1954) plus tangent-number valuations."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Totient shifts propagate divisors of Euler up/down numbers",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$ (values $1,1,1,2,5,16,61,272,\\dots$), and $\\varphi$ is Euler's totient. (1) If $d>2$, $d\\mid E_k$ and $m\\ge0$, then $d\\mid E_{k+m\\varphi(d)}$. (2) Consequently, for every $k\\ne3$ and $m\\ge0$, $E_k\\mid E_{k+m\\varphi(E_k)}$. Here $d,k,m$ are nonnegative integers. The case $d=2$ fails ($2\\mid E_3$ but $2\\nmid E_4$) and $k=3$ is excluded in (2).",
+     "motivation": "Kurkov's Conjecture 2 in OEIS A386381 asks whether divisibility of Euler up/down numbers propagates along shifts by multiples of the totient. This settles both clauses of the conjecture, e.g. $65\\mid E_{12}=2702765$ forces $65\\mid E_{12+48m}$.",
+     "credit": "The conjecture is due to M. Kurkov (OEIS A386381, Conjecture 2). The proof here is by Haobo Ma and Wenlin Zhang; the note remarks that both clauses also follow from Young (2001, Theorem 3.3) or Carlitz (1954, (1.5)–(1.6)) together with the classical 2-adic valuation of tangent numbers.",
+     "contribution": "The proof combines a corrected finite-sum congruence at odd prime powers (Lemma 3, derived via Lemma 2) with the 2-adic divisibility of tangent numbers (Lemma 4), glued by multiplicativity of $\\varphi$. Early indices are treated explicitly, using monotonicity $E_{n+2}\\ge E_{n+1}$ from the recurrence, so that only the genuine exception $k=3$ remains."
+    },
+    "zh": {
+     "title": "欧拉上下数整除性在欧拉函数平移下的传递",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$（取值 $1,1,1,2,5,16,61,272,\\dots$），$\\varphi$ 为欧拉函数。(1) 若 $d>2$，$d\\mid E_k$，$m\\ge0$，则 $d\\mid E_{k+m\\varphi(d)}$。(2) 因此对任意 $k\\ne3$ 与 $m\\ge0$，有 $E_k\\mid E_{k+m\\varphi(E_k)}$。这里 $d,k,m$ 为非负整数。$d=2$ 时结论不成立（$2\\mid E_3$ 但 $2\\nmid E_4$），(2) 中须排除 $k=3$。",
+     "motivation": "OEIS A386381 中 Kurkov 的猜想 2 询问欧拉上下数的整除性是否沿欧拉函数倍数的平移传递。本结果解决了该猜想的两个分句，例如 $65\\mid E_{12}=2702765$ 蕴含 $65\\mid E_{12+48m}$。",
+     "credit": "该猜想由 M. Kurkov 提出（OEIS A386381，猜想 2）。本文证明由 Haobo Ma 与 Wenlin Zhang 给出；文中指出两个分句也可由 Young（2001，定理 3.3）或 Carlitz（1954，(1.5)–(1.6)）结合正切数的经典 2-adic 赋值推出。",
+     "contribution": "证明将奇素数幂处的修正有限和同余（引理 3，经由引理 2 得到）与正切数的 2-adic 整除性（引理 4）结合，并利用 $\\varphi$ 的积性。早期指标被显式处理，其中用到由递推得到的单调性 $E_{n+2}\\ge E_{n+1}$，最终仅剩真正的例外 $k=3$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem of the paper, with the heaviest proof, drawing on the odd prime-power congruence, the 2-adic lemma and the odd-modulus equivalence.",
+     "zh": "本文的主定理，证明最复杂，依赖奇素数幂同余、2-adic 引理及奇模等价。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5a875355752c7301c0db2958"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-860da698425f6ac2fd210d3b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a339e63d0fa61373613c9871"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`eulerUD` is defined by the recurrence E_{n+2}=sum_{j=0}^n C(n,j)E_jE_{n+1-j} that the source itself derives from U''=UU' (proof of Theorem 1), with E_0=E_1=1; this determines the EGF coefficients of sec+tan uniquely (checked: E_2=1, E_3=2, E_4=5), and `n + 1 - j` is exact since j ≤ n. The conjunction `(∀ d k, 2 < d → d ∣ eulerUD k → ∀ m, d ∣ eulerUD (k + m * Nat.totient d)) ∧ (∀ k, k ≠ 3 → ∀ m, eulerUD k ∣ eulerUD (k + m * Nat.totient (eulerUD k)))` reproduces both clauses of Theorem 1 with the same hypotheses d>2 and k≠3, m≥0, and no added or dropped assumptions."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "ec0c7b9203e859a4e3fe518678db624c7faf438bc228b84d4b5e4d936cd0026b",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "95f5ad86ab47ad32f06fe670df21b61bab85a29ffa03202369170ab5349deac9",
+    "audit_sha256": "a55d99ffbe8d4dabfd86b76c01e15abff5831646bd558dfe8d7b331f8a88e569"
+   }
+  },
+  {
+   "id": "direct-5a875355752c7301c0db2958",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 5290..5551 sha256 7ab4968e6aa5efd0d9f83033275287512ddcad7ef05dd9cd9ed711aa5ccf2000; quote_2: bytes 4487..4677 sha256 8108441b276656715162a3d436e981de2fa4cbccbcd82de0769176087e098327"
+   },
+   "lean": "import Mathlib\n\n-- A_b(n), source eq. (signed)/(integral): EGF 2e^{bt}/(1+e^{2t}); the source shows\n-- A_b(0) = 1 and, for n > 0, A_b(n) = b^n - ∑_{j<n} C(n,j) 2^{n-j-1} A_b(j).\n-- Here written for index n+1, so 2^{(n+1)-j-1} = 2^{n-j} with j ≤ n.\ndef signedA (b : ℕ) : ℕ → ℤ\n  | 0 => 1\n  | (n + 1) => (b : ℤ) ^ (n + 1) - ∑ j : Fin (n + 1),\n      ((n + 1).choose j : ℤ) * 2 ^ (n - j) * signedA b j\ndecreasing_by omega\n\n-- Lemma 2 (corrected finite sum), for b ∈ {0,1}.\ndef wishpool_target_prop : Prop :=\n  ∀ p r b n : ℕ, p.Prime → Odd p → 1 ≤ r → (b = 0 ∨ b = 1) →\n    ((1 - (-1 : ℤ) ^ (b * ((p - 1) / 2)) * (p : ℤ) ^ n) * signedA b n ≡\n      ∑ h ∈ (Finset.range (p ^ r)).filter (fun h => ¬ p ∣ 2 * h + b),\n        (-1 : ℤ) ^ h * ((2 * h + b : ℕ) : ℤ) ^ n\n      [ZMOD ((p ^ r : ℕ) : ℤ)])\n",
+   "target_sha256": "7e09fae0904df02fb2807e7ad60780f354a204bbfe4fa9823e59e20d14beb548",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7e09fae0904df02fb2807e7ad60780f354a204bbfe4fa9823e59e20d14beb548",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:08:53.157505832Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $b\\in\\{0,1\\}$, $A_b(n)$ are the EGF coefficients of $2e^{bt}/(1+e^{2t})$; equivalently (source eq. (integral)) $A_b(0)=1$ and $A_b(n)=b^n-\\sum_{j=0}^{n-1}\\binom nj2^{n-j-1}A_b(j)$ for $n>0$. $\\varepsilon_b=(-1)^{b(p-1)/2}$. Convention $z^0=1$ also for $z=0$.",
+     "domains": "$p$ an odd prime, $r\\ge1$, $b\\in\\{0,1\\}$, $n\\ge0$, all integers; congruence in $\\mathbb Z$ modulo $q=p^r$.",
+     "quantifiers": "For all odd primes $p$, all $r\\ge1$, $b\\in\\{0,1\\}$, $n\\ge0$.",
+     "assumptions": "$p$ odd prime, $r\\ge1$, $b\\in\\{0,1\\}$.",
+     "conclusions": "$(1-\\varepsilon_bp^n)A_b(n)\\equiv\\sum_{0\\le h<q,\\ p\\nmid 2h+b}(-1)^h(2h+b)^n\\pmod q$.",
+     "boundaries": "$n=0$ included (left side $0\\cdot A_b(0)$ if $\\varepsilon_b=1$, right side counts terms with signs). $r=1$ included.",
+     "nonvacuity": "Any odd prime, e.g. $p=3,r=1,b=1,n=2$: $A_1(2)=-1$.",
+     "why_useful": "The correction factor $1-\\varepsilon_bp^n$ is a unit for $n>0$, so this transfers zero residues at every positive index, including indices below the prime-power exponent; it drives Lemma 3 and hence all odd-modulus results.",
+     "prerequisites": "Finite geometric identity (Carlitz (1.5)-(1.6)); Young (3.9)-(3.13) are the analogous Euler-polynomial congruences."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected alternating-sum congruence modulo odd prime powers",
+     "statement": "For $b\\in\\{0,1\\}$ define integers $A_b(n)$ by $\\frac{2e^{bt}}{1+e^{2t}}=\\sum_{n\\ge0}A_b(n)t^n/n!$ (equivalently $A_b(0)=1$ and $A_b(n)=b^n-\\sum_{j=0}^{n-1}\\binom nj 2^{n-j-1}A_b(j)$ for $n>0$). Let $p$ be an odd prime, $r\\ge1$, $q=p^r$, $\\varepsilon_b=(-1)^{b(p-1)/2}$, with the convention $z^0=1$ also for $z=0$. Then for every $n\\ge0$, $(1-\\varepsilon_bp^n)A_b(n)\\equiv\\sum_{0\\le h<q,\\ p\\nmid 2h+b}(-1)^h(2h+b)^n\\pmod q$.",
+     "motivation": "For $n>0$ the factor $1-\\varepsilon_bp^n$ is a unit modulo $p$, so the congruence transfers zero residues at every positive index, including indices smaller than the prime-power exponent. This is what makes the propagation results at odd moduli work.",
+     "credit": "Due to Haobo Ma and Wenlin Zhang; the note describes it as a finite-sum form of the corrected congruences of Young (2001, (3.9)–(3.13)), derivable from Carlitz (1954, (1.5)–(1.6)).",
+     "contribution": "The proof uses a finite geometric-sum identity in the spirit of Carlitz to express the generating function modulo $p^r$ as a sum over residues, then reads off coefficients. The terms with $p\\mid 2h+b$ account for the correction factor. It underlies Lemma 3 and hence all odd-modulus results."
+    },
+    "zh": {
+     "title": "奇素数幂模下修正的有限交错和同余",
+     "statement": "对 $b\\in\\{0,1\\}$，由 $\\frac{2e^{bt}}{1+e^{2t}}=\\sum_{n\\ge0}A_b(n)t^n/n!$ 定义整数 $A_b(n)$（等价地，$A_b(0)=1$，且当 $n>0$ 时 $A_b(n)=b^n-\\sum_{j=0}^{n-1}\\binom nj 2^{n-j-1}A_b(j)$）。设 $p$ 为奇素数，$r\\ge1$，$q=p^r$，$\\varepsilon_b=(-1)^{b(p-1)/2}$，并约定 $z^0=1$（$z=0$ 时亦然）。则对任意 $n\\ge0$，$(1-\\varepsilon_bp^n)A_b(n)\\equiv\\sum_{0\\le h<q,\\ p\\nmid 2h+b}(-1)^h(2h+b)^n\\pmod q$。",
+     "motivation": "当 $n>0$ 时，因子 $1-\\varepsilon_bp^n$ 模 $p$ 可逆，因此该同余在每个正指标（包括小于素数幂指数的指标）上传递零剩余。这正是奇模传递结果得以成立的关键。",
+     "credit": "由 Ma 与 Zhang 给出；文中称其为 Young（2001，(3.9)–(3.13)）修正同余的有限和形式，可由 Carlitz（1954，(1.5)–(1.6)）推出。",
+     "contribution": "证明利用 Carlitz 式的有限几何和恒等式，将母函数模 $p^r$ 表为对剩余类的求和，再比较系数；$p\\mid 2h+b$ 的项产生修正因子。它是引理 3 以及所有奇模结果的基础。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "A technical congruence with a generating-function proof; best approached after the simpler statements.",
+     "zh": "一个技术性同余，证明依赖母函数，宜在较简单的命题之后处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`signedA b` is the source's integrality recurrence (eq. integral) shifted to index n+1, so 2^{(n+1)-j-1} becomes `2 ^ (n - j)` with j ≤ n, exactly; A_b(0)=1 and it agrees with the EGF 2e^{bt}/(1+e^{2t}) (e.g. A_1(1)=0, A_1(2)=-1). The statement quantifies over odd primes p, r ≥ 1, b ∈ {0,1}, all n, with ε_b=`(-1)^(b*((p-1)/2))` (exact since p odd), the sum over `range (p^r)` filtered by `¬ p ∣ 2*h+b` with terms (-1)^h(2h+b)^n, and `Int.ModEq` modulo p^r; Lean's 0^0=1 matches the source's convention z^0=1."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "88ca76faf3f144acd82411483b43579b2d81238cf6754feadc371da7541c9020",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "cf9387133aa92beedcbbbd585b98957702e494150e74bbd6d734b0ee631d3866",
+    "audit_sha256": "b98805dce5cb67677cf5ce25f51205dc785ed5451b28e6b431f674170673fd98"
+   }
+  },
+  {
+   "id": "direct-860da698425f6ac2fd210d3b",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 7758..7817 sha256 17c35b3515b4895b0db99fe1819428f0ad7c28956f33a92152c405dd9404a54c"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Lemma 4: E_{2s} is odd and 2^s ∣ E_{2s+1}.\ndef wishpool_target_prop : Prop :=\n  ∀ s : ℕ, Odd (eulerUD (2 * s)) ∧ 2 ^ s ∣ eulerUD (2 * s + 1)\n",
+   "target_sha256": "cd4eaba8195f77c427ff1e79c40e25ca5c3d69c1d0e9b0d3610abfca690102de",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cd4eaba8195f77c427ff1e79c40e25ca5c3d69c1d0e9b0d3610abfca690102de",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:09:06.163474555Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_n$ Euler up/down numbers (EGF $\\sec x+\\tan x$).",
+     "domains": "$s\\ge0$ integer.",
+     "quantifiers": "For all $s\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$E_{2s}$ is odd and $2^s\\mid E_{2s+1}$.",
+     "boundaries": "$s=0$: $E_0=1$ odd, $2^0\\mid E_1$.",
+     "nonvacuity": "Unconditional; e.g. $E_7=272=2^4\\cdot17$, $2^3\\mid E_7$.",
+     "why_useful": "Handles the factor of two in Theorems 1 and 7 and the boundary Corollary 6.",
+     "prerequisites": "Differential equations $T'=1+T^2$, $S'=ST$ and the evenness of $\\binom{2s}{j}$ for odd $j$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Parity of secant numbers and 2-power divisibility of tangent numbers",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$. For every integer $s\\ge0$, $E_{2s}$ is odd and $2^s\\mid E_{2s+1}$.",
+     "motivation": "It controls the prime 2 in the propagation theorems, and it gives the boundary behaviour (for example the exception at $k=3$).",
+     "credit": "Classical facts about secant and tangent numbers, proved in the note by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof uses the differential equations $T'=1+T^2$ for tangent and $S'=ST$ for secant, which give recurrences for the coefficients, and the evenness of $\\binom{2s}{j}$ for odd $j$, then argues by induction on $s$."
+    },
+    "zh": {
+     "title": "正割数的奇偶性与正切数的 2 幂整除性",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$。对任意整数 $s\\ge0$，$E_{2s}$ 为奇数，且 $2^s\\mid E_{2s+1}$。",
+     "motivation": "它控制传递定理中素数 2 的行为，并给出边界情形（例如 $k=3$ 处的例外）。",
+     "credit": "关于正割数与正切数的经典事实，由 Ma 与 Zhang 在文中给出证明。",
+     "contribution": "证明利用微分方程 $T'=1+T^2$（正切）与 $S'=ST$（正割）得到系数递推，以及 $j$ 为奇数时 $\\binom{2s}{j}$ 为偶数这一事实，对 $s$ 归纳。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, elementary and self-contained: an induction from the defining recurrence, a good entry point.",
+     "zh": "简短、初等且自足：由定义递推出发的归纳，是很好的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∀ s, Odd (eulerUD (2*s)) ∧ 2^s ∣ eulerUD (2*s+1)` is word-for-word Lemma 4 for all s ≥ 0, including s=0. `eulerUD` is the source-derived recurrence for E_n, so the definition is faithful."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "f21e5d97e066254f1da63100ca118fa166950c5654f6978ca4a5f6412cbf24bc",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "2caeaff762e99c5ba764d310bc12266eeb41f4071968b933ef0ce7e2dfed4be3",
+    "audit_sha256": "bc1e38bae6b1a29a81613a66f4742d20e908b4e1e9a8be8ff6cc2ec31961f19b"
+   }
+  },
+  {
+   "id": "direct-a339e63d0fa61373613c9871",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 10226..10353 sha256 a5557872cd52c085de54903360a4619cf4f8d6896d27289bd195e54a25b1fe1d"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Corollary 5: odd-modulus equivalence under totient shifts.\ndef wishpool_target_prop : Prop :=\n  ∀ d k m : ℕ, Odd d → 0 < d → 0 < k →\n    (d ∣ eulerUD k ↔ d ∣ eulerUD (k + m * Nat.totient d))\n",
+   "target_sha256": "81f21d6bf84abe688847714c36a873b18c0073d31833d81814f71f11a7459555",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "81f21d6bf84abe688847714c36a873b18c0073d31833d81814f71f11a7459555",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:09:19.212849009Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_n$ Euler up/down numbers; $\\varphi$ Euler's totient.",
+     "domains": "$d$ odd positive integer; $k>0$; $m\\ge0$.",
+     "quantifiers": "For all odd $d\\ge1$, all $k\\ge1$, all $m\\ge0$.",
+     "assumptions": "$d$ odd, $d>0$, $k>0$.",
+     "conclusions": "$d\\mid E_k\\iff d\\mid E_{k+m\\varphi(d)}$.",
+     "boundaries": "$d=1$ trivial, included. $k=0$ excluded and genuinely fails ($5\\nmid E_0$, $5\\mid E_4$). Even $d$ excluded and fails ($8\\nmid E_3$, $8\\mid E_7$).",
+     "nonvacuity": "$d=5,k=4$: $5\\mid E_4=5$; $d=65,k=12$.",
+     "why_useful": "Gives the converse direction for odd moduli and refutes Kurkov's original biconditional for even moduli.",
+     "prerequisites": "Lemma 3 applied to each prime power with multiplier $m\\varphi(d)/\\varphi(q)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-modulus equivalence under totient shifts",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$, and $\\varphi$ is Euler's totient. For every odd positive integer $d$, every $k>0$ and every $m\\ge0$: $d\\mid E_k\\iff d\\mid E_{k+m\\varphi(d)}$.",
+     "motivation": "It gives the converse direction for odd moduli, which Kurkov's original biconditional suggested, and shows the biconditional fails for even moduli ($8\\nmid E_3$ but $8\\mid E_7$) and at $k=0$ ($5\\nmid E_0$, $5\\mid E_4$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Corollary 5); the prime-power case is Lemma 3.",
+     "contribution": "Apply the odd prime-power congruence (Lemma 3) to each prime power $q\\parallel d$ with multiplier $m\\varphi(d)/\\varphi(q)$, and combine by the Chinese remainder theorem. The equivalence follows because the correction factor is a unit for positive indices."
+    },
+    "zh": {
+     "title": "欧拉函数平移下的奇模等价",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$，$\\varphi$ 为欧拉函数。对任意正奇数 $d$、任意 $k>0$ 与任意 $m\\ge0$：$d\\mid E_k\\iff d\\mid E_{k+m\\varphi(d)}$。",
+     "motivation": "它给出奇模情形的逆向蕴含（Kurkov 原始双向命题所暗示的），并说明对偶数模（$8\\nmid E_3$ 但 $8\\mid E_7$）及 $k=0$（$5\\nmid E_0$，$5\\mid E_4$）该等价不成立。",
+     "credit": "由 Ma 与 Zhang 证明（推论 5）；素数幂情形即引理 3。",
+     "contribution": "对 $d$ 的每个素数幂因子 $q\\parallel d$，以倍数 $m\\varphi(d)/\\varphi(q)$ 应用奇素数幂同余（引理 3），再用中国剩余定理合并。由于修正因子在正指标处为单位，等价性随之成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Follows quickly from the odd prime-power congruence once that is available.",
+     "zh": "在奇素数幂同余可用之后，推导较为直接。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5a875355752c7301c0db2958"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement `∀ d k m, Odd d → 0 < d → 0 < k → (d ∣ eulerUD k ↔ d ∣ eulerUD (k + m * Nat.totient d))` matches Corollary 5 exactly: odd positive d, k>0, m≥0, and a biconditional. The k>0 and oddness hypotheses are necessary, as the source's counterexamples show, so they are neither dropped nor added."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "64eb414e4f2206f3fb097afe63bac390dda2c3b5f79cfaca988e7b1386e3d532",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "a1157e7d033a3a802bc3806d7537346bd8d561e4a7cad59f5eb5cbf9eda6d63f",
+    "audit_sha256": "9bef464c1ce5144b683c6bfffd0eab4fe3ae53ec2c8f3383047f289fb2d95311"
+   }
+  },
+  {
+   "id": "direct-378dfde8c8fd347628f580d9",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 10963..11100 sha256 916be85b34180d546285dc6698b97f2990feb7aedd0d4a402f19a71d7fb620f2"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Corollary 6: at k = 3 the particular divisibility holds exactly for even m.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, eulerUD 3 ∣ eulerUD (3 + m * Nat.totient (eulerUD 3)) ↔ 2 ∣ m\n",
+   "target_sha256": "62b5b65efde098fa973787bb7a31576e3c7cd9cfd60c4639ff88fa35f6bfa4bc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "62b5b65efde098fa973787bb7a31576e3c7cd9cfd60c4639ff88fa35f6bfa4bc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:09:31.165516273Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_n$ Euler up/down numbers; $\\varphi$ totient.",
+     "domains": "$m\\ge0$ integer.",
+     "quantifiers": "For all $m\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$E_3\\mid E_{3+m\\varphi(E_3)}\\iff 2\\mid m$.",
+     "boundaries": "$m=0$ included (both sides true).",
+     "nonvacuity": "$m=1$: $2\\nmid E_4=5$; $m=2$: $2\\mid E_5=16$.",
+     "why_useful": "Shows the exclusion $k\\ne3$ in Theorem 1 is necessary and that $d=2$ cannot be added.",
+     "prerequisites": "Lemma 4; $E_3=2$, $\\varphi(2)=1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact behaviour of the totient family at $k=3$",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$, and $\\varphi$ is Euler's totient. For every $m\\ge0$: $E_3\\mid E_{3+m\\varphi(E_3)}\\iff 2\\mid m$.",
+     "motivation": "It shows that the exclusion $k\\ne3$ in the main theorem is necessary and that $d=2$ cannot be admitted there.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Corollary 6).",
+     "contribution": "Since $E_3=2$ and $\\varphi(2)=1$, the claim is that $2\\mid E_{3+m}$ iff $m$ is even. This follows from the parity and 2-adic divisibility of Lemma 4: $E_{2s}$ is odd and $E_{2s+1}$ is even for $s\\ge1$."
+    },
+    "zh": {
+     "title": "$k=3$ 处欧拉函数族的精确行为",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$，$\\varphi$ 为欧拉函数。对任意 $m\\ge0$：$E_3\\mid E_{3+m\\varphi(E_3)}\\iff 2\\mid m$。",
+     "motivation": "它说明主定理中排除 $k=3$ 是必要的，且 $d=2$ 不能被纳入。",
+     "credit": "由 Ma 与 Zhang 证明（推论 6）。",
+     "contribution": "由于 $E_3=2$，$\\varphi(2)=1$，命题即 $2\\mid E_{3+m}$ 当且仅当 $m$ 为偶数。这由引理 4 的奇偶性与 2-adic 整除性得出：$s\\ge1$ 时 $E_{2s}$ 为奇数，$E_{2s+1}$ 为偶数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete, explicit statement about a single index; easy to test, with a short proof from the 2-adic lemma.",
+     "zh": "关于单个指标的具体显式命题，易于验证，由 2-adic 引理可简短证明。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-860da698425f6ac2fd210d3b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∀ m, eulerUD 3 ∣ eulerUD (3 + m * Nat.totient (eulerUD 3)) ↔ 2 ∣ m` parses as ∀ m, (… ↔ …) and is literally Corollary 6, without pre-evaluating E_3=2 or φ(2)=1. It is a nontrivial, unconditional statement for all m ≥ 0."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "ef33bccc0826043d13f01b1441cbe024763367db2c242851f78ab9c7c48be0e7",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "e8f2bedf363908f23dab9384e2de82b7991989fbe37895ec3e82e97271498190",
+    "audit_sha256": "8dcdb1c641004fd3171ce9d7f1c8d4cb92b4aefbd63875d1741a0ccee29e171f"
+   }
+  },
+  {
+   "id": "direct-05f7eb4257a5a4b6f11a5039",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 11968..12121 sha256 702c3c2bb71497e0fb042fc642a028ee9cd696fcb9e0ee0738327c1dffc9c90c; quote_2: bytes 11440..11504 sha256 b38af8dd3ba01e3bea6e441f077d5b65638e09e775607b317ec46d9f36279982"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Source Section 4: c(p^a) = 2^{a-2} if p = 2, a ≥ 3; p^{a-1}(p-1) otherwise.\ndef cpa (p a : ℕ) : ℕ := if p = 2 ∧ 3 ≤ a then 2 ^ (a - 2) else p ^ (a - 1) * (p - 1)\n\n-- Source Section 4: λ(1) = 1; for d > 1, λ(d) = lcm over p^a ∥ d of c(p^a).\ndef carmichaelLam (d : ℕ) : ℕ :=\n  if d = 1 then 1 else d.primeFactors.lcm (fun p => cpa p (d.factorization p))\n\n-- Theorem 7: Carmichael shifts.\ndef wishpool_target_prop : Prop :=\n  (∀ d k : ℕ, 2 < d → d ∣ eulerUD k → ∀ m : ℕ, d ∣ eulerUD (k + m * carmichaelLam d)) ∧\n  (∀ k : ℕ, k ≠ 3 → ∀ m : ℕ,\n    eulerUD k ∣ eulerUD (k + m * carmichaelLam (eulerUD k)))\n",
+   "target_sha256": "90c5aa5a7d30d1676868d18521773083fd7ff167e6655558c9a2be1a5ba0e50a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "90c5aa5a7d30d1676868d18521773083fd7ff167e6655558c9a2be1a5ba0e50a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:09:42.255071949Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\lambda(1)=1$; for $d>1$, $\\lambda(d)=\\operatorname{lcm}_{p^a\\parallel d}c(p^a)$ with $c(p^a)=2^{a-2}$ if $p=2,a\\ge3$, else $p^{a-1}(p-1)$ (Carmichael function). $E_n$ Euler up/down numbers.",
+     "domains": "$d,k,m$ nonnegative integers.",
+     "quantifiers": "For all $d>2$, $k$ with $d\\mid E_k$, all $m\\ge0$; and for all $k\\ne3$, $m\\ge0$.",
+     "assumptions": "Clause 1: $d>2$, $d\\mid E_k$. Clause 2: $k\\ne3$.",
+     "conclusions": "$d\\mid E_{k+m\\lambda(d)}$; $E_k\\mid E_{k+m\\lambda(E_k)}$.",
+     "boundaries": "$m=0$ trivial. $d=2$ excluded (fails, Cor. 6). $k=3$ excluded.",
+     "nonvacuity": "$65\\mid E_{12}$ and $\\lambda(65)=12<48=\\varphi(65)$, giving $65\\mid E_{12+12m}$ (source example).",
+     "why_useful": "Strictly strengthens Theorem 1 since $\\lambda(d)\\mid\\varphi(d)$ and can be much smaller.",
+     "prerequisites": "Lemma 3, Lemma 4, properties of $\\lambda$ ($\\lambda(d)$ even for $d>2$, $\\varphi(q)\\mid\\lambda(d)$ for odd prime powers $q\\mid d$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Carmichael-function shifts propagate divisors of Euler numbers",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$. $\\lambda$ is the Carmichael function: $\\lambda(1)=1$, and for $d>1$, $\\lambda(d)=\\operatorname{lcm}$ of $c(p^a)$ over $p^a\\parallel d$, where $c(p^a)=2^{a-2}$ if $p=2,a\\ge3$ and $c(p^a)=p^{a-1}(p-1)$ otherwise. If $d>2$, $d\\mid E_k$ and $m\\ge0$, then $d\\mid E_{k+m\\lambda(d)}$. In particular $E_k\\mid E_{k+m\\lambda(E_k)}$ for every $k\\ne3$ and $m\\ge0$.",
+     "motivation": "Since $\\lambda(d)\\mid\\varphi(d)$ and can be much smaller, this strengthens the totient-shift theorem: for $65\\mid E_{12}$ one gets period $\\lambda(65)=12$ instead of $\\varphi(65)=48$.",
+     "credit": "A new result of Haobo Ma and Wenlin Zhang (Theorem 7), strengthening their totient-shift theorem answering Kurkov's Conjecture 2.",
+     "contribution": "For odd prime powers $q\\mid d$ one has $\\varphi(q)\\mid\\lambda(d)$, so Lemma 3 applies with the multiplier $m\\lambda(d)/\\varphi(q)$. The 2-part is handled by Lemma 4, using that $\\lambda(d)$ is even for $d>2$. Small indices and the exception $k=3$ are treated as in the totient case."
+    },
+    "zh": {
+     "title": "卡迈克尔函数平移传递欧拉数的整除性",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$。$\\lambda$ 为卡迈克尔函数：$\\lambda(1)=1$；对 $d>1$，$\\lambda(d)$ 为所有 $p^a\\parallel d$ 对应的 $c(p^a)$ 的最小公倍数，其中当 $p=2,a\\ge3$ 时 $c(p^a)=2^{a-2}$，否则 $c(p^a)=p^{a-1}(p-1)$。若 $d>2$，$d\\mid E_k$，$m\\ge0$，则 $d\\mid E_{k+m\\lambda(d)}$。特别地，对任意 $k\\ne3$ 与 $m\\ge0$，有 $E_k\\mid E_{k+m\\lambda(E_k)}$。",
+     "motivation": "由于 $\\lambda(d)\\mid\\varphi(d)$ 且可小得多，这加强了欧拉函数平移定理：对 $65\\mid E_{12}$，周期为 $\\lambda(65)=12$ 而非 $\\varphi(65)=48$。",
+     "credit": "Ma 与 Zhang 的新结果（定理 7），加强了他们回答 Kurkov 猜想 2 的欧拉函数平移定理。",
+     "contribution": "对 $d$ 的奇素数幂因子 $q$，有 $\\varphi(q)\\mid\\lambda(d)$，故可取倍数 $m\\lambda(d)/\\varphi(q)$ 应用引理 3。2 部分用引理 4，并利用 $d>2$ 时 $\\lambda(d)$ 为偶数。小指标与例外 $k=3$ 的处理同欧拉函数情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A strengthening of the main theorem with the same ingredients plus properties of $\\lambda$.",
+     "zh": "主定理的加强，所用工具相同，另需 $\\lambda$ 的性质。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5a875355752c7301c0db2958"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-860da698425f6ac2fd210d3b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a339e63d0fa61373613c9871"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`carmichaelLam` follows the source's own definition: λ(1)=1, and for d>1 the lcm over prime factors p of c(p^{v_p(d)}), with `cpa` giving 2^{a-2} for p=2, a≥3 and p^{a-1}(p-1) otherwise (so c(2)=1 and c(4)=2, as the source requires). Both clauses of Theorem 7 (d>2, d∣E_k ⇒ d∣E_{k+mλ(d)}; and k≠3 ⇒ E_k∣E_{k+mλ(E_k)}) are encoded with exactly the source hypotheses. The junk value at d=0 is unreachable."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "7697534b974fee8efbe6e6b18b51a6d9c69868f5a4dc514f0f4b74739315a110",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "0af57b299f9172ace091448c7b0b78c75a158824194bae538e5182808878c36c",
+    "audit_sha256": "367096f2c222a2d90101393d3fe1e03a369cfbf36d436572821f57268f31df9d"
+   }
+  },
+  {
+   "id": "direct-03dce3ae210b7bc07d1f6698",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 13181..13282 sha256 f6a2273c75291795d5dccafe77231bd5ea2b3516ae5dc360af84dee15887a52b"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Source Section 4: c(p^a) = 2^{a-2} if p = 2, a ≥ 3; p^{a-1}(p-1) otherwise.\ndef cpa (p a : ℕ) : ℕ := if p = 2 ∧ 3 ≤ a then 2 ^ (a - 2) else p ^ (a - 1) * (p - 1)\n\n-- Source Section 4: λ(1) = 1; for d > 1, λ(d) = lcm over p^a ∥ d of c(p^a).\ndef carmichaelLam (d : ℕ) : ℕ :=\n  if d = 1 then 1 else d.primeFactors.lcm (fun p => cpa p (d.factorization p))\n\n-- Corollary 8: odd-modulus gcd periodicity.\ndef wishpool_target_prop : Prop :=\n  ∀ d k m : ℕ, Odd d → 0 < d → 0 < k →\n    Nat.gcd (eulerUD k) d = Nat.gcd (eulerUD (k + m * carmichaelLam d)) d\n",
+   "target_sha256": "636178073f5fe23b47e7ca5d05af20e4df927e803c88104af6d3aa7bd0c48638",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "636178073f5fe23b47e7ca5d05af20e4df927e803c88104af6d3aa7bd0c48638",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:09:54.272317666Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\lambda$ Carmichael function as defined in the source (see c6); $E_n$ Euler up/down numbers.",
+     "domains": "$d$ odd positive integer, $k>0$, $m\\ge0$.",
+     "quantifiers": "For all such $d,k,m$.",
+     "assumptions": "$d$ odd, $d>0$, $k>0$.",
+     "conclusions": "$\\gcd(E_k,d)=\\gcd(E_{k+m\\lambda(d)},d)$.",
+     "boundaries": "$d=1$ included (both sides 1). $k=0$ excluded. Even $d$ excluded and fails: $\\gcd(E_3,8)=2$, $\\gcd(E_5,8)=8$.",
+     "nonvacuity": "$d=65,k=12$: both gcds equal 65.",
+     "why_useful": "Gives periodicity of the full odd-part gcd structure, not just divisibility, with the short Carmichael period.",
+     "prerequisites": "Lemma 3 for each $p^e$, $e\\le a$, with $\\varphi(p^e)\\mid\\lambda(d)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-modulus gcd periodicity with Carmichael period",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$. $\\lambda$ is the Carmichael function: $\\lambda(1)=1$, and for $d>1$, $\\lambda(d)=\\operatorname{lcm}$ of $c(p^a)$ over $p^a\\parallel d$, where $c(p^a)=2^{a-2}$ if $p=2,a\\ge3$ and $c(p^a)=p^{a-1}(p-1)$ otherwise. For every odd positive integer $d$, every $k>0$ and every $m\\ge0$: $\\gcd(E_k,d)=\\gcd(E_{k+m\\lambda(d)},d)$.",
+     "motivation": "It gives periodicity of the entire odd-part gcd structure, not only of divisibility, with the short Carmichael period. It fails for even $d$: $\\gcd(E_3,8)=2$ but $\\gcd(E_5,8)=8$.",
+     "credit": "A new result of Haobo Ma and Wenlin Zhang (Corollary 8).",
+     "contribution": "Apply Lemma 3 to each $p^e$ with $e$ up to the exponent $a$ of $p$ in $d$, noting $\\varphi(p^e)\\mid\\lambda(d)$. Divisibility by each $p^e$ is then invariant under the shift, and so is the gcd."
+    },
+    "zh": {
+     "title": "以卡迈克尔函数为周期的奇模最大公因数周期性",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$。$\\lambda$ 为卡迈克尔函数：$\\lambda(1)=1$；对 $d>1$，$\\lambda(d)$ 为所有 $p^a\\parallel d$ 对应的 $c(p^a)$ 的最小公倍数，其中当 $p=2,a\\ge3$ 时 $c(p^a)=2^{a-2}$，否则 $c(p^a)=p^{a-1}(p-1)$。对任意正奇数 $d$、任意 $k>0$ 与任意 $m\\ge0$：$\\gcd(E_k,d)=\\gcd(E_{k+m\\lambda(d)},d)$。",
+     "motivation": "它以较短的卡迈克尔周期给出整个奇部最大公因数结构（而非仅整除性）的周期性。对偶数 $d$ 不成立：$\\gcd(E_3,8)=2$ 而 $\\gcd(E_5,8)=8$。",
+     "credit": "Ma 与 Zhang 的新结果（推论 8）。",
+     "contribution": "对 $d$ 中 $p$ 的指数 $a$ 以内的每个 $p^e$ 应用引理 3，并注意 $\\varphi(p^e)\\mid\\lambda(d)$。于是对每个 $p^e$ 的整除性在平移下不变，最大公因数亦然。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Direct consequence of the odd prime-power congruence, with the Carmichael period.",
+     "zh": "由奇素数幂同余与卡迈克尔周期直接得出。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5a875355752c7301c0db2958"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a339e63d0fa61373613c9871"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Nat.gcd (eulerUD k) d = Nat.gcd (eulerUD (k + m * carmichaelLam d)) d` under Odd d, 0<d, 0<k matches Corollary 8 exactly. It uses the faithful source λ and the same domain, and includes d=1."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "2661127c8a0f0aa9d9b729cd0d65d434b8379f364dd8ce05a40e229f57b3bc39",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "230182be9132d3f1c31b56c39b4ca9dd3391aaf11193bc61448ee0c508a20cfc",
+    "audit_sha256": "f5567170d847ad282e55e901cbe3bc0d2d4331b9d48bc4e9a03498da61c05e23"
+   }
+  },
+  {
+   "id": "direct-8fb102eb4f955a7bae2d688e",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 14728..15284 sha256 60c3fab4d8d72890d3f6878ccda32cc37236c01e2586d289e9bf707bc2d0f5c3"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Theorem 9: a positive integer h is a forward shift (for 2^r) if\n-- 2^r ∣ E_k implies 2^r ∣ E_{k+h} for every k ≥ 0.\ndef forwardShift (r h : ℕ) : Prop :=\n  0 < h ∧ ∀ k : ℕ, 2 ^ r ∣ eulerUD k → 2 ^ r ∣ eulerUD (k + h)\n\n-- Theorem 9: H_r is the least even integer ≥ log_2(r+2).\nnoncomputable def Hr (r : ℕ) : ℕ :=\n  sInf {h : ℕ | Even h ∧ Real.logb 2 ((r : ℝ) + 2) ≤ (h : ℝ)}\n\n-- Theorem 9: B_r = {b odd : r+1 ≤ b < r+1+H_r, b - v_2(b+1) < r}.\ndef Br (r : ℕ) : Set ℕ :=\n  {b | Odd b ∧ r + 1 ≤ b ∧ b < r + 1 + Hr r ∧\n    (b : ℤ) - (padicValNat 2 (b + 1) : ℤ) < (r : ℤ)}\n\n-- Theorem 9: s_r is the least forward shift.\nnoncomputable def sr (r : ℕ) : ℕ := sInf {h : ℕ | forwardShift r h}\n\ndef wishpool_target_prop : Prop :=\n  -- exact criterion\n  (∀ r : ℕ, 1 ≤ r → ∀ h : ℕ,\n    forwardShift r h ↔\n      (0 < h ∧ Even h ∧\n        ¬ ∃ b ∈ Br r, (r : ℤ) + 1 ≤ (b : ℤ) - (h : ℤ) ∧\n          (r : ℤ) ≤ (b : ℤ) - (h : ℤ) - (padicValInt 2 ((b : ℤ) - (h : ℤ) + 1) : ℤ))) ∧\n  -- all even h ≥ H_r work\n  (∀ r : ℕ, 1 ≤ r → ∀ h : ℕ, Even h → Hr r ≤ h → forwardShift r h) ∧\n  -- s_12 = 4\n  sr 12 = 4 ∧\n  -- limsup_{r→∞} s_r / log_2 r = 1, in ε-form\n  (∀ ε : ℝ, 0 < ε →\n    (∀ᶠ r : ℕ in Filter.atTop, (sr r : ℝ) / Real.logb 2 (r : ℝ) ≤ 1 + ε) ∧\n    (∃ᶠ r : ℕ in Filter.atTop, 1 - ε ≤ (sr r : ℝ) / Real.logb 2 (r : ℝ)))\n",
+   "target_sha256": "cc254fd17fcfe234baba830997cac80b1b6bdc1dde073622efeac4e2ad9a101e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cc254fd17fcfe234baba830997cac80b1b6bdc1dde073622efeac4e2ad9a101e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:10:05.110193722Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $r\\ge1$, a positive integer $h$ is a forward shift if for every $k\\ge0$, $2^r\\mid E_k\\Rightarrow 2^r\\mid E_{k+h}$. $H_r$ = least even integer $\\ge\\log_2(r+2)$. $\\mathcal B_r$ = set of odd $b$ with $r+1\\le b<r+1+H_r$ and $b-v_2(b+1)<r$. $s_r$ = least forward shift. $v_2$ = 2-adic valuation.",
+     "domains": "$r\\ge1$, $h\\ge1$, $k\\ge0$, $b$ integers; the limsup is over integers $r\\to\\infty$ of the real ratio $s_r/\\log_2 r$.",
+     "quantifiers": "For every $r\\ge1$ and every $h$: $h$ is a forward shift iff $h>0$, $h$ even and no $b\\in\\mathcal B_r$ satisfies both conditions. For every $r\\ge1$, every even $h\\ge H_r$ is a forward shift. $s_{12}=4$. $\\limsup_r s_r/\\log_2 r=1$.",
+     "assumptions": "$r\\ge1$.",
+     "conclusions": "Exact criterion; sufficiency of even $h\\ge H_r$; $s_{12}=4$; $\\limsup s_r/\\log_2 r=1$.",
+     "boundaries": "$r=1$: $H_1=2$. $h=0$ not a forward shift by definition. Equality $h=H_r$ included.",
+     "nonvacuity": "$r=12$: $H_{12}=4$, $h=2$ fails at $k=13$ ($v_2(E_{13})=12$, $v_2(E_{15})=11$), $h=4$ works.",
+     "why_useful": "Gives exact least-shift information for powers of two, showing shifts of size $O(\\log r)$ suffice and are needed infinitely often, far smaller than $\\lambda(2^r)$.",
+     "prerequisites": "$v_2(E_k)=k-v_2(k+1)$ for odd $k$ (Brent-Harvey tangent identity and von Staudt-Clausen), Lemma 4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact forward-shift criterion modulo $2^r$ and the size of the least shift",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$. For $r\\ge1$, a positive integer $h$ is a forward shift if $2^r\\mid E_k\\Rightarrow2^r\\mid E_{k+h}$ for every $k\\ge0$. Let $H_r$ be the least even integer $\\ge\\log_2(r+2)$ and $\\mathcal B_r=\\{b\\text{ odd}: r+1\\le b<r+1+H_r,\\ b-v_2(b+1)<r\\}$, where $v_2$ is the 2-adic valuation. Then the forward shifts are exactly the positive even $h$ for which there is no $b\\in\\mathcal B_r$ with both $b-h\\ge r+1$ and $b-h-v_2(b-h+1)\\ge r$. In particular every even $h\\ge H_r$ is a forward shift. If $s_r$ is the least forward shift, then $s_{12}=4$ and $\\limsup_{r\\to\\infty}s_r/\\log_2 r=1$.",
+     "motivation": "Shifts for powers of two are far shorter than $\\lambda(2^r)$ would suggest: $O(\\log r)$ suffices, and this size is needed infinitely often.",
+     "credit": "A new result of Haobo Ma and Wenlin Zhang (Theorem 9); the valuation formula uses Brent and Harvey (2011, eq. (14)) and the von Staudt–Clausen theorem.",
+     "contribution": "The proof rests on $v_2(E_k)=k-v_2(k+1)$ for odd $k$ (a Brent–Harvey tangent identity with von Staudt–Clausen) together with Lemma 4 for even indices. This turns forward-shift failure into a finite check on the window $\\mathcal B_r$, giving the criterion, the bound by $H_r$, the value $s_{12}=4$ and the limsup."
+    },
+    "zh": {
+     "title": "模 $2^r$ 的前向平移精确判据与最小平移的量级",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$。对 $r\\ge1$，称正整数 $h$ 为前向平移，若对每个 $k\\ge0$，$2^r\\mid E_k\\Rightarrow2^r\\mid E_{k+h}$。令 $H_r$ 为不小于 $\\log_2(r+2)$ 的最小偶数，$\\mathcal B_r=\\{b\\text{ 为奇数}: r+1\\le b<r+1+H_r,\\ b-v_2(b+1)<r\\}$，其中 $v_2$ 为 2-adic 赋值。则前向平移恰为这样的正偶数 $h$：不存在 $b\\in\\mathcal B_r$ 同时满足 $b-h\\ge r+1$ 与 $b-h-v_2(b-h+1)\\ge r$。特别地，每个偶数 $h\\ge H_r$ 都是前向平移。若 $s_r$ 为最小前向平移，则 $s_{12}=4$ 且 $\\limsup_{r\\to\\infty}s_r/\\log_2 r=1$。",
+     "motivation": "2 的幂模下的平移远短于 $\\lambda(2^r)$ 所暗示的量级：$O(\\log r)$ 即足够，且该量级无穷多次是必需的。",
+     "credit": "Ma 与 Zhang 的新结果（定理 9）；赋值公式使用 Brent 与 Harvey（2011，式 (14)）及 von Staudt–Clausen 定理。",
+     "contribution": "证明依赖奇数 $k$ 时 $v_2(E_k)=k-v_2(k+1)$（Brent–Harvey 正切恒等式结合 von Staudt–Clausen）以及偶数指标处的引理 4。由此前向平移的失败化为在窗口 $\\mathcal B_r$ 上的有限检验，进而得到判据、$H_r$ 界、$s_{12}=4$ 与上极限。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The sharpest result, needing exact 2-adic valuations and an asymptotic argument.",
+     "zh": "最精细的结果，需要精确的 2-adic 赋值与渐近论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-860da698425f6ac2fd210d3b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`forwardShift` includes positivity and the implication for all k ≥ 0, as the source defines. `Hr` is the least even natural number ≥ log_2(r+2), and its set is nonempty. `Br` and the criterion use ℤ arithmetic for b−v_2(b+1)<r, b−h≥r+1 and b−h−v_2(b−h+1)≥r, which avoids truncated subtraction, and the arguments of `padicValInt` are positive whenever they matter. The iff with `0 < h ∧ Even h ∧ ¬∃ b ∈ Br r, …`, the clause on even h ≥ H_r, `sr 12 = 4`, and the ε-form of limsup s_r/log_2 r = 1 (eventually ≤ 1+ε and frequently ≥ 1−ε for every ε>0) together are exactly Theorem 9. For a real sequence the ε-form is equivalent to limsup = 1, and the junk division at r ≤ 1 does not affect eventual or frequent statements."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "dc64e84dda58f02d90b1526ade85f87913f440c7de440cf7ffa4b0907f5ca9af",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "9a9839e9f2b34c2c2c9f3e9f6243f538b908a6b14a1b645874a05cd2a8eec008",
+    "audit_sha256": "1769cfbd7c654ec07d7b5c5f94939d5067c58655115f5b970435f0c4b50c000c"
+   }
+  },
+  {
+   "id": "direct-590d8544613efd48a0b106c3",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "3518e38f5066d4cb03cfa1ff9f0a21b3c1e683d8dd873babcd0690dc1fab0814",
+    "bytes": 21080,
+    "locator": "quote_1: bytes 16482..16603 sha256 a66a187f306b99598b61ea804c3e4531ed558d3a9e6b06c110f4339fcb498002"
+   },
+   "lean": "import Mathlib\n\n-- Ordinary Euler up/down numbers E_n (OEIS A000111), EGF sec x + tan x.\n-- Encoded by the recurrence stated in the source (from U'' = U U'):\n-- E_0 = E_1 = 1, E_{n+2} = ∑_{j=0}^{n} C(n,j) E_j E_{n+1-j}.\ndef eulerUD : ℕ → ℕ\n  | 0 => 1\n  | 1 => 1\n  | (n + 2) => ∑ j : Fin (n + 1), n.choose j * eulerUD j * eulerUD (n + 1 - j)\ndecreasing_by all_goals omega\n\n-- Source Section 4: c(p^a) = 2^{a-2} if p = 2, a ≥ 3; p^{a-1}(p-1) otherwise.\ndef cpa (p a : ℕ) : ℕ := if p = 2 ∧ 3 ≤ a then 2 ^ (a - 2) else p ^ (a - 1) * (p - 1)\n\n-- Source Section 4: λ(1) = 1; for d > 1, λ(d) = lcm over p^a ∥ d of c(p^a).\ndef carmichaelLam (d : ℕ) : ℕ :=\n  if d = 1 then 1 else d.primeFactors.lcm (fun p => cpa p (d.factorization p))\n\n-- Theorem 9: H_r is the least even integer ≥ log_2(r+2).\nnoncomputable def Hr (r : ℕ) : ℕ :=\n  sInf {h : ℕ | Even h ∧ Real.logb 2 ((r : ℝ) + 2) ≤ (h : ℝ)}\n\n-- Corollary 10: every multiple h = c·λ(u) with h ≥ H_r is a forward shift\n-- (positive, and 2^r u ∣ E_k ⇒ 2^r u ∣ E_{k+h} for all k ≥ 0) for 2^r u.\ndef wishpool_target_prop : Prop :=\n  ∀ r u c : ℕ, 1 ≤ r → Odd u → 1 < u → Hr r ≤ c * carmichaelLam u →\n    0 < c * carmichaelLam u ∧\n    ∀ k : ℕ, 2 ^ r * u ∣ eulerUD k → 2 ^ r * u ∣ eulerUD (k + c * carmichaelLam u)\n",
+   "target_sha256": "22a916a4ce1bef8683b22d3d738967d3b7af468449bff5a91d56db9a6b04340e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "22a916a4ce1bef8683b22d3d738967d3b7af468449bff5a91d56db9a6b04340e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:10:16.774297672Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\lambda$ Carmichael function (source definition); $H_r$ least even integer $\\ge\\log_2(r+2)$; a forward shift for divisibility by $M$ is a positive $h$ with $M\\mid E_k\\Rightarrow M\\mid E_{k+h}$ for all $k\\ge0$.",
+     "domains": "$r\\ge1$, $u>1$ odd, $c\\ge0$ (so $h=c\\lambda(u)$), $k\\ge0$.",
+     "quantifiers": "For all $r\\ge1$, odd $u>1$, $c$ with $c\\lambda(u)\\ge H_r$: $h=c\\lambda(u)$ is positive and for all $k$, $2^ru\\mid E_k\\Rightarrow 2^ru\\mid E_{k+h}$.",
+     "assumptions": "$r\\ge1$, $u$ odd, $u>1$, $c\\lambda(u)\\ge H_r$.",
+     "conclusions": "$c\\lambda(u)$ is a forward shift for $2^ru$.",
+     "boundaries": "$u=1$ excluded (covered by c8). Equality $c\\lambda(u)=H_r$ included.",
+     "nonvacuity": "$r=1$, $u=17$, $c=1$: $\\lambda(17)=16\\ge H_1=2$, and $2\\cdot17=34\\mid E_7=272$ (value from the source list), so the implication has a true premise; the conclusion gives $34\\mid E_{23}$.",
+     "why_useful": "Gives a short sufficient shift for even moduli with an odd part, combining the two-primary and odd results.",
+     "prerequisites": "Theorem 9 (c8) and Corollary 8 (c7)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mixed-modulus forward shifts for $2^r u$",
+     "statement": "$E_n$ denotes the Euler up/down numbers (OEIS A000111), $\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$. $\\lambda$ is the Carmichael function: $\\lambda(1)=1$, and for $d>1$, $\\lambda(d)=\\operatorname{lcm}$ of $c(p^a)$ over $p^a\\parallel d$, where $c(p^a)=2^{a-2}$ if $p=2,a\\ge3$ and $c(p^a)=p^{a-1}(p-1)$ otherwise. Let $H_r$ be the least even integer $\\ge\\log_2(r+2)$. For $r\\ge1$, odd $u>1$ and an integer $c\\ge0$ with $c\\lambda(u)\\ge H_r$, the shift $h=c\\lambda(u)$ is positive and satisfies $2^ru\\mid E_k\\Rightarrow2^ru\\mid E_{k+h}$ for every $k\\ge0$. In words, every multiple of $\\lambda(u)$ that is at least $H_r$ is a forward shift for divisibility by $2^ru$.",
+     "motivation": "It gives short sufficient shifts for even moduli with an odd part, combining the two-primary and odd-modulus results.",
+     "credit": "A new result of Haobo Ma and Wenlin Zhang (Corollary 10).",
+     "contribution": "Divisibility by $2^ru$ splits into divisibility by $2^r$ and by $u$. A multiple of $\\lambda(u)$ preserves the odd part by the Carmichael gcd periodicity, and an even shift at least $H_r$ preserves the $2^r$ part by the forward-shift theorem; a multiple of $\\lambda(u)$ is even since $\\lambda(u)$ is even for $u>2$."
+    },
+    "zh": {
+     "title": "$2^r u$ 的混合模前向平移",
+     "statement": "$E_n$ 表示欧拉上下数（OEIS A000111），$\\sec x+\\tan x=\\sum_{n\\ge0}E_n x^n/n!$。$\\lambda$ 为卡迈克尔函数：$\\lambda(1)=1$；对 $d>1$，$\\lambda(d)$ 为所有 $p^a\\parallel d$ 对应的 $c(p^a)$ 的最小公倍数，其中当 $p=2,a\\ge3$ 时 $c(p^a)=2^{a-2}$，否则 $c(p^a)=p^{a-1}(p-1)$。令 $H_r$ 为不小于 $\\log_2(r+2)$ 的最小偶数。对 $r\\ge1$、奇数 $u>1$ 及整数 $c\\ge0$ 且 $c\\lambda(u)\\ge H_r$，平移 $h=c\\lambda(u)$ 为正，且对每个 $k\\ge0$ 有 $2^ru\\mid E_k\\Rightarrow2^ru\\mid E_{k+h}$。即：不小于 $H_r$ 的 $\\lambda(u)$ 的每个倍数都是模 $2^ru$ 整除性的前向平移。",
+     "motivation": "它为带奇数部分的偶模给出较短的充分平移，综合了 2 部分与奇模的结果。",
+     "credit": "Ma 与 Zhang 的新结果（推论 10）。",
+     "contribution": "模 $2^ru$ 的整除性分解为模 $2^r$ 与模 $u$。$\\lambda(u)$ 的倍数由卡迈克尔最大公因数周期性保持奇部分，而不小于 $H_r$ 的偶平移由前向平移定理保持 $2^r$ 部分；因 $u>2$ 时 $\\lambda(u)$ 为偶数，其倍数亦为偶数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Combines the two preceding main results by a short argument.",
+     "zh": "用简短论证结合前面两个主要结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-03dce3ae210b7bc07d1f6698"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-8fb102eb4f955a7bae2d688e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Multiples of λ(u) are encoded as c·λ(u) with c ∈ ℕ and the hypothesis H_r ≤ c·λ(u). The conclusion is the unfolded forward-shift definition for modulus 2^r u: positivity, and 2^r u ∣ E_k ⇒ 2^r u ∣ E_{k+cλ(u)} for all k. The hypotheses r≥1 and odd u>1 are exactly Corollary 10's. Positivity is implied by H_r ≥ 2, so stating it adds no strength."
+   },
+   "provenance": {
+    "whole_key": "a8a342f696fa7bf3b5407c7e8d236ac2c19c7e5e6e6b26b485f1353471ef1fa5",
+    "child_key": "74dd9d363ec0ab7cd1ba3166964e6e2ba148b3ff8ba66a9eafecef72418702ac",
+    "whole_proposal_sha256": "fdac7b8cea2cc8652f0190e8b5e82ef726999fce1fdf5d52e5b4cc2537669a31",
+    "whole_audit_sha256": "8d320285b84a59480cfa7eb3e50431713917bcf90f6d04634f8b547c03bcf1c2",
+    "proposal_sha256": "930246a1f33c018203f441b9caf4ae055869c6431bef155f8f5da4af2144ddb7",
+    "audit_sha256": "918545781154e1bfc257a27d842d294a6fd12744673c0808a57cde1ae64aa1f8"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Odd prime-power equivalence (Lemma 3)",
+   "reason": "trivial_specialization_of:c4 (Corollary 5 with $d=p^r$, an odd positive integer, gives exactly Lemma 3)."
+  }
+ ]
+}

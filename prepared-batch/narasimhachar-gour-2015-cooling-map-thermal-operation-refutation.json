@@ -1,0 +1,784 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "narasimhachar-gour-2015-cooling-map-thermal-operation-refutation",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24209469-four-level-closure-separation-at-narasimhachar-gour-s-conjecture-1",
+  "revision": "80c3256e9f314c82b4f028914e24e65d34e0439d",
+  "tree": "7d99f643e97fea1eb1c6eafa6aa4854882649ac1"
+ },
+ "archive_sha256": "60795e9521b046dba2e73d47f9ccf7764e68a01890633c724d29f9e3d9391a20",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24209469\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24209470\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15951, \"sha256\": \"60795e9521b046dba2e73d47f9ccf7764e68a01890633c724d29f9e3d9391a20\", \"url\": \"/api/v1/collected-papers/narasimhachar-gour-2015-cooling-map-thermal-operation-refutation/files/source?version=3\"}, \"work\": \"narasimhachar-gour-2015-cooling-map-thermal-operation-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3484ecaa0289d9494cb7eb1b",
+   "candidate": "c1",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 8084..8248 sha256 24cea7dd14dce1ec0b92552da6288aa41999fa5ef3e762f10f01d03ed5d9d529; quote_2: bytes 2865..2972 sha256 78cf892ac93d45f80cbba0e038e360b77d0e2894528939009626ac4a0be7f6b8; quote_3: bytes 5235..5340 sha256 339862ba7078c0e38528149adbbc767056875e1741e4589409bc7fefc55359cc; quote_4: bytes 5695..5749 sha256 eaab869a38d098ed34a1bee0e4705aff908e5e4315d823c2291966263cbbed95"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- `B` of note.tex Eq. (eq:data). -/\nnoncomputable def ngB : Matrix (Fin 4) (Fin 2) ℂ :=\n  !![1, 0; 0, 1; 3/5, 4/5; 3/5, 4/5 * Complex.I]\n\n/-- `C = B B†` of Eq. (eq:data). -/\nnoncomputable def ngC : Matrix (Fin 4) (Fin 4) ℂ := ngB * ngBᴴ\n\n/-- `ρ = |+⟩⟨+|`, `|+⟩ = (1/2) ∑_j |j⟩`. -/\nnoncomputable def ngRho : Matrix (Fin 4) (Fin 4) ℂ := Matrix.of fun _ _ => (1 / 4 : ℂ)\n\n/-- Kraus operators of Eq. (eq:kraus). -/\nnoncomputable def ngK0 : Matrix (Fin 4) (Fin 4) ℂ := Matrix.diagonal ![1, 0, 3/5, 3/5]\nnoncomputable def ngK1 : Matrix (Fin 4) (Fin 4) ℂ :=\n  Matrix.diagonal ![0, 1, 4/5, 4/5 * Complex.I]\n\n/-- Theorem (thm:counterexample): the diagonal cooling transition ρ ↦ σ = C/4 given by\n`K_0, K_1` (with `H_S = diag(0,1,3,7)`) has no realization by any finite ground-space\nthermal operation. -/\ndef wishpool_target_prop : Prop :=\n  (star ngK0 * ngK0 + star ngK1 * ngK1 = 1) ∧\n  (ngK0 * ngRho * star ngK0 + ngK1 * ngRho * star ngK1 = (1 / 4 : ℂ) • ngC) ∧\n  ¬ ∃ (m : ℕ) (_ : 0 < m) (e : Fin m → ℝ) (U : Matrix (Fin 4 × Fin m) (Fin 4 × Fin m) ℂ),\n      ngEnergyConserving ![0, 1, 3, 7] e U ∧\n      ngThermalOut U e ngRho = (1 / 4 : ℂ) • ngC\n",
+   "target_sha256": "43e0e42e2024b5a0b80516f5bbc033727eddc37160a0f4838aba76c7528385b9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "43e0e42e2024b5a0b80516f5bbc033727eddc37160a0f4838aba76c7528385b9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:37:21.163707402Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thermal model (eq:thermal): for a nonzero finite-dimensional ancilla with Hamiltonian $H_A$, full ground-space projector $P_0$ and ground degeneracy $g=\\Tr P_0\\ge1$, and a unitary $U$ on system$\\otimes$ancilla with $[U,H_S\\otimes I+I\\otimes H_A]=0$, the output is $\\mathcal T(\\rho)=\\Tr_A[U(\\rho\\otimes P_0/g)U^\\dagger]$. Data (eq:data): $H_S=\\diag(0,1,3,7)$, $B$ the $4\\times2$ matrix with rows $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$, $C=BB^\\dagger$, $\\rho=|+\\rangle\\langle+|$ with $|+\\rangle=\\frac12\\sum_{j=0}^3|j\\rangle$ (all entries $1/4$), $\\sigma=C/4$. Kraus operators (eq:kraus): $K_0=\\diag(1,0,3/5,3/5)$, $K_1=\\diag(0,1,4/5,4i/5)$.",
+     "domains": "Ancilla dimension $m\\in\\mathbb N$, $m\\ge1$; ancilla energies $e:\\{0,..,m-1\\}\\to\\mathbb R$; $U$ a complex $4m\\times4m$ matrix.",
+     "quantifiers": "There do not exist $m\\ge1$, $e$, $U$ such that $U$ is unitary, commutes with the total Hamiltonian, and $\\mathcal T(\\rho)=\\sigma$.",
+     "assumptions": "None beyond the fixed data; the statement covers every finite ancilla Hamiltonian and every ground degeneracy.",
+     "conclusions": "(i) $K_0^\\dagger K_0+K_1^\\dagger K_1=I$ and $\\sum_rK_r\\rho K_r^\\dagger=C/4$ (the transition is a diagonal cooling map, as stated in the source just before the theorem), and (ii) no thermal operation of the form (eq:thermal) maps $\\rho$ to $\\sigma=C/4$.",
+     "boundaries": "Ground degeneracy $g=m$ (fully degenerate ancilla) and $g=1$ are both included; $m=0$ is excluded since the ancilla space is nonzero.",
+     "nonvacuity": "The statement is a nonexistence claim; the class of thermal operations is nonempty (e.g. $U=I$, any $e$), and the Kraus identities are nontrivial checks verified by the source's checker.",
+     "why_useful": "Refutes Narasimhachar–Gour Conjecture 1 (Supplementary Sec. S2 F, p. S11) with a rational four-level witness; it turns a single state transition into the unitary-moment problem.",
+     "prerequisites": "Lemma lem:blocks (c2) reducing to unitary moments; the Gram-residual argument; Dykema–Juschenko Proposition 2.10/Corollary 2.11 for the analogous obstruction (the note gives a self-contained proof)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A rational four-level cooling transition with no finite ground-space thermal realization",
+     "statement": "Thermal model: take a nonzero finite-dimensional ancilla with Hamiltonian $H_A$, full ground-space projector $P_0$ and ground degeneracy $g=\\operatorname{Tr}P_0\\ge1$, and a unitary $U$ on system$\\otimes$ancilla with $[U,H_S\\otimes I+I\\otimes H_A]=0$. The output is $\\mathcal T(\\rho)=\\operatorname{Tr}_A[U(\\rho\\otimes P_0/g)U^\\dagger]$. Data: $H_S=\\operatorname{diag}(0,1,3,7)$; $B$ is the $4\\times2$ matrix with rows $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$; $C=BB^\\dagger$; $\\rho=|+\\rangle\\langle+|$ with $|+\\rangle=\\frac12\\sum_{j=0}^3|j\\rangle$ (all entries $1/4$); $\\sigma=C/4$. Kraus operators $K_0=\\operatorname{diag}(1,0,3/5,3/5)$, $K_1=\\operatorname{diag}(0,1,4/5,4i/5)$. Claim: (i) $K_0^\\dagger K_0+K_1^\\dagger K_1=I$ and $\\sum_rK_r\\rho K_r^\\dagger=C/4$, so this is a diagonal cooling map; (ii) there is no ancilla dimension $m\\ge1$, ancilla energies, or energy-conserving unitary $U$ with $\\mathcal T(\\rho)=\\sigma$. This covers every ground degeneracy from $g=1$ to $g=m$.",
+     "motivation": "Narasimhachar and Gour conjectured that every state transition achievable by a cooling map can be achieved by low-temperature (ground-space) thermal operations. This example tests that conjecture on the smallest rational instance. It turns a single state transition into a problem about moments of unitaries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes Conjecture 1 of Narasimhachar–Gour (2015) (Supplementary Sec. S2 F). It uses the Dykema–Juschenko (2009) unitary-moment obstruction, with earlier work of Kümmerer (1986) and Haagerup–Musat (2010/2011), and goes beyond Maestro's (2026) exact qutrit separation.",
+     "contribution": "Population preservation forces the output correlation matrix to be a matrix of normalized traces $g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$ of four $g\\times g$ unitaries (the reduction in c2). The target $C$ is not of this form, and the uniform gap of c3 makes this precise. This rules out every finite ancilla Hamiltonian and every ground degeneracy at once."
+    },
+    "zh": {
+     "title": "一个没有有限基态空间热操作实现的有理四能级冷却跃迁",
+     "statement": "热模型：取非零有限维辅助系统，其哈密顿量为 $H_A$，完整基态投影为 $P_0$，基态简并度 $g=\\operatorname{Tr}P_0\\ge1$；再取系统$\\otimes$辅助系统上的酉算子 $U$，满足 $[U,H_S\\otimes I+I\\otimes H_A]=0$。输出为 $\\mathcal T(\\rho)=\\operatorname{Tr}_A[U(\\rho\\otimes P_0/g)U^\\dagger]$。数据：$H_S=\\operatorname{diag}(0,1,3,7)$；$B$ 为 $4\\times2$ 矩阵，各行为 $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$；$C=BB^\\dagger$；$\\rho=|+\\rangle\\langle+|$，其中 $|+\\rangle=\\frac12\\sum_{j=0}^3|j\\rangle$（所有矩阵元均为 $1/4$）；$\\sigma=C/4$。Kraus 算子 $K_0=\\operatorname{diag}(1,0,3/5,3/5)$，$K_1=\\operatorname{diag}(0,1,4/5,4i/5)$。结论：(i) $K_0^\\dagger K_0+K_1^\\dagger K_1=I$ 且 $\\sum_rK_r\\rho K_r^\\dagger=C/4$，即这是一个对角冷却映射；(ii) 不存在辅助系统维数 $m\\ge1$、辅助系统能量以及能量守恒酉算子 $U$ 使得 $\\mathcal T(\\rho)=\\sigma$。该结论涵盖从 $g=1$ 到 $g=m$ 的所有基态简并度。",
+     "motivation": "Narasimhachar 与 Gour 猜想：凡是冷却映射能实现的态跃迁，低温（基态空间）热操作也都能实现。本例在最小的有理实例上检验这一猜想，并把单个态跃迁转化为关于酉矩阵矩的问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Narasimhachar–Gour (2015) 的猜想 1（补充材料 S2 F 节）。证明使用了 Dykema–Juschenko (2009) 的酉矩阵矩障碍，并涉及 Kümmerer (1986) 以及 Haagerup–Musat (2010/2011) 的早期工作；结果超出了 Maestro (2026) 的精确三能级分离。",
+     "contribution": "保持布居数不变迫使输出的关联矩阵成为四个 $g\\times g$ 酉矩阵的归一化迹 $g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$ 组成的矩阵（c2 中的约化）。目标矩阵 $C$ 不具有这种形式，c3 中的一致间隙使这一点精确化。这样一次性排除了所有有限辅助哈密顿量和所有基态简并度。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the main result with a fully explicit finite example, so a newcomer can check the data and see the obstruction directly.",
+     "zh": "这是带有完全显式有限例子的主结果，新读者可以直接验证数据并看到障碍所在。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-410380fb17757e83a3c43f05"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-dda51bb5095c0d7c1583568b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared thermal-model encoding is faithful to (eq:thermal): `ngOut` computes (Tr_A M)_{jk} = Σ_a M_{(j,a),(k,a)} with kroneckerMap ρ ω placing the system first, `ngGroundProj`/`ngGroundDeg` give the full ground projector of H_A = diag(e) and its rank g (≥1 whenever m>0, since a finite family attains its minimum), and `ngEnergyConserving` is unitarity plus commutation with kron(diag E, I)+kron(I, diag e); taking H_A diagonal is WLOG under ancilla basis change. `ngB` is exactly the 4×2 B of (eq:data), σ = (1/4)•B Bᴴ, ρ is the all-1/4 matrix = |+⟩⟨+|, K0 = diag(1,0,3/5,3/5), K1 = diag(0,1,4/5,4i/5); the two Kraus conjuncts are the source's stated facts making ρ↦σ a diagonal cooling transition, and the final conjunct `¬ ∃ m>0, e, U, ngEnergyConserving ![0,1,3,7] e U ∧ ngThermalOut U e ngRho = (1/4)•ngC` is exactly Theorem 1 over all finite ancilla Hamiltonians and ground degeneracies."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "fd7c895d1f2e3250e759227544f8a0529a94bbbedb67867673730501ff8d7440",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "02908066373c7086f023a19cde6d80bec954b2c9f264baf7f227545be73344e2",
+    "audit_sha256": "c84080a85ad4fa163cb3b06882f243a16cc1cb745eaa3059829355254c3e8692"
+   }
+  },
+  {
+   "id": "direct-410380fb17757e83a3c43f05",
+   "candidate": "c2",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 6240..6687 sha256 c7cb5902fd2a52f1cb6311143804bd4f5d2c59b2fd5f6cd63c47744127c1c927"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- Lemma (lem:blocks): for strictly increasing energies and a pure input with all\nfour amplitudes nonzero, a population-preserving ground-space thermal operation has\noutput entries `α_j conj(α_k) g⁻¹ Tr(V_j V_k†)` for four `g × g` unitaries. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Fin 4 → ℝ), StrictMono E →\n  ∀ (α : Fin 4 → ℂ), (∀ k, α k ≠ 0) →\n  ∀ (m : ℕ), 0 < m →\n  ∀ (e : Fin m → ℝ) (U : Matrix (Fin 4 × Fin m) (Fin 4 × Fin m) ℂ),\n    ngEnergyConserving E e U →\n    (∀ k, ngThermalOut U e (Matrix.vecMulVec α (star α)) k k = α k * star (α k)) →\n    ∃ V : Fin 4 → Matrix (Fin (ngGroundDeg e)) (Fin (ngGroundDeg e)) ℂ,\n      (∀ k, V k ∈ Matrix.unitaryGroup (Fin (ngGroundDeg e)) ℂ) ∧\n      ∀ j k, ngThermalOut U e (Matrix.vecMulVec α (star α)) j k =\n        α j * star (α k) * (((ngGroundDeg e : ℂ))⁻¹ * Matrix.trace (V j * star (V k)))\n",
+   "target_sha256": "0d726c7a2007d63d3a63cfb5c93a3fb8e9c64eafbec691b5fee0695a0c07f8a5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0d726c7a2007d63d3a63cfb5c93a3fb8e9c64eafbec691b5fee0695a0c07f8a5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:37:29.653178042Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thermal model $\\mathcal T(\\rho)=\\Tr_A[U(\\rho\\otimes P_0/g)U^\\dagger]$ with $U$ unitary commuting with $H_S\\otimes I+I\\otimes H_A$, $P_0$ the full ground projector of $H_A$ on a nonzero finite-dimensional ancilla, $g=\\Tr P_0$. 'Preserves populations' means the diagonal of $\\mathcal T(|\\psi\\rangle\\langle\\psi|)$ equals that of $|\\psi\\rangle\\langle\\psi|$, i.e. $|\\alpha_k|^2$.",
+     "domains": "$E\\in\\mathbb R^4$ strictly increasing; $\\alpha\\in\\mathbb C^4$; ancilla dimension $m\\ge1$, energies $e\\in\\mathbb R^m$; $U$ a complex $4m\\times4m$ matrix; $V_k$ complex $g\\times g$ matrices.",
+     "quantifiers": "For all $E$ strictly increasing, all $\\alpha$ with every $\\alpha_k\\ne0$, all $m\\ge1$, $e$, energy-conserving unitary $U$ with population preservation, there exist unitaries $V_0,\\dots,V_3\\in U(g)$ such that for all $j,k$ the formula holds.",
+     "assumptions": "$E_0<E_1<E_2<E_3$; $\\alpha_k\\ne0$ for all $k$; $U$ unitary and energy conserving; output populations equal $|\\alpha_k|^2$.",
+     "conclusions": "$\\mathcal T(|\\psi\\rangle\\langle\\psi|)_{jk}=\\alpha_j\\overline{\\alpha_k}\\,g^{-1}\\Tr(V_jV_k^\\dagger)$ for some $g\\times g$ unitaries $V_0,\\dots,V_3$.",
+     "boundaries": "$g=1$ allowed (then $V_k$ are phases); normalization of $\\psi$ is not required by the source statement and is not imposed (the proof is homogeneous in $\\alpha$).",
+     "nonvacuity": "Hypotheses hold e.g. for $U=I$ (any $e$, any $\\alpha$ with nonzero entries): then populations are preserved, and the conclusion holds with all $V_k=I$.",
+     "why_useful": "Converts a single thermal state transition into the unitary-moment (tracial correlation matrix) problem; the key thermodynamic step used in Theorem 1 and all corollaries.",
+     "prerequisites": "Energy-conservation support condition, column-stochasticity of the induced population matrix, and positivity of energy gaps; elementary."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Population-preserving ground-space thermal operations act through unitary moments",
+     "statement": "Let $H_S=\\operatorname{diag}(E_0,\\dots,E_3)$ with $E_0<E_1<E_2<E_3$, and let $|\\psi\\rangle=\\sum_k\\alpha_k|k\\rangle$ with every $\\alpha_k\\neq0$ (normalization is not required). Take the thermal model $\\mathcal T(\\rho)=\\operatorname{Tr}_A[U(\\rho\\otimes P_0/g)U^\\dagger]$, where the ancilla is nonzero and finite-dimensional, $P_0$ is the full ground projector, $g=\\operatorname{Tr}P_0$, and $U$ is unitary and commutes with $H_S\\otimes I+I\\otimes H_A$. If $\\mathcal T$ preserves populations, meaning the diagonal of $\\mathcal T(|\\psi\\rangle\\langle\\psi|)$ equals $(|\\alpha_k|^2)_k$, then there exist unitaries $V_0,\\dots,V_3\\in U(g)$ with $\\mathcal T(|\\psi\\rangle\\langle\\psi|)_{jk}=\\alpha_j\\overline{\\alpha_k}\\,g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$ for all $j,k$. The case $g=1$ is allowed, and then the $V_k$ are phases.",
+     "motivation": "It reduces the question of which transitions ground-space thermal operations can realize to a tracial correlation-matrix (unitary-moment) problem. That problem is a standard one in operator algebra. It is the thermodynamic step behind the main theorem and all the corollaries.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "Energy conservation restricts which blocks of $U$ can be nonzero. Population preservation together with strictly positive energy gaps forces the induced population matrix to be trivial, so $U$ acts on each energy sector as a unitary on the ground space. Reading off the entries of the output then gives the stated moment formula. The proof is homogeneous in $\\alpha$."
+    },
+    "zh": {
+     "title": "保持布居数的基态空间热操作通过酉矩阵矩起作用",
+     "statement": "设 $H_S=\\operatorname{diag}(E_0,\\dots,E_3)$，$E_0<E_1<E_2<E_3$；设 $|\\psi\\rangle=\\sum_k\\alpha_k|k\\rangle$，且每个 $\\alpha_k\\neq0$（不要求归一化）。取热模型 $\\mathcal T(\\rho)=\\operatorname{Tr}_A[U(\\rho\\otimes P_0/g)U^\\dagger]$，其中辅助系统非零且有限维，$P_0$ 为完整基态投影，$g=\\operatorname{Tr}P_0$，$U$ 为酉算子且与 $H_S\\otimes I+I\\otimes H_A$ 对易。若 $\\mathcal T$ 保持布居数，即 $\\mathcal T(|\\psi\\rangle\\langle\\psi|)$ 的对角元等于 $(|\\alpha_k|^2)_k$，则存在酉矩阵 $V_0,\\dots,V_3\\in U(g)$，使得对所有 $j,k$ 有 $\\mathcal T(|\\psi\\rangle\\langle\\psi|)_{jk}=\\alpha_j\\overline{\\alpha_k}\\,g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$。允许 $g=1$，此时 $V_k$ 为相位。",
+     "motivation": "它把“基态空间热操作能实现哪些跃迁”的问题化为迹关联矩阵（酉矩阵矩）问题，后者是算子代数中的标准问题。这是主定理及所有推论背后的热力学步骤。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "能量守恒限制了 $U$ 中哪些分块可以非零。布居数保持加上严格为正的能隙，迫使诱导的布居矩阵平凡，于是 $U$ 在每个能量扇区上作用为基态空间上的酉算子。读出输出的各矩阵元即得所述矩公式。证明对 $\\alpha$ 是齐次的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an elementary but bookkeeping-heavy reduction that the main results rely on.",
+     "zh": "这是主要结果所依赖的初等但记账繁琐的约化。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Hypotheses are StrictMono E (E_0<…<E_3), all α_k ≠ 0, an energy-conserving unitary on a nonzero ancilla, and population preservation `ngThermalOut U e (vecMulVec α (star α)) k k = α k * star (α k)`, which is precisely 'preserves the populations of |ψ⟩⟨ψ|'. The conclusion asserts g×g unitaries V_k (g = ngGroundDeg e = Tr P_0) with T(|ψ⟩⟨ψ|)_{jk} = α_j conj(α_k) g⁻¹ Tr(V_j V_k†), matching (eq:gram); the source does not assume normalization and the argument is homogeneous, so omitting it is correct, and U = I shows the hypotheses are satisfiable."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "71002a58c3d13ee7ae8d1fd14561d80f570b6dd78689af560f2d1657699de870",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "46def952c9de8c8840bbe2466ad67fbfdf64bbaea3662694d3c1a0db02485caa",
+    "audit_sha256": "998f25cc59a1c890fa45ce1e0e1fa01d6ee9932a7f00d14ff728bfe6a0de9f81"
+   }
+  },
+  {
+   "id": "direct-dda51bb5095c0d7c1583568b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 9444..9597 sha256 2b9e4fe83b4157f4a0059d5d18508fee24a9cac6aefb532b9b5ae9fe7ed7001f"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- `B` of note.tex Eq. (eq:data). -/\nnoncomputable def ngB : Matrix (Fin 4) (Fin 2) ℂ :=\n  !![1, 0; 0, 1; 3/5, 4/5; 3/5, 4/5 * Complex.I]\n\n/-- `C = B B†` of Eq. (eq:data). -/\nnoncomputable def ngC : Matrix (Fin 4) (Fin 4) ℂ := ngB * ngBᴴ\n\n/-- Lemma (lem:gap): for any four `g × g` unitaries (`g ≥ 1`), the correlation matrix\n`D_{jk} = g⁻¹ Tr(V_j V_k†)` satisfies `max_{j,k} |D_{jk} - C_{jk}| ≥ 1/144`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (g : ℕ), 1 ≤ g →\n  ∀ (V : Fin 4 → Matrix (Fin g) (Fin g) ℂ),\n    (∀ j, V j ∈ Matrix.unitaryGroup (Fin g) ℂ) →\n    ∃ j k : Fin 4,\n      (1 / 144 : ℝ) ≤ ‖((g : ℂ))⁻¹ * Matrix.trace (V j * star (V k)) - ngC j k‖\n",
+   "target_sha256": "48bdf9bd7444c51f7d591961b246ee08f458b010cdfcd68eaf9f281a40026675",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "48bdf9bd7444c51f7d591961b246ee08f458b010cdfcd68eaf9f281a40026675",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:37:38.291165994Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$C=BB^\\dagger$ with $B$ rows $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$ (eq:data). $D_{jk}=g^{-1}\\Tr(V_jV_k^\\dagger)$.",
+     "domains": "$g\\in\\mathbb N$, $g\\ge1$; $V_0,\\dots,V_3$ complex $g\\times g$ unitary matrices; $j,k\\in\\{0,1,2,3\\}$.",
+     "quantifiers": "For all $g\\ge1$ and all unitaries $V_0..V_3$ there exist $j,k$ with $|D_{jk}-C_{jk}|\\ge1/144$.",
+     "assumptions": "$g\\ge1$ and each $V_j$ unitary.",
+     "conclusions": "$\\max_{j,k}|D_{jk}-C_{jk}|\\ge1/144$.",
+     "boundaries": "Non-strict inequality $\\ge1/144$; $g=1$ included.",
+     "nonvacuity": "Unitaries exist for every $g\\ge1$ (e.g. $V_j=I$, giving $D$ all ones, which is far from $C$).",
+     "why_useful": "Dimension-independent quantitative version of the Dykema–Juschenko obstruction; drives the trace-norm separation (c4), Gibbs-tail bound (c5), and higher-dimension closure separation (c7).",
+     "prerequisites": "Residual-norm expansion, operator-norm and normalized Hilbert–Schmidt estimates, triangle inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A uniform 1/144 gap between C and any tracial moment matrix of four unitaries",
+     "statement": "Let $C=BB^\\dagger$ where $B$ has rows $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$. For every $g\\ge1$ and all $g\\times g$ unitary matrices $V_0,\\dots,V_3$, put $D_{jk}=g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$. Then $\\max_{j,k}|D_{jk}-C_{jk}|\\ge1/144$.",
+     "motivation": "It is a quantitative, dimension-independent form of the unitary-moment obstruction. It is what upgrades exact non-realizability to a uniform separation, and therefore to closure separation.",
+     "credit": "Haobo Ma and Wenlin Zhang. It is a quantitative rational variant of Dykema–Juschenko (2009), Proposition 2.10 and Corollary 2.11.",
+     "contribution": "The proof expands a residual norm for the Gram data. It then bounds the terms using operator-norm and normalized Hilbert–Schmidt estimates, and finishes with the triangle inequality. The constant does not depend on $g$."
+    },
+    "zh": {
+     "title": "$C$ 与任意四个酉矩阵的迹矩矩阵之间存在一致的 1/144 间隙",
+     "statement": "设 $C=BB^\\dagger$，其中 $B$ 的各行为 $(1,0),(0,1),(3/5,4/5),(3/5,4i/5)$。对任意 $g\\ge1$ 以及任意 $g\\times g$ 酉矩阵 $V_0,\\dots,V_3$，令 $D_{jk}=g^{-1}\\operatorname{Tr}(V_jV_k^\\dagger)$，则 $\\max_{j,k}|D_{jk}-C_{jk}|\\ge1/144$。",
+     "motivation": "这是酉矩阵矩障碍的定量、与维数无关的形式。正是它把精确不可实现性提升为一致分离，进而得到闭包分离。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它是 Dykema–Juschenko (2009) 命题 2.10 与推论 2.11 的定量有理版本。",
+     "contribution": "证明先展开 Gram 数据的残差范数，再利用算子范数与归一化 Hilbert–Schmidt 估计控制各项，最后用三角不等式完成。常数与 $g$ 无关。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a self-contained matrix inequality, but it needs careful estimates.",
+     "zh": "这是一个自包含的矩阵不等式，但需要仔细估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every g ≥ 1 and every family of four g×g unitaries, the Lean asserts ∃ j k, 1/144 ≤ ‖g⁻¹ Tr(V_j V_k†) − C_jk‖, which over the finite index set is equivalent to max_{j,k}|D_jk − C_jk| ≥ 1/144 with the same non-strict inequality. C is defined from B as in (eq:data), the casting of g into ℂ is correct for g ≥ 1, and no hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "d53fd8b9ba60e33b4d838eb7d98d736137bfce9913921bc4dc1abf50826bed97",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "d5a9b8bb6c94b2af381fdb633699a149fa584d4c0a74753aba3fa1ed3e74bfaa",
+    "audit_sha256": "bdd36d1521c3140253953b0ba18a2c3d98f3902747ea8c06a67682218d57dafa"
+   }
+  },
+  {
+   "id": "direct-406d1b45013239f02745a753",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 10362..10562 sha256 9bb9badd0e6d984851624b96d76dee653ac3100276f995664170c23dffadcff4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- `‖A‖_1 > c`, using the variational formula `‖A‖_1 = max_{W unitary} |Tr(W A)|`\nfor the trace norm (sum of singular values). -/\ndef ngTraceNormGt {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (c : ℝ) : Prop :=\n  ∃ W : Matrix (Fin n) (Fin n) ℂ, W ∈ Matrix.unitaryGroup (Fin n) ℂ ∧ c < ‖Matrix.trace (W * A)‖\n\n/-- `B` of note.tex Eq. (eq:data). -/\nnoncomputable def ngB : Matrix (Fin 4) (Fin 2) ℂ :=\n  !![1, 0; 0, 1; 3/5, 4/5; 3/5, 4/5 * Complex.I]\n\n/-- `C = B B†` of Eq. (eq:data). -/\nnoncomputable def ngC : Matrix (Fin 4) (Fin 4) ℂ := ngB * ngBᴴ\n\n/-- `ρ = |+⟩⟨+|`, `|+⟩ = (1/2) ∑_j |j⟩`. -/\nnoncomputable def ngRho : Matrix (Fin 4) (Fin 4) ℂ := Matrix.of fun _ _ => (1 / 4 : ℂ)\n\n/-- Corollary (cor:robust): with `H_S = diag(0,1,3,7)`, every ground-space thermal output\n`τ = T(ρ)` satisfies `‖τ - σ‖_1 > 10⁻⁸`, where `σ = C/4`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ), 0 < m →\n  ∀ (e : Fin m → ℝ) (U : Matrix (Fin 4 × Fin m) (Fin 4 × Fin m) ℂ),\n    ngEnergyConserving ![0, 1, 3, 7] e U →\n    ngTraceNormGt (ngThermalOut U e ngRho - (1 / 4 : ℂ) • ngC) (1 / 10 ^ 8)\n",
+   "target_sha256": "17b919dc202db06a23ac2eee5f5b9b013aef56d5b791ad2cf6fb35034d8b6fd7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "17b919dc202db06a23ac2eee5f5b9b013aef56d5b791ad2cf6fb35034d8b6fd7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:37:47.550051052Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thermal model as in c1; $\\rho$ uniform pure state, $\\sigma=C/4$, $H_S=\\diag(0,1,3,7)$. $\\|A\\|_1$ is the trace norm (sum of singular values).",
+     "domains": "Ancilla dimension $m\\ge1$, energies $e\\in\\mathbb R^m$, $U$ complex $4m\\times4m$.",
+     "quantifiers": "For all $m\\ge1$, $e$, energy-conserving unitary $U$: $\\|\\mathcal T(\\rho)-\\sigma\\|_1>10^{-8}$.",
+     "assumptions": "$U$ unitary and commuting with $H_S\\otimes I+I\\otimes H_A$.",
+     "conclusions": "$\\|\\tau-\\sigma\\|_1>10^{-8}$ for every such output; consequently $\\sigma$ is not in the closure of the set of thermal outputs (the closure statement is an immediate consequence of the uniform bound).",
+     "boundaries": "Strict inequality; all finite ancillas and ground degeneracies included.",
+     "nonvacuity": "Thermal operations exist (e.g. $U=I$), so the universal statement is not vacuous.",
+     "why_useful": "Strengthens the exact refutation to closure separation (source Discussion p. 6: cooling outputs need not be approximable by finite ground-space thermal outputs); used for c5, the mixture corollary and the four-level threshold.",
+     "prerequisites": "Lemma lem:blocks (c2) population-matrix bookkeeping, Lemma lem:gap (c3), purification, trace-norm contraction under partial trace, pure-state trace distance formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Trace-norm separation $10^{-8}$: $\\sigma$ lies outside the closure of ground-space thermal outputs",
+     "statement": "With the thermal model of c1 and the data $\\rho$ (uniform pure state), $\\sigma=C/4$, $H_S=\\operatorname{diag}(0,1,3,7)$: for every ancilla dimension $m\\ge1$, every choice of ancilla energies, and every energy-conserving unitary $U$, the output $\\tau=\\mathcal T(\\rho)$ satisfies $\\|\\tau-\\sigma\\|_1>10^{-8}$, where $\\|\\cdot\\|_1$ is the trace norm. In particular $\\sigma$ is outside the closure of the set of such thermal outputs.",
+     "motivation": "It strengthens the exact refutation of c1 to closure separation. Cooling outputs therefore need not be approximable by finite ground-space thermal outputs.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "It combines the population bookkeeping of c2 with the gap of c3 and a purification argument. Trace-norm contraction under partial trace and the pure-state trace-distance formula then give a uniform lower bound on the distance. The closure statement follows directly from the uniform bound."
+    },
+    "zh": {
+     "title": "迹范数分离 $10^{-8}$：$\\sigma$ 位于基态空间热操作输出集合的闭包之外",
+     "statement": "在 c1 的热模型与数据（$\\rho$ 为均匀纯态，$\\sigma=C/4$，$H_S=\\operatorname{diag}(0,1,3,7)$）下：对任意辅助系统维数 $m\\ge1$、任意辅助系统能量及任意能量守恒酉算子 $U$，输出 $\\tau=\\mathcal T(\\rho)$ 满足 $\\|\\tau-\\sigma\\|_1>10^{-8}$，其中 $\\|\\cdot\\|_1$ 为迹范数。特别地，$\\sigma$ 位于此类热操作输出集合的闭包之外。",
+     "motivation": "它把 c1 中的精确反驳加强为闭包分离，说明冷却输出未必能被有限基态空间热操作的输出逼近。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "它把 c2 的布居数记账与 c3 的间隙结合起来，并借助纯化论证；再用偏迹下迹范数的收缩性与纯态迹距离公式，得到距离的一致下界。闭包结论直接由该一致下界得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It turns the exact obstruction into a robust quantitative one, and it needs both c2 and c3.",
+     "zh": "它把精确障碍变为稳健的定量障碍，并同时依赖 c2 与 c3。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-410380fb17757e83a3c43f05"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-dda51bb5095c0d7c1583568b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The trace-norm inequality ‖A‖_1 > c is encoded as ∃ unitary W with c < |Tr(W A)|; since ‖A‖_1 = max over unitaries of |Tr(WA)| (attained by the polar unitary), this is exactly equivalent. Applied to A = ngThermalOut U e ngRho − (1/4)•ngC for every m>0, e and energy-conserving U with H_S = diag(0,1,3,7), it states Corollary cor:robust with the strict bound 10⁻⁸."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "58a2c6090bf8ea393c8a43238bd78cc29501ad9d74df687336c1313bab2e5556",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "0b069e1720f92c7fe6e120a8b8e04c9dabf89d28c6d5b2b6bc9b84bb60b2c043",
+    "audit_sha256": "d829206e839e459859e21a6c2e935b920e1c607ac1daa72d4eda6933835a6211"
+   }
+  },
+  {
+   "id": "direct-e2b279b3361e62c5aadb56af",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 12131..12358 sha256 ce0c6a5038f93c6606790ef1498efddb94f30b3b1b3e5cb1a5d2c4a96d95b4f4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- System-bath model of note.tex Eq. (eq:thermal) with the bath state replaced by a\n-- finite Gibbs state: τ = Tr_A[U(ρ ⊗ γ)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0.\n-- The ancilla Hamiltonian is written in an eigenbasis, H_A = diag(e)\n-- (WLOG: conjugating the ancilla by a unitary leaves the output unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- Gibbs weights `exp(-β e_a)/Z` of `H_A = diag(e)` at inverse temperature `β`. -/\nnoncomputable def ngGibbsWeight {m : ℕ} (β : ℝ) (e : Fin m → ℝ) (a : Fin m) : ℝ :=\n  Real.exp (-β * e a) / ∑ b, Real.exp (-β * e b)\n\n/-- The Gibbs state `γ = exp(-β H_A)/Z`. -/\nnoncomputable def ngGibbs {m : ℕ} (β : ℝ) (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ :=\n  Matrix.diagonal (fun a => ((ngGibbsWeight β e a : ℝ) : ℂ))\n\n/-- Excited-state probability `p`: Gibbs weight outside the ground space. -/\nnoncomputable def ngExcitedProb {m : ℕ} (β : ℝ) (e : Fin m → ℝ) : ℝ := by\n  classical exact ∑ a, if ngGround e a then 0 else ngGibbsWeight β e a\n\n/-- `‖A‖_1 > c`, using the variational formula `‖A‖_1 = max_{W unitary} |Tr(W A)|`\nfor the trace norm (sum of singular values). -/\ndef ngTraceNormGt {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (c : ℝ) : Prop :=\n  ∃ W : Matrix (Fin n) (Fin n) ℂ, W ∈ Matrix.unitaryGroup (Fin n) ℂ ∧ c < ‖Matrix.trace (W * A)‖\n\n/-- `B` of note.tex Eq. (eq:data). -/\nnoncomputable def ngB : Matrix (Fin 4) (Fin 2) ℂ :=\n  !![1, 0; 0, 1; 3/5, 4/5; 3/5, 4/5 * Complex.I]\n\n/-- `C = B B†` of Eq. (eq:data). -/\nnoncomputable def ngC : Matrix (Fin 4) (Fin 4) ℂ := ngB * ngBᴴ\n\n/-- `ρ = |+⟩⟨+|`, `|+⟩ = (1/2) ∑_j |j⟩`. -/\nnoncomputable def ngRho : Matrix (Fin 4) (Fin 4) ℂ := Matrix.of fun _ _ => (1 / 4 : ℂ)\n\n/-- Corollary (cor:tail): for a finite Gibbs bath with excited-state probability `p`,\nevery energy-conserving output `τ` on the input of (eq:data) satisfies\n`‖τ - σ‖_1 > 10⁻⁸ - 2p`; an exact realization (`τ = σ`) requires `p > 5·10⁻⁹`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ), 0 < m →\n  ∀ (e : Fin m → ℝ) (β : ℝ), 0 < β →\n  ∀ (U : Matrix (Fin 4 × Fin m) (Fin 4 × Fin m) ℂ),\n    ngEnergyConserving ![0, 1, 3, 7] e U →\n    ngTraceNormGt (ngOut U ngRho (ngGibbs β e) - (1 / 4 : ℂ) • ngC)\n        (1 / 10 ^ 8 - 2 * ngExcitedProb β e) ∧\n    (ngOut U ngRho (ngGibbs β e) = (1 / 4 : ℂ) • ngC → 5 / 10 ^ 9 < ngExcitedProb β e)\n",
+   "target_sha256": "bd1cd5e604d237e02ffb371a6f4404a6031ee72f9fd3909c0706f0eea41e861c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bd1cd5e604d237e02ffb371a6f4404a6031ee72f9fd3909c0706f0eea41e861c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:37:56.477607043Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Finite Gibbs bath: ancilla Hamiltonian $H_A$ on a nonzero finite-dimensional space at inverse temperature $\\beta>0$, state $\\gamma=e^{-\\beta H_A}/\\Tr e^{-\\beta H_A}$; $p$ = total Gibbs weight outside the ground eigenspace. Energy-conserving output: $\\tau=\\Tr_A[U(\\rho\\otimes\\gamma)U^\\dagger]$ with $U$ unitary commuting with $H_S\\otimes I+I\\otimes H_A$. $\\rho,\\sigma,H_S$ as in (eq:data).",
+     "domains": "$m\\ge1$, $e\\in\\mathbb R^m$, $\\beta\\in\\mathbb R_{>0}$, $U$ complex $4m\\times4m$.",
+     "quantifiers": "For all $m\\ge1$, $e$, $\\beta>0$, energy-conserving unitary $U$: the bound holds, and if $\\tau=\\sigma$ then $p>5\\cdot10^{-9}$.",
+     "assumptions": "$U$ unitary and energy conserving; Gibbs bath at positive temperature.",
+     "conclusions": "$\\|\\tau-\\sigma\\|_1>10^{-8}-2p$, and $\\tau=\\sigma$ implies $p>5\\cdot10^{-9}$.",
+     "boundaries": "$p=0$ (fully degenerate ancilla) reduces to c4; strict inequalities.",
+     "nonvacuity": "Any $e$, $\\beta>0$ and $U=I$ satisfy the hypotheses.",
+     "why_useful": "Extends the separation to low but positive temperatures: exact realization with a Gibbs bath requires a non-negligible excited population.",
+     "prerequisites": "Corollary cor:robust (c4); trace-norm contraction; $\\|\\gamma-P_0/g\\|_1=2p$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Gibbs-tail bound: a finite Gibbs bath needs excited probability above $5\\times10^{-9}$",
+     "statement": "Take a finite-dimensional ancilla with Hamiltonian $H_A$, inverse temperature $\\beta>0$, and Gibbs state $\\gamma=e^{-\\beta H_A}/\\operatorname{Tr}e^{-\\beta H_A}$. Let $p$ be the total Gibbs weight outside the ground eigenspace. Let $U$ be a unitary commuting with $H_S\\otimes I+I\\otimes H_A$, and let $\\tau=\\operatorname{Tr}_A[U(\\rho\\otimes\\gamma)U^\\dagger]$, with $\\rho,\\sigma,H_S$ as in c1. Then $\\|\\tau-\\sigma\\|_1>10^{-8}-2p$. Consequently, if $\\tau=\\sigma$ then $p>5\\cdot10^{-9}$.",
+     "motivation": "It extends the separation to low but positive temperature. An exact realization with a Gibbs bath requires a non-negligible excited population.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The Gibbs state differs from the normalized ground projector $P_0/g$ by $\\|\\gamma-P_0/g\\|_1=2p$ in trace norm. Trace-norm contraction under the channel then transfers this to the output. Combining it with the robust bound of c4 gives the stated inequality."
+    },
+    "zh": {
+     "title": "Gibbs 尾部界：有限 Gibbs 热浴需要大于 $5\\times10^{-9}$ 的激发态概率",
+     "statement": "取有限维辅助系统，哈密顿量为 $H_A$，逆温度 $\\beta>0$，Gibbs 态 $\\gamma=e^{-\\beta H_A}/\\operatorname{Tr}e^{-\\beta H_A}$。令 $p$ 为基态本征空间之外的 Gibbs 总权重。设 $U$ 为与 $H_S\\otimes I+I\\otimes H_A$ 对易的酉算子，$\\tau=\\operatorname{Tr}_A[U(\\rho\\otimes\\gamma)U^\\dagger]$，其中 $\\rho,\\sigma,H_S$ 同 c1。则 $\\|\\tau-\\sigma\\|_1>10^{-8}-2p$。因此，若 $\\tau=\\sigma$，则 $p>5\\cdot10^{-9}$。",
+     "motivation": "它把分离结果推广到低但为正的温度：用 Gibbs 热浴精确实现该跃迁，需要不可忽略的激发态布居。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "Gibbs 态与归一化基态投影 $P_0/g$ 的迹范数距离为 $\\|\\gamma-P_0/g\\|_1=2p$。迹范数在信道下的收缩性把这一差距传递到输出，再结合 c4 的稳健界即得所述不等式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary of c4 with a concrete physical reading.",
+     "zh": "它是 c4 的简短推论，并有具体的物理解释。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-406d1b45013239f02745a753"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The bath state is the normalized Gibbs state exp(−βe_a)/Z of H_A = diag(e) with β > 0 (finite positive temperature), p = `ngExcitedProb` is its total weight outside the ground eigenspace, and the same H_A enters the energy-conservation constraint, as in the source model. Both conclusions are encoded exactly: ‖τ−σ‖_1 > 10⁻⁸ − 2p (with the variational trace-norm encoding, which is also correct when the right side is ≤ 0) and τ = σ → 5·10⁻⁹ < p; the p = 0 (fully degenerate) case is included as in the source."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "e61e4c0236d0e3af70dc9e0aa8b240b2d62777dd94f4c3d97cabbc749163bb2f",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "82c50b5a4064bb4290172abdebbae18574fec54826554beac7cdd0e7a00be370",
+    "audit_sha256": "9f7faf5f7ae47565ccf5612e8f520dfda32d5b19e3c1eb7ff693daadae527be8"
+   }
+  },
+  {
+   "id": "direct-bbc3816725e5206301ab414d",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 12914..13308 sha256 fe71ad9929643c33919dfd84927db02c7e6d4316507c4fe2fc13f5ac7241edc4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- Corollary (cor:family): with `B` having rows `(1,0), (0,1), (a,b), (a, b e^{iθ})`\n(`a,b > 0`, `a² + b² = 1`, `sin θ ≠ 0`), the diagonal Kraus operators\n`K_0 = diag(1,0,a,a)`, `K_1 = diag(0,1,b,b e^{iθ})` form a complete cooling channel,\nand for every strictly ordered four-level spectrum and every normalized input\n`∑_j α_j |j⟩` with all `α_j ≠ 0`, its output is reached by no exact finite\nground-space thermal operation. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (a b : ℝ), 0 < a → 0 < b → a ^ 2 + b ^ 2 = 1 →\n  ∀ (θ : ℝ), Real.sin θ ≠ 0 →\n  ∀ (α : Fin 4 → ℂ), ∑ j, ‖α j‖ ^ 2 = 1 → (∀ j, α j ≠ 0) →\n  ∀ (E : Fin 4 → ℝ), StrictMono E →\n    let K0 : Matrix (Fin 4) (Fin 4) ℂ := Matrix.diagonal ![1, 0, (a : ℂ), (a : ℂ)]\n    let K1 : Matrix (Fin 4) (Fin 4) ℂ :=\n      Matrix.diagonal ![0, 1, (b : ℂ), (b : ℂ) * Complex.exp ((θ : ℂ) * Complex.I)]\n    let ρ : Matrix (Fin 4) (Fin 4) ℂ := Matrix.vecMulVec α (star α)\n    (star K0 * K0 + star K1 * K1 = 1) ∧\n    ¬ ∃ (m : ℕ) (_ : 0 < m) (e : Fin m → ℝ) (U : Matrix (Fin 4 × Fin m) (Fin 4 × Fin m) ℂ),\n        ngEnergyConserving E e U ∧\n        ngThermalOut U e ρ = K0 * ρ * star K0 + K1 * ρ * star K1\n",
+   "target_sha256": "01d476a70b51e05cf7ebb4c856d8858caa3f64719bf10ceede8b25444d963d4e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01d476a70b51e05cf7ebb4c856d8858caa3f64719bf10ceede8b25444d963d4e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:38:05.514637323Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Modified $B$ with rows $(1,0),(0,1),(a,b),(a,be^{i\\theta})$; the resulting diagonal cooling channel has Kraus operators given by its columns, $K_0=\\diag(1,0,a,a)$, $K_1=\\diag(0,1,b,be^{i\\theta})$ (as in (eq:kraus)). Thermal model as in c1.",
+     "domains": "$a,b,\\theta\\in\\mathbb R$; $\\alpha\\in\\mathbb C^4$; $E\\in\\mathbb R^4$; ancilla as in c1.",
+     "quantifiers": "For all $a,b>0$ with $a^2+b^2=1$, all $\\theta$ with $\\sin\\theta\\ne0$, all normalized $\\alpha$ with all entries nonzero, all strictly increasing $E$: the channel is complete and there is no ($m\\ge1$, $e$, energy-conserving $U$) with $\\mathcal T(\\rho)=\\sum_rK_r\\rho K_r^\\dagger$.",
+     "assumptions": "$a,b>0$, $a^2+b^2=1$, $\\sin\\theta\\ne0$, $\\sum|\\alpha_j|^2=1$, $\\alpha_j\\ne0$, $E_0<E_1<E_2<E_3$.",
+     "conclusions": "$K_0^\\dagger K_0+K_1^\\dagger K_1=I$ and no exact finite ground-space thermal operation maps $|\\psi\\rangle\\langle\\psi|$ to the channel's output.",
+     "boundaries": "$\\sin\\theta=0$ (real $B$) excluded — there the source notes an exact realization exists via Clifford matrices; $a=0$ or $b=0$ excluded.",
+     "nonvacuity": "$a=3/5,b=4/5,\\theta=\\pi/2$, $\\alpha_j=1/2$, $E=(0,1,3,7)$ is the main example (c1).",
+     "why_useful": "Shows the obstruction is generic in the complex phase and amplitudes and independent of the specific spectrum.",
+     "prerequisites": "Lemma lem:blocks (c2), Gram residual argument of Theorem 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A parameter family: generic phases and nonzero amplitudes on any strictly ordered four-level spectrum",
+     "statement": "Let $a,b>0$ with $a^2+b^2=1$, and let $\\theta$ satisfy $\\sin\\theta\\neq0$. Let $B$ have rows $(1,0),(0,1),(a,b),(a,be^{i\\theta})$. The diagonal cooling channel has Kraus operators $K_0=\\operatorname{diag}(1,0,a,a)$ and $K_1=\\operatorname{diag}(0,1,b,be^{i\\theta})$, and these satisfy $K_0^\\dagger K_0+K_1^\\dagger K_1=I$. Let $|\\psi\\rangle=\\sum_j\\alpha_j|j\\rangle$ be normalized with every $\\alpha_j\\ne0$, and let $E_0<E_1<E_2<E_3$ be any strictly increasing four-level spectrum. Then no ancilla dimension $m\\ge1$, ancilla energies and energy-conserving unitary $U$ give $\\mathcal T(|\\psi\\rangle\\langle\\psi|)=\\sum_rK_r|\\psi\\rangle\\langle\\psi|K_r^\\dagger$, where $\\mathcal T$ is the thermal model of c1.",
+     "motivation": "It shows that the obstruction is generic in the complex phase and in the amplitudes, and that it does not depend on the particular spectrum $(0,1,3,7)$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The proof repeats the Gram-residual argument of the main theorem, using the moment reduction of c2 on a general spectrum and general amplitudes. The excluded case $\\sin\\theta=0$ (real $B$) is where the source notes that an exact realization exists via Clifford matrices."
+    },
+    "zh": {
+     "title": "参数族：任意严格有序四能级谱上的一般相位与非零振幅",
+     "statement": "设 $a,b>0$，$a^2+b^2=1$，并设 $\\theta$ 满足 $\\sin\\theta\\neq0$。令 $B$ 的各行为 $(1,0),(0,1),(a,b),(a,be^{i\\theta})$。对角冷却信道的 Kraus 算子为 $K_0=\\operatorname{diag}(1,0,a,a)$ 与 $K_1=\\operatorname{diag}(0,1,b,be^{i\\theta})$，且满足 $K_0^\\dagger K_0+K_1^\\dagger K_1=I$。设 $|\\psi\\rangle=\\sum_j\\alpha_j|j\\rangle$ 归一化且每个 $\\alpha_j\\ne0$，$E_0<E_1<E_2<E_3$ 为任意严格递增的四能级谱。则不存在辅助系统维数 $m\\ge1$、辅助系统能量及能量守恒酉算子 $U$，使 $\\mathcal T(|\\psi\\rangle\\langle\\psi|)=\\sum_rK_r|\\psi\\rangle\\langle\\psi|K_r^\\dagger$，其中 $\\mathcal T$ 为 c1 中的热模型。",
+     "motivation": "它说明该障碍对复相位和振幅而言是一般性的，并且不依赖于特定谱 $(0,1,3,7)$。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "证明重复主定理的 Gram 残差论证，并在一般谱与一般振幅下使用 c2 的矩约化。被排除的情形 $\\sin\\theta=0$（$B$ 为实矩阵）正是原文指出可通过 Clifford 矩阵精确实现的情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It generalizes the main example and follows the same argument.",
+     "zh": "它推广了主例子，论证方式相同。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-410380fb17757e83a3c43f05"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-dda51bb5095c0d7c1583568b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The modified B has rows (1,0),(0,1),(a,b),(a,b e^{iθ}) and the diagonal Kraus operators K0 = diag(1,0,a,a), K1 = diag(0,1,b,b·exp(θi)) are its columns, mirroring how (eq:kraus) arises from B; hypotheses a,b>0, a²+b²=1, sin θ ≠ 0, normalized α with all entries nonzero, and StrictMono E match the corollary exactly. The conclusion conjoins channel completeness with nonexistence of any exact finite ground-space thermal realization of ρ ↦ Σ K_r ρ K_r†, which is the stated claim, and a=3/5, b=4/5, θ=π/2 recovers c1, so it is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "03d2526e819c9ac04fc9b141b4757244bea9eb6e80f42bd0b5b266af1a173ac3",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "d518105e5416d626c315d407d1a880beec7b849d0f363e298768791689daed7d",
+    "audit_sha256": "f1bd74068e287a71b0947a99013efdbb93017b405aaf7be0dc9a7fd94a3e151d"
+   }
+  },
+  {
+   "id": "direct-c71d68995e2887604f977366",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 13766..13995 sha256 4bd7b9396b287945550006f71a5f3c79ecff8452d6373e551a6ff1b5a10db8bd"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- Corollary (cor:dimensions): for every finite system with distinct ordered energies\nand every normalized pure input with at least four nonzero amplitudes, there is a\ndiagonal cooling channel (finitely many diagonal Kraus operators `diag(d_i)`,\n`∑ K_i† K_i = I`) whose output lies outside the closure of the thermal outputs:\nsome `ε > 0` bounds every thermal output away from it (entrywise; all norms on\n`n × n` matrices are equivalent). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (E : Fin n → ℝ), StrictMono E →\n  ∀ (α : Fin n → ℂ), ∑ j, ‖α j‖ ^ 2 = 1 →\n    4 ≤ (Finset.univ.filter (fun j => α j ≠ 0)).card →\n    ∃ (r : ℕ) (d : Fin r → Fin n → ℂ),\n      (∑ i, star (Matrix.diagonal (d i)) * Matrix.diagonal (d i) = 1) ∧\n      ∃ ε : ℝ, 0 < ε ∧\n        ∀ (m : ℕ), 0 < m →\n        ∀ (e : Fin m → ℝ) (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ),\n          ngEnergyConserving E e U →\n          ∃ j k : Fin n, ε ≤\n            ‖ngThermalOut U e (Matrix.vecMulVec α (star α)) j k -\n              (∑ i, Matrix.diagonal (d i) * Matrix.vecMulVec α (star α) *\n                star (Matrix.diagonal (d i))) j k‖\n",
+   "target_sha256": "9e287361a69e08b1bfd8c48ba76bdbf8bb418b09f5fd92faa1809b85741fda7b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9e287361a69e08b1bfd8c48ba76bdbf8bb418b09f5fd92faa1809b85741fda7b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:38:13.870327960Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Thermal model (eq:thermal) on an $n$-level system $H_S=\\diag(E_0,\\dots,E_{n-1})$. Diagonal cooling channel: Kraus operators all diagonal, $\\sum_iK_i^\\dagger K_i=I$. Closure in the (finite-dimensional, hence norm-independent) topology on $n\\times n$ matrices.",
+     "domains": "$n\\in\\mathbb N$; $E\\in\\mathbb R^n$; $\\alpha\\in\\mathbb C^n$; number of Kraus operators $r\\in\\mathbb N$; ancilla as in c1.",
+     "quantifiers": "For all $n$, all strictly increasing $E$, all normalized $\\alpha$ with at least four nonzero entries, there exist diagonal complete Kraus operators and $\\varepsilon>0$ such that for all $m\\ge1$, $e$, energy-conserving $U$, some entry of $\\mathcal T(\\rho)-\\Phi(\\rho)$ has modulus $\\ge\\varepsilon$.",
+     "assumptions": "Distinct ordered energies; pure normalized input; at least four nonzero amplitudes.",
+     "conclusions": "The output $\\Phi(|\\psi\\rangle\\langle\\psi|)$ of some diagonal cooling channel is not in the closure of $\\{\\mathcal T(|\\psi\\rangle\\langle\\psi|)\\}$.",
+     "boundaries": "$n\\ge4$ is forced by the four-nonzero-amplitude hypothesis; levels with $\\alpha_k=0$ allowed.",
+     "nonvacuity": "$n=4$, $E=(0,1,3,7)$, $\\alpha_j=1/2$ (the main example) satisfies the hypotheses.",
+     "why_useful": "Extends the four-level obstruction to every system with at least four occupied distinct energy levels.",
+     "prerequisites": "Lemma lem:blocks (c2) energy-loss bookkeeping, Corollary cor:robust (c4) completion argument, Lemma lem:gap (c3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closure separation in every dimension with at least four occupied distinct levels",
+     "statement": "Let $H_S=\\operatorname{diag}(E_0,\\dots,E_{n-1})$ with $E$ strictly increasing, and let $|\\psi\\rangle$ be a normalized pure input with at least four nonzero amplitudes. A diagonal cooling channel is a channel $\\Phi$ with diagonal Kraus operators $K_i$ satisfying $\\sum_iK_i^\\dagger K_i=I$. Then there exist a diagonal cooling channel $\\Phi$ and $\\varepsilon>0$ such that for every ancilla dimension $m\\ge1$, every choice of ancilla energies and every energy-conserving unitary $U$, some entry of $\\mathcal T(|\\psi\\rangle\\langle\\psi|)-\\Phi(|\\psi\\rangle\\langle\\psi|)$ has modulus at least $\\varepsilon$. Equivalently, $\\Phi(|\\psi\\rangle\\langle\\psi|)$ lies outside the closure of the set of thermal outputs.",
+     "motivation": "It extends the four-level obstruction from one example to every finite system with at least four occupied distinct energy levels.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The proof builds a suitable diagonal cooling channel. It uses the energy-loss bookkeeping of c2, a completion argument as in c4, and the gap of c3 to obtain a uniform $\\varepsilon$. Levels with $\\alpha_k=0$ are allowed."
+    },
+    "zh": {
+     "title": "在至少含四个被占据的不同能级的任意维度中的闭包分离",
+     "statement": "设 $H_S=\\operatorname{diag}(E_0,\\dots,E_{n-1})$，$E$ 严格递增，$|\\psi\\rangle$ 为至少有四个非零振幅的归一化纯态输入。对角冷却信道指 Kraus 算子 $K_i$ 均为对角阵且满足 $\\sum_iK_i^\\dagger K_i=I$ 的信道 $\\Phi$。则存在对角冷却信道 $\\Phi$ 与 $\\varepsilon>0$，使得对任意辅助系统维数 $m\\ge1$、任意辅助系统能量及任意能量守恒酉算子 $U$，$\\mathcal T(|\\psi\\rangle\\langle\\psi|)-\\Phi(|\\psi\\rangle\\langle\\psi|)$ 的某个矩阵元的模至少为 $\\varepsilon$。等价地，$\\Phi(|\\psi\\rangle\\langle\\psi|)$ 位于热操作输出集合的闭包之外。",
+     "motivation": "它把四能级障碍从一个例子推广到所有至少含四个被占据的不同能级的有限系统。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "证明构造一个合适的对角冷却信道，利用 c2 的能量损失记账、类似 c4 的补全论证，以及 c3 的间隙得到一致的 $\\varepsilon$。允许存在 $\\alpha_k=0$ 的能级。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the most general statement and needs the full machinery of c2, c3 and c4 with extra construction.",
+     "zh": "这是最一般的陈述，需要 c2、c3、c4 的全部工具以及额外的构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-410380fb17757e83a3c43f05"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-dda51bb5095c0d7c1583568b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-406d1b45013239f02745a753"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every n, StrictMono E, and normalized α with at least four nonzero amplitudes, the Lean asserts complete diagonal Kraus operators diag(d_i) and an ε > 0 such that every ground-space thermal output differs from the channel output by ≥ ε in some entry; in finite dimensions this is exactly non-membership in the closure (all norms equivalent). Quantifier order (channel chosen after input and spectrum, ε before the ancilla) matches 'there is a diagonal cooling channel whose output lies outside the closure'."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "1eaa4e9a6202abfccff9012378df58ecda5c0d443174896bfe9da7b074535392",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "6c60219ca8a68f139027dc7b05b88ae91aee41adfde92d3bbafaccb27c6f43ec",
+    "audit_sha256": "c4e2b75a9497e16d959c9e5464749272c3fbb50732bdda1468b5f87bca4f4f60"
+   }
+  },
+  {
+   "id": "direct-246448e6ed2555c4792093fd",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 15011..15251 sha256 7b2d5c7ecfb3902e7cf99b79d399acb913f391fdff0c261150ff885b949ea4ca; quote_2: bytes 15453..15647 sha256 d6cbd2f0f6bb8bfba0d98bd48b51b496396b1b916af7801fa5dfa6ae727f7a95"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- The three vectors of the proof of Corollary (cor:vectors) in `ℂ³`:\n`v_0 = e_0`, `v_1 = e_1`, `v_2 = (-i e_0 + e_1)/√2`. -/\nnoncomputable def ngVecs : Fin 3 → (Fin 3 → ℂ) :=\n  ![![1, 0, 0], ![0, 1, 0],\n    ![-Complex.I / (Real.sqrt 2 : ℂ), 1 / (Real.sqrt 2 : ℂ), 0]]\n\n/-- Corollary (cor:vectors), three-vector refutation of Conjecture 2 of\narXiv:1409.7740v1/v2: there are no three unitaries `U_0, U_1, U_2` on `ℂ³` such that,\nfor each `j`, the vectors `{U_t v_j : 0 ≤ t < 3}` are orthonormal. -/\ndef wishpool_target_prop : Prop :=\n  ¬ ∃ U : Fin 3 → Matrix (Fin 3) (Fin 3) ℂ,\n      (∀ t, U t ∈ Matrix.unitaryGroup (Fin 3) ℂ) ∧\n      ∀ (j t t' : Fin 3),\n        star (U t *ᵥ ngVecs j) ⬝ᵥ (U t' *ᵥ ngVecs j) = if t = t' then 1 else 0\n",
+   "target_sha256": "0854fb317650f4d3c9d5250c14a45b81194db2b4e02b7a59280d7433a70dfa1e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0854fb317650f4d3c9d5250c14a45b81194db2b4e02b7a59280d7433a70dfa1e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:38:22.089325670Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The vectors $v_0=e_0$, $v_1=e_1$, $v_2=(-ie_0+e_1)/\\sqrt2$ in $\\mathbb C^3$ (from the proof). Orthonormality w.r.t. the standard Hermitian inner product.",
+     "domains": "$U_0,U_1,U_2$ complex $3\\times3$ unitary matrices; $j,t,t'\\in\\{0,1,2\\}$.",
+     "quantifiers": "There do not exist unitaries $U_0,U_1,U_2$ such that for every $j$ the family $(U_tv_j)_{t}$ is orthonormal.",
+     "assumptions": "None (concrete counterexample).",
+     "conclusions": "No three unitaries on $\\mathbb C^3$ make $\\{U_tv_j:0\\le t<3\\}$ orthonormal for each $j$; this is the counterexample refuting Conjecture 2 of arXiv:1409.7740v1/v2. The Property S2.6 clause reduces (per the proof) to representing $C$ as normalized traces of $2\\times2$ unitaries, i.e. the $g=2$ case of the unitary-moment obstruction c3; the manuscript does not restate Property S2.6, so only the three-vector refutation is encoded.",
+     "boundaries": "Three vectors in dimension three — the minimal instance claimed.",
+     "nonvacuity": "Concrete nonexistence statement about explicit vectors; unitaries exist, so the claim is a genuine obstruction (it would fail for e.g. orthonormal $v_j$).",
+     "why_useful": "Refutes the earlier vector form of the conjecture, also posed by Narasimhachar on Mathematics Stack Exchange (question 896675).",
+     "prerequisites": "Musat–Rørdam projection-trace mechanism (Proposition 3.2, Example 3.4); Gram residual argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three vectors in $\\mathbb C^3$ refute Narasimhachar–Gour Conjecture 2 (v1, v2)",
+     "statement": "Let $v_0=e_0$, $v_1=e_1$ and $v_2=(-ie_0+e_1)/\\sqrt2$ in $\\mathbb C^3$, with the standard Hermitian inner product. There do not exist three $3\\times3$ unitary matrices $U_0,U_1,U_2$ such that, for every $j\\in\\{0,1,2\\}$, the family $\\{U_tv_j:0\\le t<3\\}$ is orthonormal.",
+     "motivation": "Conjecture 2 of arXiv:1409.7740 (versions 1 and 2) is the earlier vector form of the conjecture. It was also posed by Narasimhachar on Mathematics Stack Exchange (question 896675). This example shows it fails already for three vectors in $\\mathbb C^3$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It refutes Conjecture 2 of Narasimhachar–Gour (arXiv:1409.7740 v1 and v2, Supplementary Sec. II F). It uses the three-vector projection mechanism of Musat–Rørdam (Proposition 3.2 and Example 3.4), which Maestro (2026) also uses.",
+     "contribution": "If such unitaries existed, the column matrices $M_j$ of the families $\\{U_tv_j\\}$ would be unitary. The Gram residual argument then gives a contradiction. The note also says that Property S2.6 of version 3, with its rank-dimensional ground-space vectors, fails for the rank-two matrix $C$. This statement reduces to the $g=2$ case of c3, and it is not separately formalized here."
+    },
+    "zh": {
+     "title": "$\\mathbb C^3$ 中的三个向量反驳 Narasimhachar–Gour 猜想 2（v1、v2）",
+     "statement": "在 $\\mathbb C^3$（标准 Hermite 内积）中取 $v_0=e_0$，$v_1=e_1$，$v_2=(-ie_0+e_1)/\\sqrt2$。则不存在三个 $3\\times3$ 酉矩阵 $U_0,U_1,U_2$，使得对每个 $j\\in\\{0,1,2\\}$，族 $\\{U_tv_j:0\\le t<3\\}$ 都是标准正交的。",
+     "motivation": "arXiv:1409.7740（v1 与 v2）的猜想 2 是该猜想较早的向量形式，Narasimhachar 也曾在 Mathematics Stack Exchange（问题 896675）上提出。本例说明它在 $\\mathbb C^3$ 中仅三个向量时就已不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它反驳了 Narasimhachar–Gour（arXiv:1409.7740 v1 与 v2，补充材料 II F 节）的猜想 2。证明使用了 Musat–Rørdam 的三向量投影机制（命题 3.2 与例 3.4），Maestro (2026) 也使用了该机制。",
+     "contribution": "若这样的酉矩阵存在，则各族 $\\{U_tv_j\\}$ 的列矩阵 $M_j$ 将是酉矩阵，再由 Gram 残差论证得出矛盾。文中还指出第 3 版的性质 S2.6（其基态空间向量维数等于秩）对秩为二的矩阵 $C$ 不成立；这一陈述归结为 c3 的 $g=2$ 情形，此处未单独形式化。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a short, concrete statement about three explicit vectors and 3×3 unitaries, and it is easy to attack directly.",
+     "zh": "它是关于三个显式向量与 3×3 酉矩阵的简短具体陈述，容易直接着手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ngVecs` gives exactly v0 = e0, v1 = e1, v2 = (−i/√2, 1/√2, 0), and the proposition ¬∃ three unitaries U_t with star(U_t v_j) ⬝ᵥ (U_{t'} v_j) = δ_{tt'} for all j,t,t' is precisely the nonexistence derived in the proof of Corollary cor:vectors. It is a genuine obstruction (true by the odd-dimension trace-zero projection argument, not by an encoding accident), and the omitted Property S2.6 clause lacks a source definition and is mathematically covered by c3."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "4503c2b9df41dc1786c0a00c07eaefe1b8247933f8427b007769ddcde0ae43ba",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "7c4882d8c3393b66f0880bd163f47fc423a9251e3d08a2de13af6f93a9643abe",
+    "audit_sha256": "7a720ff9df9488f8897e5fa0c7d79ab3e2334e80f87949e6e3858ccbc87ca5ce"
+   }
+  },
+  {
+   "id": "direct-b3cace9cb6da07373b4884bb",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "a75a969942783e179aa577e4f2b5e102dbb8931db2b5cb9d1caf1109069bf508",
+    "bytes": 25318,
+    "locator": "quote_1: bytes 16748..16935 sha256 d6ea0e7dbee8802a31d1dc8c7342e86296f1a041b952d61af016df2c039b71f9; quote_2: bytes 3209..3329 sha256 47dc63162c5a147c6541b790e128ed65a5b09c9f2b41b92e22b75513445cea20"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Thermal model, note.tex Eq. (eq:thermal):\n--   T(ρ) = Tr_A[U(ρ ⊗ P_0/g)U†], [U, H_S ⊗ I + I ⊗ H_A] = 0,\n-- with H_A on a nonzero finite-dimensional space, P_0 its full ground-space\n-- projector, g = Tr P_0. The ancilla Hamiltonian is written in an eigenbasis,\n-- H_A = diag(e) (WLOG: conjugating the ancilla by a unitary leaves T unchanged).\n\n/-- `a` lies in the ground eigenspace of `H_A = diag(e)` (minimal energy). -/\ndef ngGround {m : ℕ} (e : Fin m → ℝ) (a : Fin m) : Prop := ∀ b, e a ≤ e b\n\n/-- Ground degeneracy `g = Tr P_0`. -/\nnoncomputable def ngGroundDeg {m : ℕ} (e : Fin m → ℝ) : ℕ := by\n  classical exact (Finset.univ.filter (fun a => ngGround e a)).card\n\n/-- Full ground-space projector `P_0` of `H_A = diag(e)`. -/\nnoncomputable def ngGroundProj {m : ℕ} (e : Fin m → ℝ) : Matrix (Fin m) (Fin m) ℂ := by\n  classical exact Matrix.diagonal (fun a => if ngGround e a then 1 else 0)\n\n/-- Total Hamiltonian `H_S ⊗ I + I ⊗ H_A` with `H_S = diag(E)`, `H_A = diag(e)`. -/\nnoncomputable def ngTotalH {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ) :\n    Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.kroneckerMap (· * ·) (Matrix.diagonal (fun j => (E j : ℂ)))\n      (1 : Matrix (Fin m) (Fin m) ℂ) +\n    Matrix.kroneckerMap (· * ·) (1 : Matrix (Fin n) (Fin n) ℂ)\n      (Matrix.diagonal (fun a => (e a : ℂ)))\n\n/-- `Tr_A[U (ρ ⊗ ω) U†]` (partial trace over the ancilla). -/\nnoncomputable def ngOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (ρ : Matrix (Fin n) (Fin n) ℂ) (ω : Matrix (Fin m) (Fin m) ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => ∑ a, (U * Matrix.kroneckerMap (· * ·) ρ ω * star U) (j, a) (k, a)\n\n/-- The ground-space thermal output `Tr_A[U(ρ ⊗ P_0/g)U†]`. -/\nnoncomputable def ngThermalOut {n m : ℕ} (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ)\n    (e : Fin m → ℝ) (ρ : Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  ngOut U ρ (((ngGroundDeg e : ℂ))⁻¹ • ngGroundProj e)\n\n/-- `U` is an energy-conserving unitary on system ⊗ ancilla: unitary and\n`[U, H_S ⊗ I + I ⊗ H_A] = 0`. -/\ndef ngEnergyConserving {n m : ℕ} (E : Fin n → ℝ) (e : Fin m → ℝ)\n    (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ) : Prop :=\n  U ∈ Matrix.unitaryGroup (Fin n × Fin m) ℂ ∧ U * ngTotalH E e = ngTotalH E e * U\n\n/-- Cooling-map Kraus operator (note.tex, Sec. 1, with `E_0 < ⋯ < E_{n-1}`):\ndiagonal, or proportional to `|j⟩⟨k|` with `j < k`. -/\ndef ngCoolingKraus {n : ℕ} (K : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  (∃ d : Fin n → ℂ, K = Matrix.diagonal d) ∨\n  ∃ j k : Fin n, j < k ∧ ∃ c : ℂ, K = Matrix.single j k c\n\n/-- Dimension `n` admits a cooling transition outside the closure of finite ground-space\nthermal outputs, under distinct-level and distinct-positive-gap assumptions on `H_S`. -/\ndef ngClosureSeparation (n : ℕ) : Prop :=\n  ∃ E : Fin n → ℝ, StrictMono E ∧\n    (∀ j k j' k' : Fin n, j < k → j' < k' → E k - E j = E k' - E j' → j = j' ∧ k = k') ∧\n    ∃ ρ : Matrix (Fin n) (Fin n) ℂ, ρ.PosSemidef ∧ ρ.trace = 1 ∧\n      ∃ (r : ℕ) (K : Fin r → Matrix (Fin n) (Fin n) ℂ),\n        (∀ i, ngCoolingKraus (K i)) ∧ (∑ i, star (K i) * K i = 1) ∧\n        ∃ ε : ℝ, 0 < ε ∧\n          ∀ (m : ℕ), 0 < m →\n          ∀ (e : Fin m → ℝ) (U : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ),\n            ngEnergyConserving E e U →\n            ∃ j k : Fin n, ε ≤ ‖ngThermalOut U e ρ j k - (∑ i, K i * ρ * star (K i)) j k‖\n\n/-- Corollary (cor:threshold): the minimum such dimension is four. -/\ndef wishpool_target_prop : Prop :=\n  IsLeast {n : ℕ | ngClosureSeparation n} 4\n",
+   "target_sha256": "641fd1531b35ee4517d687d2beea309ace3cafd828e24e89816b7e05db982d75",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "641fd1531b35ee4517d687d2beea309ace3cafd828e24e89816b7e05db982d75",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:38:31.758174542Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Cooling map on an $n$-level system with $E_0<\\dots<E_{n-1}$: a channel whose Kraus operators are diagonal or proportional to $|j\\rangle\\langle k|$ with $j<k$. Cooling transition $\\rho\\mapsto\\Phi(\\rho)$ for a density matrix $\\rho$. Thermal model as in c1. Dimension $n$ 'admits closure separation' if for some spectrum with distinct levels and pairwise distinct positive gaps, some density matrix $\\rho$ and some cooling map $\\Phi$, $\\Phi(\\rho)$ is not in the closure of $\\{\\mathcal T(\\rho)\\}$.",
+     "domains": "$n\\in\\mathbb N$; $E\\in\\mathbb R^n$; $\\rho$ complex $n\\times n$; Kraus family indexed by $\\mathrm{Fin}\\ r$; ancilla as in c1.",
+     "quantifiers": "$4$ admits closure separation, and every $n$ that admits it satisfies $n\\ge4$.",
+     "assumptions": "Distinct levels ($E$ strictly increasing) and distinct positive gaps ($E_k-E_j$, $j<k$, pairwise distinct).",
+     "conclusions": "$\\min\\{n: n\\text{ admits closure separation}\\}=4$.",
+     "boundaries": "$n=0$ (no density matrices) and $n=1$ trivially excluded; $n=2,3$ excluded by cited closure theorems.",
+     "nonvacuity": "The four-level witness $E=(0,1,3,7)$ (gaps $1,2,3,4,6,7$ distinct), uniform $\\rho$, Kraus (eq:kraus) — Corollary cor:robust.",
+     "why_useful": "Pins down the exact threshold dimension for closure separation between cooling maps and ground-space thermal operations.",
+     "prerequisites": "Corollary cor:robust (c4); Narasimhachar–Gour Corollary S2.7 (qubits) and Corollary S2.10 (mixtures of optimally coherent channels are in the closure); Dykema–Juschenko Corollary 2.8 (size-≤3 correlation matrices are convex combinations of unimodular rank-ones); Maestro (2026) qutrit closure proof."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Four is the minimal dimension for closure separation",
+     "statement": "For an $n$-level system with $E_0<\\dots<E_{n-1}$, a cooling map is a channel whose Kraus operators are each diagonal or proportional to $|j\\rangle\\langle k|$ with $j<k$. Say that $n$ admits closure separation if, for some spectrum with distinct levels and pairwise distinct positive gaps $E_k-E_j$ ($j<k$), some density matrix $\\rho$ and some cooling map $\\Phi$, the output $\\Phi(\\rho)$ is not in the closure of $\\{\\mathcal T(\\rho)\\}$. Here $\\mathcal T$ ranges over the ground-space thermal operations of c1. Then $4$ admits closure separation, and every $n$ that admits it satisfies $n\\ge4$. In other words, the minimum such dimension is exactly four.",
+     "motivation": "It pins down the exact threshold dimension at which cooling maps and finite ground-space thermal operations separate at the level of closures.",
+     "credit": "Haobo Ma and Wenlin Zhang combine their four-level witness with the qutrit closure theorem of Maestro (2026), Narasimhachar–Gour Corollaries S2.7 and S2.10, and Dykema–Juschenko Corollary 2.8.",
+     "contribution": "The four-level case is the witness $E=(0,1,3,7)$, whose gaps are distinct, with the uniform input and the Kraus operators of c1, made robust by c4. For $n\\le3$ the cited closure results show that every cooling output lies in the closure of thermal outputs. For $n=2$ this uses Corollary S2.7. For $n=3$ it uses the qutrit closure proof of Maestro together with the fact that correlation matrices of size at most three are convex combinations of unimodular rank-one matrices."
+    },
+    "zh": {
+     "title": "四是闭包分离的最小维数",
+     "statement": "对满足 $E_0<\\dots<E_{n-1}$ 的 $n$ 能级系统，冷却映射指 Kraus 算子均为对角阵或正比于 $|j\\rangle\\langle k|$（$j<k$）的信道。若存在能级互异且正能隙 $E_k-E_j$（$j<k$）两两不同的谱、某个密度矩阵 $\\rho$ 以及某个冷却映射 $\\Phi$，使得输出 $\\Phi(\\rho)$ 不在 $\\{\\mathcal T(\\rho)\\}$ 的闭包内，则称 $n$ 允许闭包分离，其中 $\\mathcal T$ 取遍 c1 中的基态空间热操作。结论：$4$ 允许闭包分离，且任何允许闭包分离的 $n$ 都满足 $n\\ge4$。换言之，这样的最小维数恰为四。",
+     "motivation": "它精确确定了冷却映射与有限基态空间热操作在闭包意义上开始分离的临界维数。",
+     "credit": "Haobo Ma 与 Wenlin Zhang 将其四能级见证与 Maestro (2026) 的三能级闭包定理、Narasimhachar–Gour 的推论 S2.7 和 S2.10，以及 Dykema–Juschenko 的推论 2.8 结合起来。",
+     "contribution": "四能级情形由见证 $E=(0,1,3,7)$（其能隙互不相同）、均匀输入与 c1 的 Kraus 算子给出，并由 c4 保证其稳健性。对 $n\\le3$，所引用的闭包结果表明每个冷却输出都在热操作输出的闭包内：$n=2$ 用到推论 S2.7；$n=3$ 用到 Maestro 的三能级闭包证明，以及大小不超过三的关联矩阵是单模秩一矩阵凸组合这一事实。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It depends on several cited external theorems (qutrit closure, Corollaries S2.7 and S2.10) in addition to the four-level witness.",
+     "zh": "除四能级见证外，它还依赖多个被引用的外部定理（三能级闭包、推论 S2.7 与 S2.10）。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-406d1b45013239f02745a753"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ngClosureSeparation n` requires a strictly increasing spectrum with pairwise distinct positive gaps, a density matrix ρ (PSD, trace 1), a complete channel whose Kraus operators are diagonal or c|j⟩⟨k| with j<k (`Matrix.single j k c`, a lowering operator since E is increasing), matching the note's description of cooling maps under these assumptions, and a uniform entrywise ε-separation from all thermal outputs, i.e. non-membership in the closure. `IsLeast {n | …} 4` states both that n = 4 admits separation (witness from c1/c4, gaps 1,2,3,4,6,7) and that n = 0,1,2,3 do not (n = 0 by trace, n = 1 trivially, n = 2 by NG Cor S2.7, n = 3 by the recalled qutrit closure proof), which is exactly Corollary cor:threshold."
+   },
+   "provenance": {
+    "whole_key": "e4d76a93d3f8fcd0fce9923338541c280bc4f4f9c23f7f2cee3d1e8e1a984e58",
+    "child_key": "94d841100f73a41f27c559cf7301fa62c4f38f34b324f502d820a518add09aa3",
+    "whole_proposal_sha256": "739356410b62e79527daed463bfc858b8fa447cf3de528b52f43b608683b701f",
+    "whole_audit_sha256": "a59ad485c077c4a5c3a8ccfb8717cc056b7e86a6e1bbeef8430e86066cfd7aba",
+    "proposal_sha256": "094e111e77e9cd328980354255d03054bc6a1415d7232b25f261670ed2bc629d",
+    "audit_sha256": "236d008da1f1d4df25005dc6a2cc5740605fe5e239581a89cd62ac24691fde6e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s9"
+   ],
+   "title": "Kraus channel outside the closed convex hull of optimally coherent cooling channels",
+   "reason": "source_incomplete: 'optimally coherent cooling channels' is a notion from Narasimhachar–Gour not defined in the manuscript, and the corollary is an immediate consequence of Corollary cor:robust (c4) combined with the cited Narasimhachar–Gour Corollary S2.10; also supporting_only relative to c4."
+  }
+ ]
+}

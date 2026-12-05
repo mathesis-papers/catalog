@@ -1,0 +1,440 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "barker-2018-oeis-a299289-tsi-coordination-sequence",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24482894-prism-stack-shell-bounds-and-proofs-of-barker-s-and-spezia-s-conjectures",
+  "revision": "e65a506477347ffba3b52c7705ef28b6679d3fb9",
+  "tree": "ef4f0dd9b813dc2d37b13704b88d2caaee93285d"
+ },
+ "archive_sha256": "41b275d9a27b33ce440f2f120de3e8cce7bed4f4434deecb948923b534c073e8",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24482894\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24482895\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16405, \"sha256\": \"41b275d9a27b33ce440f2f120de3e8cce7bed4f4434deecb948923b534c073e8\", \"url\": \"/api/v1/collected-papers/barker-2018-oeis-a299289-tsi-coordination-sequence/files/source?version=2\"}, \"work\": \"barker-2018-oeis-a299289-tsi-coordination-sequence\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-03e9b7633ff9824f0f64953b",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/tsi-note-v2/note.tex",
+    "sha256": "1d729beac07be99d594c36bb87dc971d269bd4685bbf3e9c344734bb2f4ebddb",
+    "bytes": 18615,
+    "locator": "quote_1: bytes 4777..4970 sha256 724fc7c4a0cb206e28e80215e240860543f0cdd7ab46da432938b8e846370a3a; quote_2: bytes 3118..3263 sha256 c3348c114be413e29d3b2b339523a0cd052e4decec0b1f78584e677279916859"
+   },
+   "lean": "import Mathlib\n\n-- Source §1, edge rule (1): vertices (i,j,k) ∈ ℤ³ encoded as (i, (j, k)).\n-- Horizontal edges are unit steps in i or j within a layer; the upward\n-- neighbours of (i,j,k) are (i,j,k+1) and (i+1,j,k+1) if k is even,\n-- (i,j+1,k+1) if k is odd. `SimpleGraph.fromRel` symmetrises (all edges\n-- undirected) and removes loops (none occur anyway).\ndef tsiRel (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (Even p.2.2 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (¬ Even p.2.2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef tsiGraph : SimpleGraph (ℤ × ℤ × ℤ) := SimpleGraph.fromRel tsiRel\n\n-- Source §2: δ_c(t) = max(0, min(0,c) - t) + max(0, t - max(0,c)),\n-- the distance from t to the integer interval with endpoints 0 and c.\ndef deltaI (c t : ℤ) : ℤ := max 0 (min 0 c - t) + max 0 (t - max 0 c)\n\n-- Source §1: α_k = ⌊(k+1)/2⌋, β_k = ⌊k/2⌋ (floor division also for k < 0;\n-- Lean's `Int` `/` by the positive divisor 2 is floor division).\ndef alphaK (k : ℤ) : ℤ := (k + 1) / 2\ndef betaK (k : ℤ) : ℤ := k / 2\n\n-- Number of vertices at graph distance n from the center v.\nnoncomputable def tsiShell (v : ℤ × ℤ × ℤ) (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | tsiGraph.dist v w = n}.ncard\n\ndef wishpool_target_prop : Prop :=\n  -- (3): exact graph metric from the origin\n  (∀ i j k : ℤ,\n    ((tsiGraph.dist (0, 0, 0) (i, j, k) : ℕ) : ℤ) =\n      |k| + deltaI (alphaK k) i + deltaI (betaK k) j) ∧\n  -- vertex-transitivity\n  (∀ u v : ℤ × ℤ × ℤ, ∃ φ : tsiGraph ≃g tsiGraph, φ u = v) ∧\n  -- a(0) = 1 and (4), at every center\n  (∀ v : ℤ × ℤ × ℤ,\n    tsiShell v 0 = 1 ∧\n    (∀ n : ℕ, 0 < n → Even n → 2 * tsiShell v n = 13 * n ^ 2 + 4) ∧\n    (∀ n : ℕ, Odd n → 2 * tsiShell v n = 13 * n ^ 2 + 3))\n",
+   "target_sha256": "7b835d7a0a6d329e03578ab800e9cd93b53914ea86b3d7e7e79ef63c257b6b0d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7b835d7a0a6d329e03578ab800e9cd93b53914ea86b3d7e7e79ef63c257b6b0d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:12.896122799Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G$ is the graph on $\\mathbb Z^3$ whose edges are the horizontal unit steps in $i$ or $j$ within a layer $k$, plus, for each $(i,j,k)$, the upward edges to $(i,j,k+1)$ and to $(i+1,j,k+1)$ if $k$ is even, resp. $(i,j+1,k+1)$ if $k$ is odd (all undirected). $\\alpha_k=\\lfloor (k+1)/2\\rfloor$, $\\beta_k=\\lfloor k/2\\rfloor$ (floor division also for negative $k$). $\\delta_c(t)=\\max(0,\\min(0,c)-t)+\\max(0,t-\\max(0,c))$, the distance from $t$ to the integer interval with endpoints $0,c$. $a(n)$ (at a center $v$) is the number of vertices at graph distance $n$ from $v$.",
+     "domains": "$i,j,k\\in\\mathbb Z$; vertices $u,v\\in\\mathbb Z^3$; $n\\in\\mathbb N$.",
+     "quantifiers": "(3): for all $i,j,k$. Vertex-transitivity: for all $u,v$ there is a graph automorphism mapping $u$ to $v$. Shell formula: for every center $v$, the radius-0 shell has size 1, and for all $n>0$ even, $2a_v(n)=13n^2+4$; for all odd $n$, $2a_v(n)=13n^2+3$.",
+     "assumptions": "None beyond the definition of the graph.",
+     "conclusions": "$\\mathrm{dist}_G((0,0,0),(i,j,k))=|k|+\\delta_{\\alpha_k}(i)+\\delta_{\\beta_k}(j)$; $G$ is vertex-transitive; at every center $a(0)=1$, $a(n)=(13n^2+4)/2$ for even $n>0$ and $(13n^2+3)/2$ for odd $n$.",
+     "boundaries": "$n=0$ handled separately ($a(0)=1$, which differs from the even formula value 2). Negative $k$ included in (3).",
+     "nonvacuity": "No hypotheses; the statement is about a concrete infinite graph. Initial values 1,8,28,60,106 are given in the source.",
+     "why_useful": "Proves Barker's parity formulas in OEIS A299289 and gives an exact closed form of the graph metric, from which all generating-function and partial-sum statements follow.",
+     "prerequisites": "Elementary identity $|c|+\\delta_c(t)=\\max\\{|c|,|t|,|t-c|\\}$ (5); rectangle shell count (6); automorphisms given by horizontal translations and $F(i,j,k)=(j,i,k+1)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact metric and shell formula for the tsi coordination sequence (A299289)",
+     "statement": "Let $G$ be the graph on $\\mathbb Z^3$ with vertices $(i,j,k)$: within each layer $k$ the edges are unit steps in $i$ or $j$; each $(i,j,k)$ is also joined to $(i,j,k+1)$ and to $(i+1,j,k+1)$ if $k$ is even, or $(i,j+1,k+1)$ if $k$ is odd (edges undirected). Put $\\alpha_k=\\lfloor (k+1)/2\\rfloor$, $\\beta_k=\\lfloor k/2\\rfloor$ (floor division, also for negative $k$), and let $\\delta_c(t)=\\max(0,\\min(0,c)-t)+\\max(0,t-\\max(0,c))$ be the distance from $t$ to the integer interval with endpoints $0$ and $c$. Then for all $(i,j,k)\\in\\mathbb Z^3$, $\\mathrm{dist}_G((0,0,0),(i,j,k))=|k|+\\delta_{\\alpha_k}(i)+\\delta_{\\beta_k}(j)$. Moreover $G$ is vertex-transitive (for all $u,v$ some graph automorphism maps $u$ to $v$), and if $a_v(n)$ is the number of vertices at distance $n$ from a center $v$, then for every $v$: $a_v(0)=1$, $2a_v(n)=13n^2+4$ for every even $n>0$, and $2a_v(n)=13n^2+3$ for every odd $n$.",
+     "motivation": "Colin Barker conjectured closed forms for the coordination sequence of the uniform tiling tsi in OEIS A299289 (initial terms 1, 8, 28, 60, 106). An exact formula for graph distance settles these conjectures and gives everything else for free.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The shell formulas were conjectured by Colin Barker in the formula block of OEIS A299289; the scale-two metric framework extends Deza and Shtogrin (1999/2000).",
+     "contribution": "The proof writes distance as layer distance $|k|$ plus the distance to an integer rectangle, using the identity $|c|+\\delta_c(t)=\\max\\{|c|,|t|,|t-c|\\}$. Shell sizes then follow by counting points on rectangle shells layer by layer. Vertex-transitivity comes from horizontal translations and the automorphism $F(i,j,k)=(j,i,k+1)$, so the origin formula holds at every center."
+    },
+    "zh": {
+     "title": "tsi 配位序列(A299289)的精确度量与壳层公式",
+     "statement": "设 $G$ 为顶点集 $\\mathbb Z^3$ 的图:同一层 $k$ 内,边为 $i$ 或 $j$ 方向的单位步;此外每个 $(i,j,k)$ 还与 $(i,j,k+1)$ 相连,并且当 $k$ 为偶数时与 $(i+1,j,k+1)$ 相连,当 $k$ 为奇数时与 $(i,j+1,k+1)$ 相连(边均为无向)。令 $\\alpha_k=\\lfloor (k+1)/2\\rfloor$,$\\beta_k=\\lfloor k/2\\rfloor$(取下整除,对负 $k$ 亦然),并令 $\\delta_c(t)=\\max(0,\\min(0,c)-t)+\\max(0,t-\\max(0,c))$,即 $t$ 到端点为 $0$ 与 $c$ 的整数区间的距离。则对所有 $(i,j,k)\\in\\mathbb Z^3$,$\\mathrm{dist}_G((0,0,0),(i,j,k))=|k|+\\delta_{\\alpha_k}(i)+\\delta_{\\beta_k}(j)$。此外 $G$ 是顶点传递的(对任意 $u,v$ 存在把 $u$ 映到 $v$ 的图自同构);设 $a_v(n)$ 为到中心 $v$ 距离为 $n$ 的顶点数,则对每个 $v$:$a_v(0)=1$;对每个偶数 $n>0$,$2a_v(n)=13n^2+4$;对每个奇数 $n$,$2a_v(n)=13n^2+3$。",
+     "motivation": "Colin Barker 在 OEIS A299289 中猜想了一致平铺 tsi 的配位序列的闭式(前几项为 1, 8, 28, 60, 106)。图距离的精确公式不仅解决这些猜想,还顺带给出其余结论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。壳层公式由 Colin Barker 在 OEIS A299289 的公式栏中猜想;其尺度二度量框架推广了 Deza 与 Shtogrin(1999/2000)的工作。",
+     "contribution": "证明把距离写成层间距离 $|k|$ 加上到整数矩形的距离,并使用恒等式 $|c|+\\delta_c(t)=\\max\\{|c|,|t|,|t-c|\\}$。随后逐层计数矩形壳上的点得到壳层大小。顶点传递性来自水平平移与自同构 $F(i,j,k)=(j,i,k+1)$,因此原点处的公式对每个中心都成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained statement about one explicit graph, and every other target builds on it.",
+     "zh": "关于一个显式图的自含陈述,其余目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`tsiRel` reproduces rule (1) exactly: horizontal unit steps in i or j within layer k, and upward edges to (i,j,k+1) plus (i+1,j,k+1) for even k or (i,j+1,k+1) for odd k. `SimpleGraph.fromRel` makes the edges undirected, as the source says. `deltaI` is the source's δ_c(t) word for word. `alphaK`/`betaK` use Lean's Int `/`, which is Euclidean division and so equals floor division for divisor 2, matching \"floor divisions also for negative k\". I checked k=-1 by hand: α=0, β=-1, and the down-neighbours of the origin are (0,0,-1) and (0,-1,-1). Equation (3) is stated for all i,j,k in ℤ. Vertex-transitivity is ∀ u v, ∃ φ : tsiGraph ≃g tsiGraph, φ u = v. The shell claims are stated at every center: `tsiShell v 0 = 1`, `2*shell = 13n^2+4` for even n>0 and `13n^2+3` for odd n. This is (4) with the halving cleared, and since 13n^2+4 and 13n^2+3 are even in the respective cases nothing is lost. The junk values of `dist` (0 when unreachable) and `ncard` (0 for infinite sets) are never used, because the graph is connected and every sphere is finite. So they cannot make the statement trivially true or false."
+   },
+   "provenance": {
+    "whole_key": "644f83247f51074baec8fa42958fc22af5e11384ed135f30033117deb11060ef",
+    "child_key": "427c1e8537cbbd486480644b68b29e9447ee3e464cd920f2bd3ab4b988cdd312",
+    "whole_proposal_sha256": "27d5b534f7c562ec078f41874536c71c081d08e2a61ebff4e8bfdf2c3823bc45",
+    "whole_audit_sha256": "ba6b167dc8b3b875c1d9b03d3fc33ca69becefdfebbcc5c38a630c7b78edf998",
+    "proposal_sha256": "5c8ed99792d4a973b0ef7001b8b355cfd4579a2fffd7297513c99c808fe6e877",
+    "audit_sha256": "12a27edfc797d759d17f15dd7591d516aa0be8beb86e8252c881d423251f240f"
+   }
+  },
+  {
+   "id": "direct-49ee3cd744a5f58918d7482e",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/tsi-note-v2/note.tex",
+    "sha256": "1d729beac07be99d594c36bb87dc971d269bd4685bbf3e9c344734bb2f4ebddb",
+    "bytes": 18615,
+    "locator": "quote_1: bytes 8060..8369 sha256 4ac154523ef00b5fe2a9be14bae3a257d3e8ac3c1cce62a8a818021e330e7951"
+   },
+   "lean": "import Mathlib\n\n-- Source §1, edge rule (1): vertices (i,j,k) ∈ ℤ³ encoded as (i, (j, k)).\n-- Horizontal edges are unit steps in i or j within a layer; the upward\n-- neighbours of (i,j,k) are (i,j,k+1) and (i+1,j,k+1) if k is even,\n-- (i,j+1,k+1) if k is odd; all edges undirected.\ndef tsiRel (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (Even p.2.2 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (¬ Even p.2.2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef tsiGraph : SimpleGraph (ℤ × ℤ × ℤ) := SimpleGraph.fromRel tsiRel\n\n-- Source §1: a(n) = number of vertices at distance n from the origin.\nnoncomputable def tsiA (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | tsiGraph.dist (0, 0, 0) w = n}.ncard\n\nopen PowerSeries in\ndef wishpool_target_prop : Prop :=\n  -- (8): A(z) = (1+6z+12z^2+6z^3+z^4)/((1-z)^3(1+z)), stated after clearing\n  -- the (invertible) denominator in ℚ⟦X⟧.\n  (PowerSeries.mk (fun n => (tsiA n : ℚ)) * ((1 - X) ^ 3 * (1 + X)) =\n      1 + 6 * X + 12 * X ^ 2 + 6 * X ^ 3 + X ^ 4) ∧\n  -- (9): E(t) = ((4+13t+13t^2) cosh t + (3+13t+13t^2) sinh t - 2)/2, with\n  -- cosh t = (e^t + e^{-t})/2, sinh t = (e^t - e^{-t})/2 as formal series.\n  (PowerSeries.mk (fun n => (tsiA n : ℚ) / (n.factorial : ℚ)) =\n      (1 / 2 : ℚ) •\n        ((4 + 13 * X + 13 * X ^ 2) *\n            ((1 / 2 : ℚ) • (exp ℚ + rescale (-1 : ℚ) (exp ℚ))) +\n          (3 + 13 * X + 13 * X ^ 2) *\n            ((1 / 2 : ℚ) • (exp ℚ - rescale (-1 : ℚ) (exp ℚ))) - 2)) ∧\n  -- recurrence a(n) = 2a(n-1) - 2a(n-3) + a(n-4) for n ≥ 5\n  (∀ n : ℕ, 5 ≤ n →\n    (tsiA n : ℤ) = 2 * tsiA (n - 1) - 2 * tsiA (n - 3) + tsiA (n - 4))\n",
+   "target_sha256": "ae133ce96679d9480ea567dbc269742391f669233696744ac3e66197953991fa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ae133ce96679d9480ea567dbc269742391f669233696744ac3e66197953991fa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:22.493390028Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a(n)$ is the number of vertices at graph distance $n$ from the origin in the tsi graph $G$ of c1 (vertices $\\mathbb Z^3$, horizontal unit steps, upward edges $(i,j,k)\\to(i,j,k+1)$ and $(i+1,j,k+1)$ for even $k$, $(i,j+1,k+1)$ for odd $k$). $\\cosh t=(e^t+e^{-t})/2$, $\\sinh t=(e^t-e^{-t})/2$ as formal power series.",
+     "domains": "Formal power series over $\\mathbb Q$; $n\\in\\mathbb N$.",
+     "quantifiers": "The two series identities are single equalities; the recurrence holds for all $n\\geq5$.",
+     "assumptions": "None.",
+     "conclusions": "$\\sum a(n)z^n=(1+6z+12z^2+6z^3+z^4)/((1-z)^3(1+z))$; $\\sum a(n)t^n/n!=((4+13t+13t^2)\\cosh t+(3+13t+13t^2)\\sinh t-2)/2$; $a(n)=2a(n-1)-2a(n-3)+a(n-4)$ for $n\\geq5$.",
+     "boundaries": "The recurrence is claimed only for $n\\geq5$; the source notes it fails at $n=4$ (right side 105 versus $a(4)=106$).",
+     "nonvacuity": "No hypotheses; concrete identities about a fixed sequence with initial terms 1,8,28,60,106.",
+     "why_useful": "Settles Barker's conjectured OGF and recurrence and Spezia's conjectured e.g.f. in A299289.",
+     "prerequisites": "Theorem (c1) via the closed form (10) $a(n)=\\frac{13}{2}n^2+\\frac74+\\frac14(-1)^n-\\mathbf 1_{n=0}$; $\\sum n^2z^n=z(1+z)/(1-z)^3$; $\\sum n^2t^n/n!=(t^2+t)e^t$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's generating function and recurrence, and Spezia's exponential generating function",
+     "statement": "Let $a(n)$ be the number of vertices at distance $n$ from the origin in the tsi graph $G$ of the previous target. As formal power series over $\\mathbb Q$: $\\sum_{n\\ge0}a(n)z^n=\\frac{1+6z+12z^2+6z^3+z^4}{(1-z)^3(1+z)}$ and $\\sum_{n\\ge0}a(n)\\frac{t^n}{n!}=\\frac{(4+13t+13t^2)\\cosh t+(3+13t+13t^2)\\sinh t-2}{2}$, where $\\cosh t=(e^t+e^{-t})/2$, $\\sinh t=(e^t-e^{-t})/2$. Moreover $a(n)=2a(n-1)-2a(n-3)+a(n-4)$ for all $n\\ge5$ (it fails at $n=4$: the right side is 105, while $a(4)=106$).",
+     "motivation": "These are the generating-function and recurrence conjectures attached to A299289. They follow once the shell sizes are known exactly.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang from their shell formula. The ordinary generating function and recurrence were conjectured by Colin Barker (2018); the exponential generating function was conjectured by Stefano Spezia (2024).",
+     "contribution": "From the shell theorem one gets the closed form $a(n)=\\frac{13}{2}n^2+\\frac74+\\frac14(-1)^n-\\mathbf 1_{n=0}$. Summing against $z^n$ and $t^n/n!$ with $\\sum n^2z^n=z(1+z)/(1-z)^3$ and $\\sum n^2t^n/n!=(t^2+t)e^t$ gives the two series, and the recurrence follows from the rational form of the denominator."
+    },
+    "zh": {
+     "title": "Barker 的生成函数与递推式,以及 Spezia 的指数生成函数",
+     "statement": "设 $a(n)$ 为上一目标中 tsi 图 $G$ 里到原点距离为 $n$ 的顶点数。在 $\\mathbb Q$ 上的形式幂级数意义下:$\\sum_{n\\ge0}a(n)z^n=\\frac{1+6z+12z^2+6z^3+z^4}{(1-z)^3(1+z)}$,且 $\\sum_{n\\ge0}a(n)\\frac{t^n}{n!}=\\frac{(4+13t+13t^2)\\cosh t+(3+13t+13t^2)\\sinh t-2}{2}$,其中 $\\cosh t=(e^t+e^{-t})/2$,$\\sinh t=(e^t-e^{-t})/2$。并且对所有 $n\\ge5$,$a(n)=2a(n-1)-2a(n-3)+a(n-4)$(在 $n=4$ 时不成立:右边为 105,而 $a(4)=106$)。",
+     "motivation": "这些是 A299289 上的生成函数与递推式猜想,一旦精确知道壳层大小便可推出。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 由其壳层公式证明。普通生成函数与递推式由 Colin Barker(2018)猜想;指数生成函数由 Stefano Spezia(2024)猜想。",
+     "contribution": "由壳层定理得闭式 $a(n)=\\frac{13}{2}n^2+\\frac74+\\frac14(-1)^n-\\mathbf 1_{n=0}$。借助 $\\sum n^2z^n=z(1+z)/(1-z)^3$ 与 $\\sum n^2t^n/n!=(t^2+t)e^t$ 对 $z^n$ 与 $t^n/n!$ 求和得到两个级数,递推式则由分母的有理形式得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A routine generating-function computation once the shell formula is available.",
+     "zh": "一旦有壳层公式,这是常规的生成函数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-03e9b7633ff9824f0f64953b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`tsiA n` is the origin shell size of the same faithfully encoded graph. (8) is stated as A(X)·(1-X)^3(1+X) = 1+6X+12X^2+6X^3+X^4 in ℚ⟦X⟧. Because the denominator has constant coefficient 1 it is a unit, so this is equivalent to the quotient identity. (9) uses mk(a n / n!) for E, exp ℚ for e^t, and rescale (-1) (exp ℚ) for e^{-t}. It builds cosh and sinh as half-sum and half-difference and multiplies the whole expression by 1/2 with the constant 2 subtracted, which is exactly the source's E(t). The recurrence is stated in ℤ for n ≥ 5 only, matching the source boundary; the source notes it fails at n=4. Elaboration casts each ℕ leaf, and the index subtractions n-1, n-3, n-4 are exact for n ≥ 5."
+   },
+   "provenance": {
+    "whole_key": "644f83247f51074baec8fa42958fc22af5e11384ed135f30033117deb11060ef",
+    "child_key": "ad238e54c2f61ad9d6d2e6f3eeeebadfbe295a4f16588f49f0c0a65046469f3a",
+    "whole_proposal_sha256": "27d5b534f7c562ec078f41874536c71c081d08e2a61ebff4e8bfdf2c3823bc45",
+    "whole_audit_sha256": "ba6b167dc8b3b875c1d9b03d3fc33ca69becefdfebbcc5c38a630c7b78edf998",
+    "proposal_sha256": "3a343829e202455887bc8d359df4a6754e78015aba04d66ff32f2679bbe1d338",
+    "audit_sha256": "5339a4aadfcc9bf5c52649448c4334bf56d0e72733d0700513bce6ea9abfb6cd"
+   }
+  },
+  {
+   "id": "direct-bcacf10afa63de76732d404a",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/tsi-note-v2/note.tex",
+    "sha256": "1d729beac07be99d594c36bb87dc971d269bd4685bbf3e9c344734bb2f4ebddb",
+    "bytes": 18615,
+    "locator": "quote_1: bytes 9227..9435 sha256 02cc1850e05acae16c5acb1e951e74893a18c866de60f158335a73c7da4b4804; quote_2: bytes 9436..9639 sha256 e3ee931bbcd55b787a00b6349ecac7631fdced004c5072a194be558b7dbde2f3"
+   },
+   "lean": "import Mathlib\n\n-- Source §1, edge rule (1): vertices (i,j,k) ∈ ℤ³ encoded as (i, (j, k)).\n-- Horizontal edges are unit steps in i or j within a layer; the upward\n-- neighbours of (i,j,k) are (i,j,k+1) and (i+1,j,k+1) if k is even,\n-- (i,j+1,k+1) if k is odd; all edges undirected.\ndef tsiRel (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (Even p.2.2 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (¬ Even p.2.2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef tsiGraph : SimpleGraph (ℤ × ℤ × ℤ) := SimpleGraph.fromRel tsiRel\n\n-- Source §1: a(n) = number of vertices at distance n from the origin.\nnoncomputable def tsiA (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | tsiGraph.dist (0, 0, 0) w = n}.ncard\n\n-- Source §1: b(n) = Σ_{r=0}^n a(r).\nnoncomputable def tsiB (n : ℕ) : ℕ := ∑ r ∈ Finset.range (n + 1), tsiA r\n\nopen PowerSeries in\ndef wishpool_target_prop : Prop :=\n  -- (11), multiplied by 12\n  (∀ n : ℕ, Even n → 12 * tsiB n = 26 * n ^ 3 + 39 * n ^ 2 + 34 * n + 12) ∧\n  (∀ n : ℕ, Odd n → 12 * tsiB n = 26 * n ^ 3 + 39 * n ^ 2 + 34 * n + 9) ∧\n  -- (12), denominator cleared in ℚ⟦X⟧\n  (PowerSeries.mk (fun n => (tsiB n : ℚ)) * ((1 - X) ^ 4 * (1 + X)) =\n      1 + 6 * X + 12 * X ^ 2 + 6 * X ^ 3 + X ^ 4) ∧\n  -- (13)\n  (∀ n : ℕ, 5 ≤ n →\n    (tsiB n : ℤ) = 3 * tsiB (n - 1) - 2 * tsiB (n - 2) - 2 * tsiB (n - 3)\n      + 3 * tsiB (n - 4) - tsiB (n - 5))\n",
+   "target_sha256": "7150c77b3f38143fe8d004ae0ca013429538cdfc03ab0d88741a00048e83752b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7150c77b3f38143fe8d004ae0ca013429538cdfc03ab0d88741a00048e83752b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:31.604773750Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a(n)$ is the origin shell size of the tsi graph (as in c1); $b(n)=\\sum_{r=0}^n a(r)$ (source: \"let $b(n)=\\sum_{r=0}^n a(r)$\").",
+     "domains": "$n\\in\\mathbb N$; formal power series over $\\mathbb Q$.",
+     "quantifiers": "(11) for all $n\\geq0$ split by parity; (12) a single identity; (13) for all $n\\geq5$.",
+     "assumptions": "None.",
+     "conclusions": "$12b(n)=26n^3+39n^2+34n+12$ for even $n$, $=26n^3+39n^2+34n+9$ for odd $n$; $B(z)=(1+6z+12z^2+6z^3+z^4)/((1-z)^4(1+z))$; $b(n)=3b(n-1)-2b(n-2)-2b(n-3)+3b(n-4)-b(n-5)$ for $n\\geq5$.",
+     "boundaries": "$n=0$ included in (11) (gives $b(0)=1$).",
+     "nonvacuity": "No hypotheses; concrete identities.",
+     "why_useful": "Proves all of Barker's conjectured formulas for the ball sequence A299290.",
+     "prerequisites": "Closed form (10) from the Theorem (c1) and Corollary (c2); $B(z)=A(z)/(1-z)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Partial sums A299290: closed form, generating function and recurrence",
+     "statement": "Let $a(n)$ be the origin shell size of the tsi graph and $b(n)=\\sum_{r=0}^n a(r)$. Then for every $n\\ge0$: $12b(n)=26n^3+39n^2+34n+12$ if $n$ is even and $12b(n)=26n^3+39n^2+34n+9$ if $n$ is odd. As formal power series, $\\sum_{n\\ge0}b(n)z^n=\\frac{1+6z+12z^2+6z^3+z^4}{(1-z)^4(1+z)}$. For all $n\\ge5$, $b(n)=3b(n-1)-2b(n-2)-2b(n-3)+3b(n-4)-b(n-5)$.",
+     "motivation": "OEIS A299290 lists the ball sizes (partial sums of A299289), and Barker conjectured formulas for them.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the formulas were conjectured by Colin Barker in OEIS A299290 (2018).",
+     "contribution": "Summing the closed form for $a(n)$ gives the cubic quasi-polynomial for $b(n)$. The generating function is $B(z)=A(z)/(1-z)$, and the order-5 recurrence is read off from the denominator $(1-z)^4(1+z)$."
+    },
+    "zh": {
+     "title": "部分和 A299290:闭式、生成函数与递推式",
+     "statement": "设 $a(n)$ 为 tsi 图的原点壳层大小,$b(n)=\\sum_{r=0}^n a(r)$。则对每个 $n\\ge0$:$n$ 为偶数时 $12b(n)=26n^3+39n^2+34n+12$,$n$ 为奇数时 $12b(n)=26n^3+39n^2+34n+9$。作为形式幂级数,$\\sum_{n\\ge0}b(n)z^n=\\frac{1+6z+12z^2+6z^3+z^4}{(1-z)^4(1+z)}$。对所有 $n\\ge5$,$b(n)=3b(n-1)-2b(n-2)-2b(n-3)+3b(n-4)-b(n-5)$。",
+     "motivation": "OEIS A299290 给出球的大小(即 A299289 的部分和),Barker 对其猜想了若干公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;这些公式由 Colin Barker 在 OEIS A299290(2018)中猜想。",
+     "contribution": "对 $a(n)$ 的闭式求和得到 $b(n)$ 的三次拟多项式。生成函数为 $B(z)=A(z)/(1-z)$,五阶递推式可由分母 $(1-z)^4(1+z)$ 读出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequence of the previous two targets.",
+     "zh": "是前两个目标的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-03e9b7633ff9824f0f64953b"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-49ee3cd744a5f58918d7482e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`tsiB n = ∑_{r<n+1} tsiA r` is the source definition b(n)=∑_{r=0}^n a(r). (11) is stated for all n, split by parity and multiplied by 12 in ℕ. Since the right sides are divisible by 12 in the corresponding parity, this is equivalent to the source's division form, and n=0 is included as in the source. (12) is stated with the unit denominator (1-X)^4(1+X) cleared in ℚ⟦X⟧. (13) is stated in ℤ for n ≥ 5 with the exact coefficients 3,-2,-2,3,-1, and every ℕ subtraction n-5 … n-1 is exact for n ≥ 5."
+   },
+   "provenance": {
+    "whole_key": "644f83247f51074baec8fa42958fc22af5e11384ed135f30033117deb11060ef",
+    "child_key": "e24a33139233e066c9909da0a1b1c55b16a097cadbf1b2d4abbd1696fb174625",
+    "whole_proposal_sha256": "27d5b534f7c562ec078f41874536c71c081d08e2a61ebff4e8bfdf2c3823bc45",
+    "whole_audit_sha256": "ba6b167dc8b3b875c1d9b03d3fc33ca69becefdfebbcc5c38a630c7b78edf998",
+    "proposal_sha256": "31f9d83b1ecaa225f3ed7bff47bf8e894361eb8b0a1a8c025c58e471c7b568ee",
+    "audit_sha256": "bd1792298e17294b6dbb3526b5b07302591eb7c82aa0b64a6022ed7a0b63226e"
+   }
+  },
+  {
+   "id": "direct-526c958cb632fd3d444e0e50",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/tsi-note-v2/note.tex",
+    "sha256": "1d729beac07be99d594c36bb87dc971d269bd4685bbf3e9c344734bb2f4ebddb",
+    "bytes": 18615,
+    "locator": "quote_1: bytes 10670..10797 sha256 eb56983493c9b16ac9197cb03b6c12c152bdb2a667c430df70fb96f80ff5f820; quote_2: bytes 10954..11144 sha256 e4b2ab8d95efbb0093ab78c6fb7ce42d78e17e41b5c8ace547e9e8ea779a7c5e; quote_3: bytes 10251..10394 sha256 1cf8a01f2914d643d78f55dc4a0d341236e31de4b57f8edcff9871b48a5360dd"
+   },
+   "lean": "import Mathlib\n\n-- Source §1, edge rule (1) (alternating tsi stack): vertices (i,j,k) ∈ ℤ³\n-- encoded as (i, (j, k)); horizontal unit steps in i or j within a layer;\n-- upward neighbours (i,j,k+1) and (i+1,j,k+1) if k even, (i,j+1,k+1) if k odd.\ndef tsiRel (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (Even p.2.2 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (¬ Even p.2.2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef tsiGraph : SimpleGraph (ℤ × ℤ × ℤ) := SimpleGraph.fromRel tsiRel\n\n-- Source §1: a(n) = number of vertices at distance n from the origin in tsi.\nnoncomputable def tsiA (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | tsiGraph.dist (0, 0, 0) w = n}.ncard\n\n-- Source §4: for a bi-infinite sequence ε_k ∈ {1,2}, the shifted upward edge\n-- of (1) is replaced by a shift in coordinate ε_k: upward neighbours of\n-- (i,j,k) are (i,j,k+1) and (i+1,j,k+1) if ε_k = 1, (i,j+1,k+1) if ε_k = 2.\ndef stackRel (eps : ℤ → ℕ) (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (eps p.2.2 = 1 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (eps p.2.2 = 2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef stackGraph (eps : ℤ → ℕ) : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (stackRel eps)\n\n-- s(n): origin shell size in the stack graph.\nnoncomputable def stackShell (eps : ℤ → ℕ) (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | (stackGraph eps).dist (0, 0, 0) w = n}.ncard\n\n-- Source §2: δ_c(t), distance from t to the integer interval with ends 0, c.\ndef deltaI (c t : ℤ) : ℤ := max 0 (min 0 c - t) + max 0 (t - max 0 c)\n\ndef wishpool_target_prop : Prop :=\n  (∀ (eps : ℤ → ℕ), (∀ k, eps k = 1 ∨ eps k = 2) →\n    -- c_0 = 0, c_{k+1} - c_k = 1_{ε_k = 1}; d_k = k - c_k\n    ∀ (c : ℤ → ℤ), c 0 = 0 → (∀ k, c (k + 1) - c k = if eps k = 1 then 1 else 0) →\n      -- distance formula\n      (∀ i j k : ℤ,\n        (((stackGraph eps).dist (0, 0, 0) (i, j, k) : ℕ) : ℤ) =\n          |k| + deltaI (c k) i + deltaI (k - c k) j) ∧\n      -- (14)\n      (∀ n : ℕ, 1 ≤ n →\n        (stackShell eps n : ℤ) =\n          6 * (n : ℤ) ^ 2 - 2 * n + (|c n| + 1) * (|(n : ℤ) - c n| + 1)\n            + (|c (-(n : ℤ))| + 1) * (|-(n : ℤ) - c (-(n : ℤ))| + 1)) ∧\n      -- (14) about any center (x, y, m): shift the layer origin to m,\n      -- i.e. use c'_t = c_{m+t} - c_m (d'_t = t - c'_t)\n      (∀ (x y m : ℤ) (n : ℕ), 1 ≤ n →\n        ({w : ℤ × ℤ × ℤ | (stackGraph eps).dist (x, y, m) w = n}.ncard : ℤ) =\n          6 * (n : ℤ) ^ 2 - 2 * n\n            + (|c (m + n) - c m| + 1) * (|(n : ℤ) - (c (m + n) - c m)| + 1)\n            + (|c (m - n) - c m| + 1) * (|-(n : ℤ) - (c (m - n) - c m)| + 1)) ∧\n      -- (15)\n      (∀ n : ℕ, 1 ≤ n → 6 * n ^ 2 + 2 ≤ stackShell eps n ∧ stackShell eps n ≤ tsiA n) ∧\n      -- scale-two embedding Φ(i,j,k) = (k, i, i - c_k, j, j - d_k):\n      -- ‖Φ(p) - Φ(q)‖₁ = 2 dist(p, q) for all vertices p, q\n      (∀ p q : ℤ × ℤ × ℤ,\n        |p.2.2 - q.2.2| + |p.1 - q.1| + |(p.1 - c p.2.2) - (q.1 - c q.2.2)|\n          + |p.2.1 - q.2.1|\n          + |(p.2.1 - (p.2.2 - c p.2.2)) - (q.2.1 - (q.2.2 - c q.2.2))| =\n        2 * (((stackGraph eps).dist p q : ℕ) : ℤ))) ∧\n  -- both bounds of (15) are attained at every radius by fixed stacks\n  (∃ eps : ℤ → ℕ, (∀ k, eps k = 1 ∨ eps k = 2) ∧\n    ∀ n : ℕ, 1 ≤ n → stackShell eps n = 6 * n ^ 2 + 2) ∧\n  (∃ eps : ℤ → ℕ, (∀ k, eps k = 1 ∨ eps k = 2) ∧\n    ∀ n : ℕ, 1 ≤ n → stackShell eps n = tsiA n)\n",
+   "target_sha256": "fea6f0ca06ae37d529eae1704eb98d54988f5f829298c09446ceff8d599caf95",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fea6f0ca06ae37d529eae1704eb98d54988f5f829298c09446ceff8d599caf95",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:40.938224127Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a bi-infinite sequence $\\varepsilon_k\\in\\{1,2\\}$ ($k\\in\\mathbb Z$), the stack graph has vertices $\\mathbb Z^3$, horizontal unit steps in $i$ or $j$ within a layer, and upward edges from $(i,j,k)$ to $(i,j,k+1)$ and to $(i+1,j,k+1)$ if $\\varepsilon_k=1$, $(i,j+1,k+1)$ if $\\varepsilon_k=2$. $c_0=0$, $c_{k+1}-c_k=\\mathbf 1_{\\varepsilon_k=1}$, $d_k=k-c_k$. $\\delta_c(t)$ as in c1. $s(n)$ is the number of vertices at distance $n$ from the origin; $a(n)$ is the tsi shell sequence (c1).",
+     "domains": "$\\varepsilon:\\mathbb Z\\to\\{1,2\\}$; $c,d:\\mathbb Z\\to\\mathbb Z$; $i,j,k\\in\\mathbb Z$; $n\\in\\mathbb N$, $n\\geq1$.",
+     "quantifiers": "For every $\\varepsilon$: for all $(i,j,k)$ the distance formula; for all $n\\geq1$ formula (14) and bounds (15); for every center $(x,y,m)$ and $n\\geq1$ the shifted (14); for all vertex pairs $p,q$ the embedding identity. Then: there exists a fixed $\\varepsilon$ with $s(n)=6n^2+2$ for all $n\\ge1$, and there exists a fixed $\\varepsilon$ with $s(n)=a(n)$ for all $n\\geq1$.",
+     "assumptions": "$\\varepsilon_k\\in\\{1,2\\}$ for all $k$.",
+     "conclusions": "$\\mathrm{dist}(0,(i,j,k))=|k|+\\delta_{c_k}(i)+\\delta_{d_k}(j)$; for $n\\geq1$, $s(n)=6n^2-2n+(|c_n|+1)(|d_n|+1)+(|c_{-n}|+1)(|d_{-n}|+1)$ and $6n^2+2\\le s(n)\\le a(n)$; the same shell formula about any center $(x,y,m)$ with $c$ replaced by $c'_t=c_{m+t}-c_m$; both bounds are attained at every radius by fixed stacks; $\\Phi(i,j,k)=(k,i,i-c_k,j,j-d_k)$ satisfies $\\|\\Phi(p)-\\Phi(q)\\|_1=2\\,\\mathrm{dist}(p,q)$.",
+     "boundaries": "Shell formulas and bounds are for $n\\geq1$ only ($s(0)=1$). Constant orientation gives the lower bound, alternating gives the upper.",
+     "nonvacuity": "The hypothesis is satisfied by e.g. the constant stack and the alternating stack (source: \"Constant orientations attain the lower bound; alternating orientations attain the upper\").",
+     "why_useful": "Gives exact metric and sharp coordination-sequence bounds for all (including nonperiodic) square-faced prism stacks and an explicit scale-two $\\ell^1$ embedding, recovering Deza–Shtogrin's embeddability and the hex sequence A005897.",
+     "prerequisites": "Identity (5), rectangle count (6), formula (7) for $a(n)$ (c1), and the inequality $n+1\\le(u+1)(v+1)\\le(\\lfloor n/2\\rfloor+1)(\\lceil n/2\\rceil+1)$ for $u+v=n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Distance, sharp shell bounds and $\\ell^1$ embedding for arbitrary prism stacks",
+     "statement": "For a sequence $\\varepsilon_k\\in\\{1,2\\}$ ($k\\in\\mathbb Z$), the stack graph has vertex set $\\mathbb Z^3$, unit horizontal steps in $i$ or $j$ within each layer, and upward edges from $(i,j,k)$ to $(i,j,k+1)$ and to $(i+1,j,k+1)$ if $\\varepsilon_k=1$, or $(i,j+1,k+1)$ if $\\varepsilon_k=2$. Let $c_0=0$, $c_{k+1}-c_k=\\mathbf 1_{\\varepsilon_k=1}$, $d_k=k-c_k$, with $\\delta_c$ as in the previous targets, and let $s(n)$ be the number of vertices at distance $n$ from the origin. Then for every such $\\varepsilon$: (i) $\\mathrm{dist}((0,0,0),(i,j,k))=|k|+\\delta_{c_k}(i)+\\delta_{d_k}(j)$; (ii) for $n\\ge1$, $s(n)=6n^2-2n+(|c_n|+1)(|d_n|+1)+(|c_{-n}|+1)(|d_{-n}|+1)$ and $6n^2+2\\le s(n)\\le a(n)$, where $a(n)$ is the tsi sequence; (iii) about any center $(x,y,m)$ the same shell formula holds with $c$ replaced by $c'_t=c_{m+t}-c_m$ (and $d'_t=t-c'_t$); (iv) there is a fixed $\\varepsilon$ with $s(n)=6n^2+2$ for all $n\\ge1$ and a fixed $\\varepsilon$ with $s(n)=a(n)$ for all $n\\ge1$; (v) the map $\\Phi(i,j,k)=(k,i,i-c_k,j,j-d_k)\\in\\mathbb Z^5$ satisfies $\\|\\Phi(p)-\\Phi(q)\\|_1=2\\,\\mathrm{dist}(p,q)$ for all vertices $p,q$.",
+     "motivation": "The tsi graph is one member of a family of square-faced triangular-prism slab stacks. The same metric gives sharp bounds on coordination sequences for all stacks, including nonperiodic ones, and recovers the known scale-two embedding.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The scale-two $\\ell^1$ embeddability of these prism stacks was established earlier by Deza and Shtogrin (1999/2000), and the note reproves it explicitly.",
+     "contribution": "The distance formula of the tsi case is generalized by tracking the rectangle side lengths $c_k,d_k$ layer by layer. Shell counts are rectangle-shell counts on layers $\\pm n$ plus those on intermediate layers, and the inequality $n+1\\le(u+1)(v+1)\\le(\\lfloor n/2\\rfloor+1)(\\lceil n/2\\rceil+1)$ for $u+v=n$ yields the bounds. Constant orientation attains the lower bound and alternating orientation the upper. The $\\ell^1$ identity is a direct computation from the max-formula for distance."
+    },
+    "zh": {
+     "title": "任意棱柱堆叠的距离、尖锐壳层界与 $\\ell^1$ 嵌入",
+     "statement": "对序列 $\\varepsilon_k\\in\\{1,2\\}$($k\\in\\mathbb Z$),堆叠图的顶点集为 $\\mathbb Z^3$,每层内为 $i$ 或 $j$ 方向的单位步,并且从 $(i,j,k)$ 向上连到 $(i,j,k+1)$,以及当 $\\varepsilon_k=1$ 时连到 $(i+1,j,k+1)$、当 $\\varepsilon_k=2$ 时连到 $(i,j+1,k+1)$。令 $c_0=0$,$c_{k+1}-c_k=\\mathbf 1_{\\varepsilon_k=1}$,$d_k=k-c_k$,$\\delta_c$ 同前,并设 $s(n)$ 为到原点距离为 $n$ 的顶点数。则对每个这样的 $\\varepsilon$:(i) $\\mathrm{dist}((0,0,0),(i,j,k))=|k|+\\delta_{c_k}(i)+\\delta_{d_k}(j)$;(ii) 对 $n\\ge1$,$s(n)=6n^2-2n+(|c_n|+1)(|d_n|+1)+(|c_{-n}|+1)(|d_{-n}|+1)$,且 $6n^2+2\\le s(n)\\le a(n)$,其中 $a(n)$ 为 tsi 序列;(iii) 对任意中心 $(x,y,m)$,同样的壳层公式成立,只需把 $c$ 换成 $c'_t=c_{m+t}-c_m$(并 $d'_t=t-c'_t$);(iv) 存在固定的 $\\varepsilon$ 使得对所有 $n\\ge1$ 有 $s(n)=6n^2+2$,也存在固定的 $\\varepsilon$ 使得对所有 $n\\ge1$ 有 $s(n)=a(n)$;(v) 映射 $\\Phi(i,j,k)=(k,i,i-c_k,j,j-d_k)\\in\\mathbb Z^5$ 对所有顶点 $p,q$ 满足 $\\|\\Phi(p)-\\Phi(q)\\|_1=2\\,\\mathrm{dist}(p,q)$。",
+     "motivation": "tsi 图是方形面三棱柱板层堆叠这一族图中的一个成员。同一度量给出所有堆叠(包括非周期的)配位序列的尖锐界,并重新得到已知的尺度二嵌入。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些棱柱堆叠的尺度二 $\\ell^1$ 嵌入性此前由 Deza 与 Shtogrin(1999/2000)建立,本文对此作了明确的重新证明。",
+     "contribution": "通过逐层跟踪矩形边长 $c_k,d_k$,把 tsi 情形的距离公式推广到一般堆叠。壳层计数为 $\\pm n$ 层及中间各层上的矩形壳计数,再用 $u+v=n$ 时的不等式 $n+1\\le(u+1)(v+1)\\le(\\lfloor n/2\\rfloor+1)(\\lceil n/2\\rceil+1)$ 得到上下界。常值取向达到下界,交替取向达到上界。$\\ell^1$ 恒等式由距离的最大值公式直接计算得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement, with five parts and an arbitrary orientation sequence.",
+     "zh": "这是最一般的陈述,包含五个部分与任意取向序列。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-03e9b7633ff9824f0f64953b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`stackRel eps` replaces the parity rule by ε_k ∈ {1,2}, encoded as `eps : ℤ → ℕ` with `eps k = 1 ∨ eps k = 2`. The sequence c is universally quantified subject to c 0 = 0 and c(k+1)-c k = 1_{ε_k=1}, which determines c uniquely and is satisfiable for every ε, so the statement is not vacuous. d_k is written inline as k - c k, consistent with d_0 = 0. The statement covers the following:\n- The distance formula from the origin.\n- (14) for n ≥ 1, with |d_n| = |n - c n| and |d_{-n}| = |-n - c(-n)|.\n- (15) for n ≥ 1, against the tsi a(n).\n- The ℓ1 identity with the five coordinates of Φ(i,j,k) = (k,i,i-c_k,j,j-d_k), for all p and q.\n\nThe vague sentence \"the same formula holds about any center after shifting\" is made precise as (14) about (x,y,m) with c'_t = c_{m+t} - c_m. This is exactly the c-sequence of the shifted stack, and it is correct because horizontal translations and layer shifts carry stackGraph eps to stackGraph of the shifted ε. \"Attained at every radius by fixed choices of the stack\" is rendered as two separate existentials, one fixed ε per bound for all n ≥ 1, which is the source's meaning. No hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "644f83247f51074baec8fa42958fc22af5e11384ed135f30033117deb11060ef",
+    "child_key": "bdbc006935fbeb85a37c22ee22c483ff1fdab8cfcbae8589bd77678667ed1fdd",
+    "whole_proposal_sha256": "27d5b534f7c562ec078f41874536c71c081d08e2a61ebff4e8bfdf2c3823bc45",
+    "whole_audit_sha256": "ba6b167dc8b3b875c1d9b03d3fc33ca69becefdfebbcc5c38a630c7b78edf998",
+    "proposal_sha256": "3b18bce9e598622c2dd152e5fb20b8ac4e8d9793147ae8ad0e5efe282232a934",
+    "audit_sha256": "add3615d69f0764f3f8d43f2ecaa977ae37b1d26d487a0fb9fbaf5e5fae29560"
+   }
+  },
+  {
+   "id": "direct-8db3f1a3cef6accdbf197b26",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/tsi-note-v2/note.tex",
+    "sha256": "1d729beac07be99d594c36bb87dc971d269bd4685bbf3e9c344734bb2f4ebddb",
+    "bytes": 18615,
+    "locator": "quote_1: bytes 13199..13328 sha256 1129e4e8af9645ae4e0f1d4c969897cc5fd8fa454cecaded2fe00887aa29f84d; quote_2: bytes 13495..13760 sha256 e489c7f0567d307a66c65eacde8f35c1cd8623f6b852ce6052a870dc8c39adbb"
+   },
+   "lean": "import Mathlib\n\n-- Source §1, edge rule (1) (alternating tsi stack): vertices (i,j,k) ∈ ℤ³\n-- encoded as (i, (j, k)); horizontal unit steps in i or j within a layer;\n-- upward neighbours (i,j,k+1) and (i+1,j,k+1) if k even, (i,j+1,k+1) if k odd.\ndef tsiRel (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (Even p.2.2 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (¬ Even p.2.2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef tsiGraph : SimpleGraph (ℤ × ℤ × ℤ) := SimpleGraph.fromRel tsiRel\n\n-- Source §1: a(n) = number of vertices at distance n from the origin in tsi.\nnoncomputable def tsiA (n : ℕ) : ℕ :=\n  {w : ℤ × ℤ × ℤ | tsiGraph.dist (0, 0, 0) w = n}.ncard\n\n-- Source §4: stack graph for a direction sequence ε_k ∈ {1,2}: upward\n-- neighbours of (i,j,k) are (i,j,k+1) and (i+1,j,k+1) if ε_k = 1,\n-- (i,j+1,k+1) if ε_k = 2; horizontal unit steps; undirected.\ndef stackRel (eps : ℤ → ℕ) (p q : ℤ × ℤ × ℤ) : Prop :=\n  (q.2.2 = p.2.2 ∧\n    ((q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨ (q.1 = p.1 ∧ q.2.1 = p.2.1 + 1))) ∨\n  (q.2.2 = p.2.2 + 1 ∧\n    ((q.1 = p.1 ∧ q.2.1 = p.2.1) ∨\n     (eps p.2.2 = 1 ∧ q.1 = p.1 + 1 ∧ q.2.1 = p.2.1) ∨\n     (eps p.2.2 = 2 ∧ q.1 = p.1 ∧ q.2.1 = p.2.1 + 1)))\n\ndef stackGraph (eps : ℤ → ℕ) : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (stackRel eps)\n\n-- Source §4 example: the repeating slab word (1,2,2,1), beginning at layer 0,\n-- i.e. ε_k = 1 if k ≡ 0, 3 (mod 4) and ε_k = 2 if k ≡ 1, 2 (mod 4).\ndef wordEps (k : ℤ) : ℕ := if k % 4 = 0 ∨ k % 4 = 3 then 1 else 2\n\ndef wishpool_target_prop : Prop :=\n  -- same coordination sequence as tsi at the origin, for every radius\n  (∀ n : ℕ,\n    {w : ℤ × ℤ × ℤ | (stackGraph wordEps).dist (0, 0, 0) w = n}.ncard = tsiA n) ∧\n  -- but at the center (0,0,1) in layer one the radius-two shell has 26 vertices\n  {w : ℤ × ℤ × ℤ | (stackGraph wordEps).dist (0, 0, 1) w = 2}.ncard = 26 ∧\n  tsiA 2 = 28\n",
+   "target_sha256": "e4c3ade9c203e3ee4d8dfa7461eeee52df3ce729ab4fa0e86c7beb99a4348002",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e4c3ade9c203e3ee4d8dfa7461eeee52df3ce729ab4fa0e86c7beb99a4348002",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:50.234120405Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Stack graph for $\\varepsilon$ as in c4. The word $(1,2,2,1)$ repeated from layer zero: $\\varepsilon_k=1$ if $k\\equiv0,3\\pmod 4$ and $\\varepsilon_k=2$ if $k\\equiv1,2\\pmod4$. $a(n)$ is the tsi origin shell sequence.",
+     "domains": "$n\\in\\mathbb N$; vertices in $\\mathbb Z^3$.",
+     "quantifiers": "For all $n$: origin shell of the word stack equals $a(n)$; plus a single numerical statement at center $(0,0,1)$.",
+     "assumptions": "None (a specific stack).",
+     "conclusions": "For every $n$, $s(n)=a(n)$ at the origin; at the center $(0,0,1)$ in layer one the radius-2 shell has 26 vertices, whereas $a(2)=28$. Hence the coordination sequence at one center does not determine the stack (and this stack is not vertex-transitive in shell counts).",
+     "boundaries": "$n=0$ included trivially (both equal 1).",
+     "nonvacuity": "Concrete example with explicit numbers from the source.",
+     "why_useful": "Shows that a coordination sequence at one center does not characterize the alternating (tsi) stack.",
+     "prerequisites": "Corollary on arbitrary stacks (c4), formula (14) about a shifted center, and Theorem (c1) for $a(n)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A nonalternating stack with the tsi shells at one center but not another",
+     "statement": "Take the stack graph (as in the previous target) with $\\varepsilon$ the repeating word $(1,2,2,1)$ starting at layer zero, i.e. $\\varepsilon_k=1$ if $k\\equiv0,3\\pmod4$ and $\\varepsilon_k=2$ if $k\\equiv1,2\\pmod 4$. Then its origin shell size $s(n)$ equals the tsi value $a(n)$ for every $n$, but about the center $(0,0,1)$ the radius-2 shell has $26$ vertices, whereas $a(2)=28$.",
+     "motivation": "It shows the coordination sequence at one center does not determine the stack, so the alternating tsi stack is not characterized by its shell sequence.",
+     "credit": "Example due to Haobo Ma and Wenlin Zhang; it relies on their stack formulas and tsi shell theorem.",
+     "contribution": "At the origin, the formula for $s(n)$ gives both extreme rectangle products maximal for every $n$, so $s(n)=a(n)$. At a center in layer one, the two slabs above have directions $(2,2)$ and those below $(1,1)$, and the shifted formula gives $24-4+3+3=26$ at radius 2, instead of $28$."
+    },
+    "zh": {
+     "title": "一个在某中心具有 tsi 壳层、在另一中心却没有的非交替堆叠",
+     "statement": "取上一目标中的堆叠图,令 $\\varepsilon$ 为自第零层起重复的词 $(1,2,2,1)$,即当 $k\\equiv0,3\\pmod4$ 时 $\\varepsilon_k=1$,当 $k\\equiv1,2\\pmod 4$ 时 $\\varepsilon_k=2$。则其原点壳层大小 $s(n)$ 对每个 $n$ 都等于 tsi 的值 $a(n)$;但以 $(0,0,1)$ 为中心时,半径 2 的壳层有 $26$ 个顶点,而 $a(2)=28$。",
+     "motivation": "这说明某一中心处的配位序列不能决定堆叠方式,因此交替的 tsi 堆叠不能由其壳层序列刻画。",
+     "credit": "该例由 Haobo Ma 与 Wenlin Zhang 给出,依赖其堆叠公式与 tsi 壳层定理。",
+     "contribution": "在原点处,由 $s(n)$ 的公式知两个极端矩形乘积对每个 $n$ 都取最大,故 $s(n)=a(n)$。在第一层的中心处,上方两层的方向为 $(2,2)$,下方两层为 $(1,1)$,平移后的公式在半径 2 处给出 $24-4+3+3=26$,而不是 $28$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete computation once the stack formulas are available; shows the sharpness of the theory.",
+     "zh": "一旦有堆叠公式即可做的具体计算,表明理论的精确性。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-03e9b7633ff9824f0f64953b"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-526c958cb632fd3d444e0e50"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`wordEps k` uses the nonnegative Int `%`, so it gives ε_0..ε_3 = 1,2,2,1, repeated in both directions. This matches \"the repeating slab word (1,2,2,1), beginning at layer zero\". Seen from layer one, the slabs above are ε_1, ε_2 = (2,2) and those below are ε_0, ε_{-1} = (1,1), exactly as the source says. By hand, c_1 = 1, c_3 = 1 and c_{-1} = -1, so (14) about (0,0,1) at radius 2 gives 24-4+3+3 = 26, while |c_n| and |d_n| stay balanced at the origin. The Lean statement asserts s(n) = a(n) at the origin for all n, the radius-2 shell about (0,0,1) is 26, and a(2) = 28. This is precisely the source example. Fixing the representative center (0,0,1) is fine because horizontal translations are automorphisms."
+   },
+   "provenance": {
+    "whole_key": "644f83247f51074baec8fa42958fc22af5e11384ed135f30033117deb11060ef",
+    "child_key": "bc5afd805cdda66fd7b27fd7b6f50196cc1155631aa276e3ec48e99dda61c8aa",
+    "whole_proposal_sha256": "27d5b534f7c562ec078f41874536c71c081d08e2a61ebff4e8bfdf2c3823bc45",
+    "whole_audit_sha256": "ba6b167dc8b3b875c1d9b03d3fc33ca69becefdfebbcc5c38a630c7b78edf998",
+    "proposal_sha256": "3697eaa98217863c67a16accbcc231ff7e818cfdd9d422de94b59fc80b38d226",
+    "audit_sha256": "1ca40a68921e0603136757c7c4b2864af80415b0b6e21ec6fde84995420e4c4b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

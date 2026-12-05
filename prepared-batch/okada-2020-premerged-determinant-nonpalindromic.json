@@ -1,0 +1,775 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "okada-2020-premerged-determinant-nonpalindromic",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23927423-almost-palindromicity-of-okada-s-pre-merged-determinants",
+  "revision": "7a59b194bfc71ac6df4bd3eafbeecc03f85e94f3",
+  "tree": "d4a6424aef481bf1d8574f4d0bcd6ddb71291a1a"
+ },
+ "archive_sha256": "78046353a775cefaa61c30a3e572675941570324e9cb3cacc5db4d45427e9c96",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23927423\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24389041\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19398, \"sha256\": \"78046353a775cefaa61c30a3e572675941570324e9cb3cacc5db4d45427e9c96\", \"url\": \"/api/v1/collected-papers/okada-2020-premerged-determinant-nonpalindromic/files/source?version=3\"}, \"work\": \"okada-2020-premerged-determinant-nonpalindromic\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-09b734c6ee2c32882df93d91",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 3476..3989 sha256 d28a23cd58096a02a9bb077ab8ac3d3671cd482ef353495bbab54a4c1f7aae93; quote_2: bytes 3284..3446 sha256 725a2d02e251a94bfbdafe1edf8aad43e4f4b9e8b969ed885874220e71f96b82"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- `A(q) = ∏_i [b_i choose a_i]_q` (equation (products)). -/\nnoncomputable def okA (μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGauss (b i) (a i)\n\n/-- `B(q) = ∏_i [b_i choose a_{μ+1-i}]_q` (equation (products)). -/\nnoncomputable def okB (μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGauss (b i) (a (Fin.rev i))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (μ : ℕ) (a b : Fin μ → ℕ) (h2 : 2 ≤ μ), okFitting μ a b →\n    (3 ≤ μ ∨ (μ = 2 ∧ 2 ≤ a ⟨1, by omega⟩ - a ⟨0, by omega⟩ ∧\n                       2 ≤ b ⟨1, by omega⟩ - b ⟨0, by omega⟩)) →\n    let P : Polynomial ℤ := okA μ a b - okB μ a b\n    let t : ℕ := b ⟨0, by omega⟩ - a ⟨μ - 1, by omega⟩\n    let c : ℕ := if 0 < a ⟨0, by omega⟩ then μ else μ - 1\n    let d : ℕ := ∑ i : Fin μ, a i * (b i - a i)\n    P.natDegree = d ∧ t + 4 ≤ d ∧\n      (∀ j, j < t + 1 → P.coeff j = 0) ∧\n      P.coeff (t + 1) = 1 ∧ P.coeff (t + 2) = (c : ℤ) + 1 ∧\n      P.coeff (d - 1) = (c : ℤ) ∧ P.coeff d = 1 ∧\n      ¬ okAlmostPal P\n",
+   "target_sha256": "92f16edb2eac2b7a82a32a7db6977ceb514522f7741f18b1640af32a466f63d4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "92f16edb2eac2b7a82a32a7db6977ceb514522f7741f18b1640af32a466f63d4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:18:52.640023076Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Gaussian polynomial $[n,k]_q=Q_n/(Q_kQ_{n-k})\\in\\mathbb Z[q]$ with $Q_n=\\prod_{j=1}^n(1-q^j)$, zero outside $0\\le k\\le n$ (equivalently the q-Pascal recurrence $[n,k]=[n-1,k]+q^{n-k}[n-1,k-1]$, $[n,0]=1$, stated in the proof). For a fitting tuple, $A=\\prod_{i=1}^\\mu[b_i,a_i]_q$, $B=\\prod_{i=1}^\\mu[b_i,a_{\\mu+1-i}]_q$, $P=A-B$. A nonzero polynomial is almost palindromic when its nonzero coefficients, in increasing degree, form a palindrome (Okada Def. 9.52).",
+     "domains": "$\\mu\\in\\mathbb N$, $a_i,b_i\\in\\mathbb N$; $P\\in\\mathbb Z[q]$; $t,c,d\\in\\mathbb N$; coefficients in $\\mathbb Z$.",
+     "quantifiers": "For all $\\mu$ and all tuples $a,b$ satisfying (fitting) and either $\\mu\\ge3$ or ($\\mu=2$, $a_2-a_1\\ge2$, $b_2-b_1\\ge2$): the stated conclusions hold.",
+     "assumptions": "$0\\le a_1<\\cdots<a_\\mu\\le b_1<\\cdots<b_\\mu$; and $\\mu\\ge3$, or $\\mu=2$ with both gaps $\\ge2$.",
+     "conclusions": "With $t=b_1-a_\\mu$, $c=\\mu$ if $a_1>0$ and $c=\\mu-1$ if $a_1=0$, $d=\\sum_i a_i(b_i-a_i)$: $\\deg P=d$, $d\\ge t+4$, $[q^j]P=0$ for $j<t+1$, $[q^{t+1}]P=1$, $[q^{t+2}]P=c+1$, $[q^{d-1}]P=c$, $[q^d]P=1$, and $P$ is not almost palindromic.",
+     "boundaries": "$a_\\mu=b_1$ (so $t=0$) is allowed; $a_1=0$ is allowed and changes $c$ to $\\mu-1$. Width two with a unit gap is excluded (treated in Theorem 2, where the conclusion fails).",
+     "nonvacuity": "The source example $a=(0,1,2)$, $b=(2,3,4)$ satisfies the hypotheses and gives $P=q+3q^2+4q^3+4q^4+2q^5+q^6$; width-two instance e.g. $a=(0,2)$, $b=(2,4)$.",
+     "why_useful": "Proves Okada's Conjecture 9.63 and the width-two sentence after it, with explicit endpoint coefficients; it is the base of the width-two classification, the counting corollaries, and the base-shift extensions.",
+     "prerequisites": "q-Pascal recurrence, reciprocity $[n,k]_{q^{-1}}=q^{-k(n-k)}[n,k]$, linear coefficient of Gaussian polynomials, the paired degree-gap identity (gap) $d-e=\\sum_{i\\le\\lfloor\\mu/2\\rfloor}(a_{\\mu+1-i}-a_i)(b_{\\mu+1-i}-b_i)$; Stanley for standard Gaussian polynomial facts."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Endpoint coefficients and non-almost-palindromicity of pre-merged determinants",
+     "statement": "Gaussian polynomial: $[n,k]_q=Q_n/(Q_kQ_{n-k})$ with $Q_n=\\prod_{j=1}^n(1-q^j)$, zero unless $0\\le k\\le n$. A nonzero polynomial is almost palindromic if its nonzero coefficients, in increasing degree, form a palindrome. Let $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$ be natural numbers and $P=\\prod_{i=1}^\\mu[b_i,a_i]_q-\\prod_{i=1}^\\mu[b_i,a_{\\mu+1-i}]_q$. Assume $\\mu\\ge3$, or $\\mu=2$ with $a_2-a_1\\ge2$ and $b_2-b_1\\ge2$. Put $t=b_1-a_\\mu$, $c=\\mu$ if $a_1>0$ and $c=\\mu-1$ if $a_1=0$, and $d=\\sum_i a_i(b_i-a_i)$. Then $\\deg P=d$, $d\\ge t+4$, $[q^j]P=0$ for $j<t+1$, $[q^{t+1}]P=1$, $[q^{t+2}]P=c+1$, $[q^{d-1}]P=c$, $[q^d]P=1$; in particular $P$ is not almost palindromic.",
+     "motivation": "Okada's paper conjectures (Conjecture 9.63) that these pre-merged Gaussian determinants fail to be almost palindromic at width at least three. Explicit endpoint coefficients decide this and feed all later results.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It resolves Conjecture 9.63 of So Okada (arXiv:2003.02112v2, Section 9.8.3) and the width-two sentence after it; it uses standard Gaussian polynomial facts (Stanley), and the note credits the interior-coefficient argument to So Okada.",
+     "contribution": "The proof uses the q-Pascal recurrence, reciprocity of Gaussian polynomials and the linear coefficient of each factor to compute the two lowest and two highest coefficients of the difference, together with a degree-gap identity. The endpoint pairs $1,c+1$ and $c,1$ with $c\\ge1$ cannot belong to a palindromic coefficient list."
+    },
+    "zh": {
+     "title": "预合并行列式的端点系数与非几乎回文性",
+     "statement": "高斯多项式:$[n,k]_q=Q_n/(Q_kQ_{n-k})$,其中 $Q_n=\\prod_{j=1}^n(1-q^j)$,当 $0\\le k\\le n$ 不成立时为零。非零多项式称为几乎回文的,若其非零系数按次数递增排列后构成回文。设 $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$ 为自然数,$P=\\prod_{i=1}^\\mu[b_i,a_i]_q-\\prod_{i=1}^\\mu[b_i,a_{\\mu+1-i}]_q$。设 $\\mu\\ge3$,或 $\\mu=2$ 且 $a_2-a_1\\ge2$、$b_2-b_1\\ge2$。令 $t=b_1-a_\\mu$;当 $a_1>0$ 时 $c=\\mu$,当 $a_1=0$ 时 $c=\\mu-1$;$d=\\sum_i a_i(b_i-a_i)$。则 $\\deg P=d$,$d\\ge t+4$,当 $j<t+1$ 时 $[q^j]P=0$,且 $[q^{t+1}]P=1$,$[q^{t+2}]P=c+1$,$[q^{d-1}]P=c$,$[q^d]P=1$;特别地 $P$ 不是几乎回文的。",
+     "motivation": "Okada 的论文猜想(猜想 9.63)这类预合并高斯行列式在宽度至少为 3 时不是几乎回文的。明确的端点系数既判定此事,也为后续结果提供基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该结论解决了 So Okada(arXiv:2003.02112v2,第 9.8.3 节)的猜想 9.63 及其后的宽度二论断;使用了标准的高斯多项式性质(Stanley),且笔记将内部系数论证归功于 So Okada。",
+     "contribution": "证明利用 q-Pascal 递推、高斯多项式的倒数性以及各因子的一次项系数,计算差式最低两项与最高两项的系数,并借助次数差恒等式。端点系数对 $1,c+1$ 与 $c,1$($c\\ge1$)不可能属于回文的系数列。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Foundational for the rest but needs Gaussian polynomial machinery and careful coefficient bookkeeping.",
+     "zh": "是其余结果的基础,但需要高斯多项式工具和细致的系数计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "okGauss is the source's q-Pascal recurrence: the case (n+1,k+1) uses X^(n-k), which is q^{(n+1)-(k+1)}, and by induction it is zero for k>n, so it agrees with Q_n/(Q_kQ_{n-k}). okFitting (StrictMono a, StrictMono b, ∀ i j, a i ≤ b j) is equivalent to 0≤a_1<…<a_μ≤b_1<…<b_μ. okB with Fin.rev i is the reversed index μ+1-i. The two regimes are μ≥3, or μ=2 with both gaps ≥2. t, c and d are the source's definitions, and every ℕ subtraction is non-truncating under the hypotheses (d≥t+4≥4, so d-1 is safe). The conclusions deg P=d, d≥t+4, the vanishing below t+1, the four endpoint coefficients and ¬ okAlmostPal P are exactly the content of Theorem 1. okAlmostPal (p≠0 and the filtered coefficient list over 0..natDegree is a palindrome) is the quoted Definition 9.52. The hypotheses are satisfiable, for example by a=(0,1,2), b=(2,3,4)."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "c37fa94754f2dcdcd20d560eeec5eea1b1893b3bf7b131c5d278e1110cacebd9",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "bcea8ce553c01b0fb7fc2948a0c726b53e9113e63591202a9acb13ba2eec2b53",
+    "audit_sha256": "5f46f6f662df5df89a654255522ac3d19183232d67f94dccd7511161815d053e"
+   }
+  },
+  {
+   "id": "direct-842e6ec7f0920ee7d19dea05",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 7172..7316 sha256 1b8b58c73415f085295ca7e3a4d2db1d542ce32f69b54b59a0dc06370a5cd7dd"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Width-two instance of (products): `A - B` with\n`A = [b₁,a₁][b₂,a₂]`, `B = [b₁,a₂][b₂,a₁]`. -/\nnoncomputable def okP2 (a₁ a₂ b₁ b₂ : ℕ) : Polynomial ℤ :=\n  okGauss b₁ a₁ * okGauss b₂ a₂ - okGauss b₁ a₂ * okGauss b₂ a₁\n\ndef wishpool_target_prop : Prop :=\n  ∀ a₁ a₂ b₁ b₂ : ℕ, a₁ < a₂ → a₂ ≤ b₁ → b₁ < b₂ →\n    (okAlmostPal (okP2 a₁ a₂ b₁ b₂) ↔ min (a₂ - a₁) (b₂ - b₁) = 1)\n",
+   "target_sha256": "ebf0713cbf8b12af09d6fd066ff02df3a40969d0f7d60afe278806127dd19f40",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ebf0713cbf8b12af09d6fd066ff02df3a40969d0f7d60afe278806127dd19f40",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:03.386062428Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Gaussian polynomials $[n,k]_q$ as in c1; at width two $P=[b_1,a_1]_q[b_2,a_2]_q-[b_1,a_2]_q[b_2,a_1]_q$; almost palindromic as in c1 (nonzero polynomial whose nonzero coefficients in increasing degree form a palindrome).",
+     "domains": "$a_1,a_2,b_1,b_2\\in\\mathbb N$.",
+     "quantifiers": "For all $a_1,a_2,b_1,b_2$ with $0\\le a_1<a_2\\le b_1<b_2$.",
+     "assumptions": "$0\\le a_1<a_2\\le b_1<b_2$.",
+     "conclusions": "$P$ is almost palindromic if and only if $\\min(a_2-a_1,b_2-b_1)=1$.",
+     "boundaries": "$a_2=b_1$ and $a_1=0$ allowed. Both directions are asserted.",
+     "nonvacuity": "$a=(0,1)$, $b=(m,n)$ gives $P=q^m(1+\\dots+q^{n-m-1})$ (almost palindromic); $a=(0,2)$, $b=(2,4)$ has both gaps $2$ (not almost palindromic by Theorem 1).",
+     "why_useful": "Gives an exact description of the width-two case, yielding the counting formula of Conjecture 9.64.",
+     "prerequisites": "Theorem 1 (width-two regime) for the 'only if' direction; the factorial cancellation $B/A=(1-q^r)/(1-q^{r+h})$ and reciprocity of $A$ for the 'if' direction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width two: almost palindromic exactly when a tuple gap equals one",
+     "statement": "For natural numbers $0\\le a_1<a_2\\le b_1<b_2$ let $P=[b_1,a_1]_q[b_2,a_2]_q-[b_1,a_2]_q[b_2,a_1]_q$, with $[n,k]_q$ the Gaussian polynomial (zero unless $0\\le k\\le n$). A nonzero polynomial is almost palindromic if its nonzero coefficients, in increasing degree, form a palindrome. Then $P$ is almost palindromic if and only if $\\min(a_2-a_1,\\,b_2-b_1)=1$.",
+     "motivation": "It completes the width-two picture left open by the width-at-least-three conjecture and yields the counting formula of Conjecture 9.64.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, in the setting of So Okada's arXiv:2003.02112v2, Section 9.8.3.",
+     "contribution": "The 'only if' direction is the width-two case of the endpoint-coefficient theorem (both gaps at least 2). For the 'if' direction, a unit gap lets the ratio of the two products collapse to $(1-q^r)/(1-q^{r+h})$ by factorial cancellation, and reciprocity of the first product then makes $P$ almost palindromic."
+    },
+    "zh": {
+     "title": "宽度二:当某个间隔等于一时恰为几乎回文",
+     "statement": "设自然数 $0\\le a_1<a_2\\le b_1<b_2$,$P=[b_1,a_1]_q[b_2,a_2]_q-[b_1,a_2]_q[b_2,a_1]_q$,其中 $[n,k]_q$ 为高斯多项式(当 $0\\le k\\le n$ 不成立时为零)。非零多项式称为几乎回文的,若其非零系数按次数递增排列后构成回文。则 $P$ 是几乎回文的当且仅当 $\\min(a_2-a_1,\\,b_2-b_1)=1$。",
+     "motivation": "它补全了宽度至少三的猜想所未涉及的宽度二情形,并给出猜想 9.64 的计数公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,背景为 So Okada 的 arXiv:2003.02112v2 第 9.8.3 节。",
+     "contribution": "“仅当”方向是端点系数定理在宽度二(两个间隔均不小于 2)时的情形。“当”方向中,单位间隔使两个乘积之比通过阶乘约分化为 $(1-q^r)/(1-q^{r+h})$,再由第一个乘积的倒数性得到 $P$ 几乎回文。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained four-parameter statement that can be tested by direct computation.",
+     "zh": "仅含四个参数、自成一体的陈述,可直接计算验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-09b734c6ee2c32882df93d91"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "okP2 a₁ a₂ b₁ b₂ = [b₁,a₁][b₂,a₂] − [b₁,a₂][b₂,a₁] is (products) at μ=2, because a_{μ+1-i} swaps a₁ and a₂. The hypotheses a₁<a₂≤b₁<b₂ are exactly the source's. The biconditional with min(a₂−a₁, b₂−b₁)=1 states both directions, and the ℕ subtractions cannot truncate. The statement is non-vacuous: (0,1,1,2) satisfies the right-hand side and (0,2,2,4) does not."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "49f0d7fe0c4b365b9834c8c72a4f45270d6b63efa2a7a7047b04263e5f09303c",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "747474f20756551249b0e706a206a067a276a91d62ad6397733b3316e8efedd5",
+    "audit_sha256": "24e4d7870e2724ec294006b0cef1a3d45225e5f63d8e18311916f1e6def1f8d1"
+   }
+  },
+  {
+   "id": "direct-78101167790582d6e5941fd5",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 8348..9070 sha256 6da9c1ec17f80c8d877e8d8dca773dd4409ac27ac0ee43a8b4d63cc8b90439a6"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial Filter Topology\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Width-two determinant of (products): `[b₁,a₁][b₂,a₂] - [b₁,a₂][b₂,a₁]`. -/\nnoncomputable def okP2 (a₁ a₂ b₁ b₂ : ℕ) : Polynomial ℤ :=\n  okGauss b₁ a₁ * okGauss b₂ a₂ - okGauss b₁ a₂ * okGauss b₂ a₁\n\n/-- `M(λ)`: all `0 ≤ a₁ < a₂ ≤ b₁ < b₂ = λ`, recorded as triples `(a₁, a₂, b₁)`. -/\ndef okM (lam : ℕ) : Finset (ℕ × ℕ × ℕ) :=\n  (Finset.range lam ×ˢ Finset.range lam ×ˢ Finset.range lam).filter\n    (fun x => x.1 < x.2.1 ∧ x.2.1 ≤ x.2.2 ∧ x.2.2 < lam)\n\n/-- `N(λ)`: tuples of `M(λ)` whose determinant is not almost palindromic. -/\nnoncomputable def okN (lam : ℕ) : Finset (ℕ × ℕ × ℕ) := by\n  classical\n  exact (okM lam).filter (fun x => ¬ okAlmostPal (okP2 x.1 x.2.1 x.2.2 lam))\n\n/-- `O(λ) = |N(λ)| / |M(λ)|` (Okada's Conjecture 9.64). -/\nnoncomputable def okO (lam : ℕ) : ℚ := ((okN lam).card : ℚ) / ((okM lam).card : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ lam : ℕ, 2 ≤ lam →\n    (okM lam).card = Nat.choose (lam + 1) 3 ∧\n    (okN lam).card = Nat.choose (lam - 1) 3 ∧\n    (okM lam \\ okN lam).card = (lam - 1) ^ 2 ∧\n    okO lam = ((lam : ℚ) - 2) * ((lam : ℚ) - 3) / ((lam : ℚ) * ((lam : ℚ) + 1))) ∧\n  okO 3 = 0 ∧\n  (∀ lam : ℕ, 3 ≤ lam → okO lam < okO (lam + 1)) ∧\n  Tendsto okO atTop (𝓝 1)\n",
+   "target_sha256": "334b9064bcd888be9976f0d81bd5967aab05d4322ee207f01fdb93e2e3eaa3d1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "334b9064bcd888be9976f0d81bd5967aab05d4322ee207f01fdb93e2e3eaa3d1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:15.897463764Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$M(\\lambda)=\\{(a_1,a_2,b_1,b_2):0\\le a_1<a_2\\le b_1<b_2=\\lambda\\}$; $N(\\lambda)\\subseteq M(\\lambda)$ those whose width-two determinant $P=[b_1,a_1][b_2,a_2]-[b_1,a_2][b_2,a_1]$ is not almost palindromic; $O(\\lambda)=|N(\\lambda)|/|M(\\lambda)|$ (rational).",
+     "domains": "$\\lambda\\in\\mathbb N$; $O(\\lambda)\\in\\mathbb Q$.",
+     "quantifiers": "For every $\\lambda\\ge2$ the three cardinality identities and the ratio formula; then the single value $O(3)$, monotonicity for every $\\lambda\\ge3$, and the limit $\\lambda\\to\\infty$.",
+     "assumptions": "$\\lambda\\ge2$ for the counts and ratio; $\\lambda\\ge3$ for strict increase.",
+     "conclusions": "$|M(\\lambda)|=\\binom{\\lambda+1}3$, $|N(\\lambda)|=\\binom{\\lambda-1}3$ (zero if $\\lambda-1<3$), $|M\\setminus N|=(\\lambda-1)^2$, $O(\\lambda)=(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$, $O(3)=0$, $O(\\lambda+1)>O(\\lambda)$ for $\\lambda\\ge3$, $O(\\lambda)\\to1$.",
+     "boundaries": "$\\lambda=0,1$: $M$ empty, ratio undefined, excluded. $\\lambda=2,3$: $N$ empty, $O=0$. Monotonicity starts at $\\lambda=3$ ($O(2)=O(3)=0$).",
+     "nonvacuity": "$M(\\lambda)$ is nonempty for $\\lambda\\ge2$ (e.g. $(0,1,1,2)$); $N(4)$ contains $(0,2,2,4)$; verify.py checks all $\\lambda\\le18$.",
+     "why_useful": "Proves Okada's Conjecture 9.64 with an exact formula for the proportion of non-almost-palindromic width-two determinants.",
+     "prerequisites": "Theorem 2 (width-two classification); stars and bars."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact width-two counts and the proportion $O(\\lambda)$",
+     "statement": "For $\\lambda\\ge2$ let $M(\\lambda)$ be the set of $(a_1,a_2,b_1,b_2)$ with $0\\le a_1<a_2\\le b_1<b_2=\\lambda$, and $N(\\lambda)\\subseteq M(\\lambda)$ those whose determinant $P=[b_1,a_1]_q[b_2,a_2]_q-[b_1,a_2]_q[b_2,a_1]_q$ is not almost palindromic (nonzero coefficients, in increasing degree, do not form a palindrome). Then $|M(\\lambda)|=\\binom{\\lambda+1}{3}$, $|N(\\lambda)|=\\binom{\\lambda-1}{3}$ (zero if $\\lambda-1<3$), $|M(\\lambda)\\setminus N(\\lambda)|=(\\lambda-1)^2$, hence $O(\\lambda)=|N|/|M|=(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$. Moreover $O(3)=0$, $O(\\lambda+1)>O(\\lambda)$ for $\\lambda\\ge3$, and $O(\\lambda)\\to1$.",
+     "motivation": "Okada's Conjecture 9.64 concerns the proportion of non-almost-palindromic width-two determinants; the exact count settles it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the proportion question is Conjecture 9.64 of So Okada.",
+     "contribution": "By the width-two classification, $P$ is almost palindromic iff a gap equals one. Stars-and-bars counting of tuples with $a_2-a_1=1$ or $b_2-b_1=1$ gives $(\\lambda-1)^2$, and the total $\\binom{\\lambda+1}3$ gives the rest; monotonicity and the limit follow from the closed formula."
+    },
+    "zh": {
+     "title": "宽度二的精确计数与比例 $O(\\lambda)$",
+     "statement": "对 $\\lambda\\ge2$,令 $M(\\lambda)$ 为满足 $0\\le a_1<a_2\\le b_1<b_2=\\lambda$ 的 $(a_1,a_2,b_1,b_2)$ 之集,$N(\\lambda)\\subseteq M(\\lambda)$ 为其中行列式 $P=[b_1,a_1]_q[b_2,a_2]_q-[b_1,a_2]_q[b_2,a_1]_q$ 不是几乎回文的(非零系数按次数递增排列不构成回文)那些元组。则 $|M(\\lambda)|=\\binom{\\lambda+1}{3}$,$|N(\\lambda)|=\\binom{\\lambda-1}{3}$(当 $\\lambda-1<3$ 时为零),$|M(\\lambda)\\setminus N(\\lambda)|=(\\lambda-1)^2$,从而 $O(\\lambda)=|N|/|M|=(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$。此外 $O(3)=0$,当 $\\lambda\\ge3$ 时 $O(\\lambda+1)>O(\\lambda)$,且 $O(\\lambda)\\to1$。",
+     "motivation": "Okada 的猜想 9.64 关心宽度二中非几乎回文行列式所占比例;精确计数解决了该问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;比例问题为 So Okada 的猜想 9.64。",
+     "contribution": "由宽度二分类,$P$ 几乎回文当且仅当某个间隔为一。用隔板法计数 $a_2-a_1=1$ 或 $b_2-b_1=1$ 的元组得 $(\\lambda-1)^2$,总数 $\\binom{\\lambda+1}3$ 给出其余部分;单调性与极限由闭式得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary counting once the width-two classification is available.",
+     "zh": "有了宽度二分类后只需初等计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-842e6ec7f0920ee7d19dea05"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Because b₂=λ is fixed, okM is in bijection with the source's M(λ): it consists of the triples a₁<a₂≤b₁<λ. okN filters okM by ¬ okAlmostPal of the width-two determinant with b₂=λ, as Conjecture 9.64 requires. The three cardinalities use Nat.choose, which returns 0 when the upper index is below 3, matching the source's convention. The ratio is computed in ℚ, and the statement includes O(3)=0, strict increase for λ≥3 and Tendsto to 1. These are exactly the assertions of Corollary 3, with λ≥2 as in the source."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "c70dd0068409faeff66da2d6a16d47629d0d7beffda10b8e0490694a1483af65",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "8b8543d3239ba8982dbfe1fe236e5916e3f76e65b8e67db9b4c81e9a8f9c9519",
+    "audit_sha256": "944383b2dfa022c7e7ac1166278bca2d97b23a89b711e1071e1f0583c30c6016"
+   }
+  },
+  {
+   "id": "direct-18f0e93b17c68377602d628b",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 9946..10249 sha256 7c75b6ac0a342e79e33b9b463d47f7f466e4924d9b325889b1a92331eecce1a3"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial Filter Topology\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- `A(q) = ∏_i [b_i choose a_i]_q` (equation (products)). -/\nnoncomputable def okA (μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGauss (b i) (a i)\n\n/-- `B(q) = ∏_i [b_i choose a_{μ+1-i}]_q` (equation (products)). -/\nnoncomputable def okB (μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGauss (b i) (a (Fin.rev i))\n\n/-- Tuples `(a, b)` of width `μ` satisfying (fitting) with `b_μ = λ`; all entries lie in\n`{0, …, λ}`, so they are recorded as functions into `Fin (λ + 1)`. -/\nnoncomputable def okTuples (μ lam : ℕ) : Finset ((Fin μ → Fin (lam + 1)) × (Fin μ → Fin (lam + 1))) := by\n  classical\n  exact Finset.univ.filter (fun x =>\n    okFitting μ (fun i => (x.1 i : ℕ)) (fun i => (x.2 i : ℕ)) ∧\n    ∀ h : 0 < μ, (x.2 ⟨μ - 1, by omega⟩ : ℕ) = lam)\n\n/-- Width-two determinant of (products): `[b₁,a₁][b₂,a₂] - [b₁,a₂][b₂,a₁]`. -/\nnoncomputable def okP2 (a₁ a₂ b₁ b₂ : ℕ) : Polynomial ℤ :=\n  okGauss b₁ a₁ * okGauss b₂ a₂ - okGauss b₁ a₂ * okGauss b₂ a₁\n\n/-- `M(λ)`: all `0 ≤ a₁ < a₂ ≤ b₁ < b₂ = λ`, recorded as triples `(a₁, a₂, b₁)`. -/\ndef okM (lam : ℕ) : Finset (ℕ × ℕ × ℕ) :=\n  (Finset.range lam ×ˢ Finset.range lam ×ˢ Finset.range lam).filter\n    (fun x => x.1 < x.2.1 ∧ x.2.1 ≤ x.2.2 ∧ x.2.2 < lam)\n\n/-- `N(λ)`: tuples of `M(λ)` whose determinant is not almost palindromic. -/\nnoncomputable def okN (lam : ℕ) : Finset (ℕ × ℕ × ℕ) := by\n  classical\n  exact (okM lam).filter (fun x => ¬ okAlmostPal (okP2 x.1 x.2.1 x.2.2 lam))\n\n/-- `O(λ) = |N(λ)| / |M(λ)|`. -/\nnoncomputable def okO (lam : ℕ) : ℚ := ((okN lam).card : ℚ) / ((okM lam).card : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ μ lam : ℕ, 3 ≤ μ →\n    (okTuples μ lam).card = Nat.choose (lam + 1) (2 * μ - 1) ∧\n    ∀ x ∈ okTuples μ lam,\n      ¬ okAlmostPal (okA μ (fun i => (x.1 i : ℕ)) (fun i => (x.2 i : ℕ)) -\n                     okB μ (fun i => (x.1 i : ℕ)) (fun i => (x.2 i : ℕ)))) ∧\n  (∀ lam : ℕ, 2 ≤ lam →\n    1 - okO lam = 6 * ((lam : ℚ) - 1) / ((lam : ℚ) * ((lam : ℚ) + 1))) ∧\n  Tendsto (fun lam : ℕ => (1 - okO lam) / (6 / (lam : ℚ))) atTop (𝓝 1)\n",
+   "target_sha256": "da93897adf785624691c9e39e6e974ab796d487030991eb378a667af9bba49da",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "da93897adf785624691c9e39e6e974ab796d487030991eb378a667af9bba49da",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:27.333963899Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Fitting tuples, $P=A-B$, almost palindromic and $O(\\lambda)$ as in c1 and c3.",
+     "domains": "$\\mu,\\lambda\\in\\mathbb N$; tuples of naturals; $O(\\lambda)\\in\\mathbb Q$.",
+     "quantifiers": "For all $\\mu\\ge3$ and all $\\lambda$: count of fitting width-$\\mu$ tuples with $b_\\mu=\\lambda$, and for each such tuple non-almost-palindromicity. For all $\\lambda\\ge2$: the exceptional proportion; asymptotics as $\\lambda\\to\\infty$.",
+     "assumptions": "$\\mu\\ge3$ for the count; $\\lambda\\ge2$ for the proportion (where $O$ is defined).",
+     "conclusions": "$\\#\\{(a,b)\\text{ fitting},\\ b_\\mu=\\lambda\\}=\\binom{\\lambda+1}{2\\mu-1}$; each gives $P$ not almost palindromic; $1-O(\\lambda)=6(\\lambda-1)/(\\lambda(\\lambda+1))$; $(1-O(\\lambda))/(6/\\lambda)\\to1$.",
+     "boundaries": "For $\\lambda<2\\mu-2$ the count is $0=\\binom{\\lambda+1}{2\\mu-1}$; at $\\lambda=2\\mu-2$ exactly one tuple ($a_\\mu=b_1$).",
+     "nonvacuity": "$\\mu=3,\\lambda=4$: the tuple $a=(0,1,2)$, $b=(2,3,4)$; verify.py checks counts for widths 2–4, $\\lambda\\le6$.",
+     "why_useful": "Shows non-almost-palindromicity is universal at width $\\ge3$ and quantifies how rare the width-two exceptions are.",
+     "prerequisites": "Theorem 1, Corollary 3 (ratio formula), Pascal's identity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counts at fixed last upper index and the width-two exceptional proportion",
+     "statement": "For fitting tuples $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$ with $\\mu\\ge3$ and $b_\\mu=\\lambda$, the number of tuples is $\\binom{\\lambda+1}{2\\mu-1}$, and each one gives a determinant $P=\\prod[b_i,a_i]_q-\\prod[b_i,a_{\\mu+1-i}]_q$ that is not almost palindromic. At width two, for $\\lambda\\ge2$, the exceptional proportion is $1-O(\\lambda)=6(\\lambda-1)/(\\lambda(\\lambda+1))$, asymptotic to $6/\\lambda$ (the ratio $(1-O(\\lambda))/(6/\\lambda)$ tends to 1). Here $O(\\lambda)=|N(\\lambda)|/|M(\\lambda)|$ is the proportion of non-almost-palindromic width-two determinants with $b_2=\\lambda$.",
+     "motivation": "It shows non-almost-palindromicity is universal at width at least three and that width-two exceptions are rare.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The tuple count is a Pascal-identity/stars-and-bars computation; non-almost-palindromicity is the endpoint-coefficient theorem; the width-two proportion follows from the closed form of $O(\\lambda)$."
+    },
+    "zh": {
+     "title": "固定最后上指标的计数与宽度二例外比例",
+     "statement": "对满足 $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$、$\\mu\\ge3$ 且 $b_\\mu=\\lambda$ 的相容元组,其个数为 $\\binom{\\lambda+1}{2\\mu-1}$,且每个元组给出的行列式 $P=\\prod[b_i,a_i]_q-\\prod[b_i,a_{\\mu+1-i}]_q$ 都不是几乎回文的。在宽度二、$\\lambda\\ge2$ 时,例外比例为 $1-O(\\lambda)=6(\\lambda-1)/(\\lambda(\\lambda+1))$,渐近于 $6/\\lambda$(比值 $(1-O(\\lambda))/(6/\\lambda)$ 趋于 1)。其中 $O(\\lambda)=|N(\\lambda)|/|M(\\lambda)|$ 为 $b_2=\\lambda$ 的宽度二行列式中非几乎回文者所占比例。",
+     "motivation": "说明宽度至少三时非几乎回文性是普遍的,而宽度二的例外很稀少。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "元组计数是 Pascal 恒等式/隔板法的计算;非几乎回文性来自端点系数定理;宽度二比例由 $O(\\lambda)$ 的闭式得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Mostly a combinatorial count on top of earlier results.",
+     "zh": "主要是在前述结果之上的组合计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-09b734c6ee2c32882df93d91"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-78101167790582d6e5941fd5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "okTuples encodes the fitting width-μ tuples with b_μ=λ as functions into Fin (λ+1). Every entry is at most b_μ=λ, so nothing is lost. The count is C(λ+1,2μ−1) with μ≥3, where 2μ−1 is non-truncating, and every such tuple gives a non-almost-palindromic A−B. The width-two part, 1−O(λ)=6(λ−1)/(λ(λ+1)) for λ≥2, reuses the c3 definitions. 'Asymptotic to 6/λ' is encoded faithfully as the ratio (1−O(λ))/(6/λ) tending to 1."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "f7d248d349a0af5b68f17beb264a7bac07f01de99fbd08da52d887dfefd75c45",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "7e1b6c42ef641040e983854937f6f147869e3990eda10f54f6270866c07e7a10",
+    "audit_sha256": "4da8fdb665ee75592a246c295c0f2c7543c815d2fd909b21d22e4e12a0139239"
+   }
+  },
+  {
+   "id": "direct-ac57822677aadb4890e69196",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 11260..11628 sha256 186894bd5e0fc6113a7621c1f708124a4a6ea2838948a3bc20d733a5c89485d3; quote_2: bytes 10653..10757 sha256 ee0be74b0a386942d0328cf7988639ff7d64651f42d877392d7dcc8debd54646"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- Base-shift function `b_{n,ρ}(q) = ∏_{j=1}^{n} (1 + q^j + ⋯ + q^{(ρ-1)j})` (note.tex §3). -/\nnoncomputable def okBase (n ρ : ℕ) : Polynomial ℤ :=\n  ∏ j ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range ρ, (X : Polynomial ℤ) ^ (i * j)\n\n/-- Factor `[n choose k]_q |_{q ↦ q^ρ} · b_{n-k,ρ}(q)` of `A_ρ`, `B_ρ` (note.tex §3). -/\nnoncomputable def okGS (ρ n k : ℕ) : Polynomial ℤ :=\n  expand ℤ ρ (okGauss n k) * okBase (n - k) ρ\n\n/-- `A_ρ = ∏_i [b_i, a_i]_{q^ρ} b_{b_i - a_i, ρ}(q)`. -/\nnoncomputable def okAρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a i)\n\n/-- `B_ρ = ∏_i [b_i, a_{μ+1-i}]_{q^ρ} b_{b_i - a_{μ+1-i}, ρ}(q)`. -/\nnoncomputable def okBρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a (Fin.rev i))\n\n/-- Width-two `P_{ρ,0} = A_ρ - B_ρ` with `a = (a₁,a₂)`, `b = (b₁,b₂)`. -/\nnoncomputable def okP2ρ (ρ a₁ a₂ b₁ b₂ : ℕ) : Polynomial ℤ :=\n  okGS ρ b₁ a₁ * okGS ρ b₂ a₂ - okGS ρ b₁ a₂ * okGS ρ b₂ a₁\n\n/-- `M(λ)`: all `0 ≤ a₁ < a₂ ≤ b₁ < b₂ = λ`, recorded as triples `(a₁, a₂, b₁)`. -/\ndef okM (lam : ℕ) : Finset (ℕ × ℕ × ℕ) :=\n  (Finset.range lam ×ˢ Finset.range lam ×ˢ Finset.range lam).filter\n    (fun x => x.1 < x.2.1 ∧ x.2.1 ≤ x.2.2 ∧ x.2.2 < lam)\n\n/-- `N_ρ(λ)`: tuples of `M(λ)` whose `P_{ρ,0}` is not almost palindromic. -/\nnoncomputable def okNρ (ρ lam : ℕ) : Finset (ℕ × ℕ × ℕ) := by\n  classical\n  exact (okM lam).filter (fun x => ¬ okAlmostPal (okP2ρ ρ x.1 x.2.1 x.2.2 lam))\n\ndef wishpool_target_prop : Prop :=\n  -- regimes of Theorem 1, at every base shift ρ ≥ 1\n  (∀ (ρ μ : ℕ) (a b : Fin μ → ℕ) (h2 : 2 ≤ μ), 1 ≤ ρ → okFitting μ a b →\n    (3 ≤ μ ∨ (μ = 2 ∧ 2 ≤ a ⟨1, by omega⟩ - a ⟨0, by omega⟩ ∧\n                       2 ≤ b ⟨1, by omega⟩ - b ⟨0, by omega⟩)) →\n    let P : Polynomial ℤ := okAρ ρ μ a b - okBρ ρ μ a b\n    let t : ℕ := b ⟨0, by omega⟩ - a ⟨μ - 1, by omega⟩\n    let c : ℕ := if 0 < a ⟨0, by omega⟩ then μ else μ - 1\n    let cρ : ℕ := if ρ = 1 then c else μ\n    (∀ j, j < t + 1 → P.coeff j = 0) ∧\n      P.coeff (t + 1) = 1 ∧ P.coeff (t + 2) = (cρ : ℤ) + 1 ∧\n      P.coeff (P.natDegree - 1) = (cρ : ℤ) ∧ P.coeff P.natDegree = 1 ∧\n      ¬ okAlmostPal P) ∧\n  -- width-two classification at every ρ ≥ 1\n  (∀ ρ a₁ a₂ b₁ b₂ : ℕ, 1 ≤ ρ → a₁ < a₂ → a₂ ≤ b₁ → b₁ < b₂ →\n    (okAlmostPal (okP2ρ ρ a₁ a₂ b₁ b₂) ↔ min (a₂ - a₁) (b₂ - b₁) = 1)) ∧\n  -- counts of Corollary 3 at every ρ ≥ 1\n  (∀ ρ lam : ℕ, 1 ≤ ρ → 2 ≤ lam →\n    (okNρ ρ lam).card = Nat.choose (lam - 1) 3 ∧\n    (okM lam \\ okNρ ρ lam).card = (lam - 1) ^ 2 ∧\n    ((okNρ ρ lam).card : ℚ) / ((okM lam).card : ℚ) =\n      ((lam : ℚ) - 2) * ((lam : ℚ) - 3) / ((lam : ℚ) * ((lam : ℚ) + 1)))\n",
+   "target_sha256": "104e7dbdf7b5ea091f1c08d130951d7d1a02b6dca1183609f91e97e8bc16ae51",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "104e7dbdf7b5ea091f1c08d130951d7d1a02b6dca1183609f91e97e8bc16ae51",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:38.226243958Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Base-shift function $b_{n,\\rho}(q)=\\prod_{j=1}^n(1+q^j+\\dots+q^{(\\rho-1)j})$. $A_\\rho=\\prod_i [b_i,a_i]_{q^\\rho}\\,b_{b_i-a_i,\\rho}(q)$, $B_\\rho=\\prod_i [b_i,a_{\\mu+1-i}]_{q^\\rho}\\,b_{b_i-a_{\\mu+1-i},\\rho}(q)$, $P_{\\rho,e}=A_\\rho-q^eB_\\rho$. $c$, $t$ as in Theorem 1; $c_1=c$, $c_\\rho=\\mu$ for $\\rho\\ge2$. $M(\\lambda)$, $N_\\rho(\\lambda)$ as in Corollary 3 with $P_{\\rho,0}$ in place of $P$.",
+     "domains": "$\\rho,\\mu,\\lambda\\in\\mathbb N$, tuples of naturals; polynomials in $\\mathbb Z[q]$.",
+     "quantifiers": "For every $\\rho\\ge1$: (i) for all fitting tuples in the regimes of Theorem 1, endpoint coefficients and non-almost-palindromicity of $P_{\\rho,0}$; (ii) for all width-two tuples, the classification; (iii) for all $\\lambda\\ge2$, the counts.",
+     "assumptions": "$\\rho\\ge1$; (fitting); regime of Theorem 1 ($\\mu\\ge3$, or $\\mu=2$ with both gaps $\\ge2$) for (i); $0\\le a_1<a_2\\le b_1<b_2$ for (ii); $\\lambda\\ge2$ for (iii).",
+     "conclusions": "(i) $[q^j]P_{\\rho,0}=0$ for $j<t+1$, $[q^{t+1}]=1$, $[q^{t+2}]=c_\\rho+1$, top coefficient $1$ and the one below it $c_\\rho$, and $P_{\\rho,0}$ is not almost palindromic. (ii) $P_{\\rho,0}$ almost palindromic iff $\\min(a_2-a_1,b_2-b_1)=1$. (iii) $|N_\\rho(\\lambda)|=\\binom{\\lambda-1}3$, $|M\\setminus N_\\rho|=(\\lambda-1)^2$, $|N_\\rho|/|M|=(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$.",
+     "boundaries": "$\\rho=1$ recovers Theorems 1–2 and Corollary 3 ($c_1=c$). $\\rho\\ge2$ gives $c_\\rho=\\mu$ regardless of $a_1$.",
+     "nonvacuity": "verify.py checks all 99 fitting tuples of widths 2–4 with $b_\\mu\\le6$ at $\\rho=1,2,3$; e.g. $a=(0,1,2),b=(2,3,4),\\rho=2$.",
+     "why_useful": "Shows the zero-degree-shift results are invariant under constant base shift, proving the $e=0$ slice of Conjecture 9.66 (and more, at width two).",
+     "prerequisites": "Theorems 1–2, Corollary 3; the cancellation $B_\\rho/A_\\rho=B/A$; reciprocity of each factor of $A_\\rho$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Constant base shift $\\rho$ at degree shift zero",
+     "statement": "Let $b_{n,\\rho}(q)=\\prod_{j=1}^n(1+q^j+\\dots+q^{(\\rho-1)j})$, $A_\\rho=\\prod_i[b_i,a_i]_{q^\\rho}\\,b_{b_i-a_i,\\rho}(q)$, $B_\\rho=\\prod_i[b_i,a_{\\mu+1-i}]_{q^\\rho}\\,b_{b_i-a_{\\mu+1-i},\\rho}(q)$ and $P_{\\rho,0}=A_\\rho-B_\\rho$, for fitting tuples as before. For every integer $\\rho\\ge1$: (i) in the regimes of the endpoint theorem, $[q^j]P_{\\rho,0}=0$ for $j<t+1$, $[q^{t+1}]=1$, $[q^{t+2}]=c_\\rho+1$, the top coefficient is $1$ and the one below it is $c_\\rho$ (with $c_1=c$ and $c_\\rho=\\mu$ for $\\rho\\ge2$), and $P_{\\rho,0}$ is not almost palindromic; (ii) at width two $P_{\\rho,0}$ is almost palindromic iff $\\min(a_2-a_1,b_2-b_1)=1$; (iii) for $\\lambda\\ge2$, with $N_\\rho(\\lambda)$ the non-almost-palindromic tuples with $b_2=\\lambda$: $|N_\\rho(\\lambda)|=\\binom{\\lambda-1}3$, $|M\\setminus N_\\rho|=(\\lambda-1)^2$, and the ratio is $(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$.",
+     "motivation": "Okada's Conjecture 9.66 asks whether almost palindromicity is stable under base shifts; this proves the degree-shift-zero slice.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; base-shift factors come from Okada's Definition 9.4.",
+     "contribution": "One shows $B_\\rho/A_\\rho=B/A$ by cancellation and uses reciprocity of each factor of $A_\\rho$. The endpoint coefficients are recomputed with $c_\\rho$ in place of $c$, and the width-two classification and counts transfer."
+    },
+    "zh": {
+     "title": "度数平移为零时的常数基平移 $\\rho$",
+     "statement": "令 $b_{n,\\rho}(q)=\\prod_{j=1}^n(1+q^j+\\dots+q^{(\\rho-1)j})$,$A_\\rho=\\prod_i[b_i,a_i]_{q^\\rho}\\,b_{b_i-a_i,\\rho}(q)$,$B_\\rho=\\prod_i[b_i,a_{\\mu+1-i}]_{q^\\rho}\\,b_{b_i-a_{\\mu+1-i},\\rho}(q)$,$P_{\\rho,0}=A_\\rho-B_\\rho$,元组同前。对每个整数 $\\rho\\ge1$:(i)在端点定理的范围内,当 $j<t+1$ 时 $[q^j]P_{\\rho,0}=0$,$[q^{t+1}]=1$,$[q^{t+2}]=c_\\rho+1$,首项系数为 $1$,次高项系数为 $c_\\rho$($c_1=c$,$\\rho\\ge2$ 时 $c_\\rho=\\mu$),且 $P_{\\rho,0}$ 不是几乎回文的;(ii)宽度二时 $P_{\\rho,0}$ 几乎回文当且仅当 $\\min(a_2-a_1,b_2-b_1)=1$;(iii)对 $\\lambda\\ge2$,设 $N_\\rho(\\lambda)$ 为 $b_2=\\lambda$ 的非几乎回文元组之集:$|N_\\rho(\\lambda)|=\\binom{\\lambda-1}3$,$|M\\setminus N_\\rho|=(\\lambda-1)^2$,比例为 $(\\lambda-2)(\\lambda-3)/(\\lambda(\\lambda+1))$。",
+     "motivation": "Okada 的猜想 9.66 询问几乎回文性在基平移下是否稳定;本结果证明了度数平移为零的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;基平移因子来自 Okada 的定义 9.4。",
+     "contribution": "通过约分得到 $B_\\rho/A_\\rho=B/A$,并利用 $A_\\rho$ 各因子的倒数性。以 $c_\\rho$ 代替 $c$ 重新计算端点系数,宽度二分类与计数随之转移。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Transfers the earlier results to base shift $\\rho$ via a cancellation argument.",
+     "zh": "通过约分论证将前述结果转移到基平移 $\\rho$。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-09b734c6ee2c32882df93d91"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-842e6ec7f0920ee7d19dea05"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-78101167790582d6e5941fd5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "okBase n ρ = ∏_{j=1}^n ∑_{i<ρ} X^{ij} is the source's product formula for b_{n,ρ}. okGS ρ n k = expand ρ [n,k] · b_{n−k,ρ} is exactly the factor in A_ρ and B_ρ, and the reversed index in B_ρ is correct. The statement has three parts, all for ρ≥1: the Theorem-1 regimes with c_ρ = (if ρ=1 then c else μ), the width-two classification for P_{ρ,0}, and the counts for N_ρ. Together these are the assertions of Corollary 5, with only the harmless positional strengthening already implied by the proof."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "ed9e9e5466f31889ad6331d3fd648f525a2471cd4c0efad8ba06c1fccc4dbb20",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "74d8656407361165716a2bef9ebf8792334e997e046820518b9bc0b66ad86d4c",
+    "audit_sha256": "2f2a7be89a5cced0627b41396556d544ec8ddb6c081b104eea7f1c022aa997e0"
+   }
+  },
+  {
+   "id": "direct-69a6d61fff004dcf827622b9",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 12762..12966 sha256 17a43099e791b81feaebe180f2a3a62dc9c4c25817f8a7ddf4533a20c65980d3"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- Base-shift function `b_{n,ρ}(q) = ∏_{j=1}^{n} (1 + q^j + ⋯ + q^{(ρ-1)j})` (note.tex §3). -/\nnoncomputable def okBase (n ρ : ℕ) : Polynomial ℤ :=\n  ∏ j ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range ρ, (X : Polynomial ℤ) ^ (i * j)\n\n/-- Factor `[n choose k]_q |_{q ↦ q^ρ} · b_{n-k,ρ}(q)` of `A_ρ`, `B_ρ` (note.tex §3). -/\nnoncomputable def okGS (ρ n k : ℕ) : Polynomial ℤ :=\n  expand ℤ ρ (okGauss n k) * okBase (n - k) ρ\n\n/-- `A_ρ = ∏_i [b_i, a_i]_{q^ρ} b_{b_i - a_i, ρ}(q)`. -/\nnoncomputable def okAρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a i)\n\n/-- `B_ρ = ∏_i [b_i, a_{μ+1-i}]_{q^ρ} b_{b_i - a_{μ+1-i}, ρ}(q)`. -/\nnoncomputable def okBρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a (Fin.rev i))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (μ : ℕ) (a b : Fin μ → ℕ) (ρ w : ℕ), 2 ≤ μ → okFitting μ a b → 1 ≤ ρ → 2 ≤ w →\n    ¬ okAlmostPal (okAρ ρ μ a b ^ w - okBρ ρ μ a b ^ w)\n",
+   "target_sha256": "481ca79b6ae8c57e081616e1704a0545ea9eeebb52e075c78ecca988f1134642",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "481ca79b6ae8c57e081616e1704a0545ea9eeebb52e075c78ecca988f1134642",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:49.173757804Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_\\rho$, $B_\\rho$ as in c5; almost palindromic as in c1.",
+     "domains": "$\\mu,\\rho,w\\in\\mathbb N$; tuples of naturals.",
+     "quantifiers": "For all $\\mu\\ge2$, all fitting $a,b$, all $\\rho\\ge1$, all $w\\ge2$.",
+     "assumptions": "(fitting), $\\mu\\ge2$, $\\rho\\ge1$, $w\\ge2$.",
+     "conclusions": "$A_\\rho^w-B_\\rho^w$ is not almost palindromic.",
+     "boundaries": "$w=1$ is excluded (width two with a unit gap is then almost palindromic); width two with unit gaps is included here.",
+     "nonvacuity": "Any fitting tuple, e.g. $a=(0,1),b=(1,4)$, $\\rho=1,w=2$; verify.py checks 594 cases.",
+     "why_useful": "Shows that at weights $\\ge2$ there are no almost palindromic degree-shift-zero determinants at all, regardless of width.",
+     "prerequisites": "$B_\\rho/A_\\rho\\equiv1-q^{t+1}\\pmod{q^{t+2}}$; degree gap $G>0$ from the identity (gap)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Constant weights $w\\ge2$ destroy almost palindromicity",
+     "statement": "Let $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$ with $\\mu\\ge2$, and let $A_\\rho,B_\\rho$ be the base-shifted products defined above. For every $\\rho\\ge1$ and every integer weight $w\\ge2$, the polynomial $A_\\rho^w-B_\\rho^w$ is not almost palindromic.",
+     "motivation": "It shows that with weights at least two there are no almost palindromic degree-shift-zero determinants, even at width two.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; weights come from Okada's Definition 9.4.",
+     "contribution": "One uses $B_\\rho/A_\\rho\\equiv1-q^{t+1}\\pmod{q^{t+2}}$ and the positive degree gap $G$. Raising to the $w$-th power gives bottom and top coefficient patterns of the difference that are incompatible with a palindrome."
+    },
+    "zh": {
+     "title": "常数权重 $w\\ge2$ 破坏几乎回文性",
+     "statement": "设 $0\\le a_1<\\dots<a_\\mu\\le b_1<\\dots<b_\\mu$,$\\mu\\ge2$,$A_\\rho,B_\\rho$ 为上述带基平移的乘积。则对每个 $\\rho\\ge1$ 和每个整数权重 $w\\ge2$,多项式 $A_\\rho^w-B_\\rho^w$ 都不是几乎回文的。",
+     "motivation": "说明权重不小于二时,度数平移为零的行列式即使在宽度二也不存在几乎回文的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;权重来自 Okada 的定义 9.4。",
+     "contribution": "利用 $B_\\rho/A_\\rho\\equiv1-q^{t+1}\\pmod{q^{t+2}}$ 以及正的次数差 $G$。取 $w$ 次幂后,差式的首尾系数模式与回文性不相容。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short argument from the congruence for $B_\\rho/A_\\rho$ and the degree gap.",
+     "zh": "由 $B_\\rho/A_\\rho$ 的同余式与次数差给出的较短论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ac57822677aadb4890e69196"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are μ≥2, fitting, ρ≥1 and w≥2, and the conclusion is ¬ okAlmostPal (A_ρ^w − B_ρ^w). This is verbatim the source's Corollary 6, including its own identification of the weighted degree-shift-zero determinant with A_ρ^w − B_ρ^w. Width two with unit gaps is correctly included, as the source asserts."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "d5e88d8b2183cbce85364430dacc05a804379b92d71a7ecd17926c596c56a98a",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "1a7ea21d1f2e4004fdf186980f30bd0e39d4f9eeb000adbb5707fd5bb994039c",
+    "audit_sha256": "cf79f40b6ac3f04917eade0f636188c76af1afd53670b3c86e54d9166e697e5c"
+   }
+  },
+  {
+   "id": "direct-fb68ee4a2cbecad4bcc33369",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 13788..13949 sha256 df72f3b31f4eff3553695d0970eea61d687226c3709ab3739832e4acf3ecffcb"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Base-shift function `b_{n,ρ}(q) = ∏_{j=1}^{n} (1 + q^j + ⋯ + q^{(ρ-1)j})` (note.tex §3). -/\nnoncomputable def okBase (n ρ : ℕ) : Polynomial ℤ :=\n  ∏ j ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range ρ, (X : Polynomial ℤ) ^ (i * j)\n\n/-- Factor `[n choose k]_q |_{q ↦ q^ρ} · b_{n-k,ρ}(q)` of `A_ρ`, `B_ρ` (note.tex §3). -/\nnoncomputable def okGS (ρ n k : ℕ) : Polynomial ℤ :=\n  expand ℤ ρ (okGauss n k) * okBase (n - k) ρ\n\n/-- Width-two `P_{ρ,e} = A_ρ - q^e B_ρ` with `a = (a₁,a₂)`, `b = (b₁,b₂)`:\n`A_ρ` uses factors `(b₁,a₁),(b₂,a₂)`, `B_ρ` uses `(b₁,a₂),(b₂,a₁)`. -/\nnoncomputable def okP2ρe (ρ e a₁ a₂ b₁ b₂ : ℕ) : Polynomial ℤ :=\n  okGS ρ b₁ a₁ * okGS ρ b₂ a₂ - X ^ e * (okGS ρ b₁ a₂ * okGS ρ b₂ a₁)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 4 ≤ n →\n    okAlmostPal (okP2ρe 1 1 0 1 1 n) ∧\n    ∀ ρ : ℕ, 2 ≤ ρ → ¬ okAlmostPal (okP2ρe ρ 1 0 1 1 n)\n",
+   "target_sha256": "cb5f0dd4064b667cc8ba52adcd50ba298c06056629fc16c0974227f6ba823ef1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb5f0dd4064b667cc8ba52adcd50ba298c06056629fc16c0974227f6ba823ef1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:19:59.404303337Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_{\\rho,e}=A_\\rho-q^eB_\\rho$ as in c5, at width two: $A_\\rho=[1,0]_{q^\\rho}b_{1,\\rho}\\cdot[n,1]_{q^\\rho}b_{n-1,\\rho}$, $B_\\rho=[1,1]_{q^\\rho}b_{0,\\rho}\\cdot[n,0]_{q^\\rho}b_{n,\\rho}$.",
+     "domains": "$n,\\rho\\in\\mathbb N$.",
+     "quantifiers": "For every $n\\ge4$: $P_{1,1}$ almost palindromic, and for every $\\rho\\ge2$, $P_{\\rho,1}$ not almost palindromic.",
+     "assumptions": "$n\\ge4$; $\\rho\\ge2$ for the negative part.",
+     "conclusions": "$P_{1,1}=1+q^2+\\dots+q^{n-1}$ is almost palindromic; $P_{\\rho,1}$ is not almost palindromic for $\\rho\\ge2$.",
+     "boundaries": "$n=4$ is Okada's Example 9.65; $\\rho=1$ vs $\\rho\\ge2$.",
+     "nonvacuity": "Explicit: $n=4$ gives $P_{1,1}=1+q^2+q^3$ and $P_{2,1}=1+q+2q^2+\\dots+q^{13}$ (listed in the source).",
+     "why_useful": "Shows the base-shift invariance proposed in Conjecture 9.66 fails at width two for nonzero degree shift, for infinitely many tuples.",
+     "prerequisites": "Reciprocity of $A_\\rho$; linear coefficient of $A_\\rho$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Infinite family extending Example 9.65: base-shift dependence at width two",
+     "statement": "For every $n\\ge4$ take $a=(0,1)$, $b=(1,n)$, $e=1$ and $P_{\\rho,e}=A_\\rho-q^eB_\\rho$ with $A_\\rho=[1,0]_{q^\\rho}b_{1,\\rho}\\cdot[n,1]_{q^\\rho}b_{n-1,\\rho}$ and $B_\\rho=[1,1]_{q^\\rho}b_{0,\\rho}\\cdot[n,0]_{q^\\rho}b_{n,\\rho}$, where $b_{m,\\rho}=\\prod_{j=1}^m(1+q^j+\\dots+q^{(\\rho-1)j})$. Then $P_{1,1}=1+q^2+\\dots+q^{n-1}$ is almost palindromic, whereas $P_{\\rho,1}$ is not almost palindromic for every $\\rho\\ge2$.",
+     "motivation": "It shows that the base-shift invariance proposed in Conjecture 9.66 fails at width two for nonzero degree shift.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending So Okada's Example 9.65 (the case $n=4$).",
+     "contribution": "The unit-shift determinant is computed explicitly. For $\\rho\\ge2$, reciprocity and the linear coefficient of $A_\\rho$ expose a coefficient pattern at the ends of $P_{\\rho,1}$ that cannot be a palindrome."
+    },
+    "zh": {
+     "title": "推广例 9.65 的无穷族:宽度二时对基平移的依赖",
+     "statement": "对每个 $n\\ge4$,取 $a=(0,1)$,$b=(1,n)$,$e=1$,$P_{\\rho,e}=A_\\rho-q^eB_\\rho$,其中 $A_\\rho=[1,0]_{q^\\rho}b_{1,\\rho}\\cdot[n,1]_{q^\\rho}b_{n-1,\\rho}$,$B_\\rho=[1,1]_{q^\\rho}b_{0,\\rho}\\cdot[n,0]_{q^\\rho}b_{n,\\rho}$,$b_{m,\\rho}=\\prod_{j=1}^m(1+q^j+\\dots+q^{(\\rho-1)j})$。则 $P_{1,1}=1+q^2+\\dots+q^{n-1}$ 是几乎回文的,而对每个 $\\rho\\ge2$,$P_{\\rho,1}$ 都不是几乎回文的。",
+     "motivation": "说明猜想 9.66 所提的基平移不变性在宽度二且度数平移非零时不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,推广了 So Okada 的例 9.65($n=4$ 的情形)。",
+     "contribution": "先显式计算单位平移的行列式;对 $\\rho\\ge2$,利用 $A_\\rho$ 的倒数性与一次项系数,得到 $P_{\\rho,1}$ 两端的系数模式不可能是回文。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Explicit two-parameter family, checkable by hand for small $n$ and $\\rho$.",
+     "zh": "显式的双参数族,小的 $n,\\rho$ 可手算验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "okP2ρe ρ 1 0 1 1 n instantiates e=1, a=(0,1), b=(1,n). A_ρ uses the factors (b₁,a₁)=(1,0) and (b₂,a₂)=(n,1), and B_ρ uses (1,1) and (n,0), matching (products) with P_{ρ,e}=A_ρ−q^eB_ρ. At ρ=1, okBase _ 1 = 1 and expand 1 is the identity, so P_{1,1}=[n]_q−q=1+q^2+…+q^{n−1}. The two conjuncts, P_{1,1} almost palindromic and P_{ρ,1} not almost palindromic for every ρ≥2 (both for n≥4), are exactly Corollary 7."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "27a6e8d3314dee630b5efb884a0334e130a2f974dbfcb6570bb2e462899f31c8",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "d3151e444b5d74848b9eb1d51c4d1477b5c0c82d1c9476cbbd847861ac162898",
+    "audit_sha256": "164bdaf3f8fed76a13cfd3cc8966aba02d45f06624c501a1767e8ee0b4e8262d"
+   }
+  },
+  {
+   "id": "direct-9d23034d38d2e1e2ef24ddd1",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 14966..15469 sha256 04a36d37129dda4a1fd4aa00e71b2c92b9f0b2b8939c81ae4f79606d4e7b4e56"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- Base-shift function `b_{n,ρ}(q) = ∏_{j=1}^{n} (1 + q^j + ⋯ + q^{(ρ-1)j})` (note.tex §3). -/\nnoncomputable def okBase (n ρ : ℕ) : Polynomial ℤ :=\n  ∏ j ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range ρ, (X : Polynomial ℤ) ^ (i * j)\n\n/-- Factor `[n choose k]_q |_{q ↦ q^ρ} · b_{n-k,ρ}(q)` of `A_ρ`, `B_ρ` (note.tex §3). -/\nnoncomputable def okGS (ρ n k : ℕ) : Polynomial ℤ :=\n  expand ℤ ρ (okGauss n k) * okBase (n - k) ρ\n\n/-- `A_ρ = ∏_i [b_i, a_i]_{q^ρ} b_{b_i - a_i, ρ}(q)`. -/\nnoncomputable def okAρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a i)\n\n/-- `B_ρ = ∏_i [b_i, a_{μ+1-i}]_{q^ρ} b_{b_i - a_{μ+1-i}, ρ}(q)`. -/\nnoncomputable def okBρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a (Fin.rev i))\n\n/-- `P_{ρ,e} = A_ρ - q^e B_ρ`. -/\nnoncomputable def okPρe (ρ e μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  okAρ ρ μ a b - X ^ e * okBρ ρ μ a b\n\ndef wishpool_target_prop : Prop :=\n  (∀ (μ : ℕ) (a b : Fin μ → ℕ) (ρ G : ℕ) (h2 : 2 ≤ μ), okFitting μ a b → 1 ≤ ρ →\n    ((okAρ ρ μ a b).natDegree : ℤ) = ((okBρ ρ μ a b).natDegree : ℤ) + (G : ℤ) →\n    -- `q^{d_ρ} P_{ρ,G}(q^{-1}) = P_{ρ,0}(q)`, with `d_ρ = deg A_ρ`\n    reflect (okAρ ρ μ a b).natDegree (okPρe ρ G μ a b) = okPρe ρ 0 μ a b ∧\n    -- the zero-shift classification also holds at `e = G`\n    (okAlmostPal (okPρe ρ G μ a b) ↔\n      (μ = 2 ∧ min (a ⟨1, by omega⟩ - a ⟨0, by omega⟩) (b ⟨1, by omega⟩ - b ⟨0, by omega⟩) = 1)) ∧\n    (3 ≤ μ → ¬ okAlmostPal (okPρe ρ 1 μ a b) ∧ ¬ okAlmostPal (okPρe ρ (G - 1) μ a b)) ∧\n    (Even G →\n      reflect (okAρ ρ μ a b).natDegree (okPρe ρ (G / 2) μ a b) = okPρe ρ (G / 2) μ a b ∧\n      okAlmostPal (okPρe ρ (G / 2) μ a b))) ∧\n  (∀ (p : Polynomial ℤ) (s k : ℕ), 1 ≤ k → okAlmostPal p →\n    okAlmostPal (X ^ s * p) ∧ okAlmostPal (expand ℤ k p))\n",
+   "target_sha256": "5be14d2db087c895c736533c997ddb831544b94d7516e042d278f6d106cb8216",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5be14d2db087c895c736533c997ddb831544b94d7516e042d278f6d106cb8216",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:20:10.640110195Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_\\rho,B_\\rho,P_{\\rho,e}$ as in c5; $d_\\rho=\\sum_iD_\\rho(b_i,a_i)=\\deg A_\\rho$; $G=\\deg A_\\rho-\\deg B_\\rho$. 'Reciprocal' means $q^{d_\\rho}P(q^{-1})=P(q)$ (as in the proof). The zero-shift classification: not almost palindromic for $\\mu\\ge3$; at $\\mu=2$, almost palindromic iff a gap equals one (c1, c2, c5).",
+     "domains": "$\\mu,\\rho,G,s,k\\in\\mathbb N$; tuples of naturals; polynomials in $\\mathbb Z[q]$.",
+     "quantifiers": "For all $\\mu\\ge2$, fitting $a,b$, $\\rho\\ge1$ (with $G$ the degree gap): the reflection identity, the classification at $e=G$, the $e=1,G-1$ statement when $\\mu\\ge3$, and the $e=G/2$ statement when $G$ even. Separately, for every polynomial and every $s\\ge0$, $k\\ge1$: preservation of almost palindromicity.",
+     "assumptions": "(fitting), $\\mu\\ge2$, $\\rho\\ge1$; $\\mu\\ge3$ for $e=1,G-1$; $G$ even for $e=G/2$; $k\\ge1$ for substitution.",
+     "conclusions": "$q^{d_\\rho}P_{\\rho,G}(q^{-1})=P_{\\rho,0}(q)$; $P_{\\rho,G}$ almost palindromic iff ($\\mu=2$ and $\\min(a_2-a_1,b_2-b_1)=1$); if $\\mu\\ge3$, $P_{\\rho,1}$ and $P_{\\rho,G-1}$ are not almost palindromic; if $G$ even, $q^{d_\\rho}P_{\\rho,G/2}(q^{-1})=P_{\\rho,G/2}(q)$ and $P_{\\rho,G/2}$ is almost palindromic; $q^sp$ and $p(q^k)$ are almost palindromic whenever $p$ is.",
+     "boundaries": "$e=0$ is c5; $e=G$ is its mirror; for $\\mu\\ge3$, $G\\ge4$ so $1<G-1$ and $G-1$ is a genuine shift.",
+     "nonvacuity": "Any fitting tuple, e.g. $a=(0,1,2)$, $b=(2,3,4)$ ($G=(2-0)(4-2)=4$, even); verify.py checks 1,497 degree-shift reciprocity comparisons.",
+     "why_useful": "Proves Conjecture 9.66 on the slices $e=0,1,G-1,G$ and, for even $G$, $e=G/2$.",
+     "prerequisites": "Reciprocity of $A_\\rho,B_\\rho$; c5 (zero-shift classification at base shift $\\rho$); the identity (gap)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Degree-shift reflection and the slices $e=G,1,G-1,G/2$",
+     "statement": "For fitting tuples with $\\mu\\ge2$ and $\\rho\\ge1$, put $P_{\\rho,e}=A_\\rho-q^eB_\\rho$, $G=\\deg A_\\rho-\\deg B_\\rho$ and $d_\\rho=\\deg A_\\rho$. Then $q^{d_\\rho}P_{\\rho,G}(q^{-1})=P_{\\rho,0}(q)$, so $P_{\\rho,G}$ is almost palindromic iff $\\mu=2$ and $\\min(a_2-a_1,b_2-b_1)=1$. If $\\mu\\ge3$, $P_{\\rho,1}$ and $P_{\\rho,G-1}$ are not almost palindromic. If $G$ is even, $P_{\\rho,G/2}$ is reciprocal ($q^{d_\\rho}P(q^{-1})=P(q)$), hence almost palindromic. Also, if $p$ is almost palindromic then so are $q^sp$ ($s\\ge0$) and $p(q^k)$ ($k\\ge1$).",
+     "motivation": "These are the slices of Okada's Conjecture 9.66 that can be settled by reflection and the endpoint analysis.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; Conjecture 9.66 is posed by So Okada.",
+     "contribution": "Reciprocity of $A_\\rho$ and $B_\\rho$ gives the reflection identity exchanging $e=0$ and $e=G$. The cases $e=1,G-1$ follow from the endpoint coefficients, and for $2e=G$ the symmetry is immediate. Preservation under $q^s$ and $q\\mapsto q^k$ is direct from the definition."
+    },
+    "zh": {
+     "title": "度数平移的反射与 $e=G,1,G-1,G/2$ 的情形",
+     "statement": "对相容元组,$\\mu\\ge2$,$\\rho\\ge1$,令 $P_{\\rho,e}=A_\\rho-q^eB_\\rho$,$G=\\deg A_\\rho-\\deg B_\\rho$,$d_\\rho=\\deg A_\\rho$。则 $q^{d_\\rho}P_{\\rho,G}(q^{-1})=P_{\\rho,0}(q)$,故 $P_{\\rho,G}$ 几乎回文当且仅当 $\\mu=2$ 且 $\\min(a_2-a_1,b_2-b_1)=1$。若 $\\mu\\ge3$,则 $P_{\\rho,1}$ 与 $P_{\\rho,G-1}$ 不是几乎回文的。若 $G$ 为偶数,则 $P_{\\rho,G/2}$ 是倒数多项式($q^{d_\\rho}P(q^{-1})=P(q)$),因而几乎回文。另外,若 $p$ 几乎回文,则 $q^sp$($s\\ge0$)与 $p(q^k)$($k\\ge1$)也是。",
+     "motivation": "这些是猜想 9.66 中可由反射与端点分析解决的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;猜想 9.66 由 So Okada 提出。",
+     "contribution": "$A_\\rho,B_\\rho$ 的倒数性给出交换 $e=0$ 与 $e=G$ 的反射恒等式;$e=1,G-1$ 的情形由端点系数得出;$2e=G$ 时对称性显然。乘以 $q^s$ 与代换 $q\\mapsto q^k$ 保持几乎回文性可由定义直接得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines reflection, endpoint analysis and several separate slices.",
+     "zh": "综合了反射、端点分析和若干独立情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ac57822677aadb4890e69196"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "q^{d_ρ}P(q^{-1}) is encoded as reflect (natDegree A_ρ) P. Here d_ρ=deg A_ρ, and every P_{ρ,e} with 0≤e≤G has degree ≤ d_ρ, so the reflection is exact. G is pinned without truncation by deg A_ρ = deg B_ρ + G in ℤ. The phrase 'the zero-shift classification also holds at e=G' is made explicit as: almost palindromic iff (μ=2 ∧ min gap = 1). This correctly combines c1/c5 (μ≥3 never almost palindromic) with c2/c5 (μ=2). The e=1 and e=G−1 statements for μ≥3 are safe because G≥4. The even-G midpoint is stated as reciprocal and almost palindromic. Preservation under X^s· and expand k (k≥1) is stated for all polynomials. All of these match Corollary 8."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "678c95ba449b2f4f4a92a928562475e9aba5ecae8999306b259056630f9c7917",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "7419cc88b74e675f0508cd3074e8f4b25be94463e6411f7dba8036478951441f",
+    "audit_sha256": "0fdcb15936027be76bca2536311b2901aad9bd6d9a84ee4c45d2e35793a0cd91"
+   }
+  },
+  {
+   "id": "direct-d8f6e23da352909637624362",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "manuscript/okada-conjectures-20261103/note.tex",
+    "sha256": "44ede499d2c78f9b82dc1738bc3fc2202e205fc87424c0e4fda2692f096486f7",
+    "bytes": 21133,
+    "locator": "quote_1: bytes 13350..13544 sha256 118707f8132823b884c20340e0ed95a4a8a018519c576b042aec1c1f816708b8; quote_2: bytes 17746..17811 sha256 88ed9805d9007bbfdf257d19eecf79944aa72f7d4d64d18ebbfad018ed8947c3"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Gaussian polynomial `[n choose k]_q ∈ ℤ[q]` (note.tex §1, `Q_n/(Q_k Q_{n-k})`),\nencoded by the q-Pascal recurrence stated in the proof of Theorem 1:\n`[n,k] = [n-1,k] + q^{n-k} [n-1,k-1]`, `[n,0] = 1`, and `0` outside `0 ≤ k ≤ n`. -/\nnoncomputable def okGauss : ℕ → ℕ → Polynomial ℤ\n  | _, 0 => 1\n  | 0, _ + 1 => 0\n  | n + 1, k + 1 => okGauss n (k + 1) + X ^ (n - k) * okGauss n k\n\n/-- Nonzero coefficients of `p`, in increasing degree. -/\nnoncomputable def okNonzeroCoeffs (p : Polynomial ℤ) : List ℤ :=\n  ((List.range (p.natDegree + 1)).map p.coeff).filter (fun c => c ≠ 0)\n\n/-- Almost palindromic (Okada, Def. 9.52, as quoted in note.tex §1): a nonzero polynomial\nwhose nonzero coefficients, in increasing degree, form a palindrome. -/\ndef okAlmostPal (p : Polynomial ℤ) : Prop :=\n  p ≠ 0 ∧ (okNonzeroCoeffs p).reverse = okNonzeroCoeffs p\n\n/-- Condition (fitting): `0 ≤ a_1 < ⋯ < a_μ ≤ b_1 < ⋯ < b_μ` (0-indexed via `Fin μ`). -/\ndef okFitting (μ : ℕ) (a b : Fin μ → ℕ) : Prop :=\n  StrictMono a ∧ StrictMono b ∧ ∀ i j, a i ≤ b j\n\n/-- Base-shift function `b_{n,ρ}(q) = ∏_{j=1}^{n} (1 + q^j + ⋯ + q^{(ρ-1)j})` (note.tex §3). -/\nnoncomputable def okBase (n ρ : ℕ) : Polynomial ℤ :=\n  ∏ j ∈ Finset.Icc 1 n, ∑ i ∈ Finset.range ρ, (X : Polynomial ℤ) ^ (i * j)\n\n/-- Factor `[n choose k]_q |_{q ↦ q^ρ} · b_{n-k,ρ}(q)` of `A_ρ`, `B_ρ` (note.tex §3). -/\nnoncomputable def okGS (ρ n k : ℕ) : Polynomial ℤ :=\n  expand ℤ ρ (okGauss n k) * okBase (n - k) ρ\n\n/-- `A_ρ = ∏_i [b_i, a_i]_{q^ρ} b_{b_i - a_i, ρ}(q)`. -/\nnoncomputable def okAρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a i)\n\n/-- `B_ρ = ∏_i [b_i, a_{μ+1-i}]_{q^ρ} b_{b_i - a_{μ+1-i}, ρ}(q)`. -/\nnoncomputable def okBρ (ρ μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  ∏ i : Fin μ, okGS ρ (b i) (a (Fin.rev i))\n\n/-- `P_{ρ,e} = A_ρ - q^e B_ρ`. -/\nnoncomputable def okPρe (ρ e μ : ℕ) (a b : Fin μ → ℕ) : Polynomial ℤ :=\n  okAρ ρ μ a b - X ^ e * okBρ ρ μ a b\n\n/-- Okada's Conjecture 9.66 (as described in note.tex §3): for widths at least three and\ndegree shifts `0 ≤ e ≤ G`, almost palindromicity is unchanged from base shift `ρ` to `ρ+1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (μ : ℕ) (a b : Fin μ → ℕ) (ρ G e : ℕ), 3 ≤ μ → okFitting μ a b → 1 ≤ ρ →\n    ((okAρ ρ μ a b).natDegree : ℤ) = ((okBρ ρ μ a b).natDegree : ℤ) + (G : ℤ) →\n    e ≤ G →\n    (okAlmostPal (okPρe ρ e μ a b) ↔ okAlmostPal (okPρe (ρ + 1) e μ a b))\n",
+   "target_sha256": "945302586f8196a7d56de25591e7c8db4c843a57deaf7f61e6d7c9448dbb5fd0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "945302586f8196a7d56de25591e7c8db4c843a57deaf7f61e6d7c9448dbb5fd0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:20:22.325223831Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$A_\\rho,B_\\rho,P_{\\rho,e}=A_\\rho-q^eB_\\rho$ as in c5; $G=\\deg A_\\rho-\\deg B_\\rho$ (independent of $\\rho$ by the proof of Corollary 5); almost palindromic as in c1.",
+     "domains": "$\\mu,\\rho,e,G\\in\\mathbb N$; tuples of naturals.",
+     "quantifiers": "For all $\\mu\\ge3$, fitting $a,b$, $\\rho\\ge1$, and $0\\le e\\le G$.",
+     "assumptions": "(fitting), $\\mu\\ge3$, $\\rho\\ge1$, $0\\le e\\le G$.",
+     "conclusions": "Open: is it true that $P_{\\rho,e}$ is almost palindromic if and only if $P_{\\rho+1,e}$ is almost palindromic?",
+     "boundaries": "The slices $e\\in\\{0,1,G-1,G\\}$ and $e=G/2$ ($G$ even) are proved in the note (c5, c8); the open content is $2\\le e\\le G-2$, $2e\\ne G$. At width two the analogous statement is false (c7).",
+     "nonvacuity": "Fitting tuples of width $\\ge3$ exist, e.g. $a=(0,1,2)$, $b=(2,3,4)$ with $G=4$; there $e=2$ is covered, and larger tuples give uncovered $e$.",
+     "why_useful": "Completes Okada's Conjecture 9.66 on base-shift invariance of almost palindromicity. (paper.json's abstract announces a characterization 'almost palindromic exactly when $2e=G$', credited to So Okada, which would settle it, but the manuscript supplied here proves only the listed slices.)",
+     "prerequisites": "Corollaries 5 and 8 of the note (slices already settled)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Okada's Conjecture 9.66 at the remaining degree shifts (open)",
+     "statement": "Open question: for fitting tuples with $\\mu\\ge3$, $\\rho\\ge1$ and $0\\le e\\le G$ (where $G=\\deg A_\\rho-\\deg B_\\rho$ and $P_{\\rho,e}=A_\\rho-q^eB_\\rho$), is $P_{\\rho,e}$ almost palindromic if and only if $P_{\\rho+1,e}$ is? The cases $e\\in\\{0,1,G-1,G\\}$ and $e=G/2$ (for even $G$) are proved in the note; what remains open in the supplied manuscript is $2\\le e\\le G-2$ with $2e\\ne G$.",
+     "motivation": "Base-shift invariance of almost palindromicity would show the property depends only on the tuple and degree shift, not on the base shift.",
+     "credit": "Posed by So Okada (arXiv:2003.02112v2, Conjecture 9.66); the slices above are proved by Haobo Ma and Wenlin Zhang. The paper's abstract credits an all-shift characterization ($2e=G$) to So Okada, but the supplied manuscript proves only the listed slices.",
+     "contribution": "Known: the zero-shift slice and its reflection, $e=1,G-1$, and $e=G/2$ for even $G$; at width two the analogous statement is false. Open: all other degree shifts at width at least three."
+    },
+    "zh": {
+     "title": "Okada 猜想 9.66 在其余度数平移下的情形(未解决)",
+     "statement": "未解决问题:对相容元组,$\\mu\\ge3$,$\\rho\\ge1$,$0\\le e\\le G$(其中 $G=\\deg A_\\rho-\\deg B_\\rho$,$P_{\\rho,e}=A_\\rho-q^eB_\\rho$),$P_{\\rho,e}$ 几乎回文是否当且仅当 $P_{\\rho+1,e}$ 几乎回文?笔记中已证明 $e\\in\\{0,1,G-1,G\\}$ 以及 $G$ 为偶数时的 $e=G/2$;所提供稿件中仍未解决的是 $2\\le e\\le G-2$ 且 $2e\\ne G$。",
+     "motivation": "几乎回文性的基平移不变性意味着该性质只取决于元组和度数平移,而与基平移无关。",
+     "credit": "由 So Okada 提出(arXiv:2003.02112v2,猜想 9.66);上述各情形由 Haobo Ma 与 Wenlin Zhang 证明。论文摘要将全平移刻画($2e=G$)归功于 So Okada,但所提供的稿件只证明了所列情形。",
+     "contribution": "已知:零平移及其反射情形、$e=1,G-1$,以及 $G$ 为偶数时的 $e=G/2$;宽度二时类似陈述不成立。未解决:宽度至少三时的其余所有度数平移。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Open question; the remaining shifts are not settled in the supplied manuscript.",
+     "zh": "未解决问题;所提供的稿件未解决其余平移。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ac57822677aadb4890e69196"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-9d23034d38d2e1e2ef24ddd1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement is the conjecture as the note describes it: for μ≥3, fitting a,b, ρ≥1 and 0≤e≤G (with G the direct-minus-reversed degree gap at ρ), P_{ρ,e} is almost palindromic iff P_{ρ+1,e} is. Pinning G at ρ is harmless, because the note proves that G does not depend on ρ. The hypotheses are satisfiable (e.g. a=(0,1,2), b=(2,3,4), G=4). The encoding does not make the statement trivially true or false, since it involves real uncovered shifts 2≤e≤G−2 with 2e≠G for larger tuples."
+   },
+   "provenance": {
+    "whole_key": "6cbf98ba533246460cb5a01ebbe872f423864ace8671b6092d6ecc9cda0fb25b",
+    "child_key": "f3d6a01b5b2a6cae7a944aff7d76b0fb463464372f662bc3b99dc0c2f2445813",
+    "whole_proposal_sha256": "f320f6734235870687bbeac44d14a02ccf913b1c59675fb754bd1f10da5f6895",
+    "whole_audit_sha256": "d740cc95b92e2eb521f0f503c5bf456e3d0f886ebcf0b0b0cdb5a0fcfcef2f9d",
+    "proposal_sha256": "cdfd7d42481efad001581d49f962ee2089596bdb637b93e6836920f568dd3130",
+    "audit_sha256": "3e742144b82a832c754c876208876aae0a1c7e1d38362aa690b371e57625043f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

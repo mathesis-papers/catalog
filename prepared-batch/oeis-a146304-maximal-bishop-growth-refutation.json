@@ -1,0 +1,619 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a146304-maximal-bishop-growth-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24487648-the-oeis-maximal-bishop-growth-conjecture-an-extension-of-arshon-s",
+  "revision": "6c63d843defc32cf917e3107a6006df6871fef4a",
+  "tree": "630f6cbb10a283ed14ae997e419b7acca4dcd91f"
+ },
+ "archive_sha256": "6014895eb829be3564ca6ae8b750e1523fe62b5bdcb6b9f3f9d83a7347fbb896",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24487648\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24487649\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18684, \"sha256\": \"6014895eb829be3564ca6ae8b750e1523fe62b5bdcb6b9f3f9d83a7347fbb896\", \"url\": \"/api/v1/collected-papers/oeis-a146304-maximal-bishop-growth-refutation/files/source?version=2\"}, \"work\": \"oeis-a146304-maximal-bishop-growth-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-349092927ecb167d3f8229d5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 4346..4418 sha256 e5901c0f7c01e1bb8f103dd3a0905edab48fa79deda3ed3d939764a42a0c5aed; quote_2: bytes 4453..4533 sha256 dbd2ed9a6cbae22ade517edefc09f43adbf656519af8e3c75e986492ee44377f; quote_3: bytes 4614..4727 sha256 8ae90645e824c2765d8aa2fa6726319cf811217aec04cb5fe489d63d2c8c7ed0"
+   },
+   "lean": "import Mathlib\n\nopen Filter Asymptotics\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair; distinct squares\n-- attack iff their d-values or their s-values agree.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- Source §1: a(n) counts all maximal placements (no symmetry quotient).\nopen Classical in\nnoncomputable def bishopMaxCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsMaximalBishopPlacement S)).card\n\n-- Source §1: A(n) counts all nonattacking subsets, including the empty subset.\nopen Classical in\nnoncomputable def bishopAllCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsBishopPlacement S)).card\n\n-- Source §1: B_j counts the set partitions of a j-element set (B_0 = 1).\nnoncomputable def bellNum (j : ℕ) : ℕ :=\n  Fintype.card (Finpartition (Finset.univ : Finset (Fin j)))\n\ndef wishpool_target_prop : Prop :=\n  (∀ n t : ℕ, 3 ≤ n → 1 ≤ t → t ≤ n - 2 →\n      t ^ (2 * (n - 1 - t)) ≤ bishopMaxCount n ∧\n      bishopMaxCount n ≤ bishopAllCount n ∧\n      bishopAllCount n ≤ min ((n + 1) * (n.factorial) ^ 2) (bellNum (n + 2) ^ 2)) ∧\n  ((fun n : ℕ => Real.log (bishopMaxCount n) - Real.log (bishopAllCount n))\n      =o[atTop] (fun n : ℕ => (n : ℝ))) ∧\n  ((fun n : ℕ => Real.log (bishopAllCount n)\n        - 2 * (n : ℝ) * (Real.log n - Real.log (Real.log n) - 1))\n      =O[atTop] (fun n : ℕ => (n : ℝ) * Real.log (Real.log n) / Real.log n))\n",
+   "target_sha256": "4da4572beb156577768b3590777ce0852d29ed8d1a4376172650874a163207b2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4da4572beb156577768b3590777ce0852d29ed8d1a4376172650874a163207b2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:54:06.317317027Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Board $\\mathcal B_n=\\{0,\\dots,n-1\\}^2$; for $p=(x,y)$, $d(p)=x-y$, $s(p)=x+y$. Distinct squares attack iff their $d$-values or $s$-values agree. A placement is a subset with no attacking pair; it is maximal if no further square can be added (inclusion-maximal, not maximum cardinality). $a(n)$ = number of maximal placements (no symmetry quotient; OEIS A146304); $A(n)$ = number of all placements including the empty one. $B_j$ = number of set partitions of a $j$-element set, $B_0=1$. Logarithms are natural.",
+     "domains": "$n,t\\in\\mathbb N$ (integers); $a(n),A(n),B_j\\in\\mathbb N$; logarithms and asymptotics over $\\mathbb R$ as $n\\to\\infty$ through the naturals.",
+     "quantifiers": "Part 1: for all integers $n\\ge3$ and all integers $t$ with $1\\le t\\le n-2$, the chain of inequalities holds. Part 2: as $n\\to\\infty$, $\\log a(n)-\\log A(n)=o(n)$ and $\\log A(n)-2n(\\log n-\\log\\log n-1)=O(n\\log\\log n/\\log n)$.",
+     "assumptions": "$n\\ge3$, $1\\le t\\le n-2$ for the inequalities; none for the asymptotic statements.",
+     "conclusions": "$t^{2(n-1-t)}\\le a(n)\\le A(n)\\le\\min\\{(n+1)(n!)^2,B_{n+2}^2\\}$; and $\\log a(n)=\\log A(n)+o(n)$, $\\log A(n)=2n(\\log n-\\log\\log n-1)+O(n\\log\\log n/\\log n)$.",
+     "boundaries": "Endpoints $t=1$ (lower bound $1$) and $t=n-2$ (lower bound $(n-2)^2$) are included; $n=3$ is the smallest case ($t=1$ only). $A(n)$ includes the empty placement. Asymptotics concern only large $n$.",
+     "nonvacuity": "The range $1\\le t\\le n-2$ is nonempty for every $n\\ge3$. Source finite checks give $a(3),\\dots,a(8)=10,64,660,7744,111888,1960000$, e.g. $n=5,t=2$: $2^{4}=16\\le660$.",
+     "why_useful": "Gives the sharp exponential-scale growth of A146304 and of all nonattacking placements (A201862): $a(n)^{1/(2n)}\\sim A(n)^{1/(2n)}\\sim n/(e\\log n)$, refuting the conjectured $O(n^{n-1})$ growth and quantifying the logarithmic correction.",
+     "prerequisites": "Lemma (diagonal lengths $h\\le L_h\\le h+2$), completion Lemma (distinct seeds give distinct maximal extensions), Bell Lemma (one-color count $\\le B_{n+2}$, staircase rook numbers equal Stirling numbers, saddle-point bound on $B_N$); Arshon's row-product rule and the Kaplansky–Riordan rook framework."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-sided bounds and logarithmic asymptotics for maximal and all nonattacking bishop placements",
+     "statement": "On the board $\\{0,\\dots,n-1\\}^2$ put $d(x,y)=x-y$ and $s(x,y)=x+y$; two distinct squares attack iff they have equal $d$ or equal $s$. A placement is a set of squares with no attacking pair; it is maximal if no further square can be added (inclusion-maximal, not maximum cardinality). Let $a(n)$ be the number of maximal placements (no symmetry quotient; OEIS A146304), $A(n)$ the number of all placements (the empty one included), and $B_j$ the $j$-th Bell number (number of set partitions of a $j$-set, $B_0=1$). Then: (1) for all integers $n\\ge3$ and $1\\le t\\le n-2$, $t^{2(n-1-t)}\\le a(n)\\le A(n)\\le\\min\\{(n+1)(n!)^2,\\,B_{n+2}^2\\}$; (2) as $n\\to\\infty$, $\\log a(n)=\\log A(n)+o(n)$ and $\\log A(n)=2n(\\log n-\\log\\log n-1)+O\\!\\left(\\frac{n\\log\\log n}{\\log n}\\right)$, with natural logarithms.",
+     "motivation": "OEIS A146304 conjectures $a(n)=O(n^{n-1})$. Sharp two-sided bounds pin down the true exponential-scale growth of the number of maximal placements and of all nonattacking placements (A201862), and show that $a(n)^{1/(2n)}\\sim A(n)^{1/(2n)}\\sim n/(e\\log n)$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending Arshon's (1936) row-product enumeration to distinguishable maximal completions; it uses Howroyd's color decomposition and the classical Kaplansky–Riordan staircase rook identity.",
+     "contribution": "The lower bound prescribes one square on each of the occupied difference diagonals and recovers the seed from any maximal extension, which gives $t^{2(n-1-t)}$ distinct maximal placements. The upper bound embeds each color's placements into rook placements on a staircase board, whose rook numbers are Stirling numbers, so each color has at most $B_{n+2}$ placements. A saddle-point estimate of $B_N$ then yields the $-\\log\\log n$ correction and the matching asymptotics."
+    },
+    "zh": {
+     "title": "极大与全部互不攻击象放置数的两侧界及对数渐近",
+     "statement": "在棋盘 $\\{0,\\dots,n-1\\}^2$ 上令 $d(x,y)=x-y$，$s(x,y)=x+y$；两个不同格子互相攻击当且仅当 $d$ 值相等或 $s$ 值相等。放置是不含互相攻击对的格子集；若不能再添加任何格子，则称其为极大放置（按包含关系极大，而非基数最大）。令 $a(n)$ 为极大放置的个数（不做对称商，即 OEIS A146304），$A(n)$ 为所有放置的个数（含空放置），$B_j$ 为第 $j$ 个 Bell 数（$j$ 元集的集合划分数，$B_0=1$）。则：(1) 对所有整数 $n\\ge3$ 及 $1\\le t\\le n-2$，有 $t^{2(n-1-t)}\\le a(n)\\le A(n)\\le\\min\\{(n+1)(n!)^2,\\,B_{n+2}^2\\}$；(2) 当 $n\\to\\infty$ 时，$\\log a(n)=\\log A(n)+o(n)$，且 $\\log A(n)=2n(\\log n-\\log\\log n-1)+O\\!\\left(\\frac{n\\log\\log n}{\\log n}\\right)$（自然对数）。",
+     "motivation": "OEIS A146304 猜想 $a(n)=O(n^{n-1})$。精确的两侧界确定了极大放置数以及全部互不攻击放置数（A201862）的真实指数量级增长，并给出 $a(n)^{1/(2n)}\\sim A(n)^{1/(2n)}\\sim n/(e\\log n)$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，推广了 Arshon（1936）的行积枚举，使之适用于可区分的极大补全；证明使用了 Howroyd 的颜色分解以及经典的 Kaplansky–Riordan 阶梯形车放置恒等式。",
+     "contribution": "下界先在已占据的差对角线上各指定一个格子，并由任意极大扩张恢复种子，从而得到 $t^{2(n-1-t)}$ 个不同的极大放置。上界把每种颜色的放置嵌入阶梯形棋盘上的车放置，其车多项式系数为 Stirling 数，故每种颜色至多有 $B_{n+2}$ 个放置。再对 $B_N$ 作鞍点估计，得到 $-\\log\\log n$ 修正项及相应的渐近式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the combinatorial lower bound, the staircase rook/Bell upper bound and a saddle-point asymptotic, so it is the heaviest target.",
+     "zh": "它结合了组合下界、阶梯车/Bell 数上界与鞍点渐近，是最重的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b90e03cebfe8bc2508833a0"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-fe322d3c775cc50c1d81bac3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The board `Fin n × Fin n`, `bishopDiff` in ℤ, `bishopSum`, `IsBishopPlacement` (distinct squares have distinct d and distinct s) and `IsMaximalBishopPlacement` (no non-member can be inserted) reproduce §1 exactly, and `bellNum j = card (Finpartition (univ : Finset (Fin j)))` is the Bell number with B_0 = 1 because Finpartition parts are nonempty. The inequality chain is quantified over n ≥ 3, 1 ≤ t ≤ n-2 with exact ℕ arithmetic (n ≥ 3 and t ≤ n-2 make `n - 2` and `n - 1 - t` exact), `≤ min (...) (...)` is the conjunction of both upper bounds, and the two asymptotic clauses `log a - log A =o[atTop] n` and `log A - 2n(log n - log log n - 1) =O[atTop] n log log n / log n` are exactly the displayed equation (eq:limit); the boundary t = 1, t = n-2 and the empty placement in A(n) are as in the source."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "e8bd8bad094987f81c3272269bc500b30d36259e4d53b3686735bf84ed7e58ce",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "33ab5d3347abdd6385384c96345f7d996055a81f8691facca7ac0546da13458c",
+    "audit_sha256": "fffc85dc05e0b35e4f1ddf79195d37ef034f57a9f4fe82a53addd01745c9d368"
+   }
+  },
+  {
+   "id": "direct-d7f91cd63f367a9b6b437c3c",
+   "candidate": "c2",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 10777..10855 sha256 0ddfae2d0da0a346c31dc0c3a60538017492b76ca51fa33e22fcb066ca98b27d; quote_2: bytes 10889..10925 sha256 aa7b5ff1dc69815da72e97b23f09f1d607ae6f7fc65d43b4d4112631fdb2e4ba; quote_3: bytes 10941..10983 sha256 a593d5ab95451fe936a8fdfdba1cd8a2bcce20fe3d6963499d45807fe264c3a3"
+   },
+   "lean": "import Mathlib\n\nopen Filter Asymptotics\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair; distinct squares\n-- attack iff their d-values or their s-values agree.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- Source §1: a(n) counts all maximal placements (no symmetry quotient); this is OEIS A146304.\nopen Classical in\nnoncomputable def bishopMaxCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsMaximalBishopPlacement S)).card\n\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 1 ≤ m → m ^ (6 * m) ≤ bishopMaxCount (4 * m + 1)) ∧\n  (∀ m : ℕ, 50 ≤ m →\n      (4 : ℝ) ^ m ≤ (bishopMaxCount (4 * m + 1) : ℝ) / ((4 * (m : ℝ) + 1) ^ (4 * m))) ∧\n  ¬ ((fun n : ℕ => (bishopMaxCount n : ℝ)) =O[atTop] (fun n : ℕ => (n : ℝ) ^ (n - 1)))\n",
+   "target_sha256": "2ee6cd1b395f0303e1b2b34ddc499b6bfbffd55e5b27a20b6a7957d815a41010",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2ee6cd1b395f0303e1b2b34ddc499b6bfbffd55e5b27a20b6a7957d815a41010",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:54:17.967574687Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a(n)$ = number of inclusion-maximal nonattacking bishop placements on the fixed-coordinate board $\\{0,\\dots,n-1\\}^2$, where distinct squares attack iff $x-y$ or $x+y$ agree (OEIS A146304). $O$ is the usual eventual big-O: there are $C>0$ and a cutoff $N$ with $a(n)\\le Cn^{n-1}$ for $n\\ge N$.",
+     "domains": "$m\\in\\mathbb N$; $n\\in\\mathbb N$; the ratio is a real number.",
+     "quantifiers": "(i) for all integers $m\\ge1$; (ii) for all integers $m\\ge50$; (iii) negation of: there exist $C>0$ and $N$ such that for all $n\\ge N$, $a(n)\\le Cn^{n-1}$.",
+     "assumptions": "(i) $m\\ge1$; (ii) $m\\ge50$; (iii) none.",
+     "conclusions": "(i) $a(4m+1)\\ge m^{6m}$; (ii) $a(4m+1)/(4m+1)^{4m}\\ge4^m$; (iii) $a(n)$ is not $O(n^{n-1})$.",
+     "boundaries": "$m=1$: $a(5)\\ge1$; equality cases not claimed. The threshold $m=50$ is included.",
+     "nonvacuity": "All quantifier ranges are nonempty; e.g. $m=1$ gives $a(5)=660\\ge1$ (source finite check).",
+     "why_useful": "Settles (negatively) the growth formula on line 12 of OEIS A146304 revision 35, with explicit witnesses.",
+     "prerequisites": "Theorem 1 lower bound with $n=4m+1$, $t=m$; elementary inequality $4(5m)^4\\le m^6$ for $m\\ge50$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Refutation of the OEIS A146304 growth conjecture $a(n)=O(n^{n-1})$",
+     "statement": "Let $a(n)$ be the number of inclusion-maximal nonattacking bishop placements on the board $\\{0,\\dots,n-1\\}^2$, where distinct squares attack iff $x-y$ or $x+y$ agree (OEIS A146304). Then: (i) $a(4m+1)\\ge m^{6m}$ for every integer $m\\ge1$; (ii) $a(4m+1)/(4m+1)^{4m}\\ge4^m$ for every integer $m\\ge50$; (iii) $a(n)$ is not $O(n^{n-1})$, i.e. there are no $C>0$ and $N$ with $a(n)\\le Cn^{n-1}$ for all $n\\ge N$.",
+     "motivation": "Line 12 of OEIS A146304 (revision 35) conjectures that $a(n)=O(n^{n-1})$. The note tests this growth law against explicit lower bounds.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The refuted conjecture is the growth formula in the OEIS entry A146304 (submitted by Paolo Bonzini). The note says the pinned Lean file formalizes these three statements.",
+     "contribution": "Take $n=4m+1$ and $t=m$ in the lower bound $t^{2(n-1-t)}\\le a(n)$ of the main theorem, which gives $a(4m+1)\\ge m^{6m}$. For $m\\ge50$ the elementary inequality $4(5m)^4\\le m^6$ turns this into $a(4m+1)\\ge4^m(4m+1)^{4m}$. The ratio to $(4m+1)^{4m}$ is therefore unbounded, so $a(n)\\ne O(n^{n-1})$."
+    },
+    "zh": {
+     "title": "OEIS A146304 增长猜想 $a(n)=O(n^{n-1})$ 的否定",
+     "statement": "令 $a(n)$ 为棋盘 $\\{0,\\dots,n-1\\}^2$ 上按包含关系极大的互不攻击象放置个数，其中不同格子互相攻击当且仅当 $x-y$ 或 $x+y$ 相等（OEIS A146304）。则：(i) 对每个整数 $m\\ge1$，$a(4m+1)\\ge m^{6m}$；(ii) 对每个整数 $m\\ge50$，$a(4m+1)/(4m+1)^{4m}\\ge4^m$；(iii) $a(n)$ 不是 $O(n^{n-1})$，即不存在 $C>0$ 与 $N$ 使得对所有 $n\\ge N$ 有 $a(n)\\le Cn^{n-1}$。",
+     "motivation": "OEIS A146304（第 35 版）第 12 行猜想 $a(n)=O(n^{n-1})$。本文用显式下界检验这一增长律。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。被否定的猜想是 OEIS 条目 A146304 中的增长公式（由 Paolo Bonzini 提交）。文中说明所固定的 Lean 文件形式化了这三个命题。",
+     "contribution": "在主定理的下界 $t^{2(n-1-t)}\\le a(n)$ 中取 $n=4m+1$、$t=m$，得 $a(4m+1)\\ge m^{6m}$。当 $m\\ge50$ 时，初等不等式 $4(5m)^4\\le m^6$ 把它化为 $a(4m+1)\\ge4^m(4m+1)^{4m}$。因此与 $(4m+1)^{4m}$ 的比值无界，故 $a(n)\\ne O(n^{n-1})$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The statement is concrete and elementary once the lower bound of c1 is available, and it is the headline refutation.",
+     "zh": "在有 c1 的下界之后，命题具体而初等，且是核心的否定结论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-349092927ecb167d3f8229d5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Clause (i) `m ^ (6*m) ≤ bishopMaxCount (4*m+1)` for m ≥ 1 and clause (ii) `4^m ≤ a(4m+1) / (4m+1)^(4m)` over ℝ for m ≥ 50 reproduce Corollary (cor:refutation) with the same definition of a(n) as c1; the real denominator is positive so the division is genuine. Clause (iii) `¬ (a =O[atTop] (n ↦ n^(n-1)))` is equivalent to the source's 'no C > 0 and cutoff N with a(n) ≤ C n^{n-1}' since a(n) ≥ 0, and the ℕ subtraction n-1 only matters at n = 0, irrelevant to an eventual bound."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "0baff54a53b5a6a9ba5a85d400a18fda38fc16dd47ab9a5ec21a18c56f41ec46",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "3aea218f55887beb29bb29e1dcaacb3565a9f91417d0ef738dab9c4befd3cd4b",
+    "audit_sha256": "dab2b95bb69713b0bf23347e788bf38a67c1e59a604fcef26875c72c953962c8"
+   }
+  },
+  {
+   "id": "direct-0b90e03cebfe8bc2508833a0",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 6262..6488 sha256 46861f1b9754e9587f2e9d7983a3acc82b3b4eb1c67c66a54929af5ff96b2f50"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair; distinct squares\n-- attack iff their d-values or their s-values agree.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- Source Lemma (completion): a partial placement \"consisting of exactly one square on each\n-- of these diagonals\" for a fixed collection D of difference-diagonal labels.\ndef IsDiagonalSeed {n : ℕ} (D : Finset ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ (∀ p ∈ S, bishopDiff p ∈ D) ∧\n    ∀ δ ∈ D, ∃! p, p ∈ S ∧ bishopDiff p = δ\n\n-- For every choice `ext` of a maximal extension of each seed, `ext` is injective on seeds.\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (D : Finset ℤ) (ext : Finset (Fin n × Fin n) → Finset (Fin n × Fin n)),\n    (∀ S, IsDiagonalSeed D S → S ⊆ ext S ∧ IsMaximalBishopPlacement (ext S)) →\n    ∀ S T, IsDiagonalSeed D S → IsDiagonalSeed D T → ext S = ext T → S = T\n",
+   "target_sha256": "27b893627414e0de5dfa4df8b3d66ef4accabca484afd93229bad59edb9923e0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "27b893627414e0de5dfa4df8b3d66ef4accabca484afd93229bad59edb9923e0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:54:30.566055143Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bishop placement and maximal placement on $\\{0,\\dots,n-1\\}^2$ as in c1. A difference diagonal is the set $\\{p: d(p)=\\delta\\}$ for an integer label $\\delta$. A seed for a collection $D$ of labels is a nonattacking placement consisting of exactly one square on each diagonal in $D$ (and no other squares). A maximal extension of $S$ is a maximal placement containing $S$.",
+     "domains": "$n\\in\\mathbb N$; $D$ a finite set of integer labels; placements are finite subsets of the board.",
+     "quantifiers": "For all $n$, all $D$, and every choice function assigning each seed a maximal extension: for all seeds $S,T$, if their chosen extensions are equal then $S=T$.",
+     "assumptions": "The chosen extension of each seed contains it and is a maximal placement.",
+     "conclusions": "The map seed ↦ chosen maximal extension is injective.",
+     "boundaries": "$D=\\emptyset$: only the empty seed, trivially injective. Labels outside the board admit no seed.",
+     "nonvacuity": "Maximal extensions exist (greedy completion on a finite board), so choice functions exist; the source checks 24 distinct seeds with distinct maximal completions on the $5\\times5$ board.",
+     "why_useful": "Converts counts of partial placements on prescribed diagonals into lower bounds for the number of maximal placements; it is the mechanism of the main lower bound.",
+     "prerequisites": "None beyond the definitions (a maximal extension cannot contain a second square on a prescribed diagonal)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Seeds on prescribed difference diagonals are recovered from any maximal extension",
+     "statement": "Use the board $\\{0,\\dots,n-1\\}^2$ and placements and maximal placements as in c1. A difference diagonal is a set $\\{p: d(p)=\\delta\\}$ for an integer label $\\delta$. For a finite set $D$ of labels, a seed is a nonattacking placement consisting of exactly one square on each diagonal in $D$ and no other squares. A maximal extension of a seed $S$ is a maximal placement containing $S$. For any choice of a maximal extension $\\mathrm{ext}(S)$ for each seed $S$, the map $S\\mapsto\\mathrm{ext}(S)$ is injective: distinct seeds have distinct extensions.",
+     "motivation": "It converts counts of partial placements on prescribed diagonals into lower bounds for the number of maximal placements, and it is the mechanism behind the main lower bound.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "A maximal extension of a seed cannot contain a second square on any prescribed diagonal, since that would attack the seed square there. Hence the squares of the extension lying on the diagonals of $D$ are exactly the seed, and the seed is recovered from the extension. Injectivity follows."
+    },
+    "zh": {
+     "title": "指定差对角线上的种子可由任意极大扩张恢复",
+     "statement": "沿用 c1 中的棋盘 $\\{0,\\dots,n-1\\}^2$ 以及放置、极大放置的定义。差对角线是集合 $\\{p: d(p)=\\delta\\}$（$\\delta$ 为整数标号）。对有限标号集 $D$，种子是在 $D$ 中每条对角线上恰有一个格子、且没有其他格子的互不攻击放置。种子 $S$ 的极大扩张是包含 $S$ 的极大放置。对每个种子 $S$ 任意选取一个极大扩张 $\\mathrm{ext}(S)$，映射 $S\\mapsto\\mathrm{ext}(S)$ 是单射：不同种子的扩张不同。",
+     "motivation": "它把指定对角线上部分放置的计数转化为极大放置个数的下界，是主要下界的机制所在。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "种子的极大扩张在任一指定对角线上不能含有第二个格子，否则它会攻击该处的种子格子。因此扩张中落在 $D$ 各对角线上的格子恰为种子，种子可由扩张恢复，从而得到单射性。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and needs only the definitions, so a newcomer can formalize it first.",
+     "zh": "它自成一体，仅需定义，适合新手最先着手形式化。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A collection of difference diagonals is a `Finset ℤ` of labels, and `IsDiagonalSeed D S` says S is nonattacking, lies on the diagonals of D, and meets each δ ∈ D in exactly one square, which is precisely 'a nonattacking partial placement consisting of exactly one square on each of these diagonals'. 'Choose any maximal extension' is faithfully universally quantified as any `ext` with `S ⊆ ext S` and `IsMaximalBishopPlacement (ext S)` on seeds, and the conclusion is injectivity of `ext` on seeds, exactly Lemma (lem:completion); labels without squares only make the seed set empty, as in the source."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "ae2d9b1b774171a254e284375db35c5948f93f35f2a0f78920de4d0fbf389cd1",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "1a03260473b7eb9bb8b707249baa23afc742e84e5edcb589c97ad831d522bf85",
+    "audit_sha256": "747fcabe119b811890ef5e3fcfc1d5c98a84136c883e70e44f67686b7b6e15db"
+   }
+  },
+  {
+   "id": "direct-fe322d3c775cc50c1d81bac3",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 6941..7037 sha256 b34b5987871d35c662f6c3bd00b6639bea67d11096c3dd6188d9b81e6d73bdff; quote_2: bytes 7041..7129 sha256 7cfde2da674a0c4cf3fbafb0089e9dd7c7422a8e88457577b5e1f82eb2887344"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair; distinct squares\n-- attack iff their d-values or their s-values agree.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §2: a square has color d(p) mod 2; a placement \"on color c\" uses only squares of\n-- that color.\ndef IsColorPlacement {n : ℕ} (c : ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p ∈ S, bishopDiff p % 2 = c\n\n-- Number of all nonattacking placements on color c (empty placement included).\nopen Classical in\nnoncomputable def colorAllCount (n : ℕ) (c : ℤ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsColorPlacement c S)).card\n\n-- Source §1: B_j counts the set partitions of a j-element set (B_0 = 1).\nnoncomputable def bellNum (j : ℕ) : ℕ :=\n  Fintype.card (Finpartition (Finset.univ : Finset (Fin j)))\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → ∀ c : ℤ, (c = 0 ∨ c = 1) → colorAllCount n c ≤ bellNum (n + 2)) ∧\n  (∃ C : ℝ, ∀ᶠ N : ℕ in atTop,\n      Real.log (bellNum N) ≤\n        (N : ℝ) * (Real.log N - Real.log (Real.log N) - 1)\n          + C * ((N : ℝ) * Real.log (Real.log N) / Real.log N))\n",
+   "target_sha256": "e77f0cd03eb6f0184ada07dd22a411be8259f6a20a3183dee10c912ffb8fc769",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e77f0cd03eb6f0184ada07dd22a411be8259f6a20a3183dee10c912ffb8fc769",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:54:41.908606658Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A square $p$ has color $d(p)\\bmod 2$; a placement on color $c$ is a nonattacking placement all of whose squares have color $c$ (the empty placement included). $B_N$ = number of set partitions of an $N$-set.",
+     "domains": "$n\\ge1$ integer, $c\\in\\{0,1\\}$; $N\\in\\mathbb N$, $N\\to\\infty$; logs real.",
+     "quantifiers": "(i) for all $n\\ge1$ and both colors $c$; (ii) there is a constant $C$ such that for all sufficiently large $N$ the inequality holds.",
+     "assumptions": "None besides the ranges.",
+     "conclusions": "(i) #placements on color $c$ $\\le B_{n+2}$. (ii) $\\log B_N\\le N(\\log N-\\log\\log N-1)+O(N\\log\\log N/\\log N)$.",
+     "boundaries": "Empty placement counted. For $n=1$ the white color is empty and has exactly one placement.",
+     "nonvacuity": "Source table: for $n=5$, color 0 has $1+13+46+46+8=114$ placements, and $B_7=877$.",
+     "why_useful": "Supplies the upper bound $A(n)\\le B_{n+2}^2$ and hence the matching upper half of the asymptotic expansion, including the $-\\log\\log n$ correction.",
+     "prerequisites": "Diagonal length lemma; staircase rook numbers $R(m,k)=S(m+1,m+1-k)$ (Kaplansky–Riordan); generating function $\\exp(e^z-1)$ and Stirling's estimate."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "One-color nonattacking placements are bounded by the Bell number $B_{n+2}$, with the Bell-number log bound",
+     "statement": "Color a square $p$ by $d(p)\\bmod2$. A placement on color $c$ is a nonattacking placement all of whose squares have color $c$ (the empty placement included). Let $B_N$ be the number of set partitions of an $N$-set. Then: (i) for all $n\\ge1$ and both colors $c$, the number of placements on color $c$ is at most $B_{n+2}$; (ii) as $N\\to\\infty$, $\\log B_N\\le N(\\log N-\\log\\log N-1)+O\\!\\left(\\frac{N\\log\\log N}{\\log N}\\right)$.",
+     "motivation": "It supplies the upper bound $A(n)\\le B_{n+2}^2$ and hence the matching upper half of the asymptotic expansion, including the $-\\log\\log n$ correction.",
+     "credit": "Haobo Ma and Wenlin Zhang. The staircase/Stirling identity used is classical (Kaplansky and Riordan, 1946).",
+     "contribution": "Placements of one color correspond to nonattacking rook placements on a staircase board, using the diagonal length lemma. The rook numbers of the staircase equal Stirling numbers of the second kind (Kaplansky–Riordan), so the total count is at most $B_{n+2}$. The log bound follows from the generating function $\\exp(e^z-1)$ and a saddle-point (Stirling-type) estimate."
+    },
+    "zh": {
+     "title": "单色互不攻击放置数以 Bell 数 $B_{n+2}$ 为界，及 Bell 数的对数上界",
+     "statement": "按 $d(p)\\bmod2$ 给格子 $p$ 染色。颜色 $c$ 上的放置是所有格子均为颜色 $c$ 的互不攻击放置（含空放置）。令 $B_N$ 为 $N$ 元集的集合划分数。则：(i) 对所有 $n\\ge1$ 及两种颜色 $c$，颜色 $c$ 上的放置数至多为 $B_{n+2}$；(ii) 当 $N\\to\\infty$ 时，$\\log B_N\\le N(\\log N-\\log\\log N-1)+O\\!\\left(\\frac{N\\log\\log N}{\\log N}\\right)$。",
+     "motivation": "它给出上界 $A(n)\\le B_{n+2}^2$，从而得到渐近展开的上半部分，包括 $-\\log\\log n$ 修正项。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。所用的阶梯形/Stirling 恒等式是经典结果（Kaplansky 与 Riordan，1946）。",
+     "contribution": "利用对角线长度引理，单色放置对应于阶梯形棋盘上的互不攻击车放置。该阶梯形的车多项式系数等于第二类 Stirling 数（Kaplansky–Riordan），故总数至多为 $B_{n+2}$。对数上界由生成函数 $\\exp(e^z-1)$ 及鞍点（Stirling 型）估计得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Part (i) is combinatorial and approachable, but part (ii) needs analytic saddle-point work, so tackle it after c3.",
+     "zh": "(i) 部分是可处理的组合问题，但 (ii) 需要解析的鞍点估计，宜在 c3 之后进行。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Color is `bishopDiff p % 2` with Int.emod (values 0, 1 also for negative d), matching 'color a square by d(p) mod 2', and `colorAllCount n c` counts all nonattacking placements inside color c including the empty one, bounded by `bellNum (n+2)` for n ≥ 1 and both colors, as in Lemma (lem:bell). The asymptotic clause encodes the one-sided `log B_N ≤ f(N) + O(g(N))` as ∃ C, eventually `log B_N ≤ f(N) + C g(N)`, which is the standard meaning since g(N) = N log log N / log N is eventually positive."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "535e6d5a1147a40979a6505a507f669fe04c7fd2ac6500f8efc9edaf3f28b6b3",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "2baf5d59934dbfc5112e4b7b610aac25aa4e5013ffc7d06aeed65340947f2974",
+    "audit_sha256": "06958b7d0986450b29754a9d545f8490cd8350ea1e8230ac7b62e15dbe6824b3"
+   }
+  },
+  {
+   "id": "direct-6f41c22ccdf06c7395ae87f0",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 11811..11894 sha256 9c2122e133342c9116faa1f2d47a917bfca3efcc47da09d4f36599ce0fef1cc8; quote_2: bytes 11898..12024 sha256 0401557914d5378d94c27db00f39a32fa73b5d3c6fce40c179149b6fb3509c58; quote_3: bytes 12028..12144 sha256 743ce206f00964cd95477f85cf772709159a671f1b55bf186312c9f3beac83ba"
+   },
+   "lean": "import Mathlib\n\nopen Filter Asymptotics\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: distinct squares attack if their d-values or their s-values agree.\ndef BishopAttack {n : ℕ} (p q : Fin n × Fin n) : Prop :=\n  p ≠ q ∧ (bishopDiff p = bishopDiff q ∨ bishopSum p = bishopSum q)\n\n-- Source §1: a placement is a subset containing no attacking pair.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- Source §2/§3: color of a square is d(p) mod 2; color 0 contains (0,0) (\"black\"),\n-- color 1 is \"white\".\ndef IsColorPlacement {n : ℕ} (c : ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p ∈ S, bishopDiff p % 2 = c\n\n-- A placement in color c that is maximal within that color.\ndef IsColorMaximalPlacement {n : ℕ} (c : ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsColorPlacement c S ∧\n    ∀ p : Fin n × Fin n, bishopDiff p % 2 = c → p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- a(n): all maximal placements on the full board.\nopen Classical in\nnoncomputable def bishopMaxCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsMaximalBishopPlacement S)).card\n\n-- b(n) (c = 0) and w(n) (c = 1): maximal-placement counts of a color.\nopen Classical in\nnoncomputable def colorMaxCount (n : ℕ) (c : ℤ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsColorMaximalPlacement c S)).card\n\n-- U_b(n) (c = 0) and U_w(n) (c = 1): all placements in a color (empty set included).\nopen Classical in\nnoncomputable def colorAllCount (n : ℕ) (c : ℤ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsColorPlacement c S)).card\n\n-- Vertex cover of the color-c bishop graph (vertices: squares of color c; edges: attacking\n-- pairs of such squares).\ndef IsColorVertexCover {n : ℕ} (c : ℤ) (C : Finset (Fin n × Fin n)) : Prop :=\n  (∀ p ∈ C, bishopDiff p % 2 = c) ∧\n    ∀ p q : Fin n × Fin n, bishopDiff p % 2 = c → bishopDiff q % 2 = c →\n      BishopAttack p q → p ∈ C ∨ q ∈ C\n\n-- Inclusion-minimal vertex cover.\ndef IsColorMinimalVertexCover {n : ℕ} (c : ℤ) (C : Finset (Fin n × Fin n)) : Prop :=\n  IsColorVertexCover c C ∧ ∀ C' : Finset (Fin n × Fin n), C' ⊂ C → ¬ IsColorVertexCover c C'\n\nopen Classical in\nnoncomputable def colorCoverCount (n : ℕ) (c : ℤ) : ℕ :=\n  (Finset.univ.filter (fun C : Finset (Fin n × Fin n) => IsColorVertexCover c C)).card\n\nopen Classical in\nnoncomputable def colorMinCoverCount (n : ℕ) (c : ℤ) : ℕ :=\n  (Finset.univ.filter (fun C : Finset (Fin n × Fin n) => IsColorMinimalVertexCover c C)).card\n\n-- The four sequences q ∈ {b, w, U_b, U_w}.\nnoncomputable def colorSeq : Fin 4 → ℕ → ℕ\n  | 0 => fun n => colorMaxCount n 0\n  | 1 => fun n => colorMaxCount n 1\n  | 2 => fun n => colorAllCount n 0\n  | 3 => fun n => colorAllCount n 1\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → bishopMaxCount n = colorMaxCount n 0 * colorMaxCount n 1) ∧\n  (∀ i : Fin 4,\n    ((fun n : ℕ => Real.log (colorSeq i n)\n        - (n : ℝ) * (Real.log n - Real.log (Real.log n) - 1))\n      =O[atTop] (fun n : ℕ => (n : ℝ) * Real.log (Real.log n) / Real.log n)) ∧\n    ((fun n : ℕ => (colorSeq i n : ℝ) ^ ((1 : ℝ) / n))\n      ~[atTop] (fun n : ℕ => (n : ℝ) / (Real.exp 1 * Real.log n)))) ∧\n  (∀ n : ℕ, 1 ≤ n → ∀ c : ℤ, (c = 0 ∨ c = 1) →\n      colorMinCoverCount n c = colorMaxCount n c ∧ colorCoverCount n c = colorAllCount n c)\n",
+   "target_sha256": "8bcf49b88b154d4ee50a79cd0d11c5eab9c7ff175bad598274c37421241eb49c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8bcf49b88b154d4ee50a79cd0d11c5eab9c7ff175bad598274c37421241eb49c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:54:54.361735798Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Color of $p$ is $d(p)\\bmod2$; black is the color containing $(0,0)$ (even $d$), white the other. $b(n),w(n)$: numbers of placements in that color that are maximal among placements of that color; $U_b(n),U_w(n)$: numbers of all placements in that color (empty included; a color with no squares has one placement). The bishop graph of a color has the squares of that color as vertices and attacking pairs as edges; a vertex cover meets every edge; a minimal vertex cover is inclusion-minimal.",
+     "domains": "$n\\ge1$ integer; asymptotics over $n\\to\\infty$ in $\\mathbb N$, values in $\\mathbb R$.",
+     "quantifiers": "For all $n\\ge1$: $a(n)=b(n)w(n)$ and cover identities; for each $q$ in the four sequences, the asymptotic statements as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "$a(n)=b(n)w(n)$; for $q\\in\\{b,w,U_b,U_w\\}$, $\\log q(n)=n(\\log n-\\log\\log n-1)+O(n\\log\\log n/\\log n)$ and $q(n)^{1/n}\\sim n/(e\\log n)$; #minimal vertex covers of the color bishop graph equals the maximal count, #vertex covers equals the all-placement count.",
+     "boundaries": "$n=1$: white is empty, $w(1)=U_w(1)=1$, and $a(1)=1=1\\cdot1$.",
+     "nonvacuity": "Source table, $n=5$: $b(5)=22+8=30$, $w(5)=2+16+4=22$, $30\\cdot22=660=a(5)$.",
+     "why_useful": "Gives the growth of OEIS A290594/A290613 and A274105/A274106-type color sequences, and corrects the A290613 name (minimal vertex covers, not edge covers).",
+     "prerequisites": "Theorem 1 (one-color version of the prescribed-diagonal bound $t^{n-1-t}\\le b,w$), Bell Lemma ($U_b,U_w\\le B_{n+2}$); complementation between independent sets and vertex covers."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Color factorization $a(n)=b(n)w(n)$ and one-color growth $n/(e\\log n)$; vertex-cover interpretation",
+     "statement": "Call the color with even $d$ (containing $(0,0)$) black and the other white. Let $b(n),w(n)$ be the numbers of placements in that color that are maximal among placements of that color, and $U_b(n),U_w(n)$ the numbers of all placements in that color (empty included; a color with no squares has one placement). Then for all $n\\ge1$: $a(n)=b(n)w(n)$ (Howroyd's identity). For each $q\\in\\{b,w,U_b,U_w\\}$, as $n\\to\\infty$, $\\log q(n)=n(\\log n-\\log\\log n-1)+O\\!\\left(\\frac{n\\log\\log n}{\\log n}\\right)$ and $q(n)^{1/n}\\sim\\frac{n}{e\\log n}$. Moreover, in the bishop graph of a color (vertices are its squares, edges are attacking pairs), the number of minimal vertex covers equals the corresponding maximal-placement count and the number of all vertex covers equals the corresponding all-placement count.",
+     "motivation": "It gives the growth of the one-color sequences OEIS A290594/A290613 and A274105/A274106 types, and corrects the A290613 name (minimal vertex covers, not edge covers).",
+     "credit": "The product identity is due to Andrew Howroyd (2017) and is reproved here; the growth estimates are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Squares of different colors never attack each other, so placements factor over the two colors and give $a=bw$. The one-color prescribed-diagonal bound $t^{n-1-t}\\le b,w$ gives the lower bound, and $U_b,U_w\\le B_{n+2}$ gives the upper bound, matching the stated asymptotics. Complementing a placement (an independent set) gives a vertex cover, and maximal corresponds to minimal."
+    },
+    "zh": {
+     "title": "颜色分解 $a(n)=b(n)w(n)$ 与单色增长 $n/(e\\log n)$；顶点覆盖解释",
+     "statement": "称 $d$ 为偶数的颜色（含 $(0,0)$）为黑色，另一种为白色。令 $b(n),w(n)$ 为该颜色中在同色放置里极大的放置个数，$U_b(n),U_w(n)$ 为该颜色中所有放置的个数（含空放置；无格子的颜色恰有一个放置）。则对所有 $n\\ge1$：$a(n)=b(n)w(n)$（Howroyd 恒等式）。对每个 $q\\in\\{b,w,U_b,U_w\\}$，当 $n\\to\\infty$ 时，$\\log q(n)=n(\\log n-\\log\\log n-1)+O\\!\\left(\\frac{n\\log\\log n}{\\log n}\\right)$，且 $q(n)^{1/n}\\sim\\frac{n}{e\\log n}$。此外，在某一颜色的象图（顶点为该色格子，边为互相攻击的格子对）中，极小顶点覆盖的个数等于相应的极大放置数，全部顶点覆盖的个数等于相应的全部放置数。",
+     "motivation": "它给出单色序列（A290594/A290613 与 A274105/A274106 类）的增长，并更正 A290613 的名称（应为极小顶点覆盖，而非边覆盖）。",
+     "credit": "乘积恒等式归功于 Andrew Howroyd（2017），本文重新证明；增长估计由 Haobo Ma 与 Wenlin Zhang 给出。",
+     "contribution": "不同颜色的格子互不攻击，故放置可按两种颜色分解，得 $a=bw$。单色的指定对角线下界 $t^{n-1-t}\\le b,w$ 给出下界，$U_b,U_w\\le B_{n+2}$ 给出上界，二者吻合所述渐近式。取放置（独立集）的补集即得顶点覆盖，极大对应于极小。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows from c1 and c4 applied color by color, with an extra graph-theoretic identification, so it is best attempted after them.",
+     "zh": "它由 c1 与 c4 按颜色应用并加上图论对应而得，宜在它们之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-349092927ecb167d3f8229d5"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b90e03cebfe8bc2508833a0"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-fe322d3c775cc50c1d81bac3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "b(n), w(n) are counts of placements in color 0 (contains (0,0), even d) resp. 1 that are maximal with respect to adding a square of the same color, and U_b, U_w count all placements in a color, matching §3; the identity a(n) = b(n)w(n) is asserted for every n ≥ 1, the board's domain. For each of the four sequences both the O-expansion of log q(n) and `q(n)^(1/n) ~[atTop] n/(e log n)` are stated, and the vertex-cover clause counts covers/inclusion-minimal covers of the same-color attack graph and equates them to U_c resp. b/w, exactly the corollary's last sentence."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "b73ec12bd3c0d3be8bfb3e0885c8f297e9d8e5b6ecd4c6abf23340041a14df5d",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "16c8e1966a1d3b71966902e8b86af2fe3c1514ff8dfa1125df04fac31fcb5e62",
+    "audit_sha256": "00c4ba0ce23c9e4c153399ee7efc0e90c6e69be06b0b79a3a8c77ba023e6480a"
+   }
+  },
+  {
+   "id": "direct-4cc7850d66b2ae1a13b3a3e3",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 13883..14396 sha256 021d051dc50453e5c41bad08525741ed7f2a7130bf4b43913f9579ace5c0cdf7; quote_2: bytes 13499..13611 sha256 92415bdef5172b9ef5fc1492ed995907f7b63852d36159c6417d02bb2473acb9"
+   },
+   "lean": "import Mathlib\n\nopen Filter Asymptotics\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- Source §2/§3: color of a square is d(p) mod 2; c = 0 is black (contains (0,0)), c = 1 white.\ndef IsColorPlacement {n : ℕ} (c : ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p ∈ S, bishopDiff p % 2 = c\n\ndef IsColorMaximalPlacement {n : ℕ} (c : ℤ) (S : Finset (Fin n × Fin n)) : Prop :=\n  IsColorPlacement c S ∧\n    ∀ p : Fin n × Fin n, bishopDiff p % 2 = c → p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- a(n) and A(n).\nopen Classical in\nnoncomputable def bishopMaxCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsMaximalBishopPlacement S)).card\n\nopen Classical in\nnoncomputable def bishopAllCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsBishopPlacement S)).card\n\n-- Source §3: p_c(n,k) = number of maximal k-bishop placements in color c.\nopen Classical in\nnoncomputable def pc (n : ℕ) (c : ℤ) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsColorMaximalPlacement c S ∧ S.card = k)).card\n\n-- Source §3: r_c(n,k) = number of all k-bishop placements in color c.\nopen Classical in\nnoncomputable def rc (n : ℕ) (c : ℤ) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsColorPlacement c S ∧ S.card = k)).card\n\n-- Coefficient k of P(n,z) = P_b(n,z) P_w(n,z) and of R(n,z) = R_b(n,z) R_w(n,z)\n-- (Cauchy product of the coefficient sequences; here i ≤ k so k - i is exact).\nnoncomputable def coeffP (n k : ℕ) : ℕ :=\n  ∑ i ∈ Finset.range (k + 1), pc n 0 i * pc n 1 (k - i)\n\nnoncomputable def coeffR (n k : ℕ) : ℕ :=\n  ∑ i ∈ Finset.range (k + 1), rc n 0 i * rc n 1 (k - i)\n\n-- Row sums P_c(n,1), R_c(n,1): every color placement has at most n*n squares.\nnoncomputable def rowSumP (n : ℕ) (c : ℤ) : ℕ := ∑ k ∈ Finset.range (n * n + 1), pc n c k\nnoncomputable def rowSumR (n : ℕ) (c : ℤ) : ℕ := ∑ k ∈ Finset.range (n * n + 1), rc n c k\n\n-- Largest coefficients (all coefficients of index > n*n, resp. > 2*n*n, vanish).\nnoncomputable def maxP (n : ℕ) (c : ℤ) : ℕ := (Finset.range (n * n + 1)).sup (pc n c)\nnoncomputable def maxR (n : ℕ) (c : ℤ) : ℕ := (Finset.range (n * n + 1)).sup (rc n c)\nnoncomputable def maxFullP (n : ℕ) : ℕ := (Finset.range (2 * n * n + 1)).sup (coeffP n)\nnoncomputable def maxFullR (n : ℕ) : ℕ := (Finset.range (2 * n * n + 1)).sup (coeffR n)\n\n-- Number of maximal (resp. all) placements with fewer than (2-ε)n bishops.\nopen Classical in\nnoncomputable def smallMaxCount (ε : ℝ) (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsMaximalBishopPlacement S ∧ (S.card : ℝ) < (2 - ε) * n)).card\n\nopen Classical in\nnoncomputable def smallAllCount (ε : ℝ) (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsBishopPlacement S ∧ (S.card : ℝ) < (2 - ε) * n)).card\n\ndef wishpool_target_prop : Prop :=\n  -- color row sums and largest color coefficients: n-th root ~ n/(e log n)\n  (∀ c : ℤ, (c = 0 ∨ c = 1) →\n    ∀ f ∈ ({fun n => rowSumP n c, fun n => rowSumR n c, fun n => maxP n c, fun n => maxR n c} : Set (ℕ → ℕ)),\n      (fun n : ℕ => (f n : ℝ) ^ ((1 : ℝ) / n))\n        ~[atTop] (fun n : ℕ => (n : ℝ) / (Real.exp 1 * Real.log n))) ∧\n  -- largest full-board coefficients: 2n-th root ~ n/(e log n)\n  (∀ f ∈ ({maxFullP, maxFullR} : Set (ℕ → ℕ)),\n      (fun n : ℕ => (f n : ℝ) ^ ((1 : ℝ) / (2 * n)))\n        ~[atTop] (fun n : ℕ => (n : ℝ) / (Real.exp 1 * Real.log n))) ∧\n  -- every size attaining a largest full-board coefficient is 2n - o(n)\n  (∀ k : ℕ → ℕ, (∀ n, 1 ≤ n → coeffP n (k n) = maxFullP n) →\n      (fun n : ℕ => 2 * (n : ℝ) - k n) =o[atTop] (fun n : ℕ => (n : ℝ))) ∧\n  (∀ k : ℕ → ℕ, (∀ n, 1 ≤ n → coeffR n (k n) = maxFullR n) →\n      (fun n : ℕ => 2 * (n : ℝ) - k n) =o[atTop] (fun n : ℕ => (n : ℝ))) ∧\n  -- every size attaining a largest color coefficient is n - o(n)\n  (∀ c : ℤ, (c = 0 ∨ c = 1) → ∀ k : ℕ → ℕ, (∀ n, 1 ≤ n → pc n c (k n) = maxP n c) →\n      (fun n : ℕ => (n : ℝ) - k n) =o[atTop] (fun n : ℕ => (n : ℝ))) ∧\n  (∀ c : ℤ, (c = 0 ∨ c = 1) → ∀ k : ℕ → ℕ, (∀ n, 1 ≤ n → rc n c (k n) = maxR n c) →\n      (fun n : ℕ => (n : ℝ) - k n) =o[atTop] (fun n : ℕ => (n : ℝ))) ∧\n  -- concentration: placements with fewer than (2-ε)n bishops are a vanishing fraction\n  (∀ ε : ℝ, 0 < ε → ε < 1 →\n    Tendsto (fun n : ℕ => (smallMaxCount ε n : ℝ) / bishopMaxCount n) atTop (nhds 0) ∧\n    Tendsto (fun n : ℕ => (smallAllCount ε n : ℝ) / bishopAllCount n) atTop (nhds 0))\n",
+   "target_sha256": "ce02d1bb0dca0f45750fad3ce29ca395e46ce92f41e491efe501858954e2c8b9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ce02d1bb0dca0f45750fad3ce29ca395e46ce92f41e491efe501858954e2c8b9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:55:06.938310465Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$p_c(n,k)$, $r_c(n,k)$: numbers of maximal (within color $c$), respectively all, $k$-bishop placements in color $c\\in\\{b,w\\}$. $P_c(n,z)=\\sum_kp_c(n,k)z^k$, $R_c(n,z)=\\sum_kr_c(n,k)z^k$, $P=P_bP_w$, $R=R_bR_w$. Row sum = value at $z=1$; largest coefficient = maximum coefficient.",
+     "domains": "$n,k\\in\\mathbb N$; $\\varepsilon\\in\\mathbb R$; asymptotics as $n\\to\\infty$.",
+     "quantifiers": "For each color and each of the four sequences (row sums and largest coefficients of $P_c,R_c$) the $n$th-root equivalence; for largest coefficients of $P,R$ the $2n$th-root equivalence; for every choice $k(n)$ of a size attaining the largest coefficient, $k(n)=2n-o(n)$ (full board) or $n-o(n)$ (color); for every fixed $\\varepsilon\\in(0,1)$ the proportions tend to $0$.",
+     "assumptions": "$0<\\varepsilon<1$ fixed for the concentration statements.",
+     "conclusions": "As listed: root asymptotics $\\sim n/(e\\log n)$; argmax sizes $2n-o(n)$, resp. $n-o(n)$; #maximal placements with $<(2-\\varepsilon)n$ bishops $/a(n)\\to0$ and #placements with $<(2-\\varepsilon)n$ bishops $/A(n)\\to0$.",
+     "boundaries": "Strict inequality $<(2-\\varepsilon)n$; $\\varepsilon$ endpoints excluded.",
+     "nonvacuity": "Every polynomial has a nonzero coefficient (e.g. $p_c(n,\\cdot)$ sums to $b(n)\\ge1$), so argmax sequences exist; source tables give the coefficients through $n=12$.",
+     "why_useful": "Growth of OEIS A288182/A288183, A274105/A274106, A216078/A216332, A378590 largest coefficients and the statement that typical maximal placements have nearly the maximum possible $2n-2$ bishops.",
+     "prerequisites": "Theorem 1, Corollary (colors) c5, and the diagonal-record count $2^{2n-1}n^k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Largest-coefficient growth and concentration of bishop placements at $2n-o(n)$ bishops",
+     "statement": "For a color $c\\in\\{b,w\\}$ let $p_c(n,k)$ and $r_c(n,k)$ be the numbers of maximal (within color $c$), respectively all, $k$-bishop placements in color $c$. Put $P_c(n,z)=\\sum_kp_c(n,k)z^k$, $R_c(n,z)=\\sum_kr_c(n,k)z^k$, $P=P_bP_w$, $R=R_bR_w$. Then: (a) the row sums (values at $z=1$) and the largest coefficients of each $P_c(n,z)$ and $R_c(n,z)$ have $n$-th root asymptotic to $n/(e\\log n)$; (b) the largest coefficients of $P(n,z)$ and $R(n,z)$ have $2n$-th root asymptotic to $n/(e\\log n)$; (c) every size $k(n)$ attaining a largest full-board coefficient satisfies $k(n)=2n-o(n)$, and the corresponding color sizes are $n-o(n)$; (d) for every fixed $0<\\varepsilon<1$, the proportion of maximal placements with fewer than $(2-\\varepsilon)n$ bishops tends to $0$, and the same holds among all nonattacking placements.",
+     "motivation": "It gives the growth of the largest-coefficient sequences A288182/A288183, A274105/A274106, A216078/A216332 and A378590, and shows that typical maximal placements have nearly the maximum possible $2n-2$ bishops.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the coefficient formulas are due to Arshon, Kotěšovec and Santos (cited, not used for the asymptotics).",
+     "contribution": "The root asymptotics for row sums come from the one-color bounds, and the largest coefficient lies between the row sum divided by the number of possible sizes and the row sum, so it has the same root asymptotics. A diagonal-record count with bound $2^{2n-1}n^k$ shows that placements with $k$ bishops are too few unless $k$ is close to $2n$, which forces the argmax sizes to be $2n-o(n)$ and the proportion of small placements to vanish."
+    },
+    "zh": {
+     "title": "最大系数的增长，以及象放置集中于 $2n-o(n)$ 个象",
+     "statement": "对颜色 $c\\in\\{b,w\\}$，令 $p_c(n,k)$ 与 $r_c(n,k)$ 分别为颜色 $c$ 中（在该色内）极大的、以及全部的 $k$ 象放置个数。记 $P_c(n,z)=\\sum_kp_c(n,k)z^k$，$R_c(n,z)=\\sum_kr_c(n,k)z^k$，$P=P_bP_w$，$R=R_bR_w$。则：(a) 每个 $P_c(n,z)$ 与 $R_c(n,z)$ 的行和（$z=1$ 处的值）与最大系数，其 $n$ 次根渐近于 $n/(e\\log n)$；(b) $P(n,z)$ 与 $R(n,z)$ 的最大系数，其 $2n$ 次根渐近于 $n/(e\\log n)$；(c) 取得全盘最大系数的任意大小 $k(n)$ 满足 $k(n)=2n-o(n)$，相应的各颜色大小为 $n-o(n)$；(d) 对每个固定的 $0<\\varepsilon<1$，象数少于 $(2-\\varepsilon)n$ 的极大放置所占比例趋于 $0$，在全部互不攻击放置中同样成立。",
+     "motivation": "它给出最大系数序列 A288182/A288183、A274105/A274106、A216078/A216332 与 A378590 的增长，并表明典型的极大放置几乎含有最大可能的 $2n-2$ 个象。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；系数公式归功于 Arshon、Kotěšovec 与 Santos（仅引用，渐近分析未使用）。",
+     "contribution": "行和的根渐近来自单色界；最大系数介于行和除以可能大小个数与行和之间，因此具有相同的根渐近。以界 $2^{2n-1}n^k$ 为代表的对角线记录计数表明，除非 $k$ 接近 $2n$，$k$ 象放置太少，由此推出取最大系数的大小为 $2n-o(n)$，且小放置所占比例趋于零。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It has many clauses, needs the coefficient-versus-row-sum argument and a diagonal-record counting bound, and relies on all the growth results.",
+     "zh": "它包含许多子命题，需要最大系数与行和的比较及对角线记录计数界，并依赖全部增长结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-349092927ecb167d3f8229d5"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-6f41c22ccdf06c7395ae87f0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "p_c, r_c are the maximal-in-colour resp. all k-bishop colour counts, the full-board coefficients are the Cauchy products of P_b P_w and R_b R_w, and row sums/maxima over k ≤ n² (resp. 2n²) cover all nonzero coefficients, so the n-th-root and 2n-th-root equivalences `~[atTop] n/(e log n)` are exactly the first two sentences. The argmax clauses quantify over every size sequence attaining the maximum for all n ≥ 1 (sizes outside the range give coefficient 0 < max, so they are genuine argmaxes) and the concentration clause uses the strict `card < (2-ε)n` for every fixed 0 < ε < 1 among maximal and among all placements, matching the source."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "c1f42e82fd6da939574d1b7b6a20495acb47df1e75a4bc58ec40d29f9622b6a1",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "aa00c180f3b88c6a6fa88d3aa0a5772f1de6c51ff086ce499b7623722ede1207",
+    "audit_sha256": "cfbfb70c842c3eefdd14f3abcf848885b40399f08cf0b9251befcc88b5eb92ab"
+   }
+  },
+  {
+   "id": "direct-7e54d36cdbe6f566ef4e89df",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/bishop-growth-source-v2/note.tex",
+    "sha256": "8823280af2ad9a0f9cecf79f877e64eaa0dcfa6d64fbdcb1e910eae845751d5c",
+    "bytes": 21729,
+    "locator": "quote_1: bytes 15422..15581 sha256 e10f608481f98f3cd1141b74daf8317ba37c00da75dcdeaeaa8d9e4212a20fff"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n-- Source §1: the board is B_n = {0,…,n-1}^2; for p = (x,y), d(p) = x - y (an integer).\ndef bishopDiff {n : ℕ} (p : Fin n × Fin n) : ℤ := (p.1.val : ℤ) - (p.2.val : ℤ)\n\n-- Source §1: s(p) = x + y.\ndef bishopSum {n : ℕ} (p : Fin n × Fin n) : ℕ := p.1.val + p.2.val\n\n-- Source §1: a placement is a subset containing no attacking pair.\ndef IsBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, p ≠ q → bishopDiff p ≠ bishopDiff q ∧ bishopSum p ≠ bishopSum q\n\n-- Source §1: a placement is maximal if no further square can be added.\ndef IsMaximalBishopPlacement {n : ℕ} (S : Finset (Fin n × Fin n)) : Prop :=\n  IsBishopPlacement S ∧ ∀ p : Fin n × Fin n, p ∉ S → ¬ IsBishopPlacement (insert p S)\n\n-- a(n) and A(n) (source §1).\nopen Classical in\nnoncomputable def bishopMaxCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsMaximalBishopPlacement S)).card\n\nopen Classical in\nnoncomputable def bishopAllCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) => IsBishopPlacement S)).card\n\n-- OEIS A122749: n nonattacking bishops on the n×n board controlling every square,\n-- i.e. maximal placements with exactly n bishops.\nopen Classical in\nnoncomputable def maximalNBishopCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsMaximalBishopPlacement S ∧ S.card = n)).card\n\n-- OEIS A002465: placements of exactly n nonattacking bishops on the n×n board.\nopen Classical in\nnoncomputable def nBishopCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsBishopPlacement S ∧ S.card = n)).card\n\n-- Maximum-size placements: placements whose cardinality is the largest possible.\nopen Classical in\nnoncomputable def maximumSizeCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    IsBishopPlacement S ∧\n      ∀ T : Finset (Fin n × Fin n), IsBishopPlacement T → T.card ≤ S.card)).card\n\ndef wishpool_target_prop : Prop :=\n  Tendsto (fun n : ℕ => (maximalNBishopCount n : ℝ) / bishopMaxCount n) atTop (nhds 0) ∧\n  Tendsto (fun n : ℕ => (nBishopCount n : ℝ) / bishopAllCount n) atTop (nhds 0) ∧\n  Tendsto (fun n : ℕ => (maximumSizeCount n : ℝ) / bishopMaxCount n) atTop (nhds 0)\n",
+   "target_sha256": "a9ae21a40bff4fc35d85a2c5d49c3c0bb56f4123c38ad4fe001fb9e952ec5c37",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a9ae21a40bff4fc35d85a2c5d49c3c0bb56f4123c38ad4fe001fb9e952ec5c37",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:55:17.926757097Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A122749: placements of $n$ nonattacking bishops on the $n\\times n$ board controlling every square, i.e. maximal placements of cardinality $n$. A002465: all placements of exactly $n$ nonattacking bishops. Maximum-size placements: placements of the largest possible cardinality ($2n-2$ for $n\\ge2$).",
+     "domains": "$n\\in\\mathbb N$, $n\\to\\infty$; ratios in $\\mathbb R$.",
+     "quantifiers": "Limits as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "A122749$(n)/a(n)\\to0$, A002465$(n)/A(n)\\to0$, #maximum-size placements$/a(n)\\to0$.",
+     "boundaries": "Asymptotic statement only.",
+     "nonvacuity": "Denominators are positive (empty placement extends to a maximal one); numerators are nonnegative and e.g. Robinson's $2^n$ maximum-size placements are nonzero.",
+     "why_useful": "Shows that fixed-size enumerations (Robinson; A122749, A002465) capture a negligible part of A146304 and A201862.",
+     "prerequisites": "Diagonal-record bound $2^{2n-1}n^n$; Theorem 1 asymptotics; Robinson's $2^n$ count (cited)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fixed-size ($n$ bishops) and maximum-size placements are a vanishing fraction",
+     "statement": "Let A122749$(n)$ be the number of maximal placements of cardinality exactly $n$ (placements of $n$ nonattacking bishops controlling every square), A002465$(n)$ the number of all placements of exactly $n$ nonattacking bishops, and let the maximum-size placements be those of the largest possible cardinality ($2n-2$ for $n\\ge2$). Then, as $n\\to\\infty$: A122749$(n)/a(n)\\to0$, A002465$(n)/A(n)\\to0$, and the number of maximum-size placements divided by $a(n)$ tends to $0$.",
+     "motivation": "It shows that the fixed-size enumerations (Robinson; A122749, A002465) capture a negligible part of A146304 and A201862.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the exact fixed-size formulas and the $2^n$ count of maximum-size placements are due to Robinson (1976).",
+     "contribution": "Placements with exactly $n$ bishops are bounded using a diagonal-record count of order $2^{2n-1}n^n$, which is of smaller exponential order than the lower bound for $a(n)$ and $A(n)$ from the main theorem's asymptotics. Maximum-size placements are bounded using Robinson's $2^n$ count. In each case the ratio tends to zero."
+    },
+    "zh": {
+     "title": "固定大小（$n$ 个象）与最大大小的放置只占消失的比例",
+     "statement": "令 A122749$(n)$ 为基数恰为 $n$ 的极大放置个数（即 $n$ 个互不攻击且控制全盘的象的放置数），A002465$(n)$ 为恰含 $n$ 个互不攻击象的全部放置个数，最大大小放置指基数最大可能的放置（$n\\ge2$ 时为 $2n-2$）。则当 $n\\to\\infty$ 时：A122749$(n)/a(n)\\to0$，A002465$(n)/A(n)\\to0$，最大大小放置的个数除以 $a(n)$ 也趋于 $0$。",
+     "motivation": "它表明固定大小的枚举（Robinson；A122749、A002465）只涵盖 A146304 与 A201862 中可忽略的一部分。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；精确的固定大小公式及最大大小放置的 $2^n$ 计数归功于 Robinson（1976）。",
+     "contribution": "恰含 $n$ 个象的放置数用量级 $2^{2n-1}n^n$ 的对角线记录计数来界定，其指数量级小于主定理渐近式所给出的 $a(n)$ 与 $A(n)$ 的下界。最大大小放置用 Robinson 的 $2^n$ 计数界定。在每种情形下比值都趋于零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a direct comparison of an elementary upper count with the asymptotics of c1, so it is approachable once c1 is available.",
+     "zh": "它是把初等上界计数与 c1 的渐近式直接比较，在有 c1 之后较易处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-349092927ecb167d3f8229d5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A122749 ('n nonattacking bishops controlling every square') is encoded as maximal placements of size n, which is correct because an independent set dominates iff it is maximal; A002465 is all placements of size n; and maximum-size placements are placements of largest cardinality without hard-coding 2n-2. The three o(·) statements are encoded as real ratios tending to 0 with positive denominators a(n), A(n) ≥ 1, exactly Corollary (cor:fixedsize)."
+   },
+   "provenance": {
+    "whole_key": "d8478d37672fd213dc8f98c8634d779543886e91b7e72e2ccc134ad443dedb09",
+    "child_key": "a1498abd88f8631da2a5ad2c164c99ce47a0fa0eb1520a87faa0ed1cd3c9af68",
+    "whole_proposal_sha256": "f28f4c1cf4fe456c3a0a072fd76b7173e4b29f9362bc9170c01c3299bb88c828",
+    "whole_audit_sha256": "92894f414451bdbd1626373aacac42000be6ba106201f0c59b9762cdb19e6857",
+    "proposal_sha256": "e6cffc661cfd3041b3eb8341c488bb9f7c0367896099a168bf1e8192b42a851b",
+    "audit_sha256": "dcdfc168669ac5b2d7aa31158dab5305ef77cce91ef7fa17d05590206e80909d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Diagonal-length lemma h ≤ L_h ≤ h+2",
+   "reason": "supporting_only: elementary counting of diagonal lengths within a color, used only as a step in the proofs of c1 and c4."
+  }
+ ]
+}

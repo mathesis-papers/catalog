@@ -1,0 +1,348 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bu-gu-jaffe-2025-mixed-state-inverse-sumset",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23885950-a-counterexample-to-bu-gu-jaffe-s-expected-mixed-state-inverse-sumset",
+  "revision": "f37fdda920a33f8aff217ad4157d568b8bf0555f",
+  "tree": "2f718e8bc0deec22149b89711b3225af98efda12"
+ },
+ "archive_sha256": "80a80ddb1885b50e1da525787c20ee0f8bf4f2517806abcedbac96de8c4131ac",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23885950\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23885951\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 11530, \"sha256\": \"80a80ddb1885b50e1da525787c20ee0f8bf4f2517806abcedbac96de8c4131ac\", \"url\": \"/api/v1/collected-papers/bu-gu-jaffe-2025-mixed-state-inverse-sumset/files/source?version=2\"}, \"work\": \"bu-gu-jaffe-2025-mixed-state-inverse-sumset\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-cd13b43c04780a8a72ec17c7",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixed-state-inverse-sumset/note.tex",
+    "sha256": "ec34d7f7a5194a6853c3e3e0e88a634a35ab88572950612704051879efb07bab",
+    "bytes": 12292,
+    "locator": "quote_1: bytes 4225..4534 sha256 eb7d607faa85265bce37fe3b36dac7457f1a855a74dcd584fe9af38b8c59b079; quote_2: bytes 3155..3210 sha256 0d77e1d1a641dfc3fedabb949622aa43bcf130d5b8aa7287f4b6c737120855a2"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Computational basis of `n` qudits of dimension `d`, indexed by `(𝔽_d)^n`\n-- (note §1: \"For $n$ qudits, this map acts coordinatewise\").\nabbrev Qd (n d : ℕ) := Fin n → ZMod d\n\n-- `ω^k` for `k ∈ 𝔽_d`, `ω = e^{2πi/d}` (note §1); well defined since `ω^d = 1`.\nnoncomputable def omegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℕ) : ℂ) / (d : ℂ))\n\n-- Dot product on `(𝔽_d)^n`.\ndef zdot {n d : ℕ} (p q : Qd n d) : ZMod d := ∑ i, p i * q i\n\n-- Weyl operator `w(p,q) = ω^{-pq/2} Z^p X^q`, `Z|j⟩ = ω^j|j⟩`, `X|j⟩ = |j+1⟩`,\n-- division by two = multiplication by `2⁻¹` in `𝔽_d` (note §1), tensored over qudits:\n-- `(Z^p X^q)_{a,b} = ω^{p·a} [a = b + q]`.\nnoncomputable def weyl {n d : ℕ} (x : Qd n d × Qd n d) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => omegaPow d (-(zdot x.1 x.2) * (2 : ZMod d)⁻¹) *\n    (if a = b + x.2 then omegaPow d (zdot x.1 a) else 0)\n\n-- Characteristic function `Ξ_ρ(p,q) = Tr(ρ w(-p,-q))` (note §1).\nnoncomputable def charFun {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (x : Qd n d × Qd n d) : ℂ :=\n  trace (ρ * weyl (-x))\n\n-- Mean state (BGJ Defs. 6–10, note §1): retain exactly the characteristic coefficients\n-- of modulus one in the expansion `ρ = d^{-n} ∑_x Ξ_ρ(x) w(x)`.\nnoncomputable def meanState {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  ((d : ℂ) ^ n)⁻¹ • ∑ x : Qd n d × Qd n d,\n    if ‖charFun ρ x‖ = 1 then charFun ρ x • weyl x else 0\n\n-- `U_{s,t}|i,j⟩ = |si+tj, -ti+sj⟩`, coordinatewise (note eq. (1)).\ndef convU {n d : ℕ} (s t : ZMod d) : Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ :=\n  fun a b => if a.1 = s • b.1 + t • b.2 ∧ a.2 = -(t • b.1) + s • b.2 then 1 else 0\n\n-- Quantum convolution `ρ ⊠_{s,t} σ = Tr_2[U_{s,t}(ρ⊗σ)U_{s,t}^*]` (note eq. (1)).\nnoncomputable def qconv {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ σ : Matrix (Qd n d) (Qd n d) ℂ) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a a' => ∑ b : Qd n d,\n    ((convU s t * kroneckerMap (· * ·) ρ σ * (convU s t)ᴴ :\n      Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ) (a, b) (a', b))\n\n-- von Neumann entropy `S(ρ) = -Tr ρ log ρ`, natural log, `0 log 0 = 0` (note §1),\n-- computed from the eigenvalues of the Hermitian matrix `ρ`.\nnoncomputable def vnEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ : Matrix m m ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n-- Relative entropy `D(ρ‖σ) = Tr ρ(log ρ - log σ)` if `supp ρ ⊆ supp σ`\n-- (equivalently `ker σ ⊆ ker ρ` for Hermitian matrices), `+∞` otherwise (note §1).\nopen Classical in\nnoncomputable def relEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ σ : Matrix m m ℂ) : EReal :=\n  if h : ρ.IsHermitian ∧ σ.IsHermitian ∧ (∀ v : m → ℂ, σ *ᵥ v = 0 → ρ *ᵥ v = 0) then\n    (((trace (ρ * (h.1.cfc Real.log - h.2.1.cfc Real.log))).re : ℝ) : EReal)\n  else ⊤\n\n-- `R(ρ) = rank M(ρ)` (note §1).\nnoncomputable def meanRank {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℕ :=\n  (meanState ρ).rank\n\n-- `Tr ρ²` (real for Hermitian `ρ`).\nnoncomputable def purity {m : Type*} [Fintype m] (ρ : Matrix m m ℂ) : ℝ :=\n  (trace (ρ * ρ)).re\n\n-- `MG(ρ) = 1 - max_{0<|Ξ_ρ(x)|<1} |Ξ_ρ(x)|`, with `MG = 0` if that set is empty (note §1).\nopen Classical in\nnoncomputable def magicGap {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  if ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 then\n    1 - sSup {r : ℝ | ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 ∧ r = ‖charFun ρ x‖}\n  else 0\n\n-- `λ = (1 - MG(ρ))^2` (note §1).\nnoncomputable def bgjLambda {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  (1 - magicGap ρ) ^ 2\n\n-- quantum doubling `δ_q[ρ] = exp(S(ρ⊠ρ) - S(ρ))` (note §1).\nnoncomputable def doubling {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  Real.exp (vnEntropy (qconv s t ρ ρ) - vnEntropy ρ)\n\n-- Right-hand side of (BGJ 58), with `λ` replaced by a parameter `ℓ`.\nnoncomputable def rhs58 {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (ℓ C : ℝ) : ℝ :=\n  Real.log (meanRank ρ) /\n    (Real.log (meanRank ρ) - Real.log (1 + ℓ * ((meanRank ρ : ℝ) * purity ρ - 1))) *\n    Real.log C\n\n-- The single-qudit state `ρ = ½(|0⟩⟨0| + |1⟩⟨1|)` on `ℂ^7` (Theorem 1).\nnoncomputable def rho0 : Matrix (ZMod 7) (ZMod 7) ℂ :=\n  diagonal (fun j => if j = 0 ∨ j = 1 then (1 / 2 : ℂ) else 0)\n\n-- Tensor power `ρ^{⊗n}` on `(ℂ^7)^{⊗n} ≅ ℂ^{(𝔽_7)^n}`: `(ρ^{⊗n})_{a,b} = ∏_i ρ_{a_i b_i}`.\n-- For `n = 1` this is `ρ` itself on `ℂ^{(𝔽_7)^1} ≅ ℂ^7`.\nnoncomputable def tensorPow {d : ℕ} (ρ : Matrix (ZMod d) (ZMod d) ℂ) (n : ℕ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => ∏ i, ρ (a i) (b i)\n\n-- Theorem 1: with `d = 7`, `s = t = 2`, the hypothesis `1 < δ_q[ρ] ≤ C` of (BGJ 58)\n-- holds at `C = √2` but (BGJ 58) fails; moreover the RHS is `≤ ½ log 7` for every\n-- replacement `ℓ ∈ [0,1]` of `λ`, while `D(ρ‖M(ρ)) = log(7/2) > ½ log 7`.\ndef wishpool_target_prop : Prop :=\n  let ρ := tensorPow rho0 1\n  1 < doubling (2 : ZMod 7) 2 ρ ∧ doubling (2 : ZMod 7) 2 ρ ≤ Real.sqrt 2 ∧\n  ¬ (relEntropy ρ (meanState ρ) ≤ ((rhs58 ρ (bgjLambda ρ) (Real.sqrt 2) : ℝ) : EReal)) ∧\n  (∀ ℓ : ℝ, 0 ≤ ℓ → ℓ ≤ 1 → rhs58 ρ ℓ (Real.sqrt 2) ≤ Real.log 7 / 2) ∧\n  relEntropy ρ (meanState ρ) = ((Real.log (7 / 2) : ℝ) : EReal) ∧\n  Real.log 7 / 2 < Real.log (7 / 2)\n",
+   "target_sha256": "8ef07b5c4bad5507f2c62f94c32d883ed6c238a56cc055e583fc7c7520d3386a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8ef07b5c4bad5507f2c62f94c32d883ed6c238a56cc055e583fc7c7520d3386a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:28.613655451Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "All conventions are from §1 of the note (following BGJ). Qudit dimension $d$ (odd prime), $s,t\\in\\mathbb F_d\\setminus\\{0\\}$ with $s^2+t^2=1$. $U_{s,t}|i,j\\rangle=|si+tj,-ti+sj\\rangle$ and $\\rho\\boxtimes_{s,t}\\sigma=\\mathrm{Tr}_2[U_{s,t}(\\rho\\otimes\\sigma)U_{s,t}^*]$. $S(\\rho)=-\\mathrm{Tr}\\rho\\log\\rho$ (natural log, $0\\log0=0$). $D(\\rho\\Vert\\sigma)=\\mathrm{Tr}\\rho(\\log\\rho-\\log\\sigma)$ if $\\mathrm{supp}\\rho\\subseteq\\mathrm{supp}\\sigma$, else $+\\infty$. $Z|j\\rangle=\\omega^j|j\\rangle$, $X|j\\rangle=|j+1\\rangle$, $\\omega=e^{2\\pi i/d}$, $w(p,q)=\\omega^{-pq/2}Z^pX^q$ (with $1/2$ meaning $2^{-1}\\in\\mathbb F_d$); characteristic function $\\Xi_\\rho(p,q)=\\mathrm{Tr}(\\rho\\,w(-p,-q))$. Mean state $\\mathcal M(\\rho)=d^{-1}\\sum_{|\\Xi_\\rho(x)|=1}\\Xi_\\rho(x)w(x)$ (retain exactly the characteristic coefficients of modulus one). $R(\\rho)=\\mathrm{rank}\\,\\mathcal M(\\rho)$; $\\mathrm{MG}(\\rho)=1-\\max_{0<|\\Xi_\\rho(x)|<1}|\\Xi_\\rho(x)|$ ($=0$ if the set is empty); $\\lambda=(1-\\mathrm{MG}(\\rho))^2$; $\\delta_q[\\rho]=\\exp(S(\\rho\\boxtimes\\rho)-S(\\rho))$. The expected estimate (BGJ 58), when $1<\\delta_q[\\rho]\\le C$: $D(\\rho\\Vert\\mathcal M(\\rho))\\le \\frac{\\log R}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho^2-1)]}\\log C$.",
+     "domains": "$d=7$, $s=t=2\\in\\mathbb F_7$; $\\rho$ is the $7\\times7$ complex density matrix $\\frac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$; $C=\\sqrt2\\in\\mathbb R$; $\\ell\\in[0,1]\\subset\\mathbb R$.",
+     "quantifiers": "A single fixed instance; the only quantifier is $\\forall\\ell\\in[0,1]$ in the bound on the right-hand side.",
+     "assumptions": "None beyond the explicit choice $d=7$, $s=t=2$, $\\rho$ as above, $C=\\sqrt2$.",
+     "conclusions": "(i) $1<\\delta_q[\\rho]\\le\\sqrt2$, so (58)'s hypothesis holds at $C=\\sqrt2$; (ii) (58) fails: $D(\\rho\\Vert\\mathcal M(\\rho))>\\mathrm{RHS}(\\lambda,\\sqrt2)$; (iii) for every $\\ell\\in[0,1]$, $\\mathrm{RHS}(\\ell,\\sqrt2)\\le\\frac12\\log7$; (iv) $D(\\rho\\Vert\\mathcal M(\\rho))=\\log(7/2)$; (v) $\\log(7/2)>\\frac12\\log7$.",
+     "boundaries": "Endpoints $\\ell=0$ and $\\ell=1$ included. In fact $\\delta_q[\\rho]=\\sqrt2$ exactly, so $C=\\sqrt2$ is the equality endpoint of $\\delta_q\\le C$.",
+     "nonvacuity": "The statement concerns one explicit state; the note verifies $2^2+2^2=8=1$ in $\\mathbb F_7$, so the parameters are admissible, and computes $\\rho\\boxtimes\\rho=\\frac14|0\\rangle\\langle0|+\\frac12|2\\rangle\\langle2|+\\frac14|4\\rangle\\langle4|$, $\\mathcal M(\\rho)=I_7/7$, $R=7$, $\\lambda=\\cos^2(\\pi/7)$, all denominators positive.",
+     "why_useful": "Refutes the mixed-state inverse sumset estimate expected in BGJ Remark 45 eq. (58), showing the obstruction is already classical (diagonal state).",
+     "prerequisites": "Definitions of BGJ (Defs. 6–8, 10); characteristic-function inversion; elementary entropy computations and $\\cos$ evaluation of $|\\Xi_\\rho(p,0)|=|\\cos(\\pi p/7)|$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A single-qudit counterexample to the expected inverse sumset estimate",
+     "statement": "Setting: $d$ an odd prime, $s,t\\in\\mathbb F_d\\setminus\\{0\\}$ with $s^2+t^2=1$, $U_{s,t}|i,j\\rangle=|si+tj,-ti+sj\\rangle$, and $\\rho\\boxtimes\\sigma=\\mathrm{Tr}_2[U_{s,t}(\\rho\\otimes\\sigma)U_{s,t}^*]$. $S$ is von Neumann entropy (natural log), $D(\\rho\\Vert\\sigma)=\\mathrm{Tr}\\rho(\\log\\rho-\\log\\sigma)$ when $\\mathrm{supp}\\rho\\subseteq\\mathrm{supp}\\sigma$ and $+\\infty$ otherwise. With $\\omega=e^{2\\pi i/d}$, $w(p,q)=\\omega^{-pq/2}Z^pX^q$ and $\\Xi_\\rho(p,q)=\\mathrm{Tr}(\\rho\\,w(-p,-q))$, the mean state is $\\mathcal M(\\rho)=d^{-1}\\sum_{|\\Xi_\\rho(x)|=1}\\Xi_\\rho(x)w(x)$, $R=\\mathrm{rank}\\,\\mathcal M(\\rho)$, $\\mathrm{MG}(\\rho)=1-\\max_{0<|\\Xi_\\rho(x)|<1}|\\Xi_\\rho(x)|$ (0 if the set is empty), $\\lambda=(1-\\mathrm{MG})^2$, $\\delta_q[\\rho]=\\exp(S(\\rho\\boxtimes\\rho)-S(\\rho))$. The expected estimate (58), for $1<\\delta_q[\\rho]\\le C$, reads $D(\\rho\\Vert\\mathcal M(\\rho))\\le\\frac{\\log R}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho^2-1)]}\\log C$. Take $d=7$, $s=t=2$ (so $s^2+t^2=8=1$ in $\\mathbb F_7$), $\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$, $C=\\sqrt2$. Then $1<\\delta_q[\\rho]\\le\\sqrt2$; $D(\\rho\\Vert\\mathcal M(\\rho))=\\log(7/2)$; for every $\\ell\\in[0,1]$ the right-hand side of (58) with $\\lambda$ replaced by $\\ell$ is at most $\\tfrac12\\log 7$; and $\\log(7/2)>\\tfrac12\\log7$. Hence (58) fails for this $\\rho$ and $C$.",
+     "motivation": "Bu, Gu and Jaffe (Remark 45, eq. (58) of arXiv:2401.14385v3) expected a mixed-state quantum inverse sumset estimate: small quantum doubling $\\delta_q[\\rho]\\le C$ should force $\\rho$ to be close, in relative entropy, to its mean state, with a bound proportional to $\\log C$. Whether such an estimate is true is a natural test of the quantum Ruzsa-divergence framework for magic.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the estimate expected by Bu, Gu and Jaffe in Remark 45, eq. (58) of arXiv:2401.14385v3.",
+     "contribution": "The proof computes $\\rho\\boxtimes\\rho=\\frac14|0\\rangle\\langle0|+\\frac12|2\\rangle\\langle2|+\\frac14|4\\rangle\\langle4|$, giving $\\delta_q=\\sqrt2$, and shows $\\mathcal M(\\rho)=I_7/7$, so $R=7$ and $D=\\log(7/2)$. With $\\mathrm{Tr}\\rho^2=1/2$ and $\\lambda=\\cos^2(\\pi/7)\\in[0,1]$ the proposed bound is at most $\\tfrac12\\log7<\\log(7/2)$. The obstruction is already classical, since $\\rho$ is diagonal."
+    },
+    "zh": {
+     "title": "预期逆和集估计的单量子 d 能级反例",
+     "statement": "设定:$d$ 为奇素数,$s,t\\in\\mathbb F_d\\setminus\\{0\\}$ 且 $s^2+t^2=1$,$U_{s,t}|i,j\\rangle=|si+tj,-ti+sj\\rangle$,$\\rho\\boxtimes\\sigma=\\mathrm{Tr}_2[U_{s,t}(\\rho\\otimes\\sigma)U_{s,t}^*]$。$S$ 为冯·诺依曼熵(自然对数);当 $\\mathrm{supp}\\rho\\subseteq\\mathrm{supp}\\sigma$ 时 $D(\\rho\\Vert\\sigma)=\\mathrm{Tr}\\rho(\\log\\rho-\\log\\sigma)$,否则为 $+\\infty$。取 $\\omega=e^{2\\pi i/d}$,$w(p,q)=\\omega^{-pq/2}Z^pX^q$,$\\Xi_\\rho(p,q)=\\mathrm{Tr}(\\rho\\,w(-p,-q))$,则均值态 $\\mathcal M(\\rho)=d^{-1}\\sum_{|\\Xi_\\rho(x)|=1}\\Xi_\\rho(x)w(x)$,$R=\\mathrm{rank}\\,\\mathcal M(\\rho)$,$\\mathrm{MG}(\\rho)=1-\\max_{0<|\\Xi_\\rho(x)|<1}|\\Xi_\\rho(x)|$(该集合为空时取 0),$\\lambda=(1-\\mathrm{MG})^2$,$\\delta_q[\\rho]=\\exp(S(\\rho\\boxtimes\\rho)-S(\\rho))$。预期估计 (58)(当 $1<\\delta_q[\\rho]\\le C$ 时)为 $D(\\rho\\Vert\\mathcal M(\\rho))\\le\\frac{\\log R}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho^2-1)]}\\log C$。取 $d=7$,$s=t=2$(在 $\\mathbb F_7$ 中 $s^2+t^2=8=1$),$\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$,$C=\\sqrt2$。则 $1<\\delta_q[\\rho]\\le\\sqrt2$;$D(\\rho\\Vert\\mathcal M(\\rho))=\\log(7/2)$;对每个 $\\ell\\in[0,1]$,把 (58) 中 $\\lambda$ 换成 $\\ell$ 后的右端至多为 $\\tfrac12\\log 7$;且 $\\log(7/2)>\\tfrac12\\log7$。因此 (58) 对该 $\\rho$ 与 $C$ 不成立。",
+     "motivation": "Bu、Gu 与 Jaffe(arXiv:2401.14385v3 之 Remark 45,式 (58))预期存在混合态量子逆和集估计:量子倍增常数小($\\delta_q[\\rho]\\le C$)应迫使 $\\rho$ 在相对熵意义下接近其均值态,且界与 $\\log C$ 成正比。该估计是否成立,是检验量子 Ruzsa 散度(用于刻画魔术资源)框架的自然问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;它否定了 Bu、Gu 与 Jaffe 在 arXiv:2401.14385v3 之 Remark 45 式 (58) 中所预期的估计。",
+     "contribution": "证明先算出 $\\rho\\boxtimes\\rho=\\frac14|0\\rangle\\langle0|+\\frac12|2\\rangle\\langle2|+\\frac14|4\\rangle\\langle4|$,得 $\\delta_q=\\sqrt2$,并证明 $\\mathcal M(\\rho)=I_7/7$,故 $R=7$,$D=\\log(7/2)$。再由 $\\mathrm{Tr}\\rho^2=1/2$、$\\lambda=\\cos^2(\\pi/7)\\in[0,1]$,所提界至多为 $\\tfrac12\\log7<\\log(7/2)$。该障碍在经典(对角)态上已出现。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A single explicit state with a direct computation that a newcomer can verify first.",
+     "zh": "单个显式态,可直接计算验证,适合新手首先尝试。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All definitions follow §1 of the note. The Weyl operator `ω^{-p·q·2⁻¹} ω^{p·a}[a=b+q]` is the matrix of ω^{-pq/2}Z^pX^q. `charFun ρ x = Tr(ρ w(-x))` is the source's Ξ_ρ. `meanState` is the inversion formula d^{-n}Σ Ξ(x)w(x) keeping only coefficients of modulus one, which is valid because w(-x)=w(x)^* and the Weyl operators are HS-orthogonal with norm d^n. `convU` is the permutation |i,j⟩↦|si+tj,-ti+sj⟩. `qconv` is the partial trace over the second factor, and MG, λ, R, δ_q and rhs58 match the displayed formulas. The proposition conjoins exactly what the theorem asserts. First, the hypothesis of (58) holds at C=√2 (1<δ, δ≤√2). Second, (58) fails with the actual λ. Third, the RHS is ≤ ½log7 for every ℓ∈[0,1]. Fourth, D=log(7/2). Fifth, ½log7<log(7/2). No assumption is added or dropped, and the values are all true by the note's computation, so the statement is neither vacuous nor trivially false."
+   },
+   "provenance": {
+    "whole_key": "8dc2ce176eb7a143f3fe4b55f9cd448cd8dc3f26417a5358699564ecaa95674d",
+    "child_key": "a96a3cdbd83a0b74738f544a25a13df7f7fa578df653108cea55fac4d22d6611",
+    "whole_proposal_sha256": "ab7bf4c6cd50093a9da7873a97575148755891efab51a87519f2aaf3e97cf79e",
+    "whole_audit_sha256": "efdb354e564482d17543966c64d2bc09e82f36121bd905067aa9c6f06646510a",
+    "proposal_sha256": "c366f435353c37805345a2e27ca460e0e87499920cb961e460433dd49e888023",
+    "audit_sha256": "85dccc044a8de022757150d7372a390bd3ac87807c670163eabe34476b86fb5c"
+   }
+  },
+  {
+   "id": "direct-5f87af330ce9efe91dfb9b5a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixed-state-inverse-sumset/note.tex",
+    "sha256": "ec34d7f7a5194a6853c3e3e0e88a634a35ab88572950612704051879efb07bab",
+    "bytes": 12292,
+    "locator": "quote_1: bytes 6144..6282 sha256 ca956c5d18cb51a7cf27abbd0e60d1b90d175c2a6327fcd429ea2a445f7ee98a; quote_2: bytes 2138..2183 sha256 401e897f1d3619d4668c8800860cb72f4bde3c67c9501cded36a1dd133662475"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Computational basis of `n` qudits of dimension `d`, indexed by `(𝔽_d)^n`\n-- (note §1: \"For $n$ qudits, this map acts coordinatewise\").\nabbrev Qd (n d : ℕ) := Fin n → ZMod d\n\n-- `ω^k` for `k ∈ 𝔽_d`, `ω = e^{2πi/d}` (note §1); well defined since `ω^d = 1`.\nnoncomputable def omegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℕ) : ℂ) / (d : ℂ))\n\n-- Dot product on `(𝔽_d)^n`.\ndef zdot {n d : ℕ} (p q : Qd n d) : ZMod d := ∑ i, p i * q i\n\n-- Weyl operator `w(p,q) = ω^{-pq/2} Z^p X^q`, `Z|j⟩ = ω^j|j⟩`, `X|j⟩ = |j+1⟩`,\n-- division by two = multiplication by `2⁻¹` in `𝔽_d` (note §1), tensored over qudits:\n-- `(Z^p X^q)_{a,b} = ω^{p·a} [a = b + q]`.\nnoncomputable def weyl {n d : ℕ} (x : Qd n d × Qd n d) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => omegaPow d (-(zdot x.1 x.2) * (2 : ZMod d)⁻¹) *\n    (if a = b + x.2 then omegaPow d (zdot x.1 a) else 0)\n\n-- Characteristic function `Ξ_ρ(p,q) = Tr(ρ w(-p,-q))` (note §1).\nnoncomputable def charFun {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (x : Qd n d × Qd n d) : ℂ :=\n  trace (ρ * weyl (-x))\n\n-- Mean state (BGJ Defs. 6–10, note §1): retain exactly the characteristic coefficients\n-- of modulus one in the expansion `ρ = d^{-n} ∑_x Ξ_ρ(x) w(x)`.\nnoncomputable def meanState {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  ((d : ℂ) ^ n)⁻¹ • ∑ x : Qd n d × Qd n d,\n    if ‖charFun ρ x‖ = 1 then charFun ρ x • weyl x else 0\n\n-- `U_{s,t}|i,j⟩ = |si+tj, -ti+sj⟩`, coordinatewise (note eq. (1)).\ndef convU {n d : ℕ} (s t : ZMod d) : Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ :=\n  fun a b => if a.1 = s • b.1 + t • b.2 ∧ a.2 = -(t • b.1) + s • b.2 then 1 else 0\n\n-- Quantum convolution `ρ ⊠_{s,t} σ = Tr_2[U_{s,t}(ρ⊗σ)U_{s,t}^*]` (note eq. (1)).\nnoncomputable def qconv {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ σ : Matrix (Qd n d) (Qd n d) ℂ) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a a' => ∑ b : Qd n d,\n    ((convU s t * kroneckerMap (· * ·) ρ σ * (convU s t)ᴴ :\n      Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ) (a, b) (a', b))\n\n-- von Neumann entropy `S(ρ) = -Tr ρ log ρ`, natural log, `0 log 0 = 0` (note §1),\n-- computed from the eigenvalues of the Hermitian matrix `ρ`.\nnoncomputable def vnEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ : Matrix m m ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n-- Relative entropy `D(ρ‖σ) = Tr ρ(log ρ - log σ)` if `supp ρ ⊆ supp σ`\n-- (equivalently `ker σ ⊆ ker ρ` for Hermitian matrices), `+∞` otherwise (note §1).\nopen Classical in\nnoncomputable def relEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ σ : Matrix m m ℂ) : EReal :=\n  if h : ρ.IsHermitian ∧ σ.IsHermitian ∧ (∀ v : m → ℂ, σ *ᵥ v = 0 → ρ *ᵥ v = 0) then\n    (((trace (ρ * (h.1.cfc Real.log - h.2.1.cfc Real.log))).re : ℝ) : EReal)\n  else ⊤\n\n-- `R(ρ) = rank M(ρ)` (note §1).\nnoncomputable def meanRank {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℕ :=\n  (meanState ρ).rank\n\n-- `Tr ρ²` (real for Hermitian `ρ`).\nnoncomputable def purity {m : Type*} [Fintype m] (ρ : Matrix m m ℂ) : ℝ :=\n  (trace (ρ * ρ)).re\n\n-- `MG(ρ) = 1 - max_{0<|Ξ_ρ(x)|<1} |Ξ_ρ(x)|`, with `MG = 0` if that set is empty (note §1).\nopen Classical in\nnoncomputable def magicGap {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  if ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 then\n    1 - sSup {r : ℝ | ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 ∧ r = ‖charFun ρ x‖}\n  else 0\n\n-- `λ = (1 - MG(ρ))^2` (note §1).\nnoncomputable def bgjLambda {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  (1 - magicGap ρ) ^ 2\n\n-- quantum doubling `δ_q[ρ] = exp(S(ρ⊠ρ) - S(ρ))` (note §1).\nnoncomputable def doubling {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  Real.exp (vnEntropy (qconv s t ρ ρ) - vnEntropy ρ)\n\n-- Right-hand side of (BGJ 58), with `λ` replaced by a parameter `ℓ`.\nnoncomputable def rhs58 {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (ℓ C : ℝ) : ℝ :=\n  Real.log (meanRank ρ) /\n    (Real.log (meanRank ρ) - Real.log (1 + ℓ * ((meanRank ρ : ℝ) * purity ρ - 1))) *\n    Real.log C\n\n-- The single-qudit state `ρ = ½(|0⟩⟨0| + |1⟩⟨1|)` on `ℂ^7` (Theorem 1).\nnoncomputable def rho0 : Matrix (ZMod 7) (ZMod 7) ℂ :=\n  diagonal (fun j => if j = 0 ∨ j = 1 then (1 / 2 : ℂ) else 0)\n\n-- Tensor power `ρ^{⊗n}` on `(ℂ^7)^{⊗n} ≅ ℂ^{(𝔽_7)^n}`: `(ρ^{⊗n})_{a,b} = ∏_i ρ_{a_i b_i}`.\nnoncomputable def tensorPow {d : ℕ} (ρ : Matrix (ZMod d) (ZMod d) ℂ) (n : ℕ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => ∏ i, ρ (a i) (b i)\n\n-- Corollary 2: for every `n ≥ 1`, `ρ_n = ρ^{⊗n}` violates (BGJ 58) at `C = 2^{n/2}`:\n-- the hypothesis `1 < δ_q[ρ_n] ≤ C` holds and the inequality (58) fails.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    let ρ := tensorPow rho0 n\n    let C : ℝ := (2 : ℝ) ^ ((n : ℝ) / 2)\n    1 < doubling (2 : ZMod 7) 2 ρ ∧ doubling (2 : ZMod 7) 2 ρ ≤ C ∧\n    ¬ (relEntropy ρ (meanState ρ) ≤ ((rhs58 ρ (bgjLambda ρ) C : ℝ) : EReal))\n",
+   "target_sha256": "9f9438539df322ebaf98596a95919c55b2856b7ae1721d0274d8b947007aa0b2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9f9438539df322ebaf98596a95919c55b2856b7ae1721d0274d8b947007aa0b2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:39.151252028Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same as c1, now on $n$ qudits $(\\mathbb C^7)^{\\otimes n}$: Weyl operators $w(p,q)$ with $p,q\\in\\mathbb F_7^n$ are tensor products, $\\omega^{-p\\cdot q/2}Z^pX^q$; mean state $\\mathcal M(\\rho)=7^{-n}\\sum_{|\\Xi_\\rho(x)|=1}\\Xi_\\rho(x)w(x)$; the convolution acts coordinatewise. $\\rho$ is the single-qudit state of Theorem 1 and $\\rho_n=\\rho^{\\otimes n}$. “Violates (58) at $C$” means $1<\\delta_q[\\rho_n]\\le C$ holds but the inequality (58) fails.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $d=7$, $s=t=2$; $C=2^{n/2}\\in\\mathbb R$.",
+     "quantifiers": "$\\forall n\\ge1$: ($1<\\delta_q[\\rho_n]\\le2^{n/2}$ and $\\neg$(58) at $C=2^{n/2}$ with the actual $\\lambda(\\rho_n)$).",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$1<\\delta_q[\\rho_n]$, $\\delta_q[\\rho_n]\\le 2^{n/2}$, and $D(\\rho_n\\Vert\\mathcal M(\\rho_n))>\\frac{\\log R(\\rho_n)}{\\log R(\\rho_n)-\\log[1+\\lambda(R(\\rho_n)\\mathrm{Tr}\\rho_n^2-1)]}\\log 2^{n/2}$.",
+     "boundaries": "$n=1$ is Theorem 1's first assertion; $n=0$ excluded (then $\\delta_q=1$). $\\delta_q[\\rho_n]=2^{n/2}$ exactly, so $C$ is the equality endpoint.",
+     "nonvacuity": "Each $\\rho_n$ is an explicit state; the note computes $R_n=7^n$, $\\mathrm{Tr}\\rho_n^2=2^{-n}$, $D_n=n\\log(7/2)$, $\\log\\delta_q[\\rho_n]=\\frac n2\\log2$, $\\lambda=\\cos^2(\\pi/7)$.",
+     "why_useful": "Shows the failure of (58) is not a small-dimension artefact: it persists for every tensor power, with the gap growing linearly in $n$.",
+     "prerequisites": "c1 (Theorem 1); factorisation of characteristic functions and convolution outputs under tensor products."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The counterexample persists for every tensor power",
+     "statement": "Definitions as in the single-qudit case: $\\boxtimes=\\boxtimes_{2,2}$ over $\\mathbb F_7$, $S$, $D$, $\\mathcal M$, $R$, $\\lambda$, $\\delta_q$, with Weyl operators $w(p,q)$, $p,q\\in\\mathbb F_7^n$, being tensor products and the convolution acting coordinatewise. Let $\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$ and $\\rho_n=\\rho^{\\otimes n}$ on $(\\mathbb C^7)^{\\otimes n}$. For every integer $n\\ge1$, with $C=2^{n/2}$: $1<\\delta_q[\\rho_n]\\le C$, and the estimate (58), $D(\\rho_n\\Vert\\mathcal M(\\rho_n))\\le\\frac{\\log R}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho_n^2-1)]}\\log C$ (with the actual $\\lambda(\\rho_n)$ and $R=R(\\rho_n)$), fails for $\\rho_n$.",
+     "motivation": "Bu, Gu and Jaffe (Remark 45, eq. (58)) expected a mixed-state inverse sumset estimate bounding $D(\\rho\\Vert\\mathcal M(\\rho))$ by a multiple of $\\log C$ when $\\delta_q[\\rho]\\le C$. The tensor-power family shows the failure of this expectation is not a small-dimension artefact.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the estimate expected by Bu, Gu and Jaffe in Remark 45, eq. (58) of arXiv:2401.14385v3.",
+     "contribution": "Characteristic functions and the convolution factor over tensor products, so $\\delta_q[\\rho_n]=2^{n/2}$, $R_n=7^n$, $\\mathrm{Tr}\\rho_n^2=2^{-n}$ and $D_n=n\\log(7/2)$, while $\\lambda=\\cos^2(\\pi/7)$ is unchanged. The right-hand side of (58) stays below the left-hand side for every $n$, so the violation persists and grows linearly in $n$."
+    },
+    "zh": {
+     "title": "反例对每个张量幂都成立",
+     "statement": "定义同单量子情形:$\\boxtimes=\\boxtimes_{2,2}$(在 $\\mathbb F_7$ 上),以及 $S$、$D$、$\\mathcal M$、$R$、$\\lambda$、$\\delta_q$;Weyl 算符 $w(p,q)$($p,q\\in\\mathbb F_7^n$)取张量积,卷积逐坐标作用。设 $\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$,$\\rho_n=\\rho^{\\otimes n}$ 作用于 $(\\mathbb C^7)^{\\otimes n}$。对每个整数 $n\\ge1$,取 $C=2^{n/2}$:$1<\\delta_q[\\rho_n]\\le C$,而估计 (58),即 $D(\\rho_n\\Vert\\mathcal M(\\rho_n))\\le\\frac{\\log R}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho_n^2-1)]}\\log C$(使用 $\\rho_n$ 的实际 $\\lambda(\\rho_n)$ 与 $R=R(\\rho_n)$),对 $\\rho_n$ 不成立。",
+     "motivation": "Bu、Gu 与 Jaffe(Remark 45,式 (58))预期:当 $\\delta_q[\\rho]\\le C$ 时,$D(\\rho\\Vert\\mathcal M(\\rho))$ 可被 $\\log C$ 的倍数所控制。张量幂族说明该预期的失败并非低维的偶然现象。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;它否定了 Bu、Gu 与 Jaffe 在 arXiv:2401.14385v3 之 Remark 45 式 (58) 中所预期的估计。",
+     "contribution": "特征函数与卷积在张量积下可分解,故 $\\delta_q[\\rho_n]=2^{n/2}$,$R_n=7^n$,$\\mathrm{Tr}\\rho_n^2=2^{-n}$,$D_n=n\\log(7/2)$,而 $\\lambda=\\cos^2(\\pi/7)$ 不变。于是对每个 $n$,(58) 的右端都小于左端,违背持续存在且随 $n$ 线性增长。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Extends the single-qudit case by factorisation over tensor products; modest additional work.",
+     "zh": "在单量子情形基础上利用张量积分解,额外工作量不大。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cd13b43c04780a8a72ec17c7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions are identical to c1's. `tensorPow rho0 n` with entries ∏_i ρ_{a_i b_i} is ρ^{⊗n} on ℂ^{F_7^n}, and the coordinatewise Weyl operators, convolution and mean state match the note's statement that \"for n qudits, this map acts coordinatewise\". The statement quantifies over all n≥1 with C=2^{n/2} as a real rpow, so ℕ division cannot truncate. It asserts the hypothesis 1<δ_q[ρ_n]≤C together with the failure of (58) at the actual λ(ρ_n), which is exactly \"violates (58) at C=2^{n/2}\". The truth of these claims (δ_q=2^{n/2}, D_n=n log(7/2), RHS ≤ (n/2)log7) is what the corollary's proof establishes."
+   },
+   "provenance": {
+    "whole_key": "8dc2ce176eb7a143f3fe4b55f9cd448cd8dc3f26417a5358699564ecaa95674d",
+    "child_key": "ffb88d5a820bdebe22277840d3e1b3ef97301999a91ee7e9eb4e87b62319c74a",
+    "whole_proposal_sha256": "ab7bf4c6cd50093a9da7873a97575148755891efab51a87519f2aaf3e97cf79e",
+    "whole_audit_sha256": "efdb354e564482d17543966c64d2bc09e82f36121bd905067aa9c6f06646510a",
+    "proposal_sha256": "f3b002c59d6a208c2c60ac59f969412178ce9a5723fac6d860a4a5ebafd3d91f",
+    "audit_sha256": "65c6416b8a01c1eeb926df1caad204194e9368c54abf326bd6daa8a394d9bcac"
+   }
+  },
+  {
+   "id": "direct-84af13b138380d8c634f1c85",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixed-state-inverse-sumset/note.tex",
+    "sha256": "ec34d7f7a5194a6853c3e3e0e88a634a35ab88572950612704051879efb07bab",
+    "bytes": 12292,
+    "locator": "quote_1: bytes 7316..7484 sha256 f430a441fd36d66fa2721d7311f232ec513039710c147e75498d7444d40cc0ec; quote_2: bytes 6997..7039 sha256 53314379e7c331d431bcc04be8732a564a8601de0a4dd904f0e37b387ec149fa"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Computational basis of `n` qudits of dimension `d`, indexed by `(𝔽_d)^n`\n-- (note §1: \"For $n$ qudits, this map acts coordinatewise\").\nabbrev Qd (n d : ℕ) := Fin n → ZMod d\n\n-- `ω^k` for `k ∈ 𝔽_d`, `ω = e^{2πi/d}` (note §1); well defined since `ω^d = 1`.\nnoncomputable def omegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * ((k.val : ℕ) : ℂ) / (d : ℂ))\n\n-- Dot product on `(𝔽_d)^n`.\ndef zdot {n d : ℕ} (p q : Qd n d) : ZMod d := ∑ i, p i * q i\n\n-- Weyl operator `w(p,q) = ω^{-pq/2} Z^p X^q`, `Z|j⟩ = ω^j|j⟩`, `X|j⟩ = |j+1⟩`,\n-- division by two = multiplication by `2⁻¹` in `𝔽_d` (note §1), tensored over qudits:\n-- `(Z^p X^q)_{a,b} = ω^{p·a} [a = b + q]`.\nnoncomputable def weyl {n d : ℕ} (x : Qd n d × Qd n d) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => omegaPow d (-(zdot x.1 x.2) * (2 : ZMod d)⁻¹) *\n    (if a = b + x.2 then omegaPow d (zdot x.1 a) else 0)\n\n-- Characteristic function `Ξ_ρ(p,q) = Tr(ρ w(-p,-q))` (note §1).\nnoncomputable def charFun {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (x : Qd n d × Qd n d) : ℂ :=\n  trace (ρ * weyl (-x))\n\n-- Mean state (BGJ Defs. 6–10, note §1): retain exactly the characteristic coefficients\n-- of modulus one in the expansion `ρ = d^{-n} ∑_x Ξ_ρ(x) w(x)`.\nnoncomputable def meanState {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  ((d : ℂ) ^ n)⁻¹ • ∑ x : Qd n d × Qd n d,\n    if ‖charFun ρ x‖ = 1 then charFun ρ x • weyl x else 0\n\n-- `U_{s,t}|i,j⟩ = |si+tj, -ti+sj⟩`, coordinatewise (note eq. (1)).\ndef convU {n d : ℕ} (s t : ZMod d) : Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ :=\n  fun a b => if a.1 = s • b.1 + t • b.2 ∧ a.2 = -(t • b.1) + s • b.2 then 1 else 0\n\n-- Quantum convolution `ρ ⊠_{s,t} σ = Tr_2[U_{s,t}(ρ⊗σ)U_{s,t}^*]` (note eq. (1)).\nnoncomputable def qconv {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ σ : Matrix (Qd n d) (Qd n d) ℂ) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a a' => ∑ b : Qd n d,\n    ((convU s t * kroneckerMap (· * ·) ρ σ * (convU s t)ᴴ :\n      Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ) (a, b) (a', b))\n\n-- von Neumann entropy `S(ρ) = -Tr ρ log ρ`, natural log, `0 log 0 = 0` (note §1),\n-- computed from the eigenvalues of the Hermitian matrix `ρ`.\nnoncomputable def vnEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ : Matrix m m ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n-- Relative entropy `D(ρ‖σ) = Tr ρ(log ρ - log σ)` if `supp ρ ⊆ supp σ`\n-- (equivalently `ker σ ⊆ ker ρ` for Hermitian matrices), `+∞` otherwise (note §1).\nopen Classical in\nnoncomputable def relEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ σ : Matrix m m ℂ) : EReal :=\n  if h : ρ.IsHermitian ∧ σ.IsHermitian ∧ (∀ v : m → ℂ, σ *ᵥ v = 0 → ρ *ᵥ v = 0) then\n    (((trace (ρ * (h.1.cfc Real.log - h.2.1.cfc Real.log))).re : ℝ) : EReal)\n  else ⊤\n\n-- `R(ρ) = rank M(ρ)` (note §1).\nnoncomputable def meanRank {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℕ :=\n  (meanState ρ).rank\n\n-- `Tr ρ²` (real for Hermitian `ρ`).\nnoncomputable def purity {m : Type*} [Fintype m] (ρ : Matrix m m ℂ) : ℝ :=\n  (trace (ρ * ρ)).re\n\n-- `MG(ρ) = 1 - max_{0<|Ξ_ρ(x)|<1} |Ξ_ρ(x)|`, with `MG = 0` if that set is empty (note §1).\nopen Classical in\nnoncomputable def magicGap {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  if ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 then\n    1 - sSup {r : ℝ | ∃ x, 0 < ‖charFun ρ x‖ ∧ ‖charFun ρ x‖ < 1 ∧ r = ‖charFun ρ x‖}\n  else 0\n\n-- `λ = (1 - MG(ρ))^2` (note §1).\nnoncomputable def bgjLambda {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  (1 - magicGap ρ) ^ 2\n\n-- quantum doubling `δ_q[ρ] = exp(S(ρ⊠ρ) - S(ρ))` (note §1).\nnoncomputable def doubling {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ : Matrix (Qd n d) (Qd n d) ℂ) : ℝ :=\n  Real.exp (vnEntropy (qconv s t ρ ρ) - vnEntropy ρ)\n\n-- Denominator of (BGJ 59): `log R - log[1 + λ(R Tr ρ² - 1)] - S(ρ)`.\nnoncomputable def denom59 {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (ℓ : ℝ) : ℝ :=\n  Real.log (meanRank ρ) - Real.log (1 + ℓ * ((meanRank ρ : ℝ) * purity ρ - 1)) -\n    vnEntropy ρ\n\n-- Right-hand side of (BGJ 59): `(log R - S(ρ)) / denom59 · log C`.\nnoncomputable def rhs59 {n d : ℕ} [NeZero d] (ρ : Matrix (Qd n d) (Qd n d) ℂ)\n    (ℓ C : ℝ) : ℝ :=\n  (Real.log (meanRank ρ) - vnEntropy ρ) / denom59 ρ ℓ * Real.log C\n\n-- The single-qudit state `ρ = ½(|0⟩⟨0| + |1⟩⟨1|)` on `ℂ^7` (Theorem 1).\nnoncomputable def rho0 : Matrix (ZMod 7) (ZMod 7) ℂ :=\n  diagonal (fun j => if j = 0 ∨ j = 1 then (1 / 2 : ℂ) else 0)\n\n-- Tensor power `ρ^{⊗n}` on `(ℂ^7)^{⊗n} ≅ ℂ^{(𝔽_7)^n}`: `(ρ^{⊗n})_{a,b} = ∏_i ρ_{a_i b_i}`.\nnoncomputable def tensorPow {d : ℕ} (ρ : Matrix (ZMod d) (ZMod d) ℂ) (n : ℕ) :\n    Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a b => ∏ i, ρ (a i) (b i)\n\n-- Corollary 3: for every `n ≥ 1` and `ρ_n = ρ^{⊗n}` (with `d = 7`, `s = t = 2`), the\n-- denominator in (BGJ 59) is positive, and (BGJ 59) holds strictly for every\n-- `C ≥ δ_q[ρ_n]`.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    let ρ := tensorPow rho0 n\n    0 < denom59 ρ (bgjLambda ρ) ∧\n    ∀ C : ℝ, doubling (2 : ZMod 7) 2 ρ ≤ C →\n      relEntropy ρ (meanState ρ) < ((rhs59 ρ (bgjLambda ρ) C : ℝ) : EReal)\n",
+   "target_sha256": "05987776a5921d3103cbeba0cc84df6fb35c6f081f9f2509d3b5cbbdcbcb11a1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "05987776a5921d3103cbeba0cc84df6fb35c6f081f9f2509d3b5cbbdcbcb11a1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:50.175727351Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c2. Estimate (BGJ 59): $D(\\rho\\Vert\\mathcal M(\\rho))\\le\\frac{\\log R(\\rho)-S(\\rho)}{\\log R(\\rho)-\\log[1+\\lambda(R(\\rho)\\mathrm{Tr}\\rho^2-1)]-S(\\rho)}\\log C$; its denominator is $\\log R-\\log[1+\\lambda(R\\mathrm{Tr}\\rho^2-1)]-S(\\rho)$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $C\\in\\mathbb R$; $d=7$, $s=t=2$, $\\rho_n=\\rho^{\\otimes n}$.",
+     "quantifiers": "$\\forall n\\ge1$: (denominator$(\\rho_n)>0$) and $\\forall C\\ge\\delta_q[\\rho_n]$: $D(\\rho_n\\Vert\\mathcal M(\\rho_n))<\\mathrm{RHS}_{59}(\\rho_n,C)$.",
+     "assumptions": "$n\\ge1$, $C\\ge\\delta_q[\\rho_n]$.",
+     "conclusions": "The (59) denominator is $>0$ and (59) holds with strict inequality.",
+     "boundaries": "$C=\\delta_q[\\rho_n]=2^{n/2}$ included; strictness holds even there.",
+     "nonvacuity": "Explicit family; $C=\\delta_q[\\rho_n]$ is admissible. The note shows $0<B_n-n\\log2<\\frac n2\\log2$ using $3/4<\\lambda=\\cos^2(\\pi/7)<1$.",
+     "why_useful": "Shows that the weaker companion estimate (59) is consistent with (not refuted by) the family that kills (58), delimiting what the counterexample does.",
+     "prerequisites": "c2 computations ($R_n$, $\\mathrm{Tr}\\rho_n^2$, $S(\\rho_n)$, $D_n$, $\\delta_q[\\rho_n]$, $\\lambda$); $\\cos^2(\\pi/7)>3/4$; $16/9<2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The weaker estimate (59) holds strictly on the counterexample family",
+     "statement": "Definitions as for the tensor-power counterexample ($d=7$, $s=t=2$, $\\rho_n=\\rho^{\\otimes n}$ with $\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$). The weaker estimate (59), for $1<\\delta_q[\\rho]\\le C$, reads $D(\\rho\\Vert\\mathcal M(\\rho))\\le\\frac{\\log R-S(\\rho)}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho^2-1)]-S(\\rho)}\\log C$. For every $n\\ge1$ the denominator $\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho_n^2-1)]-S(\\rho_n)$ (with $R=R(\\rho_n)$, $\\lambda=\\lambda(\\rho_n)$) is positive, and for every $C\\ge\\delta_q[\\rho_n]$ the inequality (59) holds strictly: $D(\\rho_n\\Vert\\mathcal M(\\rho_n))$ is less than the right-hand side.",
+     "motivation": "Remark 45 of Bu, Gu and Jaffe records (59) as a weaker companion of (58). Checking it on the family that refutes (58) shows what the counterexample does and does not rule out.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The estimate (59) is the weaker estimate recorded in Remark 45 of Bu, Gu and Jaffe (arXiv:2401.14385v3).",
+     "contribution": "Using the computed values $R_n=7^n$, $\\mathrm{Tr}\\rho_n^2=2^{-n}$, $S(\\rho_n)=n\\log2$, $D_n=n\\log(7/2)$ and $\\delta_q[\\rho_n]=2^{n/2}$, the note shows the denominator is positive, using $3/4<\\cos^2(\\pi/7)<1$. It then checks the strict inequality at $C=\\delta_q[\\rho_n]$, the worst case, using $16/9<2$."
+    },
+    "zh": {
+     "title": "较弱估计 (59) 在反例族上严格成立",
+     "statement": "定义同张量幂反例($d=7$,$s=t=2$,$\\rho_n=\\rho^{\\otimes n}$,$\\rho=\\tfrac12(|0\\rangle\\langle0|+|1\\rangle\\langle1|)$)。较弱估计 (59)(当 $1<\\delta_q[\\rho]\\le C$)为 $D(\\rho\\Vert\\mathcal M(\\rho))\\le\\frac{\\log R-S(\\rho)}{\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho^2-1)]-S(\\rho)}\\log C$。对每个 $n\\ge1$,分母 $\\log R-\\log[1+\\lambda(R\\,\\mathrm{Tr}\\rho_n^2-1)]-S(\\rho_n)$(其中 $R=R(\\rho_n)$,$\\lambda=\\lambda(\\rho_n)$)为正;且对每个 $C\\ge\\delta_q[\\rho_n]$,(59) 严格成立,即 $D(\\rho_n\\Vert\\mathcal M(\\rho_n))$ 小于右端。",
+     "motivation": "Bu、Gu 与 Jaffe 的 Remark 45 将 (59) 作为 (58) 的较弱版本给出。在否定 (58) 的同一族上检验 (59),可明确该反例排除了什么、没有排除什么。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;(59) 是 Bu、Gu 与 Jaffe(arXiv:2401.14385v3)Remark 45 中给出的较弱估计。",
+     "contribution": "利用已算得的 $R_n=7^n$,$\\mathrm{Tr}\\rho_n^2=2^{-n}$,$S(\\rho_n)=n\\log2$,$D_n=n\\log(7/2)$,$\\delta_q[\\rho_n]=2^{n/2}$,并用 $3/4<\\cos^2(\\pi/7)<1$ 证明分母为正;再在最坏情形 $C=\\delta_q[\\rho_n]$ 下借助 $16/9<2$ 验证严格不等式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs all the tensor-power computations plus delicate estimates of the denominator involving $\\cos^2(\\pi/7)$.",
+     "zh": "需要全部张量幂计算,并对含 $\\cos^2(\\pi/7)$ 的分母作细致估计。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cd13b43c04780a8a72ec17c7"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5f87af330ce9efe91dfb9b5a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`denom59` is log R − log[1+ℓ(R Trρ²−1)] − S(ρ) and `rhs59` is (log R − S(ρ))/denom59 · log C, both evaluated at the actual λ. This matches the displayed (BGJ 59). The proposition reads: ∀ n≥1, 0<denom59(ρ_n) ∧ ∀ C, δ_q[ρ_n]≤C → D(ρ_n‖M(ρ_n)) < RHS59. That is exactly the corollary: positive denominator, and strict inequality for every C≥δ_q[ρ_n], including the endpoint C=δ_q. The strict inequality in EReal is also correct, because D_n is finite here (M(ρ_n)=I/7^n has full support)."
+   },
+   "provenance": {
+    "whole_key": "8dc2ce176eb7a143f3fe4b55f9cd448cd8dc3f26417a5358699564ecaa95674d",
+    "child_key": "c135a232111917b985b8240990e2e70be48136fe57eb629baf206d4fe41b9f97",
+    "whole_proposal_sha256": "ab7bf4c6cd50093a9da7873a97575148755891efab51a87519f2aaf3e97cf79e",
+    "whole_audit_sha256": "efdb354e564482d17543966c64d2bc09e82f36121bd905067aa9c6f06646510a",
+    "proposal_sha256": "d6a79987b34e013679fd729d09264e567baeb6b2472bf70c08cfae38f897eba6",
+    "audit_sha256": "4aafb3337c7f44e2504b26f4ad9b6876e22a758d9b1c61633a58af9f79474ff3"
+   }
+  },
+  {
+   "id": "direct-73e506daa3a065c7fb5058a5",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixed-state-inverse-sumset/note.tex",
+    "sha256": "ec34d7f7a5194a6853c3e3e0e88a634a35ab88572950612704051879efb07bab",
+    "bytes": 12292,
+    "locator": "quote_1: bytes 8054..8210 sha256 f73f4ad36cfa9d2b2060284fe0520753c0e7f9fe973bc1ab39a6421e9622a786; quote_2: bytes 8646..8854 sha256 0415c38faa8324d981874a034533e424af75322a9dc23f742899e83e4fa30522; quote_3: bytes 9343..9444 sha256 4d608efae045e0d3c9d960b6c50e3a5f3d43ef22193c22df18ec28ddd2426981"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Computational basis of `n` qudits of dimension `d`, indexed by `(𝔽_d)^n`\n-- (note §1: \"For $n$ qudits, this map acts coordinatewise\").\nabbrev Qd (n d : ℕ) := Fin n → ZMod d\n\n-- `U_{s,t}|i,j⟩ = |si+tj, -ti+sj⟩`, coordinatewise (note eq. (1)).\ndef convU {n d : ℕ} (s t : ZMod d) : Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ :=\n  fun a b => if a.1 = s • b.1 + t • b.2 ∧ a.2 = -(t • b.1) + s • b.2 then 1 else 0\n\n-- Quantum convolution `ρ ⊠_{s,t} σ = Tr_2[U_{s,t}(ρ⊗σ)U_{s,t}^*]` (note eq. (1)).\nnoncomputable def qconv {n d : ℕ} [NeZero d] (s t : ZMod d)\n    (ρ σ : Matrix (Qd n d) (Qd n d) ℂ) : Matrix (Qd n d) (Qd n d) ℂ :=\n  fun a a' => ∑ b : Qd n d,\n    ((convU s t * kroneckerMap (· * ·) ρ σ * (convU s t)ᴴ :\n      Matrix (Qd n d × Qd n d) (Qd n d × Qd n d) ℂ) (a, b) (a', b))\n\n-- von Neumann entropy `S(ρ) = -Tr ρ log ρ`, natural log, `0 log 0 = 0` (note §1),\n-- computed from the eigenvalues of the Hermitian matrix `ρ`.\nnoncomputable def vnEntropy {m : Type*} [Fintype m] [DecidableEq m]\n    (ρ : Matrix m m ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n-- Entropy growth and its equality case for computationally diagonal states on\n-- `(ℂ^7)^{⊗n}` with `s = t = 2` (note §3): for every probability vector `p` on `𝔽_7^n`\n-- and `ρ = diag(p)`, `S(ρ ⊠ ρ) ≥ S(ρ)`, with equality iff `p` is uniform on a coset\n-- `a + K` of a subgroup `K ≤ 𝔽_7^n`.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, ∀ p : Qd n 7 → ℝ, (∀ x, 0 ≤ p x) → ∑ x, p x = 1 →\n    let ρ : Matrix (Qd n 7) (Qd n 7) ℂ := diagonal (fun x => (p x : ℂ))\n    vnEntropy ρ ≤ vnEntropy (qconv (2 : ZMod 7) 2 ρ ρ) ∧\n    (vnEntropy (qconv (2 : ZMod 7) 2 ρ ρ) = vnEntropy ρ ↔\n      ∃ a : Qd n 7, ∃ K : AddSubgroup (Qd n 7),\n        ∀ x, (x - a ∈ K → p x = 1 / (Nat.card K : ℝ)) ∧ (x - a ∉ K → p x = 0))\n",
+   "target_sha256": "542a082d74ddc4860c47ae9c67ab693e9f90df05642fed82fd5d40fe2d2e49b9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "542a082d74ddc4860c47ae9c67ab693e9f90df05642fed82fd5d40fe2d2e49b9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:40:00.016041977Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Computationally diagonal state on $(\\mathbb C^7)^{\\otimes n}$: $\\rho=\\sum_x p(x)|x\\rangle\\langle x|$ for a probability vector $p$ on $\\mathbb F_7^n$. Convolution $\\boxtimes_{2,2}$ and von Neumann entropy as in c1. For diagonal $\\rho$, $\\rho\\boxtimes\\rho$ is the diagonal state with the law of $2X+2Y$, $X,Y$ i.i.d. $\\sim p$. Uniform coset state: $p=\\mathbf 1_{a+K}/|K|$ for $a\\in\\mathbb F_7^n$ and a subgroup $K\\le\\mathbb F_7^n$.",
+     "domains": "$n\\in\\mathbb N$; $p:\\mathbb F_7^n\\to\\mathbb R$; $a\\in\\mathbb F_7^n$; $K$ an additive subgroup of $\\mathbb F_7^n$.",
+     "quantifiers": "$\\forall n\\ \\forall p\\ge0$ with $\\sum p=1$: $S(\\rho\\boxtimes\\rho)\\ge S(\\rho)$, and [$S(\\rho\\boxtimes\\rho)=S(\\rho)\\iff\\exists a\\,\\exists K$, $p=\\mathbf 1_{a+K}/|K|$].",
+     "assumptions": "$p(x)\\ge0$ for all $x$ and $\\sum_x p(x)=1$; $s=t=2$, $d=7$.",
+     "conclusions": "$S(\\rho\\boxtimes_{2,2}\\rho)\\ge S(\\rho)$, with equality iff $\\rho$ is the normalised projection onto the span of a coset $a+K$ (equivalently $p$ uniform on $a+K$).",
+     "boundaries": "Point masses ($K=\\{0\\}$) and the uniform state ($K=\\mathbb F_7^n$) are equality cases; $n=0$ is trivial and included. The note's additional identification of coset states with minimal stabilizer-projection states is not part of this target.",
+     "nonvacuity": "Any probability vector satisfies the hypotheses, e.g. the $\\rho$ of Theorem 1 (strict growth: $S$ goes from $\\log2$ to $\\frac32\\log2$) and coset states (equality).",
+     "why_useful": "Gives the equality case of the companion entropy-growth statement of BGJ Remark 45 within the diagonal class, consistent with Tao's classical zero-doubling characterisation.",
+     "prerequisites": "$H(2X+2Y)\\ge H(2X+2Y\\mid Y)=H(X)$; translation-invariance argument; Tao, Theorem 1.11(i)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Entropy growth under convolution for diagonal states, with equality exactly for uniform coset states",
+     "statement": "Let $d=7$, $s=t=2$, and let $\\rho=\\sum_{x\\in\\mathbb F_7^n}p(x)|x\\rangle\\langle x|$ be a computationally diagonal state on $(\\mathbb C^7)^{\\otimes n}$ ($p\\ge0$, $\\sum p=1$, any $n\\ge0$). With $\\boxtimes=\\boxtimes_{2,2}$ and $S$ the von Neumann entropy, $S(\\rho\\boxtimes\\rho)\\ge S(\\rho)$, and equality holds if and only if $p$ is uniform on a coset $a+K$ of an additive subgroup $K\\le\\mathbb F_7^n$, i.e. $p=\\mathbf 1_{a+K}/|K|$. (For diagonal $\\rho$, $\\rho\\boxtimes\\rho$ is diagonal with the law of $2X+2Y$, where $X,Y$ are i.i.d. with law $p$.)",
+     "motivation": "The companion entropy-growth statement in Remark 45 of Bu, Gu and Jaffe says convolution does not decrease entropy. The equality case is the quantum counterpart of Tao's classical zero-doubling characterisation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note (Section 3), for the diagonal class at these parameters; consistent with Tao's classical zero-doubling characterisation (Theorem 1.11(i)). The statement is the companion in Remark 45 of Bu, Gu and Jaffe.",
+     "contribution": "Monotonicity follows from $H(2X+2Y)\\ge H(2X+2Y\\mid Y)=H(X)$. In the equality case the support lies in a coset $a+K$ and translation invariance forces the law to be uniform on it. Conversely, since $2K=K$, if $X$ is uniform on $a+K$ then $2X+2Y$ is uniform on $4a+K$ and has the same entropy."
+    },
+    "zh": {
+     "title": "对角态在卷积下的熵增长,等号恰在均匀陪集态时成立",
+     "statement": "设 $d=7$,$s=t=2$,$\\rho=\\sum_{x\\in\\mathbb F_7^n}p(x)|x\\rangle\\langle x|$ 为 $(\\mathbb C^7)^{\\otimes n}$ 上的计算基对角态($p\\ge0$,$\\sum p=1$,$n\\ge0$ 任意)。记 $\\boxtimes=\\boxtimes_{2,2}$,$S$ 为冯·诺依曼熵,则 $S(\\rho\\boxtimes\\rho)\\ge S(\\rho)$,且等号成立当且仅当 $p$ 在加法子群 $K\\le\\mathbb F_7^n$ 的某个陪集 $a+K$ 上均匀,即 $p=\\mathbf 1_{a+K}/|K|$。(对对角态 $\\rho$,$\\rho\\boxtimes\\rho$ 为对角态,其分布为 $2X+2Y$ 的分布,其中 $X,Y$ 独立同分布于 $p$。)",
+     "motivation": "Bu、Gu 与 Jaffe 的 Remark 45 中配套的熵增长命题断言卷积不会使熵减小;其等号情形是 Tao 经典零倍增刻画的量子对应。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文第 3 节中就这些参数下的对角类证明;与 Tao 的经典零倍增刻画(Theorem 1.11(i))一致。该命题是 Bu、Gu 与 Jaffe Remark 45 中的配套命题。",
+     "contribution": "单调性来自 $H(2X+2Y)\\ge H(2X+2Y\\mid Y)=H(X)$。等号情形下支撑含于某陪集 $a+K$,平移不变性迫使分布在其上均匀;反之,由 $2K=K$,若 $X$ 在 $a+K$ 上均匀,则 $2X+2Y$ 在 $4a+K$ 上均匀,熵相同。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained classical entropy argument, independent of the other targets, but it requires a full equality classification.",
+     "zh": "自成一体的经典熵论证,独立于其他目标,但需完整刻画等号情形。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For ρ=diag(p), the shared `qconv` with s=t=2 yields the diagonal law of 2X+2Y, so `vnEntropy` reduces to the Shannon entropies used in the note's argument H(2X+2Y)≥H(X). The equality clause encodes \"p uniform on a coset a+K\": p(x)=1/|K| when x−a∈K and 0 otherwise, for an AddSubgroup K of F_7^n. In F_7^n these are exactly the subspaces, matching the note's equality classification and its converse (2K=K). The hypotheses are only that p is a probability vector, with nothing added, and n=0 is trivially true. Both directions of the iff have witnesses: point masses and the Theorem 1 state, which has strict growth."
+   },
+   "provenance": {
+    "whole_key": "8dc2ce176eb7a143f3fe4b55f9cd448cd8dc3f26417a5358699564ecaa95674d",
+    "child_key": "66d78bcb074ba147721d6ece8143fc50f1a6778e89676b7bc493e4416806a14b",
+    "whole_proposal_sha256": "ab7bf4c6cd50093a9da7873a97575148755891efab51a87519f2aaf3e97cf79e",
+    "whole_audit_sha256": "efdb354e564482d17543966c64d2bc09e82f36121bd905067aa9c6f06646510a",
+    "proposal_sha256": "7daaea6b618c3900e7387cfb9b978726342f272b6e790911fd44510590a59a49",
+    "audit_sha256": "417449b37678ee3a6162e73edb0f3d2d99196ade2f0c1f28f63c72b48312af6e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

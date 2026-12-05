@@ -1,0 +1,933 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bala-machine3626-exact-halting-time",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24405773-a-restoring-and-divisor-sum-proof-of-bala-s-machine-3626-conjecture-of-11",
+  "revision": "ff6937f3dffeed568d948405475c93adbc9d394e",
+  "tree": "4f725b40a836acd9f8dd931eb7471608bde91747"
+ },
+ "archive_sha256": "f7c3c25dcb902117f5f1538923c9897ec8e6c4da673cb78415bce047aec30427",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24405773\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24405774\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 22731, \"sha256\": \"f7c3c25dcb902117f5f1538923c9897ec8e6c4da673cb78415bce047aec30427\", \"url\": \"/api/v1/collected-papers/bala-machine3626-exact-halting-time/files/source?version=3\"}, \"work\": \"bala-machine3626-exact-halting-time\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ff706790df2b83603037d1b2",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 4015..4159 sha256 7c9c0ddee38b253e64bafe723f06907e41d078a5b3be85a7175e77973444955e; quote_2: bytes 3158..3429 sha256 d3a246b14e606a5786a50643d013d3e6df878cf6e2913aa7314c84ac994b880d; quote_3: bytes 3773..3855 sha256 ef3efbe552b6caa25216a94466b2bb8925e9d9b0126940d020d07df11959ad19"
+   },
+   "lean": "import Mathlib\n\n-- One-sided two-state binary Turing machine (note.tex, Section 1).\n-- Cells are numbered 0,1,2,... increasing to the left; `st = false` is state A,\n-- `st = true` is state B. A move right from cell 0 terminates the computation\n-- and counts as one transition; there is no separate halt state.\nstructure TMCfg where\n  st : Bool\n  pos : ℕ\n  tape : ℕ → Bool\n\n-- A rule table maps (state, scanned symbol) to (written symbol, moves right?, new state).\ndef tmStep (δ : Bool → Bool → Bool × Bool × Bool) (c : TMCfg) : TMCfg ⊕ (ℕ → Bool) :=\n  let r := δ c.st (c.tape c.pos)\n  let t' := Function.update c.tape c.pos r.1\n  if r.2.1 then\n    match c.pos with\n    | 0 => Sum.inr t'\n    | p + 1 => Sum.inl ⟨r.2.2, p, t'⟩\n  else Sum.inl ⟨r.2.2, c.pos + 1, t'⟩\n\n-- Configuration after `k` transitions; `Sum.inr tape` = terminated with final tape.\ndef tmRun (δ : Bool → Bool → Bool × Bool × Bool) : ℕ → TMCfg → TMCfg ⊕ (ℕ → Bool)\n  | 0, c => Sum.inl c\n  | k + 1, c =>\n    match tmRun δ k c with\n    | Sum.inl c' => tmStep δ c'\n    | Sum.inr t => Sum.inr t\n\n-- Machine 3626: A0 ↦ (0,L,A), A1 ↦ (1,R,B), B0 ↦ (1,L,A), B1 ↦ (0,R,B).\ndef rules3626 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, false, false)\n  | false, true => (true, true, true)\n  | true, false => (true, false, false)\n  | true, true => (false, true, true)\n\n-- Initial configuration: head at cell 0 in state A, cell j holds the coefficient of 2^j in n.\ndef initCfg (n : ℕ) : TMCfg := ⟨false, 0, fun j => n.testBit j⟩\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- C(n) = ∑_{d ∣ n} m(d)^2 φ(d)\ndef CFun (n : ℕ) : ℤ :=\n  ∑ d ∈ n.divisors, mFun d ^ 2 * (Nat.totient d : ℤ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 0 < n →\n    ∃ t : ℕ,\n      -- first boundary crossing happens at exactly t transitions ...\n      (∀ k < t, (tmRun rules3626 k (initCfg n)).isLeft) ∧\n      -- ... with every tape symbol restored\n      tmRun rules3626 t (initCfg n) = Sum.inr (fun j => n.testBit j) ∧\n      -- H(n) = C(n) = 4·2^{ν₂(n)} - 3\n      (t : ℤ) = CFun n ∧\n      (t : ℤ) = 4 * 2 ^ padicValNat 2 n - 3\n",
+   "target_sha256": "de0d34cd0e4e17ad67bf42aaaf71328d3eade4aa79ebaa3c60688b9a5b779bb2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "de0d34cd0e4e17ad67bf42aaaf71328d3eade4aa79ebaa3c60688b9a5b779bb2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:08.121036813Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Machine 3626: one-sided tape infinite to the left, cells numbered $0,1,2,\\dots$ increasing to the left, two states $A,B$, no halt state. Rules (written symbol, direction, new state): $A0\\mapsto(0,L,A)$, $A1\\mapsto(1,R,B)$, $B0\\mapsto(1,L,A)$, $B1\\mapsto(0,R,B)$. Initially the head is at cell 0 in state $A$ and cell $j$ holds the coefficient of $2^j$ in $n$; all other cells 0. A move right from cell 0 terminates the computation and counts as one transition. $H(n)$ is the first boundary-crossing time. $m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$, $C(n)=\\sum_{d\\mid n}m(d)^2\\varphi(d)$ with $\\mu$ the Möbius function and $\\varphi$ Euler's totient. $\\nu_2$ is the 2-adic valuation.",
+     "domains": "$n$ a positive integer; times are natural numbers; $C(n)$, $m(n)$ integers.",
+     "quantifiers": "For every $n\\ge1$ there is a time $t$ such that the machine has not crossed the boundary before $t$ transitions, crosses at transition $t$ with the tape equal to the initial tape, and $t=C(n)=4\\cdot2^{\\nu_2(n)}-3$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "Machine 3626 terminates on input $n$, leaves every tape symbol unchanged, and $H(n)=C(n)=4\\cdot2^{\\nu_2(n)}-3$.",
+     "boundaries": "$n=0$ is excluded: the all-zero tape makes rule $A0$ move left forever. For odd $n$ ($\\nu_2(n)=0$) the time is 1.",
+     "nonvacuity": "Every positive integer is an admissible input; e.g. $n=1$ gives $H=1$, $n=2$ gives $H=5$ (Lemma with $k=1$: $T_1=5$).",
+     "why_useful": "Settles Bala's conjecture (A393210 Comments rev. 18, A069517 Formula rev. 31) for every positive input, connecting an exact Turing-machine run time with a signed Möbius–totient divisor sum.",
+     "prerequisites": "Block lemma (c2) with empty right context, and the support formula $m(1)=1$, $m(2^j)=2$ ($j\\ge1$), $m(n)=0$ otherwise, derived from $\\sum_{e\\mid q}\\mu(e)=[q=1]$; $\\varphi(2^j)=2^{j-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bala's machine-3626 conjecture: exact halting time 4·2^{ν₂(n)} − 3",
+     "statement": "Machine 3626 has two states $A,B$ and a one-sided tape with cells $0,1,2,\\dots$ increasing to the left. Its rules (written symbol, direction, new state) are $A0\\mapsto(0,L,A)$, $A1\\mapsto(1,R,B)$, $B0\\mapsto(1,L,A)$, $B1\\mapsto(0,R,B)$. On input $n\\ge1$ the head starts at cell 0 in state $A$, and cell $j$ holds the coefficient of $2^j$ in $n$; all other cells are 0. A move right from cell 0 ends the computation and counts as one transition. Let $H(n)$ be the time of this first boundary crossing. Put $m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$ and $C(n)=\\sum_{d\\mid n}m(d)^2\\varphi(d)$, where $\\mu$ is the Möbius function and $\\varphi$ is Euler's totient. Then for every $n\\ge1$ the machine terminates, the tape at termination equals the initial tape, and $H(n)=C(n)=4\\cdot 2^{\\nu_2(n)}-3$, where $\\nu_2$ is the 2-adic valuation. The input $n=0$ is excluded, because the machine then moves left forever.",
+     "motivation": "Peter Bala conjectured in OEIS A393210 and A069517 that the running time of this identity-computing machine equals a signed Möbius–totient divisor sum. The question asks for an exact closed-form halting time, not just a bound, and it connects Turing-machine dynamics with divisor sums.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture is due to Peter Bala (11 September 2026, OEIS A393210 Comments rev. 18 and A069517 Formula rev. 31). The paper extends the pointwise formula recorded by Sequence Machine (18 April 2026) and Wolfram's (2026) worst-case analysis. The support formula for $m$ is explicit in A069517 (Karttunen 2017, Eldar 2023).",
+     "contribution": "A restoring block lemma shows that a block $0^k1w$ is traversed in exactly $T_k$ transitions with the tape restored, where $T_0=1$ and $T_{k+1}=2T_k+3$, so $T_k=4\\cdot2^k-3$. Applying it to the input, whose lowest set bit is at position $\\nu_2(n)$, gives termination, restoration and $H(n)=4\\cdot2^{\\nu_2(n)}-3$. Separately, $\\sum_{e\\mid q}\\mu(e)=[q=1]$ gives $m(1)=1$, $m(2^j)=2$ for $j\\ge1$ and $m(n)=0$ otherwise. Hence $C(n)=1+4\\sum_{j=1}^{\\nu_2(n)}2^{j-1}$, which is the same value."
+    },
+    "zh": {
+     "title": "Bala 的 3626 号图灵机猜想：精确停机时间 4·2^{ν₂(n)} − 3",
+     "statement": "3626 号机器有两个状态 $A,B$，纸带为单向带，格子编号 $0,1,2,\\dots$ 向左递增。规则（写入符号，方向，新状态）为 $A0\\mapsto(0,L,A)$，$A1\\mapsto(1,R,B)$，$B0\\mapsto(1,L,A)$，$B1\\mapsto(0,R,B)$。对输入 $n\\ge1$，读写头初始位于第 0 格、状态为 $A$，第 $j$ 格存放 $n$ 的二进制表示中 $2^j$ 的系数，其余格为 0。自第 0 格向右移动即结束计算，并计为一次转移。设 $H(n)$ 为这次首次越过边界的时间。令 $m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$，$C(n)=\\sum_{d\\mid n}m(d)^2\\varphi(d)$，其中 $\\mu$ 为 Möbius 函数，$\\varphi$ 为 Euler 函数。则对每个 $n\\ge1$，机器都会停机，停机时纸带与初始纸带相同，且 $H(n)=C(n)=4\\cdot 2^{\\nu_2(n)}-3$，其中 $\\nu_2$ 为 2-adic 赋值。输入 $n=0$ 被排除，因为此时机器将永远向左移动。",
+     "motivation": "Peter Bala 在 OEIS A393210 和 A069517 中猜想，这台计算恒等函数的图灵机的运行时间等于一个带符号的 Möbius–totient 除数和。该问题要求的是精确的闭式停机时间，而非仅仅一个界，并把图灵机动力学与除数和联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该猜想由 Peter Bala 提出（2026 年 9 月 11 日，OEIS A393210 Comments rev. 18 与 A069517 Formula rev. 31）。本文推广了 Sequence Machine（2026 年 4 月 18 日）记录的逐点公式以及 Wolfram（2026）的最坏情形分析。$m$ 的支撑公式已在 A069517 中明确给出（Karttunen 2017，Eldar 2023）。",
+     "contribution": "复原块引理表明：块 $0^k1w$ 恰好在 $T_k$ 次转移内被穿过且纸带复原，其中 $T_0=1$，$T_{k+1}=2T_k+3$，故 $T_k=4\\cdot2^k-3$。将其用于输入（最低位的 1 位于 $\\nu_2(n)$），即得停机、复原以及 $H(n)=4\\cdot2^{\\nu_2(n)}-3$。另一方面，由 $\\sum_{e\\mid q}\\mu(e)=[q=1]$ 得 $m(1)=1$，$m(2^j)=2$（$j\\ge1$），其余情形 $m(n)=0$。因此 $C(n)=1+4\\sum_{j=1}^{\\nu_2(n)}2^{j-1}$，其值相同。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the headline theorem and combines a machine-trace induction with the divisor-sum support computation, so it is best attacked after the pieces.",
+     "zh": "这是论文的主定理，需要结合机器轨迹的归纳与除数和的支撑计算，宜在掌握各部分之后再处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-bb781bee9dac19a4e9b3f6b3"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The machine model matches Section 1: cells increase to the left, a right move from cell 0 returns `Sum.inr` (termination counted as one transition), and `rules3626` encodes A0↦(0,L,A), A1↦(1,R,B), B0↦(1,L,A), B1↦(0,R,B) exactly, with the input tape `fun j => n.testBit j`. The proposition asserts for every n>0 a first crossing time t (all earlier runs `isLeft`), final tape equal to the initial tape (restoration), `(t:ℤ) = CFun n` and `(t:ℤ) = 4*2^ν₂(n) - 3` in ℤ (no truncation), with m and C defined from μ and φ exactly as in the source, which is precisely Theorem 1."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "92fe5d5aadef3740d783d7d7a2401fe8b886edc854afb50141e36df92d650839",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "0238ed5aeac983496b455aecae9170b7c70a276f5f90b86901b78aacaf43773e",
+    "audit_sha256": "99692d811edf2b3045909329d48915522f68bba835319f111ee3a9474e0c842e"
+   }
+  },
+  {
+   "id": "direct-bb781bee9dac19a4e9b3f6b3",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 4801..5071 sha256 d335172c0c42ab072f32ee26f488412283cbb963c8d6deb7afb9bc23469b4498; quote_2: bytes 4209..4527 sha256 bc50b02ec76901660acc8e70b0eca27d72f0ac563fdf50b360d2000baa06ea0a"
+   },
+   "lean": "import Mathlib\n\n-- One-sided two-state binary Turing machine (note.tex, Section 1).\n-- Cells are numbered 0,1,2,... increasing to the left; `st = false` is state A,\n-- `st = true` is state B. A move right from cell 0 terminates the computation.\nstructure TMCfg where\n  st : Bool\n  pos : ℕ\n  tape : ℕ → Bool\n\n-- A rule table maps (state, scanned symbol) to (written symbol, moves right?, new state).\ndef tmStep (δ : Bool → Bool → Bool × Bool × Bool) (c : TMCfg) : TMCfg ⊕ (ℕ → Bool) :=\n  let r := δ c.st (c.tape c.pos)\n  let t' := Function.update c.tape c.pos r.1\n  if r.2.1 then\n    match c.pos with\n    | 0 => Sum.inr t'\n    | p + 1 => Sum.inl ⟨r.2.2, p, t'⟩\n  else Sum.inl ⟨r.2.2, c.pos + 1, t'⟩\n\n-- Configuration after `k` transitions; `Sum.inr tape` = terminated with final tape.\ndef tmRun (δ : Bool → Bool → Bool × Bool × Bool) : ℕ → TMCfg → TMCfg ⊕ (ℕ → Bool)\n  | 0, c => Sum.inl c\n  | k + 1, c =>\n    match tmRun δ k c with\n    | Sum.inl c' => tmStep δ c'\n    | Sum.inr t => Sum.inr t\n\n-- Machine 3626: A0 ↦ (0,L,A), A1 ↦ (1,R,B), B0 ↦ (1,L,A), B1 ↦ (0,R,B).\ndef rules3626 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, false, false)\n  | false, true => (true, true, true)\n  | true, false => (true, false, false)\n  | true, true => (false, true, true)\n\n-- Lemma (block lemma): configuration (A, u_k | r) with u_k = 0^k 1 w, the head at\n-- cell p (the |r| cells 0..p-1 to the right hold r, arbitrary), the cells\n-- p, ..., p+k-1 are 0, cell p+k is 1, and the higher bits w are a finite string\n-- with implicit zeros beyond it. E(u_k, r) is termination if r = ∅ (p = 0) and\n-- (B, b u_k | r') otherwise, i.e. state B at cell p-1, with the tape restored.\ndef wishpool_target_prop : Prop :=\n  ∀ (k p : ℕ) (f : ℕ → Bool),\n    (∀ i < k, f (p + i) = false) →\n    f (p + k) = true →\n    (∃ N : ℕ, ∀ j ≥ N, f j = false) →\n      -- before T_k = 4·2^k - 3 transitions the head never moves right past cell p\n      (∀ j < 4 * 2 ^ k - 3,\n        ∃ c : TMCfg, tmRun rules3626 j ⟨false, p, f⟩ = Sum.inl c ∧ p ≤ c.pos) ∧\n      -- after exactly T_k transitions it reaches E(u_k, r) with every symbol restored\n      tmRun rules3626 (4 * 2 ^ k - 3) ⟨false, p, f⟩ =\n        (if p = 0 then Sum.inr f else Sum.inl ⟨true, p - 1, f⟩)\n",
+   "target_sha256": "b63f13a0c9d7f017918abfa2fb7b55ed99a84b29bb4f308bce655afd1ab9578b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b63f13a0c9d7f017918abfa2fb7b55ed99a84b29bb4f308bce655afd1ab9578b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:18.374248621Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Machine 3626 and the tape convention as in c1. $u_k=0^k1w$ with $w$ an arbitrary finite string of higher bits and implicit zeros beyond. $(S,u\\mid r)$: state $S$, scanned symbol = first symbol of $u$ (strings read from the head toward the left), $r$ the cells to the right, nearest first. $E(u,r)$ = termination if $r=\\varnothing$, and $(B,bu\\mid r')$ if $r=br'$.",
+     "domains": "$k\\in\\mathbb N$; head cell $p=|r|\\in\\mathbb N$; tape $f:\\mathbb N\\to\\{0,1\\}$.",
+     "quantifiers": "For all $k$, all right contexts $r$ (all $p$ and all values of cells $<p$) and all finite higher strings $w$: the run from $(A,u_k\\mid r)$ ...",
+     "assumptions": "Cells $p,\\dots,p+k-1$ are 0, cell $p+k$ is 1, and the tape is eventually zero (w finite with implicit zeros).",
+     "conclusions": "For all $j<T_k$ the machine is running with head at cell $\\ge p$ (it has not moved right past the starting cell), and after exactly $T_k=4\\cdot2^k-3$ transitions it is at $E(u_k,r)$ with every tape symbol restored: terminated with the original tape if $p=0$, otherwise in state $B$ at cell $p-1$ with the original tape. The recurrence $T_0=1$, $T_{k+1}=2T_k+3$ is the proof route to the closed form; the closed form is what is encoded.",
+     "boundaries": "$k=0$: one transition (rule $A1$). $p=0$ ($r=\\varnothing$): termination, which is the case used in c1.",
+     "nonvacuity": "Any tape with cells $p..p+k-1$ zero and cell $p+k$ one, e.g. the binary expansion of $2^k$ with $p=0$.",
+     "why_useful": "Gives the exact time and restoration for every block from any context, which proves termination, restoration, and the value of $H(n)$ in c1.",
+     "prerequisites": "Induction on $k$ using rules $A0$, $B0$, $B1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Restoring block lemma for machine 3626",
+     "statement": "Use machine 3626 as in the main theorem. Let $k\\ge0$, let $p\\ge0$ be a head cell, and let $f:\\mathbb N\\to\\{0,1\\}$ be an eventually-zero tape with $f(p)=\\dots=f(p+k-1)=0$ and $f(p+k)=1$. The values $f(0),\\dots,f(p-1)$ (the right context $r$) are arbitrary. Start in state $A$ with the head at cell $p$. Then for every $j<T_k$ the run is still going with head at a cell $\\ge p$, and after exactly $T_k=4\\cdot2^k-3$ transitions the head first moves right past cell $p$, with every tape symbol restored. If $p=0$ the machine terminates with the original tape. If $p>0$ it is in state $B$ at cell $p-1$ with the original tape. Here $T_0=1$ and $T_{k+1}=2T_k+3$.",
+     "motivation": "A binary input consists of runs of zeros followed by a one. The lemma gives the exact cost of one such block independently of everything to its left and right, which is what makes an induction on the machine's behavior possible.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The restoration property of this identity machine was previously noted by Wolfram (2026), according to the paper's coverage table.",
+     "contribution": "The proof is by induction on $k$, using the rules $A0$, $B0$ and $B1$. For $k=0$, rule $A1$ crosses in one step. For $k+1$, the machine crosses a block of type $k$ once (cost $T_k$), handles the following cell, crosses a second block of type $k$, and returns. This gives $T_{k+1}=2T_k+3$ and restores every cell. The time does not depend on the higher bits $w$ or on the context."
+    },
+    "zh": {
+     "title": "3626 号机器的复原块引理",
+     "statement": "沿用主定理中的 3626 号机器。设 $k\\ge0$，$p\\ge0$ 为读写头所在格，$f:\\mathbb N\\to\\{0,1\\}$ 为最终为零的纸带，满足 $f(p)=\\dots=f(p+k-1)=0$ 且 $f(p+k)=1$。$f(0),\\dots,f(p-1)$（右侧上下文 $r$）任意。从状态 $A$、读写头位于第 $p$ 格出发，则对每个 $j<T_k$，机器仍在运行且读写头所在格 $\\ge p$；恰好经过 $T_k=4\\cdot2^k-3$ 次转移后，读写头首次越过第 $p$ 格向右移动，且每个纸带符号均已复原。若 $p=0$，机器带着原纸带停机；若 $p>0$，机器处于状态 $B$、位于第 $p-1$ 格，纸带为原纸带。这里 $T_0=1$，$T_{k+1}=2T_k+3$。",
+     "motivation": "二进制输入由若干个零后接一个 1 的块组成。该引理给出单个块的精确代价，且与其左右两侧的内容无关，这使得对机器行为做归纳成为可能。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。据论文的覆盖表，Wolfram（2026）此前已注意到这台恒等机器具有复原性质。",
+     "contribution": "证明对 $k$ 归纳，使用规则 $A0$、$B0$、$B1$。$k=0$ 时，规则 $A1$ 一步即越过。对 $k+1$，机器先穿过一次 $k$ 型块（代价 $T_k$），处理后一格，再穿过第二个 $k$ 型块并返回。由此得 $T_{k+1}=2T_k+3$，且每个格子都被复原。所用时间与更高位 $w$ 及上下文无关。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs a careful simultaneous induction on the machine's configurations with arbitrary context; the bookkeeping is the hard part.",
+     "zh": "需要对带任意上下文的机器格局做细致的归纳，难点在于状态的记录与追踪。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The configuration (A,u_k|r) is encoded as state A at head cell p=|r| with cells p..p+k-1 zero, cell p+k one, arbitrary cells below p (the context r), and an eventually-zero tape (finite w); the conclusion requires head position ≥ p for every j < 4·2^k−3 and, at exactly 4·2^k−3 steps, termination with the original tape if p=0 or state B at cell p−1 with the original tape otherwise, which is E(u_k,r) with restoration. `4*2^k-3` in ℕ is safe (≥1), and the recurrence T_{k+1}=2T_k+3, T_0=1 is merely the definition-level route to the closed form, so encoding the closed form loses nothing; independence of w and r is automatic."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "83c93e55a5d94fe7568d44d0634bcd125dcd06efda445c6939c23e519b8719c7",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "9a50af68fa0713b06c97293ce270dd0489658684dab6ea48a07c2152cd4feb4e",
+    "audit_sha256": "82fa24bfc5afc801271591b15c054fbf3df130a120fa135e6669850a06c652fb"
+   }
+  },
+  {
+   "id": "direct-b1cec0f2fedc70a8367a0b06",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 6485..6720 sha256 625b36ec342b80f5cdc78f2a4477a3232f90c8412005b6325f983a297b956375; quote_2: bytes 6815..7018 sha256 0a327903643664a51230e176f15195cc8b3aa7229eb6603a8289dc02fed1f720"
+   },
+   "lean": "import Mathlib\n\n-- One-sided two-state binary Turing machine (note.tex, Section 1, same\n-- initialization and boundary convention). Cells 0,1,2,... increase to the left;\n-- `st = false` is state A, `st = true` is state B. A move right from cell 0\n-- terminates the computation and counts as one transition.\nstructure TMCfg where\n  st : Bool\n  pos : ℕ\n  tape : ℕ → Bool\n\n-- A rule table maps (state, scanned symbol) to (written symbol, moves right?, new state).\ndef tmStep (δ : Bool → Bool → Bool × Bool × Bool) (c : TMCfg) : TMCfg ⊕ (ℕ → Bool) :=\n  let r := δ c.st (c.tape c.pos)\n  let t' := Function.update c.tape c.pos r.1\n  if r.2.1 then\n    match c.pos with\n    | 0 => Sum.inr t'\n    | p + 1 => Sum.inl ⟨r.2.2, p, t'⟩\n  else Sum.inl ⟨r.2.2, c.pos + 1, t'⟩\n\n-- Configuration after `k` transitions; `Sum.inr tape` = terminated with final tape.\ndef tmRun (δ : Bool → Bool → Bool × Bool × Bool) : ℕ → TMCfg → TMCfg ⊕ (ℕ → Bool)\n  | 0, c => Sum.inl c\n  | k + 1, c =>\n    match tmRun δ k c with\n    | Sum.inl c' => tmStep δ c'\n    | Sum.inr t => Sum.inr t\n\n-- Machine 3589 (base-8 digits 7,0,0,5 in the order A1,A0,B1,B0):\n-- A0 ↦ (0,L,A), A1 ↦ (1,R,B), B0 ↦ (0,R,B), B1 ↦ (0,L,A).\ndef rules3589 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, false, false)\n  | false, true => (true, true, true)\n  | true, false => (false, true, true)\n  | true, true => (false, false, false)\n\n-- Machine 3197 (base-8 digits 6,1,7,5 in the order A1,A0,B1,B0):\n-- A0 ↦ (0,R,A), A1 ↦ (1,L,B), B0 ↦ (0,R,B), B1 ↦ (1,R,B).\ndef rules3197 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, true, false)\n  | false, true => (true, false, true)\n  | true, false => (false, true, true)\n  | true, true => (true, true, true)\n\n-- Initial configuration: head at cell 0 in state A, cell j holds the coefficient of 2^j in n.\ndef initCfg (n : ℕ) : TMCfg := ⟨false, 0, fun j => n.testBit j⟩\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (∃ t : ℕ, t = 2 * padicValNat 2 n + 1 ∧\n      (∀ k < t, (tmRun rules3589 k (initCfg n)).isLeft) ∧\n      tmRun rules3589 t (initCfg n) = Sum.inr (fun j => n.testBit j)) ∧\n    (∃ t : ℕ, (t : ℤ) = 2 - (-1) ^ n ∧\n      (∀ k < t, (tmRun rules3197 k (initCfg n)).isLeft) ∧\n      tmRun rules3197 t (initCfg n) = Sum.inr (fun j => n.testBit j))\n",
+   "target_sha256": "57a02b47c894b12631ee3daf252699ab11d4371f84ed759d2351d0f5b688acae",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "57a02b47c894b12631ee3daf252699ab11d4371f84ed759d2351d0f5b688acae",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:28.861057759Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same one-sided machine model, initialization and boundary convention as c1. Rule numbers decoded via base-8 digits in order $A1,A0,B1,B0$; digit $b$ gives state $1+\\lfloor b/4\\rfloor$, symbol $\\lfloor b/2\\rfloor\\bmod 2$, right iff $b$ odd. Machine 3589 (digits 7,0,0,5): $A0\\mapsto(0,L,A)$, $A1\\mapsto(1,R,B)$, $B0\\mapsto(0,R,B)$, $B1\\mapsto(0,L,A)$. Machine 3197 (digits 6,1,7,5): $A0\\mapsto(0,R,A)$, $A1\\mapsto(1,L,B)$, $B0\\mapsto(0,R,B)$, $B1\\mapsto(1,R,B)$.",
+     "domains": "$n$ positive integer; times natural numbers.",
+     "quantifiers": "For every $n\\ge1$, both machines terminate at the stated first-crossing time with the tape restored.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$H_{3589}(n)=2\\nu_2(n)+1$ and $H_{3197}(n)=2-(-1)^n$, and both restore the tape.",
+     "boundaries": "Odd $n$: $H_{3589}=1$, $H_{3197}=3$; even $n$: $H_{3197}=1$.",
+     "nonvacuity": "Every $n\\ge1$, e.g. $n=1$: $H_{3589}=1$, $H_{3197}=3$.",
+     "why_useful": "Proves the two comparison formulas (A037227, A010684) in Bala's A393210 comment for the same identity function.",
+     "prerequisites": "Direct trace of the rules on $0^v1w$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact times of the comparison machines 3589 and 3197",
+     "statement": "Use the same one-sided model, input encoding and boundary convention as machine 3626. A rule number has four base-eight digits in the order $A1,A0,B1,B0$. A digit $b$ gives state $1+\\lfloor b/4\\rfloor$, written symbol $\\lfloor b/2\\rfloor \\bmod 2$, and a move right exactly when $b$ is odd. Machine 3589 is $A0\\mapsto(0,L,A)$, $A1\\mapsto(1,R,B)$, $B0\\mapsto(0,R,B)$, $B1\\mapsto(0,L,A)$. Machine 3197 is $A0\\mapsto(0,R,A)$, $A1\\mapsto(1,L,B)$, $B0\\mapsto(0,R,B)$, $B1\\mapsto(1,R,B)$. For every $n\\ge1$ both machines terminate with the tape restored to the binary expansion of $n$, and $H_{3589}(n)=2\\nu_2(n)+1$ and $H_{3197}(n)=2-(-1)^n$.",
+     "motivation": "Bala's comment in A393210 lists two other machines that also compute the identity function. Their running times are given there as formulas for comparison with machine 3626.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The machines come from Wolfram (2026) and Bala's comment in A393210. The rule decoding follows the Wolfram Institute TuringMachine code.",
+     "contribution": "Both formulas follow by directly tracing the rules on a tape of the form $0^v1w$. For 3589 the head moves left across the $v$ zeros and returns, using two transitions per zero and one for the final 1. For 3197 an odd input crosses after 3 transitions and an even input after 1."
+    },
+    "zh": {
+     "title": "对照机器 3589 与 3197 的精确运行时间",
+     "statement": "采用与 3626 号机器相同的单向带模型、输入编码和边界约定。规则编号由四个八进制数字按 $A1,A0,B1,B0$ 的顺序组成。数字 $b$ 给出状态 $1+\\lfloor b/4\\rfloor$、写入符号 $\\lfloor b/2\\rfloor \\bmod 2$，且当且仅当 $b$ 为奇数时向右移动。3589 号机器为 $A0\\mapsto(0,L,A)$，$A1\\mapsto(1,R,B)$，$B0\\mapsto(0,R,B)$，$B1\\mapsto(0,L,A)$。3197 号机器为 $A0\\mapsto(0,R,A)$，$A1\\mapsto(1,L,B)$，$B0\\mapsto(0,R,B)$，$B1\\mapsto(1,R,B)$。对每个 $n\\ge1$，两台机器都会停机，纸带复原为 $n$ 的二进制展开，并且 $H_{3589}(n)=2\\nu_2(n)+1$，$H_{3197}(n)=2-(-1)^n$。",
+     "motivation": "Bala 在 A393210 中的评注列出了另外两台同样计算恒等函数的机器，并给出其运行时间公式，以便与 3626 号机器比较。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这两台机器来自 Wolfram（2026）以及 Bala 在 A393210 中的评注。规则解码依据 Wolfram Institute 的 TuringMachine 代码。",
+     "contribution": "两个公式均通过在形如 $0^v1w$ 的纸带上直接追踪规则得到。对 3589，读写头向左穿过 $v$ 个零后返回，每个零用两次转移，最后的 1 用一次。对 3197，奇数输入经 3 次转移越界，偶数输入经 1 次。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short direct trace of two small machines, independent of the main proof, though it needs the machine model set up carefully.",
+     "zh": "只需对两台小机器做直接追踪，与主证明无关，但需要准确建立机器模型。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "I re-decoded 3589 = (7,0,0,5)_8 and 3197 = (6,1,7,5)_8 in the order A1,A0,B1,B0 with the stated digit rule, and `rules3589`/`rules3197` agree with the decoded tables (and with the proof text). For every n≥1 the statement asserts first-crossing times 2ν₂(n)+1 and, in ℤ, 2−(−1)^n, each with the final tape equal to the input tape, exactly the corollary including 'Both restore the tape'; the OEIS identifications A037227/A010684 are citations and need no encoding."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "a4b4af17b66fbf8b811baa56ba999f867c215551686cfe51275e1ccc95358484",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "11a771a9d5b90780a5a3f739acc36fa1c5ab4ebb7eb470a19fceebd33a20db67",
+    "audit_sha256": "0c702774e6014410501c508db6bad27e253013503d8d588da475f2d36c35c816"
+   }
+  },
+  {
+   "id": "direct-545fc85b034e2770220c8f5e",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 7626..8092 sha256 b068ff8782146a5510474a636c8c98e45e37a576dc4ecdad52064de2b5acf2d2"
+   },
+   "lean": "import Mathlib\n\n-- One-sided two-state binary Turing machine (note.tex, Section 1).\n-- Cells 0,1,2,... increase to the left; `st = false` is state A, `st = true` is\n-- state B. A move right from cell 0 terminates and counts as one transition.\nstructure TMCfg where\n  st : Bool\n  pos : ℕ\n  tape : ℕ → Bool\n\n-- A rule table maps (state, scanned symbol) to (written symbol, moves right?, new state).\ndef tmStep (δ : Bool → Bool → Bool × Bool × Bool) (c : TMCfg) : TMCfg ⊕ (ℕ → Bool) :=\n  let r := δ c.st (c.tape c.pos)\n  let t' := Function.update c.tape c.pos r.1\n  if r.2.1 then\n    match c.pos with\n    | 0 => Sum.inr t'\n    | p + 1 => Sum.inl ⟨r.2.2, p, t'⟩\n  else Sum.inl ⟨r.2.2, c.pos + 1, t'⟩\n\n-- Configuration after `k` transitions; `Sum.inr tape` = terminated with final tape.\ndef tmRun (δ : Bool → Bool → Bool × Bool × Bool) : ℕ → TMCfg → TMCfg ⊕ (ℕ → Bool)\n  | 0, c => Sum.inl c\n  | k + 1, c =>\n    match tmRun δ k c with\n    | Sum.inl c' => tmStep δ c'\n    | Sum.inr t => Sum.inr t\n\n-- Machine 3626: A0 ↦ (0,L,A), A1 ↦ (1,R,B), B0 ↦ (1,L,A), B1 ↦ (0,R,B).\ndef rules3626 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, false, false)\n  | false, true => (true, true, true)\n  | true, false => (true, false, false)\n  | true, true => (false, true, true)\n\n-- Initial configuration: head at cell 0 in state A, cell j holds the coefficient of 2^j in n.\ndef initCfg (n : ℕ) : TMCfg := ⟨false, 0, fun j => n.testBit j⟩\n\n-- H(n) = t: the first boundary crossing of machine 3626 on input n happens at transition t.\ndef IsHaltTime (n t : ℕ) : Prop :=\n  (∀ k < t, (tmRun rules3626 k (initCfg n)).isLeft) ∧ (tmRun rules3626 t (initCfg n)).isRight\n\n-- Any H agreeing with the halting time on all positive inputs (H is uniquely determined there).\ndef wishpool_target_prop : Prop :=\n  ∀ H : ℕ → ℕ, (∀ n, 1 ≤ n → IsHaltTime n (H n)) →\n    -- distribution\n    (∀ N : ℕ, 1 ≤ N → ∀ k : ℕ,\n      ((((Finset.Icc 1 N).filter (fun n => (H n : ℤ) = 4 * 2 ^ k - 3)).card : ℕ) : ℤ) =\n        ((N / 2 ^ k : ℕ) : ℤ) - ((N / 2 ^ (k + 1) : ℕ) : ℤ)) ∧\n    -- summatory function (terms with 2^j > N vanish, so j ≤ N suffices)\n    (∀ N : ℕ, 1 ≤ N →\n      ∑ n ∈ Finset.Icc 1 N, (H n : ℤ) =\n        (N : ℤ) + 4 * ∑ j ∈ Finset.Icc 1 N, (2 : ℤ) ^ (j - 1) * ((N / 2 ^ j : ℕ) : ℤ)) ∧\n    -- binary length ℓ: inputs 2^(ℓ-1) ≤ n < 2^ℓ, mean 2ℓ-1, maximum 2^(ℓ+1)-3\n    (∀ ℓ : ℕ, 1 ≤ ℓ →\n      (∑ n ∈ Finset.Ico (2 ^ (ℓ - 1)) (2 ^ ℓ), (H n : ℚ)) / (2 : ℚ) ^ (ℓ - 1) = 2 * (ℓ : ℚ) - 1 ∧\n      (∃ n ∈ Finset.Ico (2 ^ (ℓ - 1)) (2 ^ ℓ), (H n : ℤ) = 2 ^ (ℓ + 1) - 3) ∧\n      (∀ n ∈ Finset.Ico (2 ^ (ℓ - 1)) (2 ^ ℓ), (H n : ℤ) ≤ 2 ^ (ℓ + 1) - 3))\n",
+   "target_sha256": "b3e726bb4136648a67865c6dbd4a6f7651e3bba80e71a27bbfda5fe96a66ab0b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b3e726bb4136648a67865c6dbd4a6f7651e3bba80e71a27bbfda5fe96a66ab0b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:39.436750932Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H(n)$ = first boundary-crossing time of machine 3626 on input $n$ (model as in c1). Inputs of binary length $\\ell$ are $2^{\\ell-1}\\le n<2^\\ell$. Floors are integer floors.",
+     "domains": "$N,\\ell\\ge1$, $k\\ge0$ natural numbers; $n$ ranges over $1..N$ or over the length class.",
+     "quantifiers": "For every $N\\ge1$ and $k\\ge0$ (distribution); every $N\\ge1$ (sum); every $\\ell\\ge1$ (mean and max).",
+     "assumptions": "$N\\ge1$, $k\\ge0$, $\\ell\\ge1$.",
+     "conclusions": "$\\#\\{1\\le n\\le N: H(n)=4\\cdot2^k-3\\}=\\lfloor N/2^k\\rfloor-\\lfloor N/2^{k+1}\\rfloor$; $\\sum_{n=1}^N H(n)=N+4\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor$; for binary length $\\ell$ the mean of $H$ is $2\\ell-1$ and the maximum is $2^{\\ell+1}-3$ (attained).",
+     "boundaries": "$\\ell=1$: only $n=1$, mean and max 1. $k$ with $2^k>N$: count 0.",
+     "nonvacuity": "H exists by c1 (Theorem 1), so the universally quantified H in the encoding is not vacuous; e.g. $N=1$: one input with time 1.",
+     "why_useful": "Exact timing statistics; the maximum reproduces Wolfram's worst-case closed form $2^{\\ell+1}-3$.",
+     "prerequisites": "Theorem c1 ($H(n)=4\\cdot2^{\\nu_2(n)}-3$); counting multiples of $2^k$ not multiples of $2^{k+1}$; $2^v=1+\\sum_{j=1}^v2^{j-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Timing distribution, total time, mean and maximum of machine 3626",
+     "statement": "Let $H(n)$ be the halting time of machine 3626 on input $n$. For all $N\\ge1$ and $k\\ge0$, the number of $n\\le N$ with $H(n)=4\\cdot2^k-3$ is $\\lfloor N/2^k\\rfloor-\\lfloor N/2^{k+1}\\rfloor$. For all $N\\ge1$, $\\sum_{n=1}^N H(n)=N+4\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor$. Among the $2^{\\ell-1}$ inputs $n$ with $2^{\\ell-1}\\le n<2^\\ell$ (binary length $\\ell\\ge1$), the mean of $H$ is $2\\ell-1$ and the maximum is $2^{\\ell+1}-3$, and this maximum is attained.",
+     "motivation": "With the exact halting time known, the natural next question is how the running times are distributed, what their total is, and what the worst case is for inputs of a given length.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The maximum reproduces Wolfram's (2026) closed form for the worst case.",
+     "contribution": "By the main theorem, $H(n)=4\\cdot2^{\\nu_2(n)}-3$. The count is the number of multiples of $2^k$ that are not multiples of $2^{k+1}$. The total follows from $2^v=1+\\sum_{j=1}^v2^{j-1}$ and swapping the order of summation. For length $\\ell$, the mean and maximum come from the distribution of $\\nu_2$ over $[2^{\\ell-1},2^\\ell)$."
+    },
+    "zh": {
+     "title": "3626 号机器的时间分布、总时间、平均值与最大值",
+     "statement": "设 $H(n)$ 为 3626 号机器在输入 $n$ 上的停机时间。对所有 $N\\ge1$ 与 $k\\ge0$，满足 $H(n)=4\\cdot2^k-3$ 的 $n\\le N$ 的个数为 $\\lfloor N/2^k\\rfloor-\\lfloor N/2^{k+1}\\rfloor$。对所有 $N\\ge1$，$\\sum_{n=1}^N H(n)=N+4\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor$。在满足 $2^{\\ell-1}\\le n<2^\\ell$（二进制长度 $\\ell\\ge1$）的 $2^{\\ell-1}$ 个输入中，$H$ 的平均值为 $2\\ell-1$，最大值为 $2^{\\ell+1}-3$，且该最大值可取到。",
+     "motivation": "在得知精确停机时间之后，自然要问运行时间如何分布、总和是多少，以及给定长度的输入的最坏情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。最大值重现了 Wolfram（2026）的最坏情形闭式。",
+     "contribution": "由主定理，$H(n)=4\\cdot2^{\\nu_2(n)}-3$。计数等于 $2^k$ 的倍数中不是 $2^{k+1}$ 倍数的个数。总和由 $2^v=1+\\sum_{j=1}^v2^{j-1}$ 并交换求和次序得到。对长度 $\\ell$，平均值与最大值来自 $\\nu_2$ 在 $[2^{\\ell-1},2^\\ell)$ 上的分布。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary counting once the main formula for $H$ is available.",
+     "zh": "一旦有了 $H$ 的主公式，便只需初等计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ff706790df2b83603037d1b2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "H is universally quantified over functions agreeing with the (unique, existing by c1) first-crossing time on n≥1, so the hypothesis is satisfiable and pins H down on the relevant range. The count over Icc 1 N, the summatory identity (with the j-sum truncated at j≤N, harmless since ⌊N/2^j⌋=0 for j>N), the mean over Ico 2^(ℓ−1) 2^ℓ divided by 2^(ℓ−1) in ℚ, and the attained maximum 2^(ℓ+1)−3 all match the corollary with the right ranges N≥1, k≥0, ℓ≥1."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "685d8db9ee6573995c8e8c8e15eaf4b753cccc389c6ecda338589f8e095b204f",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "1f779e2b72d97aac1605c053b0df1577fa186b8cfea86042696a38b94ee18344",
+    "audit_sha256": "0d9181c96a5b9ca729cefbaabdd4345476aa2ac66c1bf6b156265a8f71b9f154"
+   }
+  },
+  {
+   "id": "direct-8233fe677af21222e83f02a2",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 9723..9948 sha256 94d056cff63627aaf9ffd62716651e75696739777fba0b1c89b6c243e6f4bf85"
+   },
+   "lean": "import Mathlib\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)   (note.tex, Section 1)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- Corollary (Arbitrary divisor weights). The weight w is a complex-valued function on\n-- the positive integers; its value at 0 is never used (0 is neither a divisor nor 2^j).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ r : ℕ, 1 ≤ r → ∀ w : ℕ → ℂ,\n    ∑ d ∈ n.divisors, ((mFun d : ℂ)) ^ r * w d =\n      w 1 + (2 : ℂ) ^ r * ∑ j ∈ Finset.Icc 1 (padicValNat 2 n), w (2 ^ j)\n",
+   "target_sha256": "4b971b988509482bddda48e32dac254ad8cca93bf700addc87dc97cfff64d1de",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4b971b988509482bddda48e32dac254ad8cca93bf700addc87dc97cfff64d1de",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:49.219463291Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$ with $\\mu$ the Möbius function; $v=\\nu_2(n)$.",
+     "domains": "$n\\ge1$, $r\\ge1$ integers; $w:\\mathbb Z_{>0}\\to\\mathbb C$.",
+     "quantifiers": "For all $n\\ge1$, all $r\\ge1$, all $w$.",
+     "assumptions": "$n\\ge1$, $r\\ge1$.",
+     "conclusions": "$\\sum_{d\\mid n}m(d)^r w(d)=w(1)+2^r\\sum_{j=1}^{v}w(2^j)$.",
+     "boundaries": "Odd $n$ ($v=0$): the sum is $w(1)$ (empty inner sum).",
+     "nonvacuity": "Any $n\\ge1$, $r\\ge1$, $w$; e.g. $w\\equiv1$, $r=1$ gives $2\\nu_2(n)+1$.",
+     "why_useful": "Encodes the support formula $m(1)=1$, $m(2^j)=2$, $m=0$ otherwise (correcting the A296306 comment $m(2^j)=2^j$), and specializes to all the companion identities (c6, c7, c9, c11) and to C(n) in c1.",
+     "prerequisites": "$\\sum_{e\\mid q}\\mu(e)=[q=1]$ and $\\mu(2e)=-\\mu(e)$ for odd $e$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary-weight divisor identity for $m$",
+     "statement": "Let $\\mu$ be the Möbius function and $m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$. For every $n\\ge1$, every integer $r\\ge1$, and every function $w:\\mathbb Z_{>0}\\to\\mathbb C$, with $v=\\nu_2(n)$, $$\\sum_{d\\mid n}m(d)^r\\,w(d)=w(1)+2^r\\sum_{j=1}^{v}w(2^j).$$ For odd $n$ the inner sum is empty and the right side is $w(1)$.",
+     "motivation": "The function $m$ appears in Bala's divisor-sum formulas. This identity determines all sums of the form $\\sum_{d\\mid n}m(d)^r w(d)$ at once, and it corrects the A296306 comment that $m(2^j)=2^j$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The support formula for $m$ is explicit in A069517 (Karttunen 2017, Eldar 2023).",
+     "contribution": "Since $\\sum_{e\\mid q}\\mu(e)=[q=1]$ and $\\mu(2e)=-\\mu(e)$ for odd $e$, one finds $m(1)=1$, $m(2^j)=2$ for $j\\ge1$ and $m(d)=0$ for every other $d$. Only the divisors $1,2,\\dots,2^v$ of $n$ then contribute to the sum, which gives the identity. The statements in c1, c6, c7, c9 and c11 are specializations."
+    },
+    "zh": {
+     "title": "关于 $m$ 的任意权重除数恒等式",
+     "statement": "设 $\\mu$ 为 Möbius 函数，$m(n)=\\sum_{e\\mid n}(-1)^{e+1}\\mu(e)$。对每个 $n\\ge1$、每个整数 $r\\ge1$ 及每个函数 $w:\\mathbb Z_{>0}\\to\\mathbb C$，记 $v=\\nu_2(n)$，有 $$\\sum_{d\\mid n}m(d)^r\\,w(d)=w(1)+2^r\\sum_{j=1}^{v}w(2^j).$$ 当 $n$ 为奇数时内层和为空，右端为 $w(1)$。",
+     "motivation": "函数 $m$ 出现在 Bala 的除数和公式中。该恒等式一次性确定了所有形如 $\\sum_{d\\mid n}m(d)^r w(d)$ 的和，并更正了 A296306 评注中 $m(2^j)=2^j$ 的说法。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。$m$ 的支撑公式已在 A069517 中明确给出（Karttunen 2017，Eldar 2023）。",
+     "contribution": "由 $\\sum_{e\\mid q}\\mu(e)=[q=1]$ 以及对奇数 $e$ 有 $\\mu(2e)=-\\mu(e)$，可得 $m(1)=1$，$m(2^j)=2$（$j\\ge1$），其余 $d$ 处 $m(d)=0$。于是 $n$ 的除数中只有 $1,2,\\dots,2^v$ 起作用，由此得到恒等式。c1、c6、c7、c9、c11 中的命题均为其特例。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained, needs only Möbius inversion basics, and is the engine behind most of the other results.",
+     "zh": "该命题自成一体，只需 Möbius 函数的基础知识，且是其余多数结果的核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "mFun is defined from the source formula m(n)=∑_{e|n}(−1)^{e+1}μ(e), not from the support formula, and the identity ∑_{d|n} m(d)^r w(d) = w(1) + 2^r ∑_{j=1}^{ν₂(n)} w(2^j) is stated for all n≥1, r≥1 and all w : ℕ → ℂ. The extra value w(0) is never evaluated (0 is not a divisor of n≥1 nor a power of 2), so ℕ→ℂ is equivalent to functions on positive integers; boundaries and quantifiers agree."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "f9f2d6e6fe30b81686b5b97cbb004847ff009809de9ab5ea02bed887caa9a65c",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "83b5fc0242509a1fefd4b3508b7ea7c5748a794ee0d1bd54dc7b12798e67c795",
+    "audit_sha256": "896205674f472456aea1c733baa9ede40017813917607b4b518499abf1263794"
+   }
+  },
+  {
+   "id": "direct-2ff18807b9a822827859bb9f",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 10148..10400 sha256 4ecaa511de0d8e1dfb6eedb54fb33de6464e063ff6b278972b95f67136dc27aa"
+   },
+   "lean": "import Mathlib\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)   (note.tex, Section 1)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- Corollary (mixed m–totient power sums), computed in ℚ so the division is exact.\ndef wishpool_target_prop : Prop :=\n  (∀ r s n : ℕ, 1 ≤ r → 1 ≤ n →\n    ∑ d ∈ n.divisors, (mFun d : ℚ) ^ r * (Nat.totient d : ℚ) ^ s =\n      if s = 0 then 1 + (2 : ℚ) ^ r * (padicValNat 2 n : ℚ)\n      else 1 + (2 : ℚ) ^ r * (((2 : ℚ) ^ (s * padicValNat 2 n) - 1) / ((2 : ℚ) ^ s - 1))) ∧\n  (∀ k n : ℕ, 1 ≤ k → 1 ≤ n →\n    ∑ d ∈ n.divisors, (2 * mFun d ^ k - mFun d ^ (k + 1)) = 1)\n",
+   "target_sha256": "6495adf499cadc980f6e8445ab94976e5391ace00d584b932ed58eccebb03ba1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6495adf499cadc980f6e8445ab94976e5391ace00d584b932ed58eccebb03ba1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:13:58.830986326Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$m$ as in c5; $\\varphi$ Euler's totient; $v=\\nu_2(n)$.",
+     "domains": "Integers $r\\ge1$, $s\\ge0$, $n\\ge1$, $k\\ge1$.",
+     "quantifiers": "For all $r\\ge1,s\\ge0,n\\ge1$ (first identity); for all $k\\ge1$ and $n\\ge1$ (second).",
+     "assumptions": "$r\\ge1$, $s\\ge0$, $n\\ge1$, $k\\ge1$.",
+     "conclusions": "$\\sum_{d\\mid n}m(d)^r\\varphi(d)^s=1+2^rv$ if $s=0$ and $1+2^r(2^{sv}-1)/(2^s-1)$ if $s>0$; $\\sum_{d\\mid n}(2m(d)^k-m(d)^{k+1})=1$.",
+     "boundaries": "$s=0$ handled separately (the geometric formula would divide by 0); $v=0$ gives 1.",
+     "nonvacuity": "All parameters in range are admissible; e.g. $(r,s)=(1,1)$ gives $2^{v+1}-1$ (A038712).",
+     "why_useful": "Proves Bala's A069517 companion formulas; cases $(1,1),(1,2),(2,2)$ give A038712, A276391, A296306.",
+     "prerequisites": "c5 (support formula), $\\varphi(2^j)=2^{j-1}$, geometric sums."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mixed $m$–totient power sums and a telescoping identity",
+     "statement": "Let $m$ be as in c5, $\\varphi$ Euler's totient, and $v=\\nu_2(n)$. For all integers $r\\ge1$, $s\\ge0$, $n\\ge1$, $$\\sum_{d\\mid n}m(d)^r\\varphi(d)^s=\\begin{cases}1+2^r v,& s=0,\\\\ 1+2^r\\dfrac{2^{sv}-1}{2^s-1},& s>0.\\end{cases}$$ For every integer $k\\ge1$ and $n\\ge1$, $\\sum_{d\\mid n}\\bigl(2m(d)^k-m(d)^{k+1}\\bigr)=1$.",
+     "motivation": "These are closed forms for the companion sequences in Bala's A069517 formulas. The cases $(r,s)=(1,1),(1,2),(2,2)$ give A038712, A276391 and A296306.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were posed by Peter Bala in A069517 (11 September 2026).",
+     "contribution": "Apply c5 with $w=\\varphi^s$. Since $\\varphi(2^j)=2^{j-1}$, the right-hand side is $1+2^r\\sum_{j=1}^v 2^{s(j-1)}$, which is a geometric sum for $s>0$ and equals $1+2^rv$ for $s=0$. The telescoping identity is c5 applied with $w\\equiv1$ at two consecutive exponents."
+    },
+    "zh": {
+     "title": "$m$ 与 totient 的混合幂和及裂项恒等式",
+     "statement": "设 $m$ 如 c5，$\\varphi$ 为 Euler 函数，$v=\\nu_2(n)$。对所有整数 $r\\ge1$、$s\\ge0$、$n\\ge1$， $$\\sum_{d\\mid n}m(d)^r\\varphi(d)^s=\\begin{cases}1+2^r v,& s=0,\\\\ 1+2^r\\dfrac{2^{sv}-1}{2^s-1},& s>0.\\end{cases}$$ 对每个整数 $k\\ge1$ 与 $n\\ge1$，$\\sum_{d\\mid n}\\bigl(2m(d)^k-m(d)^{k+1}\\bigr)=1$。",
+     "motivation": "这些是 Bala 在 A069517 中所给公式的伴随序列的闭式。情形 $(r,s)=(1,1),(1,2),(2,2)$ 分别给出 A038712、A276391 与 A296306。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式由 Peter Bala 在 A069517 中提出（2026 年 9 月 11 日）。",
+     "contribution": "对 $w=\\varphi^s$ 应用 c5。由于 $\\varphi(2^j)=2^{j-1}$，右端为 $1+2^r\\sum_{j=1}^v 2^{s(j-1)}$，当 $s>0$ 时是等比和，当 $s=0$ 时等于 $1+2^rv$。裂项恒等式则是对 $w\\equiv1$ 在相邻两个指数上应用 c5 的结果。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of c5 with a geometric-sum computation.",
+     "zh": "c5 的直接推论，只需做一次等比求和。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first identity is stated in ℚ for all r≥1, s≥0, n≥1 with the source's case split s=0 / s>0, so the geometric quotient is genuine division with nonzero denominator 2^s−1. The telescoping identity ∑_{d|n}(2m(d)^k − m(d)^{k+1}) = 1 is stated in ℤ for k≥1, n≥1, exactly as in Corollary 4."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "71aec21d145c19d1c4f957c19e6c3051b387ff9f754828a46de297b7fee16393",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "7b69fdf373ecde29b0ec9639344f5cb179b4c155aa77158d060da86603e4dcd4",
+    "audit_sha256": "0e45429b9aeefaf897e0a073bf093fce5311ce80def41b66aaadd59e3d4c4dbd"
+   }
+  },
+  {
+   "id": "direct-a7b1fab321cfe408a29e18f4",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 11449..11697 sha256 61741f44b96e17086a469fc8b594da7e9bd1579b5cbbb36e2f44a09c1949979e; quote_2: bytes 11772..11900 sha256 a6aa5dad0fdd75b72404c8b8ff1b640639e16587c73fa0ea00db47b506abb692"
+   },
+   "lean": "import Mathlib\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)   (note.tex, Section 1)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- Corollary (Signed transforms and indexing); n ranges over the positive integers\n-- as throughout the note. 1_{2 ∣ n} is encoded as `if 2 ∣ n then 1 else 0`.\ndef wishpool_target_prop : Prop :=\n  (∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    ∑ d ∈ n.divisors, mFun d ^ r * (ArithmeticFunction.moebius d : ℤ) =\n      1 - 2 ^ r * (if 2 ∣ n then 1 else 0)) ∧\n  (∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    ∑ d ∈ n.divisors, (-1 : ℤ) ^ (d + 1) * mFun d ^ r * (ArithmeticFunction.moebius d : ℤ) =\n      1 + 2 ^ r * (if 2 ∣ n then 1 else 0)) ∧\n  -- the case r = 1 and the expression (-1)^{n+1} ∑ m(d)^2 μ(d): 1 for odd n, 3 for even n\n  (∀ n : ℕ, 1 ≤ n →\n    ∑ d ∈ n.divisors, (-1 : ℤ) ^ (d + 1) * mFun d * (ArithmeticFunction.moebius d : ℤ) =\n      (if Odd n then 1 else 3) ∧\n    (-1 : ℤ) ^ (n + 1) * ∑ d ∈ n.divisors, mFun d ^ 2 * (ArithmeticFunction.moebius d : ℤ) =\n      (if Odd n then 1 else 3))\n",
+   "target_sha256": "f5cea15be283e29aac723cef75b98ee634fb846d34a8d8e7c8b93f9c799c9a0a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f5cea15be283e29aac723cef75b98ee634fb846d34a8d8e7c8b93f9c799c9a0a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:14:09.097072496Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$m$ as in c5; $\\mu$ Möbius; $\\mathbf 1_{2\\mid n}$ is 1 if $n$ even, else 0.",
+     "domains": "$n\\ge1$, $r\\ge1$ integers.",
+     "quantifiers": "For all $n\\ge1$ and $r\\ge1$.",
+     "assumptions": "$r\\ge1$; $n\\ge1$ (the standing range of $n$ in the note; for $n=0$ divisor sums are not meaningful).",
+     "conclusions": "$\\sum_{d\\mid n}m(d)^r\\mu(d)=1-2^r\\mathbf 1_{2\\mid n}$; $\\sum_{d\\mid n}(-1)^{d+1}m(d)^r\\mu(d)=1+2^r\\mathbf 1_{2\\mid n}$; in particular for $r=1$ the latter is 1 for odd and 3 for even $n$, and $(-1)^{n+1}\\sum_{d\\mid n}m(d)^2\\mu(d)$ is 1 for odd and 3 for even $n$.",
+     "boundaries": "$n=1$: all sums equal 1.",
+     "nonvacuity": "Every $n\\ge1$, $r\\ge1$.",
+     "why_useful": "Proves the general formula of Bala's A010684 block (22 Sep 2026) with its declared offset.",
+     "prerequisites": "c5 with $w=\\mu$ and $w=(-1)^{d+1}\\mu$; $\\mu(2)=-1$, $\\mu(2^j)=0$ for $j>1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed Möbius transforms of $m$ (Bala's A010684 formulas)",
+     "statement": "Let $m$ be as in c5 and $\\mu$ the Möbius function. For all integers $n\\ge1$ and $r\\ge1$, $$\\sum_{d\\mid n}m(d)^r\\mu(d)=1-2^r\\,\\mathbf 1_{2\\mid n},\\qquad \\sum_{d\\mid n}(-1)^{d+1}m(d)^r\\mu(d)=1+2^r\\,\\mathbf 1_{2\\mid n},$$ where $\\mathbf 1_{2\\mid n}$ is 1 if $n$ is even and 0 otherwise. In particular, for $r=1$ the second sum, and also $(-1)^{n+1}\\sum_{d\\mid n}m(d)^2\\mu(d)$, equal 1 for odd $n$ and 3 for even $n$.",
+     "motivation": "These evaluate the signed sums in Bala's A010684 block, including the general-$r$ formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were posed by Peter Bala in A010684.",
+     "contribution": "Apply c5 with $w=\\mu$ and with $w(d)=(-1)^{d+1}\\mu(d)$. Since $\\mu(2)=-1$ and $\\mu(2^j)=0$ for $j>1$, only $d=1$ and $d=2$ contribute, and the second weight satisfies $w(2)=\\mu(2)\\cdot(-1)=1$ at $d=2$, which gives the two stated values."
+    },
+    "zh": {
+     "title": "$m$ 的带符号 Möbius 变换（Bala 的 A010684 公式）",
+     "statement": "设 $m$ 如 c5，$\\mu$ 为 Möbius 函数。对所有整数 $n\\ge1$ 与 $r\\ge1$， $$\\sum_{d\\mid n}m(d)^r\\mu(d)=1-2^r\\,\\mathbf 1_{2\\mid n},\\qquad \\sum_{d\\mid n}(-1)^{d+1}m(d)^r\\mu(d)=1+2^r\\,\\mathbf 1_{2\\mid n},$$ 其中当 $n$ 为偶数时 $\\mathbf 1_{2\\mid n}=1$，否则为 0。特别地，$r=1$ 时第二个和，以及 $(-1)^{n+1}\\sum_{d\\mid n}m(d)^2\\mu(d)$，对奇数 $n$ 等于 1，对偶数 $n$ 等于 3。",
+     "motivation": "这些结果计算了 Bala 在 A010684 部分中的带符号和，包括一般 $r$ 的公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式由 Peter Bala 在 A010684 中提出。",
+     "contribution": "分别取 $w=\\mu$ 与 $w(d)=(-1)^{d+1}\\mu(d)$ 应用 c5。由于 $\\mu(2)=-1$ 且当 $j>1$ 时 $\\mu(2^j)=0$，只有 $d=1$ 与 $d=2$ 有贡献；第二种权重在 $d=2$ 处为 $\\mu(2)\\cdot(-1)=1$，由此得到两个所述的值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short specialization of c5 to two explicit weights.",
+     "zh": "c5 对两个具体权重的简短特例。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both signed transforms are stated in ℤ for r≥1 with the indicator encoded as `if 2 ∣ n then 1 else 0`, and the third conjunct encodes the r=1 case and the expression (−1)^{n+1}∑ m(d)^2 μ(d) as 1 for odd and 3 for even n, matching the source (1−4 = −3 times −1 gives 3). The restriction n≥1 is the paper's standing range; the OEIS offset remarks are bookkeeping, correctly not encoded."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "ba762268d7aad834ff80e4fb2646d566f74db849b45b3bf31e08028766678788",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "9a5e5fece5996cdee7d820e103dce7940c7bc4bdafd6ea2c1213451e50660b7e",
+    "audit_sha256": "a2511a81c764d4d04d1a18d57e0e50d2617b8ce17eb89665a34461f651edf8e3"
+   }
+  },
+  {
+   "id": "direct-7611d4448873bde0be94e009",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 12363..12586 sha256 42765247bcdfff9cf6d625ddddbac0923909d5c1fc2eacc78add40331181bfa3; quote_2: bytes 12956..13029 sha256 6f5ea286a6b867ddecf68b83561ee1a936dbba494184d6d23f95ba2901107f99; quote_3: bytes 13419..13482 sha256 3ae0527e0afeeb08b9cfc39e6028bb007175642abd2564496d9ad1f9ca89fa2b; quote_4: bytes 13628..13691 sha256 21241872e3c747cafe645d5f37a7b764b510c225a9ebf4460506b1e8eafe7d8f; quote_5: bytes 13695..13772 sha256 7343660bae97ff5082375202a6085a85dbf6de17d1e87bbb15fcf77582e1f5e0; quote_6: bytes 14139..14196 sha256 9cc5a8e7d74056fc10d6b55b01d3674724fb1962f62e883a28ad4370fb77663d; quote_7: bytes 14632..14686 sha256 b1020b70f9d77afadaa6f59b3586a9e7e83ce2845433bf3dc05c034b3897d5d0"
+   },
+   "lean": "import Mathlib\n\n-- B(n) = (2·4^v + 1)/3 with v = ν₂(n)   (A276391; note.tex, Corollary \"A038712 and A276391\")\nnoncomputable def Bq (n : ℕ) : ℚ := (2 * 4 ^ padicValNat 2 n + 1) / 3\n\n-- D(n) = 2^(v+1) - 1   (A038712)\nnoncomputable def Dq (n : ℕ) : ℚ := 2 ^ (padicValNat 2 n + 1) - 1\n\n-- U(n) = ∑_j ε_j 4^j when n = ∑_j ε_j 2^j (binary digits read in base four, A000695);\n-- digits with index j > n vanish since n < 2^j.\ndef Uq (n : ℕ) : ℚ := ∑ j ∈ Finset.range (n + 1), if n.testBit j then (4 : ℚ) ^ j else 0\n\n-- S(N) = ∑_{n=1}^N D(n)   (A080277)\nnoncomputable def Sq (N : ℕ) : ℚ := ∑ n ∈ Finset.Icc 1 N, Dq n\n\ndef wishpool_target_prop : Prop :=\n  -- recurrences\n  (∀ n : ℕ, 1 ≤ n →\n    Bq (2 * n) = 4 * Bq n - 1 ∧ Bq (2 * n - 1) = 1 ∧\n    Dq (2 * n) = 2 * Dq n + 1 ∧ Dq (2 * n - 1) = 1) ∧\n  -- generating function G(x) = ∑_{n≥1} B(n) x^n = ∑_{j≥0} 4^j x^{2^j}/(1 + x^{2^j}), |x| < 1\n  (∀ x : ℂ, ‖x‖ < 1 →\n    Summable (fun j : ℕ => (4 : ℂ) ^ j * x ^ (2 ^ j) / (1 + x ^ (2 ^ j))) ∧\n    HasSum (fun n : ℕ => (Bq (n + 1) : ℂ) * x ^ (n + 1))\n      (∑' j : ℕ, (4 : ℂ) ^ j * x ^ (2 ^ j) / (1 + x ^ (2 ^ j)))) ∧\n  -- base-four digit relations: U(n) - U(n-1) = B(n), hence ∑_{j=1}^n B(j) = U(n)\n  (∀ n : ℕ, 1 ≤ n → Uq n - Uq (n - 1) = Bq n ∧ ∑ j ∈ Finset.Icc 1 n, Bq j = Uq n) ∧\n  -- summatory function of D (floors are ℕ-division; terms with 2^j > N vanish)\n  (∀ N : ℕ, Sq N = N + 2 * ∑ j ∈ Finset.Icc 1 N, (2 : ℚ) ^ (j - 1) * ((N / 2 ^ j : ℕ) : ℚ)) ∧\n  (∀ h : ℕ, Sq (2 ^ h - 1) = ((h : ℚ) - 1) * 2 ^ h + 1) ∧\n  (∃ C : ℝ, ∀ N : ℕ, 1 ≤ N → |(Sq N : ℝ) - (N : ℝ) * Real.logb 2 N| ≤ C * N) ∧\n  (∀ N : ℕ, Sq N = N + 2 * Sq (N / 2)) ∧\n  -- binary-digit formula S(N) = ∑_i ε_i (i+1) 2^i\n  (∀ N : ℕ, Sq N = ∑ i ∈ Finset.range (N + 1), if N.testBit i then ((i : ℚ) + 1) * 2 ^ i else 0) ∧\n  -- Bala's product identity ∏_{i≥0} (1 + x^{(i+1)2^i}) = ∑_{N≥0} x^{S(N)}, coefficientwise:\n  -- the coefficient of x^M on the left is the number of finite sets I ⊆ ℕ with\n  -- ∑_{i∈I} (i+1)2^i = M, on the right the number of N ≥ 0 with S(N) = M.\n  (∀ M : ℕ,\n    Set.ncard {I : Finset ℕ | ∑ i ∈ I, (i + 1) * 2 ^ i = M} =\n      Set.ncard {N : ℕ | Sq N = (M : ℚ)})\n",
+   "target_sha256": "94b81d4bab19c1a2372d8e212c63c741d36623da571aae79b5fdf1f826dde029",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "94b81d4bab19c1a2372d8e212c63c741d36623da571aae79b5fdf1f826dde029",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:14:18.935942404Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$v=\\nu_2(n)$; $B(n)=(2\\cdot4^v+1)/3$ (A276391); $D(n)=2^{v+1}-1$ (A038712); $G(x)=\\sum_{n\\ge1}B(n)x^n$; $U(n)=\\sum_j\\epsilon_j4^j$ when $n=\\sum_j\\epsilon_j2^j$ (A000695); $S(N)=\\sum_{n=1}^N D(n)$ (A080277); $\\epsilon_i$ the binary digits of $N$.",
+     "domains": "$n\\ge1$, $N\\ge0$, $h\\ge0$ integers; $x$ complex with $|x|<1$; the product identity is an identity of formal power series in $x$.",
+     "quantifiers": "Recurrences for all $n\\ge1$; GF for all $|x|<1$; $\\sum_{j\\le n}B(j)=U(n)$ for all $n\\ge1$; summatory/binary/product identities for all $N\\ge0$; asymptotic as $N\\to\\infty$.",
+     "assumptions": "As in quantifiers; no further hypotheses.",
+     "conclusions": "$B(2n)=4B(n)-1$, $B(2n-1)=1$, $D(2n)=2D(n)+1$, $D(2n-1)=1$; $G(x)=\\sum_{j\\ge0}4^jx^{2^j}/(1+x^{2^j})$ for $|x|<1$; $U(n)-U(n-1)=B(n)$ and $\\sum_{j=1}^nB(j)=U(n)$; $S(N)=N+2\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor$; $S(2^h-1)=(h-1)2^h+1$; $S(N)=N\\log_2N+O(N)$; $S(N)=N+2S(\\lfloor N/2\\rfloor)$; $S(N)=\\sum_i\\epsilon_i(i+1)2^i$; $\\prod_{i\\ge0}(1+x^{(i+1)2^i})=\\sum_{N\\ge0}x^{S(N)}$.",
+     "boundaries": "$N=0$: $S(0)=0$, valid in all identities; $h=0$ in $S(2^h-1)$ included.",
+     "nonvacuity": "All $n\\ge1$, $N\\ge0$, $|x|<1$ are admissible; e.g. $S(2)=D(1)+D(2)=4=2\\cdot2^1$.",
+     "why_useful": "Proves Gutkovskiy's A276391 generating function, the A000695 partial-sum relation, Bala's A080277 formulas and product identity, and reproves Brockhaus's asymptotic (Bannister et al.).",
+     "prerequisites": "$\\nu_2(2n)=\\nu_2(n)+1$, $\\nu_2(2n-1)=0$; c4's summatory formula via $H=2D-1$; superincreasing weights $(i+1)2^i$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A276391, A038712 and A080277 companions: recurrences, generating function, partial sums and a product identity",
+     "statement": "Let $v=\\nu_2(n)$, $B(n)=(2\\cdot4^v+1)/3$ and $D(n)=2^{v+1}-1$. Then $B(2n)=4B(n)-1$, $B(2n-1)=1$, $D(2n)=2D(n)+1$ and $D(2n-1)=1$. For $|x|<1$, $G(x)=\\sum_{n\\ge1}B(n)x^n=\\sum_{j\\ge0}4^jx^{2^j}/(1+x^{2^j})$. If $U(n)=\\sum_j\\epsilon_j4^j$ for $n=\\sum_j\\epsilon_j2^j$, then $U(n)-U(n-1)=B(n)$ and $\\sum_{j=1}^nB(j)=U(n)$. Let $S(N)=\\sum_{n=1}^ND(n)$ for $N\\ge0$. Then $S(N)=N+2\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor=N+2S(\\lfloor N/2\\rfloor)$, $S(2^h-1)=(h-1)2^h+1$ and $S(N)=N\\log_2N+O(N)$. With $\\epsilon_i$ the binary digits of $N$, $S(N)=\\sum_{i\\ge0}\\epsilon_i(i+1)2^i$. As formal power series in $x$, $\\prod_{i\\ge0}(1+x^{(i+1)2^i})=\\sum_{N\\ge0}x^{S(N)}$.",
+     "motivation": "These are the recurrences, series and summatory formulas recorded or conjectured in the OEIS entries A276391, A038712 and A080277. They come from the same 2-adic valuation structure that gives the halting time.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrences and generating function are recorded in A276391 and A038712 (Gutkovskiy 2020). The binary-digit formula and the asymptotic appear in Bannister, Cheng, Devanny and Eppstein (2013/2014, Lemma 9). The product identity is due to Bala (A080277, 2013).",
+     "contribution": "The recurrences follow from $\\nu_2(2n)=\\nu_2(n)+1$ and $\\nu_2(2n-1)=0$. The generating function comes from splitting each $n$ by its 2-adic valuation. The summatory formula for $D$ follows from c4 via $H=2D-1$. The binary-digit formula and the product identity use the superincreasing weights $(i+1)2^i$, so that distinct digit sets give distinct sums."
+    },
+    "zh": {
+     "title": "A276391、A038712、A080277 的伴随结果：递推、生成函数、部分和与乘积恒等式",
+     "statement": "设 $v=\\nu_2(n)$，$B(n)=(2\\cdot4^v+1)/3$，$D(n)=2^{v+1}-1$。则 $B(2n)=4B(n)-1$，$B(2n-1)=1$，$D(2n)=2D(n)+1$，$D(2n-1)=1$。对 $|x|<1$，$G(x)=\\sum_{n\\ge1}B(n)x^n=\\sum_{j\\ge0}4^jx^{2^j}/(1+x^{2^j})$。若对 $n=\\sum_j\\epsilon_j2^j$ 令 $U(n)=\\sum_j\\epsilon_j4^j$，则 $U(n)-U(n-1)=B(n)$ 且 $\\sum_{j=1}^nB(j)=U(n)$。对 $N\\ge0$ 令 $S(N)=\\sum_{n=1}^ND(n)$，则 $S(N)=N+2\\sum_{j\\ge1}2^{j-1}\\lfloor N/2^j\\rfloor=N+2S(\\lfloor N/2\\rfloor)$，$S(2^h-1)=(h-1)2^h+1$，且 $S(N)=N\\log_2N+O(N)$。设 $\\epsilon_i$ 为 $N$ 的二进制数字，则 $S(N)=\\sum_{i\\ge0}\\epsilon_i(i+1)2^i$。作为 $x$ 的形式幂级数，$\\prod_{i\\ge0}(1+x^{(i+1)2^i})=\\sum_{N\\ge0}x^{S(N)}$。",
+     "motivation": "这些是 OEIS 条目 A276391、A038712、A080277 中已记录或被猜测的递推、级数与求和公式，均源于同一个给出停机时间的 2-adic 赋值结构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。递推与生成函数已记录于 A276391 与 A038712（Gutkovskiy 2020）。二进制数字公式与渐近式见于 Bannister、Cheng、Devanny 与 Eppstein（2013/2014，Lemma 9）。乘积恒等式由 Bala 提出（A080277，2013）。",
+     "contribution": "递推由 $\\nu_2(2n)=\\nu_2(n)+1$ 与 $\\nu_2(2n-1)=0$ 得出。生成函数通过按 2-adic 赋值拆分每个 $n$ 得到。$D$ 的求和公式由 c4 经 $H=2D-1$ 推出。二进制数字公式与乘积恒等式利用超递增权重 $(i+1)2^i$，使不同的数字集合给出不同的和。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It bundles many identities, including analytic series statements, an asymptotic and a formal product identity, so it is the broadest target.",
+     "zh": "它汇集了大量恒等式，包括解析级数、渐近式和形式乘积恒等式，是范围最广的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-545fc85b034e2770220c8f5e"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "B, D, U, S are defined from the source (via ν₂ and binary digits), and the recurrences (n≥1, so 2n−1 is exact in ℕ), the GF as HasSum with summability for ‖x‖<1, U(n)−U(n−1)=B(n) and ∑B=U, the floor-sum formula, S(2^h−1)=(h−1)2^h+1 (valid at h=0), the O(N) asymptotic as ∃C bound for N≥1, S(N)=N+2S(⌊N/2⌋), and the binary-digit formula all match. The formal product identity is encoded coefficientwise as equality of the number of finite index sets with ∑(i+1)2^i=M and the number of N with S(N)=M; both sets are finite, so `Set.ncard` gives the true coefficients and the encoding is equivalent."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "8bcda9e705ef2edc58e1167e9772de95971975c40419402ee826edf2b3a1d62b",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "428364a4fad21fa2e79a481082911f5d03590c1d61ebb2ddea704927228f5a56",
+    "audit_sha256": "ce38156c7abebbb38e9bc33e2e7021df8b5057445b2162dd28399339f5304a4d"
+   }
+  },
+  {
+   "id": "direct-ebba8ec8c6c21c19eb40c245",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 14768..15033 sha256 5961048c99b1bfdb12ff12eb0337bdeb90623d9b9ccbdc2b94cf428571887634; quote_2: bytes 15099..15170 sha256 ebbb948d755041f648692d22fa68901b976ff81d2247ab1bdda94f0a5e4b15f7"
+   },
+   "lean": "import Mathlib\n\n-- One-sided two-state binary Turing machine (note.tex, Section 1), used for H_3589.\n-- Cells 0,1,2,... increase to the left; `st = false` is state A, `st = true` is\n-- state B. A move right from cell 0 terminates and counts as one transition.\nstructure TMCfg where\n  st : Bool\n  pos : ℕ\n  tape : ℕ → Bool\n\ndef tmStep (δ : Bool → Bool → Bool × Bool × Bool) (c : TMCfg) : TMCfg ⊕ (ℕ → Bool) :=\n  let r := δ c.st (c.tape c.pos)\n  let t' := Function.update c.tape c.pos r.1\n  if r.2.1 then\n    match c.pos with\n    | 0 => Sum.inr t'\n    | p + 1 => Sum.inl ⟨r.2.2, p, t'⟩\n  else Sum.inl ⟨r.2.2, c.pos + 1, t'⟩\n\ndef tmRun (δ : Bool → Bool → Bool × Bool × Bool) : ℕ → TMCfg → TMCfg ⊕ (ℕ → Bool)\n  | 0, c => Sum.inl c\n  | k + 1, c =>\n    match tmRun δ k c with\n    | Sum.inl c' => tmStep δ c'\n    | Sum.inr t => Sum.inr t\n\n-- Machine 3589: A0 ↦ (0,L,A), A1 ↦ (1,R,B), B0 ↦ (0,R,B), B1 ↦ (0,L,A).\ndef rules3589 : Bool → Bool → Bool × Bool × Bool\n  | false, false => (false, false, false)\n  | false, true => (true, true, true)\n  | true, false => (false, true, true)\n  | true, true => (false, false, false)\n\ndef initCfg (n : ℕ) : TMCfg := ⟨false, 0, fun j => n.testBit j⟩\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- F_a(n) = ∑_{j=0}^{ν₂(n)} 2^{a j} for real a ≥ 0 (Corollary \"Power sums and their series\")\nnoncomputable def Fa (a : ℝ) (n : ℕ) : ℝ :=\n  ∑ j ∈ Finset.range (padicValNat 2 n + 1), (2 : ℝ) ^ (a * (j : ℝ))\n\ndef wishpool_target_prop : Prop :=\n  -- ordinary generating series, |x| < 1\n  (∀ a : ℝ, 0 ≤ a → ∀ x : ℂ, ‖x‖ < 1 →\n    Summable (fun j : ℕ =>\n      (((2 : ℝ) ^ (a * (j : ℝ)) : ℝ) : ℂ) * x ^ (2 ^ j) / (1 - x ^ (2 ^ j))) ∧\n    HasSum (fun n : ℕ => (Fa a (n + 1) : ℂ) * x ^ (n + 1))\n      (∑' j : ℕ, (((2 : ℝ) ^ (a * (j : ℝ)) : ℝ) : ℂ) * x ^ (2 ^ j) / (1 - x ^ (2 ^ j)))) ∧\n  -- Dirichlet series, Re s > max{1, a}\n  (∀ a : ℝ, 0 ≤ a → ∀ s : ℂ, 1 < s.re → a < s.re →\n    HasSum (fun n : ℕ => (Fa a (n + 1) : ℂ) / ((n + 1 : ℕ) : ℂ) ^ s)\n      (riemannZeta s / (1 - (2 : ℂ) ^ ((a : ℂ) - s)))) ∧\n  -- F_0(n) = ν₂(n) + 1 and ∑_{d ∣ n} m(d) = 2 F_0(n) - 1 = H_3589(n)\n  (∀ n : ℕ, 1 ≤ n →\n    Fa 0 n = (padicValNat 2 n : ℝ) + 1 ∧\n    ((∑ d ∈ n.divisors, mFun d : ℤ) : ℝ) = 2 * Fa 0 n - 1 ∧\n    ∃ t : ℕ, (t : ℝ) = 2 * Fa 0 n - 1 ∧\n      (∀ k < t, (tmRun rules3589 k (initCfg n)).isLeft) ∧\n      (tmRun rules3589 t (initCfg n)).isRight)\n",
+   "target_sha256": "a41bdabd0421a08c647a905099eff69e74566834253fa9e6d8c635a52de2c5af",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a41bdabd0421a08c647a905099eff69e74566834253fa9e6d8c635a52de2c5af",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:14:28.781514306Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_a(n)=\\sum_{j=0}^{\\nu_2(n)}2^{aj}$ for real $a\\ge0$; $\\zeta$ the Riemann zeta function; $m$ as in c5; $H_{3589}$ the first-crossing time of machine 3589 (c3).",
+     "domains": "$a\\in\\mathbb R_{\\ge0}$; $x\\in\\mathbb C$, $|x|<1$; $s\\in\\mathbb C$, $\\Re s>\\max\\{1,a\\}$; $n\\ge1$.",
+     "quantifiers": "For all $a\\ge0$ and all $x$ (resp. $s$) in the stated region; for all $n\\ge1$.",
+     "assumptions": "$a\\ge0$; $|x|<1$; $\\Re s>1$ and $\\Re s>a$; $n\\ge1$.",
+     "conclusions": "$\\sum_{n\\ge1}F_a(n)x^n=\\sum_{j\\ge0}2^{aj}x^{2^j}/(1-x^{2^j})$; $\\sum_{n\\ge1}F_a(n)n^{-s}=\\zeta(s)/(1-2^{a-s})$; $F_0(n)=\\nu_2(n)+1$; $\\sum_{d\\mid n}m(d)=2F_0(n)-1=H_{3589}(n)$.",
+     "boundaries": "$a=0$ included; the Dirichlet region is open.",
+     "nonvacuity": "E.g. $a=1$, $x=1/2$, $s=3$ satisfy all hypotheses.",
+     "why_useful": "Unifies A038712, A296306, A318935 ($a=1,2,3$) and recovers Stephan's (2003) generating functions for all real $a\\ge0$.",
+     "prerequisites": "$F_a(n)=\\sum_{2^j\\mid n}2^{aj}$; interchange of absolutely convergent sums; c5 with $r=1$, $w=1$; c3 for $H_{3589}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Power sums $F_a$ over 2-power divisors: ordinary and Dirichlet series",
+     "statement": "For real $a\\ge0$ and $n\\ge1$, let $F_a(n)=\\sum_{j=0}^{\\nu_2(n)}2^{aj}$. For $|x|<1$, $\\sum_{n\\ge1}F_a(n)x^n=\\sum_{j\\ge0}2^{aj}x^{2^j}/(1-x^{2^j})$. For $\\Re s>\\max\\{1,a\\}$, $\\sum_{n\\ge1}F_a(n)n^{-s}=\\zeta(s)/(1-2^{a-s})$. Also $F_0(n)=\\nu_2(n)+1$ and $\\sum_{d\\mid n}m(d)=2F_0(n)-1=H_{3589}(n)$, where $m$ is as in c5 and $H_{3589}$ is the halting time of machine 3589 from c3.",
+     "motivation": "The cases $a=1,2,3$ cover the sequences A038712, A296306 and A318935. The ordinary generating series generalize Stephan's family, and the Dirichlet series gives a closed form in terms of $\\zeta$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. For integer $c=2^a$, the ordinary generating function is Stephan's theorem (2003, eq. (2.1)).",
+     "contribution": "Write $F_a(n)=\\sum_{2^j\\mid n}2^{aj}$ and exchange the order of summation. This is allowed by absolute convergence and gives both series. The identity for $\\sum_{d\\mid n}m(d)$ is c5 with $r=1$ and $w\\equiv1$, which gives $2\\nu_2(n)+1$, and this equals $H_{3589}(n)$ by c3."
+    },
+    "zh": {
+     "title": "2 的幂次除数上的幂和 $F_a$：普通级数与 Dirichlet 级数",
+     "statement": "对实数 $a\\ge0$ 与 $n\\ge1$，令 $F_a(n)=\\sum_{j=0}^{\\nu_2(n)}2^{aj}$。对 $|x|<1$，$\\sum_{n\\ge1}F_a(n)x^n=\\sum_{j\\ge0}2^{aj}x^{2^j}/(1-x^{2^j})$。对 $\\Re s>\\max\\{1,a\\}$，$\\sum_{n\\ge1}F_a(n)n^{-s}=\\zeta(s)/(1-2^{a-s})$。此外 $F_0(n)=\\nu_2(n)+1$，且 $\\sum_{d\\mid n}m(d)=2F_0(n)-1=H_{3589}(n)$，其中 $m$ 如 c5，$H_{3589}$ 为 c3 中 3589 号机器的停机时间。",
+     "motivation": "取 $a=1,2,3$ 涵盖序列 A038712、A296306 和 A318935。普通生成级数推广了 Stephan 的一族公式，Dirichlet 级数则给出用 $\\zeta$ 表示的闭式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。对整数 $c=2^a$，普通生成函数即 Stephan 的定理（2003，式 (2.1)）。",
+     "contribution": "将 $F_a(n)$ 写成 $\\sum_{2^j\\mid n}2^{aj}$ 并交换求和次序，绝对收敛保证了这一点，由此得到两个级数。关于 $\\sum_{d\\mid n}m(d)$ 的等式，是 c5 取 $r=1$、$w\\equiv1$ 得到 $2\\nu_2(n)+1$，再由 c3 知其等于 $H_{3589}(n)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Standard series manipulation, with some care needed over convergence regions.",
+     "zh": "属于标准的级数运算，只需注意收敛区域。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b1cec0f2fedc70a8367a0b06"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F_a(n)=∑_{j=0}^{ν₂(n)} 2^{aj} is defined with real rpow for real a≥0, the OGF is stated as HasSum over n≥1 with summability of the j-series for ‖x‖<1, and the Dirichlet series as HasSum to riemannZeta s/(1−2^{a−s}) under Re s>1 and Re s>a, i.e. Re s > max{1,a}. The last part gives F_0(n)=ν₂(n)+1, ∑_{d|n} m(d)=2F_0(n)−1, and that this value is the first-crossing time of the correctly decoded machine 3589, matching the corollary."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "ee5fce78fa49689b84b4cf18c4652b0843dc334c52b345662b4c5b5284eb873b",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "c2b420f243429f9673fb4ec0043db1ac161104a04eece3566524270b095c848b",
+    "audit_sha256": "398082e41d82f4c988f1c8ac5b0f80a94b0c9d1ffe3d5b13fafe5eff88ff45d5"
+   }
+  },
+  {
+   "id": "direct-f204352480ea126a8ea2f323",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 15723..15997 sha256 8d80feb3ade06e5d1f707b0b34c2a5d05f35c7c44b59b5a3e0a6e4c5c916631c; quote_2: bytes 16234..16309 sha256 e187fb54e3ce0a357b811fef70e05fdc92c972a94d17371a73f25199fc7d74c6; quote_3: bytes 16555..16663 sha256 07e9ea4cb2b2d0565ed3da5dc2a7f73e4b89ffca98aea0d1938aefffda765e1b; quote_4: bytes 16740..16785 sha256 aef55f276fd7fce707bae5148b565ba94a1e5f64ffaf2363e37c304ef4c16ab1; quote_5: bytes 16877..16973 sha256 93a30b861511f7d749a6764a51f2132c9ede3055dfbc50208e20d50f676a4524"
+   },
+   "lean": "import Mathlib\n\n-- Divisor-power ratio (note.tex, Corollary \"The four statements in A296306\", eq. (ratio)):\n-- (∑_{d ∣ n} d^s) / (∑_{e ∣ n, p ∤ e} e^s), real exponent s (Real.rpow on positive bases).\nnoncomputable def ratio (p : ℕ) (s : ℝ) (n : ℕ) : ℝ :=\n  (∑ d ∈ n.divisors, (d : ℝ) ^ s) / (∑ e ∈ n.divisors.filter (fun e => ¬ p ∣ e), (e : ℝ) ^ s)\n\n-- A296306: R(n) = (∑_{d∣n} d^2) / (∑_{e∣n, e odd} e^2), i.e. p = 2, s = 2.\nnoncomputable def R (n : ℕ) : ℝ := ratio 2 2 n\n\ndef wishpool_target_prop : Prop :=\n  -- divisor factorization at every prime p and real s ≥ 0 (n = p^v q, p ∤ q)\n  (∀ p : ℕ, p.Prime → ∀ s : ℝ, 0 ≤ s → ∀ n : ℕ, 1 ≤ n →\n    ratio p s n = ∑ j ∈ Finset.range (padicValNat p n + 1), (p : ℝ) ^ ((j : ℝ) * s)) ∧\n  -- Conjecture 1: the ratio is an integer for every nonnegative integer exponent\n  (∀ s : ℕ, ∀ n : ℕ, 1 ≤ n → ∃ k : ℤ, ratio 2 (s : ℝ) n = k) ∧\n  -- closed form R(n) = (4^{v+1} - 1)/3\n  (∀ n : ℕ, 1 ≤ n → R n = ((4 : ℝ) ^ (padicValNat 2 n + 1) - 1) / 3) ∧\n  -- Conjecture 2: the value set is exactly {(4^h - 1)/3 : h ≥ 1}\n  ({y : ℝ | ∃ n : ℕ, 1 ≤ n ∧ R n = y} = {y : ℝ | ∃ h : ℕ, 1 ≤ h ∧ y = ((4 : ℝ) ^ h - 1) / 3}) ∧\n  -- Conjecture 3: palindromic prefixes, R(2^h - j) = R(j) for 1 ≤ j < 2^h\n  (∀ h j : ℕ, 1 ≤ j → j < 2 ^ h → R (2 ^ h - j) = R j) ∧\n  -- Conjecture 4: prefix sums\n  (∀ h : ℕ, 1 ≤ h →\n    ∑ j ∈ Finset.Icc 1 (2 ^ h - 1), R j = ((2 : ℝ) ^ h - 1) * ((2 : ℝ) ^ (h + 1) - 1) / 3)\n",
+   "target_sha256": "e8ccc37e29ae7098dcfc1f905669dd8b2342c41d68531b75f2676b2e9fabc1ac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e8ccc37e29ae7098dcfc1f905669dd8b2342c41d68531b75f2676b2e9fabc1ac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:14:38.111673725Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a prime $p$ and real $s\\ge0$, the ratio $\\rho_{p,s}(n)=\\sum_{d\\mid n}d^s/\\sum_{e\\mid n,\\,p\\nmid e}e^s$; $v=\\nu_p(n)$. A296306: $R(n)=\\rho_{2,2}(n)$, with closed form $R(n)=(4^{v+1}-1)/3$, $v=\\nu_2(n)$.",
+     "domains": "$p$ prime, $s\\in\\mathbb R_{\\ge0}$ (integer $s\\ge0$ for Conjecture 1), $n\\ge1$, $h\\ge0$/$h\\ge1$, $1\\le j<2^h$.",
+     "quantifiers": "Factorization: all primes $p$, real $s\\ge0$, $n\\ge1$. Conj. 1: all integer $s\\ge0$, $n\\ge1$. Conj. 2: value set over $n\\ge1$. Conj. 3: all $h$, $1\\le j<2^h$. Conj. 4: all $h\\ge1$.",
+     "assumptions": "As in quantifiers.",
+     "conclusions": "$\\rho_{p,s}(n)=\\sum_{j=0}^{v}p^{js}$; $\\rho_{2,s}(n)\\in\\mathbb Z$ for integer $s\\ge0$; $R(n)=(4^{v+1}-1)/3$; $\\{R(n):n\\ge1\\}=\\{(4^h-1)/3:h\\ge1\\}$; $R(2^h-j)=R(j)$ for $1\\le j<2^h$; $\\sum_{j=1}^{2^h-1}R(j)=(2^h-1)(2^{h+1}-1)/3$ for $h\\ge1$.",
+     "boundaries": "$s=0$ included (ratio = number of $p$-power divisors $=v+1$). $h=0$ in Conj. 3 is vacuous.",
+     "nonvacuity": "Every $n\\ge1$; e.g. $R(2)=(1+4)/1=5=(4^2-1)/3$; $h=1$ in Conj. 4: $R(1)=1=1\\cdot3/3$.",
+     "why_useful": "Settles all four statements labelled conjectures in A296306 and generalizes the factorization to every prime and real exponent.",
+     "prerequisites": "Unique factorization of divisors as $p^je$, $e\\mid q$; Radcliffe's closed formula (2017); count of $j<2^h$ with $\\nu_2(j)=k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Divisor-power ratio factorization and the four A296306 conjectures",
+     "statement": "For a prime $p$, real $s\\ge0$ and $n\\ge1$ with $v=\\nu_p(n)$, $$\\frac{\\sum_{d\\mid n}d^s}{\\sum_{e\\mid n,\\ p\\nmid e}e^s}=\\sum_{j=0}^{v}p^{js}.$$ Consequently, for $R(n)=\\sum_{d\\mid n}d^2/\\sum_{e\\mid n,\\,2\\nmid e}e^2$: (1) the ratio is an integer for every integer exponent $s\\ge0$ and $p=2$; (2) $R(n)=(4^{v+1}-1)/3$ with $v=\\nu_2(n)$, and $\\{R(n):n\\ge1\\}=\\{(4^h-1)/3:h\\ge1\\}$; (3) $R(2^h-j)=R(j)$ for $h\\ge1$ and $1\\le j<2^h$; (4) $\\sum_{j=1}^{2^h-1}R(j)=(2^h-1)(2^{h+1}-1)/3$ for $h\\ge1$.",
+     "motivation": "The OEIS entry A296306 lists four statements as conjectures about this ratio. The factorization explains all of them and holds for every prime and every real exponent.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Conjectures 1 and 3 had been explained earlier by M. F. Hasler (2020). The closed formula is due to D. Radcliffe (2017). The entry A296306 is by I. N. Ianakiev (2017). See also A006095.",
+     "contribution": "Every divisor of $n$ factors uniquely as $p^j e$ with $e$ a divisor of the $p$-free part, which gives the factorization of the sum. For $p=s=2$ the geometric sum gives the closed form, whose values give the value set. The palindromic symmetry $R(2^h-j)=R(j)$ holds because $\\nu_2(2^h-j)=\\nu_2(j)$ for $1\\le j<2^h$. The prefix sum is obtained by counting the $j<2^h$ with each given valuation."
+    },
+    "zh": {
+     "title": "除数幂比的因子分解与 A296306 的四个猜想",
+     "statement": "对素数 $p$、实数 $s\\ge0$ 及 $n\\ge1$，记 $v=\\nu_p(n)$，有 $$\\frac{\\sum_{d\\mid n}d^s}{\\sum_{e\\mid n,\\ p\\nmid e}e^s}=\\sum_{j=0}^{v}p^{js}.$$ 由此，对 $R(n)=\\sum_{d\\mid n}d^2/\\sum_{e\\mid n,\\,2\\nmid e}e^2$：(1) 对 $p=2$ 与每个整数指数 $s\\ge0$，该比值为整数；(2) $R(n)=(4^{v+1}-1)/3$（$v=\\nu_2(n)$），且 $\\{R(n):n\\ge1\\}=\\{(4^h-1)/3:h\\ge1\\}$；(3) 对 $h\\ge1$ 与 $1\\le j<2^h$，$R(2^h-j)=R(j)$；(4) 对 $h\\ge1$，$\\sum_{j=1}^{2^h-1}R(j)=(2^h-1)(2^{h+1}-1)/3$。",
+     "motivation": "OEIS 条目 A296306 将关于该比值的四个命题列为猜想。该因子分解解释了全部四条，并且对任意素数与任意实指数都成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。猜想 1 和 3 此前已由 M. F. Hasler（2020）解释。闭式公式来自 D. Radcliffe（2017）。条目 A296306 由 I. N. Ianakiev（2017）创建。另见 A006095。",
+     "contribution": "$n$ 的每个除数可唯一写成 $p^j e$，其中 $e$ 为 $n$ 的去 $p$ 部分的除数，由此得到和的因子分解。对 $p=s=2$，等比求和给出闭式，其取值给出值集。回文对称 $R(2^h-j)=R(j)$ 成立，是因为当 $1\\le j<2^h$ 时 $\\nu_2(2^h-j)=\\nu_2(j)$。前缀和通过统计 $j<2^h$ 中各赋值的个数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary number theory, self-contained and independent of the machine, though it has several parts.",
+     "zh": "属初等数论，自成一体且与图灵机无关，但包含若干部分。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The ratio is defined from divisor power sums for every prime p and real s≥0 (rpow on positive bases), and the factorization ∑_{j=0}^{ν_p(n)} p^{js} is stated for n≥1. Conjecture 1 (integer ratio for p=2, integer s≥0), the closed form R(n)=(4^{v+1}−1)/3, the value set {(4^h−1)/3 : h≥1}, the palindrome R(2^h−j)=R(j) for 1≤j<2^h (exact ℕ subtraction), and the prefix sum (2^h−1)(2^{h+1}−1)/3 for h≥1 all match the paper's proof of the four A296306 statements."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "2c6e9391ac77dcdd1fe69cb610c3051fa75d074d26671014a58e203c4fbf08cc",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "644d67e2cc2fbbb7119653cdb02e5460fdb01d5630094659b4477a2d3d17cf5e",
+    "audit_sha256": "62f45d2f09551bae0320372ec457d3e630a211ce867aab9f7ed5af462bebc26c"
+   }
+  },
+  {
+   "id": "direct-171dab717dcdfd3894e32e28",
+   "candidate": "c11",
+   "claims": [
+    "s11"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/machine3626-note-v3/note.tex",
+    "sha256": "435042adead473b2f7cb4b437f17ef349013c6d3b8baebaf571362554e5872bb",
+    "bytes": 26301,
+    "locator": "quote_1: bytes 17452..17543 sha256 a54cc2cc8a2491b3326f8ffa531ed21adcdb0b344e8438184e2a352a6ed6a759; quote_2: bytes 17976..18032 sha256 c506f6e98c5bc292eb1f2f82a263afa8bdd1d2edcb18f8343a206bb2e6c4b69a"
+   },
+   "lean": "import Mathlib\n\n-- m(n) = ∑_{e ∣ n} (-1)^{e+1} μ(e)   (note.tex, Section 1)\ndef mFun (n : ℕ) : ℤ :=\n  ∑ e ∈ n.divisors, (-1 : ℤ) ^ (e + 1) * (ArithmeticFunction.moebius e : ℤ)\n\n-- Q(n) = (∑_{d ∣ n} d^3) / (∑_{e ∣ n, e odd} e^3)   (Corollary \"The cubic companion A318935\")\ndef Q (n : ℕ) : ℚ :=\n  (∑ d ∈ n.divisors, (d : ℚ) ^ 3) / (∑ e ∈ n.divisors.filter (fun e => Odd e), (e : ℚ) ^ 3)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    Q n = ((8 : ℚ) ^ (padicValNat 2 n + 1) - 1) / 7 ∧\n    Q n = 1 + 4 * ∑ d ∈ n.divisors.filter (fun d => 1 < d),\n      (mFun d : ℚ) * (Nat.totient d : ℚ) ^ 3\n",
+   "target_sha256": "1f122b2694e3adb26f94c3df1f154f0bf1d568390097a9c4dfc02008c87ad869",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1f122b2694e3adb26f94c3df1f154f0bf1d568390097a9c4dfc02008c87ad869",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:14:48.192490851Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q(n)=\\sum_{d\\mid n}d^3/\\sum_{e\\mid n,\\,e\\text{ odd}}e^3$; $v=\\nu_2(n)$; $m$ as in c5; $\\varphi$ Euler's totient.",
+     "domains": "$n\\ge1$ integer.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$Q(n)=(8^{v+1}-1)/7$ and $Q(n)=1+4\\sum_{d\\mid n,\\,d>1}m(d)\\varphi(d)^3$.",
+     "boundaries": "Odd $n$: $Q=1$ and the weighted sum is empty.",
+     "nonvacuity": "Every $n\\ge1$; e.g. $n=2$: $Q=9=(64-1)/7=1+4\\cdot2\\cdot1$.",
+     "why_useful": "Proves Eldar's cubic divisor-ratio formula for A318935 and links it to the weighted m-identity.",
+     "prerequisites": "c10 factorization with $p=2$, $s=3$; c5 support formula; $\\varphi(2^j)^3=8^{j-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cubic companion A318935: $Q(n)=(8^{v+1}-1)/7=1+4\\sum m(d)\\varphi(d)^3$",
+     "statement": "For $n\\ge1$ with $v=\\nu_2(n)$, let $Q(n)=\\sum_{d\\mid n}d^3\\big/\\sum_{e\\mid n,\\ e\\text{ odd}}e^3$. Then $Q(n)=\\dfrac{8^{v+1}-1}{7}$ and $Q(n)=1+4\\sum_{d\\mid n,\\ d>1}m(d)\\varphi(d)^3$, where $m$ is as in c5 and $\\varphi$ is Euler's totient.",
+     "motivation": "This gives a closed form for the cubic divisor ratio of A318935 and links it to the weighted $m$-identity.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The sequence A318935 is by N. J. A. Sloane (2018). The valuation formula is by C. W. Wu (2018), and the cubic ratio was recorded by A. Eldar (2026). The cubic sum appears in Lamont (1982).",
+     "contribution": "The first formula is the factorization of c10 with $p=2$ and $s=3$. For the second, c5 with $r=1$ and $w=\\varphi^3$ gives $\\sum_{d\\mid n,\\,d>1}m(d)\\varphi(d)^3=2\\sum_{j=1}^v8^{j-1}$ using $\\varphi(2^j)^3=8^{j-1}$. Multiplying by 4 and adding 1 gives $(8^{v+1}-1)/7$."
+    },
+    "zh": {
+     "title": "立方伴随 A318935：$Q(n)=(8^{v+1}-1)/7=1+4\\sum m(d)\\varphi(d)^3$",
+     "statement": "对 $n\\ge1$，记 $v=\\nu_2(n)$，令 $Q(n)=\\sum_{d\\mid n}d^3\\big/\\sum_{e\\mid n,\\ e\\text{ 为奇数}}e^3$。则 $Q(n)=\\dfrac{8^{v+1}-1}{7}$，且 $Q(n)=1+4\\sum_{d\\mid n,\\ d>1}m(d)\\varphi(d)^3$，其中 $m$ 如 c5，$\\varphi$ 为 Euler 函数。",
+     "motivation": "这给出了 A318935 中立方除数比的闭式，并将其与带权的 $m$ 恒等式联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。序列 A318935 由 N. J. A. Sloane（2018）创建。赋值公式来自 C. W. Wu（2018），立方比由 A. Eldar（2026）记录。该立方和见于 Lamont（1982）。",
+     "contribution": "第一个公式是 c10 的因子分解取 $p=2$、$s=3$。对第二个公式，在 c5 中取 $r=1$、$w=\\varphi^3$，利用 $\\varphi(2^j)^3=8^{j-1}$ 得 $\\sum_{d\\mid n,\\,d>1}m(d)\\varphi(d)^3=2\\sum_{j=1}^v8^{j-1}$。乘以 4 再加 1 即得 $(8^{v+1}-1)/7$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c10 and c5 once those are in hand.",
+     "zh": "在 c10 与 c5 的基础上是一个简短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8233fe677af21222e83f02a2"
+     },
+     {
+      "entry_id": "c10",
+      "target_identity": "direct-f204352480ea126a8ea2f323"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Q(n) is defined in ℚ as the ratio of the cube sums over all divisors and over odd divisors (the denominator contains 1, so it is positive for n≥1), and both equalities, Q(n)=(8^{v+1}−1)/7 and Q(n)=1+4∑_{d|n,d>1} m(d)φ(d)^3, are stated for every n≥1. With m defined from its source formula this is exactly Corollary 8; for odd n both sides are 1."
+   },
+   "provenance": {
+    "whole_key": "c96f2d9cc3831d39fae4838f4f576c238a3d00975ed900930c5d33357f981bc7",
+    "child_key": "d6094a2f915e5fcce69c207481dc48011befc2f61d7a9f35642240434a0ef195",
+    "whole_proposal_sha256": "53b5218b1b596d399f596ee571ef3a0bbc6c49798a054f348f778718e3cdac07",
+    "whole_audit_sha256": "1cbe74a18843c548833cb4a6cdc781fae31657cf4119b3e4ea2cfcbcab7f951c",
+    "proposal_sha256": "aa26f2237ecd78990752e317ab57d58ce475732b7714a587bb605d8d4d74e75b",
+    "audit_sha256": "001914e65c7c9b359fba525dcc8a32fb30f6099e2487a2da470d5a32ef23bd63"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,361 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "cambie-jooken-wagner-mean-order-comparison",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24648589-comparing-mean-subtree-and-connected-set-orders-a-sharp-boundary-for-cambie",
+  "revision": "cb2a07198f0835f388055318f5fd9909bdc82a13",
+  "tree": "7adb32511a74607526e2f591f6c7a2e1f421528f"
+ },
+ "archive_sha256": "87ca1e64fe99b7c255311ea71dc1ff48d28371361daf382df05c2c02fdc9d4ec",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24648589\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24648590\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 10605, \"sha256\": \"87ca1e64fe99b7c255311ea71dc1ff48d28371361daf382df05c2c02fdc9d4ec\", \"url\": \"/api/v1/collected-papers/cambie-jooken-wagner-mean-order-comparison/files/source?version=2\"}, \"work\": \"cambie-jooken-wagner-mean-order-comparison\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-497708f01c1bdfbd15135813",
+   "candidate": "c1",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c2518085e09bcddff8106d7dedbd44ecd99174d42c684e88ce3e9605a43a65f3",
+    "bytes": 12514,
+    "locator": "quote_1: bytes 4479..4643 sha256 9afb088a4f879db51169b26186806c2e0ee5c29f28ace3fc472dcdff903c5bf4; quote_2: bytes 3523..3888 sha256 5a6ddf70878fa948654d9b14d6ba09b630e4e3f1e5a3dee7718193dd93b1d433; quote_3: bytes 3960..3981 sha256 b3f2f4af7765968ce462f5d4145304440dda2ceee971d3383ac99951f8a20b2c; quote_4: bytes 1746..2010 sha256 ddc20dcea6ac4c34525261f3a15ca3247b0731d2bd99d73713c0430933cd82f2"
+   },
+   "lean": "import Mathlib\n\n/-- Connected sets of `G` (note.tex §1): nonempty vertex sets `S` with `G[S]` connected.\n(`SimpleGraph.Connected` includes nonemptiness.) -/\nnoncomputable def connSets {V : Type} [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by\n  classical exact Finset.univ.filter (fun S : Finset V => (G.induce (S : Set V)).Connected)\n\n/-- `av(G)`: mean of `|S|` over the connected sets of `G` (note.tex §1). -/\nnoncomputable def av {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ S ∈ connSets G, (S.card : ℚ)) / ((connSets G).card : ℚ)\n\n/-- Tree subgraphs of `G` (note.tex §1): subgraphs (vertex set + edge set) that are trees,\nincluding singletons, each choice of edges counted separately. -/\nnoncomputable def treeSubgraphs {V : Type} [Fintype V] (G : SimpleGraph V) :\n    Finset G.Subgraph := by\n  classical exact Finset.univ.filter (fun H : G.Subgraph => H.coe.IsTree)\n\n/-- `μ(G)`: mean order over all tree subgraphs of `G` (note.tex §1). -/\nnoncomputable def mu {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ H ∈ treeSubgraphs G, (H.verts.ncard : ℚ)) / ((treeSubgraphs G).card : ℚ)\n\n/-- Edge relation of `G(n,s,p)` (note.tex §2): `n`-cycle on `0,…,n-1`; path on\n`n,…,n+p-1` bridged from `n` to `0`; path on `n+p,…,n+2p-1` bridged from `n+p` to `2s`;\ntriangle on `n+2p, n+2p+1, n+2p+2` bridged from `n+2p` to `s`. -/\ndef gRel (n s p : ℕ) (a b : ℕ) : Prop :=\n  (a < n ∧ b < n ∧ b = (a + 1) % n) ∨\n  (a = 0 ∧ b = n) ∨ (n ≤ a ∧ b = a + 1 ∧ b < n + p) ∨\n  (a = 2 * s ∧ b = n + p) ∨ (n + p ≤ a ∧ b = a + 1 ∧ b < n + 2 * p) ∨\n  (a = s ∧ b = n + 2 * p) ∨ (n + 2 * p ≤ a ∧ a < b ∧ b < n + 2 * p + 3)\n\n/-- The graph `G(n,s,p)` on `n + 2p + 3` vertices (note.tex §2). -/\ndef Gnsp (n s p : ℕ) : SimpleGraph (Fin (n + 2 * p + 3)) :=\n  SimpleGraph.fromRel (fun a b => gRel n s p a.val b.val)\n\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℕ, 1 ≤ t → t ≤ 465 → av (Gnsp (10 * t) t t) < mu (Gnsp (10 * t) t t)) ∧\n  (∀ t : ℕ, 466 ≤ t → av (Gnsp (10 * t) t t) > mu (Gnsp (10 * t) t t)) ∧\n  (∃ C : ℚ, ∀ t : ℕ, 1 ≤ t →\n    |av (Gnsp (10 * t) t t) - mu (Gnsp (10 * t) t t) - (79 / 28884 : ℚ) * t| ≤ C)\n",
+   "target_sha256": "052705d3063927b4837f4a1e614c701c70dab8c5799add8a3e7c042f005b24cc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "052705d3063927b4837f4a1e614c701c70dab8c5799add8a3e7c042f005b24cc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:18.861246861Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite simple connected graph $G$: $av(G)$ is the mean of $|S|$ over nonempty vertex sets $S$ with $G[S]$ connected; $\\mu(G)$ is the mean order (number of vertices) over all tree subgraphs of $G$, including single vertices, counting each choice of edges separately. $G(n,s,p)$ ($1\\le s$, $2s<n$, $p\\ge1$): an $n$-cycle on $0,\\dots,n-1$ in cyclic order; two disjoint $p$-vertex paths, each attached by a bridge from one of its endpoints to vertex $0$ and to vertex $2s$ respectively; a disjoint triangle attached by a bridge from one of its vertices to vertex $s$. It has $n+2p+3$ vertices. $G_t=G(10t,t,t)$.",
+     "domains": "$t$ ranges over positive integers; $av,\\mu$ are rational numbers.",
+     "quantifiers": "(i) for all integers $t$ with $1\\le t\\le465$: $av(G_t)<\\mu(G_t)$; (ii) for all integers $t\\ge466$: $av(G_t)>\\mu(G_t)$; (iii) there exists a constant $C$ such that for all $t\\ge1$, $|av(G_t)-\\mu(G_t)-\\frac{79}{28884}t|\\le C$.",
+     "assumptions": "$t\\ge1$ (so $G_t=G(10t,t,t)$ satisfies $1\\le s$, $2s<n$, $p\\ge1$).",
+     "conclusions": "$av(G_t)<\\mu(G_t)$ for $1\\le t\\le 465$; $av(G_t)>\\mu(G_t)$ for $t\\ge466$; $av(G_t)-\\mu(G_t)=\\frac{79}{28884}t+O(1)$ as $t\\to\\infty$.",
+     "boundaries": "The endpoints $t=465$ (strict $<$) and $t=466$ (strict $>$) are both included; equality never occurs for $t\\ge1$. $t=0$ is excluded (the construction requires $s\\ge1$).",
+     "nonvacuity": "Each $G_t$ is a concrete finite connected graph on $12t+3$ vertices with nonempty families of connected sets and trees (all singletons), so both means are well defined; both sign ranges are nonempty (e.g. $t=1$ and $t=500$, the latter being the witness $G_{500}$ of Corollary 3).",
+     "why_useful": "Gives the exact sign of the comparison along the original ElonSG scaled family, sharpening the earlier reversal for $t\\ge500$ to the exact threshold 466, and quantifies the linear growth of the gap; it answers Question 1.9 of Cambie, Jooken and Wagner in the negative.",
+     "prerequisites": "The general moment formula for $(N_X,R_X)$ derived in the proof (decomposition of connected supports by cycle intersection, path prefixes and triangle subsets; spanning tree counts by independent cycle-edge deletions), the resulting degree-4/5 polynomials in $t$, and sign analysis of $D(t)=3R_CN_T-3R_TN_C$ by expansion at $t=466+u$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp sign threshold t=466 for av−μ on the two-cycle family",
+     "statement": "For a finite simple connected graph $G$, $av(G)$ is the mean of $|S|$ over nonempty vertex sets $S$ with $G[S]$ connected, and $\\mu(G)$ is the mean number of vertices over all tree subgraphs of $G$ (single vertices included, each choice of edges counted separately). $G(n,s,p)$ (with $1\\le s$, $2s<n$, $p\\ge1$) is built from an $n$-cycle with vertices $0,\\dots,n-1$ in cyclic order by attaching two disjoint $p$-vertex paths, each by a bridge from one of its endpoints to vertex $0$ and to vertex $2s$ respectively, and a disjoint triangle by a bridge from one of its vertices to vertex $s$; it has $n+2p+3$ vertices and two cycles. Let $G_t=G(10t,t,t)$ for integers $t\\ge1$. Then $av(G_t)<\\mu(G_t)$ for $1\\le t\\le465$, $av(G_t)>\\mu(G_t)$ for all $t\\ge466$ (equality never occurs), and $av(G_t)-\\mu(G_t)=\\frac{79}{28884}t+O(1)$ as $t\\to\\infty$, i.e. there is a constant $C$ with $|av(G_t)-\\mu(G_t)-\\frac{79}{28884}t|\\le C$ for all $t\\ge1$.",
+     "motivation": "Cambie, Jooken and Wagner asked (Question 1.9) whether every connected graph has $\\mu(G)\\ge av(G)$. A two-cycle family answering this negatively was given earlier; the natural next step is to know exactly where along the family the inequality reverses and how fast the gap grows.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The family $G_t$, the moment polynomials, the reversal for $t\\ge500$ and the leading term $79t/28884$ are credited to ElonSG and the preprint 'Mean Subtree Order in Graphs with One Cycle' (Section 2). Question 1.9 is due to Cambie, Jooken and Wagner (arXiv:2508.20593v2).",
+     "contribution": "The proof derives general formulas for the number and total order of connected sets and of tree subgraphs of $G(n,s,p)$, decomposing connected supports by their intersection with the cycle, path prefixes and triangle subsets, and counting spanning trees by deleting one edge from each independent cycle. This gives degree-4/5 polynomials in $t$ for $G_t$. A sign analysis of $D(t)=3R_CN_T-3R_TN_C$, expanded around $t=466+u$, yields the exact threshold and the linear asymptotics."
+    },
+    "zh": {
+     "title": "两圈图族上 av−μ 符号的精确阈值 t=466",
+     "statement": "对有限简单连通图 $G$，$av(G)$ 是 $G[S]$ 连通的非空顶点集 $S$ 的 $|S|$ 的平均值；$\\mu(G)$ 是 $G$ 的所有树子图（含单个顶点，不同的边选取分别计数）的顶点数的平均值。$G(n,s,p)$（$1\\le s$，$2s<n$，$p\\ge1$）由顶点按循环顺序标为 $0,\\dots,n-1$ 的 $n$-圈构成：分别用桥把两条互不相交的 $p$ 顶点路的一个端点接到顶点 $0$ 与顶点 $2s$，再用桥把一个不相交的三角形的一个顶点接到顶点 $s$；它有 $n+2p+3$ 个顶点和两个圈。对整数 $t\\ge1$ 令 $G_t=G(10t,t,t)$。则当 $1\\le t\\le465$ 时 $av(G_t)<\\mu(G_t)$；当所有 $t\\ge466$ 时 $av(G_t)>\\mu(G_t)$（等号从不成立）；并且当 $t\\to\\infty$ 时 $av(G_t)-\\mu(G_t)=\\frac{79}{28884}t+O(1)$，即存在常数 $C$ 使得对所有 $t\\ge1$ 有 $|av(G_t)-\\mu(G_t)-\\frac{79}{28884}t|\\le C$。",
+     "motivation": "Cambie、Jooken 与 Wagner 提出问题 1.9：是否每个连通图都有 $\\mu(G)\\ge av(G)$。此前已有一个两圈图族给出否定回答；自然的下一步是弄清不等式在该图族中究竟于何处反转，以及差值增长得多快。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。图族 $G_t$、矩多项式、$t\\ge500$ 时的反转以及首项 $79t/28884$ 归功于 ElonSG 及预印本 'Mean Subtree Order in Graphs with One Cycle'（第 2 节）。问题 1.9 来自 Cambie、Jooken 与 Wagner（arXiv:2508.20593v2）。",
+     "contribution": "证明先推导 $G(n,s,p)$ 的连通集与树子图的个数及总阶数的一般公式：按连通支撑集与圈的交、路的前缀以及三角形的子集分解，并通过在每个独立圈中删去一条边来计数生成树。由此得到 $G_t$ 关于 $t$ 的 4/5 次多项式。对 $D(t)=3R_CN_T-3R_TN_C$ 在 $t=466+u$ 处展开作符号分析，得到精确阈值与线性渐近。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The main result; its statement is self-contained and concrete, and the other results are read off from its moment formulas.",
+     "zh": "主要结果，陈述自足而具体，其余结果都基于它的矩公式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match note.tex §1: `connSets` filters `Finset V` by `(G.induce S).Connected` (Mathlib connectivity includes nonemptiness, so these are exactly the nonempty S with G[S] connected), and `treeSubgraphs` ranges over `G.Subgraph` with `H.coe.IsTree`, where a subgraph is a (vertex set, edge set) pair. Singletons are therefore included and each edge choice is counted separately, as the source requires; `av` and `mu` are the corresponding means in ℚ. `gRel`/`Gnsp` builds exactly G(n,s,p) on Fin (n+2p+3): the n-cycle `b = (a+1) % n`, a p-vertex path n..n+p-1 bridged from its endpoint n to vertex 0, a path n+p..n+2p-1 bridged from n+p to 2s, and a triangle n+2p..n+2p+2 bridged from n+2p to s. I checked each clause and none adds a stray edge. G_t = `Gnsp (10*t) t t` satisfies 1≤s, 2s<n and p≥1 for every t≥1. The three conjuncts reproduce Theorem 2 exactly. The ranges 1≤t≤465 and t≥466 are inclusive and both strict. The O(1) statement over integer t→∞ is encoded as a uniform bound for all t≥1, which is equivalent because finitely many initial values are bounded. There are no ℕ-subtraction or coercion hazards. The role main_result, the fields and the credit (exact threshold proved here; the t≥500 reversal and the 79/28884 term credited to the earlier preprint) agree with the source."
+   },
+   "provenance": {
+    "whole_key": "e297a41157543f2ec9e9b7f6f0fe06fd0e3670be3606276fb0a372266dbdb039",
+    "child_key": "eed6f81aa7d977b72fa91aae1ef4abb449ef86514349eafa2ca8392c2926458f",
+    "whole_proposal_sha256": "a0d1111dda1cbee19e6b665fb7e6639043ecf776f4f7af25638f255e7381ff13",
+    "whole_audit_sha256": "53fd63cf915f9c174b82f9f830363e4c44b8ec7073b93190958449f8020f7b7a",
+    "proposal_sha256": "954940b76c488c72f8e66a921adea9a0c4e6329fc996847bfc946dd8598b4679",
+    "audit_sha256": "6c14715831bd82c447e54b23579308cf0defa0afda6e2740444ff41a30ffd399"
+   }
+  },
+  {
+   "id": "direct-e81cf6fcf8264589f9634ec4",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c2518085e09bcddff8106d7dedbd44ecd99174d42c684e88ce3e9605a43a65f3",
+    "bytes": 12514,
+    "locator": "quote_1: bytes 8483..8781 sha256 7aafb3b8e16150d888d7ebd0f96964ea8243d131a2a48becda67b70c58a558ea"
+   },
+   "lean": "import Mathlib\n\n/-- Connected sets of `G` (note.tex §1): nonempty vertex sets `S` with `G[S]` connected.\n(`SimpleGraph.Connected` includes nonemptiness.) -/\nnoncomputable def connSets {V : Type} [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by\n  classical exact Finset.univ.filter (fun S : Finset V => (G.induce (S : Set V)).Connected)\n\n/-- `av(G)`: mean of `|S|` over the connected sets of `G` (note.tex §1). -/\nnoncomputable def av {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ S ∈ connSets G, (S.card : ℚ)) / ((connSets G).card : ℚ)\n\n/-- Tree subgraphs of `G` (note.tex §1): subgraphs (vertex set + edge set) that are trees,\nincluding singletons, each choice of edges counted separately. -/\nnoncomputable def treeSubgraphs {V : Type} [Fintype V] (G : SimpleGraph V) :\n    Finset G.Subgraph := by\n  classical exact Finset.univ.filter (fun H : G.Subgraph => H.coe.IsTree)\n\n/-- `μ(G)`: mean order over all tree subgraphs of `G` (note.tex §1). -/\nnoncomputable def mu {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ H ∈ treeSubgraphs G, (H.verts.ncard : ℚ)) / ((treeSubgraphs G).card : ℚ)\n\n/-- Edge relation of `G(n,s,p)` (note.tex §2): `n`-cycle on `0,…,n-1`; path on\n`n,…,n+p-1` bridged from `n` to `0`; path on `n+p,…,n+2p-1` bridged from `n+p` to `2s`;\ntriangle on `n+2p, n+2p+1, n+2p+2` bridged from `n+2p` to `s`. -/\ndef gRel (n s p : ℕ) (a b : ℕ) : Prop :=\n  (a < n ∧ b < n ∧ b = (a + 1) % n) ∨\n  (a = 0 ∧ b = n) ∨ (n ≤ a ∧ b = a + 1 ∧ b < n + p) ∨\n  (a = 2 * s ∧ b = n + p) ∨ (n + p ≤ a ∧ b = a + 1 ∧ b < n + 2 * p) ∨\n  (a = s ∧ b = n + 2 * p) ∨ (n + 2 * p ≤ a ∧ a < b ∧ b < n + 2 * p + 3)\n\n/-- The graph `G(n,s,p)` on `n + 2p + 3` vertices (note.tex §2). -/\ndef Gnsp (n s p : ℕ) : SimpleGraph (Fin (n + 2 * p + 3)) :=\n  SimpleGraph.fromRel (fun a b => gRel n s p a.val b.val)\n\ndef wishpool_target_prop : Prop :=\n  (Gnsp 4044 523 297).Connected ∧\n  av (Gnsp 4044 523 297) - mu (Gnsp 4044 523 297) =\n    (5867690790545010550 / 714499009230721146322257 : ℚ) ∧\n  (Gnsp (10 * 500) 500 500).Connected ∧\n  av (Gnsp (10 * 500) 500 500) - mu (Gnsp (10 * 500) 500 500) =\n    (1769250196421378505239933 / 18998398362554330511481326 : ℚ)\n",
+   "target_sha256": "72058fc78710388218362166e977119c9767473275304d158f586489b77e0202",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "72058fc78710388218362166e977119c9767473275304d158f586489b77e0202",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:28.567501292Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$av$, $\\mu$, $G(n,s,p)$ and $G_t=G(10t,t,t)$ as in c1 (note.tex §1–2).",
+     "domains": "Two specific finite simple graphs, on $4641$ and $6003$ vertices; values in $\\mathbb{Q}$.",
+     "quantifiers": "None (closed statement about two explicit graphs).",
+     "assumptions": "None beyond the construction parameters $(4044,523,297)$ and $(5000,500,500)$, which satisfy $1\\le s$, $2s<n$, $p\\ge1$.",
+     "conclusions": "$G(4044,523,297)$ is connected and $av-\\mu = 5867690790545010550/714499009230721146322257 > 0$, so it answers Question 1.9 negatively; $G_{500}$ is connected and $av-\\mu=1769250196421378505239933/18998398362554330511481326$.",
+     "boundaries": "Not applicable (specific instances); the positive value shows strict reversal.",
+     "nonvacuity": "Concrete explicit graphs; the statement is a pair of exact rational identities, nontrivially true by the moment table in the proof of Corollary 3 (counts $2145885444687$, $2996660934999$, etc.).",
+     "why_useful": "Gives an explicit counterexample to $\\mu(G)\\ge av(G)$ on $4641$ vertices, smaller than the earlier $4853$-vertex and $6003$-vertex counterexamples.",
+     "prerequisites": "The moment formula from the proof of Theorem 2 (c1), evaluated at the two parameter triples."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit 4641-vertex counterexample and exact gap for G_500",
+     "statement": "Here $av(G)$ is the mean of $|S|$ over nonempty vertex sets $S$ with $G[S]$ connected, and $\\mu(G)$ is the mean number of vertices over all tree subgraphs of $G$ (single vertices included, each choice of edges counted separately). $G(n,s,p)$ (with $1\\le s$, $2s<n$, $p\\ge1$) is an $n$-cycle on $0,\\dots,n-1$ with two disjoint $p$-vertex paths attached by bridges from one endpoint each to vertices $0$ and $2s$, and a disjoint triangle attached by a bridge from one vertex to vertex $s$; it has $n+2p+3$ vertices. The graph $G(4044,523,297)$ (on $4641$ vertices) is connected with $av-\\mu=\\frac{5867690790545010550}{714499009230721146322257}>0$. The graph $G_{500}=G(5000,500,500)$ (on $6003$ vertices) is connected with $av(G_{500})-\\mu(G_{500})=\\frac{1769250196421378505239933}{18998398362554330511481326}$.",
+     "motivation": "An explicit small connected graph with $av>\\mu$ answers Cambie, Jooken and Wagner's Question 1.9 negatively; a smaller witness is of interest in itself.",
+     "credit": "Haobo Ma and Wenlin Zhang give the three-parameter family and the 4641-vertex witness. The $G_{500}$ witness and its moments come from the construction credited to ElonSG in 'Mean Subtree Order in Graphs with One Cycle'.",
+     "contribution": "The moment formulas from the proof of the threshold theorem are generalized to three parameters and evaluated exactly at $(4044,523,297)$ and $(5000,500,500)$. The resulting exact rationals show that both gaps are positive, giving a counterexample smaller than the earlier ones."
+    },
+    "zh": {
+     "title": "4641 顶点的显式反例及 G_500 的精确差值",
+     "statement": "这里 $av(G)$ 是 $G[S]$ 连通的非空顶点集 $S$ 的 $|S|$ 的平均值；$\\mu(G)$ 是 $G$ 的所有树子图（含单个顶点，不同的边选取分别计数）的顶点数的平均值。$G(n,s,p)$（$1\\le s$，$2s<n$，$p\\ge1$）是在顶点为 $0,\\dots,n-1$ 的 $n$-圈上，用桥把两条互不相交的 $p$ 顶点路各自的一个端点接到顶点 $0$ 与 $2s$，再用桥把一个不相交的三角形的一个顶点接到顶点 $s$ 所得的图，共有 $n+2p+3$ 个顶点。图 $G(4044,523,297)$（$4641$ 个顶点）连通，且 $av-\\mu=\\frac{5867690790545010550}{714499009230721146322257}>0$。图 $G_{500}=G(5000,500,500)$（$6003$ 个顶点）连通，且 $av(G_{500})-\\mu(G_{500})=\\frac{1769250196421378505239933}{18998398362554330511481326}$。",
+     "motivation": "一个满足 $av>\\mu$ 的显式小型连通图对 Cambie、Jooken 与 Wagner 的问题 1.9 给出否定回答；更小的见证图本身也有意义。",
+     "credit": "Haobo Ma 与 Wenlin Zhang 给出三参数图族及 4641 顶点的见证图。$G_{500}$ 见证图及其矩来自预印本 'Mean Subtree Order in Graphs with One Cycle' 中归功于 ElonSG 的构造。",
+     "contribution": "将阈值定理证明中的矩公式推广到三个参数，并在 $(4044,523,297)$ 与 $(5000,500,500)$ 处精确计算。所得精确有理数表明两个差值均为正，从而给出比此前更小的反例。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete exact rational computations, but they rely on the moment formulas of the main theorem.",
+     "zh": "是具体的精确有理数计算，但依赖主定理的矩公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-497708f01c1bdfbd15135813"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement uses the same faithful `av`, `mu` and `Gnsp` encodings as c1. `Gnsp 4044 523 297` lives on Fin (4044+594+3) = Fin 4641, and `Gnsp (10*500) 500 500` lives on Fin 6003, matching the stated orders. The parameters satisfy 2s<n and p≥1. The two exact rational identities are exactly the displayed fractions of Corollary 3. The '>0' for the first fraction follows from the literal, and the added `.Connected` conjuncts only make explicit what 'answers Question 1.9' (a question about connected graphs) presupposes. They neither weaken nor change the claim."
+   },
+   "provenance": {
+    "whole_key": "e297a41157543f2ec9e9b7f6f0fe06fd0e3670be3606276fb0a372266dbdb039",
+    "child_key": "9cb8ae35af355d564e023fcdddb3a098a04167e4d0a043ad2b0579933eb7e0e1",
+    "whole_proposal_sha256": "a0d1111dda1cbee19e6b665fb7e6639043ecf776f4f7af25638f255e7381ff13",
+    "whole_audit_sha256": "53fd63cf915f9c174b82f9f830363e4c44b8ec7073b93190958449f8020f7b7a",
+    "proposal_sha256": "00e3754ccc3c4d58138bb678dad046a5ef219886a84ad8ec28dd1c117d520e7c",
+    "audit_sha256": "3a2ec64dffad4ec3d21c4514898e012a671b3f747626a482efff14e958aa2ac6"
+   }
+  },
+  {
+   "id": "direct-78d339be9aa89335f137ba1b",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c2518085e09bcddff8106d7dedbd44ecd99174d42c684e88ce3e9605a43a65f3",
+    "bytes": 12514,
+    "locator": "quote_1: bytes 9412..9518 sha256 9a3e94f50b4ff3521614e90c9dd884a07e0a5d9f5ddb4ee01ecd0712a01e338b"
+   },
+   "lean": "import Mathlib\n\n/-- Connected sets of `G` (note.tex §1): nonempty vertex sets `S` with `G[S]` connected.\n(`SimpleGraph.Connected` includes nonemptiness.) -/\nnoncomputable def connSets {V : Type} [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by\n  classical exact Finset.univ.filter (fun S : Finset V => (G.induce (S : Set V)).Connected)\n\n/-- `av(G)`: mean of `|S|` over the connected sets of `G` (note.tex §1). -/\nnoncomputable def av {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ S ∈ connSets G, (S.card : ℚ)) / ((connSets G).card : ℚ)\n\n/-- Tree subgraphs of `G` (note.tex §1): subgraphs (vertex set + edge set) that are trees,\nincluding singletons, each choice of edges counted separately. -/\nnoncomputable def treeSubgraphs {V : Type} [Fintype V] (G : SimpleGraph V) :\n    Finset G.Subgraph := by\n  classical exact Finset.univ.filter (fun H : G.Subgraph => H.coe.IsTree)\n\n/-- `μ(G)`: mean order over all tree subgraphs of `G` (note.tex §1). -/\nnoncomputable def mu {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ H ∈ treeSubgraphs G, (H.verts.ncard : ℚ)) / ((treeSubgraphs G).card : ℚ)\n\n/-- Cycle rank `|E(G)| - |V(G)| + 1` (note.tex, last corollary), as an integer. -/\nnoncomputable def cycleRank {n : ℕ} (G : SimpleGraph (Fin n)) : ℤ := by\n  classical exact (G.edgeFinset.card : ℤ) - n + 1\n\n/-- Minimum cycle rank among finite simple connected graphs with `av(G) > μ(G)` is two:\nsome such graph has cycle rank two, and every such graph has cycle rank at least two.\nFinite graphs are represented up to isomorphism on `Fin n`. -/\ndef wishpool_target_prop : Prop :=\n  (∃ n : ℕ, ∃ G : SimpleGraph (Fin n), G.Connected ∧ av G > mu G ∧ cycleRank G = 2) ∧\n  (∀ n : ℕ, ∀ G : SimpleGraph (Fin n), G.Connected → av G > mu G → 2 ≤ cycleRank G)\n",
+   "target_sha256": "01074db0a5217ecd2ddce6cd40dcf78a31eaa6a1e0a91d989c71115d97f7b366",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01074db0a5217ecd2ddce6cd40dcf78a31eaa6a1e0a91d989c71115d97f7b366",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:38.431574197Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$av$, $\\mu$ as in c1. Cycle rank of a graph $G$: $|E(G)|-|V(G)|+1$.",
+     "domains": "Finite simple connected graphs $G$ (any finite vertex set, represented on $\\{0,\\dots,n-1\\}$, $n\\in\\mathbb{N}$); cycle rank as an integer.",
+     "quantifiers": "There exists a finite simple connected $G$ with $av(G)>\\mu(G)$ and cycle rank $2$; and for every finite simple connected $G$ with $av(G)>\\mu(G)$, the cycle rank is at least $2$.",
+     "assumptions": "$G$ finite, simple, connected.",
+     "conclusions": "The minimum of $|E(G)|-|V(G)|+1$ over finite simple connected graphs with $av(G)>\\mu(G)$ exists and equals $2$.",
+     "boundaries": "Cycle rank $0$ (trees: $av=\\mu$) and $1$ (unicyclic: $\\mu>av$) are excluded; rank $2$ is attained.",
+     "nonvacuity": "The set is nonempty: $G(4044,523,297)$ and $G_{500}$ (Corollary 3) are connected with two cycles, i.e. cycle rank 2, and $av>\\mu$.",
+     "why_useful": "Shows the two-cycle construction is optimal in terms of cyclomatic number: no tree or unicyclic graph can be a counterexample to Question 1.9.",
+     "prerequisites": "For trees every tree subgraph is determined by its connected vertex set, so $av=\\mu$; Proposition 1 (unicyclic graphs satisfy $\\mu>av$, [onecycle, Theorem 1], via Jamison's rooted mean inequality); Corollary 3 (c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Minimum cycle rank of a counterexample is two",
+     "statement": "Here $av(G)$ is the mean of $|S|$ over nonempty vertex sets $S$ with $G[S]$ connected, and $\\mu(G)$ is the mean number of vertices over all tree subgraphs of $G$ (single vertices included, each choice of edges counted separately). The cycle rank of a graph $G$ is $|E(G)|-|V(G)|+1$. Among finite simple connected graphs with $av(G)>\\mu(G)$, the minimum cycle rank is $2$: some such graph has cycle rank exactly $2$, and every such graph has cycle rank at least $2$.",
+     "motivation": "It shows how little cyclic structure is needed to break $\\mu(G)\\ge av(G)$: trees and unicyclic graphs cannot be counterexamples, so the two-cycle construction is optimal in cyclomatic number.",
+     "credit": "Haobo Ma and Wenlin Zhang combine the unicyclic inequality $\\mu>av$ (Theorem 1 of 'Mean Subtree Order in Graphs with One Cycle', via Jamison's rooted mean inequality) with their witnesses. The question comes from Cambie, Jooken and Wagner.",
+     "contribution": "For trees, a tree subgraph is determined by its connected vertex set, so $av=\\mu$. For unicyclic graphs the cited theorem gives $\\mu>av$. Hence cycle rank at least $2$, and the two-cycle witnesses (e.g. $G(4044,523,297)$, $G_{500}$) attain rank $2$."
+    },
+    "zh": {
+     "title": "反例的最小圈秩为 2",
+     "statement": "这里 $av(G)$ 是 $G[S]$ 连通的非空顶点集 $S$ 的 $|S|$ 的平均值；$\\mu(G)$ 是 $G$ 的所有树子图（含单个顶点，不同的边选取分别计数）的顶点数的平均值。图 $G$ 的圈秩为 $|E(G)|-|V(G)|+1$。在满足 $av(G)>\\mu(G)$ 的有限简单连通图中，最小圈秩为 $2$：存在这样的图其圈秩恰为 $2$，且每个这样的图圈秩至少为 $2$。",
+     "motivation": "这说明破坏 $\\mu(G)\\ge av(G)$ 所需的圈结构很少：树和单圈图都不可能是反例，因此两圈构造在圈数意义下是最优的。",
+     "credit": "Haobo Ma 与 Wenlin Zhang 将单圈图不等式 $\\mu>av$（'Mean Subtree Order in Graphs with One Cycle' 的定理 1，借助 Jamison 的有根平均不等式）与其见证图结合。问题来自 Cambie、Jooken 与 Wagner。",
+     "contribution": "对树，树子图由其连通顶点集唯一确定，故 $av=\\mu$。对单圈图，所引定理给出 $\\mu>av$。因此圈秩至少为 $2$，而两圈见证图（如 $G(4044,523,297)$、$G_{500}$）达到秩 $2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short argument given the cited unicyclic theorem, but it needs an explicit witness from c2.",
+     "zh": "在已知单圈定理的前提下论证较短，但需要 c2 中的显式见证图。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e81cf6fcf8264589f9634ec4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'The minimum cycle rank |E|-|V|+1 among finite simple connected graphs with av(G)>μ(G) is two' is encoded as attainment (some connected G on Fin n with av>mu and rank exactly 2) together with the lower bound (every connected counterexample has rank ≥2). This is exactly the meaning of the minimum being 2. Cycle rank is computed in ℤ as `edgeFinset.card - n + 1`, so truncated subtraction cannot occur. Quantifying over `SimpleGraph (Fin n)` for all n covers all finite simple graphs up to isomorphism, and av, mu and rank are isomorphism invariants. Fin 0 cannot sneak in because it is not Connected. The fields correctly cite the tree equality, Proposition 1 and Corollary 3 as the ingredients."
+   },
+   "provenance": {
+    "whole_key": "e297a41157543f2ec9e9b7f6f0fe06fd0e3670be3606276fb0a372266dbdb039",
+    "child_key": "51a3303d15f59d792f735d69c78e5091a6d6482b5bc1098a9d74ab2ec9cf9e17",
+    "whole_proposal_sha256": "a0d1111dda1cbee19e6b665fb7e6639043ecf776f4f7af25638f255e7381ff13",
+    "whole_audit_sha256": "53fd63cf915f9c174b82f9f830363e4c44b8ec7073b93190958449f8020f7b7a",
+    "proposal_sha256": "3a2d362fd99c1f04fcc4a6a8dd4a9baec594deeba2147aaaeeebab3b51783caa",
+    "audit_sha256": "f0257a86e73aa45b32e2e77dd5aea83b8ae603743b53d32a6c1d9b5cd5ba4ea6"
+   }
+  },
+  {
+   "id": "direct-0cebec9d1909f8e85442963d",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c2518085e09bcddff8106d7dedbd44ecd99174d42c684e88ce3e9605a43a65f3",
+    "bytes": 12514,
+    "locator": "quote_1: bytes 10159..10215 sha256 e9aded922267178f684d5d8e09d15a073704267ff974d27abf3d9b5377a7aee7"
+   },
+   "lean": "import Mathlib\n\n/-- Connected sets of `G` (note.tex §1): nonempty vertex sets `S` with `G[S]` connected.\n(`SimpleGraph.Connected` includes nonemptiness.) -/\nnoncomputable def connSets {V : Type} [Fintype V] (G : SimpleGraph V) : Finset (Finset V) := by\n  classical exact Finset.univ.filter (fun S : Finset V => (G.induce (S : Set V)).Connected)\n\n/-- `av(G)`: mean of `|S|` over the connected sets of `G` (note.tex §1). -/\nnoncomputable def av {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ S ∈ connSets G, (S.card : ℚ)) / ((connSets G).card : ℚ)\n\n/-- Tree subgraphs of `G` (note.tex §1): subgraphs (vertex set + edge set) that are trees,\nincluding singletons, each choice of edges counted separately. -/\nnoncomputable def treeSubgraphs {V : Type} [Fintype V] (G : SimpleGraph V) :\n    Finset G.Subgraph := by\n  classical exact Finset.univ.filter (fun H : G.Subgraph => H.coe.IsTree)\n\n/-- `μ(G)`: mean order over all tree subgraphs of `G` (note.tex §1). -/\nnoncomputable def mu {V : Type} [Fintype V] (G : SimpleGraph V) : ℚ :=\n  (∑ H ∈ treeSubgraphs G, (H.verts.ncard : ℚ)) / ((treeSubgraphs G).card : ℚ)\n\n/-- Open (note.tex §3: \"The least order of any counterexample is not determined\"):\nis there a counterexample to `μ(G) ≥ av(G)` with fewer than 4641 vertices? -/\ndef wishpool_target_prop : Prop :=\n  ∃ n : ℕ, n < 4641 ∧ ∃ G : SimpleGraph (Fin n), G.Connected ∧ av G > mu G\n",
+   "target_sha256": "50f59c1124ad81530fba3a6e4e859bcf6a73ed1dd0d0394001e1222e99ad6eec",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "50f59c1124ad81530fba3a6e4e859bcf6a73ed1dd0d0394001e1222e99ad6eec",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:46.735029109Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$av$, $\\mu$ as in c1. A counterexample is a finite simple connected graph with $av(G)>\\mu(G)$.",
+     "domains": "$n\\in\\mathbb{N}$ (number of vertices), graphs on $n$ labelled vertices.",
+     "quantifiers": "There exist $n<4641$ and a finite simple connected graph $G$ on $n$ vertices with $av(G)>\\mu(G)$.",
+     "assumptions": "$G$ finite, simple, connected.",
+     "conclusions": "Open: does a counterexample to $\\mu(G)\\ge av(G)$ exist with fewer than $4641$ vertices (equivalently, is the least order of a counterexample smaller than the note's witness)? The note states the least order is not determined; the smallest known is $4641$.",
+     "boundaries": "Order exactly $4641$ is excluded (attained by $G(4044,523,297)$).",
+     "nonvacuity": "Counterexamples exist (Corollary 3), so the least order is a well-defined number in $[1,4641]$; whether it is $<4641$ is unknown from the source. Trees and unicyclic graphs are excluded by c3, so any smaller counterexample needs cycle rank $\\ge2$.",
+     "why_useful": "Pins down how small a counterexample to Question 1.9 of Cambie, Jooken and Wagner can be; the note leaves the least order undetermined.",
+     "prerequisites": "Corollary 3 (upper bound 4641), Proposition 1 and the tree case (cycle rank ≥ 2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: is there a counterexample on fewer than 4641 vertices?",
+     "statement": "Here $av(G)$ is the mean of $|S|$ over nonempty vertex sets $S$ with $G[S]$ connected, and $\\mu(G)$ is the mean number of vertices over all tree subgraphs of $G$ (single vertices included, each choice of edges counted separately). Call a finite simple connected graph with $av(G)>\\mu(G)$ a counterexample. Question: does a counterexample with fewer than $4641$ vertices exist? Equivalently, is the least order of a counterexample smaller than $4641$?",
+     "motivation": "Counterexamples to Cambie, Jooken and Wagner's Question 1.9 exist, but how small they can be is unknown.",
+     "credit": "Left open by Haobo Ma and Wenlin Zhang, in the context of Question 1.9 of Cambie, Jooken and Wagner.",
+     "contribution": "Known: a counterexample on $4641$ vertices exists, and any counterexample has cycle rank at least $2$ (trees and unicyclic graphs are excluded). The note states that the least order of a counterexample is not determined, so whether a smaller one exists remains open."
+    },
+    "zh": {
+     "title": "未解决：是否存在少于 4641 个顶点的反例？",
+     "statement": "这里 $av(G)$ 是 $G[S]$ 连通的非空顶点集 $S$ 的 $|S|$ 的平均值；$\\mu(G)$ 是 $G$ 的所有树子图（含单个顶点，不同的边选取分别计数）的顶点数的平均值。称满足 $av(G)>\\mu(G)$ 的有限简单连通图为反例。问题：是否存在顶点数少于 $4641$ 的反例？等价地，反例的最小阶是否小于 $4641$？",
+     "motivation": "Cambie、Jooken 与 Wagner 的问题 1.9 的反例已存在，但其最小规模未知。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在围绕 Cambie、Jooken 与 Wagner 问题 1.9 的讨论中留作未解决问题。",
+     "contribution": "已知：存在 $4641$ 个顶点的反例，且任何反例的圈秩至少为 $2$（树和单圈图被排除）。该文指出反例的最小阶尚未确定，因此是否存在更小的反例仍是开放的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem; the paper gives no approach beyond the explicit family.",
+     "zh": "未解决问题；除显式图族外，文中没有给出其他方法。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e81cf6fcf8264589f9634ec4"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-78d339be9aa89335f137ba1b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The paper explicitly leaves the least order of a counterexample open and gives 4641 as the smallest known witness, so `open_question` is the right role and the paper does not settle the proposition either way. The definitions are the same faithful ones as in c1. Restricting to connected graphs matches the setting of Question 1.9. The proposition is not trivially decidable by encoding: Fin 0 is not connected, and its negation is consistent with c2 because n<4641 is strict. The fields accurately describe the question and its context."
+   },
+   "provenance": {
+    "whole_key": "e297a41157543f2ec9e9b7f6f0fe06fd0e3670be3606276fb0a372266dbdb039",
+    "child_key": "28f9584847fbcd5ebd2277385ade04c2650d930e1309edde446060187802c42a",
+    "whole_proposal_sha256": "a0d1111dda1cbee19e6b665fb7e6639043ecf776f4f7af25638f255e7381ff13",
+    "whole_audit_sha256": "53fd63cf915f9c174b82f9f830363e4c44b8ec7073b93190958449f8020f7b7a",
+    "proposal_sha256": "9c8793adb11eab2119351f9eed0209c594687876162af670f6803ecd562e98ad",
+    "audit_sha256": "757e0485fad57521c18de4e4302ee5a70ad0827a503d56dd72be65f2bf6c3bf8"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s1"
+   ],
+   "title": "Unicyclic graphs satisfy mu(G) > av(G)",
+   "reason": "known_cited_result: the note states it as Proposition [onecycle, Theorem 1], i.e. Theorem 1 of the prior preprint 'Mean Subtree Order in Graphs with One Cycle'; the abstract says it 'was proved in Theorem 1 of that preprint', and the note only sketches a proof for completeness."
+  }
+ ]
+}

@@ -1,0 +1,848 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ovsienko-tabachnikov-first-dual-somos-integrality",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24412947-ovsienko-tabachnikov-s-dual-somos-integrality-conjectures-a-two-weight",
+  "revision": "f0d4ec5b01a1aa960f4639cc59f5ebdf387c909b",
+  "tree": "ae9e4d81382b810712411f371064899ff1567401"
+ },
+ "archive_sha256": "363837c4c94b1c66fa9d5586a349cf4ac431e41eaa26c3c11eaa867dcee3f66b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24412947\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24412948\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17382, \"sha256\": \"363837c4c94b1c66fa9d5586a349cf4ac431e41eaa26c3c11eaa867dcee3f66b\", \"url\": \"/api/v1/collected-papers/ovsienko-tabachnikov-first-dual-somos-integrality/files/source?version=2\"}, \"work\": \"ovsienko-tabachnikov-first-dual-somos-integrality\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-07f7207dc476d196eb8a0fc3",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 2248..2478 sha256 b91e4143a45023fb61b3754b8119bbbcb971b3fc3faf0dcd06eeeb6a9c57d637; quote_2: bytes 2703..3124 sha256 10a2b733406f3ddedc18b5c42868b477b18ba8a0b4d362429e6d0886e65c5aaf"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex obtained by forward division:\n-- A_j = 1 + c_j ε (0 ≤ j ≤ 3),\n-- A_{n+4} = (U (A_{n+1} A_{n+3})^p + V A_{n+2}^q) A_n⁻¹, U = 1 + u ε, V = 1 + v ε.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- `A` is an orbit of (eq:rec) in `D(K)`: the multiplicative exchange relation\n-- A_{n+4} A_n = U (A_{n+1} A_{n+3})^p + V A_{n+2}^q with A_j = 1 + c_j ε.\ndef IsOrbit (K : Type) [CommRing K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ)\n    (A : ℕ → DualNumber K) : Prop :=\n  (∀ j : Fin 4, A (j : ℕ) = dn 1 (c j : K)) ∧\n  ∀ n : ℕ, A (n + 4) * A n =\n    dn 1 (u : K) * (A (n + 1) * A (n + 3)) ^ p + dn 1 (v : K) * A (n + 2) ^ q\n\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q → ∀ u v : ℤ, ∀ c : Fin 4 → ℤ,\n    -- unique orbit in D(ℚ)\n    (IsOrbit ℚ p q u v c (dualOrbit ℚ p q u v c) ∧\n      ∀ A : ℕ → DualNumber ℚ, IsOrbit ℚ p q u v c A → A = dualOrbit ℚ p q u v c) ∧\n    -- unique orbit in D(ℝ)\n    (IsOrbit ℝ p q u v c (dualOrbit ℝ p q u v c) ∧\n      ∀ B : ℕ → DualNumber ℝ, IsOrbit ℝ p q u v c B → B = dualOrbit ℝ p q u v c) ∧\n    -- the real orbit is the coefficientwise image of the rational one\n    (∀ n : ℕ, (dualOrbit ℝ p q u v c n).fst = ((dualOrbit ℚ p q u v c n).fst : ℝ) ∧\n      (dualOrbit ℝ p q u v c n).snd = ((dualOrbit ℚ p q u v c n).snd : ℝ)) ∧\n    -- all a_n are positive integers\n    (∀ n : ℕ, ∃ z : ℤ, 0 < z ∧ (dualOrbit ℚ p q u v c n).fst = z) ∧\n    -- each four consecutive a_n are pairwise coprime\n    (∀ n i j : ℕ, n ≤ i → i ≤ n + 3 → n ≤ j → j ≤ n + 3 → i ≠ j →\n      IsCoprime (dualOrbit ℚ p q u v c i).fst.num (dualOrbit ℚ p q u v c j).fst.num) ∧\n    -- integrality of all shadows iff (q-2)u = (2p-2)v\n    ((∀ n : ℕ, ∃ z : ℤ, (dualOrbit ℚ p q u v c n).snd = z) ↔\n      ((q : ℤ) - 2) * u = (2 * (p : ℤ) - 2) * v)\n",
+   "target_sha256": "9114a4834cba8c40e579728aaa0458c92099d0dd37d5648630cd9338d2ef4c22",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9114a4834cba8c40e579728aaa0458c92099d0dd37d5648630cd9338d2ef4c22",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:46:49.926148067Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D(K)=K[\\varepsilon]/(\\varepsilon^2)$ for $K=\\mathbb Q,\\mathbb R$ (Mathlib `DualNumber K`); an element is $a+b\\varepsilon$ with real part $a$ and shadow $b$. $U=1+u\\varepsilon$, $V=1+v\\varepsilon$. An orbit of (eq:rec) is a sequence $(A_n)_{n\\ge0}$ in $D(K)$ with $A_j=1+c_j\\varepsilon$ for $0\\le j\\le3$ and $A_{n+4}A_n=U(A_{n+1}A_{n+3})^p+VA_{n+2}^q$ for all $n\\ge0$. Write $A_n=a_n+b_n\\varepsilon$.",
+     "domains": "$p,q$ positive integers; $u,v\\in\\mathbb Z$; $c=(c_0,c_1,c_2,c_3)\\in\\mathbb Z^4$; indices $n\\in\\mathbb N$; orbits are sequences in $D(\\mathbb Q)$ and $D(\\mathbb R)$.",
+     "quantifiers": "For all $p,q>0$, all $u,v\\in\\mathbb Z$ and all $c\\in\\mathbb Z^4$: there is exactly one orbit in $D(\\mathbb Q)$ and exactly one in $D(\\mathbb R)$, the real one is the coefficientwise image of the rational one; for all $n$, $a_n$ is a positive integer; for all $n$ and all distinct $i,j\\in[n,n+3]$, $\\gcd(a_i,a_j)=1$; and ($\\forall n$, $b_n\\in\\mathbb Z$) iff $(q-2)u=(2p-2)v$.",
+     "assumptions": "$p,q\\ge1$ integers, $u,v$ arbitrary integers, initial data $A_j=1+c_j\\varepsilon$ with $c_j\\in\\mathbb Z$. No other hypotheses.",
+     "conclusions": "(i) Existence and uniqueness of the orbit in $D(\\mathbb Q)$ and in $D(\\mathbb R)$, the latter being the coefficientwise image of the former. (ii) Every $a_n$ is a positive integer. (iii) Any four consecutive $a_n$ are pairwise coprime. (iv) For each fixed $c$: $b_n\\in\\mathbb Z$ for every $n\\ge0$ iff $(q-2)u=(2p-2)v$.",
+     "boundaries": "$p=1,q=2$: the criterion holds for every $(u,v)$. $u=v=0$ (homogeneous) always satisfies it. $q=0$ or $p=0$ are excluded (positivity). Index $n=0$ is included.",
+     "nonvacuity": "All parameters range over nonempty sets and the statement is unconditional; both sides of the equivalence occur: e.g. $u=v=0$ gives integral shadows, while $p=q=1,u=1,v=0,c=0$ gives $b_8=159/2$ (note.tex, Section 4 and Section 6).",
+     "why_useful": "Gives the necessary and sufficient condition for integral shadows for all positive $p,q$ including simultaneous weights, settling the conjecture after Corollary 5.2 of Ovsienko–Tabachnikov (arXiv:1705.01623v1) for both deformations.",
+     "prerequisites": "Lemma lem:local (local obstruction, candidate c2) and Lemma lem:real (positivity, monotonicity, coprimality of the real recurrence, candidate c3). Builds on Hone (SIGMA 2007, Proposition 1) and Ovsienko–Tabachnikov Corollary 5.2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-weight integrality classification for dual Somos-4-type recurrences",
+     "statement": "Let $D(K)=K[\\varepsilon]/(\\varepsilon^2)$ for $K=\\mathbb Q,\\mathbb R$; write an element as $a+b\\varepsilon$ with real part $a$ and shadow $b$. Fix integers $p,q\\ge1$, $u,v\\in\\mathbb Z$ and $c=(c_0,c_1,c_2,c_3)\\in\\mathbb Z^4$, and put $U=1+u\\varepsilon$, $V=1+v\\varepsilon$. An orbit is a sequence $(A_n)_{n\\ge0}$ in $D(K)$ with $A_j=1+c_j\\varepsilon$ for $0\\le j\\le3$ and $A_{n+4}A_n=U(A_{n+1}A_{n+3})^p+VA_{n+2}^q$ for all $n\\ge0$; write $A_n=a_n+b_n\\varepsilon$. Then: (i) there is exactly one orbit in $D(\\mathbb Q)$ and exactly one in $D(\\mathbb R)$, and the real one is the coefficientwise image of the rational one; (ii) every $a_n$ is a positive integer; (iii) any four consecutive $a_n$ are pairwise coprime; (iv) for each fixed $c$, $b_n\\in\\mathbb Z$ for every $n\\ge0$ if and only if $(q-2)u=(2p-2)v$.",
+     "motivation": "Somos-4-type recurrences exhibit the Laurent-phenomenon-style integrality of cluster algebras. Ovsienko and Tabachnikov studied their deformations over dual numbers, whose shadows are first-order perturbations, and conjectured exactly when the shadows stay integral. A complete criterion with both weights allowed settles their conjectures at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Sufficient directions for the singly weighted families are due to Ovsienko–Tabachnikov (Corollary 5.2); the case $p=1,u=0$ follows from Hone (2007, Proposition 1), whose coprimality-and-congruence argument the proof adapts.",
+     "contribution": "The proof first shows the real-part recurrence is positive, increasing and has coprime windows, so all dual denominators are units and the orbit is unique. A local divisibility lemma in $\\mathbb Z[\\varepsilon]/(\\varepsilon^2)$ then shows that integrality of the next term is equivalent to $a_n\\mid\\kappa$ with $\\kappa=(2p-2)v-(q-2)u$. If $\\kappa=0$ induction gives integrality; if $\\kappa\\ne0$ unboundedness of $a_n$ forces a failure."
+    },
+    "zh": {
+     "title": "对偶 Somos-4 型递推的双权重整性分类",
+     "statement": "设 $D(K)=K[\\varepsilon]/(\\varepsilon^2)$，$K=\\mathbb Q,\\mathbb R$；其元素写作 $a+b\\varepsilon$，$a$ 为实部，$b$ 为影子（shadow）。固定整数 $p,q\\ge1$，$u,v\\in\\mathbb Z$ 以及 $c=(c_0,c_1,c_2,c_3)\\in\\mathbb Z^4$，令 $U=1+u\\varepsilon$，$V=1+v\\varepsilon$。轨道是 $D(K)$ 中满足 $A_j=1+c_j\\varepsilon$（$0\\le j\\le3$）且对所有 $n\\ge0$ 有 $A_{n+4}A_n=U(A_{n+1}A_{n+3})^p+VA_{n+2}^q$ 的序列 $(A_n)_{n\\ge0}$；记 $A_n=a_n+b_n\\varepsilon$。则：(i) 在 $D(\\mathbb Q)$ 与 $D(\\mathbb R)$ 中各有且仅有一条轨道，且实数轨道是有理轨道的逐系数像；(ii) 每个 $a_n$ 都是正整数；(iii) 任意四个连续的 $a_n$ 两两互素；(iv) 对每个固定的 $c$，对所有 $n\\ge0$ 都有 $b_n\\in\\mathbb Z$ 当且仅当 $(q-2)u=(2p-2)v$。",
+     "motivation": "Somos-4 型递推体现了与簇代数相关的 Laurent 现象式整性。Ovsienko 与 Tabachnikov 研究了它们在对偶数上的形变（影子即一阶扰动），并猜想了影子保持整数的确切条件。允许两个权重的完整判据同时解决了他们的猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。单权重族的充分性方向来自 Ovsienko–Tabachnikov（推论 5.2）；情形 $p=1,u=0$ 可由 Hone（2007，命题 1）得到，证明改造了其互素与同余论证。",
+     "contribution": "证明首先说明实部递推为正、递增且连续窗口互素，因此对偶数的所有分母都是单位，轨道唯一。随后在 $\\mathbb Z[\\varepsilon]/(\\varepsilon^2)$ 中的局部整除引理表明，下一项的整性等价于 $a_n\\mid\\kappa$，其中 $\\kappa=(2p-2)v-(q-2)u$。若 $\\kappa=0$，归纳得整性；若 $\\kappa\\ne0$，由 $a_n$ 无界必出现失败。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the paper's main theorem and combines the local lemma with the real-part analysis, so it is the hardest target.",
+     "zh": "这是本文的主定理，综合了局部引理与实部分析，是最困难的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-447be1044c81df1407feb7f3"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-65aaf77ff99f660867f395bb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `dualOrbit` is the forward-division orbit of (eq:rec) with A_j = 1 + c_j ε (`dn 1 (c j)`), U = `dn 1 u`, V = `dn 1 v`, built from Mathlib's TrivSqZeroExt inverse, which is (a+bε)^{-1} = a^{-1} - b a^{-2} ε exactly as in Section 1; `IsOrbit` is the multiplicative exchange relation with the same initial data, so existence plus uniqueness over ℚ and ℝ is stated correctly. The coefficientwise-image conjunct, positive integrality of a_n, pairwise coprimality of four consecutive terms (via `.num`, equal to the integer value given the integrality conjunct), and the iff `(∀ n, ∃ z : ℤ, b_n = z) ↔ ((q:ℤ)-2)*u = (2*(p:ℤ)-2)*v` with c fixed outside the iff match Theorem 1.1 exactly, with p,q>0 and no ℕ-subtraction pitfall. Both sides of the equivalence occur (u=v=0 versus p=q=1,u=1,v=0,c=0 with b_8=159/2), so the statement is nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "c3b95c32c3a2d5acb419e32d73123ad5327295fd6a44ff90c6107d32e76ede11",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "0565b75dd9fa3a28295eb9da9035c2b7e90b668e8d0a4846d36ca6116e793deb",
+    "audit_sha256": "195ef4eaa9c93be4286cbd164c9a6c6d20223f2fdc01f89526454dbaf51c4d59"
+   }
+  },
+  {
+   "id": "direct-447be1044c81df1407feb7f3",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 4684..4706 sha256 a9e6d431de96b642af943760496327b1f870b195cd4c1bcdb604687289b8fbb8; quote_2: bytes 4897..5300 sha256 6cc10ca7c97649e1a36c197568102cf586d38da2a9bb3f7160fe03e28fd4af15"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `R = D(ℤ) = ℤ[ε]/(ε²)` (Mathlib's `DualNumber ℤ`),\n-- real part `.fst`, shadow `.snd`; note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- Lemma (lem:local) of note.tex, with U = 1 + u ε, V = 1 + v ε and\n-- κ = (2p-2)v - (q-2)u (eq:kappa).\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q → ∀ u v : ℤ,\n  ∀ A B C D E F G H : DualNumber ℤ,\n    E * A = dn 1 u * (B * D) ^ p + dn 1 v * C ^ q →\n    F * B = dn 1 u * (C * E) ^ p + dn 1 v * D ^ q →\n    G * C = dn 1 u * (D * F) ^ p + dn 1 v * E ^ q →\n    H * D = dn 1 u * (E * G) ^ p + dn 1 v * F ^ q →\n    E.fst ≠ 0 →\n    IsCoprime E.fst B.fst → IsCoprime E.fst C.fst → IsCoprime E.fst D.fst →\n    (E ∣ dn 1 u * (F * H) ^ p + dn 1 v * G ^ q ↔\n      E.fst ∣ (2 * (p : ℤ) - 2) * v - ((q : ℤ) - 2) * u)\n",
+   "target_sha256": "3cd146ccdd626eadb6e5d65f4986841ad009c4f9ed8e19be702cc71619510a82",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3cd146ccdd626eadb6e5d65f4986841ad009c4f9ed8e19be702cc71619510a82",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:46:59.126698365Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R=D(\\mathbb Z)=\\mathbb Z[\\varepsilon]/(\\varepsilon^2)$ (Mathlib `DualNumber ℤ`), $U=1+u\\varepsilon$, $V=1+v\\varepsilon$, $\\kappa=(2p-2)v-(q-2)u\\in\\mathbb Z$. Real part of $X=x+x'\\varepsilon$ is $x$.",
+     "domains": "$p,q$ positive integers, $u,v\\in\\mathbb Z$, $A,\\dots,H\\in R$.",
+     "quantifiers": "For all $p,q>0$, $u,v\\in\\mathbb Z$, and all $A,B,C,D,E,F,G,H\\in R$ satisfying the four exchange equations and the coprimality hypotheses, the equivalence holds.",
+     "assumptions": "$EA=U(BD)^p+VC^q$, $FB=U(CE)^p+VD^q$, $GC=U(DF)^p+VE^q$, $HD=U(EG)^p+VF^q$ in $R$; the real part $e$ of $E$ is nonzero and $\\gcd(e,b)=\\gcd(e,c)=\\gcd(e,d)=1$ for the real parts $b,c,d$ of $B,C,D$.",
+     "conclusions": "$E$ divides $U(FH)^p+VG^q$ in $R$ iff $e$ divides $\\kappa$ in $\\mathbb Z$.",
+     "boundaries": "$e=\\pm1$: both sides true. $\\kappa=0$: both sides true. $A$ is otherwise unconstrained.",
+     "nonvacuity": "Any eight consecutive terms $A_{n-4},\\dots,A_{n+3}$ of an integral dual orbit (e.g. $u=v=0$, $c=0$, $n=4$) satisfy the hypotheses, as used in the proof of Theorem thm:main.",
+     "why_useful": "The key step: it reduces integrality of the next term $A_{n+4}$ to the integer divisibility $a_n\\mid\\kappa$, giving both directions of the main theorem and the exact first-failure denominator.",
+     "prerequisites": "Bezout in $\\mathbb Z$ (units of $R/(E)$), $(1+w\\varepsilon)^m=1+mw\\varepsilon$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Local obstruction lemma in the integer dual numbers",
+     "statement": "Let $R=\\mathbb Z[\\varepsilon]/(\\varepsilon^2)$, $p,q\\ge1$, $u,v\\in\\mathbb Z$, $U=1+u\\varepsilon$, $V=1+v\\varepsilon$ and $\\kappa=(2p-2)v-(q-2)u$. Let $A,B,C,D,E,F,G,H\\in R$ satisfy $EA=U(BD)^p+VC^q$, $FB=U(CE)^p+VD^q$, $GC=U(DF)^p+VE^q$, $HD=U(EG)^p+VF^q$. Suppose the real part $e$ of $E$ is nonzero and coprime to the real parts of $B$, $C$ and $D$. Then $E$ divides $U(FH)^p+VG^q$ in $R$ if and only if $e$ divides $\\kappa$ in $\\mathbb Z$.",
+     "motivation": "Integrality of the next term of the dual recurrence amounts to divisibility by the current term $E$ in the integer dual numbers. This lemma turns that divisibility into a single integer condition on the real part, which drives both directions of the main theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, adapting Hone's (SIGMA 2007) coprimality-and-congruence argument to the quotient of the integer dual-number ring.",
+     "contribution": "The proof works modulo $E$ in $R$, where the real part $e$ makes the relevant elements units by Bézout in $\\mathbb Z$. Using $(1+w\\varepsilon)^m=1+mw\\varepsilon$, it reduces the four exchange relations to an identity showing that $U(FH)^p+VG^q$ is congruent mod $E$ to a unit multiple of $\\kappa\\varepsilon$-type data. Divisibility then holds exactly when $e\\mid\\kappa$."
+    },
+    "zh": {
+     "title": "整系数对偶数中的局部障碍引理",
+     "statement": "设 $R=\\mathbb Z[\\varepsilon]/(\\varepsilon^2)$，$p,q\\ge1$，$u,v\\in\\mathbb Z$，$U=1+u\\varepsilon$，$V=1+v\\varepsilon$，$\\kappa=(2p-2)v-(q-2)u$。设 $A,B,C,D,E,F,G,H\\in R$ 满足 $EA=U(BD)^p+VC^q$，$FB=U(CE)^p+VD^q$，$GC=U(DF)^p+VE^q$，$HD=U(EG)^p+VF^q$。假设 $E$ 的实部 $e$ 非零，且与 $B$、$C$、$D$ 的实部互素。则 $E$ 在 $R$ 中整除 $U(FH)^p+VG^q$ 当且仅当 $e$ 在 $\\mathbb Z$ 中整除 $\\kappa$。",
+     "motivation": "对偶递推下一项的整性等价于在整系数对偶数中被当前项 $E$ 整除。该引理把这一整除性化为关于实部的单一整数条件，从而推动主定理的两个方向。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，改造了 Hone（SIGMA 2007）的互素与同余论证，应用于整系数对偶数环的商环。",
+     "contribution": "证明在 $R$ 中模 $E$ 进行，其中实部 $e$ 借助 $\\mathbb Z$ 中的 Bézout 关系使相关元素成为单位。利用 $(1+w\\varepsilon)^m=1+mw\\varepsilon$，把四个交换关系化为一个恒等式，表明 $U(FH)^p+VG^q$ 模 $E$ 同余于与 $\\kappa$ 相关的量乘以单位。因此整除当且仅当 $e\\mid\\kappa$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the technical core of the paper and requires careful algebra in the quotient ring.",
+     "zh": "它是本文的技术核心，需要在商环中做细致的代数运算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The four exchange equations in `DualNumber ℤ`, the hypotheses `E.fst ≠ 0` and `IsCoprime E.fst B.fst/C.fst/D.fst` (equivalent to gcd 1 in ℤ), and the conclusion `E ∣ dn 1 u * (F*H)^p + dn 1 v * G^q ↔ E.fst ∣ (2p-2)v-(q-2)u` reproduce Lemma 2.1 with κ from (eq:kappa), computed in ℤ. The standing assumptions p,q>0 are kept, nothing is added or dropped, and the hypotheses are satisfied by any eight consecutive terms of an integral orbit (e.g. u=v=0, c=0)."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "fb3d7b650335f084724e76870e1d1623303d98924eda45d616f21a874c1655fa",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "8f8ddada1225ce620e82a5872183eb58e5ec7b73d29dbf5d007814416a89a1c5",
+    "audit_sha256": "70f3cc6d178f7ae366d94641951a86424144c685c582dd9c95ca30f5822e84c1"
+   }
+  },
+  {
+   "id": "direct-65aaf77ff99f660867f395bb",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 6818..7125 sha256 97f8d69bdd22bc99bebb5356269f162a8551712b6b74f3f97f76c94182e804e9"
+   },
+   "lean": "import Mathlib\n\n-- The rational real-part recurrence (eq:real) of note.tex, by forward division:\n-- a_0 = a_1 = a_2 = a_3 = 1, a_{n+4} = ((a_{n+1} a_{n+3})^p + a_{n+2}^q) / a_n.\nnoncomputable def realSeq (p q : ℕ) : ℕ → ℚ\n  | 0 => 1\n  | 1 => 1\n  | 2 => 1\n  | 3 => 1\n  | n + 4 => ((realSeq p q (n + 1) * realSeq p q (n + 3)) ^ p + realSeq p q (n + 2) ^ q)\n      / realSeq p q n\n\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q →\n    -- everywhere positive (so the division is always defined)\n    (∀ n : ℕ, 0 < realSeq p q n) ∧\n    -- strictly increasing from index 3\n    (∀ n : ℕ, 3 ≤ n → realSeq p q n < realSeq p q (n + 1)) ∧\n    -- in an integral prefix, four consecutive terms are pairwise coprime\n    (∀ N : ℕ, (∀ n : ℕ, n ≤ N → ∃ z : ℤ, realSeq p q n = z) →\n      ∀ n i j : ℕ, n + 3 ≤ N → n ≤ i → i ≤ n + 3 → n ≤ j → j ≤ n + 3 → i ≠ j →\n        IsCoprime (realSeq p q i).num (realSeq p q j).num)\n",
+   "target_sha256": "744dbc9ad442e6d1b31bf5131fbd3121e84b0e37d017b0e223059f6f7b405aab",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "744dbc9ad442e6d1b31bf5131fbd3121e84b0e37d017b0e223059f6f7b405aab",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:07.694315929Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The rational sequence $a_0=a_1=a_2=a_3=1$, $a_{n+4}=((a_{n+1}a_{n+3})^p+a_{n+2}^q)/a_n$ (forward division, defined since all terms are positive).",
+     "domains": "$p,q$ positive integers; $a_n\\in\\mathbb Q$; indices $n,N,i,j\\in\\mathbb N$.",
+     "quantifiers": "For all $p,q>0$: for all $n$, $a_n>0$; for all $n\\ge3$, $a_{n+1}>a_n$; for all $N$, if $a_0,\\dots,a_N$ are integers then for all $n$ with $n+3\\le N$ and distinct $i,j\\in[n,n+3]$, $\\gcd(a_i,a_j)=1$.",
+     "assumptions": "$p,q\\ge1$ (standing assumption of the note).",
+     "conclusions": "Everywhere positive; strictly increasing from index 3; four consecutive terms in an integral prefix are pairwise coprime.",
+     "boundaries": "Increase is strict only from $n=3$ ($a_0=\\dots=a_3=1$). Prefix with $N<3$ gives no windows.",
+     "nonvacuity": "The sequence is explicitly defined; e.g. $p=1,q=2$ gives $1,1,1,1,2,3,7,23,59,\\dots$ (shadow-certificate.csv).",
+     "why_useful": "Makes all dual denominators units, gives unboundedness of $a_n$ (needed for the converse) and supplies the coprimality hypotheses of the local lemma.",
+     "prerequisites": "Elementary induction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Positivity, monotonicity and coprime windows of the real-part recurrence",
+     "statement": "For integers $p,q\\ge1$ define the rational sequence $a_0=a_1=a_2=a_3=1$, $a_{n+4}=((a_{n+1}a_{n+3})^p+a_{n+2}^q)/a_n$. Then $a_n>0$ for all $n$, and $a_{n+1}>a_n$ for all $n\\ge3$. Moreover, for every $N$, if $a_0,\\dots,a_N$ are all integers, then for every $n$ with $n+3\\le N$ any two distinct terms among $a_n,\\dots,a_{n+3}$ are coprime.",
+     "motivation": "Positivity makes all divisions by real parts legitimate, so every dual-number denominator is a unit. Growth gives unboundedness of $a_n$, needed for the converse direction, and coprimality supplies the hypotheses of the local lemma.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the coprimality argument follows the style of Hone's proof for Somos-4.",
+     "contribution": "Everything is by elementary induction on $n$. Positivity and monotonicity follow from the recurrence and the initial values all equal to $1$. Coprimality of a window is propagated by the recurrence, since a common prime of two terms would divide a neighbouring term and descend to the initial ones, which equal $1$."
+    },
+    "zh": {
+     "title": "实部递推的正性、单调性与互素窗口",
+     "statement": "对整数 $p,q\\ge1$，定义有理序列 $a_0=a_1=a_2=a_3=1$，$a_{n+4}=((a_{n+1}a_{n+3})^p+a_{n+2}^q)/a_n$。则对所有 $n$ 有 $a_n>0$，且对所有 $n\\ge3$ 有 $a_{n+1}>a_n$。此外，对任意 $N$，若 $a_0,\\dots,a_N$ 均为整数，则对每个满足 $n+3\\le N$ 的 $n$，$a_n,\\dots,a_{n+3}$ 中任意两个不同的项互素。",
+     "motivation": "正性使得对实部做除法合法，从而对偶数的所有分母都是单位。增长性给出 $a_n$ 无界，这是逆向推断所需；互素性则提供局部引理的假设。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；互素论证沿用 Hone 对 Somos-4 的证明思路。",
+     "contribution": "全部证明是对 $n$ 的初等归纳。正性与单调性由递推式及全为 $1$ 的初值得到。窗口互素由递推传递：两项的公共素因子会整除相邻项，并向下追溯到初值，而初值均为 $1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and proved by elementary induction, so it is the easiest entry point.",
+     "zh": "它自成一体，只需初等归纳，是最容易入手的目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`realSeq` is defined from the recurrence (eq:real) itself with a_0..a_3=1 by forward division over ℚ, not from a value table; the positivity conjunct guarantees that Lean's x/0=0 convention is never invoked, so it agrees with the multiplicative recurrence. Positivity for all n, strict increase a_n < a_{n+1} for n ≥ 3, and pairwise coprimality of four consecutive terms within any integral prefix a_0..a_N (windows with n+3 ≤ N) are exactly the three assertions of Lemma 3.1."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "88662074a92521663fb840bab178e40be89de87151f06bacb895955a8a0da276",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "b486b6431ca4c2e6bd0f547672f2739a10e9bedd8abefb48f87789f32b4f7e70",
+    "audit_sha256": "2f810322d123704ae0f220bbe3de65e4b8d68fbf62f6850bcaa49acdad274b1b"
+   }
+  },
+  {
+   "id": "direct-a7f9ebd6e10a6f8f875f1259",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 9752..10110 sha256 171ed0d35f57c30d3b503d9e9f8022ced7db01bc5885c4218f4bc7e28fee31b1"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division:\n-- A_j = 1 + c_j ε (0 ≤ j ≤ 3),\n-- A_{n+4} = (U (A_{n+1} A_{n+3})^p + V A_{n+2}^q) A_n⁻¹, U = 1 + u ε, V = 1 + v ε.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- Corollary (cor:failure): κ = (2p-2)v - (q-2)u ≠ 0,\n-- m = min {n ≥ 4 : a_n ∤ κ}; \"a_n ∣ κ\" is encoded as κ = a_n · k for some k ∈ ℤ.\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q → ∀ u v : ℤ, ∀ c : Fin 4 → ℤ,\n    let a : ℕ → ℚ := fun n => (dualOrbit ℚ p q u v c n).fst\n    let b : ℕ → ℚ := fun n => (dualOrbit ℚ p q u v c n).snd\n    let κ : ℤ := (2 * (p : ℤ) - 2) * v - ((q : ℤ) - 2) * u\n    κ ≠ 0 →\n    ∃ m : ℕ, IsLeast {n : ℕ | 4 ≤ n ∧ ¬ ∃ k : ℤ, (κ : ℚ) = a n * k} m ∧\n      -- b_{m+4} is the first noninteger shadow\n      (∀ n : ℕ, n < m + 4 → ∃ z : ℤ, b n = z) ∧\n      (¬ ∃ z : ℤ, b (m + 4) = z) ∧\n      -- its reduced denominator is a_m / gcd(a_m, κ)\n      ((b (m + 4)).den : ℚ) = a m / (Int.gcd (a m).num κ : ℚ) ∧\n      -- index and denominator are independent of c (the real parts do not depend on c)\n      (∀ c' : Fin 4 → ℤ, ∀ n : ℕ, (dualOrbit ℚ p q u v c' n).fst = a n) ∧\n      -- failure index at most |κ| + 7\n      m + 4 ≤ κ.natAbs + 7 ∧\n      -- odd κ: failure index 8, denominator 2\n      (Odd κ → m + 4 = 8 ∧ (b (m + 4)).den = 2)\n",
+   "target_sha256": "5e01e16384dd43e4ae691f7baa2388918e047c333cc1c18fdf58e0fb73fe42e2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5e01e16384dd43e4ae691f7baa2388918e047c333cc1c18fdf58e0fb73fe42e2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:17.068682137Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orbit $A_n=a_n+b_n\\varepsilon$ of (eq:rec) in $D(\\mathbb Q)$ as in c1; $\\kappa=(2p-2)v-(q-2)u$; $m=\\min\\{n\\ge4: a_n\\nmid\\kappa\\}$.",
+     "domains": "$p,q$ positive integers, $u,v\\in\\mathbb Z$, $c\\in\\mathbb Z^4$, $m,n\\in\\mathbb N$.",
+     "quantifiers": "For all $p,q>0$, $u,v$, $c$ with $\\kappa\\neq0$: the minimum $m$ exists and $b_n\\in\\mathbb Z$ for all $n<m+4$, $b_{m+4}\\notin\\mathbb Z$, the reduced denominator of $b_{m+4}$ equals $a_m/\\gcd(a_m,\\kappa)$; $a_n$ (hence $m$ and the denominator) does not depend on $c$; $m+4\\le|\\kappa|+7$; if $\\kappa$ is odd, $m+4=8$ and the denominator is 2.",
+     "assumptions": "$p,q\\ge1$, $\\kappa\\ne0$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$\\kappa=0$ excluded (then all shadows integral by c1). Minimal possible failure index is 8.",
+     "nonvacuity": "$p=q=1,u=1,v=0$ gives $\\kappa=1\\ne0$; the note records $b_8=159/2$ for $c=0$ (Section 4 remark and Section 6).",
+     "why_useful": "Locates the first failure and its exact denominator independently of initial shadows; gives the $b_9$ statement of the first family and the odd-$q$ failure at index 8 of the second family.",
+     "prerequisites": "c1 (integrality of $a_n$, unboundedness), c2 (local lemma and its key identity eq:key)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact first noninteger shadow and its reduced denominator",
+     "statement": "In the setting of the main classification (orbit $A_n=a_n+b_n\\varepsilon$ in $D(\\mathbb Q)$, $p,q\\ge1$, $u,v\\in\\mathbb Z$, $c\\in\\mathbb Z^4$), let $\\kappa=(2p-2)v-(q-2)u\\ne0$ and $m=\\min\\{n\\ge4: a_n\\nmid\\kappa\\}$. Then this minimum exists, $b_n\\in\\mathbb Z$ for all $n<m+4$, and $b_{m+4}\\notin\\mathbb Z$, with reduced denominator $a_m/\\gcd(a_m,\\kappa)$. The index $m$ and the denominator do not depend on $c$, and $m+4\\le|\\kappa|+7$. If $\\kappa$ is odd, then $m+4=8$ and the denominator is $2$.",
+     "motivation": "Beyond deciding integrality, one wants to know where it first fails and how badly. This pins down the failure exactly and shows it is governed by the real orbit and $\\kappa$ alone.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "By the local lemma, $b_{n+4}$ is integral given earlier integrality exactly when $a_n\\mid\\kappa$, and otherwise its denominator is $a_n/\\gcd(a_n,\\kappa)$. Since the $a_n$ are integers that are unbounded and increasing, some $a_n$ exceeds $|\\kappa|$ and so fails to divide $\\kappa$, giving the bound on $m$. The real parts do not involve $c$, giving independence."
+    },
+    "zh": {
+     "title": "第一个非整数影子的精确位置及其既约分母",
+     "statement": "在主分类定理的设定下（$D(\\mathbb Q)$ 中的轨道 $A_n=a_n+b_n\\varepsilon$，$p,q\\ge1$，$u,v\\in\\mathbb Z$，$c\\in\\mathbb Z^4$），设 $\\kappa=(2p-2)v-(q-2)u\\ne0$，$m=\\min\\{n\\ge4: a_n\\nmid\\kappa\\}$。则该最小值存在，对所有 $n<m+4$ 有 $b_n\\in\\mathbb Z$，而 $b_{m+4}\\notin\\mathbb Z$，其既约分母为 $a_m/\\gcd(a_m,\\kappa)$。指标 $m$ 与分母均与 $c$ 无关，且 $m+4\\le|\\kappa|+7$。若 $\\kappa$ 为奇数，则 $m+4=8$，分母为 $2$。",
+     "motivation": "除判定整性外，人们还想知道整性在何处首次失效以及失效程度。本结果精确确定失效位置，并表明它仅由实轨道与 $\\kappa$ 决定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "由局部引理，在之前各项均整的前提下，$b_{n+4}$ 为整数当且仅当 $a_n\\mid\\kappa$，否则其分母为 $a_n/\\gcd(a_n,\\kappa)$。由于 $a_n$ 是无界递增的整数，必有某个 $a_n$ 超过 $|\\kappa|$ 而不能整除 $\\kappa$，由此得到 $m$ 的上界。实部不含 $c$，故结论与 $c$ 无关。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It refines the main theorem and needs it together with the local lemma, but adds only moderate new work.",
+     "zh": "它细化了主定理，需要借助主定理与局部引理，但新增工作量适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-07f7207dc476d196eb8a0fc3"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-447be1044c81df1407feb7f3"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-65aaf77ff99f660867f395bb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With κ ≠ 0, `IsLeast {n | 4 ≤ n ∧ ¬∃ k:ℤ, κ = a_n k} m` defines m = min{n≥4 : a_n ∤ κ} (the ℚ encoding coincides with ℤ divisibility because a_n is a positive integer); the conclusions give integrality of b_n for n < m+4, non-integrality of b_{m+4}, reduced denominator `(b (m+4)).den = a_m / gcd(a_m.num, κ)`, independence of the real parts (hence of m and the denominator) from c, the bound m+4 ≤ |κ|+7, and for odd κ the index 8 and denominator 2. These are exactly the assertions of Corollary 3.2 with no strengthening or weakening; κ≠0 is attainable (e.g. p=q=1, u=1, v=0)."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "015417d4970e73b0bd8f24ef338f73085f6a2337616f8f46db80f13d02068ff5",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "e51d2d05ac03fc88c2e370b8394f8a3aa2f30f585b9416d634ffa7e4f09b1a85",
+    "audit_sha256": "ea32ca8d197af18bcaa5a5f065e36499ffbffeb5a574ce3aa62fa6fce860ed97"
+   }
+  },
+  {
+   "id": "direct-8b7f88d25866c980aaf7065e",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 10991..11257 sha256 f3e44e0809aa2162b17ceb76d52d055d805101f4d19645c6c3bef7ec6f3e0b5b"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- (u,v) admissible for the fixed initial tuple c: every shadow b_n is an integer.\ndef IntShadows (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, (dualOrbit ℚ p q u v c n).snd = z\n\n-- Corollary (cor:weights); g = gcd(2p-2, |q-2|) (Int.gcd takes absolute values).\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q →\n    (∀ c : Fin 4 → ℤ, IntShadows p q 0 0 c) ∧\n    (p = 1 ∧ q = 2 → ∀ u v : ℤ, ∀ c : Fin 4 → ℤ, IntShadows p q u v c) ∧\n    (¬ (p = 1 ∧ q = 2) →\n      0 < Int.gcd (2 * (p : ℤ) - 2) ((q : ℤ) - 2) ∧\n      ∀ u v : ℤ, ∀ c : Fin 4 → ℤ,\n        (IntShadows p q u v c ↔\n          ∃ t : ℤ,\n            u = t * ((2 * (p : ℤ) - 2) / (Int.gcd (2 * (p : ℤ) - 2) ((q : ℤ) - 2) : ℤ)) ∧\n            v = t * (((q : ℤ) - 2) / (Int.gcd (2 * (p : ℤ) - 2) ((q : ℤ) - 2) : ℤ))))\n",
+   "target_sha256": "31824b859ec1e648e012f6462847d8693b41fcd6f9dc81a139beaf830c44b845",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "31824b859ec1e648e012f6462847d8693b41fcd6f9dc81a139beaf830c44b845",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:25.366785043Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$(u,v)$ is admissible (for given $p,q$ and fixed $c$) if all shadows $b_n$ of the orbit of (eq:rec) are integers. $g=\\gcd(2p-2,|q-2|)$.",
+     "domains": "$p,q$ positive integers; $u,v,t\\in\\mathbb Z$; $c\\in\\mathbb Z^4$.",
+     "quantifiers": "For all $p,q>0$: (a) for all $c$, $(0,0)$ is admissible; (b) if $p=1,q=2$, every $(u,v)$ is admissible for every $c$; (c) otherwise $g>0$ and for all $u,v,c$: $(u,v)$ admissible iff $\\exists t\\in\\mathbb Z$ with $(u,v)=t((2p-2)/g,(q-2)/g)$.",
+     "assumptions": "$p,q\\ge1$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "Includes cases where one coordinate is zero ($p=1,q\\ne2$ or $q=2,p\\ne1$).",
+     "nonvacuity": "Both branches occur ($p=1,q=2$ and e.g. $p=2,q=1$, where $g=1$ and admissible pairs are $t(2,-1)$).",
+     "why_useful": "Describes exactly the simultaneous weights giving integral shadows (not posed in the source paper).",
+     "prerequisites": "c1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lattice of admissible weight pairs",
+     "statement": "For $p,q\\ge1$ and fixed $c\\in\\mathbb Z^4$, call $(u,v)\\in\\mathbb Z^2$ admissible if all shadows $b_n$ of the orbit of $A_{n+4}A_n=(1+u\\varepsilon)(A_{n+1}A_{n+3})^p+(1+v\\varepsilon)A_{n+2}^q$ with $A_j=1+c_j\\varepsilon$ are integers. Then $(0,0)$ is admissible. If $p=1$ and $q=2$, every pair $(u,v)$ is admissible. Otherwise, with $g=\\gcd(2p-2,|q-2|)>0$, the pair $(u,v)$ is admissible if and only if $(u,v)=t\\big(\\tfrac{2p-2}{g},\\tfrac{q-2}{g}\\big)$ for some $t\\in\\mathbb Z$.",
+     "motivation": "The classification gives a linear condition on the weights. It is natural to describe all simultaneous weight choices that keep the shadows integral.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The homogeneous case $u=v=0$ was known (Fomin–Zelevinsky; Ovsienko–Tabachnikov Section 2.1); the description of all admissible pairs is not posed in the source papers.",
+     "contribution": "By the main theorem, admissibility is the linear equation $(q-2)u=(2p-2)v$. Its integer solutions form a rank-one lattice generated by the primitive vector $\\big(\\tfrac{2p-2}{g},\\tfrac{q-2}{g}\\big)$, except when both coefficients vanish, i.e. $p=1,q=2$, where all pairs solve it."
+    },
+    "zh": {
+     "title": "容许权重对的格",
+     "statement": "对 $p,q\\ge1$ 与固定的 $c\\in\\mathbb Z^4$，若递推 $A_{n+4}A_n=(1+u\\varepsilon)(A_{n+1}A_{n+3})^p+(1+v\\varepsilon)A_{n+2}^q$（$A_j=1+c_j\\varepsilon$）的轨道的所有影子 $b_n$ 均为整数，则称 $(u,v)\\in\\mathbb Z^2$ 为容许的。则 $(0,0)$ 是容许的。若 $p=1,q=2$，则每个 $(u,v)$ 都容许。否则，令 $g=\\gcd(2p-2,|q-2|)>0$，则 $(u,v)$ 容许当且仅当存在 $t\\in\\mathbb Z$ 使 $(u,v)=t\\big(\\tfrac{2p-2}{g},\\tfrac{q-2}{g}\\big)$。",
+     "motivation": "分类定理给出权重上的线性条件，自然要问：哪些同时的权重选择能保持影子为整数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。齐次情形 $u=v=0$ 已知（Fomin–Zelevinsky；Ovsienko–Tabachnikov 第 2.1 节）；全部容许对的刻画在原文献中未被提出。",
+     "contribution": "由主定理，容许性即线性方程 $(q-2)u=(2p-2)v$。其整数解构成由本原向量 $\\big(\\tfrac{2p-2}{g},\\tfrac{q-2}{g}\\big)$ 生成的秩一格；仅当两个系数都为零（即 $p=1,q=2$）时全体整数对都是解。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an elementary lattice computation once the main theorem is available.",
+     "zh": "一旦有了主定理，它只是一个初等的格点计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-07f7207dc476d196eb8a0fc3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Admissibility is `IntShadows p q u v c` for each fixed c, matching the theorem's 'for each fixed c'. The three parts (homogeneous integrality for every c; every (u,v) for p=1,q=2; otherwise g = Int.gcd(2p-2, q-2) > 0, which equals gcd(2p-2,|q-2|), and admissible iff (u,v) = t((2p-2)/g, (q-2)/g)) faithfully render Corollary 3.3; the ℤ divisions are exact since g divides both entries, and the sign of q-2 is preserved."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "241e3860767d29ca71ea5bdf7dfd63222970bc1255b944c1650d3ee94c42d7cd",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "b37360202de9a4c2dcc615502f9b799086ba777b8a0d345cdacdfdabd94b3538",
+    "audit_sha256": "425f28bd233ca3e03dab78db93cc17f27d2d006cdddb713982d5d2d635478664"
+   }
+  },
+  {
+   "id": "direct-00e24e701b8f854a07c76619",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 11528..11666 sha256 3eac233d6a8b12d53bda06bbccc93fac5ac31329a758b0666c449b5a5271056d; quote_2: bytes 11703..11913 sha256 73f3f210a32539839b5bf337d8d0c46aabffc33117d7ee460ea666bb2532ecfa"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- b^{u,v,c}_n, the shadow sequence for fixed p,q (note.tex, Section 4).\nnoncomputable def shadow (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) (n : ℕ) : ℚ :=\n  (dualOrbit ℚ p q u v c n).snd\n\n-- h^{(j)} = b^{0,0,e_j}, e_j the j-th standard initial tuple.\nnoncomputable def hBasis (p q : ℕ) (j : Fin 4) (n : ℕ) : ℚ :=\n  shadow p q 0 0 (Pi.single j 1) n\n\n-- Corollary (cor:affine).\ndef wishpool_target_prop : Prop :=\n  (∀ p q : ℕ, 0 < p → 0 < q → ∀ u v : ℤ, ∀ c : Fin 4 → ℤ, ∀ n : ℕ,\n    shadow p q u v c n =\n      (u : ℚ) * shadow p q 1 0 0 n + (v : ℚ) * shadow p q 0 1 0 n\n        + ∑ j : Fin 4, (c j : ℚ) * hBasis p q j n) ∧\n  (∀ n : ℕ, ∑ j : Fin 4, hBasis 1 2 j n = (dualOrbit ℚ 1 2 0 0 0 n).fst) ∧\n  (∀ n : ℕ, ∑ j : Fin 4, ((j : ℕ) : ℚ) * hBasis 1 2 j n\n      = (n : ℚ) * (dualOrbit ℚ 1 2 0 0 0 n).fst)\n",
+   "target_sha256": "1be278dec5b4b758205bdb18efc504ffd2a807f74df68a8881f1a58f95e2d495",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1be278dec5b4b758205bdb18efc504ffd2a807f74df68a8881f1a58f95e2d495",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:33.905847765Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b^{u,v,c}_n$ is the shadow of the $n$-th term of the orbit of (eq:rec) with parameters $p,q,u,v,c$; $h^{(j)}=b^{0,0,e_j}$ with $e_j$ the $j$-th standard basis tuple of $\\mathbb Z^4$; $a_n$ the real part (independent of parameters).",
+     "domains": "$p,q$ positive integers, $u,v\\in\\mathbb Z$, $c\\in\\mathbb Z^4$, $n\\in\\mathbb N$; shadows in $\\mathbb Q$.",
+     "quantifiers": "For all $p,q>0$, $u,v$, $c$, $n$: the affine identity. For $p=1,q=2$ and all $n$: the two sum identities.",
+     "assumptions": "$p,q\\ge1$.",
+     "conclusions": "$b^{u,v,c}_n=ub^{1,0,0}_n+vb^{0,1,0}_n+\\sum_j c_jh^{(j)}_n$; for $p=1,q=2$: $\\sum_j h^{(j)}_n=a_n$ and $\\sum_j jh^{(j)}_n=na_n$.",
+     "boundaries": "$n=0,\\dots,3$ reduce to the initial data.",
+     "nonvacuity": "Unconditional identities over explicitly defined sequences.",
+     "why_useful": "Reduces every shadow sequence to five basic ones; the classical identities give the decomposition of Ovsienko–Tabachnikov Section 2.1.",
+     "prerequisites": "Linearity of the shadow recurrence; c1 (positivity of $a_n$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Affine superposition of shadows and classical basis identities",
+     "statement": "For $p,q\\ge1$, let $b^{u,v,c}_n$ be the shadow of the $n$-th term of the orbit of $A_{n+4}A_n=(1+u\\varepsilon)(A_{n+1}A_{n+3})^p+(1+v\\varepsilon)A_{n+2}^q$ with $A_j=1+c_j\\varepsilon$, and let $h^{(j)}=b^{0,0,e_j}$ where $e_j$ is the $j$-th standard basis tuple of $\\mathbb Z^4$ ($j=0,\\dots,3$). Then for all $u,v,c,n$: $b^{u,v,c}_n=u\\,b^{1,0,0}_n+v\\,b^{0,1,0}_n+\\sum_{j=0}^3 c_j h^{(j)}_n$. In the classical case $p=1,q=2$, with $a_n$ the real part of the orbit, $\\sum_{j=0}^3 h^{(j)}_n=a_n$ and $\\sum_{j=0}^3 j\\,h^{(j)}_n=n\\,a_n$ for all $n$.",
+     "motivation": "The shadow recurrence is linear, so every shadow sequence should decompose into a few basic ones. This reduces the study of all weights and initial data to five sequences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The first classical identity is the decomposition in Ovsienko–Tabachnikov Section 2.1, and the affine decomposition is described in their Section 2.2.",
+     "contribution": "The shadow of the dual recurrence satisfies a linear inhomogeneous recurrence whose coefficients are built from the real orbit $a_n$ (positive by the real-part lemma). Linearity in the data $(u,v,c)$ gives the affine formula. The classical identities follow by checking that $a_n$ and $n a_n$ solve the same linear recurrence with matching initial values."
+    },
+    "zh": {
+     "title": "影子的仿射叠加与经典基恒等式",
+     "statement": "对 $p,q\\ge1$，令 $b^{u,v,c}_n$ 为递推 $A_{n+4}A_n=(1+u\\varepsilon)(A_{n+1}A_{n+3})^p+(1+v\\varepsilon)A_{n+2}^q$（$A_j=1+c_j\\varepsilon$）的轨道第 $n$ 项的影子，并令 $h^{(j)}=b^{0,0,e_j}$，其中 $e_j$ 是 $\\mathbb Z^4$ 的第 $j$ 个标准基元组（$j=0,\\dots,3$）。则对所有 $u,v,c,n$：$b^{u,v,c}_n=u\\,b^{1,0,0}_n+v\\,b^{0,1,0}_n+\\sum_{j=0}^3 c_j h^{(j)}_n$。在经典情形 $p=1,q=2$ 下，设 $a_n$ 为轨道的实部，则对所有 $n$ 有 $\\sum_{j=0}^3 h^{(j)}_n=a_n$ 且 $\\sum_{j=0}^3 j\\,h^{(j)}_n=n\\,a_n$。",
+     "motivation": "影子递推是线性的，因此每个影子序列都应分解为少数基本序列，从而把对所有权重与初值的研究化为五个序列。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。第一个经典恒等式即 Ovsienko–Tabachnikov 第 2.1 节的分解，仿射分解见其第 2.2 节。",
+     "contribution": "对偶递推的影子满足一个线性非齐次递推，其系数由实轨道 $a_n$（由实部引理为正）构成。对数据 $(u,v,c)$ 的线性性给出仿射公式。经典恒等式通过验证 $a_n$ 与 $n a_n$ 满足同一线性递推且初值一致而得。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a linearity argument that needs only the positivity of the real orbit.",
+     "zh": "这是线性性论证，只需要实轨道的正性。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-07f7207dc476d196eb8a0fc3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`shadow p q u v c n` is b^{u,v,c}_n, `hBasis p q j` is b^{0,0,e_j} with e_j = `Pi.single j 1`, and the affine identity is stated for all positive p,q, all u,v,c,n exactly as in Corollary 4.1. The classical identities Σ_j h^{(j)}_n = a_n and Σ_j j·h^{(j)}_n = n·a_n are stated for p=1,q=2 with a_n the (parameter-independent) real part of the orbit, matching the source."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "3c4b09325358b23b7f282a18f1eb425d45a9e142814f741a90c6ae69d183a3a3",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "ce29591d8a03f795df1659cd012dd00d3138076da0089fdec22be2580e5d634e",
+    "audit_sha256": "a3521915aac56f0a7b9fecae13030e7fa57ed78eb86f771adc0f25c4dfc102ac"
+   }
+  },
+  {
+   "id": "direct-4146c45b8b1b3d3a71a963d4",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 12610..12787 sha256 141e78c33e4eb8692f7aaaedd76c355a370a7d6acc26c7b36b5c4bdf32cfe40a"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- Corollary (cor:first): the first deformation u = 0, v = 1, i.e.\n-- A_{n+4} A_n = (A_{n+1} A_{n+3})^p + (1 + ε) A_{n+2}^q.\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q →\n    (∀ c : Fin 4 → ℤ,\n      ((∀ n : ℕ, ∃ z : ℤ, (dualOrbit ℚ p q 0 1 c n).snd = z) ↔ p = 1)) ∧\n    (2 ≤ p → ∀ c : Fin 4 → ℤ,\n      (∀ n : ℕ, n < 9 → ∃ z : ℤ, (dualOrbit ℚ p q 0 1 c n).snd = z) ∧\n      ¬ ∃ z : ℤ, (dualOrbit ℚ p q 0 1 c 9).snd = z)\n",
+   "target_sha256": "fe8611eda5d19ed0cc752c7bc23e0f400a235523ae93a875b840027eeac47d9b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fe8611eda5d19ed0cc752c7bc23e0f400a235523ae93a875b840027eeac47d9b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:42.874699493Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orbit of $A_{n+4}A_n=(A_{n+1}A_{n+3})^p+(1+\\varepsilon)A_{n+2}^q$, $A_j=1+c_j\\varepsilon$, in $D(\\mathbb Q)$; shadows $b_n$.",
+     "domains": "$p,q$ positive integers; $c\\in\\mathbb Z^4$.",
+     "quantifiers": "For all $p,q>0$: for all $c$, (all $b_n\\in\\mathbb Z$) iff $p=1$; and if $p\\ge2$ then for all $c$, $b_n\\in\\mathbb Z$ for $n<9$ and $b_9\\notin\\mathbb Z$.",
+     "assumptions": "$p,q\\ge1$; $u=0,v=1$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$p=1$ is the integral case (Hone 2007 / OT Corollary 5.2(i)).",
+     "nonvacuity": "Example $p=2,q=1,c=0$: $b_9=212361888977416665298/5$ (verification.json).",
+     "why_useful": "Settles the first conjecture after OT Corollary 5.2 ('is integer if and only if $p=1$') and locates the failure.",
+     "prerequisites": "c1, c2, c4; $a_4=2$, $a_5=2^p+1$, $2^p\\ge2p$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "First Ovsienko–Tabachnikov family: integral iff p = 1, first failure at b_9",
+     "statement": "Let $p,q\\ge1$ and $c\\in\\mathbb Z^4$, and consider the orbit in $D(\\mathbb Q)$ of $A_{n+4}A_n=(A_{n+1}A_{n+3})^p+(1+\\varepsilon)A_{n+2}^q$ with $A_j=1+c_j\\varepsilon$ (that is $u=0,v=1$), $A_n=a_n+b_n\\varepsilon$. Then all shadows $b_n$ are integers if and only if $p=1$. If $p\\ge2$, then $b_n\\in\\mathbb Z$ for all $n<9$ and $b_9\\notin\\mathbb Z$, for every $q\\ge1$ and every $c$.",
+     "motivation": "Ovsienko and Tabachnikov conjectured that this deformation has integer shadows exactly when $p=1$. The result confirms this and locates the first failure uniformly in $q$ and $c$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture was posed by Ovsienko–Tabachnikov (after Corollary 5.2 of arXiv:1705.01623v1); sufficiency for $p=1$ is due to Hone (2007, Proposition 1) and Ovsienko–Tabachnikov (Corollary 5.2).",
+     "contribution": "Here $\\kappa=2p-2$, so $p=1$ is the integral case by the classification. For $p\\ge2$, the first failure index is $m+4$ with $m=\\min\\{n\\ge4:a_n\\nmid\\kappa\\}$. Using $a_4=2$ and $a_5=2^p+1$ together with $2^p\\ge2p$, one gets $a_4\\mid\\kappa$ but $a_5\\nmid\\kappa$, so $m=5$ and the failure is at $b_9$."
+    },
+    "zh": {
+     "title": "第一个 Ovsienko–Tabachnikov 族：当且仅当 p = 1 时整，首次失效于 b_9",
+     "statement": "设 $p,q\\ge1$，$c\\in\\mathbb Z^4$，考虑 $D(\\mathbb Q)$ 中递推 $A_{n+4}A_n=(A_{n+1}A_{n+3})^p+(1+\\varepsilon)A_{n+2}^q$（$A_j=1+c_j\\varepsilon$，即 $u=0,v=1$）的轨道，$A_n=a_n+b_n\\varepsilon$。则所有影子 $b_n$ 均为整数当且仅当 $p=1$。若 $p\\ge2$，则对每个 $q\\ge1$ 与每个 $c$，都有 $b_n\\in\\mathbb Z$（$n<9$）而 $b_9\\notin\\mathbb Z$。",
+     "motivation": "Ovsienko 与 Tabachnikov 猜想该形变的影子恰在 $p=1$ 时为整数。本结果证实了这一点，并给出对 $q$ 与 $c$ 一致的首次失效位置。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该猜想由 Ovsienko–Tabachnikov 提出（arXiv:1705.01623v1 推论 5.2 之后）；$p=1$ 的充分性来自 Hone（2007，命题 1）与 Ovsienko–Tabachnikov（推论 5.2）。",
+     "contribution": "此时 $\\kappa=2p-2$，故由分类定理 $p=1$ 为整数情形。对 $p\\ge2$，首次失效指标为 $m+4$，其中 $m=\\min\\{n\\ge4:a_n\\nmid\\kappa\\}$。利用 $a_4=2$、$a_5=2^p+1$ 及 $2^p\\ge2p$，得 $a_4\\mid\\kappa$ 而 $a_5\\nmid\\kappa$，故 $m=5$，失效发生在 $b_9$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete corollary of the classification and the first-failure formula, with a short explicit computation of $a_4,a_5$.",
+     "zh": "它是分类定理与首次失效公式的具体推论，只需对 $a_4,a_5$ 做简短的显式计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-07f7207dc476d196eb8a0fc3"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a7f9ebd6e10a6f8f875f1259"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With u=0, v=1 the orbit is that of A_{n+4}A_n = (A_{n+1}A_{n+3})^p + (1+ε)A_{n+2}^q. The Lean states, for all p,q>0 and each c, integrality of all shadows iff p=1, and for p ≥ 2 and every c that b_n is integral for n<9 while b_9 is not — exactly 'the first noninteger shadow is b_9' of Corollary 4.2."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "fd4e6e0172ada94630ea2972627db5a5def61a651acab18b8772448f4798d48f",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "ba29f51992f4fa8e4b263242b39e86bafc8893d70e03a62559aea8e20302f4db",
+    "audit_sha256": "e1c5168405396ba5cb7a60e6771f18be3e06c79fdfde7e1d0dba7e2209146f31"
+   }
+  },
+  {
+   "id": "direct-43b4cbd4dd4a2df2fe3b1bc3",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 13491..13648 sha256 a2e30a9262cc6da6e8c1ba82b1a7126c99f8f2387a7fb9fab486a511cbdb40ab"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- Corollary (cor:second): the second deformation u = 1, v = 0, i.e.\n-- A_{n+4} A_n = (1 + ε)(A_{n+1} A_{n+3})^p + A_{n+2}^q.\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ, 0 < p → 0 < q → ∀ c : Fin 4 → ℤ,\n    ((∀ n : ℕ, ∃ z : ℤ, (dualOrbit ℚ p q 1 0 c n).snd = z) ↔ q = 2)\n",
+   "target_sha256": "211025a548a86a08690e4b2fc005bf4cfe3c0ccbfdaa503c89aeadc3e2dc8a4c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "211025a548a86a08690e4b2fc005bf4cfe3c0ccbfdaa503c89aeadc3e2dc8a4c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:47:54.378242027Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orbit of $A_{n+4}A_n=(1+\\varepsilon)(A_{n+1}A_{n+3})^p+A_{n+2}^q$, $A_j=1+c_j\\varepsilon$, in $D(\\mathbb Q)$; shadows $b_n$.",
+     "domains": "$p,q$ positive integers; $c\\in\\mathbb Z^4$.",
+     "quantifiers": "For all $p,q>0$ and all $c$: (all $b_n\\in\\mathbb Z$) iff $q=2$.",
+     "assumptions": "$p,q\\ge1$; $u=1,v=0$.",
+     "conclusions": "All shadows integral iff $q=2$.",
+     "boundaries": "$q=2$ integral case (OT Corollary 5.2 sufficient direction); $q=0$ excluded here (see c9).",
+     "nonvacuity": "$p=q=1,c=0$ gives $b_8=159/2$ (non-integral); $q=2$ gives integral shadows.",
+     "why_useful": "Settles the second conjecture after OT Corollary 5.2 (with the exponent $q$ of its proof), and corrects the printed formula (18).",
+     "prerequisites": "c1 ($\\kappa=2-q$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Second Ovsienko–Tabachnikov family: integral iff q = 2",
+     "statement": "Let $p,q\\ge1$ and $c\\in\\mathbb Z^4$, and consider the orbit in $D(\\mathbb Q)$ of $A_{n+4}A_n=(1+\\varepsilon)(A_{n+1}A_{n+3})^p+A_{n+2}^q$ with $A_j=1+c_j\\varepsilon$ (that is $u=1,v=0$), $A_n=a_n+b_n\\varepsilon$. Then all shadows $b_n$ are integers if and only if $q=2$.",
+     "motivation": "Ovsienko and Tabachnikov conjectured the second deformation has integer shadows exactly in the case $q=2$. This settles that conjecture, with the exponent $q$ of its proof.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture was posed by Ovsienko–Tabachnikov, who also proved sufficiency for $q=2$ (Corollary 5.2).",
+     "contribution": "With $u=1,v=0$ the obstruction is $\\kappa=-(q-2)=2-q$, which vanishes exactly when $q=2$. The classification theorem therefore gives integrality iff $q=2$. For example, $p=q=1$, $c=0$ gives $b_8=159/2$."
+    },
+    "zh": {
+     "title": "第二个 Ovsienko–Tabachnikov 族：当且仅当 q = 2 时整",
+     "statement": "设 $p,q\\ge1$，$c\\in\\mathbb Z^4$，考虑 $D(\\mathbb Q)$ 中递推 $A_{n+4}A_n=(1+\\varepsilon)(A_{n+1}A_{n+3})^p+A_{n+2}^q$（$A_j=1+c_j\\varepsilon$，即 $u=1,v=0$）的轨道，$A_n=a_n+b_n\\varepsilon$。则所有影子 $b_n$ 均为整数当且仅当 $q=2$。",
+     "motivation": "Ovsienko 与 Tabachnikov 猜想第二种形变的影子恰在 $q=2$ 时为整数。本结果解决了该猜想（采用其证明中的指数 $q$）。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该猜想由 Ovsienko–Tabachnikov 提出，他们也证明了 $q=2$ 时的充分性（推论 5.2）。",
+     "contribution": "当 $u=1,v=0$ 时障碍为 $\\kappa=-(q-2)=2-q$，恰在 $q=2$ 时为零。因此由分类定理，整性当且仅当 $q=2$。例如 $p=q=1$，$c=0$ 时 $b_8=159/2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An immediate specialization of the classification with $\\kappa=2-q$.",
+     "zh": "这是分类定理在 $\\kappa=2-q$ 时的直接特化。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-07f7207dc476d196eb8a0fc3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With u=1, v=0 the orbit is that of the second deformation A_{n+4}A_n = (1+ε)(A_{n+1}A_{n+3})^p + A_{n+2}^q, and the Lean states for all p,q>0 and each fixed c that all shadows are integers iff q=2, matching Corollary 4.3 with its positive-q scope. The note's literal-(18) correction (exponent 1) is a separate remark, not part of the corollary statement."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "ef356690c37c692f16b2f605ed452221e35acc2636c55b54fca10f9bc9bfe391",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "d3e2fd04ed6973c9926bb02b550a9d2fdf8d13895a23ac600b000a9f837840c5",
+    "audit_sha256": "8e38e8d4a160c24d00e5f362394b4acd9a85d6f5551c3463f7c80e8ea1446373"
+   }
+  },
+  {
+   "id": "direct-d120e5051df6cf2c6e7a276b",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 14430..14548 sha256 1500cb8ba892d0c013e32031da4d859f7af5eb32878f043375d5f44569852bb5"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division\n-- (here also used with q = 0, where A_{n+2}^0 = 1).\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- Corollary (cor:zero): p = 1, q = 0, u = 1, v = 0.\ndef wishpool_target_prop : Prop :=\n  ∀ c : Fin 4 → ℤ,\n    (∀ n : ℕ, n < 9 → ∃ z : ℤ, (dualOrbit ℚ 1 0 1 0 c n).snd = z) ∧\n    (dualOrbit ℚ 1 0 1 0 c 9).snd.den = 3\n",
+   "target_sha256": "f67e500ded7d566698aa0523db9f52e12af3d19cd682097d93b39cc4a4af1107",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f67e500ded7d566698aa0523db9f52e12af3d19cd682097d93b39cc4a4af1107",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:48:04.767926984Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orbit of $A_{n+4}A_n=(1+\\varepsilon)A_{n+1}A_{n+3}+1$ (since $A_{n+2}^0=1$), $A_j=1+c_j\\varepsilon$, in $D(\\mathbb Q)$.",
+     "domains": "$c\\in\\mathbb Z^4$, $n\\in\\mathbb N$.",
+     "quantifiers": "For all $c\\in\\mathbb Z^4$: $b_n\\in\\mathbb Z$ for all $n<9$, and $b_9$ has reduced denominator 3.",
+     "assumptions": "$p=1,q=0,u=1,v=0$.",
+     "conclusions": "First noninteger shadow is $b_9$, with reduced denominator 3.",
+     "boundaries": "$q=0$ lies outside the positive-$q$ theorem; proved by direct computation.",
+     "nonvacuity": "Unconditional for all $c$; for $c=0$, $b_9=307/3$ (table in note.tex).",
+     "why_useful": "Extends OT Example 5.3(a) to every initial tuple.",
+     "prerequisites": "Direct computation from the shadow recurrence (affine table in the proof)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The q = 0 example: first noninteger shadow b_9 with denominator 3 for all initial shadows",
+     "statement": "Let $c\\in\\mathbb Z^4$ and consider the orbit in $D(\\mathbb Q)$ of $A_{n+4}A_n=(1+\\varepsilon)A_{n+1}A_{n+3}+1$ (that is $p=1$, $q=0$, $u=1$, $v=0$, since $A_{n+2}^0=1$) with $A_j=1+c_j\\varepsilon$, $A_n=a_n+b_n\\varepsilon$. Then $b_n\\in\\mathbb Z$ for all $n<9$, and $b_9$ is not an integer: its reduced denominator is $3$.",
+     "motivation": "Ovsienko and Tabachnikov gave a $q=0$ example for $c=0$ in which integrality fails. The statement shows the same failure happens for every integer initial tuple.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the case $c=0$ is Example 5.3(a) of Ovsienko–Tabachnikov.",
+     "contribution": "Since $q=0$ lies outside the positive-exponent theorem, the proof is a direct computation. The shadows up to index $9$ are tabulated as affine functions of $c$ with the real parts fixed, and a denominator of $3$ first appears at $b_9$ independently of $c$. For $c=0$ one gets $b_9=307/3$."
+    },
+    "zh": {
+     "title": "q = 0 的例子：对所有初始影子，首个非整数影子为分母为 3 的 b_9",
+     "statement": "设 $c\\in\\mathbb Z^4$，考虑 $D(\\mathbb Q)$ 中递推 $A_{n+4}A_n=(1+\\varepsilon)A_{n+1}A_{n+3}+1$（即 $p=1$，$q=0$，$u=1$，$v=0$，因 $A_{n+2}^0=1$）的轨道，$A_j=1+c_j\\varepsilon$，$A_n=a_n+b_n\\varepsilon$。则对所有 $n<9$ 有 $b_n\\in\\mathbb Z$，而 $b_9$ 不是整数：其既约分母为 $3$。",
+     "motivation": "Ovsienko 与 Tabachnikov 给出了 $c=0$ 时 $q=0$ 的整性失效例子。本结果表明对每个整数初始元组都出现同样的失效。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；$c=0$ 的情形是 Ovsienko–Tabachnikov 的例 5.3(a)。",
+     "contribution": "由于 $q=0$ 不在正指数定理范围内，证明是直接计算。到指标 $9$ 的影子被列为 $c$ 的仿射函数，实部固定，分母 $3$ 在 $b_9$ 处首次出现且与 $c$ 无关。当 $c=0$ 时 $b_9=307/3$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite explicit computation independent of the rest, slightly longer than a one-liner.",
+     "zh": "这是独立于其余结果的有限显式计算，比一行验证稍长。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For p=1, q=0, u=1, v=0 the forward-division orbit is well defined, since the real prefix is 1,1,1,1,2,3,4,9,14,19 with no zero denominator, and `x^0 = 1` gives the q=0 recurrence. The statement that b_n is integral for n<9 and `b_9.den = 3` for every c ∈ ℤ^4 is exactly Corollary 4.4 (first noninteger shadow b_9, reduced denominator 3), consistent with the affine table (d_9 = 307/3, integer L_9)."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "0ef90b34df8fd5380f7b0e28c5e46a21b90a0b9d9200e97d6c83bfb6b53ec0e6",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "b81b365592f98b06f376000adf93c0ff868a8bc1bbbd7521c0da721894b3cb7d",
+    "audit_sha256": "56c164fbbf9314ff0918fce4c1aa159058cf44f2de49ac9c22894290a9fb91c2"
+   }
+  },
+  {
+   "id": "direct-56049fd621fef6f4d25ef624",
+   "candidate": "c10",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c5f0415eefe3443581d76337e163e17a6fb381f4d35f7c15b62d3cbef639f303",
+    "bytes": 23773,
+    "locator": "quote_1: bytes 15491..15630 sha256 f9bb36309196048271de41b9e78e76fe0875c4df124a14e0c4d1968b8984fdd0; quote_2: bytes 16419..16461 sha256 250776a695d63be8272164ece03af6bc5f31b6a6740d0432ed8c61b68bc6ae70"
+   },
+   "lean": "import Mathlib\n\nopen TrivSqZeroExt\n\n-- The dual number `a + b ε` in `D(K) = K[ε]/(ε²)` (Mathlib's `DualNumber K`),\n-- with real part `a` (`.fst`) and shadow `b` (`.snd`); note.tex, Section 1.\ndef dn {K : Type} [CommRing K] (a b : K) : DualNumber K := inl a + inr b\n\n-- The orbit of recurrence (eq:rec) of note.tex in D(ℚ), by forward division.\nnoncomputable def dualOrbit (K : Type) [Field K] (p q : ℕ) (u v : ℤ) (c : Fin 4 → ℤ) :\n    ℕ → DualNumber K\n  | 0 => dn 1 (c 0 : K)\n  | 1 => dn 1 (c 1 : K)\n  | 2 => dn 1 (c 2 : K)\n  | 3 => dn 1 (c 3 : K)\n  | n + 4 =>\n      (dn 1 (u : K) * (dualOrbit K p q u v c (n + 1) * dualOrbit K p q u v c (n + 3)) ^ p\n        + dn 1 (v : K) * dualOrbit K p q u v c (n + 2) ^ q) * (dualOrbit K p q u v c n)⁻¹\n\n-- Section 5 of note.tex: the homogeneous classical shadow (p = 1, q = 2, u = v = 0)\n-- with initial shadows (0,0,0,1) has b_25 = -545740823162385126878041 < 0,\n-- while b_n > 0 for 3 ≤ n ≤ 24 (zero-based indices).\ndef wishpool_target_prop : Prop :=\n  (dualOrbit ℚ 1 2 0 0 ![0, 0, 0, 1] 25).snd = -545740823162385126878041 ∧\n  (dualOrbit ℚ 1 2 0 0 ![0, 0, 0, 1] 25).snd < 0 ∧\n  ∀ n : ℕ, 3 ≤ n → n ≤ 24 → 0 < (dualOrbit ℚ 1 2 0 0 ![0, 0, 0, 1] n).snd\n",
+   "target_sha256": "16f4783f66c541dda67d35583942cab49856b1dae9610e516a6d76f554100a11",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "16f4783f66c541dda67d35583942cab49856b1dae9610e516a6d76f554100a11",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:48:16.718396846Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orbit of $A_{n+4}A_n=A_{n+1}A_{n+3}+A_{n+2}^2$ in $D(\\mathbb Q)$ ($p=1,q=2,u=v=0$) with $A_0=A_1=A_2=1$, $A_3=1+\\varepsilon$; $b_n$ its shadows.",
+     "domains": "$n\\in\\mathbb N$.",
+     "quantifiers": "Single instance; for all $n$ with $3\\le n\\le24$, $b_n>0$.",
+     "assumptions": "None beyond the specific parameters.",
+     "conclusions": "$b_{25}=-545740823162385126878041<0$ and $b_n>0$ for $3\\le n\\le24$. This refutes Hone's conjecture (Example 3.8) that the fourth homogeneous shadow is positive for all $n\\ge2$ (Hone's $y^{(iv)}_{24}=b_{25}$).",
+     "boundaries": "Zero-based indexing; $b_0=b_1=b_2=0$.",
+     "nonvacuity": "Concrete numerical statement certified by shadow-certificate.csv.",
+     "why_useful": "Explicit counterexample to Hone's positivity conjecture and confirmation of OT's negative-sign observation.",
+     "prerequisites": "Finite computation of the recurrence (shadow-certificate.csv)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Negative term of the fourth homogeneous classical shadow (counterexample to Hone's positivity conjecture)",
+     "statement": "Consider the orbit in $D(\\mathbb Q)$ of $A_{n+4}A_n=A_{n+1}A_{n+3}+A_{n+2}^2$ (that is $p=1,q=2,u=v=0$) with $A_0=A_1=A_2=1$ and $A_3=1+\\varepsilon$, indices starting at $0$, and write $A_n=a_n+b_n\\varepsilon$. Then $b_n>0$ for $3\\le n\\le24$, and $b_{25}=-545740823162385126878041<0$.",
+     "motivation": "Hone conjectured (Example 3.8) that the fourth homogeneous shadow is positive for all $n\\ge2$. This gives an explicit counterexample, in line with negative signs observed by Ovsienko and Tabachnikov.",
+     "credit": "Proved (by exact computation) by Haobo Ma and Wenlin Zhang. Negative signs were previously observed by Ovsienko–Tabachnikov (Section 2.1); the conjecture refuted is Hone's, Example 3.8 (his $y^{(iv)}_{24}$ equals $b_{25}$ here).",
+     "contribution": "The claim is a finite exact-arithmetic computation of the shadow recurrence, certified in the paper's supplementary data. It records that the shadows stay positive for $3\\le n\\le24$ and first become negative at $n=25$."
+    },
+    "zh": {
+     "title": "第四个齐次经典影子的负项（Hone 正性猜想的反例）",
+     "statement": "考虑 $D(\\mathbb Q)$ 中递推 $A_{n+4}A_n=A_{n+1}A_{n+3}+A_{n+2}^2$（即 $p=1,q=2,u=v=0$）的轨道，$A_0=A_1=A_2=1$，$A_3=1+\\varepsilon$，指标从 $0$ 开始，记 $A_n=a_n+b_n\\varepsilon$。则对 $3\\le n\\le24$ 有 $b_n>0$，而 $b_{25}=-545740823162385126878041<0$。",
+     "motivation": "Hone 猜想（例 3.8）第四个齐次影子对所有 $n\\ge2$ 为正。本结果给出显式反例，与 Ovsienko 和 Tabachnikov 观察到的负号相符。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 通过精确计算证明。负号此前已由 Ovsienko–Tabachnikov 观察到（第 2.1 节）；被推翻的猜想是 Hone 的例 3.8（其 $y^{(iv)}_{24}$ 即此处的 $b_{25}$）。",
+     "contribution": "该断言是对影子递推的有限精确算术计算，在论文的补充数据中得到认证。它表明影子在 $3\\le n\\le24$ 时保持为正，并在 $n=25$ 首次变负。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite computation with no theory needed, but long exact arithmetic.",
+     "zh": "这是无需理论的有限计算，但需要较长的精确算术。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The orbit with p=1, q=2, u=v=0, c=(0,0,0,1) is the fourth homogeneous classical shadow, zero-based as in Section 5. The Lean states the exact value b_25 = -545740823162385126878041, its negativity, and b_n > 0 for 3 ≤ n ≤ 24, which is exactly the source text and is consistent with shadow-certificate.csv. It is an unclaimed but stated proved result (refuting Hone's Example 3.8 conjecture), so including it with role other_result is appropriate."
+   },
+   "provenance": {
+    "whole_key": "1e17a6498628e09b2c4283fa24c2bce3018fcc2316b4a00708dcb2628f63a0a7",
+    "child_key": "390d07252873dfc2561dc5485740b55c3ec121aaac17ad0142fb28522b2f3a17",
+    "whole_proposal_sha256": "fca92ab6c9ac9521e6516b9c36844578f0fc7053d9b0e48eee4651454cf92bfb",
+    "whole_audit_sha256": "7d74b58c344d0b6c5c9c239e3b2406ebb092b13090723e95da7370760e105aea",
+    "proposal_sha256": "30fe7006066382d904062cb850a84ad4189578a13b5899dc6750924e4b912b41",
+    "audit_sha256": "4206832ae5fdbb9a96271ab556a5acc47df4ac1bf038f513b40e912a9c931977"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

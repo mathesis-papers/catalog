@@ -1,0 +1,256 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a358588-ordered-rooted-trees",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24636935-wu-s-unordered-tree-height-conjectures-and-the-hyatt-remmel-count",
+  "revision": "000361426c0a8ba539fac419832ab93b4256bc5a",
+  "tree": "e0755ab61d40b09df175c409c37848700b16c07e"
+ },
+ "archive_sha256": "23ef1173be616eb883ac1d02eec4d027fef966d2e1e3c9b48e40c604ab4671af",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24636935\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24636936\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 6516, \"sha256\": \"23ef1173be616eb883ac1d02eec4d027fef966d2e1e3c9b48e40c604ab4671af\", \"url\": \"/api/v1/collected-papers/oeis-a358588-ordered-rooted-trees/files/source?version=2\"}, \"work\": \"oeis-a358588-ordered-rooted-trees\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-906a538b7777c545589c3875",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9a14896d7f559675325c3938bba88aafb16ca811ae034d8176f2b8aef7b4f5e",
+    "bytes": 7306,
+    "locator": "quote_1: bytes 1642..1950 sha256 96d5b2055e24585f48170bc42e33219e99de740c2bd3047969a58e42aa41101e; quote_2: bytes 2022..2322 sha256 a1de5e7825824e3cf8a0ec7ac2913afd55c8a4630cff1a1bffa3ad9b883e7dbc"
+   },
+   "lean": "import Mathlib\n\n/-- Ordered (plane) rooted trees: a vertex with a linearly ordered list of children. -/\ninductive PTree : Type\n  | node : List PTree → PTree\n\n/-- Number of vertices. -/\ndef PTree.size : PTree → ℕ\n  | .node l => 1 + (l.map PTree.size).sum\n\n/-- Height counts *vertices* on a longest root-to-leaf path (source: \"Height counts\n\\emph{vertices} on a longest root-to-leaf path\"); a single vertex has height 1. -/\ndef PTree.height : PTree → ℕ\n  | .node l => 1 + (l.map PTree.height).foldr max 0\n\n/-- Number of internal vertices (\"An internal vertex is one with a child\"). -/\ndef PTree.internal : PTree → ℕ\n  | .node l => (if l = [] then 0 else 1) + (l.map PTree.internal).sum\n\n/-- Source: $a(n)$ counts the $n$-vertex rooted trees with height equal to their number of\ninternal vertices and a linear order on each list of children; $a(0)=0$ (no tree has\n0 vertices, so the count is automatically 0). -/\nnoncomputable def ordCount (n : ℕ) : ℕ :=\n  Set.ncard {t : PTree | t.size = n ∧ t.height = t.internal}\n\ndef wishpool_target_prop : Prop :=\n  (PowerSeries.mk (fun n => (ordCount n : ℤ)) *\n      ((1 - PowerSeries.X) ^ 3 * (1 - 3 * PowerSeries.X + PowerSeries.X ^ 2) ^ 2) =\n    PowerSeries.X ^ 5 * (1 - PowerSeries.X + PowerSeries.X ^ 2)) ∧\n  (ordCount 1 = 0 ∧ ordCount 2 = 0 ∧ ordCount 3 = 0 ∧ ordCount 4 = 0 ∧\n    ordCount 5 = 1 ∧ ordCount 6 = 8 ∧ ordCount 7 = 41) ∧\n  (∀ n : ℕ, 7 < n →\n    (ordCount n : ℤ) =\n      9 * ordCount (n - 1) - 32 * ordCount (n - 2) + 58 * ordCount (n - 3)\n        - 58 * ordCount (n - 4) + 32 * ordCount (n - 5) - 9 * ordCount (n - 6)\n        + ordCount (n - 7))\n",
+   "target_sha256": "cb28074503befe21f49dd33566933b43a02d98fe887bf6182c1354734d6cda50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb28074503befe21f49dd33566933b43a02d98fe887bf6182c1354734d6cda50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:59:22.300625096Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "An ordered (plane) rooted tree is a root with a finite linearly ordered list of children, each of which is again an ordered rooted tree. Its height counts vertices on a longest root-to-leaf path (a single vertex has height 1). An internal vertex is one with at least one child. $a(n)$ is the number of $n$-vertex ordered rooted trees whose height equals their number of internal vertices; $a(0)=0$.",
+     "domains": "$n$ ranges over natural numbers; $a(n)\\in\\mathbb{N}$, viewed in $\\mathbb{Z}$; the generating function lives in $\\mathbb{Z}[[x]]$.",
+     "quantifiers": "The series identity is a single identity; the initial values are for $n=1,\\dots,7$; the recurrence holds for all $n>7$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "(i) $\\sum_{n\\ge0}a(n)x^n=x^5(1-x+x^2)/((1-x)^3(1-3x+x^2)^2)$ in $\\mathbb{Z}[[x]]$ (equivalently, the series times the unit-constant denominator equals the numerator); (ii) $a(1..7)=(0,0,0,0,1,8,41)$; (iii) for $n>7$, $a(n)=9a(n-1)-32a(n-2)+58a(n-3)-58a(n-4)+32a(n-5)-9a(n-6)+a(n-7)$.",
+     "boundaries": "$a(0)=0$ by convention (no tree has 0 vertices). The singleton has height 1 and 0 internal vertices, so $a(1)=0$. The recurrence starts at $n=8$; all indices $n-k\\ge1$.",
+     "nonvacuity": "The statement is unconditional; the counted sets are nonempty from $n=5$ ($a(5)=1$, $a(6)=8$, $a(7)=41$ per the source and verify.py's enumeration).",
+     "why_useful": "Settles Chai Wah Wu's ordered conjectures (OEIS A358588, Formula) with a rational generating function and signed recurrence.",
+     "prerequisites": "Hyatt–Remmel refined count (arXiv:1208.1052v1, Theorem 10): $(2m-5)\\binom{n+m-4}{2m-2}$ ordered $n$-vertex trees with $m\\ge3$ internal vertices and height $m$ (also a specialization of Kemp 1983, Theorem 1); leaf-pruning skeleton argument; formal power series algebra."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generating function and recurrence for ordered trees whose height equals their number of internal vertices",
+     "statement": "Throughout, height counts vertices on a longest root-to-leaf path (a single vertex has height 1), and an internal vertex is one with at least one child. Let $a(n)$ be the number of $n$-vertex ordered (plane) rooted trees, i.e. each vertex carries a linearly ordered list of children, whose height equals their number of internal vertices; $a(0)=0$. Then in $\\mathbb{Z}[[x]]$, $\\sum_{n\\ge0}a(n)x^n=\\dfrac{x^5(1-x+x^2)}{(1-x)^3(1-3x+x^2)^2}$ (equivalently, the series times $(1-x)^3(1-3x+x^2)^2$ equals $x^5(1-x+x^2)$); $a(1),\\dots,a(7)=0,0,0,0,1,8,41$; and for all $n>7$, $a(n)=9a(n-1)-32a(n-2)+58a(n-3)-58a(n-4)+32a(n-5)-9a(n-6)+a(n-7)$.",
+     "motivation": "The counts form OEIS A358588, for which Chai Wah Wu conjectured a rational generating function and a linear recurrence. The note settles these formula conjectures.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, deriving it from Hyatt and Remmel's refined count (arXiv:1208.1052v1, Theorem 10), which is also a specialization of Kemp's bounded-height count (1983, Theorem 1). The formulas were conjectured by Chai Wah Wu on OEIS A358588 (a sequence by Gus Wiseman).",
+     "contribution": "Deleting all leaves leaves a path with one extra leaf, which forces at least 3 internal vertices. Hyatt–Remmel's count $(2m-5)\\binom{n+m-4}{2m-2}$ of $n$-vertex ordered trees with $m$ internal vertices and height $m$ is then summed over $m\\ge3$ using the binomial series. This gives the rational generating function, from which the recurrence and initial values follow."
+    },
+    "zh": {
+     "title": "高度等于内部顶点数的有序树的生成函数与递推式",
+     "statement": "本文中,高度指最长根到叶路径上的顶点数(单个顶点高度为 1),内部顶点指至少有一个孩子的顶点。设 $a(n)$ 为 $n$ 个顶点的有序(平面)有根树(每个顶点带有线性有序的孩子列表)中,高度等于内部顶点数的树的个数;$a(0)=0$。则在 $\\mathbb{Z}[[x]]$ 中 $\\sum_{n\\ge0}a(n)x^n=\\dfrac{x^5(1-x+x^2)}{(1-x)^3(1-3x+x^2)^2}$(等价地,该级数乘以 $(1-x)^3(1-3x+x^2)^2$ 等于 $x^5(1-x+x^2)$);$a(1),\\dots,a(7)$ 依次为 $0,0,0,0,1,8,41$;且对所有 $n>7$,$a(n)=9a(n-1)-32a(n-2)+58a(n-3)-58a(n-4)+32a(n-5)-9a(n-6)+a(n-7)$。",
+     "motivation": "这些计数构成 OEIS A358588,Chai Wah Wu 曾猜想其有有理生成函数和线性递推式。本文解决了这些公式猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,推导自 Hyatt 与 Remmel 的细化计数(arXiv:1208.1052v1,定理 10),该结果也是 Kemp 有界高度计数(1983,定理 1)的特例。这些公式由 Chai Wah Wu 在 OEIS A358588(Gus Wiseman 所列序列)上猜想。",
+     "contribution": "删去所有叶子后剩下一条路径外加一片叶子,这迫使内部顶点数至少为 3。再利用二项级数,对 $m\\ge3$ 求和 Hyatt–Remmel 的计数 $(2m-5)\\binom{n+m-4}{2m-2}$(即 $n$ 个顶点、$m$ 个内部顶点、高度为 $m$ 的有序树个数)。由此得到有理生成函数,进而推出递推式与初值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main ordered result; the proof rests on the cited Hyatt–Remmel count and a generating-function computation.",
+     "zh": "有序情形的主要结果;证明依赖所引的 Hyatt–Remmel 计数与生成函数计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The nested inductive `PTree.node : List PTree → PTree` is exactly the plane (ordered) rooted tree; `size` counts vertices, `height` = 1 + max of children heights (0 for a leaf list) counts vertices on a longest root-to-leaf path as the source specifies, and `internal` adds 1 exactly when the child list is nonempty, matching 'An internal vertex is one with a child'. `ordCount n` is the ncard of a finite set (finitely many plane trees of each size), so it is the true count a(n). The series identity is stated as `mk a * D = N` with D=(1-X)^3(1-3X+X^2)^2 having constant term 1, hence a unit in ℤ[[X]], which is equivalent to the source's quotient; the initial values n=1..7 are verbatim; the recurrence is quantified over `7 < n` and elaborated in ℤ (the LHS is cast to ℤ, so the binop elaborator coerces each `ordCount (n-k)` leaf and subtraction is integral), and n-k with k≤7<n is never truncated. Sanity check by hand: a(5)=1 (cherry with one leaf on each tip), a(6)=5+3=8 consistent with the skeleton description and Hyatt–Remmel's (2m-5)C(n+m-4,2m-2)."
+   },
+   "provenance": {
+    "whole_key": "3acb74ede8fb10bd45a9736c9c87effa616b7dc9b9e4e60d09bd4d7e0293a629",
+    "child_key": "7a16cecf438f8f9149e38c36325ad37f1be6ed3c44c2b8a5089dc21ae832846f",
+    "whole_proposal_sha256": "77867b1bbcd1d4c3082151d0300ca8c75a6496a00890b47c2970a6f1a6c2bcdb",
+    "whole_audit_sha256": "6b73c064915bb3da989bdac629569b8db3c436c880cd87f3c23358cbaf32a7a5",
+    "proposal_sha256": "2861b038e854d6f4df94f59115697c9ec641fee90de032af54111705fdb39795",
+    "audit_sha256": "752e5c2221cf456ebb7fc77b39aad9279b9d94c7dfc71e546a1adc442a39ce10"
+   }
+  },
+  {
+   "id": "direct-f084de957b6478870d69afb4",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9a14896d7f559675325c3938bba88aafb16ca811ae034d8176f2b8aef7b4f5e",
+    "bytes": 7306,
+    "locator": "quote_1: bytes 1642..1950 sha256 96d5b2055e24585f48170bc42e33219e99de740c2bd3047969a58e42aa41101e; quote_2: bytes 4185..4442 sha256 f60c54c45739c770038a1f811169002545efb409fc5ae65462b1ff0b1d425824"
+   },
+   "lean": "import Mathlib\n\n/-- Ordered (plane) rooted trees: a vertex with a linearly ordered list of children. -/\ninductive PTree : Type\n  | node : List PTree → PTree\n\n/-- Number of vertices. -/\ndef PTree.size : PTree → ℕ\n  | .node l => 1 + (l.map PTree.size).sum\n\n/-- Height counts *vertices* on a longest root-to-leaf path; a single vertex has height 1. -/\ndef PTree.height : PTree → ℕ\n  | .node l => 1 + (l.map PTree.height).foldr max 0\n\n/-- Number of internal vertices (\"An internal vertex is one with a child\"). -/\ndef PTree.internal : PTree → ℕ\n  | .node l => (if l = [] then 0 else 1) + (l.map PTree.internal).sum\n\n/-- One reordering step: permute the children of the root, or reorder inside one child.\nIts equivalence closure identifies two plane trees exactly when they are the same rooted\ntree \"without child order\" (unordered rooted trees = plane trees up to reordering the\nchildren at every vertex). -/\ninductive PTree.Step : PTree → PTree → Prop\n  | perm {l l' : List PTree} (h : l.Perm l') : PTree.Step (.node l) (.node l')\n  | inside (pre post : List PTree) {t t' : PTree} (h : PTree.Step t t') :\n      PTree.Step (.node (pre ++ t :: post)) (.node (pre ++ t' :: post))\n\n/-- Source: $b(n)$ counts the $n$-vertex rooted trees with height equal to their number of\ninternal vertices, without child order; $b(0)=0$. Encoded as the number of reordering\nclasses of qualifying plane trees (size, height and internal count are invariant under\nreordering). -/\nnoncomputable def unordCount (n : ℕ) : ℕ :=\n  Set.ncard (Quot.mk PTree.Step '' {t : PTree | t.size = n ∧ t.height = t.internal})\n\ndef wishpool_target_prop : Prop :=\n  (PowerSeries.mk (fun n => (unordCount n : ℤ)) *\n      ((1 - PowerSeries.X) ^ 2 * (1 + PowerSeries.X) * (1 - 2 * PowerSeries.X) ^ 2) =\n    PowerSeries.X ^ 5 * (1 - PowerSeries.X + PowerSeries.X ^ 2)) ∧\n  (unordCount 1 = 0 ∧ unordCount 2 = 0 ∧ unordCount 3 = 0 ∧ unordCount 4 = 0 ∧\n    unordCount 5 = 1 ∧ unordCount 6 = 4 ∧ unordCount 7 = 14) ∧\n  (∀ n : ℕ, 7 < n →\n    (unordCount n : ℤ) =\n      5 * unordCount (n - 1) - 7 * unordCount (n - 2) - unordCount (n - 3)\n        + 8 * unordCount (n - 4) - 4 * unordCount (n - 5))\n",
+   "target_sha256": "ca77997e0bd70a57547a39bd03fb6c0b26a4367a89513d3582deb7139219c88b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ca77997e0bd70a57547a39bd03fb6c0b26a4367a89513d3582deb7139219c88b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:59:33.663156292Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Height counts vertices on a longest root-to-leaf path; an internal vertex is one with a child. An unordered rooted tree is a rooted tree without an order on children, i.e. an isomorphism class of rooted trees (equivalently, a plane tree up to reordering the children at every vertex). $b(n)$ is the number of $n$-vertex unordered rooted trees whose height equals their number of internal vertices; $b(0)=0$.",
+     "domains": "$n\\in\\mathbb{N}$; $b(n)\\in\\mathbb{N}$ viewed in $\\mathbb{Z}$; series in $\\mathbb{Z}[[x]]$.",
+     "quantifiers": "Single series identity; initial values for $n=1..7$; recurrence for all $n>7$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "(i) $\\sum_{n\\ge0}b(n)x^n=x^5(1-x+x^2)/((1-x)^2(1+x)(1-2x)^2)$; (ii) $b(1..7)=(0,0,0,0,1,4,14)$; (iii) for $n>7$, $b(n)=5b(n-1)-7b(n-2)-b(n-3)+8b(n-4)-4b(n-5)$.",
+     "boundaries": "$b(0)=0$ by convention; $b(1)=\\dots=b(4)=0$. Recurrence from $n=8$, all indices $\\ge3$.",
+     "nonvacuity": "Unconditional; $b(5)=1$, $b(6)=4$, $b(7)=14$ per the source and verify.py.",
+     "why_useful": "Proves Chai Wah Wu's unordered generating-function and recurrence conjectures (OEIS A358587, Formula).",
+     "prerequisites": "The leaf-pruning skeleton description from the proof of the ordered theorem (skeleton = path on $m-1$ vertices plus one leaf attached at one of the first $m-2$ positions); counting leaf multiplicities, with the bottom fork's two tips interchangeable."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Wu's conjecture for unordered trees whose height equals their number of internal vertices",
+     "statement": "Throughout, height counts vertices on a longest root-to-leaf path (a single vertex has height 1), and an internal vertex is one with at least one child. Let $b(n)$ be the number of $n$-vertex unordered rooted trees (rooted trees up to isomorphism, i.e. with no order on children) whose height equals their number of internal vertices; $b(0)=0$. Then in $\\mathbb{Z}[[x]]$, $\\sum_{n\\ge0}b(n)x^n=\\dfrac{x^5(1-x+x^2)}{(1-x)^2(1+x)(1-2x)^2}$; $b(1),\\dots,b(7)=0,0,0,0,1,4,14$; and for all $n>7$, $b(n)=5b(n-1)-7b(n-2)-b(n-3)+8b(n-4)-4b(n-5)$.",
+     "motivation": "The counts form OEIS A358587, for which Chai Wah Wu conjectured the generating function and recurrence. This is the unordered analogue of the ordered case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, reusing the skeleton analysis of the ordered case. The formulas were conjectured by Chai Wah Wu on OEIS A358587 (a sequence by Gus Wiseman).",
+     "contribution": "Pruning the leaves leaves a path with one extra leaf. In the unordered case only the bottom fork has interchangeable branches, so leaf multiplicities are counted with the two tips of that fork treated as symmetric. Summing the two contributions over $m\\ge3$ with $t=x/(1-x)$ gives the rational generating function, and the recurrence and initial values follow."
+    },
+    "zh": {
+     "title": "高度等于内部顶点数的无序树的 Wu 猜想",
+     "statement": "本文中,高度指最长根到叶路径上的顶点数(单个顶点高度为 1),内部顶点指至少有一个孩子的顶点。设 $b(n)$ 为 $n$ 个顶点的无序有根树(同构意义下的有根树,即孩子无序)中,高度等于内部顶点数的树的个数;$b(0)=0$。则在 $\\mathbb{Z}[[x]]$ 中 $\\sum_{n\\ge0}b(n)x^n=\\dfrac{x^5(1-x+x^2)}{(1-x)^2(1+x)(1-2x)^2}$;$b(1),\\dots,b(7)$ 依次为 $0,0,0,0,1,4,14$;且对所有 $n>7$,$b(n)=5b(n-1)-7b(n-2)-b(n-3)+8b(n-4)-4b(n-5)$。",
+     "motivation": "这些计数构成 OEIS A358587,Chai Wah Wu 曾猜想其生成函数与递推式。这是有序情形的无序类比。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,沿用有序情形的骨架分析。这些公式由 Chai Wah Wu 在 OEIS A358587(Gus Wiseman 所列序列)上猜想。",
+     "contribution": "剪去叶子后剩下一条路径外加一片叶子。在无序情形下只有最底部的分叉具有可互换的分支,因此计数叶子重数时把该分叉的两个端点视为对称。令 $t=x/(1-x)$,对 $m\\ge3$ 求和两部分贡献,得到有理生成函数,进而推出递推式与初值。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires handling the symmetry of the bottom fork on top of the ordered skeleton analysis.",
+     "zh": "在有序骨架分析之上还需处理最底部分叉的对称性。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Unordered rooted trees are encoded as `Quot PTree.Step`, where `Step` permutes the root's children (`List.Perm`) or applies a step inside one child; `Quot.mk r a = Quot.mk r b` iff `EqvGen r a b`, and the equivalence closure of these moves is exactly 'equal up to reordering children at every vertex', i.e. rooted-tree isomorphism (by induction on the tree: match the children multisets, rewrite each child via `inside` steps, then `perm`). Since size, height and internal count are invariants of this relation, `unordCount n` = ncard of the image of the qualifying plane trees = number of qualifying unordered trees = b(n) as defined in the source ('Let $b(n)$ count them without child order'). The GF identity is encoded as `mk b * ((1-X)^2(1+X)(1-2X)^2) = X^5(1-X+X^2)` with a unit denominator, the initial values (0,0,0,0,1,4,14) and the 5-term recurrence for n>7 in ℤ are verbatim with no truncation; hand check b(6)=2+2=4 agrees with the source's skeleton argument."
+   },
+   "provenance": {
+    "whole_key": "3acb74ede8fb10bd45a9736c9c87effa616b7dc9b9e4e60d09bd4d7e0293a629",
+    "child_key": "3edb99bcec09adcc829b5aaa7205edf44df35b5ac9360b7616756b5b14e0f49a",
+    "whole_proposal_sha256": "77867b1bbcd1d4c3082151d0300ca8c75a6496a00890b47c2970a6f1a6c2bcdb",
+    "whole_audit_sha256": "6b73c064915bb3da989bdac629569b8db3c436c880cd87f3c23358cbaf32a7a5",
+    "proposal_sha256": "7fe92467c9e3e109a360f707386e060b06faf1a5efb24e77cfa1afbc87dac8ce",
+    "audit_sha256": "c7893650a4c7f8ba3a8b72e2116a1ff83959af7e1108aa9fbb757c2b9ed9bc5c"
+   }
+  },
+  {
+   "id": "direct-ce1885ba3a2e50f453271953",
+   "candidate": "c3",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9a14896d7f559675325c3938bba88aafb16ca811ae034d8176f2b8aef7b4f5e",
+    "bytes": 7306,
+    "locator": "quote_1: bytes 3758..3817 sha256 1bc6341b81a579e109164ad60aabcf9f6f6e90ba242040fc58e05505124cda19"
+   },
+   "lean": "import Mathlib\n\n/-- Ordered (plane) rooted trees: a vertex with a linearly ordered list of children. -/\ninductive PTree : Type\n  | node : List PTree → PTree\n\n/-- Number of vertices. -/\ndef PTree.size : PTree → ℕ\n  | .node l => 1 + (l.map PTree.size).sum\n\n/-- Height counts *vertices* on a longest root-to-leaf path; a single vertex has height 1. -/\ndef PTree.height : PTree → ℕ\n  | .node l => 1 + (l.map PTree.height).foldr max 0\n\n/-- Number of internal vertices (\"An internal vertex is one with a child\"). -/\ndef PTree.internal : PTree → ℕ\n  | .node l => (if l = [] then 0 else 1) + (l.map PTree.internal).sum\n\n/-- Source: $a(n)$ counts the $n$-vertex ordered rooted trees with height equal to their\nnumber of internal vertices. -/\nnoncomputable def ordCount (n : ℕ) : ℕ :=\n  Set.ncard {t : PTree | t.size = n ∧ t.height = t.internal}\n\n/-- Source (eq:sum): $a(n)=\\sum_{u=0}^{n-5}(2u+1)\\binom{n+u-1}{2u+4}$ for $n\\ge5$.\n`Finset.range (n - 4)` is `{0,…,n-5}` since `n ≥ 5`; `n + u - 1` is not truncated. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 5 ≤ n →\n    ordCount n = ∑ u ∈ Finset.range (n - 4), (2 * u + 1) * Nat.choose (n + u - 1) (2 * u + 4)\n",
+   "target_sha256": "1f6c612e28274362b4b5f34ca828840a063bb1e0be4952d1754fe9249c5af433",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1f6c612e28274362b4b5f34ca828840a063bb1e0be4952d1754fe9249c5af433",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:59:45.000216304Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $a(n)$ is the number of $n$-vertex ordered rooted trees whose height (counted in vertices) equals their number of internal vertices (vertices with a child).",
+     "domains": "$n,u\\in\\mathbb{N}$.",
+     "quantifiers": "For all $n\\ge5$.",
+     "assumptions": "$n\\ge5$.",
+     "conclusions": "$a(n)=\\sum_{u=0}^{n-5}(2u+1)\\binom{n+u-1}{2u+4}$.",
+     "boundaries": "$n=5$ gives the single term $\\binom{4}{4}=1$; for $n<5$ there are no trees (source: 'with no trees below size five'), not part of this statement.",
+     "nonvacuity": "Holds for every $n\\ge5$; e.g. $n=6$: $\\binom54+3\\binom66=8=a(6)$.",
+     "why_useful": "Explicit closed-sum count (formalized in the authors' LeafGapCount.count_eq_sum); summing the refined Hyatt–Remmel counts over $m=u+3$ internal vertices.",
+     "prerequisites": "Hyatt–Remmel refined count $(2m-5)\\binom{n+m-4}{2m-2}$ (arXiv:1208.1052v1, Theorem 10); leaf-pruning argument that height = internal count forces $m\\ge3$ internal vertices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binomial-sum formula for ordered trees whose height equals their number of internal vertices",
+     "statement": "Throughout, height counts vertices on a longest root-to-leaf path (a single vertex has height 1), and an internal vertex is one with at least one child. Let $a(n)$ be the number of $n$-vertex ordered (plane) rooted trees whose height equals their number of internal vertices. Then for all $n\\ge5$, $a(n)=\\sum_{u=0}^{n-5}(2u+1)\\binom{n+u-1}{2u+4}$. For example, $a(5)=\\binom44=1$ and $a(6)=\\binom54+3\\binom66=8$.",
+     "motivation": "It is an explicit closed-sum count for the ordered sequence A358588, obtained alongside its generating function.",
+     "credit": "Derived by Haobo Ma and Wenlin Zhang from Hyatt and Remmel's Theorem 10 (arXiv:1208.1052v1).",
+     "contribution": "Height equal to the number of internal vertices forces $m\\ge3$ internal vertices. Summing Hyatt–Remmel's refined counts $(2m-5)\\binom{n+m-4}{2m-2}$ over $m=u+3$ gives the formula."
+    },
+    "zh": {
+     "title": "高度等于内部顶点数的有序树的二项和公式",
+     "statement": "本文中,高度指最长根到叶路径上的顶点数(单个顶点高度为 1),内部顶点指至少有一个孩子的顶点。设 $a(n)$ 为 $n$ 个顶点的有序(平面)有根树中高度等于内部顶点数的树的个数。则对所有 $n\\ge5$,$a(n)=\\sum_{u=0}^{n-5}(2u+1)\\binom{n+u-1}{2u+4}$。例如 $a(5)=\\binom44=1$,$a(6)=\\binom54+3\\binom66=8$。",
+     "motivation": "这是有序序列 A358588 的显式求和计数公式,与其生成函数一并得到。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 从 Hyatt 与 Remmel 的定理 10(arXiv:1208.1052v1)推出。",
+     "contribution": "高度等于内部顶点数迫使内部顶点数 $m\\ge3$。对 $m=u+3$ 求和 Hyatt–Remmel 的细化计数 $(2m-5)\\binom{n+m-4}{2m-2}$,即得该公式。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained finite sum that is easy to test by hand and a good entry point.",
+     "zh": "自成一体的有限和,便于手算检验,是很好的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source's displayed formula (eq:sum) 'a(n)=\\sum_{u=0}^{n-5}(2u+1)\\binom{n+u-1}{2u+4} (n\\ge5)' is encoded with the same `ordCount` as c1, the hypothesis `5 ≤ n`, and `Finset.range (n - 4)` = {0,…,n-5} (exact since n≥5); `n + u - 1` is not truncated because n≥5, and all terms are natural numbers so stating equality in ℕ loses nothing. It is a proved formula inside the proof of Theorem 1 (also cited as Lean-proved via LeafGapCount.count_eq_sum), not a labelled claim, so `other_result` with empty `claims` is an appropriate role; checks: n=5 gives C(4,4)=1, n=6 gives C(5,4)+3·C(6,6)=8."
+   },
+   "provenance": {
+    "whole_key": "3acb74ede8fb10bd45a9736c9c87effa616b7dc9b9e4e60d09bd4d7e0293a629",
+    "child_key": "addeebc00bdd041332f0f12c453e9d603b3484b3f16c8969dde7443fd7ee8c60",
+    "whole_proposal_sha256": "77867b1bbcd1d4c3082151d0300ca8c75a6496a00890b47c2970a6f1a6c2bcdb",
+    "whole_audit_sha256": "6b73c064915bb3da989bdac629569b8db3c436c880cd87f3c23358cbaf32a7a5",
+    "proposal_sha256": "9f3f1797e91fac04f493911b966e6d513045fc782111d514453b54357f5e5136",
+    "audit_sha256": "5d346ada458c48b3c032a0a8236759c63e18e97f68d5305eba6e6918eeea45db"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

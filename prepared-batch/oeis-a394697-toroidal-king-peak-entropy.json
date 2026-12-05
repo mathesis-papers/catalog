@@ -1,0 +1,603 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a394697-toroidal-king-peak-entropy",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24407279-weighted-toroidal-extensions-of-liang-2025-oeis-a394697-history-revision-21",
+  "revision": "d7ef78564ad010f9cfc23ac8f8501a63076bbe2f",
+  "tree": "1455dbe12fbe94a946cc83f39037652c223762f5"
+ },
+ "archive_sha256": "be95c03b061b6f7a275e595cd4b43cd3caf58c135b422f030c9995f8158107b7",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24407279\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24407280\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19334, \"sha256\": \"be95c03b061b6f7a275e595cd4b43cd3caf58c135b422f030c9995f8158107b7\", \"url\": \"/api/v1/collected-papers/oeis-a394697-toroidal-king-peak-entropy/files/source?version=2\"}, \"work\": \"oeis-a394697-toroidal-king-peak-entropy\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-c70dff08b4d71ca60008894a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 3072..3386 sha256 64ac859b63caf127390285406a2a2caafa4cf26fd14e27f980b5602332f23503; quote_2: bytes 2166..2327 sha256 a7cc74d0842272bc5c3e9607d975c5be90346310b73206bcf14b91cd1a3aa1bb; quote_3: bytes 2728..2827 sha256 29469e4fc98cc1d3f9e6a560c184b7468669fdcf468148a92c3341025371d4a2"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- One-coordinate king closeness on a side of length `n` (source §1, §3):\nthe ordinary coordinate difference is at most one; if `per = true` the side\nis periodic and the wraparound pair `{0, n-1}` (cyclic distance one) is also close. -/\ndef kClose (per : Bool) (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    (per = true ∧ (((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)))\n\n/-- King adjacency on the `m × n` board (source §1): distinct vertices that are close\nin both coordinates; `px`/`py` say whether the first/second coordinate is periodic. -/\ndef kAdj (px py : Bool) (m n : ℕ) (p q : Fin m × Fin n) : Prop :=\n  p ≠ q ∧ kClose px m p.1 q.1 ∧ kClose py n p.2 q.2\n\n/-- Independent sets (king configurations). -/\ndef kIndep (px py : Bool) (m n : ℕ) (S : Finset (Fin m × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, ¬ kAdj px py m n p q\n\nopen Classical in\nnoncomputable def kIndepSets (px py : Bool) (m n : ℕ) : Finset (Finset (Fin m × Fin n)) :=\n  Finset.univ.filter (kIndep px py m n)\n\n/-- Number of independent sets of size `k` (coefficient `c_{n,k}`). -/\nnoncomputable def kCoef (px py : Bool) (m n k : ℕ) : ℕ :=\n  ((kIndepSets px py m n).filter (fun S => S.card = k)).card\n\n/-- Toroidal total count `T_n = I_n(1)` on `G_n` (vertex set `(ℤ/nℤ)^2`). -/\nnoncomputable def torusT (n : ℕ) : ℕ := (kIndepSets true true n n).card\n\n/-- `a_n = max_{0 ≤ k ≤ n^2} c_{n,k}` (A394697). -/\nnoncomputable def peakA (n : ℕ) : ℕ := (Finset.range (n ^ 2 + 1)).sup (kCoef true true n n)\n\n/-- Free-board count `F_n` (with `F_0 = 1`). -/\nnoncomputable def freeF (n : ℕ) : ℕ := (kIndepSets false false n n).card\n\n/-- A `2×2` tile with lower-left cell `p` covers cell `c`. -/\ndef tileCovers {m : ℕ} (p c : Fin m × Fin m) : Prop :=\n  (p.1 : ℕ) ≤ c.1 ∧ (c.1 : ℕ) ≤ p.1 + 1 ∧ (p.2 : ℕ) ≤ c.2 ∧ (c.2 : ℕ) ≤ p.2 + 1\n\nopen Classical in\n/-- `B_m` (A063443): tilings of the `m × m` square by unit and `2×2` squares, encoded\nby the set of lower-left cells of the `2×2` tiles (which must lie inside the square\nand be pairwise non-overlapping); the unit squares then fill the rest uniquely. -/\nnoncomputable def tilingB (m : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin m × Fin m) =>\n    (∀ p ∈ S, (p.1 : ℕ) + 1 < m ∧ (p.2 : ℕ) + 1 < m) ∧\n    ∀ p ∈ S, ∀ q ∈ S, p ≠ q → ∀ c : Fin m × Fin m, ¬ (tileCovers p c ∧ tileCovers q c))).card\n\n/-- Theorem 1: `γ = lim B_m^{1/m^2}` exists and `a_n^{1/n^2}, T_n^{1/n^2}, F_n^{1/n^2} → γ`. -/\ndef wishpool_target_prop : Prop :=\n  ∃ γ : ℝ,\n    Tendsto (fun m : ℕ => (tilingB m : ℝ) ^ ((1 : ℝ) / ((m : ℝ) ^ 2))) atTop (𝓝 γ) ∧\n    Tendsto (fun n : ℕ => (peakA n : ℝ) ^ ((1 : ℝ) / ((n : ℝ) ^ 2))) atTop (𝓝 γ) ∧\n    Tendsto (fun n : ℕ => (torusT n : ℝ) ^ ((1 : ℝ) / ((n : ℝ) ^ 2))) atTop (𝓝 γ) ∧\n    Tendsto (fun n : ℕ => (freeF n : ℝ) ^ ((1 : ℝ) / ((n : ℝ) ^ 2))) atTop (𝓝 γ)\n",
+   "target_sha256": "04223c9bf358da38ca2a15fae7609f559677e5aee0ed9e424f4b66ba474fdd97",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "04223c9bf358da38ca2a15fae7609f559677e5aee0ed9e424f4b66ba474fdd97",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:30.528631663Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n\\geq3$, $G_n$ has vertex set $(\\mathbb Z/n\\mathbb Z)^2$; distinct vertices are adjacent iff their cyclic distances in both coordinates are at most one. $I_n(x)=\\sum_{k=0}^{n^2}c_{n,k}x^k$ where $c_{n,k}$ counts independent sets of size $k$ (the empty set at $k=0$); $T_n=I_n(1)$; $a_n=\\max_{0\\le k\\le n^2}c_{n,k}$ (A394697). $F_n$ counts independent sets of the free $n\\times n$ king board (ordinary coordinate differences instead of cyclic distances), $F_0=1$. $B_m$ counts tilings of the $m\\times m$ square by unit and $2\\times2$ squares, $B_0=1$ (A063443); $\\gamma=\\lim_m B_m^{1/m^2}$ (A247413), whose existence is part of the theorem.",
+     "domains": "$n,m\\in\\mathbb N$ (the theorem concerns integers $n\\geq3$; only limits $n\\to\\infty$ matter); $\\gamma\\in\\mathbb R$; counts are natural numbers viewed in $\\mathbb R$ and $x^{1/n^2}$ is the real power.",
+     "quantifiers": "There exists $\\gamma$ with $B_m^{1/m^2}\\to\\gamma$, $a_n^{1/n^2}\\to\\gamma$, $T_n^{1/n^2}\\to\\gamma$, $F_n^{1/n^2}\\to\\gamma$. Equivalently $\\forall\\varepsilon>0\\ \\exists N\\geq3\\ \\forall n\\geq N:\\ |a_n^{1/n^2}-\\gamma|<\\varepsilon$.",
+     "assumptions": "None beyond the definitions; in particular no parity restriction on $n$.",
+     "conclusions": "The limit $\\gamma=\\lim B_m^{1/m^2}$ exists and $\\lim a_n^{1/n^2}=\\lim T_n^{1/n^2}=\\lim F_n^{1/n^2}=\\gamma$.",
+     "boundaries": "All integers $n$ (odd and even) are included; small $n<3$ do not affect the limits. $c_{n,0}=1$ so $a_n\\geq1$; zero coefficients remain in the range of the maximum.",
+     "nonvacuity": "Not an implication: the sequences are concrete ($a_3=9,a_4=56,a_5=600$, $T_3=10$, $F_3=35$ in the source table) and the statement is a genuine asymptotic with $\\gamma=e^h$, $h\\geq\\log2/4>0$.",
+     "why_useful": "Settles Kotěšovec's conjecture in OEIS A394697 (history rev. 21) for every $n\\geq3$, identifying the modal-coefficient growth constant with the tiling constant A247413, and gives the toroidal total-count and free-board limits.",
+     "prerequisites": "Lemma 2 (free entropy by subadditivity); seam comparison $F_{n-1}\\le T_n\\le F_n$; peak bound $a_n\\le T_n\\le(n^2+1)a_n$; tiling bijection $B_m=F_{m-1}$ (Woods's 2011 comment in A063443); maximum-versus-sum mechanism of Liang (2025), Prop. 3.1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Peak toroidal king coefficient grows at the tiling constant",
+     "statement": "For $n\\ge3$ let $G_n$ be the graph on $(\\mathbb Z/n\\mathbb Z)^2$ whose distinct vertices are adjacent iff their cyclic distances in both coordinates are at most 1. Let $c_{n,k}$ be the number of independent sets of size $k$ (so $c_{n,0}=1$), $T_n=\\sum_k c_{n,k}$, and $a_n=\\max_{0\\le k\\le n^2}c_{n,k}$ (zero coefficients allowed). Let $F_n$ count independent sets of the free $n\\times n$ king board (ordinary coordinate differences), $F_0=1$, and $B_m$ count tilings of an $m\\times m$ square by unit and $2\\times2$ squares, $B_0=1$. Then $\\gamma=\\lim_m B_m^{1/m^2}$ exists, and $\\lim_n a_n^{1/n^2}=\\lim_n T_n^{1/n^2}=\\lim_n F_n^{1/n^2}=\\gamma$. Equivalently, for every $\\varepsilon>0$ there is $N\\ge3$ with $|a_n^{1/n^2}-\\gamma|<\\varepsilon$ for all $n\\ge N$; there is no parity restriction on $n$.",
+     "motivation": "This settles Kotěšovec's conjecture in OEIS A394697 (history revision 21): the largest coefficient of the $n\\times n$ toroidal king independence polynomial grows, at scale $n^2$, like the square-tiling constant A247413. It identifies the growth of the modal coefficient with that of the total count.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture is due to V. Kotěšovec (OEIS A394697, history rev. 21). The paper extends Liang (2025), Proposition 3.1, uses A. Woods's 2011 tiling identity from A063443, and the tiling limit credited to McKay (1996) in A063443.",
+     "contribution": "The proof sandwiches toroidal counts between free counts via an empty seam, $F_{n-1}\\le T_n\\le F_n$, and uses the free entropy limit. Since there are only $n^2+1$ cardinalities, $a_n\\le T_n\\le(n^2+1)a_n$, so the peak coefficient has the same $n^2$-th root limit. Free king counts are identified with unit/$2\\times2$ square tilings by $B_m=F_{m-1}$, which gives the tiling constant."
+    },
+    "zh": {
+     "title": "环面王图最大系数的增长常数等于方块铺砌常数",
+     "statement": "对 $n\\ge3$，令 $G_n$ 为顶点集 $(\\mathbb Z/n\\mathbb Z)^2$ 上的图，两个不同顶点相邻当且仅当它们在两个坐标上的循环距离都至多为 1。设 $c_{n,k}$ 为大小为 $k$ 的独立集个数（$c_{n,0}=1$），$T_n=\\sum_k c_{n,k}$，$a_n=\\max_{0\\le k\\le n^2}c_{n,k}$（允许零系数）。设 $F_n$ 为自由 $n\\times n$ 王棋盘（使用普通坐标差）的独立集个数，$F_0=1$；$B_m$ 为用单位方块和 $2\\times2$ 方块铺满 $m\\times m$ 正方形的方式数，$B_0=1$。则 $\\gamma=\\lim_m B_m^{1/m^2}$ 存在，并且 $\\lim_n a_n^{1/n^2}=\\lim_n T_n^{1/n^2}=\\lim_n F_n^{1/n^2}=\\gamma$。等价地，对任意 $\\varepsilon>0$，存在 $N\\ge3$，使得所有 $n\\ge N$ 都有 $|a_n^{1/n^2}-\\gamma|<\\varepsilon$；对 $n$ 的奇偶性没有限制。",
+     "motivation": "这解决了 OEIS A394697（历史版本 21）中 Kotěšovec 的猜想：$n\\times n$ 环面王图独立多项式的最大系数在 $n^2$ 尺度上按方块铺砌常数 A247413 增长，即最大系数的增长与总数的增长一致。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该猜想由 V. Kotěšovec 提出（OEIS A394697，历史版本 21）。本文推广了 Liang (2025) 的命题 3.1，使用了 A063443 中 A. Woods 2011 年的铺砌恒等式，以及 A063443 中归于 McKay (1996) 的铺砌极限。",
+     "contribution": "证明通过留出一条空缝，把环面计数夹在自由计数之间：$F_{n-1}\\le T_n\\le F_n$，并利用自由熵的极限。由于只有 $n^2+1$ 个基数，$a_n\\le T_n\\le(n^2+1)a_n$，故最大系数与总数有相同的 $n^2$ 次根极限。再由 $B_m=F_{m-1}$ 将自由王计数与单位/$2\\times2$ 方块铺砌等同，从而得到铺砌常数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the paper's main theorem and uses the free entropy lemma, the seam comparison and the tiling identity.",
+     "zh": "这是本文的主定理，需要用到自由熵引理、缝隙比较和铺砌恒等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d26bc5bc1c21a07dc342b289"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The torus adjacency `kClose true n` (equal, consecutive, or the wrap pair {0,n-1}) together with `p ≠ q` is exactly the source's 'distinct vertices whose cyclic distances in both coordinates are at most one' for n ≥ 3, and `peakA n = (range (n^2+1)).sup (kCoef true true n n)` is a_n = max_{0≤k≤n^2} c_{n,k} with zero coefficients kept, as the source specifies. `tilingB` encodes a unit/2×2 tiling by the set of lower-left cells of its 2×2 tiles, required to lie inside the square (`p.1+1<m ∧ p.2+1<m`) and to share no covered cell. That is a genuine bijection with tilings, defined from the tiling notion and not from the identity B_m = F_{m-1}, and it gives B_0 = 1. The single `∃ γ` with four `Tendsto … atTop (𝓝 γ)` conjuncts states that the limit in (1) exists and that a_n, T_n and F_n have the same n²-th-root limit. Because real limits are unique, this is exactly Theorem 1, and its ε–N form is the same statement. Small n (rpow with exponent 1/0 = 0, or n < 3) do not affect limits along atTop."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "045d750e28f8697752e39690de8b5321ad1d34e808385bf1dd5e820e5841e009",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "43f131f61742a709f60f932072422578127c3d77dfc9a9f189044ee7a8a77fca",
+    "audit_sha256": "cce901b9b228e1a73a865dd46c9fcd4a82e7a8b887b996ed2b9d09ad6c96329e"
+   }
+  },
+  {
+   "id": "direct-d26bc5bc1c21a07dc342b289",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 4312..4478 sha256 7dd58591ca595e28e63065910a481c2bf865cca6a1f1337e30bf4a56209fc16d; quote_2: bytes 2578..2727 sha256 4dbc47490e915103989ffa1abf51b80ef99a669ff43fcf6bd32f0188ee582631"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- Free king adjacency on the `n × n` board (source §1): distinct vertices whose\nordinary coordinate differences are both at most one. -/\ndef freeAdj (n : ℕ) (p q : Fin n × Fin n) : Prop :=\n  p ≠ q ∧ ((p.1 : ℤ) - q.1).natAbs ≤ 1 ∧ ((p.2 : ℤ) - q.2).natAbs ≤ 1\n\nopen Classical in\n/-- `F_n`: number of independent sets of the free `n × n` king board (`F_0 = 1`). -/\nnoncomputable def freeF (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    ∀ p ∈ S, ∀ q ∈ S, ¬ freeAdj n p q)).card\n\n/-- Lemma 2: `log F_n / n^2 → h := inf_{k ≥ 1} log F_k / k^2`, and `log 2 / 4 ≤ h ≤ log 2`. -/\ndef wishpool_target_prop : Prop :=\n  Tendsto (fun n : ℕ => Real.log (freeF n) / (n : ℝ) ^ 2) atTop\n      (𝓝 (⨅ k : ℕ, Real.log (freeF (k + 1)) / ((k + 1 : ℕ) : ℝ) ^ 2)) ∧\n    Real.log 2 / 4 ≤ (⨅ k : ℕ, Real.log (freeF (k + 1)) / ((k + 1 : ℕ) : ℝ) ^ 2) ∧\n    (⨅ k : ℕ, Real.log (freeF (k + 1)) / ((k + 1 : ℕ) : ℝ) ^ 2) ≤ Real.log 2\n",
+   "target_sha256": "cb3538b127becd570398e67a8bae9a0ac1ae8c4f41e919a22db4811475346e57",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb3538b127becd570398e67a8bae9a0ac1ae8c4f41e919a22db4811475346e57",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:42.671907579Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_n$ is the number of independent sets (including the empty set) of the free $n\\times n$ king graph: vertex set $\\{0,\\dots,n-1\\}^2$, distinct vertices adjacent iff both ordinary coordinate differences are at most one in absolute value; $F_0=1$. $h=\\inf_{k\\geq1}\\log F_k/k^2$.",
+     "domains": "$n,k\\in\\mathbb N$ with $k\\geq1$; $h\\in\\mathbb R$.",
+     "quantifiers": "The single sequence $n\\mapsto n^{-2}\\log F_n$ tends to the fixed real $h$ as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "$\\lim_n n^{-2}\\log F_n=h=\\inf_{k\\geq1}\\log F_k/k^2$, and $\\frac{\\log2}{4}\\le h\\le\\log2$.",
+     "boundaries": "Infimum over $k\\geq1$ only; both bounds are non-strict.",
+     "nonvacuity": "No hypotheses; concrete sequence ($F_3=35$, $F_4=314$, $F_5=6427$ in the source table).",
+     "why_useful": "Defines the free entropy $h$ used for Theorem 1 and all corollaries; the infimum characterization gives rigorous upper bounds from any finite $F_k$.",
+     "prerequisites": "Block decomposition $F_n\\le F_k^{q^2}2^{n^2-q^2k^2}$; lower bound $F_n\\geq2^{\\lceil n/2\\rceil^2}$ from subsets of even-coordinate vertices; $F_n\\le 2^{n^2}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Free king-board entropy and its bounds",
+     "statement": "Let $F_n$ be the number of independent sets (including the empty set) of the free $n\\times n$ king graph on $\\{0,\\dots,n-1\\}^2$, where distinct vertices are adjacent iff both coordinate differences are at most 1 in absolute value; $F_0=1$. Let $h=\\inf_{k\\ge1}\\log F_k/k^2$. Then $n^{-2}\\log F_n\\to h$ as $n\\to\\infty$, and $\\frac{\\log2}{4}\\le h\\le\\log2$.",
+     "motivation": "It defines the free entropy $h$ used in the main theorem and all corollaries. The infimum formula gives rigorous upper bounds on $h$ from any finite $F_k$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Free king counts and their growth were studied earlier by Calkin, James, Purvis, Race, Schneider and Yancey (Counting Kings, Sections 3-4).",
+     "contribution": "Cutting an $n\\times n$ board into $k\\times k$ blocks gives $F_n\\le F_k^{q^2}2^{n^2-q^2k^2}$ with $q=\\lfloor n/k\\rfloor$, which yields convergence to the infimum. The lower bound $F_n\\ge2^{\\lceil n/2\\rceil^2}$ comes from subsets of the even-coordinate vertices, and the upper bound from $F_n\\le2^{n^2}$."
+    },
+    "zh": {
+     "title": "自由王棋盘熵及其界",
+     "statement": "设 $F_n$ 为 $\\{0,\\dots,n-1\\}^2$ 上自由 $n\\times n$ 王图的独立集个数（含空集），其中两个不同顶点相邻当且仅当两个坐标差的绝对值都至多为 1；$F_0=1$。令 $h=\\inf_{k\\ge1}\\log F_k/k^2$。则当 $n\\to\\infty$ 时 $n^{-2}\\log F_n\\to h$，且 $\\frac{\\log2}{4}\\le h\\le\\log2$。",
+     "motivation": "它定义了主定理及所有推论中使用的自由熵 $h$。下确界公式使得由任意有限的 $F_k$ 都能得到 $h$ 的严格上界。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。自由王计数及其增长此前已由 Calkin、James、Purvis、Race、Schneider 和 Yancey 研究（Counting Kings，第 3-4 节）。",
+     "contribution": "把 $n\\times n$ 棋盘切成 $k\\times k$ 的块，得到 $F_n\\le F_k^{q^2}2^{n^2-q^2k^2}$（$q=\\lfloor n/k\\rfloor$），由此得到收敛到下确界。下界 $F_n\\ge2^{\\lceil n/2\\rceil^2}$ 来自偶数坐标顶点的子集，上界来自 $F_n\\le2^{n^2}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a self-contained subadditivity argument, but it needs a careful block decomposition.",
+     "zh": "这是自包含的次可加性论证，但需要仔细的分块分解。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`freeAdj` uses integer coordinate differences with `natAbs ≤ 1` and `p ≠ q`, which is the free king board, and `freeF 0 = 1` holds automatically, as the source sets F_0 = 1. h is `⨅ k : ℕ, log F(k+1)/(k+1)^2`, a faithful reindexing of inf_{k≥1}. The family is bounded below by 0 because F_k ≥ 1, so the real `iInf` is the true infimum and not a junk value. The three conjuncts are exactly the convergence of n^{-2} log F_n to h and the two non-strict bounds log2/4 ≤ h ≤ log2."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "9da09d4dbe25ce4a2cdf7f581bbb90baf1153f0579af70bf299810d8e26fb839",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "f23fbf8605e7cb7e291192bc9435974309a10ae7e045498ab64edc738b3032da",
+    "audit_sha256": "2cfdd764ae4ea6bd90ecdfc7b7db80e2fef4c1060dc1cd030327b22db568e7a4"
+   }
+  },
+  {
+   "id": "direct-bfe9895599a02a0636903a68",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 7343..7550 sha256 bb66c9eb59af19f476cba6db4985a3b8d6c10b32678c414438b73aaf26d41c16; quote_2: bytes 7586..7972 sha256 254397ed7f48e55f087248142acd086809d846c460e113d0e02b5a847efabc87"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- One-coordinate king closeness on a side of length `n` (source §1, §3):\nthe ordinary coordinate difference is at most one; if `per = true` the side\nis periodic and the wraparound pair `{0, n-1}` (cyclic distance one) is also close. -/\ndef kClose (per : Bool) (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    (per = true ∧ (((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)))\n\n/-- King adjacency on the `m × n` board: distinct vertices close in both coordinates;\n`px`/`py` say whether the first/second coordinate is periodic. -/\ndef kAdj (px py : Bool) (m n : ℕ) (p q : Fin m × Fin n) : Prop :=\n  p ≠ q ∧ kClose px m p.1 q.1 ∧ kClose py n p.2 q.2\n\n/-- Independent sets (king configurations). -/\ndef kIndep (px py : Bool) (m n : ℕ) (S : Finset (Fin m × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, ¬ kAdj px py m n p q\n\nopen Classical in\nnoncomputable def kIndepSets (px py : Bool) (m n : ℕ) : Finset (Finset (Fin m × Fin n)) :=\n  Finset.univ.filter (kIndep px py m n)\n\n/-- Number of independent sets of size `k`. -/\nnoncomputable def kCoef (px py : Bool) (m n k : ℕ) : ℕ :=\n  ((kIndepSets px py m n).filter (fun S => S.card = k)).card\n\n/-- Independence polynomial evaluated at `z`: `∑_{S indep} z^{|S|}`. -/\nnoncomputable def kPoly (px py : Bool) (m n : ℕ) (z : ℝ) : ℝ :=\n  ∑ S ∈ kIndepSets px py m n, z ^ S.card\n\n/-- `F_n(z)`: free `n × n` board. -/\nnoncomputable def freeFz (n : ℕ) (z : ℝ) : ℝ := kPoly false false n n z\n/-- `C_n(z)`: board with horizontal periodicity only. -/\nnoncomputable def cylCz (n : ℕ) (z : ℝ) : ℝ := kPoly true false n n z\n/-- `T_n(z) = I_n(z)`: toroidal board. -/\nnoncomputable def torusTz (n : ℕ) (z : ℝ) : ℝ := kPoly true true n n z\n/-- `A_n(z) = max_k c_{n,k} z^k`, `0 ≤ k ≤ n^2`. -/\nnoncomputable def peakAz (n : ℕ) (z : ℝ) : ℝ :=\n  (Finset.range (n ^ 2 + 1)).sup' ⟨0, by simp⟩ (fun k => (kCoef true true n n k : ℝ) * z ^ k)\n\n/-- A `2×2` tile with lower-left cell `p` covers cell `c`. -/\ndef tileCovers {m : ℕ} (p c : Fin m × Fin m) : Prop :=\n  (p.1 : ℕ) ≤ c.1 ∧ (c.1 : ℕ) ≤ p.1 + 1 ∧ (p.2 : ℕ) ≤ c.2 ∧ (c.2 : ℕ) ≤ p.2 + 1\n\nopen Classical in\n/-- `B_m` (A063443): tilings of the `m × m` square by unit and `2×2` squares, encoded\nby the set of lower-left cells of the `2×2` tiles (inside the square, pairwise\nnon-overlapping); unit squares fill the rest uniquely. `γ = lim B_m^{1/m^2}`. -/\nnoncomputable def tilingB (m : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin m × Fin m) =>\n    (∀ p ∈ S, (p.1 : ℕ) + 1 < m ∧ (p.2 : ℕ) + 1 < m) ∧\n    ∀ p ∈ S, ∀ q ∈ S, p ≠ q → ∀ c : Fin m × Fin m, ¬ (tileCovers p c ∧ tileCovers q c))).card\n\n/-- Corollary 3. -/\ndef wishpool_target_prop : Prop :=\n  (∀ z : ℝ, 0 < z → ∃ h : ℝ,\n    Tendsto (fun n : ℕ => Real.log (freeFz n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    Tendsto (fun n : ℕ => Real.log (cylCz n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    Tendsto (fun n : ℕ => Real.log (torusTz n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    Tendsto (fun n : ℕ => Real.log (peakAz n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    Real.log (1 + z) / 4 ≤ h ∧ h ≤ Real.log (1 + z)) ∧\n  (∃ γ : ℝ,\n    Tendsto (fun m : ℕ => (tilingB m : ℝ) ^ ((1 : ℝ) / ((m : ℝ) ^ 2))) atTop (𝓝 γ) ∧\n    Tendsto (fun n : ℕ => torusTz n 1 ^ ((1 : ℝ) / ((n : ℝ) ^ 2))) atTop (𝓝 γ) ∧\n    Tendsto (fun n : ℕ => cylCz n 1 ^ ((1 : ℝ) / ((n : ℝ) ^ 2))) atTop (𝓝 γ))\n",
+   "target_sha256": "c7a4552fde54ebb6df49525b37598eeb2dabcc9f552bf3413214b1a53fee49bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c7a4552fde54ebb6df49525b37598eeb2dabcc9f552bf3413214b1a53fee49bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:15:53.968955525Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "King boards as in c1. For $z>0$: $F_n(z)$, $C_n(z)$ are the independent-set polynomials $\\sum_{S}z^{|S|}$ of the free $n\\times n$ king board and of the board periodic in the horizontal coordinate only; $T_n(z)=I_n(z)$ (torus); $A_n(z)=\\max_{0\\le k\\le n^2}c_{n,k}z^k$ with $c_{n,k}$ the toroidal coefficients. $\\gamma=\\lim B_m^{1/m^2}$ with $B_m$ the unit/$2\\times2$ tiling count (A063443, A247413). A067958 is $T_n(1)$ and A212269 is $C_n(1)$.",
+     "domains": "$z\\in\\mathbb R$, $z>0$; $n\\in\\mathbb N$; $h(z),\\gamma\\in\\mathbb R$.",
+     "quantifiers": "For every real $z>0$ there exists $h(z)$ such that the four sequences $\\log X_n(z)/n^2$ ($X=F,C,T,A$) tend to $h(z)$ and $\\frac14\\log(1+z)\\le h(z)\\le\\log(1+z)$. In addition there is $\\gamma$ that is the limit of $B_m^{1/m^2}$ and of $T_n(1)^{1/n^2}$ and $C_n(1)^{1/n^2}$.",
+     "assumptions": "$z>0$ fixed.",
+     "conclusions": "$\\lim\\frac{\\log F_n(z)}{n^2}=\\lim\\frac{\\log C_n(z)}{n^2}=\\lim\\frac{\\log T_n(z)}{n^2}=\\lim\\frac{\\log A_n(z)}{n^2}=h(z)$; $\\frac14\\log(1+z)\\le h(z)\\le\\log(1+z)$; A067958 and A212269 have $n^2$th-root limit $\\gamma$.",
+     "boundaries": "$z=0$ excluded (strict positivity). Bounds non-strict. In $A_n$, $k$ ranges over $0\\le k\\le n^2$.",
+     "nonvacuity": "Any $z>0$ qualifies, e.g. $z=1$ (the unweighted counts of Theorem 1) or $z=1/2,2$, at which the source's verify.py tests the weighted inequalities.",
+     "why_useful": "Extends the entropy identity to every positive activity and to cylindrical boundaries, and yields the $n^2$th-root limits of A067958 and A212269.",
+     "prerequisites": "Weighted Lemma 2; $F_{n-1}(z)\\le T_n(z)\\le C_n(z)\\le F_n(z)$; $A_n(z)\\le T_n(z)\\le(n^2+1)A_n(z)$; Theorem 1 for $\\gamma$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted entropy shared by free, cylindrical and toroidal boards",
+     "statement": "Fix a real $z>0$. Let $F_n(z)$, $C_n(z)$, $T_n(z)=I_n(z)$ be the independent-set polynomials $\\sum_S z^{|S|}$ of the $n\\times n$ king board with free, horizontally periodic (cylinder) and doubly periodic (torus) boundary, and let $A_n(z)=\\max_{0\\le k\\le n^2}c_{n,k}z^k$ with $c_{n,k}$ the toroidal coefficients. Then there is $h(z)$ with $\\lim\\frac{\\log F_n(z)}{n^2}=\\lim\\frac{\\log C_n(z)}{n^2}=\\lim\\frac{\\log T_n(z)}{n^2}=\\lim\\frac{\\log A_n(z)}{n^2}=h(z)$, and $\\frac14\\log(1+z)\\le h(z)\\le\\log(1+z)$. In particular the total-count sequences A067958 ($T_n(1)$) and A212269 ($C_n(1)$) have $n^2$-th root limit $\\gamma=\\lim B_m^{1/m^2}$, the unit/$2\\times2$ tiling constant.",
+     "motivation": "It extends the entropy identity from activity 1 to every positive activity and to cylindrical boundaries, and gives the $n^2$-th root limits of A067958 and A212269.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The A212269 limit formula is due to V. Kotěšovec (entry rev. 34); A067958 is by R. H. Hardin.",
+     "contribution": "The weighted analogue of the free entropy lemma gives $h(z)$. The comparison $F_{n-1}(z)\\le T_n(z)\\le C_n(z)\\le F_n(z)$ transfers it to the cylinder and torus. The bound $A_n(z)\\le T_n(z)\\le(n^2+1)A_n(z)$ transfers it to the peak weighted coefficient. At $z=1$ the main theorem identifies the constant with $\\gamma$."
+    },
+    "zh": {
+     "title": "自由、柱面和环面棋盘共享的加权熵",
+     "statement": "固定实数 $z>0$。设 $F_n(z)$、$C_n(z)$、$T_n(z)=I_n(z)$ 分别为 $n\\times n$ 王棋盘在自由、水平周期（柱面）、双向周期（环面）边界下的独立集多项式 $\\sum_S z^{|S|}$，并设 $A_n(z)=\\max_{0\\le k\\le n^2}c_{n,k}z^k$，其中 $c_{n,k}$ 为环面系数。则存在 $h(z)$，使得 $\\lim\\frac{\\log F_n(z)}{n^2}=\\lim\\frac{\\log C_n(z)}{n^2}=\\lim\\frac{\\log T_n(z)}{n^2}=\\lim\\frac{\\log A_n(z)}{n^2}=h(z)$，且 $\\frac14\\log(1+z)\\le h(z)\\le\\log(1+z)$。特别地，总数序列 A067958（$T_n(1)$）和 A212269（$C_n(1)$）的 $n^2$ 次根极限为 $\\gamma=\\lim B_m^{1/m^2}$，即单位/$2\\times2$ 方块铺砌常数。",
+     "motivation": "它把熵恒等式从活度 1 推广到所有正活度和柱面边界，并给出 A067958 与 A212269 的 $n^2$ 次根极限。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。A212269 的极限公式归于 V. Kotěšovec（条目版本 34）；A067958 由 R. H. Hardin 给出。",
+     "contribution": "自由熵引理的加权版本给出 $h(z)$。比较不等式 $F_{n-1}(z)\\le T_n(z)\\le C_n(z)\\le F_n(z)$ 把它传递到柱面和环面。不等式 $A_n(z)\\le T_n(z)\\le(n^2+1)A_n(z)$ 把它传递到加权最大系数。在 $z=1$ 时由主定理把常数确定为 $\\gamma$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the weighted version of the main argument, so it is best read after the unweighted case.",
+     "zh": "这是主论证的加权版本，宜在无权情形之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c70dff08b4d71ca60008894a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d26bc5bc1c21a07dc342b289"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every real z > 0 the statement asserts a single h with the four limits for F_n(z), C_n(z), T_n(z) and A_n(z), plus the bounds log(1+z)/4 ≤ h ≤ log(1+z), which is exactly Corollary 3. `kPoly` = Σ_{S indep} z^{|S|} equals Σ_k c_k z^k. The cylinder takes the first coordinate as periodic, which is immaterial on a square board by symmetry. `peakAz` is the max over 0 ≤ k ≤ n² of c_{n,k} z^k. The 'in particular' clause is encoded as ∃ γ with B_m^{1/m²} → γ and T_n(1)^{1/n²}, C_n(1)^{1/n²} → γ. That is the source's γ (the constant in (1)) for A067958 = T_n(1) and A212269 = C_n(1), as the proof states."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "e945a42041ba09ab6d4b04e538df4f8e1e9dee9950921cc1dd12d71d2337ad5f",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "e91185f06246d6c5be7407c5ddcadbc5dc27fdb0041381b43531c1ba832c3704",
+    "audit_sha256": "77ac2a4aa37b419e13fa5a419e0f72855e4dc056dce237d62dfd421a8addc1ab"
+   }
+  },
+  {
+   "id": "direct-1fa7a7faa8f13fc3248a70e5",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 8695..9465 sha256 56db4ddaacd57113520414f5cccab00f5d9f80527a4e54f5f6e41729e2327aa5"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- One-coordinate king closeness on a side of length `n` (source §1, §3):\nthe ordinary coordinate difference is at most one; if `per = true` the side\nis periodic and the wraparound pair `{0, n-1}` (cyclic distance one) is also close. -/\ndef kClose (per : Bool) (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    (per = true ∧ (((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)))\n\n/-- King adjacency on the `m × n` board: distinct vertices close in both coordinates;\n`px`/`py` say whether the first (width `m`)/second coordinate is periodic. -/\ndef kAdj (px py : Bool) (m n : ℕ) (p q : Fin m × Fin n) : Prop :=\n  p ≠ q ∧ kClose px m p.1 q.1 ∧ kClose py n p.2 q.2\n\n/-- Independent sets (king configurations). -/\ndef kIndep (px py : Bool) (m n : ℕ) (S : Finset (Fin m × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, ¬ kAdj px py m n p q\n\nopen Classical in\nnoncomputable def kIndepSets (px py : Bool) (m n : ℕ) : Finset (Finset (Fin m × Fin n)) :=\n  Finset.univ.filter (kIndep px py m n)\n\n/-- Number of independent sets of size `k`. -/\nnoncomputable def kCoef (px py : Bool) (m n k : ℕ) : ℕ :=\n  ((kIndepSets px py m n).filter (fun S => S.card = k)).card\n\n/-- Boundary conditions of Corollary 4; in the cylinder case the width `m` is periodic. -/\ninductive Bdry\n  | free\n  | cylinder\n  | torus\n\ndef Bdry.px : Bdry → Bool\n  | .free => false\n  | .cylinder => true\n  | .torus => true\n\ndef Bdry.py : Bdry → Bool\n  | .free => false\n  | .cylinder => false\n  | .torus => true\n\n/-- Partition function `Z^b_{m,n}(z) = ∑_{S indep} z^{|S|}`. -/\nnoncomputable def Zb (b : Bdry) (m n : ℕ) (z : ℝ) : ℝ :=\n  ∑ S ∈ kIndepSets b.px b.py m n, z ^ S.card\n\n/-- Largest weighted coefficient `P^b_{m,n}(z) = max_{0 ≤ k ≤ mn} c^b_{m,n,k} z^k`. -/\nnoncomputable def Pb (b : Bdry) (m n : ℕ) (z : ℝ) : ℝ :=\n  (Finset.range (m * n + 1)).sup' ⟨0, by simp⟩ (fun k => (kCoef b.px b.py m n k : ℝ) * z ^ k)\n\n/-- Corollary 4 (rectangles and explicit entropy bounds); `h(z)` is the square free-board\nentropy `lim log F_n(z)/n^2` of Corollary 3, and `F_{m,n} = Z^{free}_{m,n}`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ z : ℝ, 0 < z → ∃ h : ℝ,\n    Tendsto (fun n : ℕ => Real.log (Zb .free n n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    (∀ m n : ℕ, 3 ≤ m → 3 ≤ n →\n      Real.log (Zb .free m n z) / (((m : ℝ) + 1) * ((n : ℝ) + 1)) ≤ h ∧\n      h ≤ Real.log (Zb .free m n z) / ((m : ℝ) * n) ∧\n      ∀ b : Bdry,\n        -((((m : ℝ) + n - 1) * Real.log (1 + z) + Real.log ((m : ℝ) * n + 1)) / ((m : ℝ) * n))\n            ≤ Real.log (Pb b m n z) / ((m : ℝ) * n) - h ∧\n        Real.log (Pb b m n z) / ((m : ℝ) * n) - h\n            ≤ ((m : ℝ) + n + 1) * Real.log (1 + z) / ((m : ℝ) * n)) ∧\n    (∀ b : Bdry,\n      Tendsto (fun mn : ℕ × ℕ => Real.log (Zb b mn.1 mn.2 z) / ((mn.1 : ℝ) * mn.2))\n        (atTop ×ˢ atTop) (𝓝 h) ∧\n      Tendsto (fun mn : ℕ × ℕ => Real.log (Pb b mn.1 mn.2 z) / ((mn.1 : ℝ) * mn.2))\n        (atTop ×ˢ atTop) (𝓝 h))\n",
+   "target_sha256": "6ef602cf8aacb4a763f53243db89ea71b1562135bdae10668f0c354462b52394",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6ef602cf8aacb4a763f53243db89ea71b1562135bdae10668f0c354462b52394",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:04.132825402Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "King boards on $\\{0,\\dots,m-1\\}\\times\\{0,\\dots,n-1\\}$: distinct vertices adjacent iff both coordinate distances are at most one, the distance being cyclic in periodic coordinates. $Z^b_{m,n}(z)=\\sum_{S\\text{ indep}}z^{|S|}$ for $b\\in\\{$free, cylinder, torus$\\}$; for the cylinder the width $m$ is periodic. $P^b_{m,n}(z)=\\max_{0\\le k\\le mn}c^b_{m,n,k}z^k$, $F_{m,n}=Z^{\\rm free}_{m,n}$, $L=\\log(1+z)$. $h(z)=\\lim_n\\log F_n(z)/n^2$ from Corollary 3.",
+     "domains": "$z\\in\\mathbb R_{>0}$; $m,n\\in\\mathbb N$, $m,n\\geq3$; $b$ one of the three boundary conditions.",
+     "quantifiers": "For every $z>0$ (with $h(z)$ the square free-board limit): for all $m,n\\geq3$, (5) holds and (6) holds for every $b$; and for each $b$, $\\log Z^b_{m,n}(z)/(mn)\\to h(z)$ and $\\log P^b_{m,n}(z)/(mn)\\to h(z)$ as $\\min(m,n)\\to\\infty$.",
+     "assumptions": "$m,n\\geq3$ and $z>0$.",
+     "conclusions": "(5) $\\frac{\\log F_{m,n}(z)}{(m+1)(n+1)}\\le h(z)\\le\\frac{\\log F_{m,n}(z)}{mn}$; (6) $-\\frac{(m+n-1)L+\\log(mn+1)}{mn}\\le\\frac{\\log P^b_{m,n}(z)}{mn}-h(z)\\le\\frac{(m+n+1)L}{mn}$; consequently all three partition functions and their largest weighted coefficients have entropy $h(z)$ as $\\min(m,n)\\to\\infty$ with no aspect-ratio restriction.",
+     "boundaries": "$m,n\\geq3$ inclusive; all inequalities non-strict; $z>0$ strict.",
+     "nonvacuity": "Satisfied by e.g. $m=n=3$, $z=1$; the source's sibling_checks.py checks the rectangular seam and coefficient inequalities for $3\\le m\\le6$, $3\\le n\\le8$, $z\\in\\{1/2,1,2\\}$.",
+     "why_useful": "Gives explicit computable error bounds for $h(z)$ from any finite rectangle and transfers the entropy to arbitrary growing rectangles with any of the three boundaries.",
+     "prerequisites": "Corollary 3 (existence of $h(z)$ and $h(z)\\le L$); separated-block method (Calkin et al., Lemma 4); $F_{m-1,n-1}\\le Z^b_{m,n}\\le F_{m,n}$; $F_{m,n}\\le(1+z)^{m+n-1}F_{m-1,n-1}$; $P\\le Z\\le(mn+1)P$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit boundary-to-area entropy bounds on king rectangles",
+     "statement": "Let $m,n\\ge3$, $z>0$, $L=\\log(1+z)$, and $h(z)=\\lim_n\\log F_n(z)/n^2$. Let $Z^b_{m,n}(z)$ be the independent-set partition function of the $m\\times n$ king board with boundary $b\\in\\{\\text{free},\\text{cylinder},\\text{torus}\\}$ (for the cylinder the width $m$ is periodic), $F_{m,n}=Z^{\\rm free}_{m,n}$, and $P^b_{m,n}(z)$ its largest weighted coefficient $\\max_{0\\le k\\le mn}c^b_{m,n,k}z^k$. Then $\\frac{\\log F_{m,n}(z)}{(m+1)(n+1)}\\le h(z)\\le\\frac{\\log F_{m,n}(z)}{mn}$, and for each $b$, $-\\frac{(m+n-1)L+\\log(mn+1)}{mn}\\le\\frac{\\log P^b_{m,n}(z)}{mn}-h(z)\\le\\frac{(m+n+1)L}{mn}$. Consequently $\\log Z^b_{m,n}(z)/(mn)$ and $\\log P^b_{m,n}(z)/(mn)$ tend to $h(z)$ as $\\min(m,n)\\to\\infty$, with no restriction on aspect ratio.",
+     "motivation": "It gives computable error bounds for $h(z)$ from any finite rectangle, and transfers the entropy to arbitrary growing rectangles with any of the three boundaries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It uses the separated-block method of Calkin et al. (Counting Kings, Lemma 4); analogous brackets appear in Liang (arXiv:2507.04007, Section 2.2).",
+     "contribution": "The separated-block method gives the bracket for $h(z)$. The seam comparison $F_{m-1,n-1}\\le Z^b_{m,n}\\le F_{m,n}$, the boundary estimate $F_{m,n}\\le(1+z)^{m+n-1}F_{m-1,n-1}$ and $P\\le Z\\le(mn+1)P$ combine to give the two-sided error bound. Its right side is $O((m+n)/(mn))$, which tends to 0 when $\\min(m,n)\\to\\infty$."
+    },
+    "zh": {
+     "title": "王棋盘矩形上由边界到面积的显式熵界",
+     "statement": "设 $m,n\\ge3$，$z>0$，$L=\\log(1+z)$，$h(z)=\\lim_n\\log F_n(z)/n^2$。设 $Z^b_{m,n}(z)$ 为 $m\\times n$ 王棋盘在边界条件 $b\\in\\{\\text{自由},\\text{柱面},\\text{环面}\\}$ 下的独立集配分函数（柱面情形宽度 $m$ 周期），$F_{m,n}=Z^{\\rm free}_{m,n}$，$P^b_{m,n}(z)=\\max_{0\\le k\\le mn}c^b_{m,n,k}z^k$ 为其最大加权系数。则 $\\frac{\\log F_{m,n}(z)}{(m+1)(n+1)}\\le h(z)\\le\\frac{\\log F_{m,n}(z)}{mn}$，并且对每个 $b$，$-\\frac{(m+n-1)L+\\log(mn+1)}{mn}\\le\\frac{\\log P^b_{m,n}(z)}{mn}-h(z)\\le\\frac{(m+n+1)L}{mn}$。因此当 $\\min(m,n)\\to\\infty$ 时，$\\log Z^b_{m,n}(z)/(mn)$ 与 $\\log P^b_{m,n}(z)/(mn)$ 都趋于 $h(z)$，且对长宽比没有限制。",
+     "motivation": "它能由任意有限矩形给出 $h(z)$ 的可计算误差界，并把熵传递到三种边界下任意增长的矩形。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。使用了 Calkin 等人（Counting Kings，引理 4）的分离块方法；类似的括界见 Liang (arXiv:2507.04007，第 2.2 节)。",
+     "contribution": "分离块方法给出 $h(z)$ 的括界。缝隙比较 $F_{m-1,n-1}\\le Z^b_{m,n}\\le F_{m,n}$、边界估计 $F_{m,n}\\le(1+z)^{m+n-1}F_{m-1,n-1}$ 以及 $P\\le Z\\le(mn+1)P$ 合起来给出双侧误差界。其右端为 $O((m+n)/(mn))$，当 $\\min(m,n)\\to\\infty$ 时趋于 0。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It has the most bookkeeping: three boundaries, rectangles and explicit constants in both directions.",
+     "zh": "它的细节最多：三种边界、矩形以及两侧的显式常数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-bfe9895599a02a0636903a68"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "h is pinned as the limit of log Z^free_{n,n}(z)/n², which is the source's h(z) from Corollary 3, and its existence is asserted, not assumed. Inequalities (5) and (6) are transcribed literally for all m,n ≥ 3 and all three boundaries: `-(((m+n-1)L + log(mn+1))/(mn)) ≤ log P/(mn) - h ≤ (m+n+1)L/(mn)`, with real division. The cylinder has the width-m coordinate periodic (`Bdry.px cylinder = true`), as the source says. P^b is the max over 0 ≤ k ≤ mn of c^b_k z^k. The concluding entropy statement 'whenever min(m,n) → ∞, without aspect-ratio restriction' is correctly rendered as convergence along `atTop ×ˢ atTop` on ℕ×ℕ, for both Z^b and P^b and every b."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "b953e4b053293362c847e6bfdef4776066b372ff2fae18692b7ce985d7c66e8f",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "42058df8c5751160c8d1b858b52ebb9559e1d022bf96d21b552f6705392c838f",
+    "audit_sha256": "f626d47ea8d23ef374c4800d77da04e001344af362023b9335c0720acd93e208"
+   }
+  },
+  {
+   "id": "direct-818061ce8838d78e1a4bf693",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 10777..11081 sha256 4beef767ac32fef9cf836a5ad80165537bb43600526e1cdcb855fa2bb704521e"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- One-coordinate king closeness on a side of length `n` (source §1, §3):\nthe ordinary coordinate difference is at most one; if `per = true` the side\nis periodic and the wraparound pair `{0, n-1}` (cyclic distance one) is also close. -/\ndef kClose (per : Bool) (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    (per = true ∧ (((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)))\n\n/-- King adjacency on the `m × n` board: distinct vertices close in both coordinates;\n`px`/`py` say whether the first (width `m`)/second coordinate is periodic. -/\ndef kAdj (px py : Bool) (m n : ℕ) (p q : Fin m × Fin n) : Prop :=\n  p ≠ q ∧ kClose px m p.1 q.1 ∧ kClose py n p.2 q.2\n\n/-- Independent sets (king configurations). -/\ndef kIndep (px py : Bool) (m n : ℕ) (S : Finset (Fin m × Fin n)) : Prop :=\n  ∀ p ∈ S, ∀ q ∈ S, ¬ kAdj px py m n p q\n\nopen Classical in\nnoncomputable def kIndepSets (px py : Bool) (m n : ℕ) : Finset (Finset (Fin m × Fin n)) :=\n  Finset.univ.filter (kIndep px py m n)\n\n/-- Boundary conditions (free, cylinder with periodic width `m`, torus). -/\ninductive Bdry\n  | free\n  | cylinder\n  | torus\n\ndef Bdry.px : Bdry → Bool\n  | .free => false\n  | .cylinder => true\n  | .torus => true\n\ndef Bdry.py : Bdry → Bool\n  | .free => false\n  | .cylinder => false\n  | .torus => true\n\n/-- Partition function `Z^b_{m,n}(z) = ∑_{S indep} z^{|S|} = ∑_k c^b_{m,n,k} z^k`. -/\nnoncomputable def Zb (b : Bdry) (m n : ℕ) (z : ℝ) : ℝ :=\n  ∑ S ∈ kIndepSets b.px b.py m n, z ^ S.card\n\n/-- Marked moment `M^b_{m,n,p}(z) = ∑_{k ≥ 1} k^p c^b_{m,n,k} z^k`, written as a sum over\nnonempty independent sets `S` of `|S|^p z^{|S|}`. -/\nnoncomputable def Mb (b : Bdry) (m n : ℕ) (p z : ℝ) : ℝ :=\n  ∑ S ∈ (kIndepSets b.px b.py m n).filter (fun S => 1 ≤ S.card),\n    ((S.card : ℝ) ^ p) * z ^ S.card\n\n/-- Corollary 5 (marked configurations); `h(z) = lim log F_n(z)/n^2` (Corollary 3). -/\ndef wishpool_target_prop : Prop :=\n  ∀ z : ℝ, 0 < z → ∀ p : ℝ, 0 ≤ p → ∃ h : ℝ,\n    Tendsto (fun n : ℕ => Real.log (Zb .free n n z) / (n : ℝ) ^ 2) atTop (𝓝 h) ∧\n    ∀ b : Bdry,\n      Tendsto (fun mn : ℕ × ℕ => Real.log (Mb b mn.1 mn.2 p z) / ((mn.1 : ℝ) * mn.2))\n        (atTop ×ˢ atTop) (𝓝 h)\n",
+   "target_sha256": "5759109004a93ff47594c60ebec38ad9a13b5cd09cbe93af7b95d0dd7b441415",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5759109004a93ff47594c60ebec38ad9a13b5cd09cbe93af7b95d0dd7b441415",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:16.372564210Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c4: $Z^b_{m,n}(z)=\\sum_kc^b_{m,n,k}z^k$ for free, cylindrical (width $m$ periodic) and toroidal $m\\times n$ king boards, $c^b_{m,n,k}$ the number of independent sets of size $k$; $M^b_{m,n,p}(z)=\\sum_{k\\geq1}k^pc^b_{m,n,k}z^k$; $h(z)=\\lim_n\\log F_n(z)/n^2$ (Corollary 3).",
+     "domains": "$z\\in\\mathbb R_{>0}$, $p\\in\\mathbb R_{\\geq0}$, $m,n\\in\\mathbb N$, $b$ among the three boundaries.",
+     "quantifiers": "For every $z>0$, every $p\\geq0$ and every boundary $b$: $\\log M^b_{m,n,p}(z)/(mn)\\to h(z)$ as $\\min(m,n)\\to\\infty$.",
+     "assumptions": "$z>0$, $p\\geq0$.",
+     "conclusions": "$\\lim_{\\min(m,n)\\to\\infty}\\log M^b_{m,n,p}(z)/(mn)=h(z)$ for each of the three boundaries.",
+     "boundaries": "$p=0$ included (then $M=Z-1$); the $k=0$ term is excluded from $M$; $z=0$ excluded.",
+     "nonvacuity": "E.g. $p=1$, $z=1$: configurations with one distinguished king (source).",
+     "why_useful": "Polynomial moments of the number of kings (e.g. configurations with a distinguished king) have the same exponential growth; reproves Liang (2025), Proposition 4.1, and extends it to periodic boundaries and all activities.",
+     "prerequisites": "Corollary 4; $Z-1\\le M\\le(mn)^pZ$; $h(z)\\geq\\frac14\\log(1+z)>0$ (Corollary 3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Marked-count moments have the same entropy",
+     "statement": "For $z>0$, $p\\ge0$ and a boundary $b\\in\\{\\text{free},\\text{cylinder},\\text{torus}\\}$, write $Z^b_{m,n}(z)=\\sum_kc^b_{m,n,k}z^k$ for the $m\\times n$ king board (cylinder: width $m$ periodic), and $M^b_{m,n,p}(z)=\\sum_{k\\ge1}k^pc^b_{m,n,k}z^k$. Then $\\log M^b_{m,n,p}(z)/(mn)\\to h(z)$ as $\\min(m,n)\\to\\infty$ for each boundary, where $h(z)=\\lim_n\\log F_n(z)/n^2$. For $p=1$ this counts configurations with one distinguished king.",
+     "motivation": "Polynomial moments of the number of kings, for example configurations with one marked king, should not change the exponential growth rate. The theorem confirms this.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The free-board case $p=1$, $z=1$ is Liang (2025), Proposition 4.1.",
+     "contribution": "The proof sandwiches $Z-1\\le M\\le(mn)^pZ$. The polynomial factor $(mn)^p$ has logarithm $o(mn)$. Because $h(z)\\ge\\frac14\\log(1+z)>0$, the $-1$ does not matter either, and the entropy of $Z$ from the rectangle theorem passes to $M$."
+    },
+    "zh": {
+     "title": "标记计数矩的熵相同",
+     "statement": "对 $z>0$、$p\\ge0$ 以及边界 $b\\in\\{\\text{自由},\\text{柱面},\\text{环面}\\}$，记 $Z^b_{m,n}(z)=\\sum_kc^b_{m,n,k}z^k$ 为 $m\\times n$ 王棋盘的配分函数（柱面：宽度 $m$ 周期），并令 $M^b_{m,n,p}(z)=\\sum_{k\\ge1}k^pc^b_{m,n,k}z^k$。则对每种边界，当 $\\min(m,n)\\to\\infty$ 时 $\\log M^b_{m,n,p}(z)/(mn)\\to h(z)$，其中 $h(z)=\\lim_n\\log F_n(z)/n^2$。当 $p=1$ 时，它计数带一个标记王的构型。",
+     "motivation": "王的个数的多项式矩（例如带一个标记王的构型）不应改变指数增长率，该定理证实了这一点。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。自由棋盘 $p=1$、$z=1$ 的情形是 Liang (2025) 的命题 4.1。",
+     "contribution": "证明利用夹逼 $Z-1\\le M\\le(mn)^pZ$。多项式因子 $(mn)^p$ 的对数为 $o(mn)$。由于 $h(z)\\ge\\frac14\\log(1+z)>0$，减 1 也无影响，于是矩形定理中 $Z$ 的熵传递给 $M$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary once the rectangle entropy result is available.",
+     "zh": "在有矩形熵结果之后，它只是一个简短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-1fa7a7faa8f13fc3248a70e5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Mb` sums |S|^p z^{|S|} over nonempty independent sets, which regroups exactly to Σ_{k≥1} k^p c^b_{m,n,k} z^k. The k = 0 term is excluded, as in the source, and p = 0 gives Z − 1. For every z > 0, p ≥ 0 and boundary b, the conclusion is convergence of log M/(mn) to the free square entropy h(z) along `atTop ×ˢ atTop`, which is the source's min(m,n) → ∞ statement for each of the three boundaries."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "4d4724c08e224a4ac80cf762206a728cdcc96100735a5c06c32a1ef59b865a3a",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "b5e8db22b59d69dda995bc460aaaf961f25eef30ea2e1340940069260157460e",
+    "audit_sha256": "a3a2f2639eb29c1c1fae4fa2d4ae3bcd5b6113f9145aa26096e973a00dc23ecf"
+   }
+  },
+  {
+   "id": "direct-577fea853a882febf1b1cae5",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 11603..11779 sha256 4b05db12a4c5322f64a282098ff8c026d643ffb2664d39815c8b9b03f4d65378"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- Cyclic closeness on `ℤ/nℤ` represented by `Fin n` (source §1): cyclic distance\nat most one, i.e. equal, consecutive, or the wraparound pair `{0, n-1}`. -/\ndef cycClose (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    ((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)\n\n/-- Adjacency in the toroidal king graph `G_n`. -/\ndef torusAdj (n : ℕ) (p q : Fin n × Fin n) : Prop :=\n  p ≠ q ∧ cycClose n p.1 q.1 ∧ cycClose n p.2 q.2\n\nopen Classical in\n/-- Independent sets of `G_n`. -/\nnoncomputable def torusIndepSets (n : ℕ) : Finset (Finset (Fin n × Fin n)) :=\n  Finset.univ.filter (fun S => ∀ p ∈ S, ∀ q ∈ S, ¬ torusAdj n p q)\n\n/-- `α_n`: degree of `I_n`, i.e. the largest size of an independent set of `G_n`\n(the largest `k` with `c_{n,k} > 0`). -/\nnoncomputable def alpha (n : ℕ) : ℕ := (torusIndepSets n).sup Finset.card\n\n/-- Corollary 6 (A189889: even sizes and leading density). -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 3 ≤ n → (n / 2) ^ 2 ≤ alpha n ∧ alpha n ≤ n ^ 2 / 4) ∧\n  (∀ n : ℕ, 4 ≤ n → Even n → 4 * alpha n = n ^ 2) ∧\n  Tendsto (fun n : ℕ => (alpha n : ℝ) / (n : ℝ) ^ 2) atTop (𝓝 (1 / 4))\n",
+   "target_sha256": "45d0c0f0c1ce758332f846d11221faa006fe47315a43582cfaad5ae85a624c51",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "45d0c0f0c1ce758332f846d11221faa006fe47315a43582cfaad5ae85a624c51",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:27.800409531Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\alpha_n$ is the degree of the independence polynomial $I_n$ of the toroidal king graph $G_n$ on $(\\mathbb Z/n\\mathbb Z)^2$ (distinct vertices adjacent iff cyclic distances in both coordinates are $\\le1$), i.e. the maximum size of an independent set of $G_n$.",
+     "domains": "$n\\in\\mathbb N$, $n\\geq3$.",
+     "quantifiers": "For all $n\\geq3$ the two-sided bound; for all even $n\\geq4$ the equality; and the limit as $n\\to\\infty$.",
+     "assumptions": "$n\\geq3$ (bounds); $n\\geq4$ even (equality).",
+     "conclusions": "$\\lfloor n/2\\rfloor^2\\le\\alpha_n\\le\\lfloor n^2/4\\rfloor$; $\\alpha_n=n^2/4$ for even $n\\geq4$; $\\alpha_n/n^2\\to1/4$.",
+     "boundaries": "Inclusive bounds; at $n=3$ they read $1\\le\\alpha_3\\le2$ (actually $\\alpha_3=1$ since $I_3=1+9x$).",
+     "nonvacuity": "From the source polynomials: $I_4$ has degree $4=16/4$, $I_5$ has degree $5\\in[4,6]$.",
+     "why_useful": "Reproves the even branch and the leading density of A189889 (maximum number of non-attacking kings on the $n\\times n$ torus).",
+     "prerequisites": "Even-coordinate construction; each cyclic $2\\times2$ square contains at most one king, and double counting over the $n^2$ such squares."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximum king packing on the torus",
+     "statement": "Let $\\alpha_n$ be the degree of the independence polynomial $I_n$ of the toroidal king graph $G_n$ on $(\\mathbb Z/n\\mathbb Z)^2$ (distinct vertices adjacent iff cyclic distances in both coordinates are at most 1). That is, $\\alpha_n$ is the maximum size of an independent set. For $n\\ge3$, $\\lfloor n/2\\rfloor^2\\le\\alpha_n\\le\\lfloor n^2/4\\rfloor$. In particular $\\alpha_n=n^2/4$ for even $n\\ge4$, and $\\alpha_n/n^2\\to1/4$.",
+     "motivation": "This is the maximum number of non-attacking kings on an $n\\times n$ torus. It fixes the top degree of the polynomial whose peak coefficient is studied in the main theorem.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang. The exact formula $\\lfloor n\\lfloor n/2\\rfloor/2\\rfloor$ is recorded in A189889 and attributed there to Watkins and Ricci (2004).",
+     "contribution": "The lower bound takes all vertices with both coordinates even, which gives $\\lfloor n/2\\rfloor^2$ kings. For the upper bound, every cyclic $2\\times2$ square contains at most one king. Double counting over the $n^2$ such squares, each vertex lying in four of them, gives $4\\alpha_n\\le n^2$."
+    },
+    "zh": {
+     "title": "环面上的最大王放置数",
+     "statement": "设 $\\alpha_n$ 为 $(\\mathbb Z/n\\mathbb Z)^2$ 上环面王图 $G_n$（不同顶点相邻当且仅当两个坐标的循环距离都至多为 1）的独立多项式 $I_n$ 的次数，即独立集的最大大小。对 $n\\ge3$，$\\lfloor n/2\\rfloor^2\\le\\alpha_n\\le\\lfloor n^2/4\\rfloor$。特别地，偶数 $n\\ge4$ 时 $\\alpha_n=n^2/4$，并且 $\\alpha_n/n^2\\to1/4$。",
+     "motivation": "这是 $n\\times n$ 环面上互不攻击的王的最大个数，它确定了主定理中研究最大系数的那个多项式的最高次数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新证明。精确公式 $\\lfloor n\\lfloor n/2\\rfloor/2\\rfloor$ 记录于 A189889，并归于 Watkins 和 Ricci (2004)。",
+     "contribution": "下界取两个坐标都为偶数的所有顶点，得到 $\\lfloor n/2\\rfloor^2$ 个王。上界利用每个循环 $2\\times2$ 方块至多含一个王；对 $n^2$ 个这样的方块双重计数，每个顶点属于其中四个，得 $4\\alpha_n\\le n^2$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is elementary and self-contained, with a direct construction and a double-counting bound.",
+     "zh": "它是初等且自包含的，只需一个直接构造和一个双重计数界。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`alpha n` is the maximum cardinality of an independent set of the toroidal king graph. It equals the degree of I_n because c_{n,k} > 0 exactly when an independent set of size k exists. ℕ division `n/2` and `n^2/4` are exactly the source's floors. The bound is stated for n ≥ 3, where the source defines G_n. The equality for even n ≥ 4 is encoded as `4 * alpha n = n^2`; this is equivalent to α_n = n²/4 because 4 ∣ n² for even n, and it avoids a truncation issue. The density limit 1/4 is stated in ℝ along atTop, and values at n < 3 are irrelevant to it."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "6627e8cf2dcf6e6fbae2f513edeb5abce6c16ef31ebb05ce78e7f7607aa90708",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "bf615250742ba8e576b9cd44bce53453fa4043f50e5a11028218207715a514aa",
+    "audit_sha256": "73afaab785612a0aa2f56581f65bee9ec3993c8c985d00da26e73441cacff3c1"
+   }
+  },
+  {
+   "id": "direct-2068c05d0343ee200bfd80c1",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c57f0001ea58bc6ee7f90d956975cdf3854e404b02cda929b3fbeefe69bf295c",
+    "bytes": 21769,
+    "locator": "quote_1: bytes 12393..12552 sha256 d55f1707498df97f8d8829623272d98c4350fd42e6565e0a374e99500bd575bb"
+   },
+   "lean": "import Mathlib\n\n/-- Cyclic closeness on `ℤ/nℤ` represented by `Fin n` (source §1): cyclic distance\nat most one, i.e. equal, consecutive, or the wraparound pair `{0, n-1}`. -/\ndef cycClose (n : ℕ) (a b : Fin n) : Prop :=\n  (a : ℕ) = b ∨ (a : ℕ) + 1 = b ∨ (b : ℕ) + 1 = a ∨\n    ((a : ℕ) + 1 = n ∧ (b : ℕ) = 0) ∨ ((b : ℕ) + 1 = n ∧ (a : ℕ) = 0)\n\n/-- Adjacency in the toroidal king graph `G_n`. -/\ndef torusAdj (n : ℕ) (p q : Fin n × Fin n) : Prop :=\n  p ≠ q ∧ cycClose n p.1 q.1 ∧ cycClose n p.2 q.2\n\nopen Classical in\n/-- `c_{n,k}`: number of independent sets of size `k` in `G_n`. -/\nnoncomputable def torusCoef (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun S : Finset (Fin n × Fin n) =>\n    (∀ p ∈ S, ∀ q ∈ S, ¬ torusAdj n p q) ∧ S.card = k)).card\n\n/-- `a_n = max_{0 ≤ k ≤ n^2} c_{n,k}` (A394697). -/\nnoncomputable def peakA (n : ℕ) : ℕ := (Finset.range (n ^ 2 + 1)).sup (torusCoef n)\n\n/-- Proposition 7: `a_4^2 = 3136 < 5400 = a_3 a_5`, and `a_n^2 < a_{n-1} a_{n+1}`\nfor infinitely many `n` (written with `n = j + 1`, `j ≥ N`, `j ≥ 3`). -/\ndef wishpool_target_prop : Prop :=\n  peakA 4 ^ 2 = 3136 ∧ peakA 3 * peakA 5 = 5400 ∧ peakA 4 ^ 2 < peakA 3 * peakA 5 ∧\n  ∀ N : ℕ, ∃ j : ℕ, N ≤ j ∧ 3 ≤ j ∧ peakA (j + 1) ^ 2 < peakA j * peakA (j + 2)\n",
+   "target_sha256": "72df02a01fdf8f44a19953d395f5a8d95462dabe744df9a9e7e0328a8462db0b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "72df02a01fdf8f44a19953d395f5a8d95462dabe744df9a9e7e0328a8462db0b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:16:39.560437131Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_n$ is the toroidal king graph on $(\\mathbb Z/n\\mathbb Z)^2$ (distinct vertices adjacent iff cyclic distances in both coordinates are $\\le1$); $c_{n,k}$ the number of its independent sets of size $k$; $a_n=\\max_{0\\le k\\le n^2}c_{n,k}$ (A394697).",
+     "domains": "$n\\in\\mathbb N$; the inequality $a_n^2<a_{n-1}a_{n+1}$ is considered for $n\\geq4$ so all indices are $\\geq3$.",
+     "quantifiers": "The explicit instance $n=4$; and for every $N$ there exists $n\\geq N$ with $a_n^2<a_{n-1}a_{n+1}$.",
+     "assumptions": "None.",
+     "conclusions": "$a_4^2=3136<5400=a_3a_5$, and $a_n^2<a_{n-1}a_{n+1}$ for infinitely many $n$.",
+     "boundaries": "Strict inequality.",
+     "nonvacuity": "Source values $a_3=9$, $a_4=56$, $a_5=600$; b-file comparisons give the strict inequality for every $4\\le n\\le20$.",
+     "why_useful": "Refutes the A394697 comment that a(n) is empirically log-concave, and shows such failures are forced asymptotically by quadratic-exponential growth.",
+     "prerequisites": "Theorem 1 and $h\\geq\\log2/4>0$ (Lemma 2); the finite polynomials $I_3,I_4,I_5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The sequence A394697 is not log-concave",
+     "statement": "Let $a_n=\\max_{0\\le k\\le n^2}c_{n,k}$ be the largest coefficient of the independence polynomial of the toroidal king graph $G_n$ on $(\\mathbb Z/n\\mathbb Z)^2$ (A394697). Then $a_4^2=3136<5400=a_3a_5$, so $(a_n)_{n\\ge3}$ is not log-concave. Moreover $a_n^2<a_{n-1}a_{n+1}$ for infinitely many $n$.",
+     "motivation": "The OEIS entry A394697 comments that $a(n)$ is empirically log-concave for $n\\le21$. The statement shows that this fails, and that failures are forced by the quadratic-exponential growth.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, answering the A394697 comment that $a(n)$ is empirically log-concave for $n\\le21$.",
+     "contribution": "The case $n=4$ is a finite computation with $a_3=9$, $a_4=56$, $a_5=600$. For the infinite family, the main theorem gives $a_n^{1/n^2}\\to\\gamma$ with $\\log\\gamma=h\\ge\\log2/4>0$. A log-concave sequence with this growth would force a contradiction, so strict failures $a_n^2<a_{n-1}a_{n+1}$ occur infinitely often."
+    },
+    "zh": {
+     "title": "序列 A394697 不是对数凹的",
+     "statement": "设 $a_n=\\max_{0\\le k\\le n^2}c_{n,k}$ 为 $(\\mathbb Z/n\\mathbb Z)^2$ 上环面王图 $G_n$ 的独立多项式的最大系数（A394697）。则 $a_4^2=3136<5400=a_3a_5$，所以 $(a_n)_{n\\ge3}$ 不是对数凹的。而且不等式 $a_n^2<a_{n-1}a_{n+1}$ 对无穷多个 $n$ 成立。",
+     "motivation": "OEIS 条目 A394697 评注称 $a(n)$ 在 $n\\le21$ 时经验上是对数凹的。该命题表明这并不成立，且失败由二次指数增长所迫。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，回应 A394697 中关于 $a(n)$ 在 $n\\le21$ 时经验上对数凹的评注。",
+     "contribution": "$n=4$ 的情形是用 $a_3=9$、$a_4=56$、$a_5=600$ 做的有限计算。对于无穷多个 $n$，主定理给出 $a_n^{1/n^2}\\to\\gamma$，其中 $\\log\\gamma=h\\ge\\log2/4>0$。具有此增长的对数凹序列会导致矛盾，所以严格不等式 $a_n^2<a_{n-1}a_{n+1}$ 出现无穷多次。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The $n=4$ part is a finite check; the infinite part needs the main growth theorem.",
+     "zh": "$n=4$ 的部分是有限验证；无穷部分需要主增长定理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c70dff08b4d71ca60008894a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d26bc5bc1c21a07dc342b289"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`peakA` is a_n = max_{0≤k≤n²} c_{n,k} on the torus. The statement includes the literal numerical facts a_4² = 3136, a_3·a_5 = 5400 and the strict inequality, matching I_3, I_4 and I_5 in the source (a_3 = 9, a_4 = 56, a_5 = 600). The infinitely-many clause, ∀N ∃ j ≥ N with j ≥ 3 and a_{j+1}² < a_j·a_{j+2}, is exactly 'a_n² < a_{n−1}a_{n+1} for infinitely many n' with n = j+1 ≥ 4. This keeps every index in the source range n ≥ 3 and avoids truncated subtraction."
+   },
+   "provenance": {
+    "whole_key": "1aef85797fd06931c1fc4a93b766fb9cdd091fdabb8a08eef3dc7cafcec5ebd7",
+    "child_key": "0da52019a2ac070fb03b73ef8dd243a2958f09e0f9cfd7c270d4ddf5afffbd28",
+    "whole_proposal_sha256": "ab8aa197ca2d7fc95df4204339d638349ea829d75dca16b9fd56b4f8ca1d4db5",
+    "whole_audit_sha256": "66ea4278aac943e3fcc688bf0f594654c7e02913471684c3088f5d40097f6ec3",
+    "proposal_sha256": "132b93ca8dbe8619bff0c1a76efab09e4986ab74085b7313a269d594f5d030fc",
+    "audit_sha256": "d3ecf16ecb79f59ac60fca11af0cc410944860f7c2ac6519f43886c1288f810b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,788 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "feldman-wilce-bounded-cliques-open-chromatic-strictness",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488118-a-zfc-extension-of-brandsma-van-hartskamp-van-mill-s-example-for-feldman",
+  "revision": "bca8f305a424a32addd1bdf11decc933f34dc792",
+  "tree": "0a01804d9996aa104ba4bb5d6a00da182100ed81"
+ },
+ "archive_sha256": "3d220a4e330fd3220bde42e962a4c5a5560c7f7d8d84f0edb2de5e2c5b59f1d3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488118\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24488119\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14789, \"sha256\": \"3d220a4e330fd3220bde42e962a4c5a5560c7f7d8d84f0edb2de5e2c5b59f1d3\", \"url\": \"/api/v1/collected-papers/feldman-wilce-bounded-cliques-open-chromatic-strictness/files/source?version=3\"}, \"work\": \"feldman-wilce-bounded-cliques-open-chromatic-strictness\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-be34e60fc97886b43377c6bd",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 3050..3402 sha256 ad4dedaa05ae3ef5ddfd23851d42c7e31ecae3d46e6719eb75cf3285794c3127; quote_2: bytes 1806..2232 sha256 d459f527f2322a14569d5f6462489167f6186b2d6fc807c9412dac9e42cd86dc"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- The coordinate swap `τ(p,q) = (q,p)` on `D(K)` (note.tex, Section 1). -/\ndef swapDS {K : Type*} (x : DeletedSquare K) : DeletedSquare K :=\n  ⟨x.1.swap, fun h => x.2 h.symm⟩\n\n/-- The swap relation `R_τ = {(x, τ x) : x ∈ X}` (note.tex, Theorem 1). -/\ndef swapRel (K : Type*) : Set (DeletedSquare K × DeletedSquare K) :=\n  {p | p.2 = swapDS p.1}\n\n/-- Closed orthogonality: symmetric, irreflexive relation closed in the whole\nproduct `X²` (note.tex, Section 1). -/\ndef IsClosedOrthogonality {X : Type*} [TopologicalSpace X] (R : Set (X × X)) : Prop :=\n  (∀ x y, (x, y) ∈ R → (y, x) ∈ R) ∧ (∀ x, (x, x) ∉ R) ∧ IsClosed R\n\n/-- `R`-clique: distinct points are pairwise related (note.tex, Section 1). -/\ndef IsRClique {X : Type*} (R : Set (X × X)) (S : Set X) : Prop :=\n  ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (x, y) ∈ R\n\n/-- `R`-independent set: no two of its points are related. -/\ndef IsRIndependent {X : Type*} (R : Set (X × X)) (U : Set X) : Prop :=\n  ∀ x ∈ U, ∀ y ∈ U, (x, y) ∉ R\n\n/-- Bounded-clique property (note.tex, Section 1, after Feldman–Wilce): every closed\northogonality has a natural-number bound on the cardinality of all its cliques. -/\ndef BoundedCliqueProperty (X : Type*) [TopologicalSpace X] : Prop :=\n  ∀ R : Set (X × X), IsClosedOrthogonality R →\n    ∃ N : ℕ, ∀ S : Set X, IsRClique R S → S.encard ≤ N\n\n/-- Finite open chromatic property: every closed orthogonality admits a finite cover\nof `X` by open independent sets (note.tex, Section 1). -/\ndef FiniteOpenChromaticProperty (X : Type*) [TopologicalSpace X] : Prop :=\n  ∀ R : Set (X × X), IsClosedOrthogonality R →\n    ∃ F : Set (Set X), F.Finite ∧ (∀ U ∈ F, IsOpen U ∧ IsRIndependent R U) ∧ ⋃₀ F = Set.univ\n\n/-- Theorem 1 of note.tex, with `βℕ = StoneCech ℕ` and `X = D(βℕ)`. The bounds\n`ℵ₁ ≤ χ_op(R_τ) ≤ 2^ℵ₀` are encoded as: no countable family of open independent sets\ncovers `X`, and some family of cardinality at most `𝔠` does. -/\ndef wishpool_target_prop : Prop :=\n  T2Space (DeletedSquare (StoneCech ℕ)) ∧\n  CountablyCompactSpace (ℕ → DeletedSquare (StoneCech ℕ)) ∧\n  BoundedCliqueProperty (DeletedSquare (StoneCech ℕ)) ∧\n  IsClosedOrthogonality (swapRel (StoneCech ℕ)) ∧\n  (∀ S : Set (DeletedSquare (StoneCech ℕ)), IsRClique (swapRel (StoneCech ℕ)) S →\n      S.encard ≤ 2) ∧\n  (∃ S : Set (DeletedSquare (StoneCech ℕ)), IsRClique (swapRel (StoneCech ℕ)) S ∧\n      S.encard = 2) ∧\n  (∀ F : Set (Set (DeletedSquare (StoneCech ℕ))), F.Countable →\n      (∀ U ∈ F, IsOpen U ∧ IsRIndependent (swapRel (StoneCech ℕ)) U) → ⋃₀ F ≠ Set.univ) ∧\n  (∃ F : Set (Set (DeletedSquare (StoneCech ℕ))), Cardinal.mk F ≤ Cardinal.continuum ∧\n      (∀ U ∈ F, IsOpen U ∧ IsRIndependent (swapRel (StoneCech ℕ)) U) ∧ ⋃₀ F = Set.univ) ∧\n  ¬ FiniteOpenChromaticProperty (DeletedSquare (StoneCech ℕ))\n",
+   "target_sha256": "3a2d23043d773b65a756bf01538144ae8c48e03127c8ec2612c8ba92ec3fe396",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3a2d23043d773b65a756bf01538144ae8c48e03127c8ec2612c8ba92ec3fe396",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:18:31.458174402Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\beta\\mathbb N$ is the Stone–Čech compactification of discrete $\\mathbb N$ (space of ultrafilters). Deleted square $D(K)=\\{(p,q)\\in K^2:p\\ne q\\}$ with the subspace topology; $\\tau(p,q)=(q,p)$; $R_\\tau=\\{(x,\\tau x):x\\in X\\}$. A closed orthogonality on $X$ is a symmetric irreflexive relation $R\\subseteq X^2$ closed in $X^2$. An $R$-clique is a set whose distinct points are pairwise related; an $R$-independent set has no two related points. Bounded-clique property: for each closed orthogonality $R$ there is an integer $N_R$ bounding the cardinality of every $R$-clique. $\\chi_{op}(R)$ is the least cardinality of a cover of $X$ by open $R$-independent sets (members may overlap). Finite open chromatic property: $\\chi_{op}(R)<\\infty$ for every closed orthogonality $R$. Clique number: supremum of clique sizes. Countably compact: every countable open cover has a finite subcover (Mathlib CountablyCompactSpace, equivalent).",
+     "domains": "$X=D(\\beta\\mathbb N)$; $X^{\\mathbb N}$ with the product topology; relations $R\\subseteq X\\times X$; cliques and cover members are subsets of $X$; covers are sets of subsets of $X$; $N\\in\\mathbb N$.",
+     "quantifiers": "Single fixed space. Bounded cliques: for all closed orthogonalities $R$ there exists $N$ such that for all cliques $S$, $|S|\\le N$. Lower bound: for every countable family of open $R_\\tau$-independent sets, it does not cover $X$. Upper bound: there exists a family of cardinality $\\le 2^{\\aleph_0}$ of open independent sets covering $X$. Failure of finite open chromatic property: not (for all closed orthogonalities there is a finite open independent cover).",
+     "assumptions": "None beyond ZFC; the space is concrete.",
+     "conclusions": "(i) $X$ is Hausdorff; (ii) $X^{\\mathbb N}$ is countably compact; (iii) $X$ has the bounded-clique property; (iv) $R_\\tau$ is a closed orthogonality; (v) every $R_\\tau$-clique has at most 2 elements and some clique has exactly 2; (vi) $\\chi_{op}(R_\\tau)\\ge\\aleph_1$, i.e. no countable family of open $R_\\tau$-independent sets covers $X$; (vii) $\\chi_{op}(R_\\tau)\\le 2^{\\aleph_0}$; (viii) $X$ fails the finite open chromatic property.",
+     "boundaries": "Countable families include finite and empty ones; cliques include the empty set and singletons (bounded trivially). The clique number 2 is attained by $\\{x,\\tau x\\}$.",
+     "nonvacuity": "The statement is about a concrete nonempty space: $X$ contains e.g. pairs of distinct principal ultrafilters $(a,b)$, $a\\ne b$ (the note uses that $\\{(a,b)\\in\\N^2:a\\ne b\\}$ is dense). The upper bound cover $\\hatset A\\times\\hatset{\\N\\setminus A}$ is given explicitly.",
+     "why_useful": "Answers Feldman–Wilce's Section 5 Question 2 positively in ZFC: the bounded-clique property is strictly weaker than the finite open chromatic property, removing the $\\diamondsuit$ hypothesis of Brandsma–van Hartskamp–van Mill Example 2.3.",
+     "prerequisites": "Lemma 2 (clopen pair separation), Lemma 3 (countable compactness of $D(K)^{\\mathbb N}$), Lemma 4 (Feldman–Wilce Theorem 1: countably compact countable power implies bounded cliques), Lemma 5 (no finite open independent cover; infinite Ramsey theorem), extremal disconnectedness of $\\beta\\mathbb N$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The deleted square of βℕ: bounded cliques, yet no finite open chromatic cover",
+     "statement": "Let $\\beta\\mathbb N$ be the Stone–Čech compactification of $\\mathbb N$ and $X=D(\\beta\\mathbb N)=\\{(p,q)\\in(\\beta\\mathbb N)^2: p\\ne q\\}$ with the subspace topology. Let $\\tau(p,q)=(q,p)$ and $R_\\tau=\\{(x,\\tau x):x\\in X\\}\\subseteq X^2$. A closed orthogonality on $X$ is a symmetric irreflexive relation $R\\subseteq X^2$ that is closed in $X^2$; an $R$-clique is a set whose distinct points are pairwise related; a set is $R$-independent if it contains no two related points. $X$ has the bounded-clique property if for each closed orthogonality $R$ there is $N_R\\in\\mathbb N$ bounding the size of every $R$-clique. $\\chi_{op}(R)$ is the least cardinality of a cover of $X$ by open $R$-independent sets, and $X$ has the finite open chromatic property if $\\chi_{op}(R)<\\infty$ for every closed orthogonality $R$. Then, in ZFC: (i) $X$ is Hausdorff; (ii) $X^{\\mathbb N}$ is countably compact; (iii) $X$ has the bounded-clique property; (iv) $R_\\tau$ is a closed orthogonality; (v) every $R_\\tau$-clique has at most 2 elements, and some clique has exactly 2; (vi) no countable family of open $R_\\tau$-independent sets covers $X$, i.e. $\\chi_{op}(R_\\tau)\\ge\\aleph_1$; (vii) $\\chi_{op}(R_\\tau)\\le 2^{\\aleph_0}$; (viii) $X$ fails the finite open chromatic property.",
+     "motivation": "Feldman and Wilce asked (Question 2 of their Section 5) whether the bounded-clique property is strictly weaker than the finite open chromatic property. An earlier example of Brandsma, van Hartskamp and van Mill (Example 2.3) required the diamond principle $\\diamondsuit$. A ZFC answer settles the question outright.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Feldman–Wilce's Question 2 and removes the $\\diamondsuit$ hypothesis from the conditional example of Brandsma, van Hartskamp and van Mill (1997, Example 2.3), whose involution construction they credit to LaBerge. The proof uses Feldman–Wilce's Theorem 1 and the separation mechanism of Protasov–Pym–Strauss (Lemmas 2.1–2.2).",
+     "contribution": "Extremal disconnectedness of $\\beta\\mathbb N$ gives clopen separation of point pairs, which makes $X^{\\mathbb N}$ countably compact. Feldman–Wilce's Theorem 1 then yields the bounded-clique property. For the swap relation, a Ramsey-theoretic argument rules out any finite open independent cover, and the same argument rules out countable ones. The explicit cover by sets $\\hat A\\times\\widehat{\\mathbb N\\setminus A}$ gives the upper bound $2^{\\aleph_0}$."
+    },
+    "zh": {
+     "title": "βℕ 的删除平方:具有有界团性质,却无有限开色数覆盖",
+     "statement": "设 $\\beta\\mathbb N$ 为 $\\mathbb N$ 的 Stone–Čech 紧化,$X=D(\\beta\\mathbb N)=\\{(p,q)\\in(\\beta\\mathbb N)^2: p\\ne q\\}$,赋予子空间拓扑。令 $\\tau(p,q)=(q,p)$,$R_\\tau=\\{(x,\\tau x):x\\in X\\}\\subseteq X^2$。$X$ 上的闭正交关系是在 $X^2$ 中闭的对称反自反关系 $R\\subseteq X^2$;$R$-团是指其相异点两两相关的集合;若集合中无两个相关的点,则称其为 $R$-独立集。若对每个闭正交关系 $R$ 都存在 $N_R\\in\\mathbb N$ 界定所有 $R$-团的大小,则称 $X$ 具有有界团性质。$\\chi_{op}(R)$ 是由开的 $R$-独立集构成的 $X$ 的覆盖的最小基数;若对每个闭正交关系 $R$ 都有 $\\chi_{op}(R)<\\infty$,则称 $X$ 具有有限开色性质。则在 ZFC 中:(i) $X$ 是 Hausdorff 空间;(ii) $X^{\\mathbb N}$ 是可数紧的;(iii) $X$ 具有有界团性质;(iv) $R_\\tau$ 是闭正交关系;(v) 每个 $R_\\tau$-团至多有 2 个元素,且存在恰有 2 个元素的团;(vi) 不存在由开的 $R_\\tau$-独立集构成的可数族覆盖 $X$,即 $\\chi_{op}(R_\\tau)\\ge\\aleph_1$;(vii) $\\chi_{op}(R_\\tau)\\le 2^{\\aleph_0}$;(viii) $X$ 不具有有限开色性质。",
+     "motivation": "Feldman 与 Wilce 在其第 5 节问题 2 中问:有界团性质是否严格弱于有限开色性质。Brandsma、van Hartskamp 与 van Mill 先前的例子(Example 2.3)需要钻石原理 $\\diamondsuit$。ZFC 中的回答彻底解决了该问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Feldman–Wilce 的问题 2,并去掉了 Brandsma、van Hartskamp 与 van Mill(1997,Example 2.3)条件性例子中的 $\\diamondsuit$ 假设,该例中的对合构造他们归功于 LaBerge。证明使用了 Feldman–Wilce 的定理 1 以及 Protasov–Pym–Strauss(引理 2.1–2.2)的分离机制。",
+     "contribution": "$\\beta\\mathbb N$ 的极度不连通性给出点对的闭开分离,从而使 $X^{\\mathbb N}$ 可数紧;再由 Feldman–Wilce 定理 1 得到有界团性质。对于交换关系,一个 Ramsey 理论论证排除了任何有限开独立覆盖,同一论证也排除了可数覆盖。由集合 $\\hat A\\times\\widehat{\\mathbb N\\setminus A}$ 构成的显式覆盖给出上界 $2^{\\aleph_0}$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main result and assembles the other lemmas (clopen separation, countable compactness, Ramsey obstruction), so it is best attacked last.",
+     "zh": "这是主要结果,综合了其余引理(闭开分离、可数紧性、Ramsey 障碍),宜最后攻克。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9641c0650c70692aec81e1b5"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-df32f70a24585adb9473b5d8"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-973b4b0ea4a702c535acf804"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every conjunct of Theorem 1 is present: Hausdorffness, `CountablyCompactSpace (ℕ → DeletedSquare (StoneCech ℕ))`, `BoundedCliqueProperty`, `IsClosedOrthogonality (swapRel _)`, clique number exactly 2 (all cliques `encard ≤ 2` and one with `encard = 2`), ℵ₁ ≤ χ_op as 'no `F.Countable` open independent family has `⋃₀ F = univ`', χ_op ≤ 2^ℵ₀ as a covering family with `Cardinal.mk F ≤ Cardinal.continuum`, and `¬ FiniteOpenChromaticProperty`. The definitions follow Section 1 of the note: closed orthogonality is symmetric, irreflexive and `IsClosed` in the whole `X × X` (the source says 'closed in the entire product, including its diagonal'), a clique is a set whose distinct points are pairwise related, and the bounded-clique property is `∃ N : ℕ, ∀ S, IsRClique R S → S.encard ≤ N`. Because `encard` is used, an infinite clique breaks every bound, which matches 'in particular every clique is finite'. `StoneCech ℕ` with the discrete topology on ℕ and the subtype topology on the deleted square are the source's βℕ and D(βℕ). The formula is not trivially true and not vacuous."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "c63b9109c28711830d1bb3d69e5cb8687a0b40b3f826d360cc90b8ca4c39474d",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "139145de35fef3ad0cbc7da321f098dabd32f344fcddc089f91ce6cb2684aadc",
+    "audit_sha256": "d319c99d1e98b82baa0881d31798893abe441019d468e25984b930ef40e18e3a"
+   }
+  },
+  {
+   "id": "direct-9641c0650c70692aec81e1b5",
+   "candidate": "c2",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 12469..12534 sha256 ce5effbda82d737486d9ed63f60d6e436fcb00a294bd6eca7bbbc1a0cd2f3317"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- The coordinate swap `τ(p,q) = (q,p)` on `D(K)` (note.tex, Section 1). -/\ndef swapDS {K : Type*} (x : DeletedSquare K) : DeletedSquare K :=\n  ⟨x.1.swap, fun h => x.2 h.symm⟩\n\n/-- The swap relation `R_τ = {(x, τ x) : x ∈ X}` (note.tex, Theorem 1). -/\ndef swapRel (K : Type*) : Set (DeletedSquare K × DeletedSquare K) :=\n  {p | p.2 = swapDS p.1}\n\n/-- `R`-independent set: no two of its points are related. -/\ndef IsRIndependent {X : Type*} (R : Set (X × X)) (U : Set X) : Prop :=\n  ∀ x ∈ U, ∀ y ∈ U, (x, y) ∉ R\n\n/-- Lemma 5 of note.tex: no finite family of open `R_τ`-independent subsets covers\n`X = D(βℕ)` (cover members may overlap). -/\ndef wishpool_target_prop : Prop :=\n  ∀ F : Set (Set (DeletedSquare (StoneCech ℕ))), F.Finite →\n    (∀ U ∈ F, IsOpen U ∧ IsRIndependent (swapRel (StoneCech ℕ)) U) → ⋃₀ F ≠ Set.univ\n",
+   "target_sha256": "5a9ab278df2da4cf47d01c9f087da8967de728d5602ad12e845479a88d3b754e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5a9ab278df2da4cf47d01c9f087da8967de728d5602ad12e845479a88d3b754e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:18:40.695429125Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=D(\\beta\\mathbb N)=\\{(p,q)\\in(\\beta\\mathbb N)^2:p\\ne q\\}$ (subspace topology), $\\tau(p,q)=(q,p)$, $R_\\tau=\\{(x,\\tau x)\\}$. A set $U$ is $R_\\tau$-independent if no $x,y\\in U$ satisfy $(x,y)\\in R_\\tau$, i.e. $U$ contains no point together with its swap.",
+     "domains": "Families $F$ of subsets of $X$.",
+     "quantifiers": "For every finite family $F$ of open $R_\\tau$-independent subsets of $X$, $\\bigcup F\\ne X$.",
+     "assumptions": "$F$ finite, each member open in $X$ and $R_\\tau$-independent. Members may overlap.",
+     "conclusions": "$\\bigcup F\\ne X$.",
+     "boundaries": "The empty family ($m=0$) is included and fails because $X$ is nonempty.",
+     "nonvacuity": "Finite families of open independent sets exist, e.g. $\\{\\hatset A\\times\\hatset{\\N\\setminus A}\\}$ for $A\\subseteq\\N$ (note, Section 3); the claim is that none cover.",
+     "why_useful": "The coloring obstruction behind Theorem 1: shows the swap relation witnesses failure of the finite open chromatic property; reused in Corollaries 6, 7, 8.",
+     "prerequisites": "Infinite Ramsey theorem for finite colorings of pairs; existence of free ultrafilters containing a given infinite set; clopen base $\\hatset A$ of $\\beta\\mathbb N$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No finite cover of D(βℕ) by open swap-independent sets",
+     "statement": "Let $X=D(\\beta\\mathbb N)=\\{(p,q)\\in(\\beta\\mathbb N)^2:p\\ne q\\}$ with the subspace topology, and $\\tau(p,q)=(q,p)$. A set $U\\subseteq X$ is $R_\\tau$-independent if it contains no point together with its swap, i.e. there is no $x\\in U$ with $\\tau x\\in U$. Then for every finite family $F$ of open $R_\\tau$-independent subsets of $X$ (members may overlap, and $F$ may be empty), $\\bigcup F\\ne X$.",
+     "motivation": "This is the colouring obstruction behind the main theorem. It shows that the swap relation witnesses the failure of the finite open chromatic property, and it is reused in the corollaries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang by a Ramsey argument.",
+     "contribution": "Suppose finitely many open independent sets cover $X$. Using the clopen base of $\\beta\\mathbb N$, the infinite Ramsey theorem for finite colourings of pairs, and free ultrafilters containing a given infinite set, the proof finds a point of $X$ and its swap inside a single member of the cover. This contradicts independence."
+    },
+    "zh": {
+     "title": "D(βℕ) 不能被有限个开的交换独立集覆盖",
+     "statement": "设 $X=D(\\beta\\mathbb N)=\\{(p,q)\\in(\\beta\\mathbb N)^2:p\\ne q\\}$ 赋予子空间拓扑,$\\tau(p,q)=(q,p)$。若集合 $U\\subseteq X$ 不同时含有某点及其交换像(即不存在 $x\\in U$ 使 $\\tau x\\in U$),则称 $U$ 为 $R_\\tau$-独立集。则对 $X$ 的任意由开的 $R_\\tau$-独立子集构成的有限族 $F$(成员可以重叠,$F$ 也可以为空),都有 $\\bigcup F\\ne X$。",
+     "motivation": "这是主定理背后的染色障碍。它表明交换关系见证了有限开色性质的失效,并在推论中被重复使用。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 通过 Ramsey 论证证明。",
+     "contribution": "假设有限个开独立集覆盖 $X$。利用 $\\beta\\mathbb N$ 的闭开基、有限染色下对子的无穷 Ramsey 定理,以及含给定无穷集的自由超滤子,证明在覆盖的某一成员中找到 $X$ 的一点及其交换像,与独立性矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained combinatorial argument (Ramsey plus ultrafilters), but it needs some care with the topology of $\\beta\\mathbb N$.",
+     "zh": "这是自成一体的组合论证(Ramsey 加超滤子),但需要对 $\\beta\\mathbb N$ 的拓扑稍加留意。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma 5 says that no finite family of open R_τ-independent sets covers X. The Lean statement is exactly that: `∀ F, F.Finite → (∀ U ∈ F, IsOpen U ∧ IsRIndependent (swapRel _) U) → ⋃₀ F ≠ univ`. Members may overlap, and the empty family is included, as in the proof ('m=0 already fails'). The swap relation and deleted square are defined from the source, so the encoding is faithful."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "514cadc8746b6f4b5d57ad7165d387e54fae43af426eca2c05a10f33890805c4",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "390674f5b8c9d32be2c571a997addfa084d320a666f9468c9106ef1e8ab39ec4",
+    "audit_sha256": "3ff5138f689249d81e6ef98c9658d2cde0006b95f333497433e79795a4b8e262"
+   }
+  },
+  {
+   "id": "direct-df32f70a24585adb9473b5d8",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 6275..6485 sha256 420562c9b2b2acd318229b312f05fdb62fb1a7117a3e107b79530e208ea97daf"
+   },
+   "lean": "import Mathlib\n\n/-- Lemma 2 of note.tex (clopen pair separation): in a compact Hausdorff extremally\ndisconnected space `K`, for every sequence of pairs `(p n, q n)` with `p n ≠ q n` there\nis a clopen `C` with `p n ∈ C` and `q n ∉ C` for infinitely many indices `n`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (K : Type) [TopologicalSpace K] [CompactSpace K] [T2Space K] [ExtremallyDisconnected K]\n    (p q : ℕ → K), (∀ n, p n ≠ q n) →\n    ∃ C : Set K, IsClopen C ∧ Set.Infinite {n : ℕ | p n ∈ C ∧ q n ∉ C}\n",
+   "target_sha256": "0aa0465916d3d34a9cb42962bd1893bf29d7c95bebba82a51394a1898bc4ec73",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0aa0465916d3d34a9cb42962bd1893bf29d7c95bebba82a51394a1898bc4ec73",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:18:49.300493523Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Extremally disconnected: the closure of every open set is open (note, Section 2; Mathlib `ExtremallyDisconnected` has exactly this definition).",
+     "domains": "$K$ a topological space; $p,q:\\mathbb N\\to K$; $C\\subseteq K$.",
+     "quantifiers": "For all compact Hausdorff extremally disconnected $K$, for all sequences $p,q$ in $K$ with $p_n\\ne q_n$ for every $n$, there exists clopen $C$ such that the set $\\{n: p_n\\in C,\\ q_n\\notin C\\}$ is infinite.",
+     "assumptions": "$K$ compact, Hausdorff, extremally disconnected; $p_n\\ne q_n$ for all $n$.",
+     "conclusions": "There is a clopen $C\\subseteq K$ with $p_n\\in C$ and $q_n\\notin C$ for infinitely many $n$.",
+     "boundaries": "If $K$ has fewer than two points no sequence satisfies the hypothesis and the statement is vacuous for that $K$; repetitions in the sequence are allowed.",
+     "nonvacuity": "$K=\\beta\\mathbb N$ is compact Hausdorff extremally disconnected (note, Section 2), and e.g. $p_n=n$, $q_n=n+1$ (principal ultrafilters) satisfy $p_n\\ne q_n$.",
+     "why_useful": "Drives the proof of countable compactness of $D(K)^{\\mathbb N}$ (Lemma 3).",
+     "prerequisites": "Clopen base and disjoint-closure property of extremally disconnected compact Hausdorff spaces; related to Protasov–Pym–Strauss Lemma 2.1 for compact F-spaces."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Clopen separation of point pairs in extremally disconnected compacta",
+     "statement": "A topological space is extremally disconnected if the closure of every open set is open. Let $K$ be a compact Hausdorff extremally disconnected space and let $(p_n,q_n)_{n\\in\\mathbb N}$ be a sequence in $K$ with $p_n\\ne q_n$ for every $n$. Then there is a clopen set $C\\subseteq K$ such that $p_n\\in C$ and $q_n\\notin C$ for infinitely many indices $n$.",
+     "motivation": "This separation property drives the proof that the countable power of the deleted square is countably compact.",
+     "credit": "Self-contained proof by Haobo Ma and Wenlin Zhang. The note credits the separation mechanism to Protasov–Pym–Strauss (Lemma 2.1, for compact F-spaces).",
+     "contribution": "The proof uses the clopen base and the disjoint-closure property of extremally disconnected compact Hausdorff spaces to split the sequence of pairs. It builds a clopen set that contains infinitely many of the $p_n$ and misses the corresponding $q_n$."
+    },
+    "zh": {
+     "title": "极度不连通紧空间中点对的闭开分离",
+     "statement": "若拓扑空间中每个开集的闭包都是开集,则称其为极度不连通的。设 $K$ 是紧 Hausdorff 极度不连通空间,$(p_n,q_n)_{n\\in\\mathbb N}$ 是 $K$ 中的序列,且对每个 $n$ 有 $p_n\\ne q_n$。则存在闭开集 $C\\subseteq K$,使得对无穷多个指标 $n$ 有 $p_n\\in C$ 且 $q_n\\notin C$。",
+     "motivation": "该分离性质推动了「删除平方的可数幂是可数紧的」这一证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出自成一体的证明。该笔记将分离机制归功于 Protasov–Pym–Strauss(引理 2.1,针对紧 F-空间)。",
+     "contribution": "证明利用极度不连通紧 Hausdorff 空间的闭开基与不交闭包性质来拆分点对序列,构造出一个闭开集,它含有无穷多个 $p_n$ 而不含对应的 $q_n$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a short, purely topological lemma with no external theorems, so it is the most approachable entry point.",
+     "zh": "这是一个简短的纯拓扑引理,不依赖外部定理,是最易入手的起点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are compact, `T2Space` and Mathlib `ExtremallyDisconnected`, which Mathlib defines as 'closure of every open set is open', the same as the note's definition; together with `∀ n, p n ≠ q n` this matches Lemma 2. The conclusion `∃ C, IsClopen C ∧ Set.Infinite {n | p n ∈ C ∧ q n ∉ C}` is exactly 'p_n ∈ C and q_n ∉ C for infinitely many n'. No hypothesis is added or dropped, and the statement is nonvacuous for K = βℕ."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "96f35ba44ded62b385ba9c2aff91f37b4f34d06acc12b395da5327353a0a6ca0",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "d7487f8cc256801e75c0b45506bae74f7d239741b405212597c5687a25d9bf3e",
+    "audit_sha256": "907e44989ee686c499f8b393b5f0ae96de966c6f9ebc4a55e74f8e386277ea7e"
+   }
+  },
+  {
+   "id": "direct-973b4b0ea4a702c535acf804",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 8729..8850 sha256 cea7f26ac05a4f09cc8af80a05770356f3bd009098b106d8625cc1965e91d756"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- Lemma 3 of note.tex: if `K` is compact Hausdorff and extremally disconnected, then\nthe countable power `(D(K))^ℕ` (product topology) is countably compact. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (K : Type) [TopologicalSpace K] [CompactSpace K] [T2Space K] [ExtremallyDisconnected K],\n    CountablyCompactSpace (ℕ → DeletedSquare K)\n",
+   "target_sha256": "218fb4141397b5721c2c1abb38503009842e9f0228c04a5340667833feb59af0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "218fb4141397b5721c2c1abb38503009842e9f0228c04a5340667833feb59af0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:18:58.395206338Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D(K)=\\{(p,q)\\in K^2: p\\ne q\\}$ with subspace topology; $(D(K))^{\\mathbb N}$ with product topology. Extremally disconnected: closures of open sets are open. Countably compact: every countable open cover has a finite subcover.",
+     "domains": "$K$ a topological space.",
+     "quantifiers": "For all compact Hausdorff extremally disconnected $K$: $(D(K))^{\\mathbb N}$ is countably compact.",
+     "assumptions": "$K$ compact, Hausdorff, extremally disconnected.",
+     "conclusions": "$(D(K))^{\\mathbb N}$ is countably compact.",
+     "boundaries": "If $D(K)$ is empty ($|K|\\le1$) the assertion is immediate (note's proof).",
+     "nonvacuity": "$K=\\beta\\mathbb N$ satisfies the hypotheses and $D(\\beta\\mathbb N)$ is noncompact (Corollary 7), so the conclusion is nontrivial.",
+     "why_useful": "Gives the countably compact countable power needed for the bounded-clique property via Feldman–Wilce Theorem 1, and the lower bound $\\chi_{op}(R_\\tau)\\ge\\aleph_1$.",
+     "prerequisites": "Lemma 2 (c3); compactness of $(K^2)^{\\mathbb N}$ (Tychonoff); sequential cluster-point characterization of countable compactness in $T_1$ spaces."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Countable power of the deleted square of an extremally disconnected compactum is countably compact",
+     "statement": "Let $K$ be a compact Hausdorff extremally disconnected space and $D(K)=\\{(p,q)\\in K^2:p\\ne q\\}$ with the subspace topology. Then $(D(K))^{\\mathbb N}$, with the product topology, is countably compact, i.e. every countable open cover has a finite subcover. (If $|K|\\le1$ then $D(K)$ is empty and the claim is immediate.)",
+     "motivation": "A countably compact countable power gives the bounded-clique property via Feldman–Wilce's Theorem 1, and it also gives the lower bound $\\chi_{op}(R_\\tau)\\ge\\aleph_1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note states that the result also follows, for compact F-spaces, from Protasov–Pym–Strauss Lemma 2.1.",
+     "contribution": "The proof takes a sequence in $(D(K))^{\\mathbb N}$ and uses Tychonoff's theorem on $(K^2)^{\\mathbb N}$ to obtain a cluster point there. It then uses the clopen separation lemma to show that this cluster point has no coordinate on the diagonal. So it lies in $(D(K))^{\\mathbb N}$, which gives countable compactness."
+    },
+    "zh": {
+     "title": "极度不连通紧空间的删除平方的可数幂是可数紧的",
+     "statement": "设 $K$ 是紧 Hausdorff 极度不连通空间,$D(K)=\\{(p,q)\\in K^2:p\\ne q\\}$ 赋予子空间拓扑。则 $(D(K))^{\\mathbb N}$(乘积拓扑)是可数紧的,即每个可数开覆盖都有有限子覆盖。(若 $|K|\\le1$,则 $D(K)$ 为空,结论显然。)",
+     "motivation": "可数紧的可数幂通过 Feldman–Wilce 定理 1 给出有界团性质,同时给出下界 $\\chi_{op}(R_\\tau)\\ge\\aleph_1$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该笔记指出,对紧 F-空间,此结果也可由 Protasov–Pym–Strauss 引理 2.1 得到。",
+     "contribution": "证明取 $(D(K))^{\\mathbb N}$ 中的一个序列,用 Tychonoff 定理在 $(K^2)^{\\mathbb N}$ 中得到聚点,再用闭开分离引理说明该聚点没有坐标落在对角线上,因此它位于 $(D(K))^{\\mathbb N}$ 中,从而可数紧。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short argument once the separation lemma c3 is known.",
+     "zh": "在已知分离引理 c3 的前提下,论证较短。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-df32f70a24585adb9473b5d8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`CountablyCompactSpace (ℕ → DeletedSquare K)` under compact, T2 and extremally disconnected K is exactly Lemma 3. The Pi type carries the product topology and the subtype carries the subspace topology. Mathlib's filter-based countable compactness is equivalent to the countable open cover definition with no separation axiom needed, so the conclusion is neither stronger nor weaker than the source."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "801ce5112c7fe564564b1e73a1839e271c460bd6a31e3251f3114a11bf39add8",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "0ed8788c05cc115c5a1e239ae8fa0adbc309a05ab366038cd2bee543e10a6eda",
+    "audit_sha256": "a07e717b52f63384069ba64b065b37ed35ead88f165df11282cdf58da18940c8"
+   }
+  },
+  {
+   "id": "direct-3e03f159b9c1ad5a9dc17dee",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 15021..15181 sha256 54fb7bc99605886fc496516bc015af0fe4c986926940a1e5c31eb7ec11d576eb"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- Closed orthogonality: symmetric, irreflexive relation closed in the whole\nproduct `X²` (note.tex, Section 1). -/\ndef IsClosedOrthogonality {X : Type*} [TopologicalSpace X] (R : Set (X × X)) : Prop :=\n  (∀ x y, (x, y) ∈ R → (y, x) ∈ R) ∧ (∀ x, (x, x) ∉ R) ∧ IsClosed R\n\n/-- `R`-clique: distinct points are pairwise related (note.tex, Section 1). -/\ndef IsRClique {X : Type*} (R : Set (X × X)) (S : Set X) : Prop :=\n  ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (x, y) ∈ R\n\n/-- `R`-independent set: no two of its points are related. -/\ndef IsRIndependent {X : Type*} (R : Set (X × X)) (U : Set X) : Prop :=\n  ∀ x ∈ U, ∀ y ∈ U, (x, y) ∉ R\n\n/-- Bounded-clique property (note.tex, Section 1). -/\ndef BoundedCliqueProperty (X : Type*) [TopologicalSpace X] : Prop :=\n  ∀ R : Set (X × X), IsClosedOrthogonality R →\n    ∃ N : ℕ, ∀ S : Set X, IsRClique R S → S.encard ≤ N\n\n/-- Finite open chromatic property (note.tex, Section 1). -/\ndef FiniteOpenChromaticProperty (X : Type*) [TopologicalSpace X] : Prop :=\n  ∀ R : Set (X × X), IsClosedOrthogonality R →\n    ∃ F : Set (Set X), F.Finite ∧ (∀ U ∈ F, IsOpen U ∧ IsRIndependent R U) ∧ ⋃₀ F = Set.univ\n\n/-- Corollary 6 of note.tex: for every nonempty finite or countably infinite index set\n`I`, the product `X^I` with `X = D(βℕ)` is Hausdorff, has the bounded-clique property and\nfails the finite open chromatic property. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (I : Type) [Nonempty I] [Countable I],\n    T2Space (I → DeletedSquare (StoneCech ℕ)) ∧\n    BoundedCliqueProperty (I → DeletedSquare (StoneCech ℕ)) ∧\n    ¬ FiniteOpenChromaticProperty (I → DeletedSquare (StoneCech ℕ))\n",
+   "target_sha256": "635a8ee6d17b15bf6e35e806659cb5575d99fce0bc6624501b0ed4663317b1fb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "635a8ee6d17b15bf6e35e806659cb5575d99fce0bc6624501b0ed4663317b1fb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:08.111389254Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=D(\\beta\\mathbb N)$; $X^I$ with product topology; bounded-clique property and finite open chromatic property as in c1 (Section 1 of the note).",
+     "domains": "$I$ a nonempty countable (finite or countably infinite) index set.",
+     "quantifiers": "For every nonempty countable $I$: $X^I$ is Hausdorff, has the bounded-clique property, and fails the finite open chromatic property.",
+     "assumptions": "$I$ nonempty and countable.",
+     "conclusions": "$X^I$ is Hausdorff ∧ bounded-clique property ∧ ¬ finite open chromatic property.",
+     "boundaries": "$I=\\emptyset$ excluded (then $X^I$ is a point, which has the finite open chromatic property). $I$ finite with one element gives $X$ itself.",
+     "nonvacuity": "Any nonempty countable $I$, e.g. $I=\\mathbb N$ or a singleton.",
+     "why_useful": "Shows the separation persists under finite and countable products.",
+     "prerequisites": "$(X^I)^{\\mathbb N}\\cong X^{\\mathbb N}$ and Lemma 3; Lemma 4 (Feldman–Wilce Theorem 1); Lemma 5 (c2) via pulling back $R_\\tau$ along a coordinate projection."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Countable powers of D(βℕ) keep bounded cliques and still fail the finite open chromatic property",
+     "statement": "Let $X=D(\\beta\\mathbb N)$ and let $I$ be a nonempty finite or countably infinite set. Then $X^I$ with the product topology is Hausdorff, has the bounded-clique property, and fails the finite open chromatic property. (The bounded-clique and finite open chromatic properties are as defined for $X$ itself.)",
+     "motivation": "It shows that the separation between the two properties persists under finite and countable products.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It uses Feldman–Wilce's Theorem 1.",
+     "contribution": "Since $(X^I)^{\\mathbb N}\\cong X^{\\mathbb N}$ is countably compact, Feldman–Wilce's Theorem 1 gives the bounded-clique property. For the failure of the finite open chromatic property, the proof pulls back the swap relation $R_\\tau$ along a coordinate projection and applies the no-finite-cover result."
+    },
+    "zh": {
+     "title": "D(βℕ) 的可数幂保持有界团性质,但仍不具有有限开色性质",
+     "statement": "设 $X=D(\\beta\\mathbb N)$,$I$ 是非空的有限或可数无穷集。则乘积空间 $X^I$ 是 Hausdorff 的,具有有界团性质,且不具有有限开色性质。(有界团性质与有限开色性质的定义同 $X$ 的情形。)",
+     "motivation": "表明这两种性质之间的分离在有限与可数乘积下依然保持。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用了 Feldman–Wilce 的定理 1。",
+     "contribution": "由于 $(X^I)^{\\mathbb N}\\cong X^{\\mathbb N}$ 是可数紧的,Feldman–Wilce 定理 1 给出有界团性质。对于有限开色性质的失效,证明沿某个坐标投影拉回交换关系 $R_\\tau$,再应用「无有限覆盖」的结果。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary-style extension of the main construction.",
+     "zh": "是主构造的简短推论式推广。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9641c0650c70692aec81e1b5"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-973b4b0ea4a702c535acf804"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`[Nonempty I] [Countable I]` is exactly 'nonempty finite or countably infinite I'. The conclusions T2 (from the source's 'Hausdorff space X^I'), bounded-clique property and failure of the finite open chromatic property are stated with the same definitions as c1. Excluding the empty index set is correct and matters, because X^∅ is a point, which has the finite open chromatic property."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "5dbd2c1c5e98ab391462cc4a1e4c908f97c28dde66df32427c0425be72ef1248",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "fbbf859945bd84723e115218e8c782dbd2656954fe313be730e359e8a4c8eec1",
+    "audit_sha256": "6735ed17ed6c6e015735064d257181fe8fe4354d443059888205e7f73a0e301b"
+   }
+  },
+  {
+   "id": "direct-47ea64c77c42f616a8fdd583",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 15632..15762 sha256 d9410fd437bfe63c1b04dbd4945a63037317198556a0e8a9007bf0b15741b974"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- Corollary 7 of note.tex: `X = D(βℕ)` is locally compact, zero-dimensional (has a\nbase of clopen sets), separable, countably compact and noncompact, and its square `X²`\nis not normal. -/\ndef wishpool_target_prop : Prop :=\n  LocallyCompactSpace (DeletedSquare (StoneCech ℕ)) ∧\n  TopologicalSpace.IsTopologicalBasis {s : Set (DeletedSquare (StoneCech ℕ)) | IsClopen s} ∧\n  TopologicalSpace.SeparableSpace (DeletedSquare (StoneCech ℕ)) ∧\n  CountablyCompactSpace (DeletedSquare (StoneCech ℕ)) ∧\n  ¬ CompactSpace (DeletedSquare (StoneCech ℕ)) ∧\n  ¬ NormalSpace (DeletedSquare (StoneCech ℕ) × DeletedSquare (StoneCech ℕ))\n",
+   "target_sha256": "9a09791116057bf024c1b728579cbab80cd0ef804b5b91210a674b5ab37a2a6a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a09791116057bf024c1b728579cbab80cd0ef804b5b91210a674b5ab37a2a6a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:17.572543858Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=D(\\beta\\mathbb N)$. Zero-dimensional: has a base of clopen sets (the note's proof derives it from being an open subspace of the zero-dimensional $(\\beta\\mathbb N)^2$). Normal: disjoint closed sets have disjoint open neighbourhoods.",
+     "domains": "The fixed space $X$ and $X\\times X$ with product topology.",
+     "quantifiers": "None (concrete space).",
+     "assumptions": "None (ZFC).",
+     "conclusions": "$X$ is locally compact, has a clopen base, is separable, countably compact, not compact; $X^2$ is not normal.",
+     "boundaries": "Not applicable.",
+     "nonvacuity": "Concrete nonempty space; noncompactness is witnessed by $(p,p)$ for a free ultrafilter $p$ lying in the closure of $X$ in $(\\beta\\mathbb N)^2$.",
+     "why_useful": "Locates the witness among classical properties; non-normality of $X^2$ shows Brandsma–van Hartskamp–van Mill Theorem 2.1's hypothesis is necessary here.",
+     "prerequisites": "Lemma 3, Lemma 5 (c2), Brandsma–van Hartskamp–van Mill Theorem 2.1 (normal pseudocompact square implies finite functionally open coloring of fixed-point-free maps)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Topological properties of D(βℕ) and non-normality of its square",
+     "statement": "Let $X=D(\\beta\\mathbb N)$. Then $X$ is locally compact, zero-dimensional (it has a base of clopen sets), separable, countably compact and not compact. Moreover $X\\times X$ is not normal.",
+     "motivation": "It places the witness among classical topological properties. The non-normality of $X^2$ shows that the hypothesis of Brandsma–van Hartskamp–van Mill's Theorem 2.1 cannot be dropped here.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The non-normality argument uses Brandsma–van Hartskamp–van Mill, Theorem 2.1.",
+     "contribution": "Local compactness and zero-dimensionality come from $X$ being an open subspace of the zero-dimensional compact space $(\\beta\\mathbb N)^2$. Countable compactness comes from the countable-power result, and noncompactness is witnessed by a free ultrafilter in the closure of $X$ in $(\\beta\\mathbb N)^2$. Non-normality of $X^2$ follows from the no-finite-cover result for the swap relation, using Brandsma–van Hartskamp–van Mill's Theorem 2.1 (a normal pseudocompact square has a finite functionally open colouring of fixed-point-free maps)."
+    },
+    "zh": {
+     "title": "D(βℕ) 的拓扑性质及其平方的非正规性",
+     "statement": "设 $X=D(\\beta\\mathbb N)$。则 $X$ 是局部紧的、零维的(有由闭开集构成的基)、可分的、可数紧的,且不是紧的。此外 $X\\times X$ 不是正规空间。",
+     "motivation": "将该见证空间置于经典拓扑性质之中。$X^2$ 的非正规性表明 Brandsma–van Hartskamp–van Mill 定理 2.1 的假设在此处不可去掉。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,非正规性的论证使用了 Brandsma–van Hartskamp–van Mill 的定理 2.1。",
+     "contribution": "局部紧性与零维性来自 $X$ 是零维紧空间 $(\\beta\\mathbb N)^2$ 的开子空间;可数紧性来自可数幂的结果;非紧性由 $X$ 在 $(\\beta\\mathbb N)^2$ 中闭包内的一个自由超滤子见证。$X^2$ 的非正规性来自交换关系的「无有限覆盖」结果,并借助 Brandsma–van Hartskamp–van Mill 定理 2.1(正规伪紧平方对无不动点映射具有有限的函数开染色)。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Mostly routine verification of classical properties, with one external theorem needed for non-normality.",
+     "zh": "主要是经典性质的常规验证,非正规性需要借助一个外部定理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9641c0650c70692aec81e1b5"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-973b4b0ea4a702c535acf804"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The six conjuncts are `LocallyCompactSpace`, a clopen topological basis (zero-dimensional), `SeparableSpace`, `CountablyCompactSpace`, `¬ CompactSpace`, and `¬ NormalSpace (X × X)`. These match the corollary word for word. Mathlib's `NormalSpace` omits T1, but X² is Hausdorff, so either convention for 'normal' gives the same statement."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "4bf601c5be46de8f42fac5abe1a1f392c7d122e57821edfce87620a78a98763a",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "9e0420137747f36f88cffdd2e0a02c53e12e3df0704e58e76aaf6f39d67e0bf1",
+    "audit_sha256": "e0a1aa2ded35ae7513ca162beb24a35228ed57f68aeef76cd660802db6982ca4"
+   }
+  },
+  {
+   "id": "direct-a252516b5688546d9f9e37ea",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 16765..16938 sha256 c2223cc9c526a0e42600af7c05115aaf16cd0a67c0dfddd835c0103449a1e54c"
+   },
+   "lean": "import Mathlib\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- The coordinate swap `τ(p,q) = (q,p)` on `D(K)` (note.tex, Section 1). -/\ndef swapDS {K : Type*} (x : DeletedSquare K) : DeletedSquare K :=\n  ⟨x.1.swap, fun h => x.2 h.symm⟩\n\n/-- The swap relation `R_τ = {(x, τ x) : x ∈ D(K)}` (note.tex, Theorem 1). -/\ndef swapRel (K : Type*) : Set (DeletedSquare K × DeletedSquare K) :=\n  {p | p.2 = swapDS p.1}\n\n/-- Closed orthogonality: symmetric, irreflexive relation closed in the whole\nproduct `X²` (note.tex, Section 1). -/\ndef IsClosedOrthogonality {X : Type*} [TopologicalSpace X] (R : Set (X × X)) : Prop :=\n  (∀ x y, (x, y) ∈ R → (y, x) ∈ R) ∧ (∀ x, (x, x) ∉ R) ∧ IsClosed R\n\n/-- `R`-clique: distinct points are pairwise related (note.tex, Section 1). -/\ndef IsRClique {X : Type*} (R : Set (X × X)) (S : Set X) : Prop :=\n  ∀ x ∈ S, ∀ y ∈ S, x ≠ y → (x, y) ∈ R\n\n/-- `R`-independent set: no two of its points are related. -/\ndef IsRIndependent {X : Type*} (R : Set (X × X)) (U : Set X) : Prop :=\n  ∀ x ∈ U, ∀ y ∈ U, (x, y) ∉ R\n\n/-- Bounded-clique property (note.tex, Section 1). -/\ndef BoundedCliqueProperty (X : Type*) [TopologicalSpace X] : Prop :=\n  ∀ R : Set (X × X), IsClosedOrthogonality R →\n    ∃ N : ℕ, ∀ S : Set X, IsRClique R S → S.encard ≤ N\n\n/-- Corollary 8 of note.tex: for every infinite compact Hausdorff extremally\ndisconnected `K`, `D(K)` has the bounded-clique property and no countable family of open\nswap-independent sets covers `D(K)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (K : Type) [TopologicalSpace K] [CompactSpace K] [T2Space K] [ExtremallyDisconnected K]\n    [Infinite K],\n    BoundedCliqueProperty (DeletedSquare K) ∧\n    ∀ F : Set (Set (DeletedSquare K)), F.Countable →\n      (∀ U ∈ F, IsOpen U ∧ IsRIndependent (swapRel K) U) → ⋃₀ F ≠ Set.univ\n",
+   "target_sha256": "aa8de3f723e7152f5cfa3cb8646a5dd427e4ed9dbf555d6a0287db52999f1bf9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aa8de3f723e7152f5cfa3cb8646a5dd427e4ed9dbf555d6a0287db52999f1bf9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:25.861959302Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D(K)$, swap relation $R_\\tau$ on $D(K)$, bounded-clique property, independence, extremally disconnected — as in c1, c3.",
+     "domains": "$K$ a topological space; families $F$ of subsets of $D(K)$.",
+     "quantifiers": "For every infinite compact Hausdorff extremally disconnected $K$: (bounded-clique property of $D(K)$) and (for every countable family $F$ of open $R_\\tau$-independent subsets of $D(K)$, $\\bigcup F\\ne D(K)$).",
+     "assumptions": "$K$ infinite, compact, Hausdorff, extremally disconnected.",
+     "conclusions": "$D(K)$ has the bounded-clique property, and no countable family of open swap-independent sets covers $D(K)$.",
+     "boundaries": "Finite $K$ excluded (then $D(K)$ is finite discrete and has a finite open independent cover). Countable families include finite ones.",
+     "nonvacuity": "$K=\\beta\\mathbb N$ (note, Section 2).",
+     "why_useful": "Generalizes the witness to every infinite extremally disconnected compactum (e.g. Stone spaces of complete Boolean algebras).",
+     "prerequisites": "Embedding of $\\beta\\mathbb N$ into $K$ compatibly with swapping; Lemmas 3, 4, 5."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Every infinite extremally disconnected compactum gives a bounded-clique deleted square without countable open swap colouring",
+     "statement": "Let $K$ be an infinite compact Hausdorff extremally disconnected space. Then $D(K)=\\{(p,q)\\in K^2:p\\ne q\\}$ has the bounded-clique property, and for every countable family $F$ of open $R_\\tau$-independent subsets of $D(K)$ (where $R_\\tau$ is the swap relation $\\{(x,\\tau x)\\}$ with $\\tau(p,q)=(q,p)$), $\\bigcup F\\ne D(K)$.",
+     "motivation": "It generalizes the witness from $\\beta\\mathbb N$ to every infinite extremally disconnected compactum, for example Stone spaces of complete Boolean algebras.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Countable compactness of $D(K)^{\\mathbb N}$ and Feldman–Wilce's Theorem 1 give the bounded-clique property. For the cover obstruction, the proof embeds $\\beta\\mathbb N$ into $K$ compatibly with the swap and transfers the Ramsey-type argument for $D(\\beta\\mathbb N)$."
+    },
+    "zh": {
+     "title": "每个无穷极度不连通紧空间都给出具有有界团性质、但无可数开交换染色的删除平方",
+     "statement": "设 $K$ 是无穷的紧 Hausdorff 极度不连通空间。则 $D(K)=\\{(p,q)\\in K^2:p\\ne q\\}$ 具有有界团性质,并且对 $D(K)$ 的任意由开的 $R_\\tau$-独立子集构成的可数族 $F$(其中 $R_\\tau=\\{(x,\\tau x)\\}$ 为交换关系,$\\tau(p,q)=(q,p)$),都有 $\\bigcup F\\ne D(K)$。",
+     "motivation": "将见证空间从 $\\beta\\mathbb N$ 推广到每个无穷极度不连通紧空间,例如完备布尔代数的 Stone 空间。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "$D(K)^{\\mathbb N}$ 的可数紧性与 Feldman–Wilce 定理 1 给出有界团性质。对于覆盖障碍,证明将 $\\beta\\mathbb N$ 与交换相容地嵌入 $K$,并移植 $D(\\beta\\mathbb N)$ 情形的 Ramsey 型论证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A generalization of the main example that reuses the same lemmas.",
+     "zh": "是主例子的推广,复用同样的引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9641c0650c70692aec81e1b5"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-df32f70a24585adb9473b5d8"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-973b4b0ea4a702c535acf804"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses infinite, compact, T2 and extremally disconnected are those of Corollary 8. The conclusions are `BoundedCliqueProperty (DeletedSquare K)` and 'no countable family of open swap-independent sets covers D(K)', which is exactly 'its swap relation has no countable open independent cover'. Requiring K to be infinite is necessary, since for finite K the space D(K) is finite and discrete."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "ba59ff2f8475e444c3b7224c61f3c07e7974e64fa0b2f80d853a14c8f0b3dd26",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "c9f3674cd4797e66a298089970e487025f22af373f80cb0ef3d4bd726c12ae2b",
+    "audit_sha256": "3ec148d25ab61b43c9ddffea41f72e90fbe6e7c983b5ed5c69d0d8f1bbeb024c"
+   }
+  },
+  {
+   "id": "direct-c806b7acd1a970902fa3ed9d",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 17857..18011 sha256 66a9bf17b38910b6541beba41cdd540f435af5001889c0c8728e9b348c5a357e; quote_2: bytes 18581..18640 sha256 707745f0d314cadabeda31a6b0b56ed65501e84cf88982eae1910a8bfa5d96cc"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- The deleted square `D(K) = {(p,q) ∈ K² : p ≠ q}` with the subspace topology\n(note.tex, Section 1). -/\nabbrev DeletedSquare (K : Type*) := {z : K × K // z.1 ≠ z.2}\n\n/-- The remainder `I = βℕ ∖ ℕ`, where `ℕ` is identified with the principal points\n`stoneCechUnit n` (note.tex, Section 2 and Corollary 9). -/\nabbrev Remainder : Type := {p : StoneCech ℕ // p ∉ Set.range (stoneCechUnit : ℕ → StoneCech ℕ)}\n\n/-- Corollary 9 of note.tex, with `X = D(βℕ)` and `I = βℕ ∖ ℕ`: `X^ℕ` is countably\ncompact, `X^I` is not, and for every free ultrafilter `u` on `ℕ`, `X` is not `u`-compact\n(`u`-compact: every sequence in `X` has a `u`-limit). -/\ndef wishpool_target_prop : Prop :=\n  CountablyCompactSpace (ℕ → DeletedSquare (StoneCech ℕ)) ∧\n  ¬ CountablyCompactSpace (Remainder → DeletedSquare (StoneCech ℕ)) ∧\n  ∀ u : Ultrafilter ℕ, (u : Filter ℕ) ≤ cofinite →\n    ¬ ∀ x : ℕ → DeletedSquare (StoneCech ℕ), ∃ y, Tendsto x (u : Filter ℕ) (𝓝 y)\n",
+   "target_sha256": "1622b0a89e0978b78143e8846136b7658b1e1fefdcee93063f699c8e19727ea4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1622b0a89e0978b78143e8846136b7658b1e1fefdcee93063f699c8e19727ea4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:34.470618397Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=D(\\beta\\mathbb N)$; $I=\\beta\\mathbb N\\setminus\\mathbb N$ (non-principal ultrafilters); $X^I$ with product topology. For an ultrafilter $u$ on $\\mathbb N$, $X$ is $u$-compact if every sequence $(x_n)$ in $X$ has a $u$-limit, i.e. a point $y$ with $x_n\\to y$ along $u$. A free ultrafilter contains no finite set (equivalently refines the cofinite filter).",
+     "domains": "$u$ ranges over ultrafilters on $\\mathbb N$; sequences $x:\\mathbb N\\to X$.",
+     "quantifiers": "$X^{\\mathbb N}$ countably compact; $X^I$ not countably compact; for every free ultrafilter $u$, there exists a sequence in $X$ with no $u$-limit.",
+     "assumptions": "$u$ free.",
+     "conclusions": "As stated.",
+     "boundaries": "Principal $u$ excluded (every sequence then has a $u$-limit).",
+     "nonvacuity": "Free ultrafilters on $\\mathbb N$ exist (ZFC), and $I$ is nonempty.",
+     "why_useful": "Explicit witness that countably compact countable power need not give countably compact higher powers (Feldman–Wilce Remark 4).",
+     "prerequisites": "Lemma 3 (c4); closedness of equality sets in Hausdorff spaces."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "X^ℕ is countably compact but X^(βℕ∖ℕ) is not, so X is not u-compact",
+     "statement": "Let $X=D(\\beta\\mathbb N)$ and $I=\\beta\\mathbb N\\setminus\\mathbb N$ (the non-principal ultrafilters). Then $X^{\\mathbb N}$ is countably compact but $X^I$, with the product topology, is not. Consequently, for every free ultrafilter $u$ on $\\mathbb N$ (one containing no finite set), $X$ is not $u$-compact: some sequence $(x_n)$ in $X$ has no $u$-limit, i.e. no $y\\in X$ with $x_n\\to y$ along $u$.",
+     "motivation": "It gives an explicit witness that a countably compact countable power need not yield countably compact higher powers (Feldman–Wilce, Remark 4).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note credits Ortiz-Castillo, Rodrigues and Tomita (Example 2.3, Theorem 3.2) with the fact that such a space already exists.",
+     "contribution": "Countable compactness of $X^{\\mathbb N}$ is the countable-power lemma. For $X^I$, the proof uses closedness of equality sets in Hausdorff spaces to build a sequence in $X^I$ with no cluster point. The same sequence, read coordinatewise, shows that $X$ is not $u$-compact for any free $u$."
+    },
+    "zh": {
+     "title": "X^ℕ 可数紧而 X^(βℕ∖ℕ) 不可数紧,故 X 不是 u-紧的",
+     "statement": "设 $X=D(\\beta\\mathbb N)$,$I=\\beta\\mathbb N\\setminus\\mathbb N$(非主超滤子全体)。则 $X^{\\mathbb N}$ 是可数紧的,而乘积空间 $X^I$ 不是可数紧的。因此对 $\\mathbb N$ 上每个自由超滤子 $u$(不含任何有限集),$X$ 都不是 $u$-紧的:$X$ 中存在序列 $(x_n)$ 没有 $u$-极限,即不存在 $y\\in X$ 使 $x_n$ 沿 $u$ 收敛于 $y$。",
+     "motivation": "它给出显式例子,表明可数紧的可数幂不一定导致更高次幂可数紧(Feldman–Wilce,Remark 4)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该笔记指出,这类空间的存在性已可由 Ortiz-Castillo、Rodrigues 与 Tomita(Example 2.3,Theorem 3.2)得到。",
+     "contribution": "$X^{\\mathbb N}$ 的可数紧性即可数幂引理。对于 $X^I$,证明利用 Hausdorff 空间中相等集为闭集,在 $X^I$ 中构造一个无聚点的序列;同一序列按坐标理解,说明对任意自由 $u$,$X$ 都不是 $u$-紧的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A side result that builds directly on the countable-power lemma.",
+     "zh": "是直接建立在可数幂引理之上的附带结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-973b4b0ea4a702c535acf804"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Remainder` is βℕ minus the range of `stoneCechUnit`, which is exactly I = βℕ∖ℕ. The statement asserts that X^ℕ is countably compact and X^I is not. u-compactness is encoded with the source's definition ('every sequence has a u-limit', as `∃ y, Tendsto x u (𝓝 y)`), and it is negated for every ultrafilter u with `u ≤ cofinite`, which is exactly freeness. All three parts of the corollary are present with the right quantifier order."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "fcc6d88104279722e221a12cbdaedb6fa5d60aa5bc4adf2ac06591c9d122f36d",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "6b8e6b5fa7317ecfd5c5c11d07c281f813c08db65c5a392a3e24d5a8bae0dafd",
+    "audit_sha256": "bd32cf89b18ea5930e8d53b9845711d6dc26a0b57af8d662fae34305888416e5"
+   }
+  },
+  {
+   "id": "direct-29dd32a636856541c7a6d08c",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "b9d4f9d275e547941ce44deb18470eeb2da680c725871a068edfeeb6b758cbd7",
+    "bytes": 27488,
+    "locator": "quote_1: bytes 20205..20306 sha256 01c81a8aee4885c645dde532091123eb8d8436dbd33584e94733f7cf66f06d83"
+   },
+   "lean": "import Mathlib\n\n/-- Corollary 10 of note.tex: `χ_op(S², ⊥) ≥ 5`, i.e. the unit sphere `S² ⊆ ℝ³` (subspace\ntopology) cannot be covered by four (possibly empty or repeated) relatively open sets\nnone of which contains two orthogonal vectors. -/\ndef wishpool_target_prop : Prop :=\n  ¬ ∃ U : Fin 4 → Set (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1),\n    (∀ i, IsOpen (U i)) ∧\n    (∀ i, ∀ x ∈ U i, ∀ y ∈ U i,\n      inner ℝ (x : EuclideanSpace ℝ (Fin 3)) (y : EuclideanSpace ℝ (Fin 3)) ≠ 0) ∧\n    (∀ z, ∃ i, z ∈ U i)\n",
+   "target_sha256": "59710e21b1757abd84b9fa66e72294ef04b7bfe2bf18e9042e85179ddae6726f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "59710e21b1757abd84b9fa66e72294ef04b7bfe2bf18e9042e85179ddae6726f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:42.439407061Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\perp$ is the relation $x\\cdot y=0$ on $S^2$. $\\chi_{op}(S^2,\\perp)$ is the least cardinality of a cover of $S^2$ by open sets none of which contains two orthogonal points (cover members may overlap).",
+     "domains": "$S^2=\\{x\\in\\mathbb R^3:\\|x\\|=1\\}$ with subspace topology; families of four subsets of $S^2$.",
+     "quantifiers": "There do not exist $U_1,\\dots,U_4$ open in $S^2$, each orthogonality-free, with $U_1\\cup\\dots\\cup U_4=S^2$.",
+     "assumptions": "None.",
+     "conclusions": "$\\chi_{op}(S^2,\\perp)\\ge 5$.",
+     "boundaries": "Covers with fewer than four members are included via empty or repeated members.",
+     "nonvacuity": "Finite open orthogonality-free covers exist (Feldman–Wilce's construction gives $\\le 24$, cited in the note), so the bound is meaningful.",
+     "why_useful": "Proves the lower bound suggested in Feldman–Wilce Remark 6; together with their construction, $5\\le\\chi_{op}(S^2,\\perp)\\le 24$.",
+     "prerequisites": "Holmsen–Lee, Orthogonal colorings of the sphere, Theorem 1 (orthogonal 4-partitions of $S^2$ are octahedral)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The open chromatic number of the orthogonality graph on S² is at least 5",
+     "statement": "Let $S^2=\\{x\\in\\mathbb R^3:\\|x\\|=1\\}$ with the subspace topology and let $\\perp$ be the relation $x\\cdot y=0$. $\\chi_{op}(S^2,\\perp)$ is the least cardinality of a cover of $S^2$ by open sets, none containing two orthogonal points (members may overlap). Then there do not exist four open sets $U_1,\\dots,U_4\\subseteq S^2$, each containing no two orthogonal points, with $U_1\\cup\\dots\\cup U_4=S^2$. Hence $\\chi_{op}(S^2,\\perp)\\ge5$.",
+     "motivation": "Feldman–Wilce's Remark 6 suggested this lower bound. Together with their construction of a cover with at most 24 members, it gives $5\\le\\chi_{op}(S^2,\\perp)\\le24$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a consequence of Holmsen–Lee's Theorem 1 (Orthogonal colorings of the sphere). The bound was suggested by Feldman–Wilce's Remark 6.",
+     "contribution": "The proof reduces a hypothetical open cover by four orthogonality-free sets to an orthogonal 4-partition of the sphere. Holmsen–Lee's Theorem 1 says that such partitions are octahedral, and this yields a contradiction."
+    },
+    "zh": {
+     "title": "S² 上正交图的开色数至少为 5",
+     "statement": "设 $S^2=\\{x\\in\\mathbb R^3:\\|x\\|=1\\}$ 赋予子空间拓扑,$\\perp$ 为关系 $x\\cdot y=0$。$\\chi_{op}(S^2,\\perp)$ 是 $S^2$ 的由开集构成且其中每个开集都不含两个正交点的覆盖(成员可重叠)的最小基数。则不存在四个 $S^2$ 的开子集 $U_1,\\dots,U_4$,使得每个 $U_i$ 都不含两个正交点,且 $U_1\\cup\\dots\\cup U_4=S^2$。因此 $\\chi_{op}(S^2,\\perp)\\ge5$。",
+     "motivation": "Feldman–Wilce 的 Remark 6 提示了这一下界。结合他们给出的至多 24 个成员的覆盖构造,得到 $5\\le\\chi_{op}(S^2,\\perp)\\le24$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为 Holmsen–Lee 定理 1(Orthogonal colorings of the sphere)的推论证明。该下界由 Feldman–Wilce 的 Remark 6 提示。",
+     "contribution": "证明将假设的由四个无正交点的开集构成的覆盖化归为球面的正交 4-划分。Holmsen–Lee 的定理 1 指出这类划分是八面体型的,由此得出矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the other targets, but it relies on an external theorem about orthogonal colourings of the sphere.",
+     "zh": "与其他目标相互独立,但依赖关于球面正交染色的外部定理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement denies that four open subsets of `Metric.sphere 0 1` in ℝ³ can each be free of orthogonal pairs and together cover the sphere. Because members may be empty or repeated, this is exactly χ_op(S², ⊥) ≥ 5. The independence clause `inner x y ≠ 0` also requires x = y, but that case is automatic since ⟨x,x⟩ = 1 on the unit sphere. The statement is neither vacuous nor trivially true, because finite open orthogonality-free covers exist (24 sets, as Feldman–Wilce cite)."
+   },
+   "provenance": {
+    "whole_key": "4720888ee916bd3d2d20d6e7ed7997ed6dd251073a5012a55d03a7a64f1f3cee",
+    "child_key": "f3c65b368b7121c3df70f5a22ea9496e59b0799c92e7c74a06a3a5fd08ad94e6",
+    "whole_proposal_sha256": "b91946f19bfaf85d22d8b6ece4b6341d80b0a4afff849ba346818db76a75c48d",
+    "whole_audit_sha256": "5faf49df18178d22b36f131a3f6fa172c86a032c60aa80f79f5a12281e995921",
+    "proposal_sha256": "eaf48038ba0d1736302674e445de2188d3a7186d02431f6777d991f047a29ee7",
+    "audit_sha256": "bc637d913808858bb5d250da4044c664ee76c645fe7c269c943a00e929c360b0"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Countably compact countable power implies bounded-clique property (Feldman–Wilce Theorem 1)",
+   "reason": "known_cited_result: the lemma is labelled 'Feldman--Wilce, Theorem 1' and its proof is explicitly 'the argument of [FW, Section 3, pp. 7--8]'; the note reproduces a known theorem rather than proving a new one."
+  }
+ ]
+}

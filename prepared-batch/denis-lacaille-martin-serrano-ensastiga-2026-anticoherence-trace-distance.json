@@ -1,0 +1,658 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "denis-lacaille-martin-serrano-ensastiga-2026-anticoherence-trace-distance",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23884884-refuting-the-trace-distance-case-of-axiom-t4-of-denis-lacaille-martin-and",
+  "revision": "86476f9b2adb7dfd75965d90dd97a7bde9c880de",
+  "tree": "1e449eca3a40624d9e3f625ae79e4743ca85b3cc"
+ },
+ "archive_sha256": "3348000be59f47cf185efbb70419f585656f0bd3a2a9746f7fa173b0a4f4cc52",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23884884\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.23884885\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18540, \"sha256\": \"3348000be59f47cf185efbb70419f585656f0bd3a2a9746f7fa173b0a4f4cc52\", \"url\": \"/api/v1/collected-papers/denis-lacaille-martin-serrano-ensastiga-2026-anticoherence-trace-distance/files/source?version=4\"}, \"work\": \"denis-lacaille-martin-serrano-ensastiga-2026-anticoherence-trace-distance\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-0b6d7783a7e5e7b7558ee1b8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 4026..4088 sha256 2812a5c3a336ebe273de45e90a35cfbd1d3dc32facfef72f5a35af8e6e628a67; quote_2: bytes 4158..4277 sha256 e73d0ec3f485e7efc8e88a5f13930bc9cb0bd6fb288373aa481ea228b6bf17e2; quote_3: bytes 4326..4548 sha256 a4a35786f3f2cad281735174eb595273f692646f2cb2aeb5de0200122479a54a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. For N = 8 this is `sqrt(r(9-r))`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- Density operator: PSD with unit trace. -/\ndef IsDensity {d : Type*} [Fintype d] (ρ : Matrix d d ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- `Q_{ab} = (J_aJ_b + J_bJ_a)/2 - (20/3) δ_{ab} 1` on spin four (source, before Eq. (channel)). -/\nnoncomputable def quadQ (a b : Fin 3) : Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJ 8 a * spinJ 8 b + spinJ 8 b * spinJ 8 a)\n    - (if a = b then (20 / 3 : ℂ) else 0) • (1 : Matrix (Fin (8+1)) (Fin (8+1)) ℂ)\n\n/-- `Φ(X) = (3/770) Σ_{a,b} Q_{ab} X Q_{ab}` (source Eq. (channel)). -/\nnoncomputable def witnessChannel (X : Matrix (Fin (8+1)) (Fin (8+1)) ℂ) :\n    Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  (3 / 770 : ℂ) • ∑ a, ∑ b, quadQ a b * X * quadQ a b\n\n/-- `ρ = (1/1764) diag(209,92,560,0,441,0,294,168,0)` (source Eq. (channel)). -/\nnoncomputable def witnessState : Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  Matrix.diagonal fun r => (![209, 92, 560, 0, 441, 0, 294, 168, 0] r : ℂ) / 1764\n\n/-- Theorem 1: Φ is CP, TP and SU(2)-covariant; ρ is a mixed density operator;\n`𝒜_7^{T,d_1}(Φ(ρ)) - 𝒜_7^{T,d_1}(ρ) = -95/90552`. -/\ndef wishpool_target_prop : Prop :=\n  IsCP witnessChannel ∧ IsTP witnessChannel ∧ IsCovariant 8 witnessChannel ∧\n  IsDensity witnessState ∧ 1 < witnessState.rank ∧\n  anticohTD 7 1 (witnessChannel witnessState) - anticohTD 7 1 witnessState\n    = -(95 / 90552 : ℝ)\n",
+   "target_sha256": "0260840ec5203749ac828dab0458e3d69e2fbcd8994b148135b128280b17b240",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0260840ec5203749ac828dab0458e3d69e2fbcd8994b148135b128280b17b240",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:46.968886054Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Spin four ($N=2j=8$) on $\\mathbb C^9$ with basis $|r\\rangle$, $r=0,\\dots,8$, $m=4-r$: $J_z|r\\rangle=(4-r)|r\\rangle$, $J_+|r\\rangle=\\sqrt{r(9-r)}|r-1\\rangle$, $J_-=J_+^\\dagger$, $J_x=(J_++J_-)/2$, $J_y=(J_+-J_-)/(2i)$. $Q_{ab}=\\frac12(J_aJ_b+J_bJ_a)-\\frac{20}{3}\\delta_{ab}\\mathbf 1$, $\\Phi(X)=\\frac{3}{770}\\sum_{a,b}Q_{ab}XQ_{ab}$, $\\rho=\\frac1{1764}\\mathrm{diag}(209,92,560,0,441,0,294,168,0)$. Spin space identified with the symmetric subspace of $N$ qubits via normalized Dicke states $|D_N^r\\rangle$ ($r$ = number of qubits in state 1); $\\rho_t$ = ordinary partial trace over $N-t$ qubits expressed in the normalized Dicke basis of $t$ qubits. $\\mathcal A_t^{T,d_1}(\\rho)=1-\\|\\rho_t-\\mathbf 1/(t+1)\\|_1/K_t$ with unhalved trace norm and $K_t=2t/(t+1)$. CP: all ampliations $\\mathrm{id}_n\\otimes\\Phi$ positive; TP: trace preserved; SU(2)-covariant: $\\Phi(UXU^\\dagger)=U\\Phi(X)U^\\dagger$ for every spin-four rotation $U$. Mixed: density operator that is not pure.",
+     "domains": "Matrices are complex $9\\times 9$; rotations $U=\\exp(i\\sum_a\\theta_aJ_a)$, $\\theta\\in\\mathbb R^3$; ampliation size $n\\in\\mathbb N$; $t=7$ retained qubits out of $N=8$.",
+     "quantifiers": "CP: for all $n$ and all PSD $X$ on $\\mathbb C^n\\otimes\\mathbb C^9$, $(\\mathrm{id}_n\\otimes\\Phi)(X)\\ge0$. TP: for all $X$. Covariance: for all $\\theta$ and all $X$. The remaining assertions concern the fixed $\\rho$.",
+     "assumptions": "None beyond the explicit definitions of $\\Phi$ and $\\rho$.",
+     "conclusions": "$\\Phi$ is CP, TP and SU(2)-covariant; $\\rho\\ge0$, $\\mathrm{Tr}\\rho=1$, $\\rho$ not pure (rank $>1$); and $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))-\\mathcal A_7^{T,d_1}(\\rho)=-95/90552$ (hence (T4) fails for $d_1$ on the full mixed-state domain).",
+     "boundaries": "The order $t=7$ lies in the mixed-state range $1\\le t\\le N=8$ but outside $t\\le N/2$. $n=0$ ampliations are trivially included.",
+     "nonvacuity": "All objects are explicit; the statement is a concrete equality that the source verifies: $\\rho_7=\\frac1{168}\\mathrm{diag}(21,21,40,21,21,21,21,2)$, $[\\Phi(\\rho)]_7=\\frac1{517440}\\mathrm{diag}(69468,\\dots,32095)$, trace distances $19/84$ and $3933/17248$, difference $95/51744$, divided by $K_7=7/4$.",
+     "why_useful": "Refutes the trace-distance case of axiom (T4) proposed (with only numerical evidence) in DLMS arXiv:2605.29436, and thereby shows that DLMS Proposition 6's hypothesis fails for $d_1$.",
+     "prerequisites": "Lemma 1 (normalization $\\sum Q_{ab}^2=C(4C-3)/6$), the vector-operator transformation $UJ_aU^\\dagger=\\sum_cR_{ac}J_c$, the five-Kraus sparse form, the Dicke splitting identity $p^{(t)}_k=\\sum_rp_r\\binom tk\\binom{N-t}{r-k}/\\binom Nr$, and $K_t=2t/(t+1)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A spin-four covariant channel that violates trace-distance (T4) at order 7",
+     "statement": "Take spin four ($N=2j=8$) on $\\mathbb C^9$ with basis $|r\\rangle$, $r=0,\\dots,8$, $m=4-r$: $J_z|r\\rangle=(4-r)|r\\rangle$, $J_+|r\\rangle=\\sqrt{r(9-r)}\\,|r-1\\rangle$, $J_-=J_+^\\dagger$, $J_x=(J_++J_-)/2$, $J_y=(J_+-J_-)/(2i)$. Put $Q_{ab}=\\tfrac12(J_aJ_b+J_bJ_a)-\\tfrac{20}{3}\\delta_{ab}\\mathbf 1$, $\\Phi(X)=\\tfrac{3}{770}\\sum_{a,b}Q_{ab}XQ_{ab}$ and $\\rho=\\tfrac1{1764}\\operatorname{diag}(209,92,560,0,441,0,294,168,0)$. Identify the spin space with the symmetric subspace of $N=8$ qubits via normalized Dicke states $|D_N^r\\rangle$ ($r$ = number of qubits in state 1); $\\rho_t$ is the ordinary partial trace over $N-t$ qubits, written in the normalized Dicke basis of $t$ qubits. The trace-distance anticoherence is $\\mathcal A_t^{T,d_1}(\\rho)=1-\\|\\rho_t-\\mathbf 1/(t+1)\\|_1/K_t$ with the unhalved trace norm and $K_t=2t/(t+1)$. Claim: $\\Phi$ is completely positive (every ampliation $\\mathrm{id}_n\\otimes\\Phi$ is positive), trace preserving, and SU(2)-covariant ($\\Phi(UXU^\\dagger)=U\\Phi(X)U^\\dagger$ for all $U=\\exp(i\\sum_a\\theta_aJ_a)$, $\\theta\\in\\mathbb R^3$); $\\rho$ is a mixed density operator (positive, trace one, rank $>1$); and $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))-\\mathcal A_7^{T,d_1}(\\rho)=-95/90552<0$. Hence axiom (T4) fails for the trace-distance measure on mixed states.",
+     "motivation": "Denis, Lacaille, Martin and Serrano-Ensástiga proposed anticoherence measures that should not decrease under SU(2)-covariant channels (axiom (T4)), and supported the trace-distance version only with numerical evidence. Whether it is a genuine monotone for all covariant CPTP maps on mixed spin states was left open.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note); the witness is reconstructed from a pinned upstream Lean source (the-omega-institute/trureturing, declaration `result`). The measure and axiom (T4) are from Denis, Lacaille, Martin and Serrano-Ensástiga (arXiv:2605.29436), whose question this answers negatively.",
+     "contribution": "The proof exhibits an explicit five-Kraus-operator quadrupole channel built from the tensors $Q_{ab}$. Trace preservation and covariance rest on the Cartesian normalization identity $\\sum Q_{ab}^2=C(4C-3)/6$ and the transformation $UJ_aU^\\dagger=\\sum_c R_{ac}J_c$. The anticoherence values then reduce to rational arithmetic on diagonal Dicke reductions: $\\rho_7=\\tfrac1{168}\\operatorname{diag}(21,21,40,21,21,21,21,2)$, trace distances $19/84$ before and $3933/17248$ after, a difference of $95/51744$, divided by $K_7=7/4$."
+    },
+    "zh": {
+     "title": "在 7 阶上违反迹距离 (T4) 公理的自旋四协变通道",
+     "statement": "取自旋四（$N=2j=8$），空间为 $\\mathbb C^9$，基为 $|r\\rangle$，$r=0,\\dots,8$，$m=4-r$：$J_z|r\\rangle=(4-r)|r\\rangle$，$J_+|r\\rangle=\\sqrt{r(9-r)}\\,|r-1\\rangle$，$J_-=J_+^\\dagger$，$J_x=(J_++J_-)/2$，$J_y=(J_+-J_-)/(2i)$。令 $Q_{ab}=\\tfrac12(J_aJ_b+J_bJ_a)-\\tfrac{20}{3}\\delta_{ab}\\mathbf 1$，$\\Phi(X)=\\tfrac{3}{770}\\sum_{a,b}Q_{ab}XQ_{ab}$，$\\rho=\\tfrac1{1764}\\operatorname{diag}(209,92,560,0,441,0,294,168,0)$。通过归一化 Dicke 态 $|D_N^r\\rangle$（$r$ 为处于态 1 的量子比特数）把自旋空间等同于 $N=8$ 个量子比特的对称子空间；$\\rho_t$ 为对 $N-t$ 个量子比特作通常的偏迹，并用 $t$ 个量子比特的归一化 Dicke 基表示。迹距离反相干度为 $\\mathcal A_t^{T,d_1}(\\rho)=1-\\|\\rho_t-\\mathbf 1/(t+1)\\|_1/K_t$，其中迹范数不取一半，$K_t=2t/(t+1)$。断言：$\\Phi$ 是完全正的（每个扩充 $\\mathrm{id}_n\\otimes\\Phi$ 都是正的）、保迹的、SU(2) 协变的（对所有 $U=\\exp(i\\sum_a\\theta_aJ_a)$，$\\theta\\in\\mathbb R^3$，有 $\\Phi(UXU^\\dagger)=U\\Phi(X)U^\\dagger$）；$\\rho$ 是混合密度算符（半正定、迹为 1、秩 $>1$）；并且 $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))-\\mathcal A_7^{T,d_1}(\\rho)=-95/90552<0$。因此在混合态上迹距离度量不满足公理 (T4)。",
+     "motivation": "Denis、Lacaille、Martin 与 Serrano-Ensástiga 提出的反相干度量应当在 SU(2) 协变通道下不减（公理 (T4)），他们仅用数值证据支持迹距离版本。该度量对混合自旋态上所有协变 CPTP 映射是否真正单调，当时尚未解决。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明；该反例由固定版本的上游 Lean 源码（the-omega-institute/trureturing，声明 `result`）重构。度量与公理 (T4) 出自 Denis、Lacaille、Martin 与 Serrano-Ensástiga（arXiv:2605.29436），本结果对其问题给出否定回答。",
+     "contribution": "证明给出了由张量 $Q_{ab}$ 构成的显式五个 Kraus 算符的四极通道。保迹性与协变性依赖笛卡尔归一化恒等式 $\\sum Q_{ab}^2=C(4C-3)/6$ 及变换关系 $UJ_aU^\\dagger=\\sum_c R_{ac}J_c$。反相干度的数值归结为对角 Dicke 约化上的有理数运算：$\\rho_7=\\tfrac1{168}\\operatorname{diag}(21,21,40,21,21,21,21,2)$，作用前后的迹距离分别为 $19/84$ 与 $3933/17248$，差为 $95/51744$，再除以 $K_7=7/4$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result, but verifying it needs the normalization lemma c2 plus exact Dicke-reduction arithmetic.",
+     "zh": "这是主要结果，但验证需要引理 c2 以及精确的 Dicke 约化运算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-8789e6df1ee314476f9468ac"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Spin matrices follow Eq. (spin) exactly: `spinJz` is diag(N/2 - r), and `spinJp` has its (r-1, r) entry equal to sqrt(r(N+1-r)), which is sqrt(r(9-r)) at N=8. J_-, J_x and J_y are built as in the source, `quadQ` uses 20/3 = C/3 with C=20, `witnessChannel` is (3/770)Σ Q X Q, and `witnessState` is diag(209,92,560,0,441,0,294,168,0)/1764. The reduction `reducedDicke 7 1` is the literal ordinary partial trace of Σρ_{rr'}|D_8^r⟩⟨D_8^{r'}| written in the normalized Dicke basis. `anticohTD` is 1 - ‖ρ_t - 1/(t+1)‖₁/K_t. CP (every ampliation id_n⊗Φ is positive), TP, covariance under every exp(iθ·J) (the full SU(2) image), density, and mixedness (rank > 1) are all included. The final equation, difference = -95/90552, is exactly the theorem's claim and agrees with the source arithmetic (95/51744 divided by 7/4), with the correct sign (output minus input)."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "c0bf723929f631d9dbd77394a1065471ff912529ce792e1dbba2c34d02118bb7",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "a37cf2c1030062040cecf433c18daa53aa6316d0c429762e8ce40056aeebd97c",
+    "audit_sha256": "cbd391226448e5e84fb8bd399a401d3c96c2c4c41064bea1ca1c6b8e4d2c3bd0"
+   }
+  },
+  {
+   "id": "direct-8789e6df1ee314476f9468ac",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 5033..5166 sha256 ad444aeab70b952913f451302562b2e8b174418076217f57b8e97d5c7cf4f6d5; quote_2: bytes 4669..4788 sha256 368916fe311c98dc7956e9f6fef9540d48e2419450a38b805adf659a7eb0cc08"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-- Lemma 1 (normalization): for Hermitian spin operators `J_x, J_y, J_z` (indices 0,1,2)\nobeying `[J_a, J_b] = i Σ_c ε_{abc} J_c` and with Casimir `Σ_a J_a^2 = C·1`, put\n`S_{ab} = (J_aJ_b + J_bJ_a)/2`, `Q_{ab} = S_{ab} - (C/3) δ_{ab} 1`; then\n`Σ_{a,b} Q_{ab}^2 = C(4C-3)/6 · 1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (J : Fin 3 → Matrix (Fin n) (Fin n) ℂ) (C : ℝ),\n    (∀ a, (J a).IsHermitian) →\n    J 0 * J 1 - J 1 * J 0 = Complex.I • J 2 →\n    J 1 * J 2 - J 2 * J 1 = Complex.I • J 0 →\n    J 2 * J 0 - J 0 * J 2 = Complex.I • J 1 →\n    ∑ a, J a * J a = (C : ℂ) • (1 : Matrix (Fin n) (Fin n) ℂ) →\n    let Q : Fin 3 → Fin 3 → Matrix (Fin n) (Fin n) ℂ := fun a b =>\n      (1 / 2 : ℂ) • (J a * J b + J b * J a)\n        - (if a = b then (C : ℂ) / 3 else 0) • (1 : Matrix (Fin n) (Fin n) ℂ)\n    ∑ a, ∑ b, Q a b * Q a b = ((C : ℂ) * (4 * C - 3) / 6) • (1 : Matrix (Fin n) (Fin n) ℂ)\n",
+   "target_sha256": "ace6fbeda6da871c6ceb5281bb9510244c41a6d760fb64bc2f28aee70e60dd04",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ace6fbeda6da871c6ceb5281bb9510244c41a6d760fb64bc2f28aee70e60dd04",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:00.004751857Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_{ab}=(J_aJ_b+J_bJ_a)/2$, $Q_{ab}=S_{ab}-(C/3)\\delta_{ab}\\mathbf 1$ for $a,b\\in\\{x,y,z\\}$. 'Spin operators with Casimir $C$': Hermitian $J_x,J_y,J_z$ with $[J_a,J_b]=i\\sum_c\\epsilon_{abc}J_c$ and $\\sum_aJ_a^2=C\\mathbf 1$.",
+     "domains": "$n\\in\\mathbb N$, $J_a$ complex $n\\times n$ matrices, $C\\in\\mathbb R$.",
+     "quantifiers": "For all $n$, all triples $J$ and all $C$ satisfying the hypotheses.",
+     "assumptions": "$J_a$ Hermitian; $[J_x,J_y]=iJ_z$, $[J_y,J_z]=iJ_x$, $[J_z,J_x]=iJ_y$ (equivalent to the $\\epsilon$ form); $\\sum_aJ_a^2=C\\mathbf 1$.",
+     "conclusions": "$\\sum_{a,b}Q_{ab}^2=\\frac{C(4C-3)}{6}\\mathbf 1$.",
+     "boundaries": "Includes $n=0$ and the trivial rep $C=0$; for spin 1/2 ($C=3/4$) both sides vanish.",
+     "nonvacuity": "The spin-four matrices of Eq. (spin) satisfy the hypotheses with $C=20$ (source), giving $\\sum Q_{ab}^2=(770/3)\\mathbf 1$.",
+     "why_useful": "Gives the Kraus normalization making $\\Phi$ trace preserving (and unital) for any spin, without appealing to covariance.",
+     "prerequisites": "Commutation relations, the double-commutator identity $\\sum_aJ_aJ_bJ_a=(C-1)J_b$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quadrupole normalization identity for spin operators",
+     "statement": "Let $J_x,J_y,J_z$ be Hermitian complex $n\\times n$ matrices ($n\\in\\mathbb N$) with $[J_x,J_y]=iJ_z$, $[J_y,J_z]=iJ_x$, $[J_z,J_x]=iJ_y$ (equivalently $[J_a,J_b]=i\\sum_c\\epsilon_{abc}J_c$) and $\\sum_aJ_a^2=C\\mathbf 1$ for a real $C$. Set $S_{ab}=(J_aJ_b+J_bJ_a)/2$ and $Q_{ab}=S_{ab}-(C/3)\\delta_{ab}\\mathbf 1$. Then $\\sum_{a,b}Q_{ab}^2=\\frac{C(4C-3)}{6}\\,\\mathbf 1$.",
+     "motivation": "It supplies the Kraus normalization that makes the quadrupole map $\\Phi$ trace preserving (and unital) for any spin, without appealing to covariance. For the spin-four matrices ($C=20$) it gives $\\sum Q_{ab}^2=(770/3)\\mathbf 1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note) as a lemma toward the main theorem.",
+     "contribution": "The proof is purely algebraic: expand $\\sum Q_{ab}^2$, use the commutation relations to obtain the double-commutator identity $\\sum_aJ_aJ_bJ_a=(C-1)J_b$, and reduce everything to the Casimir $C$."
+    },
+    "zh": {
+     "title": "自旋算符的四极归一化恒等式",
+     "statement": "设 $J_x,J_y,J_z$ 为 Hermite 复 $n\\times n$ 矩阵（$n\\in\\mathbb N$），满足 $[J_x,J_y]=iJ_z$，$[J_y,J_z]=iJ_x$，$[J_z,J_x]=iJ_y$（等价于 $[J_a,J_b]=i\\sum_c\\epsilon_{abc}J_c$），且对某个实数 $C$ 有 $\\sum_aJ_a^2=C\\mathbf 1$。令 $S_{ab}=(J_aJ_b+J_bJ_a)/2$，$Q_{ab}=S_{ab}-(C/3)\\delta_{ab}\\mathbf 1$。则 $\\sum_{a,b}Q_{ab}^2=\\frac{C(4C-3)}{6}\\,\\mathbf 1$。",
+     "motivation": "它给出使四极映射 $\\Phi$ 保迹（且保单位）的 Kraus 归一化，对任意自旋成立，无需借助协变性。对自旋四矩阵（$C=20$）得 $\\sum Q_{ab}^2=(770/3)\\mathbf 1$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）作为主定理的引理证明。",
+     "contribution": "证明纯属代数：展开 $\\sum Q_{ab}^2$，利用对易关系得到双重对易恒等式 $\\sum_aJ_aJ_bJ_a=(C-1)J_b$，并把一切化为 Casimir 量 $C$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained finite-dimensional matrix algebra with no definitions beyond spin commutation relations.",
+     "zh": "这是自包含的有限维矩阵代数，除自旋对易关系外无需其他定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are exactly the source context for 'spin Casimir C': Hermitian J_a, the three cyclic commutators [J_x,J_y]=iJ_z etc. (equivalent to the ε-form), and Σ J_a² = C·1. Q_ab = (J_aJ_b+J_bJ_a)/2 - (C/3)δ_ab·1 matches the lemma, and the conclusion Σ_{a,b} Q_ab² = C(4C-3)/6 · 1 is the stated identity. Quantifying over all dimensions n and real C is the lemma's generality. The identity follows from the commutation relations alone (ΣS² = C² - C/2, minus C²/3), so the statement is true and not vacuous: spin four with C=20 instantiates it."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "3c6f34eb35f72196c633d8681e06ee11e080e6a51ffd1c1494161f885d03dc5a",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "d2f2e600c7d75db5bfcedf2a0856cac60c55fd542846143420d2d136c0bbbb35",
+    "audit_sha256": "7c37ce03dd1cb73454d48a8ee75796d20cc72d26fcdb62f16430ed69ec243a7a"
+   }
+  },
+  {
+   "id": "direct-19985e84eca48ed94fe1f209",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 11127..11336 sha256 b9b5fc0518e7dc42d46762553d984665953ec2be01113441d4a9003ca001061c; quote_2: bytes 10919..10974 sha256 44620fbe6f8c39e200b30a33309e7c4d383ce33fcade459defdf4aa10ea1444a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. For N = 8 this is `sqrt(r(9-r))`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- `Tr √X` for a Hermitian (here: positive semidefinite) `X`: the sum of the square roots\nof its eigenvalues. -/\nnoncomputable def traceSqrt {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  open Classical in\n  if h : X.IsHermitian then ∑ i, Real.sqrt (h.eigenvalues i) else 0\n\n/-- Fidelity candidate `𝒜_t^{T,F}(σ) = ((Tr √σ_t)^2 - 1)/t` (DLMS Eq. (26)). -/\nnoncomputable def anticohF (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  ((traceSqrt (reducedDicke t k ρ)) ^ 2 - 1) / (t : ℝ)\n\n/-- `Q_{ab} = (J_aJ_b + J_bJ_a)/2 - (20/3) δ_{ab} 1` on spin four (source, before Eq. (channel)). -/\nnoncomputable def quadQ (a b : Fin 3) : Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJ 8 a * spinJ 8 b + spinJ 8 b * spinJ 8 a)\n    - (if a = b then (20 / 3 : ℂ) else 0) • (1 : Matrix (Fin (8+1)) (Fin (8+1)) ℂ)\n\n/-- `Φ(X) = (3/770) Σ_{a,b} Q_{ab} X Q_{ab}` (source Eq. (channel)). -/\nnoncomputable def witnessChannel (X : Matrix (Fin (8+1)) (Fin (8+1)) ℂ) :\n    Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  (3 / 770 : ℂ) • ∑ a, ∑ b, quadQ a b * X * quadQ a b\n\n/-- `ρ = (1/1764) diag(209,92,560,0,441,0,294,168,0)` (source Eq. (channel)). -/\nnoncomputable def witnessState : Matrix (Fin (8+1)) (Fin (8+1)) ℂ :=\n  Matrix.diagonal fun r => (![209, 92, 560, 0, 441, 0, 294, 168, 0] r : ℂ) / 1764\n\n/-- Proposition 1: for t = 1..8 (k = 8 - t traced qubits), the fidelity candidate strictly\nincreases; the trace-distance candidate strictly increases for t ≠ 7 and strictly decreases\nfor t = 7. -/\ndef wishpool_target_prop : Prop :=\n  let Φ := witnessChannel\n  let ρ := witnessState\n  -- fidelity candidate: strict increase for every t = 1, …, 8\n  anticohF 1 7 ρ < anticohF 1 7 (Φ ρ) ∧\n  anticohF 2 6 ρ < anticohF 2 6 (Φ ρ) ∧\n  anticohF 3 5 ρ < anticohF 3 5 (Φ ρ) ∧\n  anticohF 4 4 ρ < anticohF 4 4 (Φ ρ) ∧\n  anticohF 5 3 ρ < anticohF 5 3 (Φ ρ) ∧\n  anticohF 6 2 ρ < anticohF 6 2 (Φ ρ) ∧\n  anticohF 7 1 ρ < anticohF 7 1 (Φ ρ) ∧\n  anticohF 8 0 ρ < anticohF 8 0 (Φ ρ) ∧\n  -- trace-distance candidate: strict increase for t = 1, …, 6, 8, strict decrease for t = 7\n  anticohTD 1 7 ρ < anticohTD 1 7 (Φ ρ) ∧\n  anticohTD 2 6 ρ < anticohTD 2 6 (Φ ρ) ∧\n  anticohTD 3 5 ρ < anticohTD 3 5 (Φ ρ) ∧\n  anticohTD 4 4 ρ < anticohTD 4 4 (Φ ρ) ∧\n  anticohTD 5 3 ρ < anticohTD 5 3 (Φ ρ) ∧\n  anticohTD 6 2 ρ < anticohTD 6 2 (Φ ρ) ∧\n  anticohTD 7 1 (Φ ρ) < anticohTD 7 1 ρ ∧\n  anticohTD 8 0 ρ < anticohTD 8 0 (Φ ρ)\n",
+   "target_sha256": "b28dd8cfc347a8cfedc55c7c099bde8a71ec11f7101394dc979f67d77e5ca09c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b28dd8cfc347a8cfedc55c7c099bde8a71ec11f7101394dc979f67d77e5ca09c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:17.772638258Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (spin four, $\\Phi$, $\\rho$, Dicke reductions $\\sigma_t$, $\\mathcal A_t^{T,d_1}$), plus the fidelity candidate $\\mathcal A_t^{T,F}(\\sigma)=((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1)/t$ (DLMS Eq. (26)).",
+     "domains": "$t\\in\\{1,\\dots,8\\}$, $N=8$.",
+     "quantifiers": "A conjunction over the eight orders $t$.",
+     "assumptions": "None beyond the explicit $\\Phi$ and $\\rho$.",
+     "conclusions": "$\\mathcal A_t^{T,F}(\\Phi(\\rho))>\\mathcal A_t^{T,F}(\\rho)$ for $t=1,\\dots,8$; $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))>\\mathcal A_t^{T,d_1}(\\rho)$ for $t=1,\\dots,6,8$; $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))<\\mathcal A_7^{T,d_1}(\\rho)$.",
+     "boundaries": "$t=8$ (no qubit traced) included; all inequalities strict.",
+     "nonvacuity": "Concrete numerical statement; Table 1 gives exact trace-distance changes (e.g. $19/784$ at $t=1$) and certified fidelity lower bounds (e.g. $3663\\cdot10^{-6}$ at $t=1$).",
+     "why_useful": "Shows the witness does not refute the fidelity-based (T4) and that the trace-distance failure is isolated at $t=7$.",
+     "prerequisites": "The Dicke reduction formula and exact output $\\Phi(\\rho)$ from c1; interval bounds on square roots."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signs of anticoherence changes for the witness at every order t=1..8",
+     "statement": "For the spin-four channel $\\Phi$ and state $\\rho$ of c1 (with $N=8$, Dicke reductions $\\sigma_t$ and $\\mathcal A_t^{T,d_1}$ as there), define also the fidelity candidate $\\mathcal A_t^{T,F}(\\sigma)=\\big((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1\\big)/t$. Then $\\mathcal A_t^{T,F}(\\Phi(\\rho))>\\mathcal A_t^{T,F}(\\rho)$ for every $t=1,\\dots,8$; $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))>\\mathcal A_t^{T,d_1}(\\rho)$ for $t=1,\\dots,6$ and $t=8$; and $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))<\\mathcal A_7^{T,d_1}(\\rho)$.",
+     "motivation": "It shows that the witness does not refute the fidelity-based (T4), and that the trace-distance failure is isolated at the single order $t=7$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note); the fidelity candidate is from Denis, Lacaille, Martin and Serrano-Ensástiga.",
+     "contribution": "Using the exact output $\\Phi(\\rho)$ and the Dicke reduction formula from c1, the trace-distance changes are exact rationals (e.g. $19/784$ at $t=1$). The fidelity changes are certified by interval bounds on the square roots (e.g. a lower bound $3663\\cdot10^{-6}$ at $t=1$)."
+    },
+    "zh": {
+     "title": "该反例在 t=1..8 各阶上反相干度变化的符号",
+     "statement": "对 c1 中的自旋四通道 $\\Phi$ 与态 $\\rho$（$N=8$，Dicke 约化 $\\sigma_t$ 与 $\\mathcal A_t^{T,d_1}$ 同前），另定义保真度候选量 $\\mathcal A_t^{T,F}(\\sigma)=\\big((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1\\big)/t$。则对每个 $t=1,\\dots,8$ 有 $\\mathcal A_t^{T,F}(\\Phi(\\rho))>\\mathcal A_t^{T,F}(\\rho)$；对 $t=1,\\dots,6$ 与 $t=8$ 有 $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))>\\mathcal A_t^{T,d_1}(\\rho)$；而 $\\mathcal A_7^{T,d_1}(\\Phi(\\rho))<\\mathcal A_7^{T,d_1}(\\rho)$。",
+     "motivation": "这说明该反例并未否定基于保真度的 (T4)，且迹距离的失效仅孤立地出现在 $t=7$ 一阶。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明；保真度候选量出自 Denis、Lacaille、Martin 与 Serrano-Ensástiga。",
+     "contribution": "利用 c1 中精确的输出 $\\Phi(\\rho)$ 与 Dicke 约化公式，迹距离的变化是精确有理数（如 $t=1$ 时为 $19/784$）。保真度的变化通过对平方根的区间界加以认证（如 $t=1$ 时下界为 $3663\\cdot10^{-6}$）。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite computation, but it needs the c1 setup and certified square-root bounds.",
+     "zh": "这是具体的有限计算，但需要 c1 的设定以及经认证的平方根界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0b6d7783a7e5e7b7558ee1b8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The proposition is a conjunction over t=1..8 with k=8-t traced qubits. The fidelity candidate ((Tr√σ_t)²-1)/t, as in Eq. (26), increases strictly at every order. The trace-distance candidate increases strictly for t=1..6 and t=8 and decreases strictly at t=7, exactly matching Proposition 1 and the signs in Table 1. Reading 'decreases' as a strict decrease is consistent with Theorem 1's -95/90552. At t=8 (k=0) the reduction is ρ itself, as in the source. The definitions are shared verbatim with c1."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "b69705372b7566c700f6db0b0ea237b66efb5f1ee7199ba2952d4298034f31c1",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "0216d5600d6cfa592813ad77dc804b5c5c7687425fd314a602001a8881cea43b",
+    "audit_sha256": "28752cd4b5bff655f987c9674b48710c5610c70a6666ea221db3496781e93b5d"
+   }
+  },
+  {
+   "id": "direct-76234db8fb95d152694e7e3f",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 9911..9982 sha256 f07217e1010490afee1d0fd1ef7c9efa1d647735a017d07e243dbb2ceced250e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- Density operator: PSD with unit trace. -/\ndef IsDensity {d : Type*} [Fintype d] (ρ : Matrix d d ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- At full order t = N (no qubit traced out, k = 0), trace-distance (T4) holds for every\nSU(2)-covariant CPTP map and every mixed state of spin N/2, N ≥ 1. -/\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 1 ≤ N →\n  ∀ Φ : Matrix (Fin (N+0+1)) (Fin (N+0+1)) ℂ →ₗ[ℂ] Matrix (Fin (N+0+1)) (Fin (N+0+1)) ℂ,\n    IsCP ⇑Φ → IsTP ⇑Φ → IsCovariant (N+0) ⇑Φ →\n    ∀ ρ : Matrix (Fin (N+0+1)) (Fin (N+0+1)) ℂ, IsDensity ρ →\n      anticohTD N 0 ρ ≤ anticohTD N 0 (Φ ρ)\n",
+   "target_sha256": "b000bb49953247931cf8f7cb99ec8dacca54a6d296182ef5b6a9a76503875f7c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b000bb49953247931cf8f7cb99ec8dacca54a6d296182ef5b6a9a76503875f7c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:35.518480817Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 for general $N$: spin-$N/2$ matrices $J_z|r\\rangle=(N/2-r)|r\\rangle$, $J_+|r\\rangle=\\sqrt{r(N+1-r)}|r-1\\rangle$; SU(2) rotations $\\exp(i\\theta\\cdot J)$; CP, TP, covariance; $\\mathcal A_N^{T,d_1}(\\rho)=1-\\|\\rho-\\mathbf 1/(N+1)\\|_1/K_N$.",
+     "domains": "$N\\ge1$; $\\Phi$ a complex-linear map on $(N+1)\\times(N+1)$ matrices; $\\rho$ a density matrix.",
+     "quantifiers": "For all $N\\ge1$, all linear CPTP SU(2)-covariant $\\Phi$, all density operators $\\rho$.",
+     "assumptions": "$\\Phi$ linear, CP, TP, SU(2)-covariant; $\\rho\\ge0$, $\\mathrm{Tr}\\rho=1$.",
+     "conclusions": "$\\mathcal A_N^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_N^{T,d_1}(\\rho)$.",
+     "boundaries": "$t=N$ only; $N=0$ excluded since $t\\ge1$.",
+     "nonvacuity": "The channel $\\Phi$ and state $\\rho$ of c1 satisfy the hypotheses for $N=8$ (Theorem 1), as does the identity channel.",
+     "why_useful": "Contrasts with the $t=7$ failure: the violation needs a genuine partial trace.",
+     "prerequisites": "Covariance + irreducibility (Schur) give $\\Phi(\\mathbf 1/(N+1))=\\mathbf 1/(N+1)$; trace-norm contraction under positive trace-preserving maps."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Trace-distance (T4) holds at full order t = N",
+     "statement": "For every $N\\ge1$, every complex-linear map $\\Phi$ on $(N+1)\\times(N+1)$ matrices that is completely positive, trace preserving and SU(2)-covariant on spin $N/2$ (with $J_z|r\\rangle=(N/2-r)|r\\rangle$, $J_+|r\\rangle=\\sqrt{r(N+1-r)}|r-1\\rangle$, rotations $\\exp(i\\theta\\cdot J)$), and every density operator $\\rho$: $\\mathcal A_N^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_N^{T,d_1}(\\rho)$, where $\\mathcal A_N^{T,d_1}(\\rho)=1-\\|\\rho-\\mathbf 1/(N+1)\\|_1/K_N$ and $K_N=2N/(N+1)$.",
+     "motivation": "It contrasts with the $t=7$ failure of c1: the violation needs a genuine partial trace, since at full order no qubits are traced out.",
+     "credit": "Stated by Haobo Ma and Wenlin Zhang (this note), using standard trace-norm contractivity.",
+     "contribution": "Covariance and irreducibility (Schur's lemma) give $\\Phi(\\mathbf 1/(N+1))=\\mathbf 1/(N+1)$. Positive trace-preserving maps contract the trace norm, so $\\|\\Phi(\\rho)-\\mathbf 1/(N+1)\\|_1=\\|\\Phi(\\rho-\\mathbf 1/(N+1))\\|_1\\le\\|\\rho-\\mathbf 1/(N+1)\\|_1$."
+    },
+    "zh": {
+     "title": "在满阶 t = N 时迹距离 (T4) 成立",
+     "statement": "对每个 $N\\ge1$，每个在自旋 $N/2$ 上完全正、保迹且 SU(2) 协变的复线性映射 $\\Phi$（作用于 $(N+1)\\times(N+1)$ 矩阵；$J_z|r\\rangle=(N/2-r)|r\\rangle$，$J_+|r\\rangle=\\sqrt{r(N+1-r)}|r-1\\rangle$，旋转为 $\\exp(i\\theta\\cdot J)$），以及每个密度算符 $\\rho$，有 $\\mathcal A_N^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_N^{T,d_1}(\\rho)$，其中 $\\mathcal A_N^{T,d_1}(\\rho)=1-\\|\\rho-\\mathbf 1/(N+1)\\|_1/K_N$，$K_N=2N/(N+1)$。",
+     "motivation": "它与 c1 中 $t=7$ 的失效形成对照：违反需要真正的偏迹，而满阶时没有量子比特被迹掉。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）陈述，使用标准的迹范数压缩性。",
+     "contribution": "协变性与不可约性（Schur 引理）给出 $\\Phi(\\mathbf 1/(N+1))=\\mathbf 1/(N+1)$。正的保迹映射使迹范数收缩，故 $\\|\\Phi(\\rho)-\\mathbf 1/(N+1)\\|_1=\\|\\Phi(\\rho-\\mathbf 1/(N+1))\\|_1\\le\\|\\rho-\\mathbf 1/(N+1)\\|_1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short conceptual proof via Schur's lemma and trace-norm contraction, but the general-$N$ formalization is heavier than c2.",
+     "zh": "借助 Schur 引理与迹范数压缩的简短概念性证明，但一般 $N$ 的形式化比 c2 更繁重。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every N ≥ 1, every ℂ-linear CP, TP, SU(2)-covariant Φ, and every density ρ, the Lean statement asserts anticohTD N 0 ρ ≤ anticohTD N 0 (Φ ρ). With k=0 the reduction is the identity, so this is (T4) at t=N, exactly as in the source paragraph. The source's proof (Schur's lemma gives Φ(1/(N+1)) = 1/(N+1), then positive TP maps contract the trace norm) covers all density operators, so no hypothesis is missing and none is added. Linearity of Φ is implicit in 'channel'."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "de9584c096ac6c52b69c92d01028fb5823eb4f7ffe041f0a33a68232fe8c7873",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "1dd8d71e3976b04fdaadc0ab936402bfa116cae55f1dc97c76ae26444af9e33b",
+    "audit_sha256": "8abf3b9b010780fda219cd54f7c8aec13ea7eb7c29a0ff36f4451908ff7d51e6"
+   }
+  },
+  {
+   "id": "direct-02d244f7f175e57e2656792a",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 12956..13010 sha256 18bcc2ac726521bf81c612cd58cd02059419bdfe86e2b00c65410875a155a123; quote_2: bytes 10978..11106 sha256 f7482980d2eef68ce8bbbab1d6839b455800c1f15f355bd4d0f0ebbeb9b6a2b0"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- `Tr √X` for a Hermitian (here: positive semidefinite) `X`: the sum of the square roots\nof its eigenvalues. -/\nnoncomputable def traceSqrt {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  open Classical in\n  if h : X.IsHermitian then ∑ i, Real.sqrt (h.eigenvalues i) else 0\n\n/-- Fidelity candidate `𝒜_t^{T,F}(σ) = ((Tr √σ_t)^2 - 1)/t` (DLMS Eq. (26)). -/\nnoncomputable def anticohF (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  ((traceSqrt (reducedDicke t k ρ)) ^ 2 - 1) / (t : ℝ)\n\n/-- Density operator: PSD with unit trace. -/\ndef IsDensity {d : Type*} [Fintype d] (ρ : Matrix d d ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- OPEN: universal fidelity-based (T4): for every spin N/2 = (t+k)/2, every order\n1 ≤ t ≤ N, every SU(2)-covariant CPTP map Φ and every mixed state ρ,\n`𝒜_t^{T,F}(Φ(ρ)) ≥ 𝒜_t^{T,F}(ρ)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ t k : ℕ, 1 ≤ t →\n  ∀ Φ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ →ₗ[ℂ] Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ,\n    IsCP ⇑Φ → IsTP ⇑Φ → IsCovariant (t+k) ⇑Φ →\n    ∀ ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ, IsDensity ρ →\n      anticohF t k ρ ≤ anticohF t k (Φ ρ)\n",
+   "target_sha256": "96e5c76b918d3e78e3df918d6bd6b430cbd78685c4bf1d6777e309568302da29",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "96e5c76b918d3e78e3df918d6bd6b430cbd78685c4bf1d6777e309568302da29",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:45.244339279Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c3 (fidelity candidate $\\mathcal A_t^{T,F}(\\sigma)=((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1)/t$) and c4 (general spin, covariant CPTP maps).",
+     "domains": "$t\\ge1$, $k\\ge0$ traced qubits, $N=t+k$; $\\Phi$ linear on $(N+1)\\times(N+1)$ complex matrices; $\\rho$ density matrix.",
+     "quantifiers": "For all $t,k$, all linear CPTP SU(2)-covariant $\\Phi$, all density $\\rho$.",
+     "assumptions": "$1\\le t\\le N$; $\\Phi$ CP, TP, covariant; $\\rho$ density operator.",
+     "conclusions": "Open question: is $\\mathcal A_t^{T,F}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,F}(\\rho)$ always?",
+     "boundaries": "All mixed-state orders $1\\le t\\le N$ including $t=N$.",
+     "nonvacuity": "Hypotheses satisfied e.g. by the c1 channel and state; c3 shows no violation there.",
+     "why_useful": "Settles whether the fidelity-based total measure satisfies (T4), and with it DLMS Proposition 7.",
+     "prerequisites": "DLMS definitions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: universal fidelity-based (T4)",
+     "statement": "With $N=t+k$, $1\\le t\\le N$, is it true that for every complex-linear completely positive, trace-preserving, SU(2)-covariant map $\\Phi$ on $(N+1)\\times(N+1)$ matrices and every density operator $\\rho$, $\\mathcal A_t^{T,F}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,F}(\\rho)$, where $\\mathcal A_t^{T,F}(\\sigma)=\\big((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1\\big)/t$ and $\\sigma_t$ is the $t$-qubit Dicke reduction? This is open.",
+     "motivation": "It would settle whether the fidelity-based total measure satisfies axiom (T4), and with it Proposition 7 of Denis et al.",
+     "credit": "Posed by Denis, Lacaille, Martin and Serrano-Ensástiga (arXiv:2605.29436, Sec. III.A.3 and III.B.3); restated as open in this note by Ma and Zhang.",
+     "contribution": "Known: the witness of c1 does not refute it, since the fidelity candidate increases at every order $t=1,\\dots,8$ (c3). The general statement remains open."
+    },
+    "zh": {
+     "title": "开放问题：通用的基于保真度的 (T4)",
+     "statement": "设 $N=t+k$，$1\\le t\\le N$。对 $(N+1)\\times(N+1)$ 矩阵上每个完全正、保迹、SU(2) 协变的复线性映射 $\\Phi$ 及每个密度算符 $\\rho$，是否总有 $\\mathcal A_t^{T,F}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,F}(\\rho)$？其中 $\\mathcal A_t^{T,F}(\\sigma)=\\big((\\mathrm{Tr}\\sqrt{\\sigma_t})^2-1\\big)/t$，$\\sigma_t$ 为 $t$ 量子比特的 Dicke 约化。此问题尚未解决。",
+     "motivation": "它将决定基于保真度的总度量是否满足公理 (T4)，进而决定 Denis 等人的命题 7。",
+     "credit": "由 Denis、Lacaille、Martin 与 Serrano-Ensástiga 提出（arXiv:2605.29436，第 III.A.3 与 III.B.3 节）；本文作者 Ma 与 Zhang 将其重述为开放问题。",
+     "contribution": "已知：c1 的反例并未否定它，因为保真度候选量在每个阶 $t=1,\\dots,8$ 上都增加（c3）。一般陈述仍然开放。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open question about a universal statement over all spins, orders and channels, with no known approach.",
+     "zh": "这是关于所有自旋、阶与通道的全称开放问题，尚无已知途径。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-19985e84eca48ed94fe1f209"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says explicitly that the fidelity-based (T4) is open in DLMS and 'is not settled here', and the witness does not refute it. The Lean statement is universal (T4) for anticohF: all t ≥ 1, all k ≥ 0 (so 1 ≤ t ≤ N = t+k), every covariant CPTP Φ, and every density ρ. This matches the mixed-state domain 1 ≤ t ≤ N stated in the note, and the role open_question is correct."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "99c60aeee30f9773bbf2767c0f22f897604082b1ff7eacd39e5361510ec2b981",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "f2f44148ba6eb479194257abcf219b4db457caaa46f74a94ed366493f8e785a5",
+    "audit_sha256": "64bccc4fe2a12400f9bd8c18bb3393f6c5a1873d633d292e115195ac6038eb28"
+   }
+  },
+  {
+   "id": "direct-dfd9bea0ced261a427f6a031",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 13011..13110 sha256 0940e8f49a41c1cc152c973bef7e2447b2686f774faf207ce0a1eed58ea09840"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- Density operator: PSD with unit trace. -/\ndef IsDensity {d : Type*} [Fintype d] (ρ : Matrix d d ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- OPEN: trace-distance (T4) for mixed states restricted to orders 1 ≤ t ≤ N/2\n(N = t + k, so t ≤ N/2 ⟺ t ≤ k). -/\ndef wishpool_target_prop : Prop :=\n  ∀ t k : ℕ, 1 ≤ t → t ≤ k →\n  ∀ Φ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ →ₗ[ℂ] Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ,\n    IsCP ⇑Φ → IsTP ⇑Φ → IsCovariant (t+k) ⇑Φ →\n    ∀ ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ, IsDensity ρ →\n      anticohTD t k ρ ≤ anticohTD t k (Φ ρ)\n",
+   "target_sha256": "d436d796f2114c24f5a98144a52f8a927d9634b2a2808e00fb8b70ebd63801e8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d436d796f2114c24f5a98144a52f8a927d9634b2a2808e00fb8b70ebd63801e8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:53.889734886Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1/c4.",
+     "domains": "$t\\ge1$, $k\\ge t$, $N=t+k$; $\\Phi$ linear; $\\rho$ density matrix.",
+     "quantifiers": "For all $t\\le N/2$, all covariant CPTP $\\Phi$, all density $\\rho$.",
+     "assumptions": "$1\\le t\\le N/2$; $\\Phi$ CP, TP, covariant; $\\rho$ density.",
+     "conclusions": "Open question: is $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,d_1}(\\rho)$ for all such data?",
+     "boundaries": "$t=N/2$ included.",
+     "nonvacuity": "Satisfied e.g. by $N=8$, $t=4$ with the c1 channel and state (c3: increase there).",
+     "why_useful": "Determines whether the restricted (pure-state-style) range rescues the trace-distance axiom.",
+     "prerequisites": "DLMS definitions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: trace-distance (T4) for mixed states with t ≤ N/2",
+     "statement": "For $t\\ge1$, $k\\ge t$ and $N=t+k$ (so $t\\le N/2$), is it true that for every complex-linear completely positive, trace-preserving, SU(2)-covariant map $\\Phi$ on $(N+1)\\times(N+1)$ matrices and every density operator $\\rho$, $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,d_1}(\\rho)$? This is open.",
+     "motivation": "It would determine whether restricting to the pure-state-style range $t\\le N/2$ rescues the trace-distance axiom, given that the failure of c1 occurs at $t=7>N/2$.",
+     "credit": "Raised in the 'Remaining questions' of this note by Ma and Zhang; the axiom (T4) is from Denis, Lacaille, Martin and Serrano-Ensástiga.",
+     "contribution": "Known: c1 gives a violation at $N=8$, $t=7$, outside this range, and for the same channel and state $t=4$ shows an increase (c3). Whether any violation exists for $t\\le N/2$ is not settled."
+    },
+    "zh": {
+     "title": "开放问题：混合态在 t ≤ N/2 时的迹距离 (T4)",
+     "statement": "对 $t\\ge1$，$k\\ge t$，$N=t+k$（即 $t\\le N/2$），对 $(N+1)\\times(N+1)$ 矩阵上每个完全正、保迹、SU(2) 协变的复线性映射 $\\Phi$ 及每个密度算符 $\\rho$，是否总有 $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,d_1}(\\rho)$？此问题尚未解决。",
+     "motivation": "由于 c1 的失效发生在 $t=7>N/2$，该问题将决定限制到类似纯态的范围 $t\\le N/2$ 能否挽救迹距离公理。",
+     "credit": "由本文作者 Ma 与 Zhang 在“遗留问题”中提出；公理 (T4) 出自 Denis、Lacaille、Martin 与 Serrano-Ensástiga。",
+     "contribution": "已知：c1 在 $N=8$、$t=7$（该范围之外）给出违反，而同一通道与态在 $t=4$ 处呈增加（c3）。在 $t\\le N/2$ 时是否存在违反尚未确定。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open question needing either a general proof or a new counterexample.",
+     "zh": "这是开放问题，需要一般性证明或新的反例。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The 'Remaining questions' paragraph explicitly leaves open trace-distance (T4) for mixed states restricted to t ≤ N/2. With N = t+k, the condition t ≤ N/2 is exactly t ≤ k over ℕ, so `t ≤ k` is the faithful encoding. Everything else is unchanged: covariant CPTP maps, density inputs, and the same anticohTD. The witness (t=7 > 4) does not settle it, so open_question is correct."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "790926157f594177f59e503340d5c68f34cacae6fe517025e3c86a6f883d245c",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "340fa9cf96ac8a04c3e8aa16b3a1d64953140be1da0f5083ae89a65b362836e1",
+    "audit_sha256": "40b5f2f0f8ab771a1cf22c40514d6497f0720fdf235171f0512748ffb5a35f37"
+   }
+  },
+  {
+   "id": "direct-2edbefecc4179471d10c661b",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 13111..13192 sha256 453b85dc3e92d283cb93b469efeff1b25d3def92249fc6fd50aaf26c1362b55a; quote_2: bytes 13350..13465 sha256 f3d2ae2201821a19e8c192a785a6c0bee92045fe3c5a294e9c655d303df32169"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- OPEN: trace-distance (T4) on pure inputs `ρ = |ψ⟩⟨ψ|` in the usual range\n1 ≤ t ≤ N/2 = j (N = t + k, so t ≤ N/2 ⟺ t ≤ k). Equivalently: no pure-input violation\nwith t ≤ j exists. -/\ndef wishpool_target_prop : Prop :=\n  ∀ t k : ℕ, 1 ≤ t → t ≤ k →\n  ∀ Φ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ →ₗ[ℂ] Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ,\n    IsCP ⇑Φ → IsTP ⇑Φ → IsCovariant (t+k) ⇑Φ →\n    ∀ ψ : Fin (t+k+1) → ℂ, ∑ i, ‖ψ i‖ ^ 2 = 1 →\n      anticohTD t k (Matrix.vecMulVec ψ (star ψ))\n        ≤ anticohTD t k (Φ (Matrix.vecMulVec ψ (star ψ)))\n",
+   "target_sha256": "50c0f3f86f85f4d4e06a27c97dfce64377dd832e38280c66acfb8ddd3a437d47",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "50c0f3f86f85f4d4e06a27c97dfce64377dd832e38280c66acfb8ddd3a437d47",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:12:02.582399340Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1/c4; pure input $\\rho=|\\psi\\rangle\\langle\\psi|$ with $\\|\\psi\\|=1$.",
+     "domains": "$t\\ge1$, $k\\ge t$, $N=t+k$, $\\psi\\in\\mathbb C^{N+1}$.",
+     "quantifiers": "For all $t\\le N/2$, all covariant CPTP $\\Phi$, all unit $\\psi$.",
+     "assumptions": "$1\\le t\\le j=N/2$; $\\Phi$ CP, TP, covariant; $\\|\\psi\\|=1$.",
+     "conclusions": "Open question: is $\\mathcal A_t^{T,d_1}(\\Phi(|\\psi\\rangle\\langle\\psi|))\\ge\\mathcal A_t^{T,d_1}(|\\psi\\rangle\\langle\\psi|)$ always (equivalently, no pure-input violation with $t\\le j$ exists)?",
+     "boundaries": "$t=j$ included.",
+     "nonvacuity": "Any unit vector and the identity or c1 channel satisfy the hypotheses.",
+     "why_useful": "Pure states are the original domain of anticoherence measures; the note's witness is mixed and at $t>j$.",
+     "prerequisites": "DLMS definitions; Baguette–Martin pure-state measures."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: trace-distance (T4) on pure inputs with t ≤ j",
+     "statement": "For $t\\ge1$, $k\\ge t$, $N=t+k$ (so $1\\le t\\le j=N/2$), is it true that for every complex-linear completely positive, trace-preserving, SU(2)-covariant map $\\Phi$ on $(N+1)\\times(N+1)$ matrices and every unit vector $\\psi\\in\\mathbb C^{N+1}$, $\\mathcal A_t^{T,d_1}(\\Phi(|\\psi\\rangle\\langle\\psi|))\\ge\\mathcal A_t^{T,d_1}(|\\psi\\rangle\\langle\\psi|)$? Equivalently, no pure-input violation with $t\\le j$ exists. This is open.",
+     "motivation": "Pure states are the original domain of anticoherence measures, whereas the witness of c1 is mixed and has $t>j$.",
+     "credit": "Raised in the 'Remaining questions' of this note by Ma and Zhang; the pure-state measures build on work of Baguette and Martin cited in the setting.",
+     "contribution": "Known: c1 gives a mixed-input violation at $t=7>j=4$. The existence of pure-input violations with $t\\le j$, and the corresponding minimum spin and order, are stated as separate open questions."
+    },
+    "zh": {
+     "title": "开放问题：纯态输入在 t ≤ j 时的迹距离 (T4)",
+     "statement": "对 $t\\ge1$，$k\\ge t$，$N=t+k$（即 $1\\le t\\le j=N/2$），对 $(N+1)\\times(N+1)$ 矩阵上每个完全正、保迹、SU(2) 协变的复线性映射 $\\Phi$ 及每个单位向量 $\\psi\\in\\mathbb C^{N+1}$，是否总有 $\\mathcal A_t^{T,d_1}(\\Phi(|\\psi\\rangle\\langle\\psi|))\\ge\\mathcal A_t^{T,d_1}(|\\psi\\rangle\\langle\\psi|)$？等价地，是否不存在 $t\\le j$ 的纯态输入违反。此问题尚未解决。",
+     "motivation": "纯态是反相干度量的原始定义域，而 c1 的反例是混合态且 $t>j$。",
+     "credit": "由本文作者 Ma 与 Zhang 在“遗留问题”中提出；纯态度量建立在设定中引用的 Baguette 与 Martin 的工作之上。",
+     "contribution": "已知：c1 在 $t=7>j=4$ 给出混合态输入的违反。$t\\le j$ 时纯态输入违反是否存在，以及相应的最小自旋与阶，被表述为另外的开放问题。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open question on the physically central pure-state case, where no violation is known.",
+     "zh": "这是物理上最核心的纯态情形的开放问题，目前没有已知违反。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Pure inputs are encoded as `vecMulVec ψ (star ψ)` with Σ|ψ_i|² = 1, which is |ψ⟩⟨ψ|. The order is restricted to 1 ≤ t ≤ N/2 = j via `t ≤ k`. The conclusion is (T4) for anticohTD. Its negation is exactly 'there exists a pure-input violation with t ≤ j', which the source lists as an open existence question, so the encoding is faithful to the headline open question."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "72b953b50b2f50621c044b8c157ed49d964a40d27fbb31446c4e44375e3d7b5f",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "83977f912de3c2e281921b83d43b8a366e4ca1ac4d30bdf7f4be9bd175f5a281",
+    "audit_sha256": "f1ecf64648ffb7b2233e6e43f05e9fd823605df8f721c56c4ba49fcb7d8c5c7f"
+   }
+  },
+  {
+   "id": "direct-905de2f1b7196ba2da738ba8",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v4/manuscript/anticoherence-note/note.tex",
+    "sha256": "a1a8ce59025f1aae5647ac478ca77d4937f808dd35814cc4d5af75e273119096",
+    "bytes": 14937,
+    "locator": "quote_1: bytes 13193..13349 sha256 9a2a0df5041155a45a58285a2d897f9c1516c9cee1002fd3691615e37042b903"
+   },
+   "lean": "import Mathlib\n\nopen Matrix ComplexOrder\n\n/-! Spin-N/2 operators in the order r = 0..N, m = N/2 - r (source Eq. (spin)):\n`J_z|r⟩ = (N/2 - r)|r⟩`, `J_+|r⟩ = sqrt(r(N+1-r))|r-1⟩`, `J_- = J_+^†`,\n`J_x = (J_+ + J_-)/2`, `J_y = (J_+ - J_-)/(2i)`. -/\nnoncomputable def spinJz (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  Matrix.diagonal fun r => ((N : ℂ) / 2 - ((r : ℕ) : ℂ))\n\nnoncomputable def spinJp (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  fun i r => if (i : ℕ) + 1 = (r : ℕ) then\n    ((Real.sqrt (((r : ℕ) : ℝ) * ((N : ℝ) + 1 - ((r : ℕ) : ℝ))) : ℝ) : ℂ) else 0\n\nnoncomputable def spinJm (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ := (spinJp N)ᴴ\n\nnoncomputable def spinJx (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / 2 : ℂ) • (spinJp N + spinJm N)\n\nnoncomputable def spinJy (N : ℕ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  (1 / (2 * Complex.I)) • (spinJp N - spinJm N)\n\n/-- `J_a` for `a = x, y, z` (indices 0, 1, 2). -/\nnoncomputable def spinJ (N : ℕ) : Fin 3 → Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  ![spinJx N, spinJy N, spinJz N]\n\n/-- The SU(2) rotations on spin N/2: `exp(i Σ_a θ_a J_a)`, θ ∈ ℝ³\n(this is exactly the image of SU(2) in the spin-N/2 irrep). -/\nnoncomputable def rotU (N : ℕ) (θ : Fin 3 → ℝ) : Matrix (Fin (N+1)) (Fin (N+1)) ℂ :=\n  NormedSpace.exp (Complex.I • ∑ a, (θ a : ℂ) • spinJ N a)\n\n/-- Ampliation `id_n ⊗ Φ` acting on `Matrix (Fin n × d)`. -/\ndef ampliation {d : Type*} (n : ℕ) (Φ : Matrix d d ℂ → Matrix d d ℂ)\n    (X : Matrix (Fin n × d) (Fin n × d) ℂ) : Matrix (Fin n × d) (Fin n × d) ℂ :=\n  fun p q => Φ (fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Completely positive: every ampliation maps PSD to PSD. -/\ndef IsCP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ n : ℕ, ∀ X : Matrix (Fin n × d) (Fin n × d) ℂ, X.PosSemidef →\n    (ampliation n Φ X).PosSemidef\n\n/-- Trace preserving. -/\ndef IsTP {d : Type*} [Fintype d] (Φ : Matrix d d ℂ → Matrix d d ℂ) : Prop :=\n  ∀ X : Matrix d d ℂ, (Φ X).trace = X.trace\n\n/-- SU(2)-covariance on spin N/2. -/\ndef IsCovariant (N : ℕ)\n    (Φ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ → Matrix (Fin (N+1)) (Fin (N+1)) ℂ) : Prop :=\n  ∀ θ : Fin 3 → ℝ, ∀ X, Φ (rotU N θ * X * (rotU N θ)ᴴ) = rotU N θ * Φ X * (rotU N θ)ᴴ\n\n/-- Normalized Dicke state `|D_n^r⟩` on `n` qubits (r = number of qubits in state 1). -/\nnoncomputable def dicke (n : ℕ) (r : Fin (n+1)) : (Fin n → Fin 2) → ℂ :=\n  fun s => if (∑ i, ((s i : ℕ))) = (r : ℕ) then\n    ((1 / Real.sqrt (Nat.choose n r : ℝ) : ℝ) : ℂ) else 0\n\n/-- The operator `Σ_{r,r'} ρ_{r r'} |D_N^r⟩⟨D_N^{r'}|` on N qubits. -/\nnoncomputable def embedQubits (N : ℕ) (ρ : Matrix (Fin (N+1)) (Fin (N+1)) ℂ) :\n    Matrix (Fin N → Fin 2) (Fin N → Fin 2) ℂ :=\n  fun s s' => ∑ r, ∑ r', dicke N r s * ρ r r' * star (dicke N r' s')\n\n/-- `ρ_t`: ordinary partial trace over the last `k` of `t + k` qubits, expressed in the\nnormalized Dicke basis of the retained `t` qubits. -/\nnoncomputable def reducedDicke (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) :\n    Matrix (Fin (t+1)) (Fin (t+1)) ℂ :=\n  fun a b => ∑ x : Fin t → Fin 2, ∑ y : Fin t → Fin 2,\n    star (dicke t a x) *\n      (∑ z : Fin k → Fin 2, embedQubits (t+k) ρ (Fin.append x z) (Fin.append y z)) *\n      dicke t b y\n\n/-- Trace norm (unhalved): `‖X‖₁ = max_{U unitary} |Tr(U X)|`. -/\nnoncomputable def traceNorm {n : Type*} [Fintype n] [DecidableEq n]\n    (X : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup n ℂ, x = ‖(U * X).trace‖}\n\n/-- `𝒜_t^{T,d_1}(ρ) = 1 - ‖ρ_t - 1/(t+1)‖₁ / K_t`, `K_t = 2t/(t+1)` (source Eq. (measure)),\nfor spin N/2 with N = t + k. -/\nnoncomputable def anticohTD (t k : ℕ) (ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ) : ℝ :=\n  1 - traceNorm (reducedDicke t k ρ\n      - (1 / ((t : ℂ) + 1)) • (1 : Matrix (Fin (t+1)) (Fin (t+1)) ℂ))\n    / (2 * (t : ℝ) / ((t : ℝ) + 1))\n\n/-- Density operator: PSD with unit trace. -/\ndef IsDensity {d : Type*} [Fintype d] (ρ : Matrix d d ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- OPEN (minimum violating spin): mixed-state trace-distance (T4) holds for every spin\nj = N/2 < 4 (N = t + k ≤ 7) and every order 1 ≤ t ≤ N. Together with the spin-four\ncounterexample this says the minimum spin admitting a violation is j = 4. -/\ndef wishpool_target_prop : Prop :=\n  ∀ t k : ℕ, 1 ≤ t → t + k ≤ 7 →\n  ∀ Φ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ →ₗ[ℂ] Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ,\n    IsCP ⇑Φ → IsTP ⇑Φ → IsCovariant (t+k) ⇑Φ →\n    ∀ ρ : Matrix (Fin (t+k+1)) (Fin (t+k+1)) ℂ, IsDensity ρ →\n      anticohTD t k ρ ≤ anticohTD t k (Φ ρ)\n",
+   "target_sha256": "3150512c1e98b7583ae2c43e557f02db89506fae458a6c41c75af78b3d91effc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3150512c1e98b7583ae2c43e557f02db89506fae458a6c41c75af78b3d91effc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:12:11.218519151Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1/c4.",
+     "domains": "$t\\ge1$, $k\\ge0$, $N=t+k\\le7$ (spin $j<4$).",
+     "quantifiers": "For all such $t,k$, all covariant CPTP $\\Phi$, all density $\\rho$.",
+     "assumptions": "$1\\le t\\le N\\le7$; $\\Phi$ CP, TP, covariant; $\\rho$ density.",
+     "conclusions": "Open question: does mixed-state trace-distance (T4) hold for all spins $j<4$? (Given c1, this is equivalent to: the minimum violating spin is $j=4$.)",
+     "boundaries": "$N=7$ ($j=7/2$) included; $N=8$ excluded.",
+     "nonvacuity": "Identity channel and any density matrix satisfy hypotheses for each $N\\le7$.",
+     "why_useful": "Locates the threshold spin at which covariant channels can lower trace-distance anticoherence.",
+     "prerequisites": "Theorem 1 (c1) gives the upper bound $j\\le4$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: is spin four the minimal spin admitting a mixed-state violation?",
+     "statement": "For $t\\ge1$, $k\\ge0$ with $N=t+k\\le7$ (spin $j<4$), is it true that for every complex-linear completely positive, trace-preserving, SU(2)-covariant map $\\Phi$ on $(N+1)\\times(N+1)$ matrices and every density operator $\\rho$, $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,d_1}(\\rho)$? Given c1, this is equivalent to saying the minimum violating spin is $j=4$. This is open.",
+     "motivation": "It would locate the threshold spin at which covariant channels can lower the trace-distance anticoherence.",
+     "credit": "Raised in the 'Remaining questions' of this note by Ma and Zhang.",
+     "contribution": "Known: c1 gives a violation at spin four, so the minimum violating spin is at most $4$. The note states that the minimum spin for arbitrary mixed-state witnesses with $1\\le t\\le 2j$, and then the minimum order at that spin, are not determined."
+    },
+    "zh": {
+     "title": "开放问题：自旋四是否为允许混合态违反的最小自旋？",
+     "statement": "对 $t\\ge1$，$k\\ge0$，$N=t+k\\le7$（自旋 $j<4$），对 $(N+1)\\times(N+1)$ 矩阵上每个完全正、保迹、SU(2) 协变的复线性映射 $\\Phi$ 及每个密度算符 $\\rho$，是否总有 $\\mathcal A_t^{T,d_1}(\\Phi(\\rho))\\ge\\mathcal A_t^{T,d_1}(\\rho)$？在 c1 成立的前提下，这等价于说最小违反自旋为 $j=4$。此问题尚未解决。",
+     "motivation": "它将确定协变通道能够降低迹距离反相干度的临界自旋。",
+     "credit": "由本文作者 Ma 与 Zhang 在“遗留问题”中提出。",
+     "contribution": "已知：c1 在自旋四给出违反，故最小违反自旋至多为 $4$。本文指出，对 $1\\le t\\le 2j$ 的任意混合态反例，最小自旋以及该自旋下的最小阶均未确定。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It requires ruling out violations at all spins below four, a large search or a structural argument.",
+     "zh": "它需要排除所有低于四的自旋上的违反，这需要大规模搜索或结构性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0b6d7783a7e5e7b7558ee1b8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source states explicitly that 'the minimum spin admitting a violation ... [is] not determined' for mixed-state witnesses with 1 ≤ t ≤ 2j. Since c1 gives a violation at N=8, the minimum is j=4 exactly when no violation exists for any N ≤ 7 (all orders 1 ≤ t ≤ N, integer and half-integer spins included). The Lean proposition states exactly that, with the same CPTP, covariance and density hypotheses as c1 and c4. It is a genuine open question that the paper does not resolve."
+   },
+   "provenance": {
+    "whole_key": "09605990edb66e674e31546b630b7c9aae27dbefafce936051bceccc8481f9a7",
+    "child_key": "0556018a3c5120c013eb314991c4b63506a17f18d6e9455d1f9ae8040d07ca73",
+    "whole_proposal_sha256": "6e9c24ff7211de48fa0adb19f1191ec952a3496188414f5b7a0a408ab4e92731",
+    "whole_audit_sha256": "c42797303b111f38febde65232c906225feb02c5230a16d1f00c2ff85a8152d1",
+    "proposal_sha256": "9915909584df9d9e7e70a072e6e7276b6e2cb77b00e083a2bfa0d6ba51938015",
+    "audit_sha256": "5c5ad2b451242cab735b6d3eea933eae8e72cd25a7c94bfa99e98bf9f1f66113"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

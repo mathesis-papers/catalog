@@ -1,0 +1,513 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hagele-2026-refined-bmv-33-all-dimensions",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24578014-hagele-s-3-3-refined-bmv-lower-bound-in-all-dimensions",
+  "revision": "81275815aad3488c558d084dfa67e92c40cc1508",
+  "tree": "d1d98a7f0c61823db25f7c1a12e2cad29129817d"
+ },
+ "archive_sha256": "ffcaf4a7c2bf32e79928cf0e3f524e0183cb16af1fb43c77616eb815be8a8596",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24578014\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24578015\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 9239, \"sha256\": \"ffcaf4a7c2bf32e79928cf0e3f524e0183cb16af1fb43c77616eb815be8a8596\", \"url\": \"/api/v1/collected-papers/hagele-2026-refined-bmv-33-all-dimensions/files/source?version=2\"}, \"work\": \"hagele-2026-refined-bmv-33-all-dimensions\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-4efc4dd257572803aafc592a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 2026..2324 sha256 ed3d2e068649091c7a2099fff80be856627313fc856f64c83d32223e8345dae0; quote_2: bytes 1679..1716 sha256 0685c86cc02e90ad6a37e6e413a5c42d073d3538a93e6c1dfa6b9291227522fc"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Mean trace of words (source: \"$A_{n,m}$ is the mean trace of the corresponding words\";\n-- $M(A,B)=\\frac{1}{20}[t^3]\\Tr(A+tB)^6$ is \"Hägele's $A_{3,3}$\", the average over the\n-- twenty words with three letters A and three letters B).\n-- Positions in `S` (|S| = m) carry the letter `Y`, the other n positions carry `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- Theorem 1: M(A,B) ≥ Tr((AB)^3) for PSD A,B, and M(e^H,e^K) ≥ Tr e^{3H+3K} for Hermitian H,K.\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (A B : Matrix (Fin d) (Fin d) ℂ), A.PosSemidef → B.PosSemidef →\n      Matrix.trace ((A * B) ^ 3) ≤ wordMean 3 3 A B) ∧\n  (∀ (d : ℕ) (H K : Matrix (Fin d) (Fin d) ℂ), H.IsHermitian → K.IsHermitian →\n      Matrix.trace (NormedSpace.exp ((3 : ℂ) • H + (3 : ℂ) • K)) ≤\n        wordMean 3 3 (NormedSpace.exp H) (NormedSpace.exp K))\n",
+   "target_sha256": "41236c98e43a0d1cc6dee5b317e032b456ef99d793e13fb30ad890aef48cb66b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "41236c98e43a0d1cc6dee5b317e032b456ef99d793e13fb30ad890aef48cb66b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:07.825846499Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For square matrices $A,B$ of the same size, $M(A,B)=\\frac1{20}[t^3]\\operatorname{Tr}(A+tB)^6$, the coefficient of $t^3$ divided by $\\binom63=20$; equivalently (source: \"$M$ is Hägele's $A_{3,3}$\", \"the mean trace of the twenty words with three letters\") the average of $\\operatorname{Tr}(w)$ over the 20 words $w$ of length 6 containing exactly three letters $A$ and three letters $B$. $e^H$ is the matrix exponential. Positive semidefinite and Hermitian are standard (Mathlib `Matrix.PosSemidef`, `Matrix.IsHermitian`).",
+     "domains": "$d\\in\\mathbb N$ (common finite size); $A,B,H,K\\in M_d(\\mathbb C)$.",
+     "quantifiers": "Part 1: for all $d$, for all $A,B\\in M_d(\\mathbb C)$ positive semidefinite. Part 2: for all $d$, for all Hermitian $H,K\\in M_d(\\mathbb C)$.",
+     "assumptions": "Part 1: $A\\succeq0$, $B\\succeq0$. Part 2: $H=H^*$, $K=K^*$. No other hypotheses (no invertibility, no distinct eigenvalues, no dimension restriction).",
+     "conclusions": "(i) $M(A,B)\\ge\\operatorname{Tr}((AB)^3)$; (ii) $M(e^H,e^K)\\ge\\operatorname{Tr}e^{3H+3K}$. Both sides are real (source explains: reversing words conjugates traces; the reversed alternating word is a cyclic rotation), so the inequalities are between real numbers.",
+     "boundaries": "Singular $A,B$ are included (the proof passes $A+\\epsilon I$, $\\epsilon\\downarrow0$). Size zero is included: \"In size zero, both sides of each inequality vanish.\" Equality occurs e.g. for commuting pairs (Corollary 2).",
+     "nonvacuity": "Any $d\\ge1$ and $A=B=I$ satisfy the hypotheses; check.py tests 24 real PSD pairs in sizes 1–6 with $A$ diagonal entries in $\\{0,1,2,3\\}$ and $B=FF^T$; any Hermitian $H,K$ (e.g. $H=0$, $K=0$) satisfy part 2.",
+     "why_useful": "Answers Hägele's $(3,3)$ question (arXiv:2611.00129v1, Eq. (1) and §7(iii)) in all dimensions; the exponential inequality is the normalized lower bound of Open Quantum Problems Problem 40 at counts $(3,3)$. Hägele proved it only up to dimension three.",
+     "prerequisites": "Eigenbasis expansion of $10(M-\\operatorname{Tr}(AB)^3)=\\sum C_{ijk}D(a_i,a_j,a_k)$; the cyclic identity $D=\\sum_{cyc}(y-x)(z-x)G_x(y,z)$; the Cauchy-kernel decomposition of $G_x$ showing $(G_{a_i}(a_j,a_k))$ PSD; Schur product theorem; the dyadic trace inequality $\\operatorname{Tr}((XY)^{2p})\\le\\operatorname{Tr}((X^2Y^2)^p)$; Lie–Trotter product formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hägele's (3,3) refined BMV lower bound in every dimension",
+     "statement": "For square complex matrices $A,B$ of the same size let $M(A,B)=\\frac1{20}[t^3]\\operatorname{Tr}(A+tB)^6$, i.e. the average trace of the 20 words of length 6 with three letters $A$ and three letters $B$. (i) For all positive semidefinite $A,B$ of any common finite size $d$ (singular allowed, $d=0$ included), $M(A,B)\\ge\\operatorname{Tr}((AB)^3)$. (ii) For all Hermitian $H,K$ of any common finite size, $M(e^H,e^K)\\ge\\operatorname{Tr}e^{3H+3K}$. Both sides are real.",
+     "motivation": "Hägele asked whether the mean trace $A_{n,m}(e^H,e^K)$ of all words with $n$ letters $e^H$ and $m$ letters $e^K$ is at least $\\operatorname{Tr}e^{nH+mK}$ (a refined lower bound in the Bessis–Moussa–Villani circle of problems, Open Quantum Problems Problem 40). He proved the $(3,3)$ case only up to dimension three; this target removes the dimension restriction.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the $(3,3)$ question of Hägele (arXiv:2611.00129v1, Eq. (1) and §7(iii)) and extends his Theorems 1 and 2, which covered dimension at most three. The exponential form passes from the trace-power form using the Lie–Trotter product formula.",
+     "contribution": "The defect $10(M-\\operatorname{Tr}(AB)^3)$ is expanded in an eigenbasis of $A$ and decomposed into a rank-one part and a Cauchy-kernel part. The kernel matrices are shown positive semidefinite and the Schur product theorem gives nonnegativity. Singular matrices follow by replacing $A$ with $A+\\epsilon I$. The exponential bound follows from the trace-power bound via a dyadic trace inequality and the Lie–Trotter formula."
+    },
+    "zh": {
+     "title": "Hägele (3,3) 细化 BMV 下界在任意维数成立",
+     "statement": "对同阶复方阵 $A,B$,令 $M(A,B)=\\frac1{20}[t^3]\\operatorname{Tr}(A+tB)^6$,即含三个 $A$、三个 $B$ 的 20 个长度为 6 的字的迹的平均值。(i) 对任意公共有限阶 $d$ 的半正定矩阵 $A,B$(允许奇异,含 $d=0$),$M(A,B)\\ge\\operatorname{Tr}((AB)^3)$。(ii) 对任意公共有限阶的 Hermitian 矩阵 $H,K$,$M(e^H,e^K)\\ge\\operatorname{Tr}e^{3H+3K}$。两边均为实数。",
+     "motivation": "Hägele 提出:含 $n$ 个 $e^H$、$m$ 个 $e^K$ 的所有字的平均迹 $A_{n,m}(e^H,e^K)$ 是否不小于 $\\operatorname{Tr}e^{nH+mK}$(这是 Bessis–Moussa–Villani 问题圈中的细化下界,即 Open Quantum Problems 第 40 题)。他仅在维数不超过 3 时证明了 $(3,3)$ 情形;本目标去掉了维数限制。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Hägele(arXiv:2611.00129v1,式 (1) 与 §7(iii))提出的 $(3,3)$ 问题,并推广了他仅涵盖维数至多为 3 的定理 1 和 2。指数形式借助 Lie–Trotter 乘积公式由迹幂形式推出。",
+     "contribution": "在 $A$ 的特征基下展开缺陷 $10(M-\\operatorname{Tr}(AB)^3)$,并分解为秩一部分与 Cauchy 核部分。证明核矩阵半正定,再由 Schur 积定理得到非负性。奇异情形通过把 $A$ 换成 $A+\\epsilon I$ 处理。指数形式由一个二进迹不等式和 Lie–Trotter 公式从迹幂形式得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The central result of the note and the one the others build on; the statement is self-contained.",
+     "zh": "这是本文的核心结果,其他目标都以它为基础,且陈述自成一体。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`wordMean 3 3 A B` averages `Matrix.trace` over the 20 subsets `S ⊆ Fin 6` with `S.card = 3`, i.e. over the 20 distinct words with three A's and three B's, divided by `choose 6 3 = 20`. This equals the source's M(A,B)=(1/20)[t^3]Tr(A+tB)^6, since expanding (A+tB)^6 gives exactly these words as the t^3 coefficient. Both conjuncts quantify over every d : ℕ (including size 0, which the source also covers) with exactly the source hypotheses: PosSemidef A, B for (eq:power) and IsHermitian H, K for (eq:exp). `(3:ℂ) • H + (3:ℂ) • K` is 3H+3K and `NormedSpace.exp` is the matrix exponential. The `ComplexOrder` ≤ also requires the imaginary parts to be equal. The source shows both sides are real for these inputs, so this adds no real strength and the statement is exactly the source's real inequality. Nothing is weakened or strengthened."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "95825d39e5baa0bcd0c62586491fe1eefdb5caba5e92e575e61367b2baa1f4ee",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "dae586e641ac450bccdd8237f063cabe50d12d938ac0cd430ed9e321475771ac",
+    "audit_sha256": "28caea57245a1b8015a63f32cf38cf28d65769b55a6289919d5acde2ae5f4e87"
+   }
+  },
+  {
+   "id": "direct-5557c79bec41d6c6f72cdc40",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 6889..6993 sha256 2a43045b2a37703c4d12febf0b774f832b134cd29ae11c75b8ed3e87b8ac7b82"
+   },
+   "lean": "import Mathlib\n\n-- `Matrix.PosSemidef` over ℂ uses the complex order.\nopen scoped ComplexOrder\n\n-- Mean trace of words (source: $M(A,B)=\\frac{1}{20}[t^3]\\Tr(A+tB)^6$, \"Hägele's $A_{3,3}$\",\n-- the average over the twenty words with three letters A and three letters B).\n-- Positions in `S` (|S| = m) carry the letter `Y`, the other n positions carry `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- Corollary 2: equality in (eq:power) iff AB = BA; equality in (eq:exp) iff HK = KH.\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (A B : Matrix (Fin d) (Fin d) ℂ), A.PosSemidef → B.PosSemidef →\n      (wordMean 3 3 A B = Matrix.trace ((A * B) ^ 3) ↔ A * B = B * A)) ∧\n  (∀ (d : ℕ) (H K : Matrix (Fin d) (Fin d) ℂ), H.IsHermitian → K.IsHermitian →\n      (wordMean 3 3 (NormedSpace.exp H) (NormedSpace.exp K) =\n          Matrix.trace (NormedSpace.exp ((3 : ℂ) • H + (3 : ℂ) • K)) ↔ H * K = K * H))\n",
+   "target_sha256": "5e91816fd7bbcc25259e07957be16ca3e1dc9283452c830e6fcb6ddf1cdad082",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5e91816fd7bbcc25259e07957be16ca3e1dc9283452c830e6fcb6ddf1cdad082",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:17.980942571Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$M(A,B)=\\frac1{20}[t^3]\\operatorname{Tr}(A+tB)^6$, the mean trace of the 20 words with three letters $A$ and three letters $B$, as in Theorem 1. (eq:power) is $M(A,B)\\ge\\operatorname{Tr}((AB)^3)$ and (eq:exp) is $M(e^H,e^K)\\ge\\operatorname{Tr}e^{3H+3K}$.",
+     "domains": "$d\\in\\mathbb N$; $A,B,H,K\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d$ and all PSD $A,B$: equality in (eq:power) iff $AB=BA$. For all $d$ and all Hermitian $H,K$: equality in (eq:exp) iff $HK=KH$.",
+     "assumptions": "As in Theorem 1: $A,B$ positive semidefinite (singular allowed); $H,K$ Hermitian.",
+     "conclusions": "$M(A,B)=\\operatorname{Tr}((AB)^3)\\iff AB=BA$; and $M(e^H,e^K)=\\operatorname{Tr}e^{3H+3K}\\iff HK=KH$.",
+     "boundaries": "Singular $A$ is included (proof treats eigenvalue $0$ separately). $d=0$: both sides vanish and all matrices commute, consistent.",
+     "nonvacuity": "Both directions are non-trivial: commuting pairs (e.g. $A=B=I$) give equality; check.py verifies that the defect is zero exactly for commuting pairs among 24 PSD test pairs, including non-commuting ones.",
+     "why_useful": "Shows equality in either refined BMV $(3,3)$ bound forces commutation; used to obtain the equality case in the pinching Corollary 5.",
+     "prerequisites": "Theorem 1 and its defect decomposition (rank-one term plus Cauchy integral term), linear independence of exponentials with distinct rates, Hermitian logarithm uniqueness (commuting exponentials of Hermitian matrices imply commuting logarithms)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equality in the (3,3) bounds holds exactly for commuting pairs",
+     "statement": "With $M$ as in c1: for positive semidefinite $A,B$ of any common finite size, $M(A,B)=\\operatorname{Tr}((AB)^3)$ if and only if $AB=BA$. For Hermitian $H,K$ of any common finite size, $M(e^H,e^K)=\\operatorname{Tr}e^{3H+3K}$ if and only if $HK=KH$.",
+     "motivation": "Once the lower bound is known, one wants to know when it is sharp. Equality for commuting pairs is clear, so the question is whether equality forces commutation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a corollary of their Theorem 1 (c1).",
+     "contribution": "The equality case of the defect decomposition (rank-one plus Cauchy-kernel terms) forces the relevant terms to vanish, which gives commutation of $A$ and $B$; the eigenvalue $0$ is treated separately. For the exponential form, linear independence of exponentials with distinct rates and uniqueness of the Hermitian logarithm turn commutation of $e^H,e^K$ into commutation of $H,K$."
+    },
+    "zh": {
+     "title": "(3,3) 下界取等当且仅当两矩阵可交换",
+     "statement": "沿用 c1 中的 $M$:对任意公共有限阶的半正定矩阵 $A,B$,$M(A,B)=\\operatorname{Tr}((AB)^3)$ 当且仅当 $AB=BA$。对任意公共有限阶的 Hermitian 矩阵 $H,K$,$M(e^H,e^K)=\\operatorname{Tr}e^{3H+3K}$ 当且仅当 $HK=KH$。",
+     "motivation": "得到下界之后,自然要问何时取等。可交换时取等是显然的,问题在于取等是否迫使可交换。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为其定理 1(c1)的推论证明。",
+     "contribution": "缺陷分解(秩一项加 Cauchy 核项)的取等情形迫使相关项为零,从而得到 $A$ 与 $B$ 可交换;特征值 $0$ 单独处理。对指数形式,利用不同指数率的指数函数线性无关以及 Hermitian 对数的唯一性,把 $e^H,e^K$ 可交换转化为 $H,K$ 可交换。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short once c1 and its defect decomposition are understood; a natural follow-up.",
+     "zh": "在理解 c1 及其缺陷分解之后很容易进入,是自然的后续目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4efc4dd257572803aafc592a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The two biconditionals `wordMean 3 3 A B = trace((A*B)^3) ↔ A*B = B*A` for PSD A,B, and the exponential version `↔ H*K = K*H` for Hermitian H,K, are exactly \"Equality holds in (eq:power) iff AB=BA, and in (eq:exp) iff HK=KH\". Equality in ℂ is the same as real equality here because both sides are real. The quantifiers, dimension range and hypotheses match Theorem 1, which the corollary inherits. Singular A is included, as in the source's proof."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "7caff246b21f7e41960010d0b004d46147cb5e0eb53656da43ee2e266e7ddb50",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "33543cc62d23b6b2cc19080d3c24541d1750621c8902705882c1bc2343d37f95",
+    "audit_sha256": "15108c56ee08273606b4b92efc2940a284f1c63f85720fac0e73a8b8ba0b5dad"
+   }
+  },
+  {
+   "id": "direct-b816111410fd9825da676057",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 8539..8741 sha256 8a7749dc95b65286b1372224d29eca4bacd01f956ff5c7b06ab557c94a72d1e1"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Mean trace of words, $A_{n,m}(X,Y)$ (source: \"$A_{n,m}$ is the mean trace of the\n-- corresponding words\"): average over all $\\binom{n+m}{m}$ words with n letters X and\n-- m letters Y. Positions in `S` (|S| = m) carry `Y`, the other n positions carry `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- Corollary 3: Tr e^{nH+mK} ≤ A_{n,m}(e^H,e^K) for all n,m ≥ 0 with n+m ≤ 6, every dimension.\ndef wishpool_target_prop : Prop :=\n  ∀ (n m : ℕ), n + m ≤ 6 →\n    ∀ (d : ℕ) (H K : Matrix (Fin d) (Fin d) ℂ), H.IsHermitian → K.IsHermitian →\n      Matrix.trace (NormedSpace.exp ((n : ℂ) • H + (m : ℂ) • K)) ≤\n        wordMean n m (NormedSpace.exp H) (NormedSpace.exp K)\n",
+   "target_sha256": "bce96696968f299c2d301a5876a5705942d8fbdb79d0e64bf596666e130793d5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bce96696968f299c2d301a5876a5705942d8fbdb79d0e64bf596666e130793d5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:27.955516835Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_{n,m}(X,Y)$: the mean trace of the corresponding words, i.e. the average of $\\operatorname{Tr}(w)$ over the $\\binom{n+m}{n}$ words $w$ of length $n+m$ with $n$ letters $X$ and $m$ letters $Y$.",
+     "domains": "$n,m\\in\\mathbb N$; $d\\in\\mathbb N$; $H,K\\in M_d(\\mathbb C)$ Hermitian.",
+     "quantifiers": "For all $n,m\\ge0$ with $n+m\\le6$, for all $d$, for all Hermitian $H,K\\in M_d(\\mathbb C)$.",
+     "assumptions": "$n+m\\le6$; $H,K$ Hermitian.",
+     "conclusions": "$\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$ (both sides real).",
+     "boundaries": "Includes $n=0$ or $m=0$ (single word $e^{mK}$ resp. $e^{nH}$, equality), $n=m=0$ (both sides equal $d$), and the extreme pair $(3,3)$.",
+     "nonvacuity": "Any Hermitian $H,K$, e.g. $H=\\operatorname{diag}(1,0)$, $K$ a non-commuting Hermitian matrix, with $(n,m)=(3,3)$.",
+     "why_useful": "Settles the refined BMV lower bound for every count pair of total degree at most six in all dimensions.",
+     "prerequisites": "Hägele's Theorem 1(a) (arXiv:2611.00129v1) for $\\min(n,m)\\le2$; Theorem 1 of this note (c1) for $(3,3)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Refined BMV lower bound for all counts with n+m ≤ 6",
+     "statement": "For all integers $n,m\\ge0$ with $n+m\\le6$, every $d$ and all Hermitian $H,K\\in M_d(\\mathbb C)$: $\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$, where $A_{n,m}(X,Y)$ is the average of $\\operatorname{Tr}(w)$ over the $\\binom{n+m}{n}$ words $w$ with $n$ letters $X$ and $m$ letters $Y$. Both sides are real.",
+     "motivation": "It settles the refined BMV lower bound for every pair of counts of total degree at most six, in all dimensions.",
+     "credit": "A corollary of Theorem 1 of Ma and Zhang (c1), combined with Hägele's Theorem 1(a) (arXiv:2611.00129v1), which handles $\\min(n,m)\\le2$.",
+     "contribution": "Cases with $\\min(n,m)\\le2$ are covered by Hägele's Theorem 1(a). The only remaining case with $n+m\\le6$ is $(3,3)$, which is c1."
+    },
+    "zh": {
+     "title": "n+m ≤ 6 时所有次数的细化 BMV 下界",
+     "statement": "对所有整数 $n,m\\ge0$,$n+m\\le6$,任意 $d$ 及任意 Hermitian 矩阵 $H,K\\in M_d(\\mathbb C)$:$\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$,其中 $A_{n,m}(X,Y)$ 是含 $n$ 个 $X$、$m$ 个 $Y$ 的 $\\binom{n+m}{n}$ 个字 $w$ 的 $\\operatorname{Tr}(w)$ 的平均值。两边均为实数。",
+     "motivation": "它在所有维数下解决了总次数不超过 6 的各对次数的细化 BMV 下界。",
+     "credit": "这是 Ma 与 Zhang 的定理 1(c1)的推论,并结合了处理 $\\min(n,m)\\le2$ 的 Hägele 定理 1(a)(arXiv:2611.00129v1)。",
+     "contribution": "$\\min(n,m)\\le2$ 的情形由 Hägele 的定理 1(a) 涵盖。$n+m\\le6$ 中唯一剩下的情形是 $(3,3)$,即 c1。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of c1 plus Hägele's earlier result.",
+     "zh": "是 c1 加上 Hägele 早先结果的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4efc4dd257572803aafc592a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∀ n m : ℕ, n + m ≤ 6 → ∀ d H K, Hermitian → trace(exp(n•H + m•K)) ≤ wordMean n m (exp H) (exp K)` is exactly the source's \"Tr e^{nH+mK} ≤ A_{n,m}(e^H,e^K) for all nonnegative integer counts n,m with n+m≤6 in every finite dimension\". `wordMean n m` averages over the choose(n+m, m) distinct words with n X's and m Y's, which is the source's \"mean trace of the corresponding words\". The boundary cases n=0, m=0 and n=m=0 are encoded correctly: there is a single word and the empty product is 1. The statement is non-vacuous and not trivially true, since it contains the (3,3) case of c1."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "a923853d32660cf62ef9e59f6a7de2c32edad648d5446bce1590a99e5d40ccaa",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "befd59672153d1423e151890be096885bf15407e18170202e0188c8e25bc55b1",
+    "audit_sha256": "931d69fd84966a03da5ef3683fe6729ae3ac4de38b1085ee508d4604fb1bcc52"
+   }
+  },
+  {
+   "id": "direct-2597aad2a98435eb8ed63ca9",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 8919..9225 sha256 4c2f4019bd89cb8b17d111e36312fd3fc37e45f246d067e1e5896ec693445204"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Mean trace of words, $A_{n,m}(X,Y)$: average over all $\\binom{n+m}{m}$ words with\n-- n letters X and m letters Y. Positions in `S` (|S| = m) carry `Y`, the others `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- The real power $A^{s}$ of a Hermitian matrix with nonnegative spectrum, by the spectral\n-- theorem: $A^s = U\\,\\mathrm{diag}(\\lambda_i^s)\\,U^*$.\nnoncomputable def hermRpow {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ} (hA : A.IsHermitian)\n    (s : ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun i => ((hA.eigenvalues i ^ s : ℝ) : ℂ)) *\n    star (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n-- Corollary 4: if A,B PSD and A has at most two distinct eigenvalues, then for every n ≥ 1,\n-- A_{n,3}(A,B) ≥ Tr((A^{n/3}B)^3); and the (n,3) exponential bound holds when H has at most\n-- two distinct eigenvalues (K arbitrary Hermitian).\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (A B : Matrix (Fin d) (Fin d) ℂ) (hA : A.PosSemidef), B.PosSemidef →\n      (Finset.univ.image hA.isHermitian.eigenvalues).card ≤ 2 →\n      ∀ n : ℕ, 1 ≤ n →\n        Matrix.trace ((hermRpow hA.isHermitian ((n : ℝ) / 3) * B) ^ 3) ≤ wordMean n 3 A B) ∧\n  (∀ (d : ℕ) (H K : Matrix (Fin d) (Fin d) ℂ) (hH : H.IsHermitian), K.IsHermitian →\n      (Finset.univ.image hH.eigenvalues).card ≤ 2 →\n      ∀ n : ℕ, 1 ≤ n →\n        Matrix.trace (NormedSpace.exp ((n : ℂ) • H + (3 : ℂ) • K)) ≤\n          wordMean n 3 (NormedSpace.exp H) (NormedSpace.exp K))\n",
+   "target_sha256": "b4824670df8db243c6f1cffd32b6f07dbf1294d2d9fcfc6542789ea99f7c741b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b4824670df8db243c6f1cffd32b6f07dbf1294d2d9fcfc6542789ea99f7c741b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:38.546363737Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_{n,3}(A,B)$: mean trace of the $\\binom{n+3}{3}$ words with $n$ letters $A$ and $3$ letters $B$. $A^{n/3}$: the positive semidefinite real power via spectral calculus, $A^{s}=U\\operatorname{diag}(\\lambda_i^{s})U^*$ for $A=U\\operatorname{diag}(\\lambda_i)U^*$. The $(n,3)$ exponential lower bound is $\\operatorname{Tr}e^{nH+3K}\\le A_{n,3}(e^H,e^K)$.",
+     "domains": "$d\\in\\mathbb N$; $A,B,H,K\\in M_d(\\mathbb C)$; $n\\in\\mathbb Z$, $n\\ge1$.",
+     "quantifiers": "Part 1: for all $d$, all PSD $A,B$ with $A$ having at most two distinct eigenvalues, for all integers $n\\ge1$. Part 2: for all $d$, all Hermitian $H,K$ with $H$ having at most two distinct eigenvalues, for all $n\\ge1$.",
+     "assumptions": "Part 1: $A,B\\succeq0$; $|\\operatorname{spec}A|\\le2$. Part 2: $H,K$ Hermitian; $|\\operatorname{spec}H|\\le2$; no condition on $K$.",
+     "conclusions": "(i) $A_{n,3}(A,B)\\ge\\operatorname{Tr}((A^{n/3}B)^3)$; (ii) $\\operatorname{Tr}e^{nH+3K}\\le A_{n,3}(e^H,e^K)$.",
+     "boundaries": "$n=1,2$ included (also covered by Hägele for $\\min\\le2$); a single eigenvalue (scalar $A$) included; singular $A$ included ($0^{n/3}=0$).",
+     "nonvacuity": "check.py tests 36 cases in sizes 3–5 with $A$ diagonal with two distinct eigenvalues (cubes of two roots) and $n\\in\\{1,\\dots,6\\}$; e.g. $A=\\operatorname{diag}(1,8,8)$, $B=FF^T$.",
+     "why_useful": "Gives the refined BMV $(n,3)$ lower bound for all $n$ (in particular the open $(4,3)$ and $(5,3)$ counts) under a spectral restriction on one matrix only; feeds the pinching Corollary 5.",
+     "prerequisites": "Hägele's path expansion (Eq. (4) and Lemma 4) and Lemma 2 (trace-power bound implies exponential bound) from arXiv:2611.00129v1; block grouping by eigenspaces."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "(n,3) bounds when A (resp. H) has at most two distinct eigenvalues",
+     "statement": "(i) If $A,B$ are positive semidefinite of any common finite size and $A$ has at most two distinct eigenvalues, then for every integer $n\\ge1$, $A_{n,3}(A,B)\\ge\\operatorname{Tr}\\bigl((A^{n/3}B)^3\\bigr)$, where $A^{n/3}$ is the positive semidefinite power by spectral calculus and $A_{n,3}$ is the mean trace of the $\\binom{n+3}{3}$ words with $n$ letters $A$ and $3$ letters $B$. (ii) If $H,K$ are Hermitian and $H$ has at most two distinct eigenvalues (no condition on $K$), then for every $n\\ge1$, $\\operatorname{Tr}e^{nH+3K}\\le A_{n,3}(e^H,e^K)$.",
+     "motivation": "It gives the refined BMV $(n,3)$ lower bound for all $n$, including the open $(4,3)$ and $(5,3)$ counts, under a spectral restriction on only one of the two matrices.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using Hägele's path expansion (Eq. (4), Lemma 4) and his Lemma 2 (trace-power bound implies exponential bound) from arXiv:2611.00129v1.",
+     "contribution": "Words are grouped by the eigenspaces of $A$ using Hägele's path expansion; with only two eigenvalues the resulting block expressions reduce to a cubic inequality of the type proved for c1. The exponential bound follows from the trace-power bound by Hägele's Lemma 2."
+    },
+    "zh": {
+     "title": "A(或 H)至多有两个不同特征值时的 (n,3) 下界",
+     "statement": "(i) 若 $A,B$ 是任意公共有限阶的半正定矩阵,且 $A$ 至多有两个不同特征值,则对每个整数 $n\\ge1$,$A_{n,3}(A,B)\\ge\\operatorname{Tr}\\bigl((A^{n/3}B)^3\\bigr)$,其中 $A^{n/3}$ 为由谱演算定义的半正定幂,$A_{n,3}$ 为含 $n$ 个 $A$、$3$ 个 $B$ 的 $\\binom{n+3}{3}$ 个字的迹的平均值。(ii) 若 $H,K$ 为 Hermitian 矩阵且 $H$ 至多有两个不同特征值($K$ 无条件),则对每个 $n\\ge1$,$\\operatorname{Tr}e^{nH+3K}\\le A_{n,3}(e^H,e^K)$。",
+     "motivation": "仅对两个矩阵之一加谱限制,便对所有 $n$(包括尚未解决的 $(4,3)$ 与 $(5,3)$)给出细化 BMV 的 $(n,3)$ 下界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用了 Hägele 的路径展开(式 (4)、引理 4)及其引理 2(迹幂界蕴含指数界),见 arXiv:2611.00129v1。",
+     "contribution": "利用 Hägele 的路径展开按 $A$ 的特征空间对字分组;只有两个特征值时,所得分块表达式化为与 c1 同类型的三次不等式。指数界由迹幂界通过 Hägele 的引理 2 得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs Hägele's path expansion and block bookkeeping over eigenspaces; the most technical of the proved results.",
+     "zh": "需要 Hägele 的路径展开以及按特征空间的分块计算,是已证结果中技术性最强的。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hermRpow hA (n/3)` is U·diag(λ_i^{n/3})·U*, built from Mathlib's eigenvector unitary and the real rpow of the PSD (hence nonnegative) eigenvalues, with 0^{n/3}=0 for n≥1. This is the standard functional-calculus A^{n/3} and does not depend on the choice of eigenbasis. 'At most two distinct eigenvalues' is `(univ.image eigenvalues).card ≤ 2`, which is faithful. The trace-power conclusion `trace((A^{n/3} B)^3) ≤ wordMean n 3 A B` for all n ≥ 1 and the exponential conclusion `trace(exp(n•H+3•K)) ≤ wordMean n 3 (exp H) (exp K)` (with the spectral restriction only on H) exactly match the source's two statements. The `ComplexOrder` comparison is between quantities that are real here."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "6fc17c65373f7121c0e93016174bc9b2096de64d2b1f25ede9d28d64030d3a1f",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "7030fb142890e8006544a2d463747a6535b37696eb74ab6889aa6668350a7c49",
+    "audit_sha256": "2598af55fd08802c16b60321e40a9f5d521355fba6d8ac25cf8873320318579b"
+   }
+  },
+  {
+   "id": "direct-24948a0d30031be6f9ca3bd1",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 11858..12134 sha256 454a86845200d14472534d578c24024ccb15e20c59d92c942c0b63f63b2fa8de"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Mean trace of words, $A_{n,m}(X,Y)$: average over all $\\binom{n+m}{m}$ words with\n-- n letters X and m letters Y. Positions in `S` (|S| = m) carry `Y`, the others `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- Spectral projection of the Hermitian matrix A onto its eigenvalue μ:\n-- $P_\\mu = U\\,\\mathrm{diag}(1_{\\lambda_i=\\mu})\\,U^*$.\nnoncomputable def specProj {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ} (hA : A.IsHermitian)\n    (μ : ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun i => if hA.eigenvalues i = μ then (1 : ℂ) else 0) *\n    star (hA.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n-- Pinching (source): $E_A(B)=\\sum_P PBP$, P ranging over the spectral projections of A.\nnoncomputable def pinch {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ} (hA : A.IsHermitian)\n    (B : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ :=\n  ∑ μ ∈ Finset.univ.image hA.eigenvalues, specProj hA μ * B * specProj hA μ\n\n-- Corollary 5: A_{n,3}(A,B) ≥ A_{n,3}(A,E_A(B)) for n = 3, and for all n ≥ 1 if A has at most\n-- two distinct eigenvalues; at n = 3 equality iff AB = BA.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) (A B : Matrix (Fin d) (Fin d) ℂ) (hA : A.PosSemidef), B.PosSemidef →\n    wordMean 3 3 A (pinch hA.isHermitian B) ≤ wordMean 3 3 A B ∧\n    ((Finset.univ.image hA.isHermitian.eigenvalues).card ≤ 2 →\n      ∀ n : ℕ, 1 ≤ n → wordMean n 3 A (pinch hA.isHermitian B) ≤ wordMean n 3 A B) ∧\n    (wordMean 3 3 A B = wordMean 3 3 A (pinch hA.isHermitian B) ↔ A * B = B * A)\n",
+   "target_sha256": "16e17b261484bcb1d078abeb730807246b22c08570d964903e2d9914a05bdc31",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "16e17b261484bcb1d078abeb730807246b22c08570d964903e2d9914a05bdc31",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:48.378544996Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_A(B)=\\sum_P PBP$, $P$ ranging over the spectral projections of $A$ (one orthogonal projection onto each eigenspace of $A$). $A_{n,3}(X,Y)$ is the mean trace of words with $n$ letters $X$ and $3$ letters $Y$.",
+     "domains": "$d\\in\\mathbb N$; $A,B\\in M_d(\\mathbb C)$; $n\\in\\mathbb Z_{\\ge1}$.",
+     "quantifiers": "For all $d$ and all PSD $A,B$: (a) $A_{3,3}(A,B)\\ge A_{3,3}(A,E_A(B))$; (b) if $A$ has at most two distinct eigenvalues then for all $n\\ge1$, $A_{n,3}(A,B)\\ge A_{n,3}(A,E_A(B))$; (c) $A_{3,3}(A,B)=A_{3,3}(A,E_A(B))\\iff AB=BA$.",
+     "assumptions": "$A,B\\succeq0$; for (b) additionally $|\\operatorname{spec}A|\\le2$.",
+     "conclusions": "(a), (b), (c) as stated in quantifiers.",
+     "boundaries": "Singular $A,B$ included; scalar $A$ (one spectral projection, $E_A(B)=B$) gives equality and commutation, consistent with (c).",
+     "nonvacuity": "check.py verifies the bound and the equality criterion on 24 PSD pairs in sizes 1–6 (non-commuting ones give strict inequality) and the two-eigenvalue pinching bound on 36 cases.",
+     "why_useful": "Gives a cubic proof of part of Dinh's Conjecture 5.1 (arXiv:2605.17782v1), a special case of Dinh–Le–Vuong Theorem 4.2.",
+     "prerequisites": "Theorem 1 (c1), Corollary 2 (c2), Corollary 4 (c4); scalar Jensen inequality for $s^3$; commutation of $E_A(B)$ with $A$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Pinching inequality for (n,3) word means, with equality case at n=3",
+     "statement": "For positive semidefinite $A,B$ let $E_A(B)=\\sum_P PBP$, with $P$ ranging over the spectral projections of $A$. Then: (a) $A_{3,3}(A,B)\\ge A_{3,3}(A,E_A(B))$; (b) if $A$ has at most two distinct eigenvalues, $A_{n,3}(A,B)\\ge A_{n,3}(A,E_A(B))$ for all $n\\ge1$; (c) $A_{3,3}(A,B)=A_{3,3}(A,E_A(B))$ if and only if $AB=BA$. Here $A_{n,3}(X,Y)$ is the mean trace of words with $n$ letters $X$ and $3$ letters $Y$.",
+     "motivation": "It is a pinching inequality: replacing $B$ by its block-diagonal part with respect to the eigenspaces of $A$ can only lower the word mean. It gives a cubic proof of part of Dinh's Conjecture 5.1 (arXiv:2605.17782v1).",
+     "credit": "The cubic proof is by Ma and Zhang. The statement is a special case of Dinh, Le and Vuong (arXiv:2610.31851v1, Theorem 4.2), who proved the pinching bound for all counts with equality cases; it answers part of Dinh's Conjecture 5.1.",
+     "contribution": "Part (a) follows from the trace-power bound of c1 together with scalar Jensen for $s^3$ and the fact that $E_A(B)$ commutes with $A$. Part (b) uses the two-eigenvalue bound of c4 in the same way. The equality case (c) uses the equality characterization of c2."
+    },
+    "zh": {
+     "title": "(n,3) 字平均的 pinching 不等式及 n=3 的取等情形",
+     "statement": "对半正定矩阵 $A,B$,令 $E_A(B)=\\sum_P PBP$,其中 $P$ 取遍 $A$ 的谱投影。则:(a) $A_{3,3}(A,B)\\ge A_{3,3}(A,E_A(B))$;(b) 若 $A$ 至多有两个不同特征值,则对所有 $n\\ge1$,$A_{n,3}(A,B)\\ge A_{n,3}(A,E_A(B))$;(c) $A_{3,3}(A,B)=A_{3,3}(A,E_A(B))$ 当且仅当 $AB=BA$。这里 $A_{n,3}(X,Y)$ 是含 $n$ 个 $X$、$3$ 个 $Y$ 的字的迹的平均值。",
+     "motivation": "这是一个 pinching 不等式:把 $B$ 换成它关于 $A$ 的特征空间的分块对角部分,只会降低字平均。它给出 Dinh 猜想 5.1(arXiv:2605.17782v1)一部分的三次证明。",
+     "credit": "三次证明由 Ma 与 Zhang 给出。该陈述是 Dinh、Le 与 Vuong(arXiv:2610.31851v1,定理 4.2)结果的特例,他们对所有次数证明了 pinching 界并给出取等情形;它回答了 Dinh 猜想 5.1 的一部分。",
+     "contribution": "(a) 由 c1 的迹幂界、标量 $s^3$ 的 Jensen 不等式以及 $E_A(B)$ 与 $A$ 可交换得出。(b) 以同样方式使用 c4 的双特征值界。取等情形 (c) 使用 c2 的取等刻画。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines c1, c2 and c4 and has three conjoined parts including an equality characterization.",
+     "zh": "综合了 c1、c2、c4,含三个并列部分及取等刻画。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4efc4dd257572803aafc592a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5557c79bec41d6c6f72cdc40"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2597aad2a98435eb8ed63ca9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`specProj hA μ` is the orthogonal projection onto the μ-eigenspace. `pinch` sums `P B P` over the distinct eigenvalues of A, which is exactly the source's E_A(B)=Σ_P PBP over the spectral projections of A. The three conjuncts are exactly the source's three assertions under the common hypothesis that A and B are PSD: (a) A_{3,3}(A,E_A(B)) ≤ A_{3,3}(A,B); (b) if A has at most two eigenvalues, the bound holds for all n ≥ 1; (c) at n=3, equality ⇔ AB=BA. No hypotheses are added or dropped, and none of the conjuncts is trivial (scalar A gives E_A(B)=B, and non-commuting pairs give strict inequality)."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "f6c6b8565cc27f712643cab4b0a5740e16be9e061897641aa419608d21c7ed53",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "0d91351e020d644f99e42976fb5201d714fe2f401eeb652d093fe282d2d13620",
+    "audit_sha256": "88f7bd2e1bb2674cee47329eb9e84d6c337dcbdd1c8929093baad0fe22775fe3"
+   }
+  },
+  {
+   "id": "direct-3a66ee5307f3b68f14f17781",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "13d332741bb621838efb8bf20f9143ad08bdea6542b704d6eeac8acedc153175",
+    "bytes": 14392,
+    "locator": "quote_1: bytes 9963..10101 sha256 ebd115a4f09844d54abbff9e50535a97249cfc1de9ea6be9b0bee76c25458147"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Mean trace of words, $A_{n,m}(X,Y)$: average over all $\\binom{n+m}{m}$ words with\n-- n letters X and m letters Y. Positions in `S` (|S| = m) carry `Y`, the others `X`.\nnoncomputable def wordMean {d : ℕ} (n m : ℕ) (X Y : Matrix (Fin d) (Fin d) ℂ) : ℂ :=\n  ((Nat.choose (n + m) m : ℂ))⁻¹ *\n    ∑ S ∈ (Finset.univ : Finset (Finset (Fin (n + m)))).filter (fun S => S.card = m),\n      Matrix.trace (List.ofFn (fun i : Fin (n + m) => if i ∈ S then Y else X)).prod\n\n-- Open: the unrestricted refined BMV exponential lower bound\n-- Tr e^{nH+mK} ≤ A_{n,m}(e^H,e^K) at counts (4,3), (3,4), (4,4), (5,3), all dimensions.\ndef wishpool_target_prop : Prop :=\n  ∀ (n m : ℕ), (n, m) ∈ ({(4, 3), (3, 4), (4, 4), (5, 3)} : Finset (ℕ × ℕ)) →\n    ∀ (d : ℕ) (H K : Matrix (Fin d) (Fin d) ℂ), H.IsHermitian → K.IsHermitian →\n      Matrix.trace (NormedSpace.exp ((n : ℂ) • H + (m : ℂ) • K)) ≤\n        wordMean n m (NormedSpace.exp H) (NormedSpace.exp K)\n",
+   "target_sha256": "b190382d36dbed7b736c0c6950af802a0c8ded261fcc748944c25d7f2f7ad809",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b190382d36dbed7b736c0c6950af802a0c8ded261fcc748944c25d7f2f7ad809",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:32:58.397936442Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$A_{n,m}(X,Y)$: mean trace of the words with $n$ letters $X$ and $m$ letters $Y$ (as in Corollary 3).",
+     "domains": "$(n,m)\\in\\{(4,3),(3,4),(4,4),(5,3)\\}$; $d\\in\\mathbb N$; $H,K\\in M_d(\\mathbb C)$ Hermitian.",
+     "quantifiers": "For each of the four count pairs, for all $d$, for all Hermitian $H,K$.",
+     "assumptions": "$H,K$ Hermitian, no spectral restriction ('unrestricted').",
+     "conclusions": "Question: does $\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$ hold for all Hermitian $H,K$ of every finite size, at each count pair $(4,3),(3,4),(4,4),(5,3)$? The note states these cases are not covered by its argument.",
+     "boundaries": "Restricted versions are known: dimension $\\le3$ partly by Hägele; $(n,3)$ when $H$ has at most two distinct eigenvalues by Corollary 4 of this note.",
+     "nonvacuity": "Hypotheses are satisfied by any Hermitian pair; the open content is the non-commuting case.",
+     "why_useful": "Next unsettled instances of the refined BMV lower bound (Hägele §7(ii)–(iii); Open Quantum Problems Problem 40).",
+     "prerequisites": "Hägele, arXiv:2611.00129v1, §7; this note's Theorem 1 and Corollary 4 for partial cases."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: refined BMV lower bound at counts (4,3), (3,4), (4,4), (5,3)",
+     "statement": "Open question: for each count pair $(n,m)\\in\\{(4,3),(3,4),(4,4),(5,3)\\}$, does $\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$ hold for all Hermitian $H,K$ of every finite size? Here $A_{n,m}$ is the mean trace of the words with $n$ letters $e^H$ and $m$ letters $e^K$.",
+     "motivation": "These are the next unsettled instances of the refined BMV lower bound (Hägele §7(ii)–(iii); Open Quantum Problems Problem 40).",
+     "credit": "Posed by D. Hägele (arXiv:2611.00129v1, §7(ii)–(iii)); noted as open by Ma and Zhang.",
+     "contribution": "The note states these unrestricted cases are not covered by its cubic argument. Restricted versions are known: dimension at most three partly by Hägele, and the $(n,3)$ case when $H$ has at most two distinct eigenvalues by c4. The unrestricted statements remain open."
+    },
+    "zh": {
+     "title": "未解决:(4,3)、(3,4)、(4,4)、(5,3) 次数下的细化 BMV 下界",
+     "statement": "开放问题:对每个次数对 $(n,m)\\in\\{(4,3),(3,4),(4,4),(5,3)\\}$,不等式 $\\operatorname{Tr}e^{nH+mK}\\le A_{n,m}(e^H,e^K)$ 对任意有限阶 Hermitian 矩阵 $H,K$ 是否成立?这里 $A_{n,m}$ 是含 $n$ 个 $e^H$、$m$ 个 $e^K$ 的字的迹的平均值。",
+     "motivation": "这些是细化 BMV 下界下一批尚未解决的情形(Hägele §7(ii)–(iii);Open Quantum Problems 第 40 题)。",
+     "credit": "由 D. Hägele 提出(arXiv:2611.00129v1,§7(ii)–(iii));Ma 与 Zhang 指出其仍未解决。",
+     "contribution": "本文说明这些无限制情形不在其三次论证的覆盖范围内。受限版本已知:维数至多为 3 时部分由 Hägele 证明,$H$ 至多有两个不同特征值时的 $(n,3)$ 情形由 c4 给出。无限制的陈述仍未解决。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem; the unrestricted cases are not covered by the cubic method.",
+     "zh": "这是开放问题,无限制情形不在三次方法的覆盖范围内。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The proposition states the unrestricted refined-BMV exponential lower bound for each listed pair (n,m), in every dimension, for arbitrary Hermitian H and K, using the same faithful `wordMean` as c3. This is exactly the question the note leaves open. Corollary 4 settles (4,3) and (5,3) only when H has at most two eigenvalues, and Hägele settles some cases only in dimension ≤ 3, so the unrestricted statement is not settled by the paper and is not trivially true or false."
+   },
+   "provenance": {
+    "whole_key": "98a4635a67e595aa84b9fb236aec1c11e3583e169f48d6ce3d84cd9b7cff3905",
+    "child_key": "4fbfc7ed6d7381decf63762b95d5edf37820633611931515e38480c0f35fd5eb",
+    "whole_proposal_sha256": "c4ec505de4a557ec39b9456e76e5cecef6ef7468fbd4748b6ab56ab714cc994d",
+    "whole_audit_sha256": "e3fbe5baced2a920fb215028232f375273217199fd6b259bc072669340d23263",
+    "proposal_sha256": "a1ed2a9c51eb58cc3d696a96db6059051305626c8d4254c300cd422b822b55f0",
+    "audit_sha256": "875eef2bdb685974aacbb00091a6088c61626b723bb25190d0ae30de103a8b65"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

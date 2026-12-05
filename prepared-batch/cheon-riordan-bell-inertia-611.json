@@ -1,0 +1,507 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "cheon-riordan-bell-inertia-611",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488108-extending-mwafise-s-cycle-example-to-answer-cheon-jung-kitaev-mojallal-s",
+  "revision": "60e040de926a7c23e687be7a9678b6e62171a1c9",
+  "tree": "15f8a539e3faf8a51a18b8f854276472492aeb75"
+ },
+ "archive_sha256": "afaa8ca5539f0eb34a2db472f35eee2806be746208ad2af8546fb27a75141883",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488108\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24488109\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13616, \"sha256\": \"afaa8ca5539f0eb34a2db472f35eee2806be746208ad2af8546fb27a75141883\", \"url\": \"/api/v1/collected-papers/cheon-riordan-bell-inertia-611/files/source?version=3\"}, \"work\": \"cheon-riordan-bell-inertia-611\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-824777d6c1e3080553e1ab27",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 3560..3933 sha256 45a8733cd70e55fa66646956cb51c4c9c1b54cb117d6e6b25cbe40c557d34aec; quote_2: bytes 3981..4044 sha256 b79c4469edb68868b59ed947296d833c662fbda4a44075ef01905b450cb78e7d; quote_3: bytes 2659..2721 sha256 f0ece6b75cf7d3e2cc62d2fcc7239a92c1410c88771cd281a8cb851385d03f13"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`, so label $i$ gives degree `i.val - 1` and\nexponent `j.val`; `i.val ≥ 1` because `j < i`, so the subtraction is exact. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Its real 0/1 adjacency matrix $A$. -/\nnoncomputable def bellAdj (n : ℕ) (g : PowerSeries ℤ) : Matrix (Fin n) (Fin n) ℝ :=\n  (bellGraph n g).adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\n/-- $n^0(A)$: number of zero eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nZero {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  A.charpoly.roots.count 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n →\n    -- $G_n(1+z^{n-2}, z(1+z^{n-2})) = C_n$ with edges $\\{1,2\\},\\dots,\\{n-1,n\\},\\{n,1\\}$\n    bellGraph n (1 + X ^ (n - 2)) = SimpleGraph.cycleGraph n ∧\n    -- converse: the binary prefix through degree $n-2$ is forced\n    (∀ g : PowerSeries ℤ, bellGraph n g = SimpleGraph.cycleGraph n →\n      ∀ d : ℕ, d ≤ n - 2 → Even (coeff d g - coeff d (1 + X ^ (n - 2) : PowerSeries ℤ))) ∧\n    -- inertia table, $q = \\lfloor n/4 \\rfloor$, $r = n \\bmod 4$\n    (n % 4 = 0 →\n      nPos (bellAdj n (1 + X ^ (n - 2))) + 1 = 2 * (n / 4) ∧\n      nNeg (bellAdj n (1 + X ^ (n - 2))) + 1 = 2 * (n / 4) ∧\n      nZero (bellAdj n (1 + X ^ (n - 2))) = 2) ∧\n    (n % 4 = 1 →\n      nPos (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) + 1 ∧\n      nNeg (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) ∧\n      nZero (bellAdj n (1 + X ^ (n - 2))) = 0) ∧\n    (n % 4 = 2 →\n      nPos (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) + 1 ∧\n      nNeg (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) + 1 ∧\n      nZero (bellAdj n (1 + X ^ (n - 2))) = 0) ∧\n    (n % 4 = 3 →\n      nPos (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) + 1 ∧\n      nNeg (bellAdj n (1 + X ^ (n - 2))) = 2 * (n / 4) + 2 ∧\n      nZero (bellAdj n (1 + X ^ (n - 2))) = 0)\n",
+   "target_sha256": "0466d0af4eeea029a0534314eee88466c6693f69a459dd2f027fcadfd38735e5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0466d0af4eeea029a0534314eee88466c6693f69a459dd2f027fcadfd38735e5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:14.658759952Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $g\\in\\mathbb Z[[z]]$ and $f=zg$, the Bell-type Riordan graph $G_n(g,f)$ has vertex labels $1,\\dots,n$, zero-diagonal symmetric 0/1 adjacency matrix $A$, and for $1\\le j<i\\le n$, $A_{ij}=1$ iff $[z^{i-2}]g(z)f(z)^{j-1}$ is odd (note eq. (1), CJKM Def. 2.2). The labelled cycle $C_n$ ($n\\ge3$) has edges $\\{1,2\\},\\dots,\\{n-1,n\\},\\{n,1\\}$. $n^+(A)$, $n^-(A)$, $n^0(A)$ count strictly positive, strictly negative and zero eigenvalues of the real symmetric matrix $A$ with algebraic multiplicity.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge3$; generators $g\\in\\mathbb Z[[z]]$; degrees $d\\in\\mathbb N$; $q=\\lfloor n/4\\rfloor$, $r=n\\bmod 4$.",
+     "quantifiers": "For all $n\\ge3$: (i) $G_n(1+z^{n-2},z(1+z^{n-2}))=C_n$; (ii) for all $g$ with $G_n(g,zg)=C_n$ and all $d\\le n-2$, $[z^d]g\\equiv[z^d](1+z^{n-2})\\pmod 2$; (iii) the inertia triple of $C_n$ is given by the table according to $r$.",
+     "assumptions": "$n\\ge3$. For the converse, only that the Bell-type graph of $g$ equals the labelled cycle.",
+     "conclusions": "(i) $G_n(g_n,f_n)=C_n$ as labelled graphs; (ii) binary prefix through degree $n-2$ of any generator giving $C_n$ equals that of $1+z^{n-2}$; (iii) $(n^+,n^-,n^0)$ equals $(2q-1,2q-1,2)$ if $r=0$, $(2q+1,2q,0)$ if $r=1$, $(2q+1,2q+1,0)$ if $r=2$, $(2q+1,2q+2,0)$ if $r=3$.",
+     "boundaries": "$n=3$ ($d=1$, $q=0$, $r=3$: triangle with inertia $(1,2,0)$) is included; $n=4$ gives $(1,1,2)$. Orders $n\\le2$ are excluded since $C_n$ is undefined.",
+     "nonvacuity": "Every $n\\ge3$ qualifies; the source certifies $n=5$ explicitly ($B^TAB=\\mathrm{diag}(2,-2,2,-2,2)$, inertia $(3,2,0)$) and verify.py checks orders 3..49.",
+     "why_useful": "Places every cycle inside the Bell class with explicit generator and gives the complete cycle inertia, yielding counterexamples to CJKM Problem 6.11 at every order $4q+1$ and sharpness of the CJKM bound at odd orders.",
+     "prerequisites": "Binomial expansion of $(1+z^d)^j$; the standard cycle spectrum $2\\cos(2\\pi k/n)$, $k=0,\\dots,n-1$ (Brouwer–Haemers, Spectra of Graphs, \\S1.4.3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cycles are Bell-type Riordan graphs, with their full inertia",
+     "statement": "Here $G_n(g,zg)$ is the Bell-type Riordan graph on vertices $1,\\dots,n$ with $g\\in\\mathbb Z[[z]]$: for $j<i$, $i\\sim j$ iff $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ is odd. $n^+,n^-,n^0$ count strictly positive, strictly negative and zero eigenvalues of the adjacency matrix, with multiplicity. For every $n\\ge3$, with $g_n=1+z^{n-2}$: (i) $G_n(g_n,zg_n)$ is the labelled cycle $C_n$ with edges $\\{1,2\\},\\dots,\\{n-1,n\\},\\{n,1\\}$; (ii) if $G_n(g,zg)=C_n$ for some $g$, then $[z^d]g\\equiv[z^d](1+z^{n-2})\\pmod 2$ for all $d\\le n-2$; (iii) writing $n=4q+r$ with $0\\le r\\le3$, the triple $(n^+,n^-,n^0)$ of $C_n$ is $(2q-1,2q-1,2)$ if $r=0$, $(2q+1,2q,0)$ if $r=1$, $(2q+1,2q+1,0)$ if $r=2$, and $(2q+1,2q+2,0)$ if $r=3$.",
+     "motivation": "Cheon, Jung, Kitaev and Mojallal asked whether $n^+\\le n^-$ always holds for Bell-type Riordan graphs. Cycles are among the simplest graphs, and their inertia is known from the spectrum $2\\cos(2\\pi k/n)$, so realizing them in the Bell class gives a clean source of test cases.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending Mwafise's five-cycle example (README §4.4). It uses the Riordan graph definition of Cheon–Jung–Kitaev–Mojallal and the standard cycle spectrum (Brouwer–Haemers, Spectra of Graphs, §1.4.3).",
+     "contribution": "Binomial expansion of $(1+z^{n-2})^j$ modulo 2 shows that the adjacency pattern is exactly that of the cycle. The converse comes from reading off the first column of the matrix, which forces the coefficients up to degree $n-2$. The inertia table is obtained by counting which of the values $2\\cos(2\\pi k/n)$ are positive, negative or zero, according to $n \\bmod 4$."
+    },
+    "zh": {
+     "title": "圈是 Bell 型 Riordan 图，并给出其完整惯性指数",
+     "statement": "这里 $G_n(g,zg)$ 是顶点为 $1,\\dots,n$、$g\\in\\mathbb Z[[z]]$ 的 Bell 型 Riordan 图：对 $j<i$，$i\\sim j$ 当且仅当 $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ 为奇数。$n^+,n^-,n^0$ 分别表示邻接矩阵严格正、严格负、零特征值的个数（计重数）。对每个 $n\\ge3$，取 $g_n=1+z^{n-2}$：(i) $G_n(g_n,zg_n)$ 是带标号的圈 $C_n$，边为 $\\{1,2\\},\\dots,\\{n-1,n\\},\\{n,1\\}$；(ii) 若某个 $g$ 使 $G_n(g,zg)=C_n$，则对所有 $d\\le n-2$ 有 $[z^d]g\\equiv[z^d](1+z^{n-2})\\pmod 2$；(iii) 记 $n=4q+r$，$0\\le r\\le3$，则 $C_n$ 的 $(n^+,n^-,n^0)$ 为：$r=0$ 时 $(2q-1,2q-1,2)$，$r=1$ 时 $(2q+1,2q,0)$，$r=2$ 时 $(2q+1,2q+1,0)$，$r=3$ 时 $(2q+1,2q+2,0)$。",
+     "motivation": "Cheon、Jung、Kitaev 与 Mojallal 曾问 Bell 型 Riordan 图是否总有 $n^+\\le n^-$。圈是最简单的图之一，其惯性指数可由谱 $2\\cos(2\\pi k/n)$ 得到，把它们实现在 Bell 类中可提供清晰的检验例子。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，推广了 Mwafise 的五圈例子（README §4.4）。使用了 Cheon–Jung–Kitaev–Mojallal 的 Riordan 图定义及标准的圈谱（Brouwer–Haemers，Spectra of Graphs，§1.4.3）。",
+     "contribution": "对 $(1+z^{n-2})^j$ 做模 2 二项式展开，可知邻接模式恰为圈。逆命题通过读取矩阵第一列，迫使次数不超过 $n-2$ 的系数确定。惯性表则按 $n \\bmod 4$ 统计 $2\\cos(2\\pi k/n)$ 中正、负、零值的个数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The explicit cycle realization is the engine for c2 and c4, but it needs the cycle spectrum and a mod-2 binomial computation.",
+     "zh": "显式的圈实现是 c2 与 c4 的核心，但需要圈谱与模 2 二项式计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared definition `bellRel n g i j := j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))` puts label i at i.val+1. That gives degree i-2 = i.val-1 and exponent j-1 = j.val, which is exactly the first form of eq. (1), [z^{i-2}] g f^{j-1} with f = zg. The ℕ subtraction is safe because j < i forces i.val ≥ 1, and `fromRel` symmetrizes with zero diagonal. Mathlib's `cycleGraph n` on `Fin n` has edges {k, k+1 mod n}, which are the labelled edges {1,2},…,{n-1,n},{n,1}. The converse ranges over all d ≤ n-2, including d = 0, and compares parity, as the source's first-column argument requires. I checked the inertia table against 2cos(2πk/n) for n = 3,4,5,6,7,8 and it agrees row by row. The r = 0 row is written as `nPos + 1 = 2*(n/4)`, which avoids truncated subtraction and is correct because q ≥ 1 when n ≥ 4. Inertia is counted through the real roots of the characteristic polynomial, which give the full eigenvalue multiset for a real symmetric matrix."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "0a894c4d6875eba6f81d863b91439a11a478eff8c36c58810fe2fe54fd8b0791",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "f5b3b8f9d9dde110dece8dc3f7544bf1ede440d93339d6d7856f79e56647582f",
+    "audit_sha256": "dca92b17bceefe190f7f008de57349ce6dd444eb2e8f3127c7c10b199d38e557"
+   }
+  },
+  {
+   "id": "direct-c21051837434a83fd1283f6d",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 5424..5542 sha256 ae0f8e861a94d485e381bc4b80429dd966406275ab6a6ff9ed042ff54e389356; quote_2: bytes 1871..1935 sha256 570bfd4e06f3bf24a6a48f1ae53536b2f786bad1401906a6652373bc0834e971"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Its real 0/1 adjacency matrix. -/\nnoncomputable def bellAdj (n : ℕ) (g : PowerSeries ℤ) : Matrix (Fin n) (Fin n) ℝ :=\n  (bellGraph n g).adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\ndef wishpool_target_prop : Prop :=\n  -- Problem 6.11 of CJKM (\"is $n^+\\le n^-$ for every $G_n(g,zg)$?\") has a negative answer\n  (¬ ∀ (n : ℕ) (g : PowerSeries ℤ), nPos (bellAdj n g) ≤ nNeg (bellAdj n g)) ∧\n  -- and at every order $4q+1$, $q\\ge1$, some proper Bell-type graph has $n^+=2q+1>2q=n^-$\n  (∀ q : ℕ, 1 ≤ q → ∃ g : PowerSeries ℤ, Odd (coeff 0 g) ∧\n    nPos (bellAdj (4 * q + 1) g) = 2 * q + 1 ∧ nNeg (bellAdj (4 * q + 1) g) = 2 * q)\n",
+   "target_sha256": "b61124fbeaaa79559c52a0d76071a64d05d0139de8f5c4d645a48aa8e1263f36",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b61124fbeaaa79559c52a0d76071a64d05d0139de8f5c4d645a48aa8e1263f36",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:24.448847530Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bell-type Riordan graph $G_n(g,zg)$ as in note eq. (1): labels $1..n$, for $j<i$ adjacency iff $[z^{i-2}]g(z)(zg(z))^{j-1}$ is odd; proper means $g(0)$ odd. $n^\\pm$ count strictly positive/negative adjacency eigenvalues with multiplicity.",
+     "domains": "$n\\in\\mathbb N$, $q\\in\\mathbb N$, $g\\in\\mathbb Z[[z]]$.",
+     "quantifiers": "(a) It is not the case that for all $n$ and all $g$, $n^+(G_n(g,zg))\\le n^-(G_n(g,zg))$. (b) For every $q\\ge1$ there exists $g$ with $g(0)$ odd such that $G_{4q+1}(g,zg)$ has $n^+=2q+1$ and $n^-=2q$.",
+     "assumptions": "$q\\ge1$ for part (b); none for (a).",
+     "conclusions": "Problem 6.11 has a negative answer, and at each order $4q+1$, $q\\ge1$, a proper Bell-type graph has $n^+=2q+1>2q=n^-$.",
+     "boundaries": "$q=0$ (order 1) excluded: the single vertex has $n^+=n^-=0$. Smallest instance $q=1$, order 5.",
+     "nonvacuity": "Witness given in the source: $g=1+z^{4q-1}$, giving $C_{4q+1}$; for $q=1$ the explicit congruence $B^TAB=\\mathrm{diag}(2,-2,2,-2,2)$ with $\\det B=4$.",
+     "why_useful": "Settles CJKM Problem 6.11 negatively, with infinitely many counterexamples.",
+     "prerequisites": "Theorem 1 of the note (c1) with $n=4q+1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Negative answer to CJKM Problem 6.11",
+     "statement": "Here $G_n(g,zg)$ is the Bell-type Riordan graph on vertices $1,\\dots,n$ with $g\\in\\mathbb Z[[z]]$: for $j<i$, $i\\sim j$ iff $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ is odd; it is proper if $g(0)$ is odd. $n^\\pm$ count strictly positive/negative adjacency eigenvalues with multiplicity. (a) It is not true that $n^+\\le n^-$ for all $n$ and all $g$. (b) For every $q\\ge1$ there is a proper $g$ such that $G_{4q+1}(g,zg)$ has $n^+=2q+1$ and $n^-=2q$, so $n^+>n^-$. A witness is $g=1+z^{4q-1}$.",
+     "motivation": "Problem 6.11 of Cheon–Jung–Kitaev–Mojallal asks: is it true that $n^+\\le n^-$ for any Riordan graph $G_n(g,zg)$?",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, answering Problem 6.11 of Cheon, Jung, Kitaev and Mojallal (Riordan graphs II: Spectral properties). The order-5 case extends Mwafise's earlier five-cycle example.",
+     "contribution": "Take $n=4q+1$ and $g=1+z^{n-2}$. By the cycle realization (c1), $G_n(g,zg)=C_n$, and the cycle inertia formula for $r=1$ gives $(n^+,n^-)=(2q+1,2q)$. The first instance is $C_5$ with inertia $(3,2,0)$, certified by $B^TAB=\\mathrm{diag}(2,-2,2,-2,2)$ with $\\det B=4$."
+    },
+    "zh": {
+     "title": "对 CJKM 问题 6.11 的否定回答",
+     "statement": "这里 $G_n(g,zg)$ 是顶点为 $1,\\dots,n$、$g\\in\\mathbb Z[[z]]$ 的 Bell 型 Riordan 图：对 $j<i$，$i\\sim j$ 当且仅当 $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ 为奇数；若 $g(0)$ 为奇数则称为正则。$n^\\pm$ 表示邻接矩阵严格正/负特征值的个数（计重数）。(a) 并非对所有 $n$ 与所有 $g$ 都有 $n^+\\le n^-$。(b) 对每个 $q\\ge1$，存在正则的 $g$，使 $G_{4q+1}(g,zg)$ 满足 $n^+=2q+1$、$n^-=2q$，从而 $n^+>n^-$。一个例子是 $g=1+z^{4q-1}$。",
+     "motivation": "Cheon–Jung–Kitaev–Mojallal 的问题 6.11 问：对任意 Riordan 图 $G_n(g,zg)$，是否都有 $n^+\\le n^-$？",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，回答了 Cheon、Jung、Kitaev 与 Mojallal（Riordan graphs II: Spectral properties）的问题 6.11；5 阶情形推广了 Mwafise 此前的五圈例子。",
+     "contribution": "取 $n=4q+1$、$g=1+z^{n-2}$。由圈的实现（c1），$G_n(g,zg)=C_n$，而 $r=1$ 的圈惯性公式给出 $(n^+,n^-)=(2q+1,2q)$。首个例子是惯性为 $(3,2,0)$ 的 $C_5$，由 $B^TAB=\\mathrm{diag}(2,-2,2,-2,2)$（$\\det B=4$）验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the headline result, but it is a direct corollary once c1 is available.",
+     "zh": "这是主要结论，但在有 c1 的情况下是直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-824777d6c1e3080553e1ab27"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (a), `¬ ∀ n g, nPos (bellAdj n g) ≤ nNeg (bellAdj n g)`, says exactly that Problem 6.11 ('Is it true that n^+ ≤ n^- for any Riordan graph G_n(g,zg)?') has a negative answer, with g ranging over ℤ[[z]] as in the note's convention. Part (b) quantifies over every q ≥ 1 and asks for a proper g (`Odd (coeff 0 g)`) with n^+ = 2q+1 and n^- = 2q at order 4q+1. This matches the corollary, and the strict inequality 2q+1 > 2q follows automatically. The statement is satisfiable: the witness is g = 1+z^{4q-1}, from c1."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "ca37fe64b1f6c7accc8973e62911927bc3d12fd99965ebadc9f627828e7f31db",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "543fd4b1c97f0f2ec0c5c5da49030a44c378f01e480a0279db9985a47e0247cd",
+    "audit_sha256": "2464868794a435f7e20ac501a5d1154df2ebe6e0b8793db94cbbf08088d0bbd0"
+   }
+  },
+  {
+   "id": "direct-09d7f59f380cc09cecf50c17",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 6598..6722 sha256 6646ee25f06ea0708f04e7b135886591b9d1afaf1e76d419ae3bfaa72ff05e80"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Real 0/1 adjacency matrix of any simple graph on `Fin n`. -/\nnoncomputable def adjR {n : ℕ} (G : SimpleGraph (Fin n)) : Matrix (Fin n) (Fin n) ℝ :=\n  G.adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\ndef wishpool_target_prop : Prop :=\n  -- every simple graph on at most four vertices has $n^+\\le n^-$\n  (∀ n : ℕ, n ≤ 4 → ∀ G : SimpleGraph (Fin n), nPos (adjR G) ≤ nNeg (adjR G)) ∧\n  -- and order five is attained by a proper Bell-type counterexample, so five is minimal\n  (∃ g : PowerSeries ℤ, Odd (coeff 0 g) ∧\n    nNeg (adjR (bellGraph 5 g)) < nPos (adjR (bellGraph 5 g)))\n",
+   "target_sha256": "dde8e2468f7586a05355acc95c73a693bf0fc32e8d349c67348dbd8db3895949",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "dde8e2468f7586a05355acc95c73a693bf0fc32e8d349c67348dbd8db3895949",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:34.166605112Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a simple graph, $n^+,n^-$ are the numbers of strictly positive/negative eigenvalues of its real adjacency matrix, with multiplicity. Bell-type graph $G_5(g,zg)$ as in note eq. (1); proper means $g(0)$ odd.",
+     "domains": "$n\\in\\mathbb N$ with $n\\le4$; simple graphs on vertex set of size $n$; $g\\in\\mathbb Z[[z]]$.",
+     "quantifiers": "For all $n\\le4$ and all simple graphs $G$ on $n$ vertices, $n^+(G)\\le n^-(G)$; and there exists a proper $g$ with $n^-(G_5(g,zg))<n^+(G_5(g,zg))$.",
+     "assumptions": "None beyond simplicity of the graph and at most four vertices.",
+     "conclusions": "$n^+\\le n^-$ for all simple graphs of order $\\le4$; since the order-5 counterexample exists, five is the smallest counterexample order.",
+     "boundaries": "Includes $n=0$ and the empty (zero-matrix) graphs, where both indices are $0$.",
+     "nonvacuity": "All 75 labelled simple graphs of orders 1..4 are checked in verify.py; the order-5 witness is $g=1+z^3$ giving $C_5$ with inertia $(3,2,0)$.",
+     "why_useful": "Shows the order-5 counterexample to Problem 6.11 is minimal not only among Bell-type graphs but among all simple graphs.",
+     "prerequisites": "$\\mathrm{tr}A=0$, $\\mathrm{tr}A^3=6\\cdot\\#$triangles $\\ge0$; the order-5 example (c1/c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Five is the minimal order of a counterexample",
+     "statement": "For a simple graph, $n^\\pm$ count the strictly positive/negative eigenvalues of its adjacency matrix, with multiplicity. Every simple graph on at most four vertices has $n^+\\le n^-$. Moreover there is a proper $g$ (i.e. $g(0)$ odd) such that the Bell-type Riordan graph $G_5(g,zg)$ (as in c2) has $n^-<n^+$. Hence five is the smallest possible counterexample order.",
+     "motivation": "It shows that the counterexample to Problem 6.11 cannot be improved to smaller order, even among all simple graphs and not just Bell-type ones.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "The adjacency matrix has trace $0$ and $\\mathrm{tr}A^3=6\\cdot\\#\\text{triangles}\\ge0$, which constrains the eigenvalue signs at small order. All labelled simple graphs of orders 1 to 4 are also checked by computer. Order 5 is attained by $C_5$ from c1/c2 (the example $g=1+z^3$)."
+    },
+    "zh": {
+     "title": "反例的最小阶数为五",
+     "statement": "对简单图，$n^\\pm$ 表示邻接矩阵严格正/负特征值的个数（计重数）。每个至多四个顶点的简单图都满足 $n^+\\le n^-$。并且存在正则的 $g$（即 $g(0)$ 为奇数），使 Bell 型 Riordan 图 $G_5(g,zg)$（同 c2）满足 $n^-<n^+$。因此五是反例阶数的最小可能值。",
+     "motivation": "这说明问题 6.11 的反例不能再降低阶数，即使在所有简单图（而不仅是 Bell 型图）中也是如此。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "邻接矩阵的迹为 $0$，且 $\\mathrm{tr}A^3=6\\cdot\\text{三角形个数}\\ge0$，这对小阶数的特征值符号给出约束；1 至 4 阶所有带标号简单图也经计算机检验。5 阶由 c1/c2 中的 $C_5$（例 $g=1+z^3$）取到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite statement about small graphs plus the order-5 witness; approachable, but order 4 needs case analysis.",
+     "zh": "关于小图的有限命题加上 5 阶例子；易于入手，但 4 阶需要分情形讨论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c21051837434a83fd1283f6d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first conjunct quantifies over every n ≤ 4 and every `SimpleGraph (Fin n)`, which covers all simple graphs on at most four vertices up to isomorphism, and inertia does not change under isomorphism. The source's 'Thus five is the smallest possible counterexample order' needs an order-5 counterexample to exist. The second conjunct supplies this, as a proper Bell-type graph G_5(g,zg) with n^- < n^+ (witness g = 1+z^3). The n = 0 and edgeless cases are included and hold trivially, as in the source proof."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "b2786d64850402a8922c020cfe9c705819ab5d9c0bbb4b3b217709a81fc12cc5",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "28ea1465848a37a607fed0944dcbd4e6c0ee77f8595ecd664d33af4973c5dd16",
+    "audit_sha256": "2bdc1a66bb030347b12cf154f11579c8063fa4c3d119a25a807580163be95f04"
+   }
+  },
+  {
+   "id": "direct-55cb8dddda4cd79423672767",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 7263..7516 sha256 9c154bbe90c47439c84e79a06fed97f22f5d896fde3a231de7ee7ca332e77109"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Its real 0/1 adjacency matrix. -/\nnoncomputable def bellAdj (n : ℕ) (g : PowerSeries ℤ) : Matrix (Fin n) (Fin n) ℝ :=\n  (bellGraph n g).adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\ndef wishpool_target_prop : Prop :=\n  -- the absolute bound $\\max\\{n^+,n^-\\}\\le\\lceil n/2\\rceil$ for every Bell-type graph\n  (∀ (n : ℕ) (g : PowerSeries ℤ),\n    max (nPos (bellAdj n g)) (nNeg (bellAdj n g)) ≤ ⌈(n : ℝ) / 2⌉₊) ∧\n  -- sharpness at every order $n\\ge2$ by a proper Bell-type graph\n  (∀ n : ℕ, 2 ≤ n → ∃ g : PowerSeries ℤ, Odd (coeff 0 g) ∧\n    max (nPos (bellAdj n g)) (nNeg (bellAdj n g)) = ⌈(n : ℝ) / 2⌉₊) ∧\n  -- nonsingular even order $n=2m$: $n^+=n^-=n/2$\n  (∀ (m : ℕ) (g : PowerSeries ℤ), (bellAdj (2 * m) g).det ≠ 0 →\n    nPos (bellAdj (2 * m) g) = m ∧ nNeg (bellAdj (2 * m) g) = m)\n",
+   "target_sha256": "a0021fec58b3be892a1a27fae4aee1d16dcc256ab9ed10f7174cdeeb5b900c46",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a0021fec58b3be892a1a27fae4aee1d16dcc256ab9ed10f7174cdeeb5b900c46",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:43.049443257Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bell-type graph $G_n(g,zg)$ as in note eq. (1); proper means $g(0)$ odd; nonsingular means the adjacency matrix has nonzero determinant; $n^\\pm$ as in c1.",
+     "domains": "$n,m\\in\\mathbb N$; $g\\in\\mathbb Z[[z]]$.",
+     "quantifiers": "(a) for all $n,g$: $\\max\\{n^+,n^-\\}\\le\\lceil n/2\\rceil$; (b) for all $n\\ge2$ there exists proper $g$ with $\\max\\{n^+,n^-\\}=\\lceil n/2\\rceil$; (c) for all $m,g$: if $\\det A(G_{2m}(g,zg))\\ne0$ then $n^+=n^-=m$.",
+     "assumptions": "(b) $n\\ge2$; (c) even order $n=2m$ and nonsingular adjacency matrix.",
+     "conclusions": "The bound (a), its attainment (b), and the equality (c).",
+     "boundaries": "(a) and (c) hold trivially at order $0$; $n=1$ is excluded from (b) since the bound $1$ is not attained by the single vertex.",
+     "nonvacuity": "Source witnesses: cycles $C_n$ (c1) at odd $n\\ge3$ and paths $P_n=G_n(1,z)$ at even $n$, whose determinant satisfies $D_n=-D_{n-2}$, $D_0=1$, so $P_n$ is nonsingular.",
+     "why_useful": "Shows the CJKM absolute inertia bound cannot be improved at any order $n\\ge2$, and gives the balanced conclusion for nonsingular even order.",
+     "prerequisites": "Even-label zero subspace (since $g^j$ mod 2 has only even powers for even $j$); CJKM Corollary 6.6; c1 for odd orders; path determinant recursion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharpness of the CJKM inertia bound at every order",
+     "statement": "Here $G_n(g,zg)$ is the Bell-type Riordan graph on vertices $1,\\dots,n$ with $g\\in\\mathbb Z[[z]]$: for $j<i$, $i\\sim j$ iff $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ is odd; it is proper if $g(0)$ is odd. $n^\\pm$ count strictly positive/negative adjacency eigenvalues with multiplicity. Every Bell-type graph satisfies $\\max\\{n^+,n^-\\}\\le\\lceil n/2\\rceil$ (CJKM, Corollary 6.6). Moreover: for every $n\\ge2$ there is a proper $g$ with $\\max\\{n^+,n^-\\}=\\lceil n/2\\rceil$; and if $n=2m$ is even and the adjacency matrix of $G_{2m}(g,zg)$ is nonsingular, then $n^+=n^-=m$.",
+     "motivation": "The bound of Cheon–Jung–Kitaev–Mojallal limits how unbalanced the inertia of a Bell-type graph can be. The question is whether it can be improved.",
+     "credit": "The bound is due to Cheon, Jung, Kitaev and Mojallal (Corollary 6.6, p. 24) and is reproved in the note. Sharpness at all orders and the nonsingular even-order equality are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The bound follows because $g^j$ mod 2 has only even powers for even $j$, giving a large zero subspace on the even-labelled vertices. Odd orders are attained by the cycles of c1, and even orders by the paths $P_n=G_n(1,z)$, whose determinants satisfy $D_n=-D_{n-2}$, $D_0=1$, so they are nonsingular."
+    },
+    "zh": {
+     "title": "CJKM 惯性界在每个阶数下都是紧的",
+     "statement": "这里 $G_n(g,zg)$ 是顶点为 $1,\\dots,n$、$g\\in\\mathbb Z[[z]]$ 的 Bell 型 Riordan 图：对 $j<i$，$i\\sim j$ 当且仅当 $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ 为奇数；若 $g(0)$ 为奇数则称为正则。$n^\\pm$ 表示邻接矩阵严格正/负特征值的个数（计重数）。每个 Bell 型图都满足 $\\max\\{n^+,n^-\\}\\le\\lceil n/2\\rceil$（CJKM，推论 6.6）。此外：对每个 $n\\ge2$，存在正则的 $g$ 使 $\\max\\{n^+,n^-\\}=\\lceil n/2\\rceil$；并且若 $n=2m$ 为偶数且 $G_{2m}(g,zg)$ 的邻接矩阵非奇异，则 $n^+=n^-=m$。",
+     "motivation": "Cheon–Jung–Kitaev–Mojallal 的界限制了 Bell 型图惯性的不平衡程度。问题是该界能否改进。",
+     "credit": "该界由 Cheon、Jung、Kitaev 与 Mojallal 给出（推论 6.6，第 24 页），本文重新证明。所有阶数下的紧性及非奇异偶数阶的相等结论由 Haobo Ma 与 Wenlin Zhang 给出。",
+     "contribution": "对偶数 $j$，$g^j$ 模 2 只含偶次幂，从而偶标号顶点上有较大的零子空间，由此得到上界。奇数阶由 c1 中的圈取到，偶数阶由路 $P_n=G_n(1,z)$ 取到，其行列式满足 $D_n=-D_{n-2}$、$D_0=1$，故非奇异。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the general upper bound, cycle examples and a path determinant recursion across all parities of $n$.",
+     "zh": "它综合了一般上界、圈的例子与路的行列式递推，并需处理 $n$ 的各种奇偶情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-824777d6c1e3080553e1ab27"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (a) states the bound for every n and every g (`⌈(n:ℝ)/2⌉₊`, using exact real division). This matches 'every Bell-type graph'; the note's even-label zero-subspace proof needs no properness assumption. Part (b) asks, for each n ≥ 2, for a proper g with max{n^+,n^-} = ⌈n/2⌉, which is the sharpness claim; the witnesses are cycles at odd n and P_n = G_n(1,z) at even n. Part (c) states the even-order nonsingular case as n = 2m, `det ≠ 0` → n^+ = n^- = m, which avoids ℕ division and matches 'n even and nonsingular ⇒ n^+ = n^- = n/2'."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "3ef3ae0f29a6ef3f3cb60f13fd6ca48f55a478ec3a29a0af31e35b68377865b7",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "39abb76f01ed2d0ff26683fef973d38baad2557a8530a1010f38581e00ad2e96",
+    "audit_sha256": "7888ba2939efe4835b9dd0d4fb3b9d6a7a72fde123fc67b03b14d6be7a30ab70"
+   }
+  },
+  {
+   "id": "direct-77889cd4e6d6de6012b44977",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 8330..8602 sha256 34dab08e1d6ebe75c56823d5f4d8e80897469b8870356dc82727ca0e64959674"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Its real 0/1 adjacency matrix. -/\nnoncomputable def bellAdj (n : ℕ) (g : PowerSeries ℤ) : Matrix (Fin n) (Fin n) ℝ :=\n  (bellGraph n g).adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\n/-- The coefficient condition: every odd-degree coefficient $[z^d]g$, $1\\le d\\le n-2$,\nis even (written `d + 2 ≤ n` to avoid truncated subtraction). -/\ndef oddCoeffsEven (n : ℕ) (g : PowerSeries ℤ) : Prop :=\n  ∀ d : ℕ, 1 ≤ d → d + 2 ≤ n → Odd d → Even (coeff d g)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ g : PowerSeries ℤ,\n    -- for odd $g(0)$: bipartite iff the coefficient condition, and then $n^+=n^-$\n    (Odd (coeff 0 g) →\n      (((bellGraph n g).Colorable 2 ↔ oddCoeffsEven n g) ∧\n       ((bellGraph n g).Colorable 2 → nPos (bellAdj n g) = nNeg (bellAdj n g)))) ∧\n    -- for arbitrary $g(0)$ the condition is sufficient for bipartiteness and $n^+=n^-$\n    (oddCoeffsEven n g →\n      (bellGraph n g).Colorable 2 ∧ nPos (bellAdj n g) = nNeg (bellAdj n g))\n",
+   "target_sha256": "26527e9769d51050b63a88a9a7ff0748c1f06f3d42ff8bd430976b3ebd1d196b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "26527e9769d51050b63a88a9a7ff0748c1f06f3d42ff8bd430976b3ebd1d196b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:46:52.862590410Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bell-type graph $G_n(g,zg)$ as in note eq. (1); bipartite means properly 2-colourable; $n^\\pm$ as in c1. Coefficient condition $C(n,g)$: for every odd $d$ with $1\\le d\\le n-2$, $[z^d]g$ is even.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $g\\in\\mathbb Z[[z]]$; $d\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge1$ and all $g$: (i) if $g(0)$ is odd then [$G_n$ bipartite $\\iff C(n,g)$] and [bipartite $\\Rightarrow n^+=n^-$]; (ii) for any $g$, $C(n,g)\\Rightarrow$ bipartite and $n^+=n^-$.",
+     "assumptions": "$n\\ge1$; $g(0)$ odd for the equivalence; none on $g(0)$ for the sufficiency part.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "For $n=1,2$ the coefficient range is empty, the condition holds vacuously and the graph is bipartite (source: 'the condition is empty and the conclusion holds directly').",
+     "nonvacuity": "$g=1$ (path $P_n$) satisfies the condition and is bipartite; $g=1+z^3$ at $n=5$ violates it and gives the non-bipartite $C_5$; verify.py checks all 128 proper prefixes at orders 1..8.",
+     "why_useful": "Extends CJKM's even-series observation to an exact finite-prefix characterization of bipartiteness for proper Bell-type graphs.",
+     "prerequisites": "CJKM Lemma 2.6 / even-series observation; proper graphs contain the Hamiltonian path $1-2-\\cdots-n$; the signature similarity $DAD=-A$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bipartiteness of proper Bell-type graphs via a finite coefficient prefix",
+     "statement": "Here $G_n(g,zg)$ is the Bell-type Riordan graph on vertices $1,\\dots,n$ with $g\\in\\mathbb Z[[z]]$: for $j<i$, $i\\sim j$ iff $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ is odd. $n^\\pm$ count strictly positive/negative adjacency eigenvalues with multiplicity. For $n\\ge1$: (i) if $g(0)$ is odd, then $G_n(g,zg)$ is bipartite iff every odd-degree coefficient $[z^d]g$ with $1\\le d\\le n-2$ is even, and in that case $n^+=n^-$; (ii) for arbitrary $g$, this coefficient condition is still sufficient for bipartiteness and for $n^+=n^-$.",
+     "motivation": "Cheon–Jung–Kitaev–Mojallal observed that even power series give bipartite graphs with symmetric spectrum. This asks for an exact, finitely checkable criterion.",
+     "credit": "Sufficiency is the even-series observation of Cheon, Jung, Kitaev and Mojallal (Lemma 2.6), reproved here. The finite-prefix converse is by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Proper graphs contain the Hamiltonian path $1-2-\\cdots-n$. If the condition holds, the parity pattern forces every edge to join labels of different parity, giving bipartiteness, and a signature similarity $DAD=-A$ gives $n^+=n^-$. Conversely, a violated odd coefficient yields an odd cycle together with that path, so the graph is not bipartite."
+    },
+    "zh": {
+     "title": "通过有限系数前缀刻画正则 Bell 型图的二部性",
+     "statement": "这里 $G_n(g,zg)$ 是顶点为 $1,\\dots,n$、$g\\in\\mathbb Z[[z]]$ 的 Bell 型 Riordan 图：对 $j<i$，$i\\sim j$ 当且仅当 $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ 为奇数。$n^\\pm$ 表示邻接矩阵严格正/负特征值的个数（计重数）。对 $n\\ge1$：(i) 若 $g(0)$ 为奇数，则 $G_n(g,zg)$ 是二部图当且仅当所有奇次系数 $[z^d]g$（$1\\le d\\le n-2$）均为偶数，且此时 $n^+=n^-$；(ii) 对任意 $g$，该系数条件仍是二部性及 $n^+=n^-$ 的充分条件。",
+     "motivation": "Cheon–Jung–Kitaev–Mojallal 观察到偶幂级数给出谱对称的二部图。这里要问的是精确且可有限检验的判据。",
+     "credit": "充分性即 Cheon、Jung、Kitaev 与 Mojallal 的偶级数观察（引理 2.6），此处重新证明。有限前缀形式的逆命题由 Haobo Ma 与 Wenlin Zhang 给出。",
+     "contribution": "正则图含有哈密顿路 $1-2-\\cdots-n$。条件成立时，奇偶模式迫使每条边连接奇偶性不同的标号，故为二部图，且符号相似 $DAD=-A$ 给出 $n^+=n^-$。反之，若某奇次系数违反条件，则与该路一起产生奇圈，图非二部。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained and elementary (parity and a Hamiltonian path), and it gives a feel for the Bell construction.",
+     "zh": "自成体系且初等（奇偶性与哈密顿路），有助于熟悉 Bell 构造。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The coefficient condition `∀ d, 1 ≤ d → d + 2 ≤ n → Odd d → Even (coeff d g)` is exactly 'every odd-degree coefficient [z^d]g, 1 ≤ d ≤ n-2, is even', and it is empty for n ≤ 2, as the source states. For odd g(0), the Lean statement gives `Colorable 2 ↔ condition` and that bipartiteness implies n^+ = n^-. For arbitrary g, it gives condition ⇒ bipartite ∧ n^+ = n^-. These are exactly the proposition's three assertions, with the hypothesis n ≥ 1 kept, so no assumption is dropped or added and no conclusion is strengthened."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "e360243877a07f9098f5db92b1ed9c754e1a93e8703efbb9d6011b9b86ced875",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "b3097da782eb8af722baabefad18708cd29aa10396ec9179ef9b9108ff02f2ae",
+    "audit_sha256": "6541d2c2d94fcb833577b226a0cc05bf231c1395b3c0bbde411bb8f14d059a31"
+   }
+  },
+  {
+   "id": "direct-5faa600b9b1634ccf348cf3d",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "0d2681b90a78588d6f776c63dd424b976566670e3e8110677bdfaa0bd8df8288",
+    "bytes": 14570,
+    "locator": "quote_1: bytes 9767..9866 sha256 2668e62243c907084eee20614544c77298660a06a6804d6f5e13a64eeb336677"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n/-- Adjacency rule of the Bell-type Riordan graph $G_n(g,f)$, $f=zg$ (note.tex, eq. (1),\nCJKM Definition 2.2): for labels $1\\le j<i\\le n$, $A_{ij}\\equiv[z^{i-2}]g(z)f(z)^{j-1}\\pmod 2$.\nVertex `k : Fin n` stands for label `k+1`. -/\ndef bellRel (n : ℕ) (g : PowerSeries ℤ) (i j : Fin n) : Prop :=\n  j < i ∧ Odd (coeff (i.val - 1) (g * (X * g) ^ j.val))\n\n/-- The Bell-type Riordan graph $G_n(g,zg)$ (symmetric, zero diagonal). -/\ndef bellGraph (n : ℕ) (g : PowerSeries ℤ) : SimpleGraph (Fin n) :=\n  SimpleGraph.fromRel (bellRel n g)\n\nopen Classical in\n/-- Its real 0/1 adjacency matrix. -/\nnoncomputable def bellAdj (n : ℕ) (g : PowerSeries ℤ) : Matrix (Fin n) (Fin n) ℝ :=\n  (bellGraph n g).adjMatrix ℝ\n\nopen Classical in\n/-- $n^+(A)$: number of strictly positive eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nPos {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => 0 < x)).card\n\nopen Classical in\n/-- $n^-(A)$: number of strictly negative eigenvalues, with algebraic multiplicity. -/\nnoncomputable def nNeg {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : ℕ :=\n  (A.charpoly.roots.filter (fun x => x < 0)).card\n\ndef wishpool_target_prop : Prop :=\n  -- equal strict indices do not imply bipartiteness, even for proper Bell-type graphs\n  ∃ (n : ℕ) (g : PowerSeries ℤ), Odd (coeff 0 g) ∧\n    nPos (bellAdj n g) = nNeg (bellAdj n g) ∧ ¬ (bellGraph n g).Colorable 2\n",
+   "target_sha256": "04f0bb63af50458f95f2b127d0eb8deb81ecd4bce59165edd7c1e644562ec531",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "04f0bb63af50458f95f2b127d0eb8deb81ecd4bce59165edd7c1e644562ec531",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:03.225043404Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bell-type graph $G_n(g,zg)$ as in note eq. (1); proper means $g(0)$ odd; bipartite = 2-colourable; $n^\\pm$ as in c1.",
+     "domains": "$n\\in\\mathbb N$, $g\\in\\mathbb Z[[z]]$.",
+     "quantifiers": "There exist $n$ and $g$ with $g(0)$ odd such that $n^+=n^-$ and $G_n(g,zg)$ is not bipartite.",
+     "assumptions": "None.",
+     "conclusions": "The converse of 'bipartite implies $n^+=n^-$' fails within proper Bell-type graphs.",
+     "boundaries": "Not applicable (existential statement).",
+     "nonvacuity": "Source witness: $G_4(1+z,z(1+z))$ with edges $\\{1,2\\},\\{1,3\\},\\{2,3\\},\\{3,4\\}$, determinant $1$, inertia $(2,2,0)$, containing a triangle.",
+     "why_useful": "Distinguishes equal inertia from the stronger parity (bipartiteness) condition of c5.",
+     "prerequisites": "Determinant expansion; triangle obstructs 2-colouring."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equal strict inertia does not force bipartiteness",
+     "statement": "Here $G_n(g,zg)$ is the Bell-type Riordan graph on vertices $1,\\dots,n$ with $g\\in\\mathbb Z[[z]]$: for $j<i$, $i\\sim j$ iff $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ is odd. $n^\\pm$ count strictly positive/negative adjacency eigenvalues with multiplicity. There exist $n$ and $g$ with $g(0)$ odd such that $n^+=n^-$ but $G_n(g,zg)$ is not bipartite. Example: $G_4(1+z,z(1+z))$ has edges $\\{1,2\\},\\{1,3\\},\\{2,3\\},\\{3,4\\}$, determinant $1$ and inertia $(2,2,0)$, and contains a triangle.",
+     "motivation": "Bipartite Bell-type graphs have $n^+=n^-$ (c5). One may ask whether the converse holds among proper Bell-type graphs.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "A single explicit graph suffices: compute the signs of the four eigenvalues (determinant $1$, inertia $(2,2,0)$) and observe the triangle $\\{1,2,3\\}$, which obstructs a 2-colouring."
+    },
+    "zh": {
+     "title": "严格惯性指数相等并不蕴含二部性",
+     "statement": "这里 $G_n(g,zg)$ 是顶点为 $1,\\dots,n$、$g\\in\\mathbb Z[[z]]$ 的 Bell 型 Riordan 图：对 $j<i$，$i\\sim j$ 当且仅当 $[z^{i-2}]\\,g(z)\\,(zg(z))^{j-1}$ 为奇数。$n^\\pm$ 表示邻接矩阵严格正/负特征值的个数（计重数）。存在 $n$ 与 $g$，$g(0)$ 为奇数，使 $n^+=n^-$ 但 $G_n(g,zg)$ 不是二部图。例：$G_4(1+z,z(1+z))$ 的边为 $\\{1,2\\},\\{1,3\\},\\{2,3\\},\\{3,4\\}$，行列式为 $1$，惯性为 $(2,2,0)$，且含三角形。",
+     "motivation": "二部的 Bell 型图满足 $n^+=n^-$（c5）。可问在正则 Bell 型图中其逆是否成立。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "一个显式图即可：计算四个特征值的符号（行列式为 $1$，惯性 $(2,2,0)$），并注意三角形 $\\{1,2,3\\}$ 阻碍二染色。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A single explicit 4-vertex graph: a finite computation and a triangle argument, with no general theory required.",
+     "zh": "只涉及一个显式的 4 顶点图：有限计算加三角形论证，无需一般理论。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'Equal strict inertia indices do not characterize bipartiteness, even among proper Bell-type graphs' is encoded as the existence of a proper g and an order n with n^+ = n^- and a graph that is not 2-colourable. Since bipartite ⇒ equal indices already holds (c5), this is exactly the failure the corollary asserts. I recomputed the source's witness G_4(1+z, z(1+z)) under the Lean adjacency rule: it has edges 12, 13, 23, 34, which contain a triangle, and its inertia is (2,2,0). The statement is therefore satisfiable and faithful."
+   },
+   "provenance": {
+    "whole_key": "5d557104bb5f16f84cb5f20227b7d09e9f51203ea81533b26dd0019308ebd3e8",
+    "child_key": "6a69285c27801c14fc182530ba9fe12d563847bb387d219842044c952e675ec8",
+    "whole_proposal_sha256": "0458ccbfe60fd17dbfe17a01f65aac1938044af79b388af882ec9e1ac815c3b9",
+    "whole_audit_sha256": "570ce872ce7a3a63c02f8a5f77e696c04a5f06475c1769a834c6db89c0a0fa3e",
+    "proposal_sha256": "f909ba00e9749f9daff8acf67e084fc4486e1919e0d5f1e5289b0c507b0d2065",
+    "audit_sha256": "c7d9f33dec937ba0e1716a7393965d86e0cef2914720660bcd99869d206d8798"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

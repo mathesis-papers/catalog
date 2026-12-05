@@ -1,0 +1,714 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ducuara-susa-skrzypczyk-2024-f3-steering-ellipsoid-threshold",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24406591-the-f3-threshold-is-2-3-the-qse-conjecture-of-ducuara-susa-and-skrzypczyk",
+  "revision": "eb3c1e5b65721ff2b741b5c842a19fa47acebbe4",
+  "tree": "6c39dfd058a2784960e61d9ace155f7af8f2bec4"
+ },
+ "archive_sha256": "7c9e8171ea43b9a513db3933b4fc81a65340327a5a4033dfae4aefa84c3af6c2",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24406591\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24406592\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 25280, \"sha256\": \"7c9e8171ea43b9a513db3933b4fc81a65340327a5a4033dfae4aefa84c3af6c2\", \"url\": \"/api/v1/collected-papers/ducuara-susa-skrzypczyk-2024-f3-steering-ellipsoid-threshold/files/source?version=3\"}, \"work\": \"ducuara-susa-skrzypczyk-2024-f3-steering-ellipsoid-threshold\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a4cdffb415a94c8ed0f4d078",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 6539..6579 sha256 4d40c55268674683ce4a0c580f9baf1cf6ee17759c7de9ea2afad30363b1cb39; quote_2: bytes 6614..6652 sha256 00c40e98fd4bb8b426a2831e23dbea922266b0e369ffa49508daf207fb8a887b; quote_3: bytes 6668..6835 sha256 7e756254c6976f52b62557bcc977f43f76820dfb5772106de209233ab4edc6d5"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Two-qubit density matrix: positive semidefinite with unit trace (note, after Eq. (1)). -/\ndef qseIsState (ρ : QM4) : Prop := ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Bob's steering-ellipsoid centre length, Eq. (2):\n`c_B = |(b - Tᵀ a)/(1-|a|²)|` if `|a| < 1`, and `c_B = |b|` if `|a| = 1`. -/\nnoncomputable def qseCB (ρ : QM4) : ℝ :=\n  if qseNorm (qseA ρ) < 1 then\n    qseNorm (fun j => (qseB ρ j - ∑ i, qseT ρ i j * qseA ρ i) / (1 - qseNorm (qseA ρ) ^ 2))\n  else qseNorm (qseB ρ)\n\n/-- The optimized three-setting steering quantity, Eq. (3):\nmaximum over unit `α_i` and orthonormal frames `β_i` of `(1/√3)|∑_i α_iᵀ T β_i|`. -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Theorem 1: the centre-only bound `F₃(ρ) ≤ max{√(3(1-c_B)), 1}` for every two-qubit\nstate; every `0 ≤ t < 2/3` is the centre length of a state with `F₃ > 1`; hence the centre\nlengths supporting a violation are exactly `[0, 2/3)`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ ρ : QM4, qseIsState ρ → qseF3 ρ ≤ max (Real.sqrt (3 * (1 - qseCB ρ))) 1) ∧\n  (∀ t : ℝ, 0 ≤ t → t < 2 / 3 → ∃ ρ : QM4, qseIsState ρ ∧ qseCB ρ = t ∧ 1 < qseF3 ρ) ∧\n  {t : ℝ | ∃ ρ : QM4, qseIsState ρ ∧ qseCB ρ = t ∧ 1 < qseF3 ρ} = Set.Ico 0 (2 / 3)\n",
+   "target_sha256": "38b498defed19269cfa968b7e77bde6d58a012e261057ab34aefea0d2b3f6d50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "38b498defed19269cfa968b7e77bde6d58a012e261057ab34aefea0d2b3f6d50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:05.184944312Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A two-qubit state is a positive semidefinite $4\\times4$ complex matrix of trace one, written in Bloch form (Eq. (1)) $\\rho=\\frac14(I\\otimes I+(a\\cdot\\sigma)\\otimes I+I\\otimes(b\\cdot\\sigma)+\\sum_{ij}T_{ij}\\sigma_i\\otimes\\sigma_j)$, so $a_i=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes I)$, $b_j=\\mathrm{tr}\\,\\rho(I\\otimes\\sigma_j)$, $T_{ij}=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes\\sigma_j)$. Bob's centre length (Eq. (2)): $c_B=|(b-T^{\\mathsf T}a)/(1-|a|^2)|$ if $|a|<1$ and $c_B=|b|$ if $|a|=1$. $\\mathrm F_3(\\rho)$ (Eq. (3)) is the maximum over unit vectors $\\alpha_1,\\alpha_2,\\alpha_3\\in\\mathbb R^3$ and orthonormal frames $\\beta_1,\\beta_2,\\beta_3$ of $\\frac1{\\sqrt3}|\\sum_i\\alpha_i^{\\mathsf T}T\\beta_i|$ (the note shows it equals $\\|T\\|_F$).",
+     "domains": "$\\rho$ ranges over two-qubit density matrices ($4\\times4$ complex); $t\\in\\mathbb R$.",
+     "quantifiers": "(i) For all states $\\rho$: $\\mathrm F_3(\\rho)\\le\\max\\{\\sqrt{3(1-c_B(\\rho))},1\\}$. (ii) For all real $t$ with $0\\le t<2/3$ there exists a state $\\rho$ with $c_B(\\rho)=t$ and $\\mathrm F_3(\\rho)>1$. (iii) The set $\\{t: \\exists\\rho,\\ c_B(\\rho)=t,\\ \\mathrm F_3(\\rho)>1\\}$ equals $[0,2/3)$.",
+     "assumptions": "Only that $\\rho$ is a density matrix (positive semidefinite, unit trace).",
+     "conclusions": "The universal bound (i), the existence of violating states at every centre length $t\\in[0,2/3)$ (ii), and the exact characterization (iii) of centre lengths supporting $\\mathrm F_3>1$.",
+     "boundaries": "$t=0$ included (Bell-type states); $t=2/3$ excluded: at $c_B\\ge2/3$ the bound gives $\\mathrm F_3\\le1$. The case $|a|=1$ (product state, $c_B=|b|$) is included in (i).",
+     "nonvacuity": "Explicit witnesses $\\rho_{t,s}$ (Eq. (9)) with $c_B=t$ and $(2p^2+q^2-1)D=(2-3t)^2>0$; e.g. $t=199/300$ gives $\\mathrm F_3^2=21008/20999>1$ (Eq. (11)).",
+     "why_useful": "Proves the $\\mathrm F_3$ part of the QSE conjecture of DSS with an explicit admissible function and replaces their numerical cutoff 0.66 by the exact threshold 2/3; it underlies the corrected filtering criterion (Corollary 4).",
+     "prerequisites": "Lemma 2 (canonical spectral and purity bound), the determinant scaling identity $\\Delta_B((G\\otimes I)X(G^\\dagger\\otimes I))=|\\det G|^2\\Delta_B(X)$, the spin-flip overlap identity (Eq. (7)), and $\\mathrm F_3=\\sqrt E$ (Eq. (3))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Centre-only F3 bound and exact violation threshold 2/3",
+     "statement": "Write a two-qubit state in Bloch form $\\rho=\\frac14(I\\otimes I+(a\\cdot\\sigma)\\otimes I+I\\otimes(b\\cdot\\sigma)+\\sum_{ij}T_{ij}\\sigma_i\\otimes\\sigma_j)$, so $a_i=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes I)$, $b_j=\\mathrm{tr}\\,\\rho(I\\otimes\\sigma_j)$, $T_{ij}=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes\\sigma_j)$. Bob's steering-ellipsoid centre has length $c_B=|(b-T^{\\mathsf T}a)/(1-|a|^2)|$ if $|a|<1$ and $c_B=|b|$ if $|a|=1$. Let $\\mathrm F_3(\\rho)$ be the maximum, over unit vectors $\\alpha_1,\\alpha_2,\\alpha_3\\in\\mathbb R^3$ and orthonormal frames $\\beta_1,\\beta_2,\\beta_3$, of $\\frac1{\\sqrt3}|\\sum_i\\alpha_i^{\\mathsf T}T\\beta_i|$ (this equals $\\|T\\|_F$). Then: (i) every two-qubit state satisfies $\\mathrm F_3(\\rho)\\le\\max\\{\\sqrt{3(1-c_B)},1\\}$; (ii) for every real $0\\le t<2/3$ there is a two-qubit state with $c_B=t$ and $\\mathrm F_3>1$; (iii) hence the set of centre lengths $t$ admitting a state with $\\mathrm F_3>1$ is exactly $[0,2/3)$.",
+     "motivation": "Ducuara, Susa and Skrzypczyk conjectured that the steering quantity $\\mathrm F_3$ of a two-qubit state is bounded by a function of the steering-ellipsoid centre length alone, and numerically estimated that no violation ($\\mathrm F_3>1$) occurs for $c_B\\gtrsim0.66$. This makes that conjecture precise and locates the exact threshold.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it answers the QSE conjecture of Ducuara, Susa and Skrzypczyk (2024). It uses the steering-ellipsoid formalism of Jevtic et al., the rotationally optimized quantity of Costa and Angelo, and a purity estimate specializing Morelli et al. (2023), Theorem 1.",
+     "contribution": "After whitening Alice's marginal by a local filter, the state becomes canonical and the purity bound of the canonical-state lemma gives $\\Delta_B(\\rho)\\le(1-|a|^2)(1/2-c_B)$; a determinant scaling identity undoes the whitening. Three positive spin-flip overlaps then convert this into the bound on $\\mathrm F_3^2=\\|T\\|_F^2$. Explicit two-parameter families of states show that every centre length below $2/3$ carries a violation, so the threshold $2/3$ is sharp."
+    },
+    "zh": {
+     "title": "仅依赖椭球中心的 F3 上界与精确违背阈值 2/3",
+     "statement": "将两量子比特态写成 Bloch 形式 $\\rho=\\frac14(I\\otimes I+(a\\cdot\\sigma)\\otimes I+I\\otimes(b\\cdot\\sigma)+\\sum_{ij}T_{ij}\\sigma_i\\otimes\\sigma_j)$,其中 $a_i=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes I)$,$b_j=\\mathrm{tr}\\,\\rho(I\\otimes\\sigma_j)$,$T_{ij}=\\mathrm{tr}\\,\\rho(\\sigma_i\\otimes\\sigma_j)$。Bob 的操控椭球中心长度为:当 $|a|<1$ 时 $c_B=|(b-T^{\\mathsf T}a)/(1-|a|^2)|$,当 $|a|=1$ 时 $c_B=|b|$。令 $\\mathrm F_3(\\rho)$ 为在 $\\mathbb R^3$ 的单位向量 $\\alpha_1,\\alpha_2,\\alpha_3$ 与标准正交标架 $\\beta_1,\\beta_2,\\beta_3$ 上 $\\frac1{\\sqrt3}|\\sum_i\\alpha_i^{\\mathsf T}T\\beta_i|$ 的最大值(它等于 $\\|T\\|_F$)。则:(i) 每个两量子比特态都满足 $\\mathrm F_3(\\rho)\\le\\max\\{\\sqrt{3(1-c_B)},1\\}$;(ii) 对每个实数 $0\\le t<2/3$,存在两量子比特态使 $c_B=t$ 且 $\\mathrm F_3>1$;(iii) 因此允许存在 $\\mathrm F_3>1$ 的态的中心长度 $t$ 的集合恰为 $[0,2/3)$。",
+     "motivation": "Ducuara、Susa 和 Skrzypczyk 猜想两量子比特态的操控量 $\\mathrm F_3$ 仅由操控椭球中心长度的某个函数所界定,并通过数值估计当 $c_B\\gtrsim0.66$ 时不会出现违背($\\mathrm F_3>1$)。本结果使该猜想精确化,并给出确切阈值。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明;回答了 Ducuara、Susa 和 Skrzypczyk(2024)的 QSE 猜想。使用了 Jevtic 等人的操控椭球形式、Costa 与 Angelo 的旋转优化量,以及对 Morelli 等人(2023)定理 1 的纯度估计的特化。",
+     "contribution": "通过局域滤波将 Alice 的边缘态白化后,态变为规范态,由规范态引理的纯度界得到 $\\Delta_B(\\rho)\\le(1-|a|^2)(1/2-c_B)$;再用行列式缩放恒等式还原白化。随后三个正的自旋翻转重叠把它转化为对 $\\mathrm F_3^2=\\|T\\|_F^2$ 的上界。显式的双参数态族表明小于 $2/3$ 的每个中心长度都存在违背,因此阈值 $2/3$ 是精确的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the paper's headline theorem, but its proof needs the canonical-state lemma first.",
+     "zh": "这是论文的主要定理,但其证明首先需要规范态引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2911d7fdad21475c0189d9fb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Pauli matrices, the (Alice,Bob) Kronecker indexing, and the Bloch data `qseA`, `qseB`, `qseT` as real parts of tr(ρ(σ_i⊗I)) etc. reproduce Eq. (1). `qseCB` is Eq. (2) exactly, with (Tᵀa)_j = ∑_i T_ij a_i and the |a|=1 branch giving |b|. `qseF3` is the sSup of the bounded, nonempty set of Eq. (3) values over unit α_i and orthonormal β_i, so it equals the source maximum. The three conjuncts are the universal bound, the existence of a violating state for each t∈[0,2/3), and the set equality with `Set.Ico 0 (2/3)`, which is exactly the 'Consequently' sentence. Because c_B≤1 for states, no truncation pitfall arises in `Real.sqrt (3*(1-c))`. Nonvacuity holds because the witnesses ρ_{t,s} of Eq. (9) exist."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "4817f217ead5cbf9ac4c3cf217f7e1c0de71909203638cf29ef6616488eba4f3",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "3477e9fd95e9400a1e55984d970a5362ecf5fd6262dbde9a79a925130bc8039e",
+    "audit_sha256": "5dd7d9973464476e5351b940dffb60e9bd2f2fde9aadc4c6513e403ef39391b0"
+   }
+  },
+  {
+   "id": "direct-2911d7fdad21475c0189d9fb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 7739..7883 sha256 7e3b2ac312a0d0e9f20761865be4d7c024200dae0c819babd3b71dd42082485b; quote_2: bytes 6894..7011 sha256 ad40ed1f7055786e41560bb7ee2ac7d38d92cd05ffe081552a569b8c9ed91051"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Two-qubit density matrix: positive semidefinite with unit trace. -/\ndef qseIsState (ρ : QM4) : Prop := ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Alice marginal `η_A = tr_B η`. -/\ndef qsePtrB (X : QM4) : QM2 := fun i i' => ∑ j, X (i, j) (i', j)\n/-- Bob marginal `tr_A X`. -/\ndef qsePtrA (X : QM4) : QM2 := fun j j' => ∑ i, X (i, j) (i, j')\n\n/-- `Δ_B(X) = tr X² - tr (tr_A X)²` (note, Sec. 2), real part taken (it is real for\nHermitian `X`). -/\nnoncomputable def qseDeltaB (X : QM4) : ℝ :=\n  ((X * X).trace - (qsePtrA X * qsePtrA X).trace).re\n\n/-- Lemma 2: if `η` is a density matrix with `η_A = I/2` and Bob Bloch vector of length `c`,\nthen `η ≤ (1 - c/2) I₄` and `Δ_B(η) ≤ 1/2 - c`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ η : QM4, qseIsState η → qsePtrB η = (1 / 2 : ℂ) • (1 : QM2) →\n    ((((1 - qseNorm (qseB η) / 2 : ℝ) : ℂ) • (1 : QM4)) - η).PosSemidef ∧\n    qseDeltaB η ≤ 1 / 2 - qseNorm (qseB η)\n",
+   "target_sha256": "0752dd02bc60d088ac899af50a314b696a381bb53f0540abbcfbab5e80180062",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0752dd02bc60d088ac899af50a314b696a381bb53f0540abbcfbab5e80180062",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:13.999822556Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\eta_A=\\mathrm{tr}_B\\eta$ is Alice's reduced matrix; Bob's Bloch vector is $b_j=\\mathrm{tr}\\,\\eta(I\\otimes\\sigma_j)$, $c=|b|$. $\\Delta_B(X)=\\mathrm{tr}X^2-\\mathrm{tr}(\\mathrm{tr}_AX)^2$. $\\eta\\le(1-c/2)I_4$ is the Loewner order, i.e. $(1-c/2)I_4-\\eta$ is positive semidefinite.",
+     "domains": "$\\eta$ a two-qubit density matrix ($4\\times4$ complex).",
+     "quantifiers": "For every density matrix $\\eta$ with $\\eta_A=I/2$, with $c$ the length of its Bob Bloch vector: both conclusions hold.",
+     "assumptions": "$\\eta\\ge0$, $\\mathrm{tr}\\,\\eta=1$, $\\mathrm{tr}_B\\eta=I/2$.",
+     "conclusions": "$(1-c/2)I_4-\\eta\\succeq0$ and $\\Delta_B(\\eta)\\le1/2-c$.",
+     "boundaries": "$c=0$ (e.g. Bell state: $\\eta\\le I$, $\\Delta_B=1/2$) and $c=1$ (e.g. $\\frac12 I\\otimes|0\\rangle\\langle0|$: $\\eta\\le I/2$, $\\Delta_B=-1/2$) included.",
+     "nonvacuity": "Any Bell state or $I_4/4$ satisfies $\\eta_A=I/2$; canonical states with arbitrary $c\\in[0,1]$ exist, e.g. $\\frac12 I\\otimes\\rho_B$.",
+     "why_useful": "This is the canonical-state estimate that, after marginal whitening and the determinant scaling identity, yields the key inequality $\\Delta_B(\\rho)\\le(1-|a|^2)(1/2-c_B)$ (Eq. (4)) behind Theorem 1 and Corollary 3; the spectral bound gives the fully entangled fraction bound.",
+     "prerequisites": "Schmidt decomposition; positivity of the remainder after removing a leading eigenvector. The spectral part follows from Bravyi (2003), Eq. (2); the purity part is Morelli et al. (2023), Theorem 1 specialized to $a=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Canonical-state spectral and purity bound",
+     "statement": "Let $\\eta$ be a two-qubit density matrix with Alice marginal $\\eta_A=\\mathrm{tr}_B\\eta=I/2$, let $b_j=\\mathrm{tr}\\,\\eta(I\\otimes\\sigma_j)$ be Bob's Bloch vector and $c=|b|$. For a Hermitian two-qubit matrix $X$ put $\\Delta_B(X)=\\mathrm{tr}X^2-\\mathrm{tr}(\\mathrm{tr}_AX)^2$. Then $\\eta\\le(1-c/2)I_4$ in the Loewner order (i.e. $(1-c/2)I_4-\\eta$ is positive semidefinite) and $\\Delta_B(\\eta)\\le 1/2-c$.",
+     "motivation": "This canonical-state estimate is the engine behind the centre-only bounds: after marginal whitening it yields $\\Delta_B(\\rho)\\le(1-|a|^2)(1/2-c_B)$, and the spectral part gives the fully entangled fraction bound.",
+     "credit": "Reproved in the note by Ma and Zhang. The spectral assertion follows from Bravyi (2003), Eq. (2); the purity assertion specializes Morelli, Eltschka, Huber and Siewert (2023), Theorem 1, whose leading-eigenvector/remainder method the proof uses.",
+     "contribution": "Using a Schmidt decomposition one isolates a leading eigenvector of $\\eta$ and shows that the remainder stays positive semidefinite. The remainder's trace and Bob's marginal then control the largest eigenvalue by $1-c/2$ and the purity-type quantity $\\Delta_B$ by $1/2-c$. Both boundary cases $c=0$ (Bell states) and $c=1$ are consistent with the bounds."
+    },
+    "zh": {
+     "title": "规范态的谱界与纯度界",
+     "statement": "设 $\\eta$ 为两量子比特密度矩阵,其 Alice 边缘态 $\\eta_A=\\mathrm{tr}_B\\eta=I/2$;令 $b_j=\\mathrm{tr}\\,\\eta(I\\otimes\\sigma_j)$ 为 Bob 的 Bloch 向量,$c=|b|$。对 Hermite 两量子比特矩阵 $X$,记 $\\Delta_B(X)=\\mathrm{tr}X^2-\\mathrm{tr}(\\mathrm{tr}_AX)^2$。则在 Loewner 序下 $\\eta\\le(1-c/2)I_4$(即 $(1-c/2)I_4-\\eta$ 半正定),且 $\\Delta_B(\\eta)\\le 1/2-c$。",
+     "motivation": "该规范态估计是仅依赖中心的上界的核心:经边缘白化后得到 $\\Delta_B(\\rho)\\le(1-|a|^2)(1/2-c_B)$,其谱部分给出完全纠缠分数的上界。",
+     "credit": "由 Ma 和 Zhang 在该文中重新证明。谱部分源自 Bravyi(2003)式(2);纯度部分是 Morelli、Eltschka、Huber 和 Siewert(2023)定理 1 的特化,证明采用了其首特征向量/余项方法。",
+     "contribution": "利用 Schmidt 分解分离出 $\\eta$ 的首特征向量,并证明余项仍半正定。再由余项的迹与 Bob 的边缘态,把最大特征值控制在 $1-c/2$,并把纯度型量 $\\Delta_B$ 控制在 $1/2-c$。边界情形 $c=0$(Bell 态)与 $c=1$ 均与这些界一致。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained finite-dimensional matrix inequality with no filtering or optimization, and the other results build on it.",
+     "zh": "这是一个自足的有限维矩阵不等式,不涉及滤波或优化,且其他结果都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Hypotheses are a density matrix η with Alice marginal `qsePtrB η = (1/2)•1`, i.e. η_A=I/2, and c is the Bob Bloch length `qseNorm (qseB η)`, as in Lemma 2. The Loewner conclusion η≤(1-c/2)I₄ is encoded as PosSemidef of the difference. Δ_B is tr X² − tr(tr_A X)² with `qsePtrA` summing over Alice's index, and the real part is harmless for Hermitian η. Neither conclusion is weakened, and canonical states such as I/4 or Bell states make the hypotheses satisfiable."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "ed361fb9bd7a70635b3fa6bc37bb897f777a3a05419a7af03e9d53bfe6d1d8dc",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "4db1f6a8c214150485ee0101e68fc2689b4f81005aa69fca65715e855634ec6b",
+    "audit_sha256": "88ee77fc2db30be8a160e6772307191b2dbad5c13876387f931f1bd4b03fd424"
+   }
+  },
+  {
+   "id": "direct-c91b9285c27d7f009618575a",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 13647..13871 sha256 8242e34735f9b4b6bf7ed6a6f359ccd85ac7b70e2bade105d505a905d5cdc39f; quote_2: bytes 12976..13148 sha256 57502f6fe6f4da5bf75e3128c96deb2b8eab6f97346cc0ae9a2ca2f486ca9671"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Two-qubit density matrix: positive semidefinite with unit trace. -/\ndef qseIsState (ρ : QM4) : Prop := ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Bob's steering-ellipsoid centre length, Eq. (2). -/\nnoncomputable def qseCB (ρ : QM4) : ℝ :=\n  if qseNorm (qseA ρ) < 1 then\n    qseNorm (fun j => (qseB ρ j - ∑ i, qseT ρ i j * qseA ρ i) / (1 - qseNorm (qseA ρ) ^ 2))\n  else qseNorm (qseB ρ)\n\n/-- Normalized CHSH value `B = β/2` (note, Sec. 4), optimized over unit spin directions\n`a₁, a₂` (Alice) and `b₁, b₂` (Bob): `β = |E(a₁,b₁)+E(a₁,b₂)+E(a₂,b₁)-E(a₂,b₂)|`\nwith `E(x,y) = xᵀ T y`. -/\nnoncomputable def qseCHSH (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ a₁ a₂ b₁ b₂ : Fin 3 → ℝ,\n    ∑ k, a₁ k ^ 2 = 1 ∧ ∑ k, a₂ k ^ 2 = 1 ∧ ∑ k, b₁ k ^ 2 = 1 ∧ ∑ k, b₂ k ^ 2 = 1 ∧\n    x = |∑ k, ∑ l, qseT ρ k l * (a₁ k * (b₁ l + b₂ l) + a₂ k * (b₁ l - b₂ l))| / 2}\n\n/-- The maximally entangled unit vector `(U ⊗ I)|Φ⁺⟩`, components `U_{ij}/√2`; every unit\nmaximally entangled vector has this form for a unitary `U`. -/\nnoncomputable def qseMaxEnt (U : QM2) : Fin 2 × Fin 2 → ℂ :=\n  fun q => U q.1 q.2 / (Real.sqrt 2 : ℂ)\n\n/-- Fully entangled fraction `f(ρ) = max_e ⟨e|ρ|e⟩` over unit maximally entangled `e`\n(note, Sec. 4). -/\nnoncomputable def qseFEF (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ U ∈ Matrix.unitaryGroup (Fin 2) ℂ,\n    x = (star (qseMaxEnt U) ⬝ᵥ (ρ *ᵥ qseMaxEnt U)).re}\n\n/-- Corollary 3: `B(ρ) ≤ max{√(2(1-c_B)),1}` and `f(ρ) ≤ 1 - c_B/2` for every state; the CHSH\nbound is the exact supremum over states with `c_B = t` for every `t ∈ [0,1]`, and the\nfully-entangled-fraction bound is attained by a state with `c_B = t` for every `t ∈ [0,1]`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ ρ : QM4, qseIsState ρ →\n      qseCHSH ρ ≤ max (Real.sqrt (2 * (1 - qseCB ρ))) 1 ∧ qseFEF ρ ≤ 1 - qseCB ρ / 2) ∧\n  (∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n      IsLUB {x : ℝ | ∃ ρ : QM4, qseIsState ρ ∧ qseCB ρ = t ∧ x = qseCHSH ρ}\n        (max (Real.sqrt (2 * (1 - t))) 1)) ∧\n  (∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n      ∃ ρ : QM4, qseIsState ρ ∧ qseCB ρ = t ∧ qseFEF ρ = 1 - t / 2)\n",
+   "target_sha256": "02e80b023c72a1ea15c1aace6fdb706ac679f6cb9919bf87c135f0fe2f66c93f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "02e80b023c72a1ea15c1aace6fdb706ac679f6cb9919bf87c135f0fe2f66c93f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:22.542933132Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bloch data and $c_B$ as in Eqs. (1)-(2). $B(\\rho)=\\beta/2$ where $\\beta$ is the CHSH value optimized over spin observables $A_k=a_k\\cdot\\sigma$, $B_l=b_l\\cdot\\sigma$ (unit $a_1,a_2,b_1,b_2\\in\\mathbb R^3$): $\\beta=\\max|a_1^{\\mathsf T}T(b_1+b_2)+a_2^{\\mathsf T}T(b_1-b_2)|$; the note uses $B^2=s_1^2+s_2^2$ (two largest singular values of $T$). $f(\\rho)=\\max_e\\langle e|\\rho|e\\rangle$ over unit maximally entangled vectors $e$, i.e. $e=(U\\otimes I)|\\Phi^+\\rangle$, $U$ unitary.",
+     "domains": "$\\rho$ two-qubit density matrices; $t\\in[0,1]$.",
+     "quantifiers": "(i) For all states $\\rho$: $B(\\rho)\\le\\max\\{\\sqrt{2(1-c_B)},1\\}$ and $f(\\rho)\\le1-c_B/2$. (ii) For all $t\\in[0,1]$: $\\sup\\{B(\\rho):c_B(\\rho)=t\\}=\\max\\{\\sqrt{2(1-t)},1\\}$. (iii) For all $t\\in[0,1]$ there exists $\\rho$ with $c_B(\\rho)=t$ and $f(\\rho)=1-t/2$.",
+     "assumptions": "$\\rho$ is a density matrix.",
+     "conclusions": "The two universal bounds, sharpness of the CHSH bound as a supremum at every centre length, and attainment of the fully entangled fraction bound at every centre length.",
+     "boundaries": "Endpoints $t=0$ and $t=1$ included; at $t=1$ the product $|00\\rangle$ gives $B=1$, $f=1/2$. For $1/2<t<1$ the CHSH supremum 1 is approached as $s\\uparrow1$.",
+     "nonvacuity": "Witnesses $\\rho_{t,s}$ of Eq. (9) with $0\\le t<1$, $0\\le s<1$: $s=0$, $t\\le1/2$ gives $B^2=2(1-t)$; $s=t/(2-t)$ gives $\\langle\\Phi^+|\\rho_{t,s}|\\Phi^+\\rangle=1-t/2$.",
+     "why_useful": "Resolves Conjectures 1 and 2 of Milne et al. (2014), Section V, for all two-qubit states (they proved canonical-state versions), and supplies the CHSH centre criterion used in Corollary 4.",
+     "prerequisites": "Eq. (4) ($\\Delta_B$ bound via Lemma 2), the spin-flip identity Eq. (7) with $n$ a left singular vector for $s_3$, Horodecki formula $B^2=s_1^2+s_2^2$, and the spectral part of Lemma 2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp centre-only CHSH and fully-entangled-fraction bounds",
+     "statement": "With $a,b,T$ and $c_B$ as in the Bloch form of a two-qubit state, let $B(\\rho)=\\beta/2$, where $\\beta=\\max|a_1^{\\mathsf T}T(b_1+b_2)+a_2^{\\mathsf T}T(b_1-b_2)|$ over unit vectors $a_1,a_2,b_1,b_2\\in\\mathbb R^3$ (so $B^2=s_1^2+s_2^2$, the two largest squared singular values of $T$). Let $f(\\rho)=\\max_e\\langle e|\\rho|e\\rangle$ over unit maximally entangled vectors $e=(U\\otimes I)|\\Phi^+\\rangle$, $U$ unitary. Then (i) every two-qubit state satisfies $B(\\rho)\\le\\max\\{\\sqrt{2(1-c_B)},1\\}$ and $f(\\rho)\\le1-c_B/2$; (ii) for each $t\\in[0,1]$, $\\sup\\{B(\\rho):c_B(\\rho)=t\\}=\\max\\{\\sqrt{2(1-t)},1\\}$; (iii) for each $t\\in[0,1]$ there is a state with $c_B(\\rho)=t$ and $f(\\rho)=1-t/2$.",
+     "motivation": "Milne, Jennings, Jevtic and Rudolph (2014) proved such bounds for canonical states and conjectured them for all states. This settles the general case and supplies the CHSH centre criterion used for filtering.",
+     "credit": "Proved by Ma and Zhang; it extends Milne, Jennings, Jevtic and Rudolph (2014), Theorems 1 and 3 (canonical states) and answers their Conjectures 1-2. It uses the CHSH optimization formula cited from DSS and Milne et al.",
+     "contribution": "The proof reuses the $\\Delta_B$ bound of the canonical-state lemma after whitening, combined with the spin-flip overlap identity applied along a left singular vector for $s_3$ and the Horodecki formula $B^2=s_1^2+s_2^2$. The fully-entangled-fraction bound follows from the spectral part of the lemma. Sharpness and attainment come from the explicit two-parameter family of states used for the $\\mathrm F_3$ threshold."
+    },
+    "zh": {
+     "title": "仅依赖中心的 CHSH 与完全纠缠分数的精确上界",
+     "statement": "设 $a,b,T$ 与 $c_B$ 为两量子比特态 Bloch 形式中的相应量。令 $B(\\rho)=\\beta/2$,其中 $\\beta=\\max|a_1^{\\mathsf T}T(b_1+b_2)+a_2^{\\mathsf T}T(b_1-b_2)|$,在 $\\mathbb R^3$ 的单位向量 $a_1,a_2,b_1,b_2$ 上取最大(故 $B^2=s_1^2+s_2^2$,即 $T$ 最大两个奇异值的平方和)。令 $f(\\rho)=\\max_e\\langle e|\\rho|e\\rangle$,$e=(U\\otimes I)|\\Phi^+\\rangle$ 遍历单位最大纠缠向量($U$ 为酉矩阵)。则:(i) 每个两量子比特态满足 $B(\\rho)\\le\\max\\{\\sqrt{2(1-c_B)},1\\}$ 与 $f(\\rho)\\le1-c_B/2$;(ii) 对每个 $t\\in[0,1]$,$\\sup\\{B(\\rho):c_B(\\rho)=t\\}=\\max\\{\\sqrt{2(1-t)},1\\}$;(iii) 对每个 $t\\in[0,1]$,存在态使 $c_B(\\rho)=t$ 且 $f(\\rho)=1-t/2$。",
+     "motivation": "Milne、Jennings、Jevtic 和 Rudolph(2014)对规范态证明了此类上界,并猜想其对一般态成立。本结果解决了一般情形,并给出滤波中使用的 CHSH 中心判据。",
+     "credit": "由 Ma 和 Zhang 证明;推广了 Milne、Jennings、Jevtic 和 Rudolph(2014)的定理 1 和 3(规范态),并回答了其猜想 1-2。使用了 DSS 与 Milne 等人引用的 CHSH 优化公式。",
+     "contribution": "证明在白化后沿用规范态引理的 $\\Delta_B$ 界,结合沿 $s_3$ 对应的左奇异向量作用的自旋翻转重叠恒等式以及 Horodecki 公式 $B^2=s_1^2+s_2^2$。完全纠缠分数的界由引理的谱部分得到。精确性与可达性来自用于 $\\mathrm F_3$ 阈值的显式双参数态族。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It runs parallel to the main theorem with the same machinery and adds the CHSH and fidelity versions.",
+     "zh": "它与主定理使用相同的工具并行展开,并增加了 CHSH 与保真度版本。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2911d7fdad21475c0189d9fb"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a4cdffb415a94c8ed0f4d078"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`qseCHSH` is the standard optimized CHSH expression |a₁ᵀT(b₁+b₂)+a₂ᵀT(b₁−b₂)|/2 over unit directions, which is the normalization B=β/2 the source uses. `qseFEF` takes the supremum over unitaries U of ⟨e|ρ|e⟩ with e_{ij}=U_{ij}/√2, which parametrizes exactly the unit maximally entangled vectors. The universal bounds, the sharp supremum at every t∈[0,1] (as `IsLUB` of {B(ρ): c_B(ρ)=t}), and attainment of 1−t/2 for every t∈[0,1] are exactly the three assertions of the corollary. `IsLUB` correctly allows the non-attained supremum 1 for 1/2<t<1."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "d26728547a277f7882316773a2189d09ce3f2de80508b9b35b42bcd7877c46e8",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "fc76d737e0dba443f4788eb535bb15902a73a3dbb31fef9c1d448b8157a53667",
+    "audit_sha256": "d24cdb99a5b261443544cb06073c59bccb41856ee1bb91948f963164f175db81"
+   }
+  },
+  {
+   "id": "direct-a0cec0b9ca2ac6b4b40c716e",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 15793..16110 sha256 0fe63a18c3ba70e26b5a41a19bf1489eeffc8d938284755407e86d4dc80e4cc2; quote_2: bytes 15337..15523 sha256 cc5f9e07d8c1d3cb0f21b1a70fe8c1bd9a160b25c61aeca3c6e4d2b9c34db96e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Two-qubit density matrix: positive semidefinite with unit trace. -/\ndef qseIsState (ρ : QM4) : Prop := ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Bob's steering-ellipsoid centre length, Eq. (2). -/\nnoncomputable def qseCB (ρ : QM4) : ℝ :=\n  if qseNorm (qseA ρ) < 1 then\n    qseNorm (fun j => (qseB ρ j - ∑ i, qseT ρ i j * qseA ρ i) / (1 - qseNorm (qseA ρ) ^ 2))\n  else qseNorm (qseB ρ)\n\n/-- Alice's centre length `c_A`: exchange `a, b` and transpose `T` in Eq. (2). -/\nnoncomputable def qseCA (ρ : QM4) : ℝ :=\n  if qseNorm (qseB ρ) < 1 then\n    qseNorm (fun i => (qseA ρ i - ∑ j, qseT ρ i j * qseB ρ j) / (1 - qseNorm (qseB ρ) ^ 2))\n  else qseNorm (qseA ρ)\n\n/-- The optimized three-setting steering quantity, Eq. (3). -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Normalized CHSH value `B = β/2` (note, Sec. 4), optimized over unit spin directions. -/\nnoncomputable def qseCHSH (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ a₁ a₂ b₁ b₂ : Fin 3 → ℝ,\n    ∑ k, a₁ k ^ 2 = 1 ∧ ∑ k, a₂ k ^ 2 = 1 ∧ ∑ k, b₁ k ^ 2 = 1 ∧ ∑ k, b₂ k ^ 2 = 1 ∧\n    x = |∑ k, ∑ l, qseT ρ k l * (a₁ k * (b₁ l + b₂ l) + a₂ k * (b₁ l - b₂ l))| / 2}\n\n/-- Alice-filtered normalized state `ρ_K = (K⊗I)ρ(K†⊗I)/tr[(K†K⊗I)ρ]` (note, Sec. 5). -/\nnoncomputable def qseFiltA (K : QM2) (ρ : QM4) : QM4 :=\n  let M := (K ⊗ₖ (1 : QM2)) * ρ * (Kᴴ ⊗ₖ (1 : QM2))\n  (M.trace)⁻¹ • M\n/-- Bob-filtered normalized state (exchange of parties). -/\nnoncomputable def qseFiltB (K : QM2) (ρ : QM4) : QM4 :=\n  let M := ((1 : QM2) ⊗ₖ K) * ρ * ((1 : QM2) ⊗ₖ Kᴴ)\n  (M.trace)⁻¹ • M\n\n/-- `HF_{3A}(ρ) = sup_K F₃(ρ_K)` over invertible Alice filters (note, Sec. 5). -/\nnoncomputable def qseHFA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltA K ρ)}\n/-- `HF_{3B}`: Bob filters. -/\nnoncomputable def qseHFB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltB K ρ)}\n/-- `HB_A`: one-sided Alice-filtered normalized CHSH. -/\nnoncomputable def qseHBA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltA K ρ)}\n/-- `HB_B`: one-sided Bob-filtered normalized CHSH. -/\nnoncomputable def qseHBB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltB K ρ)}\n\n/-- Corollary 4 (corrected Result 2 of DSS and its CHSH counterpart). -/\ndef wishpool_target_prop : Prop :=\n  ∀ ρ : QM4, qseIsState ρ →\n    (2 / 3 ≤ qseCB ρ → qseHFA ρ ≤ 1) ∧\n    (2 / 3 ≤ qseCA ρ → qseHFB ρ ≤ 1) ∧\n    (1 / 2 ≤ qseCB ρ → qseHBA ρ ≤ 1) ∧\n    (1 / 2 ≤ qseCA ρ → qseHBB ρ ≤ 1)\n",
+   "target_sha256": "112295bf79235416342a3808a13ff86d59818a5073a03c154b516b97961dfdbc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "112295bf79235416342a3808a13ff86d59818a5073a03c154b516b97961dfdbc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:31.812733561Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For invertible $K\\in M_2(\\mathbb C)$, $\\rho_K=(K\\otimes I)\\rho(K^\\dagger\\otimes I)/\\mathrm{tr}[(K^\\dagger K\\otimes I)\\rho]$; $\\mathrm{HF}_{3A}(\\rho)=\\sup_K\\mathrm F_3(\\rho_K)$; $\\mathrm{HF}_{3B}$ by exchanging parties (Bob filter $I\\otimes K$). $\\mathrm{HB}_A,\\mathrm{HB}_B$ are the same suprema of the normalized CHSH value $B$. $c_A$ is $c_B$ with $a,b$ exchanged and $T$ transposed. $\\mathrm F_3$, $B$, $c_B$ as in Eqs. (1)-(3) and Sec. 4.",
+     "domains": "$\\rho$ two-qubit density matrices; filters $K$ invertible complex $2\\times2$ matrices.",
+     "quantifiers": "For every state $\\rho$: four implications.",
+     "assumptions": "$\\rho$ is a density matrix; each implication assumes the stated centre inequality.",
+     "conclusions": "$c_B\\ge2/3\\Rightarrow\\mathrm{HF}_{3A}(\\rho)\\le1$; $c_A\\ge2/3\\Rightarrow\\mathrm{HF}_{3B}(\\rho)\\le1$; $c_B\\ge1/2\\Rightarrow\\mathrm{HB}_A(\\rho)\\le1$; $c_A\\ge1/2\\Rightarrow\\mathrm{HB}_B(\\rho)\\le1$.",
+     "boundaries": "Equality $c=2/3$ (resp. $1/2$) included, as stated ('including equality in Result 1').",
+     "nonvacuity": "E.g. $\\omega_p$ with $0<p\\le1/2$ has $c_A=c_B=2(1-p)/(2-p)\\ge2/3$ (proof of Corollary 6); product states have $c_B=|b|$ arbitrary in $[0,1]$.",
+     "why_useful": "Makes the one-sided filtering criterion of DSS Result 2 unconditional at the corrected threshold (their literal cutoff 0.66 is refuted by Eq. (11)), and gives the CHSH analogue; used to certify inaccessibility in Corollaries 6-8.",
+     "prerequisites": "Theorem 1 and Corollary 3 (with either party's centre), invariance of Bob's steering ellipsoid under invertible Alice filters (Jevtic et al., DSS), and $\\mathrm F_3=\\|T\\|_F$ being transpose invariant."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected one-sided filtering criterion and its CHSH counterpart",
+     "statement": "For an invertible $K\\in M_2(\\mathbb C)$ and a two-qubit state $\\rho$, let $\\rho_K=(K\\otimes I)\\rho(K^\\dagger\\otimes I)/\\mathrm{tr}[(K^\\dagger K\\otimes I)\\rho]$, and put $\\mathrm{HF}_{3A}(\\rho)=\\sup_K\\mathrm F_3(\\rho_K)$; $\\mathrm{HF}_{3B}$ is defined with Bob filters $I\\otimes K$. Let $\\mathrm{HB}_A,\\mathrm{HB}_B$ be the same suprema of the normalized CHSH value $B$, and $c_A$ be $c_B$ with the roles of the parties exchanged. Then for every two-qubit state: $c_B\\ge2/3\\Rightarrow\\mathrm{HF}_{3A}(\\rho)\\le1$; $c_A\\ge2/3\\Rightarrow\\mathrm{HF}_{3B}(\\rho)\\le1$; $c_B\\ge1/2\\Rightarrow\\mathrm{HB}_A(\\rho)\\le1$; and $c_A\\ge1/2\\Rightarrow\\mathrm{HB}_B(\\rho)\\le1$.",
+     "motivation": "Ducuara, Susa and Skrzypczyk gave a filtering criterion (their Result 2) at the numerical cutoff 0.66; with the exact $2/3$ threshold, a large centre length certifies that no local filter on one side can reveal a hidden violation.",
+     "credit": "Proved by Ma and Zhang, correcting Result 2 of Ducuara, Susa and Skrzypczyk (2024). The invariance of the steering ellipsoid under local filters is from Jevtic et al. (2014) and DSS.",
+     "contribution": "Filtering by Alice leaves Bob's steering ellipsoid, hence $c_B$, unchanged. Applying the centre-only bounds of the main theorem and the CHSH corollary to each filtered state $\\rho_K$ then gives $\\mathrm F_3(\\rho_K)\\le1$ and $B(\\rho_K)\\le1$ for all $K$ once $c_B\\ge2/3$, respectively $\\ge1/2$. The Bob-side statements follow by exchanging parties, using that $\\mathrm F_3=\\|T\\|_F$ is transpose-invariant."
+    },
+    "zh": {
+     "title": "修正后的单侧滤波判据及其 CHSH 对应版本",
+     "statement": "对可逆矩阵 $K\\in M_2(\\mathbb C)$ 与两量子比特态 $\\rho$,令 $\\rho_K=(K\\otimes I)\\rho(K^\\dagger\\otimes I)/\\mathrm{tr}[(K^\\dagger K\\otimes I)\\rho]$,并记 $\\mathrm{HF}_{3A}(\\rho)=\\sup_K\\mathrm F_3(\\rho_K)$;$\\mathrm{HF}_{3B}$ 用 Bob 滤波 $I\\otimes K$ 同样定义。$\\mathrm{HB}_A,\\mathrm{HB}_B$ 为归一化 CHSH 值 $B$ 的同类上确界,$c_A$ 为交换双方角色后的 $c_B$。则对每个两量子比特态:$c_B\\ge2/3\\Rightarrow\\mathrm{HF}_{3A}(\\rho)\\le1$;$c_A\\ge2/3\\Rightarrow\\mathrm{HF}_{3B}(\\rho)\\le1$;$c_B\\ge1/2\\Rightarrow\\mathrm{HB}_A(\\rho)\\le1$;$c_A\\ge1/2\\Rightarrow\\mathrm{HB}_B(\\rho)\\le1$。",
+     "motivation": "Ducuara、Susa 和 Skrzypczyk 以数值截断 0.66 给出了滤波判据(其结果 2);有了精确阈值 $2/3$,较大的中心长度即可保证任何一侧的局域滤波都无法揭示隐藏违背。",
+     "credit": "由 Ma 和 Zhang 证明,修正了 Ducuara、Susa 和 Skrzypczyk(2024)的结果 2。操控椭球在局域滤波下的不变性来自 Jevtic 等人(2014)与 DSS。",
+     "contribution": "Alice 的滤波不改变 Bob 的操控椭球,因此 $c_B$ 不变。对每个滤波后的态 $\\rho_K$ 应用主定理的仅依赖中心的上界及 CHSH 推论,当 $c_B\\ge2/3$(相应地 $\\ge1/2$)时对所有 $K$ 得到 $\\mathrm F_3(\\rho_K)\\le1$ 与 $B(\\rho_K)\\le1$。Bob 一侧的结论通过交换双方得到,这里用到 $\\mathrm F_3=\\|T\\|_F$ 对转置不变。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary-style argument once the centre-only bounds are available; it feeds all the example families.",
+     "zh": "在得到仅依赖中心的上界后,这是一个简短的推论式论证;它为所有示例态族提供基础。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a4cdffb415a94c8ed0f4d078"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c91b9285c27d7f009618575a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Alice-filtered state divides (K⊗I)ρ(K†⊗I) by its trace, which equals tr[(K†K⊗I)ρ]. HF/HB are suprema over invertible filters (`IsUnit K.det`), and these sets are nonempty and bounded, so sSup is the genuine supremum. Allowing limiting filters does not change a supremum. `qseCA` correctly swaps a and b and transposes T. The four implications use non-strict ≥ thresholds 2/3, 2/3, 1/2, 1/2 with the right pairing (c_B governs Alice filters, c_A governs Bob filters), exactly as in the corollary."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "a52360ed77f81832ceb1c4857a16ce795ca2aad8cb8c9bdd7317651fe23cf37d",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "0c56ed73ec1d6079bad634b93505462ff348add5274444a012458b025cecb89b",
+    "audit_sha256": "f4c879cd14999793945aef227456834ba8558f9f3df5c1d23aad081c51a4e171"
+   }
+  },
+  {
+   "id": "direct-3cafc6fb9fc85f55ef18fe4e",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 16955..17076 sha256 635959d0d48b0bef83e082fad975126c124642222fd088675bb8cf9919050fa0; quote_2: bytes 17120..17200 sha256 efd5e0c71d1c7f00d6e6ed35700e28a2ee5589eb0ce1ba511810187e5f7d60f4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Two-qubit density matrix: positive semidefinite with unit trace. -/\ndef qseIsState (ρ : QM4) : Prop := ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- The optimized three-setting steering quantity, Eq. (3). -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Alice-filtered normalized state `ρ_K = (K⊗I)ρ(K†⊗I)/tr[(K†K⊗I)ρ]` (note, Sec. 5). -/\nnoncomputable def qseFiltA (K : QM2) (ρ : QM4) : QM4 :=\n  let M := (K ⊗ₖ (1 : QM2)) * ρ * (Kᴴ ⊗ₖ (1 : QM2))\n  (M.trace)⁻¹ • M\n\n/-- Lemma 5 (general Alice-filter formula, Eq. (12)): if `K†K = λ(I + u·σ)` with `λ > 0`,\n`|u| < 1`, then\n`F₃(ρ_K)² = ((1-|u|²)(E-|b|²) + |b + Tᵀu|²) / (1 + a·u)²`, where `E = ‖T‖_F²`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ ρ : QM4, qseIsState ρ →\n  ∀ (K : QM2) (u : Fin 3 → ℝ) (lam : ℝ), 0 < lam → qseNorm u < 1 →\n    Kᴴ * K = (lam : ℂ) • ((1 : QM2) + ∑ i, ((u i : ℝ) : ℂ) • qsePauli i) →\n    qseF3 (qseFiltA K ρ) ^ 2 =\n      ((1 - qseNorm u ^ 2) * ((∑ i, ∑ j, qseT ρ i j ^ 2) - qseNorm (qseB ρ) ^ 2) +\n          ∑ j, (qseB ρ j + ∑ i, qseT ρ i j * u i) ^ 2) /\n        (1 + ∑ i, qseA ρ i * u i) ^ 2\n",
+   "target_sha256": "87c3f0a7c08e5b3971556d54e06974376933bf18a78494a03473275929863ea0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "87c3f0a7c08e5b3971556d54e06974376933bf18a78494a03473275929863ea0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:41.622338638Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\rho_K$ the normalized Alice-filtered state (Sec. 5); $a,b,T$ the Bloch data of $\\rho$ (Eq. (1)); $E=\\|T\\|_F^2=\\sum_{ij}T_{ij}^2$; $\\mathrm F_3$ as in Eq. (3); $(T^{\\mathsf T}u)_j=\\sum_iT_{ij}u_i$.",
+     "domains": "$\\rho$ two-qubit density matrix; $K\\in M_2(\\mathbb C)$; $u\\in\\mathbb R^3$; scalar $\\lambda>0$.",
+     "quantifiers": "For every state $\\rho$, every $K$, $u$ and $\\lambda>0$ with $|u|<1$ and $K^\\dagger K=\\lambda(I+u\\cdot\\sigma)$: the identity holds.",
+     "assumptions": "$\\rho$ a density matrix; $K^\\dagger K=\\lambda(I+u\\cdot\\sigma)$ with $\\lambda>0$ ('up to a positive scalar') and $|u|<1$ (which makes $K$ invertible).",
+     "conclusions": "$\\mathrm F_3(\\rho_K)^2=\\dfrac{(1-|u|^2)(E-|b|^2)+|b+T^{\\mathsf T}u|^2}{(1+a\\cdot u)^2}$.",
+     "boundaries": "$u=0$ (unitary filters) gives $\\mathrm F_3^2=E$; $|u|=1$ (rank-one effects) excluded. The denominator $1+a\\cdot u>0$ since $|a|\\le1$, $|u|<1$.",
+     "nonvacuity": "$K=I$, $u=0$, $\\lambda=1$ for any state; the diagonal filters $K_x=\\mathrm{diag}(\\sqrt x,1)$ used in Corollary 6.",
+     "why_useful": "Reduces the one-sided filtering optimization of $\\mathrm F_3$ to an explicit rational function of $u$ in the open unit ball; used to prove optimality of diagonal filters for $\\omega_p$ and of $u=0$ for $\\tau_p$ (Corollaries 6, 7).",
+     "prerequisites": "Determinant scaling identity Eq. (5), $4\\Delta_B=E-1+|a|^2-|b|^2$, invariance of $\\mathrm F_3$ under local unitaries, and $\\mathrm F_3=\\sqrt E$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed formula for F3 after a general Alice filter",
+     "statement": "Let $\\rho$ be a two-qubit state with Bloch data $a,b,T$, and $E=\\|T\\|_F^2=\\sum_{ij}T_{ij}^2$. Let $K\\in M_2(\\mathbb C)$ satisfy $K^\\dagger K=\\lambda(I+u\\cdot\\sigma)$ with $\\lambda>0$, $u\\in\\mathbb R^3$, $|u|<1$, and let $\\rho_K$ be the normalized Alice-filtered state. Then $\\mathrm F_3(\\rho_K)^2=\\dfrac{(1-|u|^2)(E-|b|^2)+|b+T^{\\mathsf T}u|^2}{(1+a\\cdot u)^2}$, where $(T^{\\mathsf T}u)_j=\\sum_iT_{ij}u_i$.",
+     "motivation": "It reduces the optimization of $\\mathrm F_3$ over one-sided filters to an explicit rational function of $u$ in the open unit ball, making the full filtering optimum computable for concrete families.",
+     "credit": "Proved by Ma and Zhang in the note.",
+     "contribution": "Up to a local unitary, any filter is determined by the positive effect $K^\\dagger K$. One tracks how the filter acts on $a$, $b$ and $T$, and uses the determinant scaling identity together with $4\\Delta_B=E-1+|a|^2-|b|^2$ and $\\mathrm F_3=\\sqrt E$ to read off the filtered $E$. The case $u=0$ recovers $\\mathrm F_3^2=E$ for unitary filters."
+    },
+    "zh": {
+     "title": "一般 Alice 滤波后 F3 的闭式公式",
+     "statement": "设 $\\rho$ 为两量子比特态,Bloch 数据为 $a,b,T$,$E=\\|T\\|_F^2=\\sum_{ij}T_{ij}^2$。设 $K\\in M_2(\\mathbb C)$ 满足 $K^\\dagger K=\\lambda(I+u\\cdot\\sigma)$,其中 $\\lambda>0$,$u\\in\\mathbb R^3$,$|u|<1$,$\\rho_K$ 为归一化的 Alice 滤波态。则 $\\mathrm F_3(\\rho_K)^2=\\dfrac{(1-|u|^2)(E-|b|^2)+|b+T^{\\mathsf T}u|^2}{(1+a\\cdot u)^2}$,其中 $(T^{\\mathsf T}u)_j=\\sum_iT_{ij}u_i$。",
+     "motivation": "它把对单侧滤波的 $\\mathrm F_3$ 优化化为开单位球内 $u$ 的显式有理函数,使具体态族的完整滤波最优值可以计算。",
+     "credit": "由 Ma 和 Zhang 在该文中证明。",
+     "contribution": "至多相差一个局域酉变换,任何滤波由正效应 $K^\\dagger K$ 决定。追踪滤波对 $a$、$b$、$T$ 的作用,并利用行列式缩放恒等式、$4\\Delta_B=E-1+|a|^2-|b|^2$ 与 $\\mathrm F_3=\\sqrt E$ 读出滤波后的 $E$。当 $u=0$ 时还原酉滤波下的 $\\mathrm F_3^2=E$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained algebraic identity that needs only the Bloch-vector calculus, and it is the tool for the example families.",
+     "zh": "这是仅需 Bloch 向量运算的自足代数恒等式,也是处理示例态族的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypothesis K†K = λ(I+u·σ) with λ>0 and |u|<1 encodes 'positive effect up to a positive scalar' faithfully, and it forces K to be invertible. The right-hand side reproduces Eq. (12): E=∑T_ij², |b|², |b+Tᵀu|² with (Tᵀu)_j=∑_i T_ij u_i, and the denominator (1+a·u)², which is positive for states. The identity is asserted for all states and all such K, as in the source, with no added or dropped assumptions."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "c4522ffe996a9bb50aceb66101633e02917671a75e159f80aae7aeca192af515",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "c74d770458a19d6a7bf4427e6ca1edf36c1c258ad52012e2e74f8e177807bec8",
+    "audit_sha256": "8c9832e53905a0c47446c03863c618c283ff642991e84b9ebdcc022f91d92b70"
+   }
+  },
+  {
+   "id": "direct-4999d6cb8b6d01b7ca361e39",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 18381..18594 sha256 d93fa729a996259a2f985dadb888708a62c994c3e9d291da8a49324bee037b78; quote_2: bytes 18634..18796 sha256 79dcf9639990a0828a02e3f7544fe297579561fcb2ec169340c286fb685b1ab5; quote_3: bytes 18812..19202 sha256 daab79bc02b9f59ea5df5a496bf14febf1c0ce7897d5f0034f5ec06805cebe39"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- The optimized three-setting steering quantity, Eq. (3). -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Normalized CHSH value `B = β/2` (note, Sec. 4), optimized over unit spin directions. -/\nnoncomputable def qseCHSH (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ a₁ a₂ b₁ b₂ : Fin 3 → ℝ,\n    ∑ k, a₁ k ^ 2 = 1 ∧ ∑ k, a₂ k ^ 2 = 1 ∧ ∑ k, b₁ k ^ 2 = 1 ∧ ∑ k, b₂ k ^ 2 = 1 ∧\n    x = |∑ k, ∑ l, qseT ρ k l * (a₁ k * (b₁ l + b₂ l) + a₂ k * (b₁ l - b₂ l))| / 2}\n\n/-- Alice-filtered normalized state `ρ_K = (K⊗I)ρ(K†⊗I)/tr[(K†K⊗I)ρ]` (note, Sec. 5). -/\nnoncomputable def qseFiltA (K : QM2) (ρ : QM4) : QM4 :=\n  let M := (K ⊗ₖ (1 : QM2)) * ρ * (Kᴴ ⊗ₖ (1 : QM2))\n  (M.trace)⁻¹ • M\n/-- Bob-filtered normalized state (exchange of parties). -/\nnoncomputable def qseFiltB (K : QM2) (ρ : QM4) : QM4 :=\n  let M := ((1 : QM2) ⊗ₖ K) * ρ * ((1 : QM2) ⊗ₖ Kᴴ)\n  (M.trace)⁻¹ • M\n/-- Two-sided filtered normalized state `(K_A⊗K_B)ρ(K_A⊗K_B)†/tr[...]`. -/\nnoncomputable def qseFiltAB (KA KB : QM2) (ρ : QM4) : QM4 :=\n  let M := (KA ⊗ₖ KB) * ρ * (KAᴴ ⊗ₖ KBᴴ)\n  (M.trace)⁻¹ • M\n\n/-- `HF_{3A}(ρ) = sup_K F₃(ρ_K)` over invertible Alice filters (note, Sec. 5). -/\nnoncomputable def qseHFA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltA K ρ)}\n/-- `HF_{3B}`: Bob filters. -/\nnoncomputable def qseHFB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltB K ρ)}\n/-- `HB_A`: one-sided Alice-filtered normalized CHSH. -/\nnoncomputable def qseHBA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltA K ρ)}\n/-- `HB_B`: one-sided Bob-filtered normalized CHSH. -/\nnoncomputable def qseHBB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltB K ρ)}\n/-- Two-sided filtered supremum of `F₃`. -/\nnoncomputable def qseHFAB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ KA KB : QM2, IsUnit KA.det ∧ IsUnit KB.det ∧\n    x = qseF3 (qseFiltAB KA KB ρ)}\n/-- Two-sided filtered supremum of normalized CHSH. -/\nnoncomputable def qseHBAB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ KA KB : QM2, IsUnit KA.det ∧ IsUnit KB.det ∧\n    x = qseCHSH (qseFiltAB KA KB ρ)}\n\n/-- Projector `|v⟩⟨v|`. -/\nnoncomputable def qseProj (v : Fin 2 × Fin 2 → ℂ) : QM4 := Matrix.vecMulVec v (star v)\n\n/-- `|Ψ⁻⟩ = (|01⟩ - |10⟩)/√2`. -/\nnoncomputable def qsePsiMinus : Fin 2 × Fin 2 → ℂ :=\n  fun q => if q = (0, 1) then 1 / (Real.sqrt 2 : ℂ)\n    else if q = (1, 0) then -(1 / (Real.sqrt 2 : ℂ)) else 0\n\n/-- `|00⟩`. -/\nnoncomputable def qseKet00 : Fin 2 × Fin 2 → ℂ := fun q => if q = (0, 0) then 1 else 0\n\n/-- The quasi-distillable family `ω_p = p|Ψ⁻⟩⟨Ψ⁻| + (1-p)|00⟩⟨00|` (Eq. (13) of DSS). -/\nnoncomputable def qseOmega (p : ℝ) : QM4 :=\n  (p : ℂ) • qseProj qsePsiMinus + ((1 - p : ℝ) : ℂ) • qseProj qseKet00\n\n/-- The claimed one-sided optimum, Eq. (14). -/\nnoncomputable def qseOmegaOpt (p : ℝ) : ℝ :=\n  if p ≤ 1 / 2 then 1 else Real.sqrt (1 + 2 * (2 * p - 1) ^ 2 / (-3 * p ^ 2 + 6 * p - 2))\n\n/-- Corollary 6. -/\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℝ, 0 ≤ p → p ≤ 1 →\n    qseHFA (qseOmega p) = qseOmegaOpt p ∧\n    qseHFB (qseOmega p) = qseOmegaOpt p ∧\n    (0 < p → qseHFAB (qseOmega p) = Real.sqrt 3) ∧\n    (1 < qseHBA (qseOmega p) ↔ 2 / 3 < p) ∧\n    (1 < qseHBB (qseOmega p) ↔ 2 / 3 < p) ∧\n    (0 < p → qseHBAB (qseOmega p) = Real.sqrt 2) ∧\n    (1 < qseF3 (qseOmega p) ↔ 2 / 3 < p) ∧\n    (1 < qseCHSH (qseOmega p) ↔ 1 / Real.sqrt 2 < p)\n",
+   "target_sha256": "a5b9e2db81a2bc8ef1bd2edc889a9f5759ccb68a024414b30b7aa14a54797fe1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a5b9e2db81a2bc8ef1bd2edc889a9f5759ccb68a024414b30b7aa14a54797fe1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:50.748364034Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\omega_p=p|\\Psi^-\\rangle\\langle\\Psi^-|+(1-p)|00\\rangle\\langle00|$, $|\\Psi^-\\rangle=(|01\\rangle-|10\\rangle)/\\sqrt2$. $\\mathrm{HF}_{3A},\\mathrm{HF}_{3B},\\mathrm{HB}_A,\\mathrm{HB}_B$ one-sided filtered suprema (Sec. 5); the two-sided suprema are $\\sup_{K_A,K_B}$ over invertible filters of $\\mathrm F_3$ resp. $B$ of $(K_A\\otimes K_B)\\rho(K_A\\otimes K_B)^\\dagger/\\mathrm{tr}[\\cdot]$.",
+     "domains": "$p\\in[0,1]$ real.",
+     "quantifiers": "For every $p\\in[0,1]$ the listed equalities/equivalences hold; the two-sided statements for every $p\\in(0,1]$.",
+     "assumptions": "$0\\le p\\le1$ (for two-sided suprema also $p>0$).",
+     "conclusions": "$\\mathrm{HF}_{3A}(\\omega_p)=\\mathrm{HF}_{3B}(\\omega_p)=1$ for $p\\le1/2$ and $=\\sqrt{1+2(2p-1)^2/(-3p^2+6p-2)}$ for $1/2<p\\le1$; for $p>0$ the two-sided $\\mathrm F_3$ supremum is $\\sqrt3$ and the two-sided CHSH supremum is $\\sqrt2$; $\\mathrm{HB}_A(\\omega_p)>1\\iff p>2/3$ and $\\mathrm{HB}_B(\\omega_p)>1\\iff p>2/3$; $\\mathrm F_3(\\omega_p)>1\\iff p>2/3$; $B(\\omega_p)>1\\iff p>1/\\sqrt2$.",
+     "boundaries": "$p=0$: pure product $|00\\rangle$, $\\mathrm F_3=1$, one-sided optimum 1 (filtered states remain products with $\\mathrm F_3\\le1$); $p=1/2$ in the first branch; $p=1$: singlet, value $\\sqrt3$. Two-sided suprema are not attained (limits $\\varepsilon\\to0$).",
+     "nonvacuity": "Explicit filters $K_x=\\mathrm{diag}(\\sqrt x,1)$ with optimal $x_*=p(2p-1)/(-4p^2+7p-2)\\in(0,1]$, and two-sided $\\mathrm{diag}(\\varepsilon,1)$ filters.",
+     "why_useful": "Determines the full one-sided optimum for the DSS quasi-distillable family (Eq. (13), Fig. 4(b)), certifying locally AB-inaccessible maximal hidden $\\mathrm F_3$ violation for $0<p\\le1/2$ and the CHSH one-sided threshold $2/3$.",
+     "prerequisites": "Corollary 4, Lemma 5, Corollary 3, Eq. (3) ($\\mathrm F_3=\\|T\\|_F\\le\\sqrt3$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Filtering optima for the quasi-distillable family",
+     "statement": "Let $\\omega_p=p|\\Psi^-\\rangle\\langle\\Psi^-|+(1-p)|00\\rangle\\langle00|$ with $|\\Psi^-\\rangle=(|01\\rangle-|10\\rangle)/\\sqrt2$ and $p\\in[0,1]$. Then $\\mathrm{HF}_{3A}(\\omega_p)=\\mathrm{HF}_{3B}(\\omega_p)$ equals $1$ for $0\\le p\\le1/2$ and $\\sqrt{1+2(2p-1)^2/(-3p^2+6p-2)}$ for $1/2<p\\le1$. For every $p>0$, the two-sided filtered supremum of $\\mathrm F_3$ (over invertible $K_A,K_B$ applied as $(K_A\\otimes K_B)\\rho(K_A\\otimes K_B)^\\dagger$, normalized) is $\\sqrt3$, and that of the normalized CHSH value is $\\sqrt2$. Moreover $\\mathrm{HB}_A(\\omega_p)>1\\iff p>2/3$, $\\mathrm{HB}_B(\\omega_p)>1\\iff p>2/3$, $\\mathrm F_3(\\omega_p)>1\\iff p>2/3$ and $B(\\omega_p)>1\\iff p>1/\\sqrt2$.",
+     "motivation": "This is the quasi-distillable family of Ducuara, Susa and Skrzypczyk (Eq. (13), Fig. 4(b)). For $0<p\\le1/2$ it shows a hidden $\\mathrm F_3$ violation that no one-sided filter exposes but two-sided filtering reveals.",
+     "credit": "Proved by Ma and Zhang. The mixture and its unfiltered $\\mathrm F_3$ condition are due to Mukherjee, Patro and Ganguly (2021); the two-sided asymptotic construction appears in Ducuara, Susa and Reina (2020/2022); Trinh (2026) independently lists the unfiltered transitions.",
+     "contribution": "For $p\\le1/2$ the centres satisfy $c_A=c_B\\ge2/3$, so the corrected filtering criterion gives the one-sided optimum $1$. For $p>1/2$ the closed filter formula is maximized, reducing to diagonal filters $\\mathrm{diag}(\\sqrt x,1)$ with an explicit optimal $x$. Two-sided $\\mathrm{diag}(\\varepsilon,1)$ filters drive the state toward a maximally correlated one as $\\varepsilon\\to0$, giving the suprema $\\sqrt3$ and $\\sqrt2$ without attaining them."
+    },
+    "zh": {
+     "title": "准可蒸馏态族的滤波最优值",
+     "statement": "设 $\\omega_p=p|\\Psi^-\\rangle\\langle\\Psi^-|+(1-p)|00\\rangle\\langle00|$,其中 $|\\Psi^-\\rangle=(|01\\rangle-|10\\rangle)/\\sqrt2$,$p\\in[0,1]$。则 $\\mathrm{HF}_{3A}(\\omega_p)=\\mathrm{HF}_{3B}(\\omega_p)$ 当 $0\\le p\\le1/2$ 时等于 $1$,当 $1/2<p\\le1$ 时等于 $\\sqrt{1+2(2p-1)^2/(-3p^2+6p-2)}$。对每个 $p>0$,$\\mathrm F_3$ 的双侧滤波上确界(对可逆的 $K_A,K_B$ 作 $(K_A\\otimes K_B)\\rho(K_A\\otimes K_B)^\\dagger$ 并归一化)为 $\\sqrt3$,归一化 CHSH 值的双侧上确界为 $\\sqrt2$。此外 $\\mathrm{HB}_A(\\omega_p)>1\\iff p>2/3$,$\\mathrm{HB}_B(\\omega_p)>1\\iff p>2/3$,$\\mathrm F_3(\\omega_p)>1\\iff p>2/3$,$B(\\omega_p)>1\\iff p>1/\\sqrt2$。",
+     "motivation": "这是 Ducuara、Susa 和 Skrzypczyk 的准可蒸馏态族(式(13),图 4(b))。对 $0<p\\le1/2$,它表现为隐藏的 $\\mathrm F_3$ 违背:任何单侧滤波都无法揭示,双侧滤波则可以。",
+     "credit": "由 Ma 和 Zhang 证明。该混合态及其未滤波的 $\\mathrm F_3$ 条件归功于 Mukherjee、Patro 和 Ganguly(2021);双侧渐近构造见 Ducuara、Susa 和 Reina(2020/2022);Trinh(2026)独立列出了未滤波的转变点。",
+     "contribution": "当 $p\\le1/2$ 时中心满足 $c_A=c_B\\ge2/3$,修正后的滤波判据给出单侧最优值 $1$。当 $p>1/2$ 时对闭式滤波公式求最大值,归结为对角滤波 $\\mathrm{diag}(\\sqrt x,1)$ 及显式最优 $x$。双侧 $\\mathrm{diag}(\\varepsilon,1)$ 滤波在 $\\varepsilon\\to0$ 时把态推向最大关联态,得到上确界 $\\sqrt3$ 与 $\\sqrt2$,但不可达。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete computation with explicit filters once the criterion and the filter formula are known.",
+     "zh": "在已知判据与滤波公式后,这是使用显式滤波的具体计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a0cec0b9ca2ac6b4b40c716e"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-3cafc6fb9fc85f55ef18fe4e"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a4cdffb415a94c8ed0f4d078"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "ω_p is built from the correct kets |Ψ⁻⟩=(|01⟩−|10⟩)/√2 and |00⟩. `qseOmegaOpt` is the piecewise Eq. (14), with p≤1/2 giving the value 1. All listed assertions are present: both one-sided F₃ optima, the two-sided F₃ supremum √3 and CHSH supremum √2 for p>0, the one-sided CHSH violation iff p>2/3 for both parties, and the unfiltered transitions p>2/3 (F₃² = 1−4p+6p²) and p>1/√2 (B² = max{2p²,p²+(1−2p)²}). I spot-checked the optimum at p=3/4 against Eq. (15) and x_*; both give an increment of ≈0.615."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "e3bab314b3136a687fbf7625446332edf8671ae79bc54eae794866c7348987dc",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "98ea9541f02a1b31ef2ac20e7f5328c51d62c6884f9a21ebd1b32e8164876629",
+    "audit_sha256": "3b27392a4c47cfa6b84e8f117c73070101c85edf76e124880cb8bd62655dc202"
+   }
+  },
+  {
+   "id": "direct-d41983c830d47369bf5cb245",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 22645..23255 sha256 0dd02ece392cac90979d3081aa218dc23392527d34f9c0fa2ce4df30dce6765d; quote_2: bytes 22157..22322 sha256 82632206d29ee502122b8636c66241a91480dbfdd30cee570465b6c9c83a1426"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Bob's steering-ellipsoid centre length, Eq. (2). -/\nnoncomputable def qseCB (ρ : QM4) : ℝ :=\n  if qseNorm (qseA ρ) < 1 then\n    qseNorm (fun j => (qseB ρ j - ∑ i, qseT ρ i j * qseA ρ i) / (1 - qseNorm (qseA ρ) ^ 2))\n  else qseNorm (qseB ρ)\n\n/-- Alice's centre length `c_A`: exchange `a, b` and transpose `T` in Eq. (2). -/\nnoncomputable def qseCA (ρ : QM4) : ℝ :=\n  if qseNorm (qseB ρ) < 1 then\n    qseNorm (fun i => (qseA ρ i - ∑ j, qseT ρ i j * qseB ρ j) / (1 - qseNorm (qseB ρ) ^ 2))\n  else qseNorm (qseA ρ)\n\n/-- The optimized three-setting steering quantity, Eq. (3). -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Normalized CHSH value `B = β/2` (note, Sec. 4), optimized over unit spin directions. -/\nnoncomputable def qseCHSH (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ a₁ a₂ b₁ b₂ : Fin 3 → ℝ,\n    ∑ k, a₁ k ^ 2 = 1 ∧ ∑ k, a₂ k ^ 2 = 1 ∧ ∑ k, b₁ k ^ 2 = 1 ∧ ∑ k, b₂ k ^ 2 = 1 ∧\n    x = |∑ k, ∑ l, qseT ρ k l * (a₁ k * (b₁ l + b₂ l) + a₂ k * (b₁ l - b₂ l))| / 2}\n\n/-- Alice-filtered normalized state `ρ_K = (K⊗I)ρ(K†⊗I)/tr[(K†K⊗I)ρ]` (note, Sec. 5). -/\nnoncomputable def qseFiltA (K : QM2) (ρ : QM4) : QM4 :=\n  let M := (K ⊗ₖ (1 : QM2)) * ρ * (Kᴴ ⊗ₖ (1 : QM2))\n  (M.trace)⁻¹ • M\n/-- Bob-filtered normalized state (exchange of parties). -/\nnoncomputable def qseFiltB (K : QM2) (ρ : QM4) : QM4 :=\n  let M := ((1 : QM2) ⊗ₖ K) * ρ * ((1 : QM2) ⊗ₖ Kᴴ)\n  (M.trace)⁻¹ • M\n\n/-- `HF_{3A}(ρ) = sup_K F₃(ρ_K)` over invertible Alice filters (note, Sec. 5). -/\nnoncomputable def qseHFA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltA K ρ)}\n/-- `HF_{3B}`: Bob filters. -/\nnoncomputable def qseHFB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltB K ρ)}\n/-- `HB_A`: one-sided Alice-filtered normalized CHSH. -/\nnoncomputable def qseHBA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltA K ρ)}\n/-- `HB_B`: one-sided Bob-filtered normalized CHSH. -/\nnoncomputable def qseHBB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltB K ρ)}\n\n/-- Projector `|v⟩⟨v|`. -/\nnoncomputable def qseProj (v : Fin 2 × Fin 2 → ℂ) : QM4 := Matrix.vecMulVec v (star v)\n\n/-- `φ_θ = cos θ |00⟩ + sin θ |11⟩` (note, Sec. 6). -/\nnoncomputable def qsePhi (θ : ℝ) : Fin 2 × Fin 2 → ℂ :=\n  fun q => if q = (0, 0) then (Real.cos θ : ℂ) else if q = (1, 1) then (Real.sin θ : ℂ) else 0\n\n/-- `ρ_A = diag(cos²θ, sin²θ)` (note, Sec. 6). -/\nnoncomputable def qseRhoA (θ : ℝ) : QM2 :=\n  Matrix.diagonal ![((Real.cos θ ^ 2 : ℝ) : ℂ), ((Real.sin θ ^ 2 : ℝ) : ℂ)]\n\n/-- The asymmetric family `μ_{θ,p} = p|φ_θ⟩⟨φ_θ| + (1-p) ρ_A ⊗ I/2` (note, Corollary 7). -/\nnoncomputable def qseMu (θ p : ℝ) : QM4 :=\n  (p : ℂ) • qseProj (qsePhi θ) + ((1 - p : ℝ) : ℂ) • (qseRhoA θ ⊗ₖ ((1 / 2 : ℂ) • (1 : QM2)))\n\n/-- Corollary 7, for `0 < θ ≤ π/4`, `z = cos 2θ`, `0 ≤ p ≤ 1`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 →\n      qseCB (qseMu θ p) = 0 ∧\n      qseCA (qseMu θ p) =\n        Real.cos (2 * θ) * (1 - p ^ 2) / (1 - p ^ 2 * Real.cos (2 * θ) ^ 2) ∧\n      qseHFA (qseMu θ p) = Real.sqrt 3 * p ∧\n      qseHBA (qseMu θ p) = Real.sqrt 2 * p) ∧\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 →\n      1 / Real.sqrt 3 < p → 2 / 3 ≤ qseCA (qseMu θ p) →\n      qseF3 (qseMu θ p) ≤ 1 ∧ 1 < qseHFA (qseMu θ p) ∧ qseHFB (qseMu θ p) ≤ 1) ∧\n  (∀ p : ℝ, 1 / Real.sqrt 3 < p → p < 1 →\n      ∃ θ₀ : ℝ, 0 < θ₀ ∧ θ₀ ≤ Real.pi / 4 ∧\n        ∀ θ : ℝ, 0 < θ → θ < θ₀ → 2 / 3 ≤ qseCA (qseMu θ p)) ∧\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 →\n      1 / Real.sqrt 2 < p → 1 / 2 ≤ qseCA (qseMu θ p) →\n      qseCHSH (qseMu θ p) ≤ 1 ∧ 1 < qseHBA (qseMu θ p) ∧ qseHBB (qseMu θ p) ≤ 1) ∧\n  (∀ p : ℝ, 1 / Real.sqrt 2 < p → p < 1 →\n      ∃ θ₀ : ℝ, 0 < θ₀ ∧ θ₀ ≤ Real.pi / 4 ∧\n        ∀ θ : ℝ, 0 < θ → θ < θ₀ → 1 / 2 ≤ qseCA (qseMu θ p))\n",
+   "target_sha256": "9cfa42a7561ccaffbc4010005ffb39a7686e07dcecf3aa70c0a4a3bd077e378b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9cfa42a7561ccaffbc4010005ffb39a7686e07dcecf3aa70c0a4a3bd077e378b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:23:00.589579165Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\phi_\\theta=\\cos\\theta|00\\rangle+\\sin\\theta|11\\rangle$, $\\rho_A=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$, $z=\\cos2\\theta$, $\\mu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes I/2$. Centres, $\\mathrm F_3$, $B$, one-sided suprema as in Secs. 1, 4, 5. 'Hidden violation accessible to Alice, inaccessible to Bob' means: the unfiltered value is $\\le1$, the Alice-filtered supremum exceeds 1, and the Bob-filtered supremum is $\\le1$.",
+     "domains": "$\\theta\\in(0,\\pi/4]$, $p\\in[0,1]$ real.",
+     "quantifiers": "(i) For all such $\\theta,p$: the four formulas. (ii) For all such $\\theta,p$ with $p>1/\\sqrt3$ and $c_A\\ge2/3$: hidden one-way $\\mathrm F_3$ violation. (iii) For every $p\\in(1/\\sqrt3,1)$ there is $\\theta_0\\in(0,\\pi/4]$ such that every $\\theta\\in(0,\\theta_0)$ has $c_A\\ge2/3$. (iv),(v) the CHSH analogues with $1/\\sqrt2$ and $1/2$.",
+     "assumptions": "$0<\\theta\\le\\pi/4$, $0\\le p\\le1$, plus the stated region conditions.",
+     "conclusions": "$c_B=0$, $c_A=z(1-p^2)/(1-p^2z^2)$, $\\mathrm{HF}_{3A}=\\sqrt3p$, $\\mathrm{HB}_A=\\sqrt2p$; in the $\\mathrm F_3$ region $\\mathrm F_3(\\mu)\\le1<\\mathrm{HF}_{3A}(\\mu)$ and $\\mathrm{HF}_{3B}(\\mu)\\le1$; in the CHSH region $B(\\mu)\\le1<\\mathrm{HB}_A(\\mu)$ and $\\mathrm{HB}_B(\\mu)\\le1$; both regions are nonempty for small $\\theta$.",
+     "boundaries": "$\\theta=\\pi/4$ ($z=0$, maximally entangled pure part) included; $p=0,1$ included in the formulas; $c_A=2/3$ resp. $1/2$ included; $p=1$ excluded in the nonemptiness statements.",
+     "nonvacuity": "As $z\\uparrow1$ ($\\theta\\downarrow0$), $c_A\\to1$ for $p<1$, so the regions are nonempty (proof of Corollary 7).",
+     "why_useful": "Gives closed Alice optima for DSS Eq. (11)-(12) asymmetric family and certified regions of one-way (Alice-only) accessible hidden steering and CHSH violation.",
+     "prerequisites": "Lemma 5 applied to the isotropic state $\\tau_p$, Corollary 4, Theorem 1 and Corollary 3 with Alice's centre; the filter of Pramanik et al. (2019)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "One-way hidden violation for the asymmetric family",
+     "statement": "For $0<\\theta\\le\\pi/4$, $z=\\cos2\\theta$, $\\phi_\\theta=\\cos\\theta|00\\rangle+\\sin\\theta|11\\rangle$, $\\rho_A=\\rho_B=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$ and $0\\le p\\le1$, let $\\mu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes I/2$. Then $c_B=0$, $c_A=\\frac{z(1-p^2)}{1-p^2z^2}$, $\\mathrm{HF}_{3A}(\\mu_{\\theta,p})=\\sqrt3p$ and $\\mathrm{HB}_A(\\mu_{\\theta,p})=\\sqrt2p$. Consequently, if $p>1/\\sqrt3$ and $c_A\\ge2/3$ then $\\mathrm F_3(\\mu)\\le1<\\mathrm{HF}_{3A}(\\mu)$ and $\\mathrm{HF}_{3B}(\\mu)\\le1$ (Alice-accessible, Bob-inaccessible hidden $\\mathrm F_3$ violation); for each $p\\in(1/\\sqrt3,1)$ there is $\\theta_0>0$ such that $c_A\\ge2/3$ for all $\\theta\\in(0,\\theta_0)$. Likewise, if $p>1/\\sqrt2$ and $c_A\\ge1/2$ then $B(\\mu)\\le1<\\mathrm{HB}_A(\\mu)$ and $\\mathrm{HB}_B(\\mu)\\le1$, and this region is nonempty for every $p\\in(1/\\sqrt2,1)$ and small $\\theta$.",
+     "motivation": "This is the asymmetric family appearing in Figs. 2-3 of Ducuara, Susa and Skrzypczyk; the result gives certified regions where the hidden violation can be unlocked by filtering on Alice's side only.",
+     "credit": "Proved by Ma and Zhang. The asymmetric family and its filter to an isotropic state are due to Pramanik et al. (2019), Section II, Eqs. (1) and (5); the family appears in DSS Figs. 2-3.",
+     "contribution": "Alice's filter of Pramanik et al. maps $\\mu_{\\theta,p}$ to an isotropic state, whose filtered optimum is computed with the closed filter formula; the matching upper bound uses the corrected filtering criterion. Since $c_B=0$ the unfiltered value is $\\le1$, and the corrected criterion with Alice's centre $c_A$ rules out Bob-side gains. As $\\theta\\downarrow0$, $c_A\\to1$ for $p<1$, which makes the regions nonempty."
+    },
+    "zh": {
+     "title": "非对称态族的单向隐藏违背",
+     "statement": "设 $0<\\theta\\le\\pi/4$,$z=\\cos2\\theta$,$\\phi_\\theta=\\cos\\theta|00\\rangle+\\sin\\theta|11\\rangle$,$\\rho_A=\\rho_B=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$,$0\\le p\\le1$,并令 $\\mu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes I/2$。则 $c_B=0$,$c_A=\\frac{z(1-p^2)}{1-p^2z^2}$,$\\mathrm{HF}_{3A}(\\mu_{\\theta,p})=\\sqrt3p$,$\\mathrm{HB}_A(\\mu_{\\theta,p})=\\sqrt2p$。因此,若 $p>1/\\sqrt3$ 且 $c_A\\ge2/3$,则 $\\mathrm F_3(\\mu)\\le1<\\mathrm{HF}_{3A}(\\mu)$ 且 $\\mathrm{HF}_{3B}(\\mu)\\le1$(Alice 可达、Bob 不可达的隐藏 $\\mathrm F_3$ 违背);对每个 $p\\in(1/\\sqrt3,1)$,存在 $\\theta_0>0$ 使所有 $\\theta\\in(0,\\theta_0)$ 都有 $c_A\\ge2/3$。同样,若 $p>1/\\sqrt2$ 且 $c_A\\ge1/2$,则 $B(\\mu)\\le1<\\mathrm{HB}_A(\\mu)$ 且 $\\mathrm{HB}_B(\\mu)\\le1$,且对每个 $p\\in(1/\\sqrt2,1)$ 与足够小的 $\\theta$ 该区域非空。",
+     "motivation": "这是 Ducuara、Susa 和 Skrzypczyk 图 2-3 中出现的非对称态族;结果给出了仅靠 Alice 一侧滤波即可解锁隐藏违背的认证区域。",
+     "credit": "由 Ma 和 Zhang 证明。该非对称态族及其滤波到各向同性态的构造归功于 Pramanik 等人(2019)第 II 节式(1)和(5);该态族出现在 DSS 的图 2-3 中。",
+     "contribution": "Pramanik 等人的 Alice 滤波把 $\\mu_{\\theta,p}$ 变为各向同性态,其滤波最优值用闭式滤波公式算出;匹配的上界使用修正后的滤波判据。由于 $c_B=0$,未滤波值 $\\le1$,而以 Alice 的中心 $c_A$ 应用修正判据则排除了 Bob 侧的增益。当 $\\theta\\downarrow0$ 时,对 $p<1$ 有 $c_A\\to1$,从而这些区域非空。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Combines the filtering formula and criterion on a one-parameter-pair family; more involved than the lemmas but one-sided.",
+     "zh": "在一个双参数态族上结合了滤波公式与判据;比引理复杂,但只涉及单侧滤波。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a0cec0b9ca2ac6b4b40c716e"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-3cafc6fb9fc85f55ef18fe4e"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a4cdffb415a94c8ed0f4d078"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c91b9285c27d7f009618575a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "μ_{θ,p} = p|φ_θ⟩⟨φ_θ| + (1−p)ρ_A⊗I/2 is encoded with the trace-normalized noise the source specifies, on the domain 0<θ≤π/4 and 0≤p≤1. Using the Bloch data a=ze₃, b=pze₃ and T₃₃=p, I re-derived c_A = z(1−p²)/(1−p²z²) and c_B=0. 'Alice-accessible, Bob-inaccessible hidden violation' is encoded as F₃(μ)≤1 < HF_A(μ) with HF_B(μ)≤1, and the same pattern for CHSH. The unfiltered clause is the 'hidden' part and follows from Theorem 1 with Alice's centre. 'Nonempty for sufficiently small positive θ' is encoded as an eventual statement for θ∈(0,θ₀), which is faithful because c_A→1 as θ→0 for p<1."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "a49df9aa447d5402aed611973bb1b7e70cfa3e20fce3c5788902c4cbd3c19ed7",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "9d6c00defe84d3b13fb0a12666707920c95aa0c60f574516c4b42778ef91a827",
+    "audit_sha256": "d7f74235a1093a36e87c7253372314d28e43d3a75e2a037ddd3edf851a9edf8c"
+   }
+  },
+  {
+   "id": "direct-e88a426c22b88f56f1e5077e",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "47a781108834b4c70691b69da7e647a0f2e972c7cce264656571dc735423b844",
+    "bytes": 34769,
+    "locator": "quote_1: bytes 24275..24495 sha256 6f1b665c7deef9c8fc9433c8b70b3efc39b1c446e7219fa12b0ad655a8853c43; quote_2: bytes 24541..24570 sha256 f2a6835b2cfb882b9ba22e7ae791361cd9b0e57a3c98e479cb101298f111eb12; quote_3: bytes 24586..24983 sha256 a417869632f1dd38ccd266e8883ebe9646cd8a280aa26ac2f95a6adb02d25235"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Kronecker\nopen scoped ComplexOrder\n\n/-- Two-qubit matrices; row/column index `(Alice, Bob)`, ordered basis 00,01,10,11 (note, Eq. (1)). -/\nabbrev QM4 := Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ\n/-- Single-qubit matrices. -/\nabbrev QM2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` (note, Eq. (1)). -/\nnoncomputable def qsePauli : Fin 3 → QM2 :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- Alice Bloch vector `a_i = tr(ρ (σ_i ⊗ I))` of the Bloch form, Eq. (1). -/\nnoncomputable def qseA (ρ : QM4) (i : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ (1 : QM2))).trace.re\n/-- Bob Bloch vector `b_j = tr(ρ (I ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseB (ρ : QM4) (j : Fin 3) : ℝ := (ρ * ((1 : QM2) ⊗ₖ qsePauli j)).trace.re\n/-- Correlation matrix `T_ij = tr(ρ (σ_i ⊗ σ_j))`, Eq. (1). -/\nnoncomputable def qseT (ρ : QM4) (i j : Fin 3) : ℝ := (ρ * (qsePauli i ⊗ₖ qsePauli j)).trace.re\n\n/-- Euclidean length of a vector in `ℝ^3`. -/\nnoncomputable def qseNorm (v : Fin 3 → ℝ) : ℝ := Real.sqrt (∑ i, v i ^ 2)\n\n/-- Bob's steering-ellipsoid centre length, Eq. (2). -/\nnoncomputable def qseCB (ρ : QM4) : ℝ :=\n  if qseNorm (qseA ρ) < 1 then\n    qseNorm (fun j => (qseB ρ j - ∑ i, qseT ρ i j * qseA ρ i) / (1 - qseNorm (qseA ρ) ^ 2))\n  else qseNorm (qseB ρ)\n\n/-- Alice's centre length `c_A`: exchange `a, b` and transpose `T` in Eq. (2). -/\nnoncomputable def qseCA (ρ : QM4) : ℝ :=\n  if qseNorm (qseB ρ) < 1 then\n    qseNorm (fun i => (qseA ρ i - ∑ j, qseT ρ i j * qseB ρ j) / (1 - qseNorm (qseB ρ) ^ 2))\n  else qseNorm (qseA ρ)\n\n/-- The optimized three-setting steering quantity, Eq. (3). -/\nnoncomputable def qseF3 (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ α β : Fin 3 → Fin 3 → ℝ,\n    (∀ i, ∑ k, α i k ^ 2 = 1) ∧\n    (∀ i j, ∑ k, β i k * β j k = if i = j then 1 else 0) ∧\n    x = |∑ i, ∑ k, ∑ l, α i k * qseT ρ k l * β i l| / Real.sqrt 3}\n\n/-- Normalized CHSH value `B = β/2` (note, Sec. 4), optimized over unit spin directions. -/\nnoncomputable def qseCHSH (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ a₁ a₂ b₁ b₂ : Fin 3 → ℝ,\n    ∑ k, a₁ k ^ 2 = 1 ∧ ∑ k, a₂ k ^ 2 = 1 ∧ ∑ k, b₁ k ^ 2 = 1 ∧ ∑ k, b₂ k ^ 2 = 1 ∧\n    x = |∑ k, ∑ l, qseT ρ k l * (a₁ k * (b₁ l + b₂ l) + a₂ k * (b₁ l - b₂ l))| / 2}\n\n/-- Alice-filtered normalized state `ρ_K = (K⊗I)ρ(K†⊗I)/tr[(K†K⊗I)ρ]` (note, Sec. 5). -/\nnoncomputable def qseFiltA (K : QM2) (ρ : QM4) : QM4 :=\n  let M := (K ⊗ₖ (1 : QM2)) * ρ * (Kᴴ ⊗ₖ (1 : QM2))\n  (M.trace)⁻¹ • M\n/-- Bob-filtered normalized state (exchange of parties). -/\nnoncomputable def qseFiltB (K : QM2) (ρ : QM4) : QM4 :=\n  let M := ((1 : QM2) ⊗ₖ K) * ρ * ((1 : QM2) ⊗ₖ Kᴴ)\n  (M.trace)⁻¹ • M\n/-- Two-sided filtered normalized state `(K_A⊗K_B)ρ(K_A⊗K_B)†/tr[...]`. -/\nnoncomputable def qseFiltAB (KA KB : QM2) (ρ : QM4) : QM4 :=\n  let M := (KA ⊗ₖ KB) * ρ * (KAᴴ ⊗ₖ KBᴴ)\n  (M.trace)⁻¹ • M\n\n/-- `HF_{3A}(ρ) = sup_K F₃(ρ_K)` over invertible Alice filters (note, Sec. 5). -/\nnoncomputable def qseHFA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltA K ρ)}\n/-- `HF_{3B}`: Bob filters. -/\nnoncomputable def qseHFB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseF3 (qseFiltB K ρ)}\n/-- `HB_A`: one-sided Alice-filtered normalized CHSH. -/\nnoncomputable def qseHBA (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltA K ρ)}\n/-- `HB_B`: one-sided Bob-filtered normalized CHSH. -/\nnoncomputable def qseHBB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ K : QM2, IsUnit K.det ∧ x = qseCHSH (qseFiltB K ρ)}\n/-- Two-sided filtered supremum of `F₃`. -/\nnoncomputable def qseHFAB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ KA KB : QM2, IsUnit KA.det ∧ IsUnit KB.det ∧\n    x = qseF3 (qseFiltAB KA KB ρ)}\n/-- Two-sided filtered supremum of normalized CHSH. -/\nnoncomputable def qseHBAB (ρ : QM4) : ℝ :=\n  sSup {x : ℝ | ∃ KA KB : QM2, IsUnit KA.det ∧ IsUnit KB.det ∧\n    x = qseCHSH (qseFiltAB KA KB ρ)}\n\n/-- Projector `|v⟩⟨v|`. -/\nnoncomputable def qseProj (v : Fin 2 × Fin 2 → ℂ) : QM4 := Matrix.vecMulVec v (star v)\n\n/-- `φ_θ = cos θ |00⟩ + sin θ |11⟩` (note, Sec. 6). -/\nnoncomputable def qsePhi (θ : ℝ) : Fin 2 × Fin 2 → ℂ :=\n  fun q => if q = (0, 0) then (Real.cos θ : ℂ) else if q = (1, 1) then (Real.sin θ : ℂ) else 0\n\n/-- `ρ_A = ρ_B = diag(cos²θ, sin²θ)` (note, Sec. 6). -/\nnoncomputable def qseRhoA (θ : ℝ) : QM2 :=\n  Matrix.diagonal ![((Real.cos θ ^ 2 : ℝ) : ℂ), ((Real.sin θ ^ 2 : ℝ) : ℂ)]\n\n/-- The symmetric family `ν_{θ,p} = p|φ_θ⟩⟨φ_θ| + (1-p) ρ_A ⊗ ρ_B` (note, Corollary 8). -/\nnoncomputable def qseNu (θ p : ℝ) : QM4 :=\n  (p : ℂ) • qseProj (qsePhi θ) + ((1 - p : ℝ) : ℂ) • (qseRhoA θ ⊗ₖ qseRhoA θ)\n\n/-- `v = cos θ sin θ`. -/\nnoncomputable def qseV (θ : ℝ) : ℝ := Real.cos θ * Real.sin θ\n/-- `J = (1-p) v²`. -/\nnoncomputable def qseJ (θ p : ℝ) : ℝ := (1 - p) * qseV θ ^ 2\n/-- `C = p v`. -/\nnoncomputable def qseC (θ p : ℝ) : ℝ := p * qseV θ\n/-- `H = v √(p + (1-p)² v²)`. -/\nnoncomputable def qseH (θ p : ℝ) : ℝ := qseV θ * Real.sqrt (p + (1 - p) ^ 2 * qseV θ ^ 2)\n\n/-- The sufficient `F₃` region, Eq. (15): `z(1-p) ≥ 2/3` and `C² > 2HJ`, with `z = cos 2θ`. -/\ndef qseRegionF (θ p : ℝ) : Prop :=\n  2 / 3 ≤ Real.cos (2 * θ) * (1 - p) ∧ 2 * qseH θ p * qseJ θ p < qseC θ p ^ 2\n/-- The sufficient CHSH region: `z(1-p) ≥ 1/2` and `C² > 4HJ`. -/\ndef qseRegionB (θ p : ℝ) : Prop :=\n  1 / 2 ≤ Real.cos (2 * θ) * (1 - p) ∧ 4 * qseH θ p * qseJ θ p < qseC θ p ^ 2\n\n/-- Corollary 8, for `0 < θ ≤ π/4`, `0 ≤ p ≤ 1`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 →\n      qseCA (qseNu θ p) = Real.cos (2 * θ) * (1 - p) ∧\n      qseCB (qseNu θ p) = Real.cos (2 * θ) * (1 - p)) ∧\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 → qseRegionF θ p →\n      qseF3 (qseNu θ p) ≤ 1 ∧ qseHFA (qseNu θ p) ≤ 1 ∧ qseHFB (qseNu θ p) ≤ 1 ∧\n      1 < qseHFAB (qseNu θ p)) ∧\n  (∀ p : ℝ, 0 < p → p < 1 / 3 →\n      ∃ θ₀ : ℝ, 0 < θ₀ ∧ θ₀ ≤ Real.pi / 4 ∧\n        ∀ θ : ℝ, 0 < θ → θ < θ₀ → qseRegionF θ p) ∧\n  (0 < Real.arccos (99 / 100) / 2 ∧ Real.arccos (99 / 100) / 2 ≤ Real.pi / 4 ∧\n    Real.cos (2 * (Real.arccos (99 / 100) / 2)) = 99 / 100 ∧\n    qseRegionF (Real.arccos (99 / 100) / 2) (1 / 4)) ∧\n  (∀ θ p : ℝ, 0 < θ → θ ≤ Real.pi / 4 → 0 ≤ p → p ≤ 1 → qseRegionB θ p →\n      qseCHSH (qseNu θ p) ≤ 1 ∧ qseHBA (qseNu θ p) ≤ 1 ∧ qseHBB (qseNu θ p) ≤ 1 ∧\n      1 < qseHBAB (qseNu θ p)) ∧\n  (∀ p : ℝ, 0 < p → p < 1 / 2 →\n      ∃ θ₀ : ℝ, 0 < θ₀ ∧ θ₀ ≤ Real.pi / 4 ∧\n        ∀ θ : ℝ, 0 < θ → θ < θ₀ → qseRegionB θ p)\n",
+   "target_sha256": "d5a2434457218fcb47a35a4680770f339ca64018820345825ecba58d41451a0d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d5a2434457218fcb47a35a4680770f339ca64018820345825ecba58d41451a0d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:23:09.371953884Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\phi_\\theta,\\rho_A=\\rho_B=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$, $z=\\cos2\\theta$ as in Sec. 6; $\\nu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes\\rho_B$; $v=\\cos\\theta\\sin\\theta$, $J=(1-p)v^2$, $C=pv$, $H=v\\sqrt{p+(1-p)^2v^2}$. 'AB-inaccessible hidden violation': unfiltered value $\\le1$, both one-sided filtered suprema $\\le1$, two-sided filtered supremum $>1$.",
+     "domains": "$\\theta\\in(0,\\pi/4]$, $p\\in[0,1]$ real.",
+     "quantifiers": "(i) For all such $\\theta,p$: $c_A=c_B=z(1-p)$. (ii) For all such $\\theta,p$ satisfying $z(1-p)\\ge2/3$ and $C^2>2HJ$: AB-inaccessible hidden $\\mathrm F_3$ violation. (iii) For every $p\\in(0,1/3)$ there is $\\theta_0\\in(0,\\pi/4]$ with the conditions holding for all $\\theta\\in(0,\\theta_0)$. (iv) The conditions hold at $p=1/4$, $\\theta=\\frac12\\arccos(99/100)$. (v),(vi) The CHSH analogues with $1/2$, $4HJ$, $p\\in(0,1/2)$.",
+     "assumptions": "$0<\\theta\\le\\pi/4$, $0\\le p\\le1$, plus the region conditions.",
+     "conclusions": "In the $\\mathrm F_3$ region: $\\mathrm F_3(\\nu)\\le1$, $\\mathrm{HF}_{3A}(\\nu)\\le1$, $\\mathrm{HF}_{3B}(\\nu)\\le1$, two-sided $\\mathrm F_3$ supremum $>1$; analogously for CHSH; nonemptiness of both regions and the explicit example.",
+     "boundaries": "$z(1-p)=2/3$ (resp. $1/2$) included; the inequalities $C^2>2HJ$, $C^2>4HJ$ strict; $p=0$ makes $C=0$ so the region is empty there.",
+     "nonvacuity": "Explicit example $p=1/4$, $z=99/100$: $c_A=c_B=297/400$, $v^2=199/40000$, positive difference $110232319/102400000000$ (proof of Corollary 8).",
+     "why_useful": "Certifies hidden $\\mathrm F_3$ and CHSH violations that are inaccessible to either one-sided filter but accessible two-sidedly, for the DSS symmetric family (Eqs. (11)-(12), Figs. 2-3).",
+     "prerequisites": "Corollary 4 (centre criterion), Theorem 1 and Corollary 3 for the unfiltered value, an explicit two-sided diagonal filter $K=\\mathrm{diag}((d_{11}/d_{00})^{1/4},1)$ giving correlation matrix $\\mathrm{diag}(C/(H+J),-C/(H+J),(H-J)/(H+J))$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Certified AB-inaccessible hidden violation for the symmetric family",
+     "statement": "With $\\phi_\\theta$, $\\rho_A=\\rho_B=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$, $z=\\cos2\\theta$ as above, let $\\nu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes\\rho_B$ for $0<\\theta\\le\\pi/4$, $0\\le p\\le1$, and set $v=\\cos\\theta\\sin\\theta$, $J=(1-p)v^2$, $C=pv$, $H=v\\sqrt{p+(1-p)^2v^2}$. Then $c_A=c_B=z(1-p)$. If $z(1-p)\\ge2/3$ and $C^2>2HJ$, then $\\nu_{\\theta,p}$ has AB-inaccessible hidden $\\mathrm F_3$ violation: $\\mathrm F_3(\\nu)\\le1$, $\\mathrm{HF}_{3A}(\\nu)\\le1$, $\\mathrm{HF}_{3B}(\\nu)\\le1$, while the two-sided filtered supremum of $\\mathrm F_3$ exceeds $1$. For each $0<p<1/3$ these conditions hold for all sufficiently small $\\theta>0$; an explicit example is $p=1/4$, $z=99/100$. The CHSH analogue holds under $z(1-p)\\ge1/2$ and $C^2>4HJ$, a region nonempty at small $\\theta$ for every $0<p<1/2$.",
+     "motivation": "This is the symmetric family of Ducuara, Susa and Skrzypczyk (Eqs. (11)-(12), Figs. 2-3). The result certifies hidden violations that neither party's local filter can reveal but joint two-sided filtering can.",
+     "credit": "Proved by Ma and Zhang; the family is from Ducuara, Susa and Skrzypczyk (2024).",
+     "contribution": "The condition $z(1-p)\\ge2/3$ gives $c_A=c_B\\ge2/3$, so the corrected criterion and the main bound give $\\mathrm F_3(\\nu)\\le1$ and both one-sided suprema $\\le1$. The condition $C^2>2HJ$ is shown sufficient for a two-sided filter $K=\\mathrm{diag}((d_{11}/d_{00})^{1/4},1)$ to produce the correlation matrix $\\mathrm{diag}(C/(H+J),-C/(H+J),(H-J)/(H+J))$ with $\\mathrm F_3>1$. The explicit example is checked by exact arithmetic."
+    },
+    "zh": {
+     "title": "对称态族的 AB 不可达隐藏违背认证",
+     "statement": "沿用 $\\phi_\\theta$、$\\rho_A=\\rho_B=\\mathrm{diag}(\\cos^2\\theta,\\sin^2\\theta)$、$z=\\cos2\\theta$。对 $0<\\theta\\le\\pi/4$,$0\\le p\\le1$,令 $\\nu_{\\theta,p}=p|\\phi_\\theta\\rangle\\langle\\phi_\\theta|+(1-p)\\rho_A\\otimes\\rho_B$,并记 $v=\\cos\\theta\\sin\\theta$,$J=(1-p)v^2$,$C=pv$,$H=v\\sqrt{p+(1-p)^2v^2}$。则 $c_A=c_B=z(1-p)$。若 $z(1-p)\\ge2/3$ 且 $C^2>2HJ$,则 $\\nu_{\\theta,p}$ 具有 AB 不可达的隐藏 $\\mathrm F_3$ 违背:$\\mathrm F_3(\\nu)\\le1$,$\\mathrm{HF}_{3A}(\\nu)\\le1$,$\\mathrm{HF}_{3B}(\\nu)\\le1$,而 $\\mathrm F_3$ 的双侧滤波上确界大于 $1$。对每个 $0<p<1/3$,这些条件对所有足够小的 $\\theta>0$ 成立;显式例子为 $p=1/4$,$z=99/100$。CHSH 类比在 $z(1-p)\\ge1/2$ 与 $C^2>4HJ$ 下成立,对每个 $0<p<1/2$ 该区域在小 $\\theta$ 时非空。",
+     "motivation": "这是 Ducuara、Susa 和 Skrzypczyk 的对称态族(式(11)-(12),图 2-3)。结果认证了这样的隐藏违背:任何一方的局域滤波都无法揭示,而联合双侧滤波可以。",
+     "credit": "由 Ma 和 Zhang 证明;该态族来自 Ducuara、Susa 和 Skrzypczyk(2024)。",
+     "contribution": "条件 $z(1-p)\\ge2/3$ 给出 $c_A=c_B\\ge2/3$,于是修正判据与主上界给出 $\\mathrm F_3(\\nu)\\le1$ 及两个单侧上确界 $\\le1$。条件 $C^2>2HJ$ 被证明足以使双侧滤波 $K=\\mathrm{diag}((d_{11}/d_{00})^{1/4},1)$ 产生关联矩阵 $\\mathrm{diag}(C/(H+J),-C/(H+J),(H-J)/(H+J))$ 且 $\\mathrm F_3>1$。显式例子通过精确算术验证。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the full chain of results plus an explicit two-sided filter calculation and asymptotics in $\\theta$.",
+     "zh": "它需要用到整条结果链,外加显式双侧滤波计算与 $\\theta$ 的渐近分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a0cec0b9ca2ac6b4b40c716e"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a4cdffb415a94c8ed0f4d078"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c91b9285c27d7f009618575a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "ν_{θ,p}, v, J, C and H are defined exactly as in the source. With a=b=ze₃ and T₃₃=p+(1−p)z², both centres reduce to z(1−p), matching the first clause. The sufficient regions use z=cos2θ, non-strict centre thresholds and strict C²>2HJ (resp. 4HJ). AB-inaccessible hidden violation is encoded as unfiltered ≤1, both one-sided suprema ≤1, and two-sided supremum >1. The nonemptiness statements for p∈(0,1/3) and p∈(0,1/2), and the explicit example p=1/4, θ=arccos(99/100)/2, reproduce the corollary's remaining sentences."
+   },
+   "provenance": {
+    "whole_key": "f5442252c1e401b7a2f10e09b7edfca3e648acea51d5dc95cde0a8a9b31976b2",
+    "child_key": "fcd8897bebe63869eb7670ccb77ef44d881c1a0a15f1d89daedf519a7a37b6b5",
+    "whole_proposal_sha256": "fe0e5adbdaae52c8fe90c7b6718b3c28d64da6823cb73114c2cbc92cd8c874ef",
+    "whole_audit_sha256": "512fb93daba8a4e32448f99747cc35542655840e6290a59e3eec08f45a24d182",
+    "proposal_sha256": "bdf61265b5e30415d56902a8cdad005226a7d33abfbee1656db2f86c8bc06772",
+    "audit_sha256": "e9e0f8e970edf852cee7d1329855a433cc126603251994342d122fabf3a44c4e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

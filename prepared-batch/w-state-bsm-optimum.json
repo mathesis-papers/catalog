@@ -1,0 +1,427 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "w-state-bsm-optimum",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409078-exact-w-and-generalized-ghz-bell-measurement-optima-completing-chakrabarty",
+  "revision": "35a11aac24b0876d0526b4123dbe2750849d9b84",
+  "tree": "76ac9ced6c0f8e41c896e225d20792bd6787209b"
+ },
+ "archive_sha256": "455dbde6e54731173c5d40430c7438c9e7a9c2be0769d1642045d1a1240c2419",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409078\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24409079\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20880, \"sha256\": \"455dbde6e54731173c5d40430c7438c9e7a9c2be0769d1642045d1a1240c2419\", \"url\": \"/api/v1/collected-papers/w-state-bsm-optimum/files/source?version=2\"}, \"work\": \"w-state-bsm-optimum\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-da229d15d7df4f3eb78fa072",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "94e842089dd4527843a598ca04a0be17e0d3ae7c53a5df187987d4c0ed9ba0f8",
+    "bytes": 19998,
+    "locator": "quote_1: bytes 4034..4175 sha256 08116f745bb4ee7ae746ea0884c20e62265aa3d1eff749d01db4f8d57aa94815; quote_2: bytes 3234..3485 sha256 d4513f49f189b672564f23236c3331277ea77c9ea8200d7b7678398eb34bd072; quote_3: bytes 3542..3647 sha256 2d77a517217ce39b5e104974730e6705db3118d4383ba15a3e2cc7d6e018620b"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` in the computational basis `|0⟩,|1⟩`\n(source: \"σ=(σ_x,σ_y,σ_z) for the Pauli matrices\"). -/\nnoncomputable def pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => !![0, 1; 1, 0]\n  | 1 => !![0, -I; I, 0]\n  | 2 => !![1, 0; 0, -1]\n\n/-- `n·σ` for a real vector `n ∈ ℝ³`. -/\nnoncomputable def dotSigma (n : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  ∑ k, ((n k : ℝ) : ℂ) • pauli k\n\n/-- A real orthonormal frame `(e_1,e_2,e_3)` of `ℝ³` (source: \"real orthonormal frames\"). -/\ndef IsOrthonormalFrame (e : Fin 3 → Fin 3 → ℝ) : Prop :=\n  ∀ i j, e i ⬝ᵥ e j = if i = j then 1 else 0\n\n/-- Source: `A_0 = 1`, `A_i = e_i·σ` (index `μ ∈ {0,1,2,3}`; `μ = i+1` uses `e_{i+1}`). -/\nnoncomputable def frameObs (e : Fin 3 → Fin 3 → ℝ) (μ : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  if h : μ = 0 then 1 else dotSigma (e (μ.pred h))\n\n/-- Three-qubit basis index, tensor order `((central, outer), central)`. -/\nabbrev Q3 := (Fin 2 × Fin 2) × Fin 2\n\n/-- Source Eq. (tau): `(τ_{μν})_k = Tr(ρ A_μ ⊗ σ_k ⊗ C_ν)` with `C_ν` built from frame `f`. -/\nnoncomputable def tau (ρ : Matrix Q3 Q3 ℂ) (e f : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) :\n    Fin 3 → ℝ :=\n  fun k => (trace (ρ * kronecker (kronecker (frameObs e μ) (pauli k)) (frameObs f ν))).re\n\n/-- `|W⟩ = (|001⟩+|010⟩+|100⟩)/√3`. -/\nnoncomputable def wVec : Q3 → ℂ :=\n  fun p => if (p.1.1 : ℕ) + (p.1.2 : ℕ) + (p.2 : ℕ) = 1 then ((1 / Real.sqrt 3 : ℝ) : ℂ) else 0\n\n/-- `ρ_W = |W⟩⟨W|`. -/\nnoncomputable def rhoW : Matrix Q3 Q3 ℂ := vecMulVec wVec (star wVec)\n\n/-- All values `(τ_{μν}·n)^2 + (τ_{μ'ν'}·n')^2` over orthonormal frames `e,f`, indices\n`μ,ν,μ',ν' ∈ {0,1,2,3}` and orthonormal direction pairs `n ⊥ n'`; its maximum is\n`N_c(ρ)^2` of source Eqs. (lambda) and (opt). -/\ndef ncSqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ μ ν μ' ν' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f μ ν ⬝ᵥ n) ^ 2 + (tau ρ e f μ' ν' ⬝ᵥ n') ^ 2}\n\n/-- Theorem 1: `N_c(W)^2 = 13/9` (maximum attained) and `N_c(W) = √13/3`. -/\ndef wishpool_target_prop : Prop :=\n  IsGreatest (ncSqSet rhoW) (13 / 9) ∧ Real.sqrt (sSup (ncSqSet rhoW)) = Real.sqrt 13 / 3\n",
+   "target_sha256": "ebe36b921471904b586e53952d17d95f43bf24773d0036e84894f188384ceebd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ebe36b921471904b586e53952d17d95f43bf24773d0036e84894f188384ceebd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:47:24.196267712Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$|W\\rangle=(|001\\rangle+|010\\rangle+|100\\rangle)/\\sqrt3$, $\\rho_W=|W\\rangle\\langle W|$, tensor order (central A, outer/end node, central C). Pauli matrices $\\sigma_x,\\sigma_y,\\sigma_z$. For real orthonormal frames $e=(e_1,e_2,e_3)$, $f=(f_1,f_2,f_3)$ of $\\mathbb R^3$: $A_0=C_0=\\mathbf 1$, $A_i=e_i\\cdot\\sigma$, $C_j=f_j\\cdot\\sigma$. Correlation vectors $(\\tau_{\\mu\\nu})_k=\\operatorname{Tr}(\\rho A_\\mu\\otimes\\sigma_k\\otimes C_\\nu)$, $\\mu,\\nu\\in\\{0,1,2,3\\}$, $k\\in\\{x,y,z\\}$. $\\Lambda(u,v)=\\max_{|n|=|n'|=1,\\,n\\cdot n'=0}[(u\\cdot n)^2+(v\\cdot n')^2]$. $\\mathcal N_c(\\rho)^2=\\max_{e,f}\\max_{\\mu,\\nu,\\mu',\\nu'}\\Lambda(\\tau_{\\mu\\nu},\\tau_{\\mu'\\nu'})$ and $\\mathcal N_c$ is its nonnegative square root.",
+     "domains": "$e,f$ range over real orthonormal frames of $\\mathbb R^3$ (either orientation); $\\mu,\\nu,\\mu',\\nu'\\in\\{0,1,2,3\\}$ (identity index 0 and repeated pairs allowed); $n,n'\\in\\mathbb R^3$ unit and orthogonal.",
+     "quantifiers": "The nested maximum over $(e,f)$, then indices, then $(n,n')$ equals $13/9$: every admissible choice gives value $\\le 13/9$ and some choice attains $13/9$.",
+     "assumptions": "None beyond the definitions (fixed state $\\rho_W$).",
+     "conclusions": "$\\mathcal N_c(W)^2=13/9$ (a maximum, attained) and $\\mathcal N_c(W)=\\sqrt{13}/3$.",
+     "boundaries": "Identity indices ($\\mu=0$ or $\\nu=0$) and coinciding index pairs $(\\mu,\\nu)=(\\mu',\\nu')$ are included in the maximum.",
+     "nonvacuity": "The feasible set is nonempty; the source's witness: both frames standard $(x,y,z)$, $\\tau_{33}=-z$, $\\tau_{13}=2x/3$, $n=-z$, $n'=x$ attains $1+4/9=13/9$.",
+     "why_useful": "Settles the exact W value left as a numerical lower bound in Chakrabarty–Kundu Table III and gives the exact critical visibility $3/\\sqrt{13}$ (Corollary 2).",
+     "prerequisites": "Chakrabarty–Kundu Proposition 1 reduction (taken as the definition here); key identity $9|T(a,c)|^2=B(a,c)^2+4a_z^2+4c_z^2$; Parseval identities for $B_{ij}=e_i^TDf_j$; Cauchy–Schwarz and Bessel."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact Bell-measurement optimum of the W state: $\\mathcal N_c(W)=\\sqrt{13}/3$",
+     "statement": "Let $|W\\rangle=(|001\\rangle+|010\\rangle+|100\\rangle)/\\sqrt3$ and $\\rho_W=|W\\rangle\\langle W|$, with qubit order (central $A$, end node, central $C$). For real orthonormal frames $e,f$ of $\\mathbb R^3$ (either orientation) put $A_0=C_0=\\mathbf 1$, $A_i=e_i\\cdot\\sigma$, $C_j=f_j\\cdot\\sigma$, and $(\\tau_{\\mu\\nu})_k=\\operatorname{Tr}(\\rho A_\\mu\\otimes\\sigma_k\\otimes C_\\nu)$ for $\\mu,\\nu\\in\\{0,1,2,3\\}$, $k\\in\\{x,y,z\\}$. Let $\\Lambda(u,v)=\\max_{|n|=|n'|=1,\\,n\\cdot n'=0}[(u\\cdot n)^2+(v\\cdot n')^2]$ and $\\mathcal N_c(\\rho)^2=\\max_{e,f}\\max_{\\mu,\\nu,\\mu',\\nu'}\\Lambda(\\tau_{\\mu\\nu},\\tau_{\\mu'\\nu'})$, with $\\mathcal N_c\\ge0$ its square root. Identity indices and repeated index pairs are allowed. Statement: the maximum is attained and $\\mathcal N_c(W)^2=13/9$, i.e. every admissible choice of frames, indices and orthogonal unit vectors gives value $\\le13/9$ and some choice gives exactly $13/9$; hence $\\mathcal N_c(W)=\\sqrt{13}/3$. A witness: standard frames, $\\tau_{33}=-z$, $\\tau_{13}=2x/3$, $n=-z$, $n'=x$, giving $1+4/9$.",
+     "motivation": "Chakrabarty and Kundu reduce the closed-network Bell-state-measurement value of two identical tripartite sources to this optimization; for the W state they had only the numerical lower bound $\\sqrt{13}/3$. The exact value fixes the exact critical white-noise visibility.",
+     "credit": "Upper bound and exactness proved by Haobo Ma and Wenlin Zhang; the optimization reduction (Proposition 1) and the lower bound $\\sqrt{13}/3$ are from Chakrabarty and Kundu (2026).",
+     "contribution": "A quadratic identity $9|T(a,c)|^2=B(a,c)^2+4a_z^2+4c_z^2$ for the W correlation tensor, together with Parseval identities for $B_{ij}=e_i^TDf_j$, Cauchy–Schwarz/Bessel and a $2\\times2$ submatrix estimate, bounds every pair functional by $13/9$, including identity indices and repeated pairs. The standard-frame witness attains the bound."
+    },
+    "zh": {
+     "title": "W 态的 Bell 测量精确最优值:$\\mathcal N_c(W)=\\sqrt{13}/3$",
+     "statement": "设 $|W\\rangle=(|001\\rangle+|010\\rangle+|100\\rangle)/\\sqrt3$,$\\rho_W=|W\\rangle\\langle W|$,量子比特顺序为(中心节点 $A$、端节点、中心节点 $C$)。对 $\\mathbb R^3$ 的实标准正交标架 $e,f$(任一定向),令 $A_0=C_0=\\mathbf 1$,$A_i=e_i\\cdot\\sigma$,$C_j=f_j\\cdot\\sigma$,并对 $\\mu,\\nu\\in\\{0,1,2,3\\}$、$k\\in\\{x,y,z\\}$ 令 $(\\tau_{\\mu\\nu})_k=\\operatorname{Tr}(\\rho A_\\mu\\otimes\\sigma_k\\otimes C_\\nu)$。令 $\\Lambda(u,v)=\\max_{|n|=|n'|=1,\\,n\\cdot n'=0}[(u\\cdot n)^2+(v\\cdot n')^2]$,$\\mathcal N_c(\\rho)^2=\\max_{e,f}\\max_{\\mu,\\nu,\\mu',\\nu'}\\Lambda(\\tau_{\\mu\\nu},\\tau_{\\mu'\\nu'})$,$\\mathcal N_c\\ge0$ 为其平方根。允许单位指标(0)与重复的指标对。命题:该最大值可取到且 $\\mathcal N_c(W)^2=13/9$,即标架、指标与正交单位向量的任意允许选择所得值 $\\le13/9$,且存在选择恰好取 $13/9$;因此 $\\mathcal N_c(W)=\\sqrt{13}/3$。见证:标准标架,$\\tau_{33}=-z$,$\\tau_{13}=2x/3$,$n=-z$,$n'=x$,值为 $1+4/9$。",
+     "motivation": "Chakrabarty 与 Kundu 把两个相同三体源的闭合网络 Bell 态测量值化归为此优化问题;对 W 态他们只有数值下界 $\\sqrt{13}/3$。精确值给出了精确的白噪声临界可见度。",
+     "credit": "上界与精确性由 Haobo Ma 和 Wenlin Zhang 证明;优化化归(命题 1)与下界 $\\sqrt{13}/3$ 来自 Chakrabarty 与 Kundu (2026)。",
+     "contribution": "利用 W 态关联张量的二次恒等式 $9|T(a,c)|^2=B(a,c)^2+4a_z^2+4c_z^2$,结合 $B_{ij}=e_i^TDf_j$ 的 Parseval 恒等式、Cauchy–Schwarz/Bessel 不等式及 $2\\times2$ 子矩阵估计,证明每个配对泛函都 $\\le13/9$(含单位指标与重复指标对)。标准标架下的见证取到该界。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the hardest target: it needs the quadratic identity and a careful upper bound over all frames and index pairs.",
+     "zh": "这是最难的目标:需要二次恒等式以及对所有标架和指标对的细致上界估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions match the manuscript's own definitions. `wVec` puts weight 1/√3 on the three Hamming-weight-1 basis states, so it is |W⟩=(|001⟩+|010⟩+|100⟩)/√3, and `rhoW = vecMulVec wVec (star wVec)` is |W⟩⟨W|. `frameObs e 0 = 1` and `frameObs e (i+1) = e_i·σ` match A_0=1, A_i=e_i·σ, and `IsOrthonormalFrame` allows all real orthonormal frames of either orientation, as the source does. `tau` is Re Tr(ρ (A_μ⊗σ_k⊗C_ν)), and the Kronecker nesting ((A,B),C) gives the order central, end, central. Taking the real part loses nothing because the trace of a Hermitian state times a Hermitian observable is real. `ncSqSet` is the union over frames, all indices μ,ν,μ',ν' ∈ Fin 4 (identity index 0 and repeated pairs included) and all orthonormal pairs (n,n'), of (τ_{μν}·n)²+(τ_{μ'ν'}·n')². `IsGreatest` of this set at 13/9 is exactly the statement that the nested maximum in Eq. (opt) exists and equals 13/9. The second conjunct, Real.sqrt (sSup S) = √13/3, is N_c(W)=√13/3 with the nonnegative root. The constraints can be met (the source gives a standard-frame witness), and the Pauli matrices and the trace definition are concrete, so the statement is not trivially true or false."
+   },
+   "provenance": {
+    "whole_key": "027c9f0de2a65957e23914ac8ceaca0bc5fb1798b30eaf27df17c04b9e4bd003",
+    "child_key": "df161b0fc17a27d27e622fbacdddb42175c11204991ebf548f58b2252e723967",
+    "whole_proposal_sha256": "cbdda4216bec07f965c4f1cd81d46caab2f3f528eec050ec2adf34b9cc2fbb0d",
+    "whole_audit_sha256": "147ba2eaa22f6a3235d3e506324a108634e0f477529db0e8eaa19bdb934b8e20",
+    "proposal_sha256": "a37a8d80e46f9dc4f1bee5224ceafb016baba12dcc08c98e754cadc587c8a596",
+    "audit_sha256": "dc682ecc1da06dd16d21afc91df95081cee74fc68b0ac819acc5936d5d2b9bfb"
+   }
+  },
+  {
+   "id": "direct-242eb1cfdad8ff0bcda1b149",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "94e842089dd4527843a598ca04a0be17e0d3ae7c53a5df187987d4c0ed9ba0f8",
+    "bytes": 19998,
+    "locator": "quote_1: bytes 7841..8015 sha256 8a80335d1c2acfd29c2b8ed519db0ec98e03dfba701b93c904d120da632dd817"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` in the computational basis `|0⟩,|1⟩`\n(source: \"σ=(σ_x,σ_y,σ_z) for the Pauli matrices\"). -/\nnoncomputable def pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => !![0, 1; 1, 0]\n  | 1 => !![0, -I; I, 0]\n  | 2 => !![1, 0; 0, -1]\n\n/-- `n·σ` for a real vector `n ∈ ℝ³`. -/\nnoncomputable def dotSigma (n : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  ∑ k, ((n k : ℝ) : ℂ) • pauli k\n\n/-- A real orthonormal frame `(e_1,e_2,e_3)` of `ℝ³` (source: \"real orthonormal frames\"). -/\ndef IsOrthonormalFrame (e : Fin 3 → Fin 3 → ℝ) : Prop :=\n  ∀ i j, e i ⬝ᵥ e j = if i = j then 1 else 0\n\n/-- Source: `A_0 = 1`, `A_i = e_i·σ` (index `μ ∈ {0,1,2,3}`; `μ = i+1` uses `e_{i+1}`). -/\nnoncomputable def frameObs (e : Fin 3 → Fin 3 → ℝ) (μ : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  if h : μ = 0 then 1 else dotSigma (e (μ.pred h))\n\n/-- Three-qubit basis index, tensor order `((central, outer), central)`. -/\nabbrev Q3 := (Fin 2 × Fin 2) × Fin 2\n\n/-- Source Eq. (tau): `(τ_{μν})_k = Tr(ρ A_μ ⊗ σ_k ⊗ C_ν)` with `C_ν` built from frame `f`. -/\nnoncomputable def tau (ρ : Matrix Q3 Q3 ℂ) (e f : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) :\n    Fin 3 → ℝ :=\n  fun k => (trace (ρ * kronecker (kronecker (frameObs e μ) (pauli k)) (frameObs f ν))).re\n\n/-- `|W⟩ = (|001⟩+|010⟩+|100⟩)/√3`. -/\nnoncomputable def wVec : Q3 → ℂ :=\n  fun p => if (p.1.1 : ℕ) + (p.1.2 : ℕ) + (p.2 : ℕ) = 1 then ((1 / Real.sqrt 3 : ℝ) : ℂ) else 0\n\n/-- `ρ_W = |W⟩⟨W|`. -/\nnoncomputable def rhoW : Matrix Q3 Q3 ℂ := vecMulVec wVec (star wVec)\n\n/-- Corollary 2: `ρ_v = v ρ_W + (1-v) 𝟙/8`. -/\nnoncomputable def rhoV (v : ℝ) : Matrix Q3 Q3 ℂ :=\n  ((v : ℝ) : ℂ) • rhoW + (((1 - v) / 8 : ℝ) : ℂ) • (1 : Matrix Q3 Q3 ℂ)\n\n/-- All values `(τ_{μν}·n)^2 + (τ_{μ'ν'}·n')^2` over orthonormal frames `e,f`, indices\n`μ,ν,μ',ν' ∈ {0,1,2,3}` and orthonormal direction pairs `n ⊥ n'`; its maximum is\n`N_c(ρ)^2` of source Eqs. (lambda) and (opt). -/\ndef ncSqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ μ ν μ' ν' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f μ ν ⬝ᵥ n) ^ 2 + (tau ρ e f μ' ν' ⬝ᵥ n') ^ 2}\n\n/-- Corollary 2: for `0 ≤ v ≤ 1`, `N_c(ρ_v) = v√13/3` (squared maximum `13v²/9`, attained),\nand `N_c(ρ_v) > 1` iff `v > 3/√13`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ v : ℝ, 0 ≤ v → v ≤ 1 →\n    IsGreatest (ncSqSet (rhoV v)) (v ^ 2 * (13 / 9)) ∧\n    Real.sqrt (sSup (ncSqSet (rhoV v))) = v * Real.sqrt 13 / 3 ∧\n    (1 < Real.sqrt (sSup (ncSqSet (rhoV v))) ↔ 3 / Real.sqrt 13 < v)\n",
+   "target_sha256": "e0b5aa53d2f93dd6af2f7f4aab6533f50357b1e357c121b5861169f8b2971c44",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e0b5aa53d2f93dd6af2f7f4aab6533f50357b1e357c121b5861169f8b2971c44",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:47:34.419420090Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $\\tau_{\\mu\\nu}(\\rho)$, $\\Lambda$, and $\\mathcal N_c(\\rho)^2=\\max_{e,f,\\mu,\\nu,\\mu',\\nu'}\\Lambda(\\tau_{\\mu\\nu}(\\rho),\\tau_{\\mu'\\nu'}(\\rho))$, now evaluated at $\\rho_v=v\\rho_W+(1-v)\\mathbf 1/8$ (two identical sources).",
+     "domains": "$v\\in\\mathbb R$ with $0\\le v\\le1$; frames, indices and directions as in c1.",
+     "quantifiers": "For every $v\\in[0,1]$: the maximum defining $\\mathcal N_c(\\rho_v)^2$ equals $13v^2/9$, $\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$, and $\\mathcal N_c(\\rho_v)>1\\iff v>3/\\sqrt{13}$.",
+     "assumptions": "$0\\le v\\le 1$.",
+     "conclusions": "$\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$ (squared value $13v^2/9$ attained), and it exceeds 1 exactly when $v>3/\\sqrt{13}$.",
+     "boundaries": "$v=0$ included (value 0, as the source notes); $v=1$ recovers c1; at $v=3/\\sqrt{13}$ the value equals 1 (no strict violation).",
+     "nonvacuity": "$v\\in[0,1]$ is a nonempty range; the standard-frame witness of c1 scaled by $v$ attains $13v^2/9$.",
+     "why_useful": "Gives the exact critical visibility $3/\\sqrt{13}\\approx0.832050$ of W sources in this measurement class, sharpening the reported 0.832.",
+     "prerequisites": "Theorem 1 (c1); tracelessness of each observable in (tau) giving $\\tau(\\rho_v)=v\\tau(\\rho_W)$; homogeneity of $\\Lambda$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "White-noise W sources: $\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$ and threshold $3/\\sqrt{13}$",
+     "statement": "With $\\tau$, $\\Lambda$ and $\\mathcal N_c$ as in c1 (frames $e,f$ orthonormal, indices $\\mu,\\nu,\\mu',\\nu'\\in\\{0,1,2,3\\}$), evaluate at $\\rho_v=v\\rho_W+(1-v)\\mathbf 1/8$ with $0\\le v\\le1$. Statement: the maximum defining $\\mathcal N_c(\\rho_v)^2$ is attained and equals $13v^2/9$, so $\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$, and $\\mathcal N_c(\\rho_v)>1$ if and only if $v>3/\\sqrt{13}$.",
+     "motivation": "It gives the exact critical visibility of W sources in this measurement class, sharpening the reported value 0.832.",
+     "credit": "Haobo Ma and Wenlin Zhang; the visibility-scaling mechanism is credited to Chakrabarty and Kundu (2026), Appendix G.",
+     "contribution": "Each observable in $\\tau$ is traceless, so $\\tau(\\rho_v)=v\\tau(\\rho_W)$, and $\\Lambda$ is homogeneous of degree 2. The value is therefore $v^2$ times that of c1, and the threshold follows."
+    },
+    "zh": {
+     "title": "白噪声 W 源:$\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$ 与阈值 $3/\\sqrt{13}$",
+     "statement": "$\\tau$、$\\Lambda$、$\\mathcal N_c$ 的定义同 c1(标准正交标架 $e,f$,指标 $\\mu,\\nu,\\mu',\\nu'\\in\\{0,1,2,3\\}$),在 $\\rho_v=v\\rho_W+(1-v)\\mathbf 1/8$($0\\le v\\le1$)处取值。命题:定义 $\\mathcal N_c(\\rho_v)^2$ 的最大值可取到且等于 $13v^2/9$,故 $\\mathcal N_c(\\rho_v)=v\\sqrt{13}/3$,并且 $\\mathcal N_c(\\rho_v)>1$ 当且仅当 $v>3/\\sqrt{13}$。",
+     "motivation": "它给出了该测量类中 W 源的精确临界可见度,改进了此前报告的 0.832。",
+     "credit": "Haobo Ma 与 Wenlin Zhang;可见度缩放机制归功于 Chakrabarty 与 Kundu (2026),附录 G。",
+     "contribution": "$\\tau$ 中每个可观测量无迹,故 $\\tau(\\rho_v)=v\\tau(\\rho_W)$,且 $\\Lambda$ 为二次齐次。因此该值是 c1 的 $v^2$ 倍,阈值随之得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct scaling corollary of c1.",
+     "zh": "是 c1 的直接缩放推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-da229d15d7df4f3eb78fa072"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`rhoV v = v•ρ_W + ((1-v)/8)•1` is exactly ρ_v=vρ_W+(1-v)𝟙/8, and the hypothesis 0≤v≤1 is the source's domain with nothing dropped or added. The conclusion has three parts: the squared maximum is v²·13/9 and is attained (`IsGreatest`); √(sSup) = v√13/3, which is valid because v≥0; and 1<N_c ↔ 3/√13<v. Together these are the source statement \"N_c(ρ_v)=v√13/3; it exceeds the local bound 1 exactly when v>3/√13\". The boundary v=0 is included, as in the source proof, and v=3/√13 correctly gives no strict violation."
+   },
+   "provenance": {
+    "whole_key": "027c9f0de2a65957e23914ac8ceaca0bc5fb1798b30eaf27df17c04b9e4bd003",
+    "child_key": "5c3f63468953850e8ed43950bae5e4d27c731d0717a6688b91302fda1a569d56",
+    "whole_proposal_sha256": "cbdda4216bec07f965c4f1cd81d46caab2f3f528eec050ec2adf34b9cc2fbb0d",
+    "whole_audit_sha256": "147ba2eaa22f6a3235d3e506324a108634e0f477529db0e8eaa19bdb934b8e20",
+    "proposal_sha256": "c3519453eb104876e907bcf6c941040590a4aadcb314ed62b8d0dcc61f27ebd6",
+    "audit_sha256": "cd448168f0e848afe0b9b522f75e7e3275cdedc779f58946cee83fe2cf297b51"
+   }
+  },
+  {
+   "id": "direct-1c2b2b7956fd3901d694e25c",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "94e842089dd4527843a598ca04a0be17e0d3ae7c53a5df187987d4c0ed9ba0f8",
+    "bytes": 19998,
+    "locator": "quote_1: bytes 8433..8551 sha256 c7745450e77f852156aaa28b721c41d697acd1eab4b83a6a5a8ba73c1bc08c02; quote_2: bytes 8718..8772 sha256 132deea740337972a90c667ac5f18c2ddcd2ddf4e9573dad01b1841f77a1ed7a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` in the computational basis `|0⟩,|1⟩`\n(source: \"σ=(σ_x,σ_y,σ_z) for the Pauli matrices\"). -/\nnoncomputable def pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => !![0, 1; 1, 0]\n  | 1 => !![0, -I; I, 0]\n  | 2 => !![1, 0; 0, -1]\n\n/-- `n·σ` for a real vector `n ∈ ℝ³`. -/\nnoncomputable def dotSigma (n : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  ∑ k, ((n k : ℝ) : ℂ) • pauli k\n\n/-- A real orthonormal frame `(e_1,e_2,e_3)` of `ℝ³` (source: \"real orthonormal frames\"). -/\ndef IsOrthonormalFrame (e : Fin 3 → Fin 3 → ℝ) : Prop :=\n  ∀ i j, e i ⬝ᵥ e j = if i = j then 1 else 0\n\n/-- Source: `A_0 = 1`, `A_i = e_i·σ` (index `μ ∈ {0,1,2,3}`; `μ = i+1` uses `e_{i+1}`). -/\nnoncomputable def frameObs (e : Fin 3 → Fin 3 → ℝ) (μ : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  if h : μ = 0 then 1 else dotSigma (e (μ.pred h))\n\n/-- Three-qubit basis index, tensor order `((central, outer), central)`. -/\nabbrev Q3 := (Fin 2 × Fin 2) × Fin 2\n\n/-- Source Eq. (tau): `(τ_{μν})_k = Tr(ρ A_μ ⊗ σ_k ⊗ C_ν)` with `C_ν` built from frame `f`. -/\nnoncomputable def tau (ρ : Matrix Q3 Q3 ℂ) (e f : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) :\n    Fin 3 → ℝ :=\n  fun k => (trace (ρ * kronecker (kronecker (frameObs e μ) (pauli k)) (frameObs f ν))).re\n\n/-- `|W⟩ = (|001⟩+|010⟩+|100⟩)/√3`. -/\nnoncomputable def wVec : Q3 → ℂ :=\n  fun p => if (p.1.1 : ℕ) + (p.1.2 : ℕ) + (p.2 : ℕ) = 1 then ((1 / Real.sqrt 3 : ℝ) : ℂ) else 0\n\n/-- `ρ_W = |W⟩⟨W|`. -/\nnoncomputable def rhoW : Matrix Q3 Q3 ℂ := vecMulVec wVec (star wVec)\n\n/-- Corollary 2: `ρ_v = v ρ_W + (1-v) 𝟙/8`. -/\nnoncomputable def rhoV (v : ℝ) : Matrix Q3 Q3 ℂ :=\n  ((v : ℝ) : ℂ) • rhoW + (((1 - v) / 8 : ℝ) : ℂ) • (1 : Matrix Q3 Q3 ℂ)\n\n/-- Charlie ignored (source proof of Corollary 3: \"restricts both pairs to `ν=ν'=0`\"):\nvalues `(τ_{μ0}·n)^2 + (τ_{μ'0}·n')^2`; its maximum is `N_A(ρ)^2`. -/\ndef nASqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ μ μ' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f μ 0 ⬝ᵥ n) ^ 2 + (tau ρ e f μ' 0 ⬝ᵥ n') ^ 2}\n\n/-- Alice ignored: `μ=μ'=0`; its maximum is `N_C(ρ)^2`. -/\ndef nCSqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ ν ν' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f 0 ν ⬝ᵥ n) ^ 2 + (tau ρ e f 0 ν' ⬝ᵥ n') ^ 2}\n\n/-- Corollary 3: `N_A(W) = N_C(W) = 2√2/3 < 1`, and for `ρ_v` (`0 ≤ v ≤ 1`) the value is\n`2√2 v/3` (squared maxima `8v²/9`, attained). -/\ndef wishpool_target_prop : Prop :=\n  (IsGreatest (nASqSet rhoW) (8 / 9) ∧ IsGreatest (nCSqSet rhoW) (8 / 9) ∧\n    Real.sqrt (sSup (nASqSet rhoW)) = 2 * Real.sqrt 2 / 3 ∧\n    Real.sqrt (sSup (nCSqSet rhoW)) = 2 * Real.sqrt 2 / 3 ∧\n    2 * Real.sqrt 2 / 3 < 1) ∧\n  ∀ v : ℝ, 0 ≤ v → v ≤ 1 →\n    IsGreatest (nASqSet (rhoV v)) (v ^ 2 * (8 / 9)) ∧\n    IsGreatest (nCSqSet (rhoV v)) (v ^ 2 * (8 / 9)) ∧\n    Real.sqrt (sSup (nASqSet (rhoV v))) = 2 * Real.sqrt 2 * v / 3 ∧\n    Real.sqrt (sSup (nCSqSet (rhoV v))) = 2 * Real.sqrt 2 * v / 3\n",
+   "target_sha256": "06e5bf57e735098f34308be2882ff1d2b48e2bc5ab81f4a02e79439269eab2f8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "06e5bf57e735098f34308be2882ff1d2b48e2bc5ab81f4a02e79439269eab2f8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:47:44.632585421Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c2. $N_A(\\rho)^2$ is the maximum in Eq. (opt) restricted to $\\nu=\\nu'=0$ (Charlie ignored, $C_0=\\mathbf 1$); $N_C(\\rho)^2$ the maximum restricted to $\\mu=\\mu'=0$. $\\rho_v=v\\rho_W+(1-v)\\mathbf1/8$.",
+     "domains": "Frames $e$ (and $f$, irrelevant once its indices are 0), indices $\\mu,\\mu'$ (resp. $\\nu,\\nu'$) in $\\{0,1,2,3\\}$, orthonormal $n,n'\\in\\mathbb R^3$, $v\\in[0,1]$.",
+     "quantifiers": "For $\\rho_W$: both restricted maxima equal $8/9$, square roots $2\\sqrt2/3$, and $2\\sqrt2/3<1$. For every $v\\in[0,1]$: both restricted maxima for $\\rho_v$ equal $8v^2/9$, square roots $2\\sqrt2 v/3$.",
+     "assumptions": "$0\\le v\\le1$ for the noisy statement.",
+     "conclusions": "$N_A=N_C=2\\sqrt2/3<1$ for W; $N_A(\\rho_v)=N_C(\\rho_v)=2\\sqrt2\\,v/3$.",
+     "boundaries": "Indices $\\mu=0$ or $\\mu'=0$ and repeated indices included; $v=0$ gives 0.",
+     "nonvacuity": "Source witness: $e_1=x$, $e_2=y$ give orthogonal vectors $2x/3$, $2y/3$ attaining $8/9$.",
+     "why_useful": "Shows W never violates with one central node in this class; agrees with the Horodecki CHSH criterion on the reduced correlation matrix $D/3$.",
+     "prerequisites": "Bound (idbound): $|\\tau_{i0}|^2\\le4/9$, $|\\tau_{00}|^2=1/9$; qubit-permutation symmetry of W; Horodecki et al. (1995) as alternative route."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Single-central-node W values $2\\sqrt2/3$",
+     "statement": "With $\\tau$, $\\Lambda$ and the maximum as in c1, let $N_A(\\rho)^2$ be the maximum restricted to $\\nu=\\nu'=0$ (Charlie ignored, $C_0=\\mathbf 1$) and $N_C(\\rho)^2$ the maximum restricted to $\\mu=\\mu'=0$; indices $0$ and repeated indices are allowed. Statement: for $\\rho_W$ both maxima are attained and equal $8/9$, so $N_A=N_C=2\\sqrt2/3<1$; for $\\rho_v=v\\rho_W+(1-v)\\mathbf1/8$, $0\\le v\\le1$, both equal $8v^2/9$, so $N_A=N_C=2\\sqrt2\\,v/3$.",
+     "motivation": "It shows W states never give a violation with one central node in this class, consistent with the Horodecki–Horodecki–Horodecki (1995) CHSH criterion.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the prior result is Horodecki, Horodecki and Horodecki (1995), applied through the CHSH reduction of Chakrabarty and Kundu (2026), Section III B.",
+     "contribution": "With one node ignored only vectors $\\tau_{i0}$ and $\\tau_{00}$ occur, with $|\\tau_{i0}|^2\\le4/9$ and $|\\tau_{00}|^2=1/9$. Orthogonal vectors $2x/3,2y/3$ attain $8/9$. The other node follows by qubit-permutation symmetry, and noise scales the value by $v^2$."
+    },
+    "zh": {
+     "title": "W 态单中心节点值 $2\\sqrt2/3$",
+     "statement": "$\\tau$、$\\Lambda$ 及最大值的定义同 c1。令 $N_A(\\rho)^2$ 为限制在 $\\nu=\\nu'=0$(忽略 Charlie,$C_0=\\mathbf 1$)时的最大值,$N_C(\\rho)^2$ 为限制在 $\\mu=\\mu'=0$ 时的最大值;允许指标 $0$ 与重复指标。命题:对 $\\rho_W$,两个最大值均可取到且等于 $8/9$,故 $N_A=N_C=2\\sqrt2/3<1$;对 $\\rho_v=v\\rho_W+(1-v)\\mathbf1/8$($0\\le v\\le1$),两者均等于 $8v^2/9$,故 $N_A=N_C=2\\sqrt2\\,v/3$。",
+     "motivation": "它表明在此类测量中 W 态仅用一个中心节点永不产生违背,与 Horodecki–Horodecki–Horodecki (1995) 的 CHSH 判据一致。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新证明;先前结果为 Horodecki、Horodecki 与 Horodecki (1995),经 Chakrabarty 与 Kundu (2026) 第 III B 节的 CHSH 化归应用。",
+     "contribution": "忽略一个节点后只出现向量 $\\tau_{i0}$ 与 $\\tau_{00}$,满足 $|\\tau_{i0}|^2\\le4/9$,$|\\tau_{00}|^2=1/9$。正交向量 $2x/3,2y/3$ 取到 $8/9$。另一节点由量子比特置换对称性得出,噪声使值乘以 $v^2$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The most elementary and self-contained target: only first-order correlation vectors and a simple norm bound are involved.",
+     "zh": "最基础、自足的目标:只涉及一阶关联向量与简单的范数估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source proof defines ignoring Charlie as restricting both pairs to ν=ν'=0, and ignoring Alice as μ=μ'=0 by symmetry. `nASqSet` and `nCSqSet` encode exactly these restrictions. The unused frame is still existentially quantified, but this is harmless because `frameObs _ 0 = 1` does not depend on it and the frames are non-empty. The target asserts that both restricted maxima for ρ_W are attained and equal 8/9, that their square roots are 2√2/3, and that 2√2/3<1. For every v∈[0,1] it asserts that the maxima for ρ_v are v²·8/9 with roots 2√2·v/3. This matches \"N_A=N_C=2√2/3<1; for ρ_v it is 2√2 v/3\" exactly."
+   },
+   "provenance": {
+    "whole_key": "027c9f0de2a65957e23914ac8ceaca0bc5fb1798b30eaf27df17c04b9e4bd003",
+    "child_key": "f0d1d8154413b3c085f0affc7ad4c323f3b113e9dd9386bc5feae1d42dbd6fbf",
+    "whole_proposal_sha256": "cbdda4216bec07f965c4f1cd81d46caab2f3f528eec050ec2adf34b9cc2fbb0d",
+    "whole_audit_sha256": "147ba2eaa22f6a3235d3e506324a108634e0f477529db0e8eaa19bdb934b8e20",
+    "proposal_sha256": "4db79b54a3500ba5f85bbe94e78f6c04de9e89cb1012528f42122630be66ac8d",
+    "audit_sha256": "99eed6673d70d2de07652fc88ce686b2dd090be1c31fe41183edd805007e93be"
+   }
+  },
+  {
+   "id": "direct-1180d8e791c98506f546c4f9",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "94e842089dd4527843a598ca04a0be17e0d3ae7c53a5df187987d4c0ed9ba0f8",
+    "bytes": 19998,
+    "locator": "quote_1: bytes 10234..10465 sha256 68ce1663f56e875ed4b99fb44cf5e7a741a68ae6a64e08d399a80aa05743fc00; quote_2: bytes 9895..10019 sha256 27441b19f079a2d441c5ab6f49dc8cb837520851586df3855c3aeed368b98a83"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` in the computational basis `|0⟩,|1⟩`\n(source: \"σ=(σ_x,σ_y,σ_z) for the Pauli matrices\"). -/\nnoncomputable def pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => !![0, 1; 1, 0]\n  | 1 => !![0, -I; I, 0]\n  | 2 => !![1, 0; 0, -1]\n\n/-- `n·σ` for a real vector `n ∈ ℝ³`. -/\nnoncomputable def dotSigma (n : Fin 3 → ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  ∑ k, ((n k : ℝ) : ℂ) • pauli k\n\n/-- A real orthonormal frame `(e_1,e_2,e_3)` of `ℝ³` (source: \"real orthonormal frames\"). -/\ndef IsOrthonormalFrame (e : Fin 3 → Fin 3 → ℝ) : Prop :=\n  ∀ i j, e i ⬝ᵥ e j = if i = j then 1 else 0\n\n/-- Source: `A_0 = 1`, `A_i = e_i·σ` (index `μ ∈ {0,1,2,3}`; `μ = i+1` uses `e_{i+1}`). -/\nnoncomputable def frameObs (e : Fin 3 → Fin 3 → ℝ) (μ : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  if h : μ = 0 then 1 else dotSigma (e (μ.pred h))\n\n/-- Three-qubit basis index, tensor order `((central, outer), central)`. -/\nabbrev Q3 := (Fin 2 × Fin 2) × Fin 2\n\n/-- Source Eq. (tau): `(τ_{μν})_k = Tr(ρ A_μ ⊗ σ_k ⊗ C_ν)` with `C_ν` built from frame `f`. -/\nnoncomputable def tau (ρ : Matrix Q3 Q3 ℂ) (e f : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) :\n    Fin 3 → ℝ :=\n  fun k => (trace (ρ * kronecker (kronecker (frameObs e μ) (pauli k)) (frameObs f ν))).re\n\n/-- Section 4: `|G_α⟩ = cos α |000⟩ + sin α |111⟩`. -/\nnoncomputable def gVec (α : ℝ) : Q3 → ℂ :=\n  fun p => if p = ((0, 0), 0) then ((Real.cos α : ℝ) : ℂ)\n    else if p = ((1, 1), 1) then ((Real.sin α : ℝ) : ℂ) else 0\n\n/-- White-noise source with visibility `v`: `v |G_α⟩⟨G_α| + (1-v) 𝟙/8`. -/\nnoncomputable def rhoG (α v : ℝ) : Matrix Q3 Q3 ℂ :=\n  ((v : ℝ) : ℂ) • vecMulVec (gVec α) (star (gVec α)) +\n    (((1 - v) / 8 : ℝ) : ℂ) • (1 : Matrix Q3 Q3 ℂ)\n\n/-- All values `(τ_{μν}·n)^2 + (τ_{μ'ν'}·n')^2` over orthonormal frames `e,f`, indices\n`μ,ν,μ',ν' ∈ {0,1,2,3}` and orthonormal direction pairs `n ⊥ n'`; its maximum is\n`N_c(ρ)^2` of source Eqs. (lambda) and (opt). -/\ndef ncSqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ μ ν μ' ν' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f μ ν ⬝ᵥ n) ^ 2 + (tau ρ e f μ' ν' ⬝ᵥ n') ^ 2}\n\n/-- Charlie ignored (`ν=ν'=0`); its maximum is `N_A(ρ)^2`. -/\ndef nASqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ μ μ' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f μ 0 ⬝ᵥ n) ^ 2 + (tau ρ e f μ' 0 ⬝ᵥ n') ^ 2}\n\n/-- Alice ignored (`μ=μ'=0`); its maximum is `N_C(ρ)^2`. -/\ndef nCSqSet (ρ : Matrix Q3 Q3 ℂ) : Set ℝ :=\n  {x | ∃ e f : Fin 3 → Fin 3 → ℝ, IsOrthonormalFrame e ∧ IsOrthonormalFrame f ∧\n    ∃ ν ν' : Fin 4, ∃ n n' : Fin 3 → ℝ, n ⬝ᵥ n = 1 ∧ n' ⬝ᵥ n' = 1 ∧ n ⬝ᵥ n' = 0 ∧\n      x = (tau ρ e f 0 ν ⬝ᵥ n) ^ 2 + (tau ρ e f 0 ν' ⬝ᵥ n') ^ 2}\n\n/-- Corollary 5 (pure case `v = 1`, and identical white-noise visibilities `v₁ = v₂ = v`):\nwith `s = sin 2α`, `N_c = v√(1+s²)`, `N_A = N_C = v`, and violation iff `v²(1+s²) > 1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ α : ℝ, 0 ≤ α → α ≤ Real.pi / 2 → ∀ v : ℝ, 0 ≤ v → v ≤ 1 →\n    IsGreatest (ncSqSet (rhoG α v)) (v * v * (1 + Real.sin (2 * α) ^ 2)) ∧\n    Real.sqrt (sSup (ncSqSet (rhoG α v))) = Real.sqrt (v * v) * Real.sqrt (1 + Real.sin (2 * α) ^ 2) ∧\n    IsGreatest (nASqSet (rhoG α v)) (v * v) ∧\n    IsGreatest (nCSqSet (rhoG α v)) (v * v) ∧\n    Real.sqrt (sSup (nASqSet (rhoG α v))) = Real.sqrt (v * v) ∧\n    Real.sqrt (sSup (nCSqSet (rhoG α v))) = Real.sqrt (v * v) ∧\n    (1 < Real.sqrt (sSup (ncSqSet (rhoG α v))) ↔ 1 < v * v * (1 + Real.sin (2 * α) ^ 2))\n",
+   "target_sha256": "8a321f210f5fa2314bcebe8e38eccbf6f5fc2d76c248db5212b5da8bb9fcd1ee",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8a321f210f5fa2314bcebe8e38eccbf6f5fc2d76c248db5212b5da8bb9fcd1ee",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:47:54.602529539Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$|G_\\alpha\\rangle=\\cos\\alpha|000\\rangle+\\sin\\alpha|111\\rangle$; noisy source $v|G_\\alpha\\rangle\\langle G_\\alpha|+(1-v)\\mathbf 1/8$. $\\mathcal N_c$, $N_A$, $N_C$ as in c1/c3 (Eq. (opt), and its restrictions $\\nu=\\nu'=0$, $\\mu=\\mu'=0$).",
+     "domains": "$\\alpha\\in[0,\\pi/2]$ real; $v\\in[0,1]$; frames, indices, directions as in c1.",
+     "quantifiers": "For every $\\alpha\\in[0,\\pi/2]$ and every $v\\in[0,1]$ (identical sources, $v_1=v_2=v$): $\\mathcal N_c^2=v^2(1+s^2)$ attained, $\\mathcal N_c=v\\sqrt{1+s^2}$, $N_A^2=N_C^2=v^2$ attained, $N_A=N_C=v$, and $\\mathcal N_c>1\\iff v^2(1+s^2)>1$.",
+     "assumptions": "$0\\le\\alpha\\le\\pi/2$; $0\\le v\\le 1$.",
+     "conclusions": "Pure case ($v=1$): $\\mathcal N_c(G_\\alpha)=\\sqrt{1+\\sin^2 2\\alpha}$, $N_A=N_C=1$. With visibility the values are multiplied by $\\sqrt{v_1v_2}$ and the violation condition is $v_1v_2(1+s^2)>1$; the Lean target encodes this for equal visibilities $v_1=v_2=v$ (white noise on both identical sources).",
+     "boundaries": "Product-state endpoints $\\alpha=0,\\pi/2$ ($s=0$, value 1) included; $\\alpha=\\pi/4$ gives $\\sqrt2$; $v=0$ included.",
+     "nonvacuity": "Source witness: standard frames give $\\tau_{30}=z$ and $\\tau_{11}=sx$, attaining $1+s^2$; for one central node $\\tau_{30}=z$ attains 1.",
+     "why_useful": "Settles the exactness conjecture at Chakrabarty–Kundu Eq. (15) (\"we have not proven this\").",
+     "prerequisites": "Pauli expectations $T_G(a,c)=\\operatorname{diag}(s,s,t)q$ with $|q|\\le1$; ellipsoid bound $(T_G\\cdot n)^2\\le s^2+(t^2-s^2)n_z^2$; visibility scaling of Corollary 4 / CK Appendix G."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generalized GHZ exact value: $\\mathcal N_c(G_\\alpha)=\\sqrt{1+\\sin^2 2\\alpha}$",
+     "statement": "Let $|G_\\alpha\\rangle=\\cos\\alpha|000\\rangle+\\sin\\alpha|111\\rangle$, $0\\le\\alpha\\le\\pi/2$, $s=\\sin2\\alpha$, and the noisy source $v|G_\\alpha\\rangle\\langle G_\\alpha|+(1-v)\\mathbf1/8$, $0\\le v\\le1$, used for both identical sources. With $\\mathcal N_c$, $N_A$ ($\\nu=\\nu'=0$), $N_C$ ($\\mu=\\mu'=0$) defined as in c1 and c3 with this state in place of $\\rho_W$: the maxima defining $\\mathcal N_c^2$, $N_A^2$, $N_C^2$ are attained and equal $v^2(1+s^2)$, $v^2$, $v^2$. Hence $\\mathcal N_c=v\\sqrt{1+s^2}$, $N_A=N_C=v$, and $\\mathcal N_c>1\\iff v^2(1+s^2)>1$. For $v=1$: $\\mathcal N_c(G_\\alpha)=\\sqrt{1+\\sin^2 2\\alpha}$ and $N_A=N_C=1$.",
+     "motivation": "Chakrabarty and Kundu gave the lower bound and conjectured this value in their Eq. (15), noting that they had not proven it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the lower bound and the conjecture are from Chakrabarty and Kundu (2026), Eq. (15). The formalized version treats equal visibilities only.",
+     "contribution": "The Pauli expectations have the form $T_G(a,c)=\\operatorname{diag}(s,s,t)q$ with $|q|\\le1$, which gives the ellipsoid bound $(T_G\\cdot n)^2\\le s^2+(t^2-s^2)n_z^2$. Optimizing over orthogonal pairs gives $1+s^2$; the standard frames attain it via $\\tau_{30}=z$, $\\tau_{11}=sx$. Visibility scales the values."
+    },
+    "zh": {
+     "title": "广义 GHZ 态精确值:$\\mathcal N_c(G_\\alpha)=\\sqrt{1+\\sin^2 2\\alpha}$",
+     "statement": "设 $|G_\\alpha\\rangle=\\cos\\alpha|000\\rangle+\\sin\\alpha|111\\rangle$,$0\\le\\alpha\\le\\pi/2$,$s=\\sin2\\alpha$,含噪声的源为 $v|G_\\alpha\\rangle\\langle G_\\alpha|+(1-v)\\mathbf1/8$($0\\le v\\le1$),两个相同源均取此态。$\\mathcal N_c$、$N_A$($\\nu=\\nu'=0$)、$N_C$($\\mu=\\mu'=0$)的定义同 c1、c3(以该态代替 $\\rho_W$):定义 $\\mathcal N_c^2$、$N_A^2$、$N_C^2$ 的最大值均可取到,分别等于 $v^2(1+s^2)$、$v^2$、$v^2$。因此 $\\mathcal N_c=v\\sqrt{1+s^2}$,$N_A=N_C=v$,且 $\\mathcal N_c>1\\iff v^2(1+s^2)>1$。当 $v=1$:$\\mathcal N_c(G_\\alpha)=\\sqrt{1+\\sin^2 2\\alpha}$,$N_A=N_C=1$。",
+     "motivation": "Chakrabarty 与 Kundu 在其式 (15) 中给出下界并猜想此值,并注明他们尚未证明。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明;下界与猜想来自 Chakrabarty 与 Kundu (2026),式 (15)。形式化版本只处理等可见度情形。",
+     "contribution": "Pauli 期望形如 $T_G(a,c)=\\operatorname{diag}(s,s,t)q$,$|q|\\le1$,由此得椭球界 $(T_G\\cdot n)^2\\le s^2+(t^2-s^2)n_z^2$。对正交对优化得 $1+s^2$;标准标架通过 $\\tau_{30}=z$、$\\tau_{11}=sx$ 取到该值。可见度使各值按比例缩放。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Settles a stated conjecture; self-contained but needs the ellipsoid optimization over orthogonal pairs.",
+     "zh": "解决了一个明确的猜想;自足,但需要对正交对做椭球优化。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`gVec α` is cos α|000⟩ + sin α|111⟩, and the domain 0≤α≤π/2 is the one the source states, including the product-state endpoints. The target uses the same N_c, N_A and N_C sets as c1 and c3. It asserts that the N_c² maximum is attained and equals v²(1+sin²2α), that N_c = √(v²)·√(1+s²), and that N_A²=N_C²=v² are attained with roots √(v²). At v=1 these are exactly 𝒩_c(G_α)=√(1+s²) and N_A=N_C=1. The violation equivalence 1<N_c ↔ 1<v²(1+s²) is the source's condition v_1v_2(1+s²)>1 with v_1=v_2. The only gap from the source is that unequal visibilities are not covered, which cannot be defined from this manuscript and is noted as minor. The core exact-value claim is faithful and not weakened."
+   },
+   "provenance": {
+    "whole_key": "027c9f0de2a65957e23914ac8ceaca0bc5fb1798b30eaf27df17c04b9e4bd003",
+    "child_key": "986ec6953f720b807cd123c208376e124e5ef3090bea2ed661acf705fb42991c",
+    "whole_proposal_sha256": "cbdda4216bec07f965c4f1cd81d46caab2f3f528eec050ec2adf34b9cc2fbb0d",
+    "whole_audit_sha256": "147ba2eaa22f6a3235d3e506324a108634e0f477529db0e8eaa19bdb934b8e20",
+    "proposal_sha256": "cbc2171eca5fc2ee5f8571a05e84397e68e0588b7c4aa4f7ea428a03cce7f344",
+    "audit_sha256": "35b794e73f7e5a8142be7d5848c1c9cbb346b6fdbb3303d8a927949f25ceef00"
+   }
+  },
+  {
+   "id": "direct-b5ed30b52f6ac3833a3d0f45",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "94e842089dd4527843a598ca04a0be17e0d3ae7c53a5df187987d4c0ed9ba0f8",
+    "bytes": 19998,
+    "locator": "quote_1: bytes 12837..13132 sha256 a21a6ab829b0355830b40061e9686f072ee12113d14e408a4fc9828f96bb08c3; quote_2: bytes 13752..13876 sha256 d7b99635476cbe4d602442a8adc18749ed8b84e204a440161db08451623b8879"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\n\n/-- Pauli matrices `σ_x, σ_y, σ_z` in the computational basis `|0⟩,|1⟩`. -/\nnoncomputable def pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ\n  | 0 => !![0, 1; 1, 0]\n  | 1 => !![0, -I; I, 0]\n  | 2 => !![1, 0; 0, -1]\n\n/-- Three-qubit basis index, tensor order `((central, outer), central)` of each source. -/\nabbrev Q3 := (Fin 2 × Fin 2) × Fin 2\n\n/-- `|W⟩ = (|001⟩+|010⟩+|100⟩)/√3`. -/\nnoncomputable def wVec : Q3 → ℂ :=\n  fun p => if (p.1.1 : ℕ) + (p.1.2 : ℕ) + (p.2 : ℕ) = 1 then ((1 / Real.sqrt 3 : ℝ) : ℂ) else 0\n\n/-- Standard-frame Bell basis (source proof of Corollary 6):\n`0 ↦ Φ_+`, `1 ↦ Φ_-`, `2 ↦ Ψ_+`, `3 ↦ Ψ_-`, where\n`Φ_ε = (|00⟩+ε|11⟩)/√2`, `Ψ_ε = (|01⟩+ε|10⟩)/√2`. -/\nnoncomputable def bell : Fin 4 → Fin 2 × Fin 2 → ℂ\n  | 0 => fun p => if p = (0, 0) then ((1 / Real.sqrt 2 : ℝ) : ℂ)\n      else if p = (1, 1) then ((1 / Real.sqrt 2 : ℝ) : ℂ) else 0\n  | 1 => fun p => if p = (0, 0) then ((1 / Real.sqrt 2 : ℝ) : ℂ)\n      else if p = (1, 1) then ((-1 / Real.sqrt 2 : ℝ) : ℂ) else 0\n  | 2 => fun p => if p = (0, 1) then ((1 / Real.sqrt 2 : ℝ) : ℂ)\n      else if p = (1, 0) then ((1 / Real.sqrt 2 : ℝ) : ℂ) else 0\n  | 3 => fun p => if p = (0, 1) then ((1 / Real.sqrt 2 : ℝ) : ℂ)\n      else if p = (1, 0) then ((-1 / Real.sqrt 2 : ℝ) : ℂ) else 0\n\n/-- Two W sources: source 1 on qubits `(a₁, b₁, c₁)`, source 2 on `(a₂, b₂, c₂)`.\nCentral node A Bell-measures `(a₁,a₂)` with outcome `s`, central node C Bell-measures\n`(c₁,c₂)` with outcome `t`; this is the unnormalized post-measurement vector of the\nouter-node pair `(b₁,b₂)`, i.e. `(⟨s|_A ⊗ ⟨t|_C) |W⟩^{⊗2}`. -/\nnoncomputable def outVec (s t : Fin 4) : Fin 2 × Fin 2 → ℂ :=\n  fun b => ∑ a : Fin 2 × Fin 2, ∑ c : Fin 2 × Fin 2,\n    star (bell s a) * star (bell t c) * wVec ((a.1, b.1), c.1) * wVec ((a.2, b.2), c.2)\n\n/-- Outcome probability `p` = squared norm of the unnormalized vector. -/\nnoncomputable def prob (s t : Fin 4) : ℝ := ∑ b, Complex.normSq (outVec s t b)\n\n/-- Conditional concurrence of the pure vector `(a,b,c,d)` with squared norm `p`:\n`2|ad - bc|/p` (source proof of Corollary 6). -/\nnoncomputable def pureConc (s t : Fin 4) : ℝ :=\n  2 * ‖outVec s t (0, 0) * outVec s t (1, 1) - outVec s t (0, 1) * outVec s t (1, 0)‖ / prob s t\n\n/-- Unnormalized outer-node state when only A's outcome `s` is retained. -/\nnoncomputable def retainA (s : Fin 4) : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=\n  ∑ t, vecMulVec (outVec s t) (star (outVec s t))\n\n/-- Unnormalized outer-node state when only C's outcome `t` is retained. -/\nnoncomputable def retainC (t : Fin 4) : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=\n  ∑ s, vecMulVec (outVec s t) (star (outVec s t))\n\n/-- Wootters (1998), Eq. (10), for an unnormalized two-qubit matrix `R`:\nprobability × concurrence `= max(0, λ₁-λ₂-λ₃-λ₄)`, where `λᵢ` are the decreasingly ordered\nsquare roots of the eigenvalues of `R (σ_y⊗σ_y) R^* (σ_y⊗σ_y)`. Since the four `λᵢ ≥ 0`,\n`λ₁-λ₂-λ₃-λ₄ = 2·max λ - Σ λ`. -/\nnoncomputable def woottersWeighted (R : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ) : ℝ :=\n  let yy := kronecker (pauli 1) (pauli 1)\n  let M := R * (yy * R.map (starRingEnd ℂ) * yy)\n  let lam := (M.charpoly.roots).map (fun z : ℂ => Real.sqrt z.re)\n  max 0 (2 * lam.fold max 0 - lam.sum)\n\n/-- Corollary 6. -/\ndef wishpool_target_prop : Prop :=\n  (∑ s, ∑ t, (if prob s t ≠ 0 ∧ pureConc s t = 1 then prob s t else 0)) = 4 / 9 ∧\n  (∑ s, ∑ t, (if prob s t ≠ 0 ∧ pureConc s t = 4 / 5 then prob s t else 0)) = 5 / 18 ∧\n  (∀ s t, prob s t ≠ 0 → pureConc s t = 1 ∨ pureConc s t = 4 / 5 ∨ pureConc s t = 0) ∧\n  (∑ s, ∑ t, prob s t * pureConc s t) = 2 / 3 ∧\n  (∑ s, woottersWeighted (retainA s)) = 2 / 9 ∧\n  (∑ t, woottersWeighted (retainC t)) = 2 / 9\n",
+   "target_sha256": "8094990253d0454643e0822842c063e63b2f12eb8dadc142a1ef8daf4d9c17d4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8094990253d0454643e0822842c063e63b2f12eb8dadc142a1ef8daf4d9c17d4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:48:03.468503510Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two W sources, source $i$ on qubits $(a_i,b_i,c_i)$ in order (central A, end node, central C). A Bell-measures $(a_1,a_2)$ and C Bell-measures $(c_1,c_2)$ in the standard Bell basis $\\Phi_\\pm=(|00\\rangle\\pm|11\\rangle)/\\sqrt2$, $\\Psi_\\pm=(|01\\rangle\\pm|10\\rangle)/\\sqrt2$. Outcome $(s,t)$ leaves the unnormalized end-node vector $(\\langle s|\\otimes\\langle t|)|W\\rangle^{\\otimes2}$ on $(b_1,b_2)$ with probability $p$ = its squared norm and concurrence $2|ad-bc|/p$. With one outcome retained the end-node state is $R=\\sum$ over the discarded outcome of the projectors; Wootters: $p\\cdot C=\\max(0,\\lambda_1-\\lambda_2-\\lambda_3-\\lambda_4)$, $\\lambda_i$ decreasing square roots of eigenvalues of $R(\\sigma_y\\otimes\\sigma_y)R^*(\\sigma_y\\otimes\\sigma_y)$.",
+     "domains": "Outcomes $s,t$ in the four-element Bell basis.",
+     "quantifiers": "Sums over all 16 joint outcomes (resp. 4 retained outcomes).",
+     "assumptions": "Pure W sources; standard-frame Bell measurements.",
+     "conclusions": "Total probability of outcomes with concurrence 1 is $4/9$; with concurrence $4/5$ is $5/18$; every other occurring outcome has concurrence 0; mean concurrence $\\sum p\\,C=2/3$. Retaining only one central outcome (either node), mean concurrence $\\sum_s p_s C_s=2/9$.",
+     "boundaries": "Zero-probability outcomes ($\\Psi_\\epsilon,\\Psi_{-\\epsilon}$) are excluded from the concurrence classification and contribute 0.",
+     "nonvacuity": "Concrete finite computation; the source's table of the 16 outcome vectors.",
+     "why_useful": "Recovers the CK swapping probabilities and quantifies the one-node herald (Phi outcomes separable, Psi outcomes concurrence 1/2).",
+     "prerequisites": "Pure-state concurrence; Wootters (1998) Eq. (10)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "W-state entanglement swapping: concurrence distribution and one-node average $2/9$",
+     "statement": "Take two pure W sources, source $i$ on qubits $(a_i,b_i,c_i)$ (central $A$, end node, central $C$). $A$ Bell-measures $(a_1,a_2)$ and $C$ Bell-measures $(c_1,c_2)$ in the standard basis $\\Phi_\\pm=(|00\\rangle\\pm|11\\rangle)/\\sqrt2$, $\\Psi_\\pm=(|01\\rangle\\pm|10\\rangle)/\\sqrt2$. Outcome $(s,t)$ leaves an unnormalized vector $(a,b,c,d)$ on $(b_1,b_2)$ with probability $p=$ its squared norm and concurrence $2|ad-bc|/p$. Statement: the total probability of outcomes with concurrence $1$ is $4/9$, with concurrence $4/5$ is $5/18$, all other occurring outcomes have concurrence $0$, and the mean concurrence is $2/3$. If only one central node's outcome is retained (either node), the end-node state is the sum of projectors over the discarded outcome, its concurrence is given by Wootters' formula $\\max(0,\\lambda_1-\\lambda_2-\\lambda_3-\\lambda_4)$, and the mean concurrence $\\sum_s p_sC_s$ is $2/9$. Zero-probability outcomes are excluded.",
+     "motivation": "It quantifies W-state entanglement swapping between the end nodes and shows how much a single-node herald yields.",
+     "credit": "The two-node probabilities and mean $2/3$ are a prior result of Chakrabarty and Kundu (2026), Section IV, reproved here; the one-node mean $2/9$ is new in this note by Ma and Zhang. Concurrence is due to Wootters (1998).",
+     "contribution": "The 16 outcome vectors are computed explicitly and classified by probability and pure-state concurrence. With one node retained, Wootters' formula is applied to the resulting mixed state: $\\Phi$ outcomes give separable states and $\\Psi$ outcomes concurrence $1/2$, yielding $2/9$."
+    },
+    "zh": {
+     "title": "W 态纠缠交换:纠缠度分布与单节点平均值 $2/9$",
+     "statement": "取两个纯 W 源,源 $i$ 位于量子比特 $(a_i,b_i,c_i)$(中心 $A$、端节点、中心 $C$)。$A$ 对 $(a_1,a_2)$、$C$ 对 $(c_1,c_2)$ 在标准基 $\\Phi_\\pm=(|00\\rangle\\pm|11\\rangle)/\\sqrt2$、$\\Psi_\\pm=(|01\\rangle\\pm|10\\rangle)/\\sqrt2$ 下做 Bell 测量。结果 $(s,t)$ 在 $(b_1,b_2)$ 上留下未归一化向量 $(a,b,c,d)$,概率 $p$ 为其模平方,纠缠度(concurrence)为 $2|ad-bc|/p$。命题:纠缠度为 $1$ 的结果总概率为 $4/9$,纠缠度为 $4/5$ 的总概率为 $5/18$,其余出现的结果纠缠度为 $0$,平均纠缠度为 $2/3$。若只保留一个中心节点(任一)的结果,端节点态为被丢弃结果上投影之和,其纠缠度由 Wootters 公式 $\\max(0,\\lambda_1-\\lambda_2-\\lambda_3-\\lambda_4)$ 给出,平均纠缠度 $\\sum_s p_sC_s$ 为 $2/9$。概率为零的结果不计入。",
+     "motivation": "它量化了端节点间 W 态纠缠交换的效果,并说明单节点通报所能得到的纠缠。",
+     "credit": "两节点概率与平均值 $2/3$ 是 Chakrabarty 与 Kundu (2026) 第 IV 节的已有结果,在此重新证明;单节点平均值 $2/9$ 是 Ma 与 Zhang 本文的新结果。纠缠度(concurrence)归功于 Wootters (1998)。",
+     "contribution": "显式计算 16 个结果向量,按概率与纯态纠缠度分类。保留单节点时对所得混合态应用 Wootters 公式:$\\Phi$ 结果给出可分态,$\\Psi$ 结果纠缠度为 $1/2$,从而得 $2/9$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite explicit computation, independent of the optimization results, but longer to verify.",
+     "zh": "是有限的显式计算,独立于优化结果,但验证较冗长。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`bell` is the standard Bell basis Φ_±=(|00⟩±|11⟩)/√2, Ψ_±=(|01⟩±|10⟩)/√2. `outVec s t b` contracts ⟨s| on the two A-qubits and ⟨t| on the two C-qubits of |W⟩⊗|W⟩, with source i occupying (a_i,b_i,c_i). I checked by hand that this reproduces the manuscript's table, e.g. (Φ_ε,Φ_η) ↦ ((ε+η)|00⟩+|11⟩)/6. `prob` is the squared norm and `pureConc` is 2|ad−bc|/p, both as defined in the source proof. The conjuncts state the following: outcomes with concurrence 1 carry total probability 4/9 (eight mixed outcomes at 1/18); outcomes with concurrence 4/5 carry 5/18; every other nonzero-probability outcome has concurrence 0; and Σ p·C = 2/3. The probability-zero outcomes are correctly excluded by the guards and contribute 0 to the mean. `retainA` and `retainC` sum the unnormalized projectors over the discarded outcome, which reproduces the source's 4×4 matrices. `woottersWeighted` implements the source's Wootters Eq. (10): R(σ_y⊗σ_y)R*(σ_y⊗σ_y) with the entrywise conjugate R*, and max(0, λ1−λ2−λ3−λ4) = max(0, 2·max λ − Σλ) for nonnegative λ over the four complex characteristic roots. Requiring both one-node means to equal 2/9 matches \"with the outcome of just one central node retained\" for either node."
+   },
+   "provenance": {
+    "whole_key": "027c9f0de2a65957e23914ac8ceaca0bc5fb1798b30eaf27df17c04b9e4bd003",
+    "child_key": "5af3817153f65b49a0338c08db1350340c315f8af5883b7baf3a0f48750c2d72",
+    "whole_proposal_sha256": "cbdda4216bec07f965c4f1cd81d46caab2f3f528eec050ec2adf34b9cc2fbb0d",
+    "whole_audit_sha256": "147ba2eaa22f6a3235d3e506324a108634e0f477529db0e8eaa19bdb934b8e20",
+    "proposal_sha256": "e4f1ac23c0e497d4426bdcdf2a7121b8f087da56e281fe19f9e9c7b5a57ec676",
+    "audit_sha256": "8d37d1d224bb8650763653bf48131d5dc4395852c8461ebb224974fd25c8d5b1"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Unequal-visibility W sources: value sqrt(13 v1 v2)/3, violation iff v1 v2 > 9/13",
+   "reason": "source_incomplete: the two-source quantity for independent, non-identical sources is defined only through the source-factorized correlators I,J of Chakrabarty–Kundu Eq. (B3), which the manuscript cites but does not define (its Eq. (opt) covers identical sources only). The equal-visibility case is covered by c2 and c3."
+  }
+ ]
+}

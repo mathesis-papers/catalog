@@ -1,0 +1,435 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "gy26c51-affine-coefficient-log-concavity",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24583054-gy-s-triple-product-inequalities-nonnegativity-and-counterexamples-to",
+  "revision": "49238f20d654714b5556be4f1d6bed72801fb9df",
+  "tree": "24bef9df3971d125cedf3212e5bf49ae6218e7c3"
+ },
+ "archive_sha256": "91e17f6529d30d01616d54b2cf011ad68ad836b1e5b7454a402f7bc0e0d67762",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24583054\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24583055\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13286, \"sha256\": \"91e17f6529d30d01616d54b2cf011ad68ad836b1e5b7454a402f7bc0e0d67762\", \"url\": \"/api/v1/collected-papers/gy26c51-affine-coefficient-log-concavity/files/source?version=3\"}, \"work\": \"gy26c51-affine-coefficient-log-concavity\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a3f2e786f750485029cb1e97",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "11b5205e2bc5e6ab07182b0cf90094dfd97498c5063bc51cbb7396bd37c5d022",
+    "bytes": 13873,
+    "locator": "quote_1: bytes 3713..4124 sha256 8d85f6d49a443becd0a51de6934d7cb28efe4d9762eed6459bdc6133012688a5; quote_2: bytes 3520..3679 sha256 dc1ac4b4fba1d8d759fb94230bbfd13c101f42dcb6f00aa4a82af0189e3b01dc"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source (note.tex, Section 1): e_d(X_m) = ∑_{1 ≤ i_1 < ⋯ < i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with e_0 = 1 and a positive-degree sum over an empty index set equal to 0.\ndef gyESym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).powersetCard d, ∏ i ∈ s, x i\n\n-- Source (note.tex, Section 1): h_d(X_m) = ∑_{1 ≤ i_1 ≤ ⋯ ≤ i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with h_0 = 1 (multisets of size d drawn from {1,…,m}).\ndef gyHSym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).sym d, ((s : Multiset ℕ).map x).prod\n\n-- Source (note.tex, eq:E): E_x^{n,p,j}.\ndef gyE {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyESym x (n - p) n * gyESym x (p - j) p * gyESym x (n - j) (n - 1)\n    - gyESym x (n - p) (n - 1) * gyESym x (p - j) (p - 1) * gyESym x (n - j) n\n\n-- Source (note.tex, eq:H): H_x^{n,p,j}.\ndef gyH {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyHSym x (n - p) p * gyHSym x (p - j) j * gyHSym x (n - j) (j + 1)\n    - gyHSym x (n - p) (p + 1) * gyHSym x (p - j) (j + 1) * gyHSym x (n - j) j\n\n-- Source (note.tex, eq:strong): x_{i+1} x_r - x_i x_{r+1} ∈ ℝ_{≥0}[q] for 0 ≤ i ≤ r,\n-- i.e. every coefficient of the difference is nonnegative.\ndef gyStrong (x : ℕ → ℝ[X]) : Prop :=\n  ∀ i r : ℕ, i ≤ r → ∀ m : ℕ, 0 ≤ (x (i + 1) * x r - x i * x (r + 1)).coeff m\n\n-- Source (note.tex, Section 1): a nonzero F = ∑_{k=0}^d c_k q^k of degree d has\n-- log-concave coefficient sequence when c_k^2 ≥ c_{k-1} c_{k+1} for every 1 ≤ k < d.\ndef gyCoeffLogConcave (F : ℝ[X]) : Prop :=\n  F ≠ 0 ∧ ∀ k : ℕ, 1 ≤ k → k < F.natDegree →\n    F.coeff (k - 1) * F.coeff (k + 1) ≤ F.coeff k ^ 2\n\n-- Source (Theorem 1): g_t(q) = 1 + q + t q^2.\nnoncomputable def gyG (t : ℝ) : ℝ[X] := 1 + X + C t * X ^ 2\n\n-- Source (Theorem 1): x_k(q) = (k + a) g_t(q), k ≥ 0.\nnoncomputable def gyAffineInput (a t : ℝ) (k : ℕ) : ℝ[X] := C ((k : ℝ) + a) * gyG t\n\ndef wishpool_target_prop : Prop :=\n  ∀ a t : ℝ, 0 < a → 0 ≤ t → ∀ j : ℕ, 1 ≤ j →\n    gyStrong (gyAffineInput a t) ∧\n    gyE (gyAffineInput a t) (j + 2) (j + 1) j = gyH (gyAffineInput a t) (j + 2) (j + 1) j ∧\n    gyE (gyAffineInput a t) (j + 2) (j + 1) j =\n      C ((j : ℝ) * ((j : ℝ) + 1) ^ 2 * ((j : ℝ) + 2) * (2 * a + (j : ℝ) + 2) *\n          (4 * a + (j : ℝ) + 3) / 48) * gyG t ^ 4 ∧\n    0 < (j : ℝ) * ((j : ℝ) + 1) ^ 2 * ((j : ℝ) + 2) * (2 * a + (j : ℝ) + 2) *\n          (4 * a + (j : ℝ) + 3) / 48 ∧\n    (gyCoeffLogConcave (gyE (gyAffineInput a t) (j + 2) (j + 1) j) ↔ t ≤ 5 / 2) ∧\n    (gyCoeffLogConcave (gyH (gyAffineInput a t) (j + 2) (j + 1) j) ↔ t ≤ 5 / 2)\n",
+   "target_sha256": "5b64350ac6afa6d96b2787edc6307ccca2f9c5ed26d24f7f36c78e0d93cb5b9e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5b64350ac6afa6d96b2787edc6307ccca2f9c5ed26d24f7f36c78e0d93cb5b9e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:09.854924534Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $x=(x_k)_{k\\ge0}$ in $\\mathbb R[q]$ and $X_m=(x_1,\\dots,x_m)$: $e_d(X_m)=\\sum_{1\\le i_1<\\dots<i_d\\le m}x_{i_1}\\cdots x_{i_d}$, $h_d(X_m)=\\sum_{1\\le i_1\\le\\dots\\le i_d\\le m}x_{i_1}\\cdots x_{i_d}$, $e_0=h_0=1$, empty positive-degree sums are $0$. $E_x^{n,p,j}=e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1})-e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n)$ and $H_x^{n,p,j}=h_{n-p}(X_p)h_{p-j}(X_j)h_{n-j}(X_{j+1})-h_{n-p}(X_{p+1})h_{p-j}(X_{j+1})h_{n-j}(X_j)$. Condition (strong): $x_{i+1}x_r-x_ix_{r+1}$ has all coefficients $\\ge0$ for $0\\le i\\le r$. A nonzero $F=\\sum_{k=0}^d c_kq^k$ of degree $d$ is coefficient log-concave when $c_k^2\\ge c_{k-1}c_{k+1}$ for $1\\le k<d$. $g_t=1+q+tq^2$, $x_k=(k+a)g_t$.",
+     "domains": "$a,t\\in\\mathbb R$; $j\\in\\mathbb N$; polynomials in $\\mathbb R[q]$; indices $k,i,r\\in\\mathbb N$.",
+     "quantifiers": "For all real $a>0$, all real $t\\ge0$, all integers $j\\ge1$: the conclusions hold.",
+     "assumptions": "$a>0$, $t\\ge0$, $j\\ge1$ integer.",
+     "conclusions": "(i) $(x_k)$ satisfies (strong); (ii) $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$; (iii) this common value equals $C_{a,j}g_t^4$ with $C_{a,j}=j(j+1)^2(j+2)(2a+j+2)(4a+j+3)/48$; (iv) $C_{a,j}>0$; (v) the coefficient sequence of $E$ (resp. $H$) is log-concave iff $t\\le5/2$.",
+     "boundaries": "$t=0$ is included (output is $C(1+q)^4$, log-concave); $t=5/2$ is included and log-concave ($D_1=0$); $t>5/2$ fails via $D_1=10-4t<0$. $a=0$ and $j=0$ are excluded.",
+     "nonvacuity": "The source example $a=1$, $t=3$, $j=1$ gives $E=H=10(1+q+3q^2)^4$ with first coefficients $10,40,180$ and $40^2-10\\cdot180=-200$; and $t\\le5/2$ (e.g. $t=1$) gives the log-concave side.",
+     "why_useful": "Gives a negative answer to Gy's coefficient log-concavity question (Integers 26, A108, Section 5) for both differences, with a sharp threshold showing that strong q-log-concavity of inputs does not imply coefficient log-concavity of outputs.",
+     "prerequisites": "Lemma 2 (adjacent-index identity, candidate c2); power sum formulas for $\\sum b,\\sum b^2,\\sum b^3$; explicit expansion of $g_t^4$ and the determinants $D_1,\\dots,D_7$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Affine inputs: both differences equal $C_{a,j}g_t^4$, log-concave iff $0\\le t\\le 5/2$",
+     "statement": "For a sequence $x=(x_k)_{k\\ge0}$ and $X_m=(x_1,\\dots,x_m)$, let $e_d(X_m)=\\sum_{1\\le i_1<\\dots<i_d\\le m}x_{i_1}\\cdots x_{i_d}$ and $h_d(X_m)=\\sum_{1\\le i_1\\le\\dots\\le i_d\\le m}x_{i_1}\\cdots x_{i_d}$ (with $e_0=h_0=1$ and empty positive-degree sums $0$). Put $E_x^{n,p,j}=e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1})-e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n)$ and $H_x^{n,p,j}=h_{n-p}(X_p)h_{p-j}(X_j)h_{n-j}(X_{j+1})-h_{n-p}(X_{p+1})h_{p-j}(X_{j+1})h_{n-j}(X_j)$. The sequence satisfies condition (strong) if $x_{i+1}x_r-x_ix_{r+1}$ has all coefficients $\\ge0$ for $0\\le i\\le r$. A nonzero polynomial $F=\\sum_{k=0}^d c_kq^k$ of degree $d$ is coefficient log-concave if $c_k^2\\ge c_{k-1}c_{k+1}$ for $1\\le k<d$. Let $a>0$, $t\\ge0$, $j\\ge1$ an integer, $g_t=1+q+tq^2$ and $x_k=(k+a)g_t$. Then (i) $(x_k)$ satisfies (strong); (ii) $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$; (iii) this common value equals $C_{a,j}g_t^4$ with $C_{a,j}=\\frac{j(j+1)^2(j+2)(2a+j+2)(4a+j+3)}{48}>0$; (iv) its coefficient sequence is log-concave if and only if $t\\le5/2$. Example: $a=1,t=3,j=1$ gives $10(1+q+3q^2)^4$ with leading coefficients $10,40,180$ and $40^2-10\\cdot180=-200<0$.",
+     "motivation": "Gy asked (Integers 26 (2026), A108, Section 5) whether strong q-log-concavity of the inputs forces coefficient log-concavity of the triple-product differences. This family answers the question negatively, with a sharp threshold in $t$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The question is Gy's (Integers 26 (2026), A108, Section 5); the factorization on the complete homogeneous side already appears in Gy's proof of Theorem 3.1, Equation (3.4).",
+     "contribution": "By the adjacent-index identity (c2) the differences reduce to a prefix-sum expression, which for affine inputs is evaluated with power-sum formulas to give $C_{a,j}g_t^4$. Expanding $g_t^4$ and checking the coefficient determinants $D_1,\\dots,D_7$ shows they are nonnegative exactly for $0\\le t\\le5/2$; for $t>5/2$, $D_1=10-4t<0$."
+    },
+    "zh": {
+     "title": "仿射输入：两个差都等于 $C_{a,j}g_t^4$，当且仅当 $0\\le t\\le 5/2$ 时对数凹",
+     "statement": "对序列 $x=(x_k)_{k\\ge0}$ 与 $X_m=(x_1,\\dots,x_m)$，令 $e_d(X_m)=\\sum_{1\\le i_1<\\dots<i_d\\le m}x_{i_1}\\cdots x_{i_d}$，$h_d(X_m)=\\sum_{1\\le i_1\\le\\dots\\le i_d\\le m}x_{i_1}\\cdots x_{i_d}$（$e_0=h_0=1$，正次数的空和为 $0$）。令 $E_x^{n,p,j}=e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1})-e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n)$，$H_x^{n,p,j}=h_{n-p}(X_p)h_{p-j}(X_j)h_{n-j}(X_{j+1})-h_{n-p}(X_{p+1})h_{p-j}(X_{j+1})h_{n-j}(X_j)$。条件 (strong)：对 $0\\le i\\le r$，$x_{i+1}x_r-x_ix_{r+1}$ 的所有系数 $\\ge0$。非零多项式 $F=\\sum_{k=0}^d c_kq^k$（次数 $d$）称为系数对数凹的，若对 $1\\le k<d$ 有 $c_k^2\\ge c_{k-1}c_{k+1}$。设 $a>0$，$t\\ge0$，$j\\ge1$ 为整数，$g_t=1+q+tq^2$，$x_k=(k+a)g_t$。则 (i) $(x_k)$ 满足 (strong)；(ii) $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$；(iii) 该公共值等于 $C_{a,j}g_t^4$，其中 $C_{a,j}=\\frac{j(j+1)^2(j+2)(2a+j+2)(4a+j+3)}{48}>0$；(iv) 其系数序列对数凹当且仅当 $t\\le5/2$。例：$a=1,t=3,j=1$ 得 $10(1+q+3q^2)^4$，前三个系数为 $10,40,180$，且 $40^2-10\\cdot180=-200<0$。",
+     "motivation": "Gy 在 Integers 26 (2026), A108 第5节提出问题：输入的强 q-对数凹性是否蕴含三重积之差的系数对数凹性。该族给出否定回答，并在 $t$ 上给出精确阈值。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。问题来自 Gy（Integers 26 (2026), A108，第5节）；齐次完全对称一侧的因式分解已出现在 Gy 对定理 3.1 的证明（式 (3.4)）中。",
+     "contribution": "利用相邻指标恒等式（c2）将两个差化为前缀和表达式，对仿射输入用幂和公式算得 $C_{a,j}g_t^4$。展开 $g_t^4$ 并检查系数行列式 $D_1,\\dots,D_7$，可知它们恰在 $0\\le t\\le5/2$ 时非负；$t>5/2$ 时 $D_1=10-4t<0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete, fully explicit computation once the identity c2 is available; it is the paper's headline result.",
+     "zh": "在有了恒等式 c2 之后，这是一个完全显式的计算，也是本文的主要结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7a65032dd9fcef11004414b5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared definitions transcribe Section 1 exactly. gyESym sums over `(Finset.Icc 1 m).powersetCard d`, which gives strict index sets, e_0 = 1 and empty positive-degree sums equal to 0. gyHSym sums over `(Finset.Icc 1 m).sym d` multisets, which gives weakly increasing tuples and h_0 = 1. gyE and gyH reproduce (eq:E) and (eq:H) index by index: e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1}) - e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n), and likewise for h. At (j+2,j+1,j) with j>=1, every ℕ subtraction is exact. gyStrong is (eq:strong) for 0<=i<=r, with ℝ_{>=0}[q] read as all coefficients >= 0. gyCoeffLogConcave is the note's definition: F ≠ 0 and c_{k-1}c_{k+1} <= c_k^2 for 1<=k<natDegree. The proposition quantifies over a>0, t>=0 and j>=1 and asserts the source's conclusions: strong log-concavity, E=H, E = C_{a,j} g_t^4 with the exact constant `j(j+1)^2(j+2)(2a+j+2)(4a+j+3)/48`, C_{a,j}>0, and log-concavity of each difference iff t<=5/2. Because t>=0 is a hypothesis, 'iff t<=5/2' is exactly the source's 'iff 0<=t<=5/2'. The endpoints t=0 and t=5/2 and the example a=1, t=3 are covered, and the hypotheses are satisfiable."
+   },
+   "provenance": {
+    "whole_key": "4d7e288284f7a8dd5f99ef0c1870c50ed3419d1e2a2afceed0169794ccd88603",
+    "child_key": "59cc04528d7bef10ee3a6f8e7f18f814d3f76fcb5bdcd12ec51f2af4743257de",
+    "whole_proposal_sha256": "d1a5634eaab53e55ecc930d176a1b79097c327b68ba0c5258698f8e9248f2cda",
+    "whole_audit_sha256": "21d4539bea63035ccb7d8d6afceacca63cc30620ad9064bea25e0cfd0ab21ade",
+    "proposal_sha256": "c925c69572c481008eabe2d1f52aa1171be170ff987e89d8c55910a6e4372651",
+    "audit_sha256": "7e85f239667cae52486a50c834c0adf145ba8ad17cff84178e9894ab10a7ee83"
+   }
+  },
+  {
+   "id": "direct-7a65032dd9fcef11004414b5",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "11b5205e2bc5e6ab07182b0cf90094dfd97498c5063bc51cbb7396bd37c5d022",
+    "bytes": 13873,
+    "locator": "quote_1: bytes 4728..4968 sha256 6bb32aea7019042ba9906e34d9639b3d61e1badb44c5746d188a3fbeefb4f2ba"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source (note.tex, Section 1): e_d(X_m) = ∑_{1 ≤ i_1 < ⋯ < i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with e_0 = 1 and a positive-degree sum over an empty index set equal to 0.\ndef gyESym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).powersetCard d, ∏ i ∈ s, x i\n\n-- Source (note.tex, Section 1): h_d(X_m) = ∑_{1 ≤ i_1 ≤ ⋯ ≤ i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with h_0 = 1 (multisets of size d drawn from {1,…,m}).\ndef gyHSym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).sym d, ((s : Multiset ℕ).map x).prod\n\n-- Source (note.tex, eq:E): E_x^{n,p,j}.\ndef gyE {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyESym x (n - p) n * gyESym x (p - j) p * gyESym x (n - j) (n - 1)\n    - gyESym x (n - p) (n - 1) * gyESym x (p - j) (p - 1) * gyESym x (n - j) n\n\n-- Source (note.tex, eq:H): H_x^{n,p,j}.\ndef gyH {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyHSym x (n - p) p * gyHSym x (p - j) j * gyHSym x (n - j) (j + 1)\n    - gyHSym x (n - p) (p + 1) * gyHSym x (p - j) (j + 1) * gyHSym x (n - j) j\n\n-- Source (Lemma 2): s_m = ∑_{k=1}^m x_k.\ndef gyPrefixSum {R : Type} [CommRing R] (x : ℕ → R) (m : ℕ) : R :=\n  ∑ k ∈ Finset.Icc 1 m, x k\n\ndef wishpool_target_prop : Prop :=\n  ∀ (R : Type) [CommRing R] (x : ℕ → R) (j : ℕ), 1 ≤ j →\n    gyE x (j + 2) (j + 1) j = gyH x (j + 2) (j + 1) j ∧\n    gyH x (j + 2) (j + 1) j =\n      gyPrefixSum x (j + 1) *\n        ∑ b ∈ Finset.Icc 1 j,\n          gyPrefixSum x b * (x (j + 1) * x (b + 1) - x (j + 2) * x b)\n",
+   "target_sha256": "95cc801124b581c1a132b53606c1c59c5709f7feac889625a5b68a588e0f6cc4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "95cc801124b581c1a132b53606c1c59c5709f7feac889625a5b68a588e0f6cc4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:19.160111674Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$e_d(X_m)$, $h_d(X_m)$, $E_x^{n,p,j}$, $H_x^{n,p,j}$ as in Section 1 of the note (elementary and complete homogeneous symmetric polynomials of $x_1,\\dots,x_m$, with $e_0=h_0=1$), now with $x_k$ in an arbitrary commutative ring $R$; $s_m=\\sum_{k=1}^m x_k$.",
+     "domains": "$R$ a commutative ring; $x:\\mathbb N\\to R$; $j\\in\\mathbb N$, $b\\in\\{1,\\dots,j\\}$.",
+     "quantifiers": "For every commutative ring $R$, every sequence $x$ in $R$, every integer $j\\ge1$.",
+     "assumptions": "$j\\ge1$. No assumption on the $x_k$.",
+     "conclusions": "$E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}=s_{j+1}\\sum_{b=1}^j s_b(x_{j+1}x_{b+1}-x_{j+2}x_b)$.",
+     "boundaries": "$j=1$ is included (sum has the single term $b=1$). $j=0$ is excluded.",
+     "nonvacuity": "Hypotheses are just $j\\ge1$ and any commutative ring, e.g. $R=\\mathbb R[q]$ with the affine inputs of Theorem 1.",
+     "why_useful": "Reduces both adjacent-index differences to a single explicit expression; it yields the factorization in Theorem 1 and Corollary 3.",
+     "prerequisites": "Elementary manipulations: $e_1=s_m$, $e_2(X_{j+2})=e_2(X_{j+1})+x_{j+2}s_{j+1}$, $s_js_{j+1}-e_2(X_{j+1})=h_2(X_j)$, grouping pairs by larger index."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Adjacent-index identity for $E$ and $H$ in any commutative ring",
+     "statement": "For a sequence $x=(x_k)$ and $X_m=(x_1,\\dots,x_m)$, let $e_d(X_m)=\\sum_{1\\le i_1<\\dots<i_d\\le m}x_{i_1}\\cdots x_{i_d}$ and $h_d(X_m)=\\sum_{1\\le i_1\\le\\dots\\le i_d\\le m}x_{i_1}\\cdots x_{i_d}$ (with $e_0=h_0=1$ and empty positive-degree sums $0$). Put $E_x^{n,p,j}=e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1})-e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n)$ and $H_x^{n,p,j}=h_{n-p}(X_p)h_{p-j}(X_j)h_{n-j}(X_{j+1})-h_{n-p}(X_{p+1})h_{p-j}(X_{j+1})h_{n-j}(X_j)$. Let $R$ be any commutative ring, $x_k\\in R$ arbitrary, $j\\ge1$ an integer and $s_m=\\sum_{k=1}^m x_k$. Then $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}=s_{j+1}\\sum_{b=1}^j s_b\\,(x_{j+1}x_{b+1}-x_{j+2}x_b)$.",
+     "motivation": "It reduces both adjacent-index triple-product differences to a single explicit expression, which makes the affine computations and the counterexamples possible.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The complete homogeneous side of the factorization appears in Gy's proof of Theorem 3.1, Equation (3.4) (Integers 26 (2026), A108).",
+     "contribution": "The proof is an elementary manipulation using $e_1(X_m)=s_m$, $e_2(X_{j+2})=e_2(X_{j+1})+x_{j+2}s_{j+1}$ and $s_js_{j+1}-e_2(X_{j+1})=h_2(X_j)$. Pairs of indices are then grouped by their larger index to obtain the stated sum."
+    },
+    "zh": {
+     "title": "任意交换环中 $E$ 与 $H$ 的相邻指标恒等式",
+     "statement": "对序列 $x=(x_k)$ 与 $X_m=(x_1,\\dots,x_m)$，令 $e_d(X_m)=\\sum_{1\\le i_1<\\dots<i_d\\le m}x_{i_1}\\cdots x_{i_d}$，$h_d(X_m)=\\sum_{1\\le i_1\\le\\dots\\le i_d\\le m}x_{i_1}\\cdots x_{i_d}$（$e_0=h_0=1$，正次数的空和为 $0$）。令 $E_x^{n,p,j}=e_{n-p}(X_n)e_{p-j}(X_p)e_{n-j}(X_{n-1})-e_{n-p}(X_{n-1})e_{p-j}(X_{p-1})e_{n-j}(X_n)$，$H_x^{n,p,j}=h_{n-p}(X_p)h_{p-j}(X_j)h_{n-j}(X_{j+1})-h_{n-p}(X_{p+1})h_{p-j}(X_{j+1})h_{n-j}(X_j)$。设 $R$ 为任意交换环，$x_k\\in R$ 任意，$j\\ge1$ 为整数，$s_m=\\sum_{k=1}^m x_k$。则 $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}=s_{j+1}\\sum_{b=1}^j s_b\\,(x_{j+1}x_{b+1}-x_{j+2}x_b)$。",
+     "motivation": "它把两个相邻指标的三重积之差化为同一个显式表达式，使仿射输入的计算与反例成为可能。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。齐次完全对称一侧的因式分解出现在 Gy 对定理 3.1 的证明（式 (3.4)，Integers 26 (2026), A108）中。",
+     "contribution": "证明为初等运算：利用 $e_1(X_m)=s_m$、$e_2(X_{j+2})=e_2(X_{j+1})+x_{j+2}s_{j+1}$ 以及 $s_js_{j+1}-e_2(X_{j+1})=h_2(X_j)$，再按较大指标对指标对分组，得到所述求和。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Purely algebraic, self-contained, and needs no hypotheses on the inputs; a good entry point.",
+     "zh": "纯代数、自包含，且对输入无任何假设，是很好的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma 2 states that for any sequence x in a commutative ring and j>=1, E^{j+2,j+1,j} = H^{j+2,j+1,j} = s_{j+1} Σ_{b=1}^j s_b (x_{j+1}x_{b+1} - x_{j+2}x_b), with s_m = Σ_{k=1}^m x_k. The Lean statement uses the same faithful gyE and gyH and defines gyPrefixSum as `∑ k ∈ Finset.Icc 1 m, x k`. The sum runs over `Finset.Icc 1 j`, and the chain is written as E = H ∧ H = RHS, which is equivalent to the source's chained equality. No hypothesis is added beyond j>=1, the indices match, and the ℕ subtractions are exact for j>=1."
+   },
+   "provenance": {
+    "whole_key": "4d7e288284f7a8dd5f99ef0c1870c50ed3419d1e2a2afceed0169794ccd88603",
+    "child_key": "481f9e9419025fe12dd410440f4741ae7708ca50b1dcbc4b197af85d14485a39",
+    "whole_proposal_sha256": "d1a5634eaab53e55ecc930d176a1b79097c327b68ba0c5258698f8e9248f2cda",
+    "whole_audit_sha256": "21d4539bea63035ccb7d8d6afceacca63cc30620ad9064bea25e0cfd0ab21ade",
+    "proposal_sha256": "641d60b4c1123f13ed8fe8b2e19f1f279ff57d42e5d9853a02a8b32e91d0b1ee",
+    "audit_sha256": "0619ff4f7d9a1f905c8069adb16100bfbb6a07776d40fbe9c52bcb660ccba090"
+   }
+  },
+  {
+   "id": "direct-105e0a028e81ede2c3d5008c",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "11b5205e2bc5e6ab07182b0cf90094dfd97498c5063bc51cbb7396bd37c5d022",
+    "bytes": 13873,
+    "locator": "quote_1: bytes 8036..8457 sha256 2822089c7655250fa432bb6b440a66b5934161cf0c326348ffa5348aa3e6fa56"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source (note.tex, Section 1): e_d(X_m) = ∑_{1 ≤ i_1 < ⋯ < i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with e_0 = 1 and a positive-degree sum over an empty index set equal to 0.\ndef gyESym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).powersetCard d, ∏ i ∈ s, x i\n\n-- Source (note.tex, Section 1): h_d(X_m) = ∑_{1 ≤ i_1 ≤ ⋯ ≤ i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with h_0 = 1 (multisets of size d drawn from {1,…,m}).\ndef gyHSym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).sym d, ((s : Multiset ℕ).map x).prod\n\n-- Source (note.tex, eq:E): E_x^{n,p,j}.\ndef gyE {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyESym x (n - p) n * gyESym x (p - j) p * gyESym x (n - j) (n - 1)\n    - gyESym x (n - p) (n - 1) * gyESym x (p - j) (p - 1) * gyESym x (n - j) n\n\n-- Source (note.tex, eq:H): H_x^{n,p,j}.\ndef gyH {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyHSym x (n - p) p * gyHSym x (p - j) j * gyHSym x (n - j) (j + 1)\n    - gyHSym x (n - p) (p + 1) * gyHSym x (p - j) (j + 1) * gyHSym x (n - j) j\n\n-- Source (note.tex, eq:strong): x_{i+1} x_r - x_i x_{r+1} ∈ ℝ_{≥0}[q] for 0 ≤ i ≤ r,\n-- i.e. every coefficient of the difference is nonnegative.\ndef gyStrong (x : ℕ → ℝ[X]) : Prop :=\n  ∀ i r : ℕ, i ≤ r → ∀ m : ℕ, 0 ≤ (x (i + 1) * x r - x i * x (r + 1)).coeff m\n\n-- Source (Theorem 1): g_t(q) = 1 + q + t q^2.\nnoncomputable def gyG (t : ℝ) : ℝ[X] := 1 + X + C t * X ^ 2\n\n-- Source (Corollary 3): x_k = (k + a) g_t + ε, k ≥ 0.\nnoncomputable def gyShiftedInput (a ε t : ℝ) (k : ℕ) : ℝ[X] :=\n  C ((k : ℝ) + a) * gyG t + C ε\n\ndef wishpool_target_prop : Prop :=\n  ∀ a ε t : ℝ, 0 < a → 0 < ε → 5 / 2 ≤ t →\n    (∀ k i : ℕ, i ≤ (gyShiftedInput a ε t k).natDegree →\n      0 < (gyShiftedInput a ε t k).coeff i) ∧\n    (∀ k l : ℕ, k ≠ l → IsCoprime (gyShiftedInput a ε t k) (gyShiftedInput a ε t l)) ∧\n    gyStrong (gyShiftedInput a ε t) ∧\n    ∀ j : ℕ, 1 ≤ j →\n      gyE (gyShiftedInput a ε t) (j + 2) (j + 1) j =\n        gyH (gyShiftedInput a ε t) (j + 2) (j + 1) j ∧\n      (∀ m : ℕ, 0 ≤ (gyE (gyShiftedInput a ε t) (j + 2) (j + 1) j).coeff m) ∧\n      (gyE (gyShiftedInput a ε t) (j + 2) (j + 1) j).coeff 1 ^ 2 -\n        (gyE (gyShiftedInput a ε t) (j + 2) (j + 1) j).coeff 0 *\n          (gyE (gyShiftedInput a ε t) (j + 2) (j + 1) j).coeff 2 < 0\n",
+   "target_sha256": "c37b97cb1a7805d94cca4a9d772e814a0ba68c0a63de60ebd0db287300a22f02",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c37b97cb1a7805d94cca4a9d772e814a0ba68c0a63de60ebd0db287300a22f02",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:28.189195334Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$g_t=1+q+tq^2$; $e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ and condition (strong) as in Section 1 of the note. The first coefficient log-concavity determinant of $F=\\sum c_kq^k$ is $D_1=c_1^2-c_0c_2$.",
+     "domains": "$a,\\varepsilon,t\\in\\mathbb R$; $k,\\ell,j\\in\\mathbb N$; polynomials in $\\mathbb R[q]$.",
+     "quantifiers": "For all real $a>0$, $\\varepsilon>0$, $t\\ge5/2$: (coefficients of every $x_k$ positive) and (for all $k\\ne\\ell$, $x_k,x_\\ell$ coprime) and (strong) and for all integers $j\\ge1$: $E=H$, $E$ has nonnegative coefficients, and $D_1(E)<0$.",
+     "assumptions": "$a>0$, $\\varepsilon>0$, $t\\ge5/2$, $j\\ge1$.",
+     "conclusions": "Every $x_k=(k+a)g_t+\\varepsilon$ ($k\\ge0$) has all coefficients up to its degree strictly positive; $x_k$ and $x_\\ell$ are coprime in $\\mathbb R[q]$ for $k\\ne\\ell$; $(x_k)$ satisfies (strong); for every $j\\ge1$, $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$, it has nonnegative coefficients, and $c_1^2-c_0c_2<0$ for its coefficients $c_k$.",
+     "boundaries": "$t=5/2$ is included (the former boundary of Theorem 1 becomes a counterexample). $\\varepsilon=0$ excluded (that is Theorem 1).",
+     "nonvacuity": "Source example: $a=1$, $\\varepsilon=1$, $t=3$, $j=1$ give first coefficients $21,71,302$ and determinant $-1301$.",
+     "why_useful": "Shows the failure of coefficient log-concavity does not depend on a common polynomial factor of the inputs: pairwise coprime, strictly positive, strongly q-log-concave inputs still give counterexamples for every $t\\ge5/2$.",
+     "prerequisites": "Lemma 2 (c2) and the computation in Section 2 (substituting $a+\\varepsilon/g_t$ for $a$); factorization of the product into quadratics $1+u_iq+tu_iq^2$ and the inequality $(S^2+\\sum u_i^2)/(2S)<5/2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Pairwise coprime positive counterexamples for every $t\\ge5/2$",
+     "statement": "Definitions of $e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ are as in c1 (elementary and complete homogeneous symmetric polynomials of $x_1,\\dots,x_m$, with $e_0=h_0=1$), and condition (strong) means $x_{i+1}x_r-x_ix_{r+1}$ has all coefficients $\\ge0$ for $0\\le i\\le r$. Fix reals $a>0$, $\\varepsilon>0$, $t\\ge5/2$, let $g_t=1+q+tq^2$ and $x_k=(k+a)g_t+\\varepsilon$ for $k\\ge0$. Then every $x_k$ has strictly positive coefficients (up to its degree), the $x_k$ are pairwise coprime in $\\mathbb R[q]$, and $(x_k)$ satisfies (strong). For every integer $j\\ge1$, $E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$, this polynomial has nonnegative coefficients, and its coefficients $c_k$ satisfy $c_1^2-c_0c_2<0$ (so it is not coefficient log-concave). Example: $a=\\varepsilon=1$, $t=3$, $j=1$ gives leading coefficients $21,71,302$ and determinant $-1301$.",
+     "motivation": "It shows that the failure of coefficient log-concavity is not an artifact of a common polynomial factor of the inputs: strictly positive, pairwise coprime, strongly q-log-concave inputs still give counterexamples.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, answering the question of Gy (Integers 26 (2026), A108, Section 5).",
+     "contribution": "Using the identity of c2, the computation of c1 is repeated with $a$ replaced by $a+\\varepsilon/g_t$. The result factors into quadratics $1+u_iq+tu_iq^2$, and the inequality $(S^2+\\sum u_i^2)/(2S)<5/2$ makes the first determinant strictly negative for all $t\\ge5/2$."
+    },
+    "zh": {
+     "title": "对每个 $t\\ge5/2$ 的两两互素严格正反例",
+     "statement": "$e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ 的定义同 c1（$x_1,\\dots,x_m$ 的初等与完全齐次对称多项式，$e_0=h_0=1$），条件 (strong) 指对 $0\\le i\\le r$，$x_{i+1}x_r-x_ix_{r+1}$ 的所有系数 $\\ge0$。固定实数 $a>0$，$\\varepsilon>0$，$t\\ge5/2$，令 $g_t=1+q+tq^2$，$x_k=(k+a)g_t+\\varepsilon$（$k\\ge0$）。则每个 $x_k$ 在其次数范围内系数严格为正，$x_k$ 在 $\\mathbb R[q]$ 中两两互素，且 $(x_k)$ 满足 (strong)。对每个整数 $j\\ge1$，$E_x^{j+2,j+1,j}=H_x^{j+2,j+1,j}$，该多项式系数非负，且其系数 $c_k$ 满足 $c_1^2-c_0c_2<0$（故不是系数对数凹的）。例：$a=\\varepsilon=1$，$t=3$，$j=1$ 时前三个系数为 $21,71,302$，行列式为 $-1301$。",
+     "motivation": "它说明系数对数凹性的失败并非输入含公因子所致：严格正、两两互素、强 q-对数凹的输入仍给出反例。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，回答了 Gy 的问题（Integers 26 (2026), A108，第5节）。",
+     "contribution": "利用 c2 的恒等式，把 c1 的计算中的 $a$ 换成 $a+\\varepsilon/g_t$ 重做。结果分解为二次因子 $1+u_iq+tu_iq^2$，再由不等式 $(S^2+\\sum u_i^2)/(2S)<5/2$ 知对所有 $t\\ge5/2$ 第一个行列式严格为负。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Builds on c2 and the c1 computation but needs an extra factorization and coprimality argument.",
+     "zh": "依赖 c2 与 c1 的计算，并需额外的因式分解与互素论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a3f2e786f750485029cb1e97"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7a65032dd9fcef11004414b5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 3 fixes a>0, ε>0 and t>=5/2 and takes x_k = (k+a)g_t + ε for k>=0. The Lean statement uses `gyShiftedInput a ε t k = C(k+a) * gyG t + C ε` for every k ∈ ℕ, which includes x_0 as in the source. It then states each claim of the corollary. 'Strictly positive coefficients' becomes every coefficient up to natDegree > 0, the only sensible reading. Pairwise coprimality in ℝ[q] becomes `IsCoprime` for k ≠ l, which is equivalent in the PID ℝ[X]. The input condition is gyStrong. For every j>=1, the statement asserts E=H, nonnegative coefficients of E (hence of H), and the first determinant `coeff 1 ^ 2 - coeff 0 * coeff 2 < 0`, which is the source's D_1. The boundary t=5/2 is included, as the source insists, and the source example a=ε=1, t=3, j=1 (21, 71, 302, determinant -1301) shows the hypotheses are satisfiable and the conclusion is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "4d7e288284f7a8dd5f99ef0c1870c50ed3419d1e2a2afceed0169794ccd88603",
+    "child_key": "0ab21b5d42381bf8d696ad5369f3ac6a3104602e022fe95eefcd05f8d8105d53",
+    "whole_proposal_sha256": "d1a5634eaab53e55ecc930d176a1b79097c327b68ba0c5258698f8e9248f2cda",
+    "whole_audit_sha256": "21d4539bea63035ccb7d8d6afceacca63cc30620ad9064bea25e0cfd0ab21ade",
+    "proposal_sha256": "2b133a266dfe2aba1c25f4da94500e4c07ae720ca6557cfea6c17318ae818cb8",
+    "audit_sha256": "0f647adb3659ac62c88a928fef2a530de560db558baef543d7318277ebd900d3"
+   }
+  },
+  {
+   "id": "direct-4b08d69951ba332e51fbde02",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "11b5205e2bc5e6ab07182b0cf90094dfd97498c5063bc51cbb7396bd37c5d022",
+    "bytes": 13873,
+    "locator": "quote_1: bytes 9884..10049 sha256 fae038b88df9d01cd64378e2278075c4d7f3363b107dde8f6330b1d5a491d9f5"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source (note.tex, Section 1): e_d(X_m) = ∑_{1 ≤ i_1 < ⋯ < i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with e_0 = 1 and a positive-degree sum over an empty index set equal to 0.\ndef gyESym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).powersetCard d, ∏ i ∈ s, x i\n\n-- Source (note.tex, Section 1): h_d(X_m) = ∑_{1 ≤ i_1 ≤ ⋯ ≤ i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with h_0 = 1 (multisets of size d drawn from {1,…,m}).\ndef gyHSym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).sym d, ((s : Multiset ℕ).map x).prod\n\n-- Source (note.tex, eq:E): E_x^{n,p,j}.\ndef gyE {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyESym x (n - p) n * gyESym x (p - j) p * gyESym x (n - j) (n - 1)\n    - gyESym x (n - p) (n - 1) * gyESym x (p - j) (p - 1) * gyESym x (n - j) n\n\n-- Source (note.tex, eq:H): H_x^{n,p,j}.\ndef gyH {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyHSym x (n - p) p * gyHSym x (p - j) j * gyHSym x (n - j) (j + 1)\n    - gyHSym x (n - p) (p + 1) * gyHSym x (p - j) (j + 1) * gyHSym x (n - j) j\n\n-- Source (note.tex, eq:strong): x_{i+1} x_r - x_i x_{r+1} ∈ ℝ_{≥0}[q] for 0 ≤ i ≤ r,\n-- i.e. every coefficient of the difference is nonnegative.\ndef gyStrong (x : ℕ → ℝ[X]) : Prop :=\n  ∀ i r : ℕ, i ≤ r → ∀ m : ℕ, 0 ≤ (x (i + 1) * x r - x i * x (r + 1)).coeff m\n\ndef wishpool_target_prop : Prop :=\n  ∀ x : ℕ → ℝ[X], (∀ k m : ℕ, 0 ≤ (x k).coeff m) → gyStrong x →\n    ∀ n p j : ℕ, 1 ≤ j → j ≤ p → p ≤ n →\n      (∀ m : ℕ, 0 ≤ (gyE x n p j).coeff m) ∧ (∀ m : ℕ, 0 ≤ (gyH x n p j).coeff m)\n",
+   "target_sha256": "3788c60c6ea8a3bbab990395377d95e0c91e5598d8b63288f7b952170b6cc632",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3788c60c6ea8a3bbab990395377d95e0c91e5598d8b63288f7b952170b6cc632",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:37.632457322Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ and condition (strong) as in Section 1 of the note.",
+     "domains": "$x:\\mathbb N\\to\\mathbb R[q]$; $n,p,j\\in\\mathbb N$.",
+     "quantifiers": "For every sequence $(x_k)_{k\\ge0}$ in $\\mathbb R[q]$ with nonnegative coefficients satisfying (strong), and all integers $1\\le j\\le p\\le n$.",
+     "assumptions": "All $x_k$ have nonnegative coefficients; (strong) holds; $1\\le j\\le p\\le n$.",
+     "conclusions": "$E_x^{n,p,j}$ and $H_x^{n,p,j}$ have all coefficients nonnegative.",
+     "boundaries": "$j=p$ or $p=n$ included (difference is $0$). The specializations $x_i=[i]_q$ (Gy's Conjecture 5.2) and $x_i=[i+1]_{q^2}$ (type B) are instances.",
+     "nonvacuity": "The q-integers $x_i=[i]_q$ satisfy the hypotheses since $[A-1]_q[B+1]_q-[A]_q[B]_q=q^B[A-B-1]_q$ (proof of Corollary 4); also the affine inputs of Theorem 1.",
+     "why_useful": "Settles Gy's Conjecture 5.1 (and hence 5.2 and its type B analogue) in coefficientwise form, complementing the negative log-concavity answer.",
+     "prerequisites": "Gy's Theorem 1.2 (dominance bijections, DOI 10.5281/zenodo.22960306); Brylawski's description of dominance order by unit transfers."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coefficientwise nonnegativity of $E$ and $H$ for strongly q-log-concave inputs",
+     "statement": "Definitions of $e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ are as in c1, and condition (strong) means $x_{i+1}x_r-x_ix_{r+1}$ has all coefficients $\\ge0$ for $0\\le i\\le r$. Let $(x_k)_{k\\ge0}$ be polynomials in $\\mathbb R[q]$ with nonnegative coefficients satisfying (strong), and let $1\\le j\\le p\\le n$ be integers. Then $E_x^{n,p,j}$ and $H_x^{n,p,j}$ have all coefficients nonnegative.",
+     "motivation": "It gives the coefficientwise nonnegativity side of Gy's conjectures (Conjecture 5.1, hence 5.2 and its type B analogue), complementing the negative answer on log-concavity.",
+     "credit": "Haobo Ma and Wenlin Zhang, applying Gy's stated implication from Conjecture 4.1 to Conjecture 5.1 (Integers 26 (2026), A108, Section 5) together with Gy's proof of Conjecture 4.1 (Theorem 1.2 of 'Bijective Proofs of Inequalities Between Triple Products of Stirling Numbers'); the proof uses Brylawski (1973).",
+     "contribution": "The statement follows from Gy's dominance bijections (Theorem 1.2), which compare the products of symmetric functions term by term. Brylawski's description of dominance order by unit transfers is used to connect the two products. The specializations $x_i=[i]_q$ and $x_i=[i+1]_{q^2}$ are instances, since e.g. $[A-1]_q[B+1]_q-[A]_q[B]_q=q^B[A-B-1]_q$."
+    },
+    "zh": {
+     "title": "强 q-对数凹输入下 $E$ 与 $H$ 的系数非负性",
+     "statement": "$e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ 的定义同 c1，条件 (strong) 指对 $0\\le i\\le r$，$x_{i+1}x_r-x_ix_{r+1}$ 的所有系数 $\\ge0$。设 $(x_k)_{k\\ge0}$ 为 $\\mathbb R[q]$ 中系数非负且满足 (strong) 的多项式，$1\\le j\\le p\\le n$ 为整数。则 $E_x^{n,p,j}$ 与 $H_x^{n,p,j}$ 的所有系数非负。",
+     "motivation": "它给出 Gy 猜想（猜想 5.1，进而 5.2 及其 B 型类比）的系数非负性部分，与关于对数凹性的否定回答互补。",
+     "credit": "Haobo Ma 与 Wenlin Zhang：将 Gy 所述由猜想 4.1 推出猜想 5.1 的蕴含（Integers 26 (2026), A108，第5节）与 Gy 对猜想 4.1 的证明（'Bijective Proofs of Inequalities Between Triple Products of Stirling Numbers' 的定理 1.2）结合；证明用到 Brylawski (1973)。",
+     "contribution": "结论由 Gy 的支配双射（定理 1.2）逐项比较对称函数的乘积得出，并用 Brylawski 以单位转移刻画支配序的结果联结两个乘积。$x_i=[i]_q$ 与 $x_i=[i+1]_{q^2}$ 是特例，例如 $[A-1]_q[B+1]_q-[A]_q[B]_q=q^B[A-B-1]_q$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the other targets, but the proof rests on Gy's external bijective theorem.",
+     "zh": "与其他目标相互独立，但证明依赖 Gy 的外部双射定理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies over every x : ℕ → ℝ[X] whose coefficients are all nonnegative (`∀ k m, 0 ≤ (x k).coeff m`, matching 'all x_k have nonnegative coefficients') and that satisfies gyStrong. For all n, p, j with 1<=j<=p<=n, it concludes that every coefficient of gyE and gyH is nonnegative. This is exactly the first sentence of Corollary 4. For 1<=j<=p<=n, all the ℕ subtractions in gyE and gyH are exact, and the degenerate cases j=p and p=n give 0, consistent with the source proof."
+   },
+   "provenance": {
+    "whole_key": "4d7e288284f7a8dd5f99ef0c1870c50ed3419d1e2a2afceed0169794ccd88603",
+    "child_key": "d3eed15a925881361cee9b70e3c70b68faeee7f6597bc60bcd725123ddd81f1f",
+    "whole_proposal_sha256": "d1a5634eaab53e55ecc930d176a1b79097c327b68ba0c5258698f8e9248f2cda",
+    "whole_audit_sha256": "21d4539bea63035ccb7d8d6afceacca63cc30620ad9064bea25e0cfd0ab21ade",
+    "proposal_sha256": "0aa037eed4a780edabfee886fd7b312fde4951285913b64ad7ee376815fa1e50",
+    "audit_sha256": "a56e02153f0a935778c751eca0c9565ab12533fcef52d3023f14d2140cb7277c"
+   }
+  },
+  {
+   "id": "direct-39a47707f4628164bc2a483c",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "11b5205e2bc5e6ab07182b0cf90094dfd97498c5063bc51cbb7396bd37c5d022",
+    "bytes": 13873,
+    "locator": "quote_1: bytes 11772..11896 sha256 13d5cf7e31494106c960dd0865acec330cca4ac58822edcd27d1dd5aa2dc56cb; quote_2: bytes 11447..11515 sha256 5f9f1dcc67c5ea90b503d45ca4ce945014bf451ed1b52f5750093d506bd6e4cc"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Source (note.tex, Section 1): e_d(X_m) = ∑_{1 ≤ i_1 < ⋯ < i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with e_0 = 1 and a positive-degree sum over an empty index set equal to 0.\ndef gyESym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).powersetCard d, ∏ i ∈ s, x i\n\n-- Source (note.tex, Section 1): h_d(X_m) = ∑_{1 ≤ i_1 ≤ ⋯ ≤ i_d ≤ m} x_{i_1} ⋯ x_{i_d},\n-- with h_0 = 1 (multisets of size d drawn from {1,…,m}).\ndef gyHSym {R : Type} [CommRing R] (x : ℕ → R) (d m : ℕ) : R :=\n  ∑ s ∈ (Finset.Icc 1 m).sym d, ((s : Multiset ℕ).map x).prod\n\n-- Source (note.tex, eq:E): E_x^{n,p,j}.\ndef gyE {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyESym x (n - p) n * gyESym x (p - j) p * gyESym x (n - j) (n - 1)\n    - gyESym x (n - p) (n - 1) * gyESym x (p - j) (p - 1) * gyESym x (n - j) n\n\n-- Source (note.tex, eq:H): H_x^{n,p,j}.\ndef gyH {R : Type} [CommRing R] (x : ℕ → R) (n p j : ℕ) : R :=\n  gyHSym x (n - p) p * gyHSym x (p - j) j * gyHSym x (n - j) (j + 1)\n    - gyHSym x (n - p) (p + 1) * gyHSym x (p - j) (j + 1) * gyHSym x (n - j) j\n\n-- Source (note.tex, Section 1): a nonzero F = ∑_{k=0}^d c_k q^k of degree d has\n-- log-concave coefficient sequence when c_k^2 ≥ c_{k-1} c_{k+1} for every 1 ≤ k < d.\ndef gyCoeffLogConcave (F : ℝ[X]) : Prop :=\n  F ≠ 0 ∧ ∀ k : ℕ, 1 ≤ k → k < F.natDegree →\n    F.coeff (k - 1) * F.coeff (k + 1) ≤ F.coeff k ^ 2\n\n-- Source (proof of Corollary 4): the q-Stirling input x_i = [i]_q = 1 + q + ⋯ + q^{i-1},\n-- with [0]_q = 0.\nnoncomputable def gyQInt (i : ℕ) : ℝ[X] := ∑ l ∈ Finset.range i, X ^ l\n\ndef wishpool_target_prop : Prop :=\n  ∀ n p j : ℕ, 1 ≤ j → j ≤ p → p ≤ n →\n    (gyE gyQInt n p j ≠ 0 → gyCoeffLogConcave (gyE gyQInt n p j)) ∧\n    (gyH gyQInt n p j ≠ 0 → gyCoeffLogConcave (gyH gyQInt n p j))\n",
+   "target_sha256": "934f83742b1a19834ce42d7b57800f0c9856a1fa7bcaa28414171aac3b17fb4e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "934f83742b1a19834ce42d7b57800f0c9856a1fa7bcaa28414171aac3b17fb4e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:29:46.912137479Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$[i]_q=1+q+\\dots+q^{i-1}$, $[0]_q=0$; $e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ and coefficient log-concavity as in Section 1 of the note.",
+     "domains": "$n,p,j\\in\\mathbb N$; polynomials in $\\mathbb R[q]$ (integer coefficients).",
+     "quantifiers": "For all integers $1\\le j\\le p\\le n$.",
+     "assumptions": "$x_i=[i]_q$; $1\\le j\\le p\\le n$; the difference considered is nonzero (log-concavity is defined only for nonzero polynomials).",
+     "conclusions": "Open: for all $1\\le j\\le p\\le n$, whenever $E_x^{n,p,j}\\ne0$ its coefficient sequence is log-concave, and whenever $H_x^{n,p,j}\\ne0$ its coefficient sequence is log-concave, for $x_i=[i]_q$.",
+     "boundaries": "When $j=p$ or $p=n$ the differences vanish and are excluded by the nonzero hypothesis. The type B inputs $[i+1]_{q^2}$ are not included (their coefficient sequences in $q$ have forced zeros, so the question is meaningful only in $q^2$).",
+     "nonvacuity": "Nonzero instances exist: e.g. $(n,p,j)=(3,2,1)$ gives $E=2q+q^2$ by Lemma 2.",
+     "why_useful": "The note's counterexamples refute the general question but explicitly leave the case of Gy's q-Stirling inputs unsettled; this is the specialization relevant to Gy's q-Stirling triple products.",
+     "prerequisites": "Corollary 4 (nonnegativity) and Lemma 2 for the adjacent indices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: coefficient log-concavity for the $q$-Stirling inputs $[i]_q$",
+     "statement": "Definitions of $e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ are as in c1. A nonzero polynomial $F=\\sum c_kq^k$ of degree $d$ is coefficient log-concave if $c_k^2\\ge c_{k-1}c_{k+1}$ for $1\\le k<d$. Let $x_i=[i]_q=1+q+\\dots+q^{i-1}$ (so $[0]_q=0$). Open question: for all integers $1\\le j\\le p\\le n$, is the coefficient sequence of $E_x^{n,p,j}$ log-concave whenever $E_x^{n,p,j}\\ne0$, and likewise for $H_x^{n,p,j}$?",
+     "motivation": "This is the case relevant to Gy's $q$-Stirling triple products; the counterexamples of the note refute the general question but do not decide it for these inputs.",
+     "credit": "The question is Gy's (Integers 26 (2026), A108, Section 5). Ma and Zhang note that their examples do not settle it for the $q$-Stirling and type B inputs.",
+     "contribution": "Known: both differences have nonnegative coefficients (c4), and at adjacent indices they are given by the identity of c2 (e.g. $(n,p,j)=(3,2,1)$ gives $E=2q+q^2$). General log-concavity for $x_i=[i]_q$ remains open, as does the type B variant with $[i+1]_{q^2}$."
+    },
+    "zh": {
+     "title": "未解决：$q$-Stirling 输入 $[i]_q$ 的系数对数凹性",
+     "statement": "$e_d,h_d,E_x^{n,p,j},H_x^{n,p,j}$ 的定义同 c1。非零多项式 $F=\\sum c_kq^k$（次数 $d$）称为系数对数凹的，若对 $1\\le k<d$ 有 $c_k^2\\ge c_{k-1}c_{k+1}$。令 $x_i=[i]_q=1+q+\\dots+q^{i-1}$（$[0]_q=0$）。公开问题：对所有整数 $1\\le j\\le p\\le n$，只要 $E_x^{n,p,j}\\ne0$，其系数序列是否对数凹？对 $H_x^{n,p,j}$ 同问。",
+     "motivation": "这是与 Gy 的 $q$-Stirling 三重积相关的情形；本文反例否定了一般性问题，但并未判定这些输入的情形。",
+     "credit": "问题由 Gy 提出（Integers 26 (2026), A108，第5节）。Ma 与 Zhang 指出其例子并未解决 $q$-Stirling 及 B 型输入的情形。",
+     "contribution": "已知：两个差的系数均非负（c4），相邻指标时由 c2 的恒等式给出（如 $(n,p,j)=(3,2,1)$ 得 $E=2q+q^2$）。$x_i=[i]_q$ 的一般对数凹性仍未解决，使用 $[i+1]_{q^2}$ 的 B 型版本亦然。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem: the note gives no proof or counterexample for these inputs.",
+     "zh": "公开问题：本文对这些输入既无证明也无反例。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7a65032dd9fcef11004414b5"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-4b08d69951ba332e51fbde02"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Scope paragraph says explicitly that 'The coefficient log-concavity questions for the particular q-Stirling and type B inputs are not settled by these examples', so this is a genuine open question left by the paper. The q-Stirling inputs are x_i=[i]_q, as in the note's proof of Corollary 4 for Conjecture 5.2. The Lean statement asks, for all 1<=j<=p<=n, whether nonzero E and H built from gyQInt (`∑ l ∈ range i, X^l`, so [0]_q = 0) have log-concave coefficients in the note's sense. The nonzero guard is needed because the note's definition applies only to nonzero polynomials, and E = H = 0 when j=p or p=n. The proposition is not trivially decided: for example, (3,2,1) gives E = 2q + q^2 by Lemma 2, which is nonzero and meets the condition."
+   },
+   "provenance": {
+    "whole_key": "4d7e288284f7a8dd5f99ef0c1870c50ed3419d1e2a2afceed0169794ccd88603",
+    "child_key": "02d57763ee700444cddab16aec416ae33e7e56a1bcc858e9b920883e859c7c67",
+    "whole_proposal_sha256": "d1a5634eaab53e55ecc930d176a1b79097c327b68ba0c5258698f8e9248f2cda",
+    "whole_audit_sha256": "21d4539bea63035ccb7d8d6afceacca63cc30620ad9064bea25e0cfd0ab21ade",
+    "proposal_sha256": "fab83fa5ee8245bae072274ec699d4e29ab087734f6d6540a743f20ef9848a81",
+    "audit_sha256": "0aa272196c2989cc19d92a2f93aa31f6e05043acdb5f450c3e190494b7936d80"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

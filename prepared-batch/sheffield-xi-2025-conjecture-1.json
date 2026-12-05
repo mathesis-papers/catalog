@@ -1,0 +1,435 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "sheffield-xi-2025-conjecture-1",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24637599-refuting-sheffield-and-xi-s-conjecture-on-abelian-cayley-realizations",
+  "revision": "4eda04d9f2cb8893b3804234adf9debdab99cf8d",
+  "tree": "ad21d57df0dfb3bd8cc8281a25e12db87e12f3ee"
+ },
+ "archive_sha256": "20288a95ed2b023d2a70aeae2cf5e51e0c46da1a1f1f939d96c0c5787e32cca3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24637599\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24637600\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 9928, \"sha256\": \"20288a95ed2b023d2a70aeae2cf5e51e0c46da1a1f1f939d96c0c5787e32cca3\", \"url\": \"/api/v1/collected-papers/sheffield-xi-2025-conjecture-1/files/source?version=2\"}, \"work\": \"sheffield-xi-2025-conjecture-1\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ad999c4d0fd37c9338a60852",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "447b6dce8a28eb0927a18353665d4b1322aa88cb195e9f4de3f70fc205e7eeb8",
+    "bytes": 15887,
+    "locator": "quote_1: bytes 2871..3154 sha256 fa995e10d0fd8e9fe189ef1d9df552ea07ee07684d17c9d2f7b4128dc982dd1b; quote_2: bytes 1857..1999 sha256 70233943eba4f8a4b96336d679107cda8874886b9ca06dd76b2ca89e1565d154; quote_3: bytes 2146..2290 sha256 80864d8d889a9617a29d82c7f353dbdf32bb6833b605bd06030d67276ec232ad"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: a finite nonempty simple graph is (r,c)-triangle-regular if every\n-- open neighborhood contains r vertices and induces c unordered edges.\ndef TriangleRegular {V : Type} (G : SimpleGraph V) (r c : ℕ) : Prop :=\n  Finite V ∧ Nonempty V ∧ ∀ v : V,\n    Nat.card (G.neighborSet v) = r ∧\n    Nat.card {e : Sym2 V // e ∈ G.edgeSet ∧ ∀ x ∈ e, G.Adj v x} = c\n\n-- Source §2 (proof of Theorem 1): icosahedral graph on two poles p,q\n-- (`Sum.inl false`, `Sum.inl true`) and two rings u_i (`Sum.inr (false, i)`),\n-- v_i (`Sum.inr (true, i)`), i ∈ ℤ/5ℤ. Join p to every u_i and q to every v_i,\n-- join consecutive vertices in each ring, and join u_i to v_i and v_{i-1}.\ndef icoRel : Bool ⊕ (Bool × ZMod 5) → Bool ⊕ (Bool × ZMod 5) → Prop\n  | Sum.inl false, Sum.inr (false, _) => True\n  | Sum.inl true, Sum.inr (true, _) => True\n  | Sum.inr (b, i), Sum.inr (b', j) =>\n      (b = b' ∧ j = i + 1) ∨ (b = false ∧ b' = true ∧ (j = i ∨ j = i - 1))\n  | _, _ => False\n\ndef icosahedralGraph : SimpleGraph (Bool ⊕ (Bool × ZMod 5)) :=\n  SimpleGraph.fromRel icoRel\n\n-- Source §2: in the additive Cayley graph Cay(A,S), distinct x,y are adjacent\n-- iff y - x ∈ S.\ndef addCay (A : Type) [AddCommGroup A] (S : Set A) : SimpleGraph A :=\n  SimpleGraph.fromRel (fun x y => y - x ∈ S)\n\ndef wishpool_target_prop : Prop :=\n  -- the icosahedral graph is (5,5)-triangle-regular\n  TriangleRegular icosahedralGraph 5 5 ∧\n  -- abelian obstruction: for every abelian group A and 5-element S = -S with 0 ∉ S,\n  -- the neighborhood of 0 in Cay(A,S) does not induce five edges\n  (∀ (A : Type) [AddCommGroup A] (S : Set A),\n    S.ncard = 5 → (∀ s ∈ S, -s ∈ S) → (0 : A) ∉ S →\n    Nat.card {e : Sym2 A // e ∈ (addCay A S).edgeSet ∧ ∀ x ∈ e, (addCay A S).Adj 0 x} ≠ 5) ∧\n  -- Sheffield–Xi Conjecture 1 is false\n  ¬ (∀ r c : ℕ, (∃ (V : Type) (G : SimpleGraph V), TriangleRegular G r c) →\n      ∃ (A : Type) (_ : AddCommGroup A) (_ : Finite A) (S : Set A),\n        (∀ s ∈ S, -s ∈ S) ∧ (0 : A) ∉ S ∧ TriangleRegular (addCay A S) r c)\n",
+   "target_sha256": "702dd8b295912d9abb58a3ed80967932976906ba0873ffd7cda0540d0f9eb59e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "702dd8b295912d9abb58a3ed80967932976906ba0873ffd7cda0540d0f9eb59e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:14:30.560230186Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A finite nonempty simple graph is $(r,c)$-triangle-regular if every open neighborhood contains $r$ vertices and induces $c$ unordered edges. The icosahedral graph (as in the proof) has twelve vertices: poles $p,q$ and rings $u_i,v_i$, $i\\in\\mathbb Z/5$; $p\\sim u_i$, $q\\sim v_i$, $u_i\\sim u_{i+1}$, $v_i\\sim v_{i+1}$, $u_i\\sim v_i$, $u_i\\sim v_{i-1}$, and no other edges. For an abelian group $A$ and $S\\subseteq A$, $\\operatorname{Cay}(A,S)$ has distinct $x,y$ adjacent iff $y-x\\in S$. Sheffield–Xi Conjecture 1: for all $r,c$, if some $(r,c)$-triangle-regular graph exists then some Cayley graph $\\operatorname{Cay}(A,S)$ on a finite abelian group with $S=-S$, $0\\notin S$ is $(r,c)$-triangle-regular.",
+     "domains": "$A$ any abelian group (not necessarily finite, $S$ need not generate); $S\\subseteq A$ a finite set of five elements; $r,c\\in\\mathbb N$; graphs on arbitrary finite vertex types.",
+     "quantifiers": "Three conjuncts: (i) the icosahedral graph is $(5,5)$-triangle-regular; (ii) for all abelian $A$ and all $S\\subseteq A$ with $|S|=5$, $S=-S$, $0\\notin S$: the number of edges induced on the neighborhood of $0$ is not $5$; (iii) not (for all $r,c$: existence of an $(r,c)$-triangle-regular graph implies existence of finite abelian $A$ and $S$ with $S=-S$, $0\\notin S$, $\\operatorname{Cay}(A,S)$ $(r,c)$-triangle-regular).",
+     "assumptions": "For (ii): $A$ abelian, $|S|=5$, $S=-S$, $0\\notin S$. No finiteness of $A$.",
+     "conclusions": "(i) every vertex of the icosahedral graph has 5 neighbors and its neighborhood induces 5 edges; (ii) the neighborhood of $0$ in $\\operatorname{Cay}(A,S)$ does not induce exactly five edges; (iii) Sheffield and Xi's Conjecture 1 is false.",
+     "boundaries": "$|S|=5$ exactly; $0\\notin S$ is required (otherwise $\\operatorname{Cay}$ is not the standard loopless Cayley graph). Infinite abelian groups are included in (ii).",
+     "nonvacuity": "(ii) has many instances, e.g. $A=\\mathbb Z/12$, $S=\\{\\pm1,\\pm2,6\\}$. (iii) is witnessed by $(r,c)=(5,5)$ via the icosahedral graph (verified at all twelve vertices in witness-counts.txt).",
+     "why_useful": "Refutes Sheffield and Xi's Conjecture 1; extends Caro–Mifsud's circulant exclusion of $(5,5)$ to all abelian groups.",
+     "prerequisites": "Bijection between oriented neighborhood edges and ordered zero-sum triples in $S^3$; orbit counting under cyclic rotation; elementary abelian group arithmetic."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The icosahedral graph is (5,5)-triangle-regular but no abelian Cayley graph is",
+     "statement": "A finite nonempty simple graph is $(r,c)$-triangle-regular if every open neighborhood has $r$ vertices and induces $c$ edges. The icosahedral graph has twelve vertices: poles $p,q$ and rings $u_i,v_i$ ($i\\in\\mathbb Z/5$), with $p\\sim u_i$, $q\\sim v_i$, $u_i\\sim u_{i+1}$, $v_i\\sim v_{i+1}$, $u_i\\sim v_i$, $u_i\\sim v_{i-1}$ and no other edges. For an abelian group $A$ and $S\\subseteq A$, $\\operatorname{Cay}(A,S)$ has distinct $x,y$ adjacent iff $y-x\\in S$. Claim: (i) the icosahedral graph is $(5,5)$-triangle-regular; (ii) for every abelian group $A$ (not necessarily finite) and every $S\\subseteq A$ with $|S|=5$, $S=-S$, $0\\notin S$, the neighborhood of $0$ in $\\operatorname{Cay}(A,S)$ does not induce exactly five edges; (iii) hence Sheffield and Xi's Conjecture 1 (if some $(r,c)$-triangle-regular graph exists, then some Cayley graph $\\operatorname{Cay}(A,S)$ on a finite abelian group with $S=-S$, $0\\notin S$ is $(r,c)$-triangle-regular) is false.",
+     "motivation": "Sheffield and Xi conjectured that abelian Cayley graphs realize every achievable pair of local counts $(r,c)$. The pair $(5,5)$ is realized by the icosahedron, so it is a natural test case; the result also extends Caro and Mifsud's exclusion of circulant realizations of $(5,5)$ to all abelian groups.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The conjecture is Conjecture 1 of Sheffield and Xi (arXiv:2507.14473v1, §1.1). Caro and Mifsud gave a planar $(5,5)$ example and excluded circulant realizations; Hak, Kozerenko, Lohvynov and Yarosh identified the icosahedron as a $(5,5)$ example.",
+     "contribution": "Edges induced on the neighborhood of $0$ are put in bijection with oriented zero-sum triples in $S^3$. Counting these under cyclic rotation and the negation symmetry shows the number of induced edges cannot be $5$ when $|S|=5$. The icosahedral graph is checked directly to have local counts $(5,5)$ at every vertex, which gives the counterexample."
+    },
+    "zh": {
+     "title": "二十面体图是 (5,5)-三角正则的，但没有阿贝尔 Cayley 图是",
+     "statement": "有限非空简单图称为 $(r,c)$-三角正则的，若每个开邻域恰有 $r$ 个顶点且诱导出 $c$ 条边。二十面体图有十二个顶点：两极 $p,q$ 与两个环 $u_i,v_i$（$i\\in\\mathbb Z/5$），边为 $p\\sim u_i$、$q\\sim v_i$、$u_i\\sim u_{i+1}$、$v_i\\sim v_{i+1}$、$u_i\\sim v_i$、$u_i\\sim v_{i-1}$，无其他边。对阿贝尔群 $A$ 与 $S\\subseteq A$，$\\operatorname{Cay}(A,S)$ 中相异的 $x,y$ 相邻当且仅当 $y-x\\in S$。断言：(i) 二十面体图是 $(5,5)$-三角正则的；(ii) 对任意阿贝尔群 $A$（不必有限）及任意满足 $|S|=5$、$S=-S$、$0\\notin S$ 的 $S\\subseteq A$，$\\operatorname{Cay}(A,S)$ 中 $0$ 的邻域所诱导的边数不等于 $5$；(iii) 因此 Sheffield 与 Xi 的猜想 1（若存在 $(r,c)$-三角正则图，则存在有限阿贝尔群上满足 $S=-S$、$0\\notin S$ 的 $(r,c)$-三角正则 Cayley 图 $\\operatorname{Cay}(A,S)$）不成立。",
+     "motivation": "Sheffield 与 Xi 猜想阿贝尔 Cayley 图可实现所有可达的局部计数对 $(r,c)$。$(5,5)$ 由二十面体实现，是自然的检验对象；该结果也把 Caro 与 Mifsud 对循环图实现 $(5,5)$ 的排除推广到所有阿贝尔群。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。该猜想是 Sheffield 与 Xi（arXiv:2507.14473v1，§1.1）的猜想 1。Caro 与 Mifsud 给出了平面 $(5,5)$ 例子并排除了循环图实现；Hak、Kozerenko、Lohvynov 与 Yarosh 指出二十面体是 $(5,5)$ 的例子。",
+     "contribution": "$0$ 的邻域所诱导的边与 $S^3$ 中有向零和三元组一一对应。在循环旋转与取负对称下对其计数，可知当 $|S|=5$ 时诱导边数不可能为 $5$。直接验证二十面体图每个顶点的局部计数均为 $(5,5)$，由此得到反例。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary (finite counting), and it is the paper's headline result.",
+     "zh": "自成一体、初等（有限计数），且是本文的主要结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The `icoRel` clauses reproduce the source's edge rules exactly: p~u_i (`inl false`–`inr (false,_)`), q~v_i, consecutive ring vertices (`b = b' ∧ j = i + 1`), and u_i~v_i, u_i~v_{i-1} (`b = false ∧ b' = true ∧ (j = i ∨ j = i - 1)`), with `fromRel` symmetrizing and removing loops; `TriangleRegular` carries finiteness and nonemptiness and counts edges whose both ends are adjacent to v, which is exactly the induced neighborhood edge count. Part (ii) quantifies over arbitrary (not necessarily finite) abelian groups with `S.ncard = 5` (forcing |S|=5 finite), `S = -S` and `0 ∉ S`, and concludes the induced edge count at 0 is not 5, exactly as in Theorem 1; part (iii) negates the conjecture as phrased in §1 (finite abelian Cayley graph with symmetric, identity-free connection set). Under S=-S the `fromRel` adjacency coincides with the source's `y-x ∈ S, x≠y`, so no encoding accident arises, and each conjunct is nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "e4fef678e2f65452d62c6f910cfe7a9a92826a62256e2ce06a35c58e19b8a9a7",
+    "child_key": "368edb72d1bd413363f59b931cbd89273f9bd9e78fd24dd06ad21a53f89a9dc5",
+    "whole_proposal_sha256": "2a0504fb1eb6de01604d7757e3fbc57587bec26edb2c281ce49defa4710867f3",
+    "whole_audit_sha256": "c2649df9eb3e2640ec2b4a7065027d34e6e24e3fc6184044a47e9a58247eded8",
+    "proposal_sha256": "d44df80166c1b12e6318b03ad31235158d18ec2cea9f82d6ea4854a0f577ac57",
+    "audit_sha256": "357b5fe99cf57e34d5ba746dd628f3ac17490fe56c1f8eaf1e81dedad7c148f2"
+   }
+  },
+  {
+   "id": "direct-05ec0cb3127843bc6901a439",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "447b6dce8a28eb0927a18353665d4b1322aa88cb195e9f4de3f70fc205e7eeb8",
+    "bytes": 15887,
+    "locator": "quote_1: bytes 6224..6495 sha256 d1e4b11480a015556fbbefc151dacaa472b26c6c20391892f34f5f37be3790a2; quote_2: bytes 5764..5905 sha256 167c611573743e30b6d010d18e4a4a23858f0269722d686bb83c4187342d078a"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: a finite nonempty simple graph is (r,c)-triangle-regular if every\n-- open neighborhood contains r vertices and induces c unordered edges.\ndef TriangleRegular {V : Type} (G : SimpleGraph V) (r c : ℕ) : Prop :=\n  Finite V ∧ Nonempty V ∧ ∀ v : V,\n    Nat.card (G.neighborSet v) = r ∧\n    Nat.card {e : Sym2 V // e ∈ G.edgeSet ∧ ∀ x ∈ e, G.Adj v x} = c\n\n-- Source §2 (proof of Theorem 1): icosahedral graph on two poles p,q\n-- (`Sum.inl false`, `Sum.inl true`) and two rings u_i (`Sum.inr (false, i)`),\n-- v_i (`Sum.inr (true, i)`), i ∈ ℤ/5ℤ. Join p to every u_i and q to every v_i,\n-- join consecutive vertices in each ring, and join u_i to v_i and v_{i-1}.\ndef icoRel : Bool ⊕ (Bool × ZMod 5) → Bool ⊕ (Bool × ZMod 5) → Prop\n  | Sum.inl false, Sum.inr (false, _) => True\n  | Sum.inl true, Sum.inr (true, _) => True\n  | Sum.inr (b, i), Sum.inr (b', j) =>\n      (b = b' ∧ j = i + 1) ∨ (b = false ∧ b' = true ∧ (j = i ∨ j = i - 1))\n  | _, _ => False\n\ndef icosahedralGraph : SimpleGraph (Bool ⊕ (Bool × ZMod 5)) :=\n  SimpleGraph.fromRel icoRel\n\n-- Source §3: in Cay(G,S) (multiplicative), distinct x,y are adjacent iff x⁻¹ y ∈ S.\ndef mulCay (G : Type) [Group G] (S : Set G) : SimpleGraph G :=\n  SimpleGraph.fromRel (fun x y => x⁻¹ * y ∈ S)\n\ndef wishpool_target_prop : Prop :=\n  -- the icosahedral graph has a Cayley realization on A₄\n  (∃ S : Set (alternatingGroup (Fin 4)),\n      (∀ s ∈ S, s⁻¹ ∈ S) ∧ (1 : alternatingGroup (Fin 4)) ∉ S ∧\n      Nonempty (mulCay (alternatingGroup (Fin 4)) S ≃g icosahedralGraph)) ∧\n  -- every Cayley realization of (5,5): each component ≅ icosahedral graph, ⟨S⟩ ≅ A₄\n  (∀ (G : Type) [Group G] [Finite G] (S : Set G), (∀ s ∈ S, s⁻¹ ∈ S) → (1 : G) ∉ S →\n    TriangleRegular (mulCay G S) 5 5 →\n    (∀ v : G, Nonempty ((mulCay G S).induce ((mulCay G S).connectedComponentMk v).supp\n        ≃g icosahedralGraph)) ∧\n    Nonempty (Subgroup.closure S ≃* alternatingGroup (Fin 4)))\n",
+   "target_sha256": "70796f2617d9a13af2a948dd79cae733c9ed7d9f4266eee76a02885e828d42d5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "70796f2617d9a13af2a948dd79cae733c9ed7d9f4266eee76a02885e828d42d5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:14:40.650125236Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$(r,c)$-triangle-regular and the icosahedral graph as in c1. For a group $G$ and $S=S^{-1}\\subseteq G\\setminus\\{1\\}$, $\\operatorname{Cay}(G,S)$ has distinct $x,y$ adjacent iff $x^{-1}y\\in S$. A Cayley realization of $(5,5)$ is such a Cayley graph that is $(5,5)$-triangle-regular. $A_4$ is the alternating group on four letters.",
+     "domains": "$G$ a finite group (triangle-regular graphs are finite by definition); $S\\subseteq G$; $v\\in G$.",
+     "quantifiers": "(i) there exists $S\\subseteq A_4$, $S=S^{-1}$, $1\\notin S$, with $\\operatorname{Cay}(A_4,S)\\cong$ icosahedral graph; (ii) for every finite group $G$ and every $S$ with $S=S^{-1}$, $1\\notin S$ and $\\operatorname{Cay}(G,S)$ $(5,5)$-triangle-regular: for every vertex $v$ its connected component is isomorphic to the icosahedral graph, and $\\langle S\\rangle\\cong A_4$.",
+     "assumptions": "$G$ finite group, $S=S^{-1}$, $1\\notin S$, $\\operatorname{Cay}(G,S)$ is $(5,5)$-triangle-regular.",
+     "conclusions": "Existence of an $A_4$ Cayley realization of the icosahedral graph; every connected component of any Cayley realization of $(5,5)$ is isomorphic to the icosahedral graph; the subgroup generated by $S$ is isomorphic to $A_4$.",
+     "boundaries": "Only the local counts $(5,5)$ are assumed, not the graph. $G$ need not be generated by $S$ (components are cosets of $\\langle S\\rangle$).",
+     "nonvacuity": "The source gives $G=A_4$, $S=\\{(123),(132),(124),(142),(13)(24)\\}$, whose Cayley graph is $(5,5)$-triangle-regular (verified in witness-counts.txt).",
+     "why_useful": "Shows the local counts $(5,5)$ force both the graph and the group among Cayley graphs; contrasts with the abelian obstruction (c1).",
+     "prerequisites": "Product-one triple correspondence for neighborhood edges; rotation orbit counting; elementary group theory (Klein four subgroup normalized by an element of order three); explicit isomorphism table in the source. Billington's Lemma 5.2.17 classifies Cayley representations of the icosahedron itself."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cayley realizations of (5,5) are exactly the icosahedral graph on A4",
+     "statement": "Definitions of $(r,c)$-triangle-regular and the icosahedral graph are as in the previous target. For a group $G$ and $S=S^{-1}\\subseteq G\\setminus\\{1\\}$, $\\operatorname{Cay}(G,S)$ has distinct $x,y$ adjacent iff $x^{-1}y\\in S$. Claim: (i) there is $S=S^{-1}\\subseteq A_4\\setminus\\{1\\}$ with $\\operatorname{Cay}(A_4,S)$ isomorphic to the icosahedral graph; (ii) for every finite group $G$ and $S=S^{-1}\\subseteq G\\setminus\\{1\\}$ such that $\\operatorname{Cay}(G,S)$ is $(5,5)$-triangle-regular, every connected component of $\\operatorname{Cay}(G,S)$ is isomorphic to the icosahedral graph and the subgroup $\\langle S\\rangle$ is isomorphic to $A_4$.",
+     "motivation": "Once commutativity is dropped, the obstruction of the abelian case disappears for $(5,5)$. This determines exactly which Cayley graphs, on which groups, have local counts $(5,5)$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). Billington (PhD thesis, Lemma 5.2.17) determined Cayley representations of the icosahedron itself.",
+     "contribution": "The neighborhood-edge count is translated into product-one triples in $S$, and rotation-orbit counting forces the structure of $S$ when $|S|=5$ and $c=5$. An element of order three then normalizes a Klein four subgroup, which identifies $\\langle S\\rangle$ with $A_4$, and an explicit isomorphism table identifies each component with the icosahedral graph. The source exhibits $S=\\{(123),(132),(124),(142),(13)(24)\\}$ in $A_4$."
+    },
+    "zh": {
+     "title": "(5,5) 的 Cayley 实现恰为 A4 上的二十面体图",
+     "statement": "$(r,c)$-三角正则与二十面体图的定义同上一目标。对群 $G$ 及 $S=S^{-1}\\subseteq G\\setminus\\{1\\}$，$\\operatorname{Cay}(G,S)$ 中相异的 $x,y$ 相邻当且仅当 $x^{-1}y\\in S$。断言：(i) 存在 $S=S^{-1}\\subseteq A_4\\setminus\\{1\\}$ 使 $\\operatorname{Cay}(A_4,S)$ 同构于二十面体图；(ii) 对任意有限群 $G$ 及 $S=S^{-1}\\subseteq G\\setminus\\{1\\}$，若 $\\operatorname{Cay}(G,S)$ 是 $(5,5)$-三角正则的，则其每个连通分支都同构于二十面体图，且子群 $\\langle S\\rangle$ 同构于 $A_4$。",
+     "motivation": "去掉交换性后，阿贝尔情形对 $(5,5)$ 的障碍消失。该结果精确确定了哪些群上的哪些 Cayley 图具有局部计数 $(5,5)$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。Billington（博士论文，引理 5.2.17）确定了二十面体本身的 Cayley 表示。",
+     "contribution": "把邻域边数转化为 $S$ 中的积为一三元组，在 $|S|=5$、$c=5$ 时由旋转轨道计数迫使 $S$ 的结构确定。随后一个三阶元正规化一个 Klein 四元群，从而 $\\langle S\\rangle\\cong A_4$，并用显式同构表把每个分支识别为二十面体图。原文给出 $A_4$ 中 $S=\\{(123),(132),(124),(142),(13)(24)\\}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Uses the same triple-counting technique as c1 and adds group-theoretic identification work.",
+     "zh": "与 c1 使用相同的三元组计数技术，并增加了群论识别部分。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ad999c4d0fd37c9338a60852"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) asks for a symmetric, identity-free S ⊆ A₄ (Mathlib `alternatingGroup (Fin 4)`) with `mulCay A₄ S ≃g icosahedralGraph`, exactly the first sentence of Corollary 3 (the source exhibits S={(123),(132),(124),(142),(13)(24)}). Part (ii) assumes a finite group G (forced anyway, since triangle-regular graphs are finite by the source's definition, also encoded in `TriangleRegular`), S=S⁻¹, 1∉S and local counts (5,5), and concludes that the induced subgraph on every connected component is isomorphic to the icosahedral graph and `Subgroup.closure S ≃* A₄`, matching the two conclusions of the corollary. `mulCay` via `fromRel (x⁻¹*y ∈ S)` equals the source adjacency under S=S⁻¹, so the statement is faithful and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "e4fef678e2f65452d62c6f910cfe7a9a92826a62256e2ce06a35c58e19b8a9a7",
+    "child_key": "c7e767f08da69ae8c064b355b618cd35c33e7a017a704e8b4085fdc625bd6378",
+    "whole_proposal_sha256": "2a0504fb1eb6de01604d7757e3fbc57587bec26edb2c281ce49defa4710867f3",
+    "whole_audit_sha256": "c2649df9eb3e2640ec2b4a7065027d34e6e24e3fc6184044a47e9a58247eded8",
+    "proposal_sha256": "40aae6adc9237634cca37ce5ff11378b3b9fd4cb206e30698976b20c82a43027",
+    "audit_sha256": "04a6d7e951aad4d61c3d66f374856f4f8dc46cad8d6382d05bdbe4d52bc00c49"
+   }
+  },
+  {
+   "id": "direct-677550738136123453fb4fe9",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "447b6dce8a28eb0927a18353665d4b1322aa88cb195e9f4de3f70fc205e7eeb8",
+    "bytes": 15887,
+    "locator": "quote_1: bytes 10260..10581 sha256 0c8e8d7aa0f1e983c3099b37e9f6f78fae5a12a87f393ee05a9d586233bb9080"
+   },
+   "lean": "import Mathlib\n\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (S : Set G) (ε : ℝ),\n    S.Nonempty → 0 ≤ ε →\n    -- P(ab ∈ S) ≥ 1 - ε for independent uniform a, b ∈ S, i.e.\n    -- the number of pairs (a,b) ∈ S × S with ab ∈ S is ≥ (1 - ε)|S|²\n    ((Set.ncard {p : G × G | p.1 ∈ S ∧ p.2 ∈ S ∧ p.1 * p.2 ∈ S} : ℝ) ≥\n      (1 - ε) * (S.ncard : ℝ) ^ 2) →\n    ∃ H : Subgroup G,\n      ((((H : Set G) ∩ S).ncard : ℝ) ≥ (1 - 64 * ε) * S.ncard) ∧\n      ((Nat.card H : ℝ) ≤ (1 + 64 * ε) * S.ncard)\n",
+   "target_sha256": "e4458d6c24054291730622b1c6851c37715c4990f9b67d91e55333d5b6febcf6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e4458d6c24054291730622b1c6851c37715c4990f9b67d91e55333d5b6febcf6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:14:51.597092596Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond standard notions: the probability that two independent uniform elements $a,b\\in S$ satisfy $ab\\in S$ equals $\\#\\{(a,b)\\in S^2: ab\\in S\\}/|S|^2$.",
+     "domains": "$G$ a finite group; $S\\subseteq G$; $\\varepsilon\\in\\mathbb R$; $H$ a subgroup of $G$.",
+     "quantifiers": "For all finite groups $G$, all nonempty $S\\subseteq G$, all real $\\varepsilon\\ge0$: if $\\#\\{(a,b)\\in S^2:ab\\in S\\}\\ge(1-\\varepsilon)|S|^2$ then there exists a subgroup $H$ with the two bounds.",
+     "assumptions": "$G$ finite; $S$ nonempty; $\\varepsilon\\ge0$; $\\Pr[ab\\in S]\\ge1-\\varepsilon$.",
+     "conclusions": "$|H\\cap S|\\ge(1-64\\varepsilon)|S|$ and $|H|\\le(1+64\\varepsilon)|S|$.",
+     "boundaries": "$\\varepsilon=0$ included (then $S$ is a subgroup up to the bounds, i.e. $H=S$ is forced by the inequalities). Large $\\varepsilon$ makes the statement easy ($H=\\{1\\}$ when $\\varepsilon>1/64$).",
+     "nonvacuity": "Any subgroup $S$ satisfies the hypothesis with $\\varepsilon=0$; Corollary (c4) applies it to connection sets of Cayley graphs with $\\varepsilon=1-2c/r^2$.",
+     "why_useful": "Answers Sheffield and Xi's question (after Lemma 1 in §4.2) whether their near-closure lemma holds for nonabelian groups; yields the Cayley bound c4.",
+     "prerequisites": "Translation pseudometric $d(g)=|gS\\triangle S|/(2|S|)$, triangle inequality, double counting $\\sum_g|gS\\cap S|=|S|^2$. Related to Ben-Or–Coppersmith–Luby–Rubinfeld on distributions close to their self-convolutions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sets nearly closed under multiplication are close to subgroups",
+     "statement": "Let $G$ be a finite group, $S\\subseteq G$ nonempty, and $\\varepsilon\\ge0$. If two independent uniform elements $a,b$ of $S$ satisfy $ab\\in S$ with probability at least $1-\\varepsilon$ (i.e. $\\#\\{(a,b)\\in S^2:ab\\in S\\}\\ge(1-\\varepsilon)|S|^2$), then there is a subgroup $H\\le G$ with $|H\\cap S|\\ge(1-64\\varepsilon)|S|$ and $|H|\\le(1+64\\varepsilon)|S|$.",
+     "motivation": "Sheffield and Xi asked whether their near-closure lemma, proved for abelian groups, holds in nonabelian groups. It is the tool for restricting local counts of Cayley graphs on arbitrary finite groups.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), answering a question of Sheffield and Xi (after their Lemma 1, §4.2). Related to work of Ben-Or, Coppersmith, Luby and Rubinfeld on distributions close to their self-convolutions.",
+     "contribution": "The proof uses the translation pseudometric $d(g)=|gS\\triangle S|/(2|S|)$, its triangle inequality, and the double count $\\sum_g|gS\\cap S|=|S|^2$. The near-closure hypothesis forces many elements to have small $d$, and from these a subgroup $H$ with the stated bounds is extracted."
+    },
+    "zh": {
+     "title": "近似乘法封闭的集合接近子群",
+     "statement": "设 $G$ 为有限群，$S\\subseteq G$ 非空，$\\varepsilon\\ge0$。若 $S$ 中两个独立均匀随机元素 $a,b$ 满足 $ab\\in S$ 的概率至少为 $1-\\varepsilon$（即 $\\#\\{(a,b)\\in S^2:ab\\in S\\}\\ge(1-\\varepsilon)|S|^2$），则存在子群 $H\\le G$，使得 $|H\\cap S|\\ge(1-64\\varepsilon)|S|$ 且 $|H|\\le(1+64\\varepsilon)|S|$。",
+     "motivation": "Sheffield 与 Xi 询问其在阿贝尔群中证明的近似封闭引理是否对非阿贝尔群成立。它是限制任意有限群上 Cayley 图局部计数的工具。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，回答了 Sheffield 与 Xi 的问题（其引理 1 之后，§4.2）。与 Ben-Or、Coppersmith、Luby 和 Rubinfeld 关于接近自身卷积的分布的工作相关。",
+     "contribution": "证明使用平移伪度量 $d(g)=|gS\\triangle S|/(2|S|)$、其三角不等式及双重计数 $\\sum_g|gS\\cap S|=|S|^2$。近似封闭假设迫使许多元素的 $d$ 很小，由此提取出满足所述界的子群 $H$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The quantitative group-theoretic argument with explicit constants is the hardest part, and c4 relies on it.",
+     "zh": "带显式常数的定量群论论证是最难的部分，c4 依赖于它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The probabilistic hypothesis 'two independent uniform elements of S multiply into S with probability ≥ 1-ε' is correctly cleared of the denominator |S|²>0 (S nonempty, G finite) as `ncard {(a,b) | a∈S, b∈S, ab∈S} ≥ (1-ε)|S|²` over ℝ, with ε ≥ 0. The conclusion `∃ H : Subgroup G` with `|H ∩ S| ≥ (1-64ε)|S|` and `Nat.card H ≤ (1+64ε)|S|` is exactly the displayed inequalities, with all arithmetic real so no truncation occurs; the statement is nonvacuous (e.g. S a subgroup, ε=0)."
+   },
+   "provenance": {
+    "whole_key": "e4fef678e2f65452d62c6f910cfe7a9a92826a62256e2ce06a35c58e19b8a9a7",
+    "child_key": "637ca022ad012eddce4e0b9843b80ea31f384f6f8a8827e0fc563bbcd5b3feef",
+    "whole_proposal_sha256": "2a0504fb1eb6de01604d7757e3fbc57587bec26edb2c281ce49defa4710867f3",
+    "whole_audit_sha256": "c2649df9eb3e2640ec2b4a7065027d34e6e24e3fc6184044a47e9a58247eded8",
+    "proposal_sha256": "b3471016480cd559564ed1f2d2d8fbfed684bb3fb9fc988242a234bcbbfc157a",
+    "audit_sha256": "6440df0b56652c4a119c48580a9f1857b735158e94cc38701f86baaac1290dfd"
+   }
+  },
+  {
+   "id": "direct-b089f218d271d501cacea40a",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "447b6dce8a28eb0927a18353665d4b1322aa88cb195e9f4de3f70fc205e7eeb8",
+    "bytes": 15887,
+    "locator": "quote_1: bytes 11751..11953 sha256 ebfa2267b93515e644d316e7bf8d795a6acf0dc56e20b53a42120f6f0f9b514d"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: a finite nonempty simple graph is (r,c)-triangle-regular if every\n-- open neighborhood contains r vertices and induces c unordered edges.\ndef TriangleRegular {V : Type} (G : SimpleGraph V) (r c : ℕ) : Prop :=\n  Finite V ∧ Nonempty V ∧ ∀ v : V,\n    Nat.card (G.neighborSet v) = r ∧\n    Nat.card {e : Sym2 V // e ∈ G.edgeSet ∧ ∀ x ∈ e, G.Adj v x} = c\n\n-- Source §3: in Cay(G,S) (multiplicative), distinct x,y are adjacent iff x⁻¹ y ∈ S.\ndef mulCay (G : Type) [Group G] (S : Set G) : SimpleGraph G :=\n  SimpleGraph.fromRel (fun x y => x⁻¹ * y ∈ S)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (S : Set G) (r c : ℕ),\n    (∀ s ∈ S, s⁻¹ ∈ S) → (1 : G) ∉ S →\n    TriangleRegular (mulCay G S) r c → 1 ≤ r →\n    ∃ x : ℕ,\n      ((x : ℝ) + 1 ≤ 256 * ((r : ℝ) ^ 2 - 2 * c) / r) ∧\n      (0 ≤ (c : ℝ) - ((r.choose 2 : ℝ) - (r : ℝ) * x / 2)) ∧\n      ((c : ℝ) - ((r.choose 2 : ℝ) - (r : ℝ) * x / 2) ≤ 2 * (x : ℝ) ^ 2)\n",
+   "target_sha256": "435d00c4f8d0d2b148483d6277a9403584facefcdd5156d24847a50c74590adf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "435d00c4f8d0d2b148483d6277a9403584facefcdd5156d24847a50c74590adf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:15:03.075633130Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$(r,c)$-triangle-regular (local counts $(r,c)$) as in c1; multiplicative Cayley graph $\\operatorname{Cay}(G,S)$ with $S=S^{-1}$, $1\\notin S$, adjacency $x^{-1}y\\in S$.",
+     "domains": "$G$ finite group, $S\\subseteq G$, $r,c\\in\\mathbb N$, $x\\in\\mathbb N$; inequalities in $\\mathbb R$.",
+     "quantifiers": "For all finite groups $G$, $S$ with $S=S^{-1}$, $1\\notin S$, and $r,c$ with $\\operatorname{Cay}(G,S)$ $(r,c)$-triangle-regular and $r\\ge1$, there exists an integer $x\\ge0$ with the inequalities.",
+     "assumptions": "$G$ finite; $S=S^{-1}$, $1\\notin S$; $\\operatorname{Cay}(G,S)$ has local counts $(r,c)$; $r\\ge1$.",
+     "conclusions": "$x+1\\le 256(r^2-2c)/r$ and $0\\le c-(\\binom r2-rx/2)\\le 2x^2$ (real arithmetic).",
+     "boundaries": "$r=0$ excluded. $x=0$ allowed (complete neighborhoods, difference zero). The 'in particular' sentence about Sheffield and Xi's Theorem 4 (with doubled counts when $rx$ is odd) is an interpretive consequence and is not separately encoded.",
+     "nonvacuity": "The $A_4$ Cayley graph of c2 has local counts $(5,5)$; any Cayley graph on a finite group with nonempty $S$ satisfies the hypotheses.",
+     "why_useful": "Extends the bound of Sheffield and Xi's Theorem 4 from abelian to arbitrary finite groups, restricting which $(r,c)$ admit Cayley realizations.",
+     "prerequisites": "Proposition c3 with $\\varepsilon=1-2c/r^2$; product-one triple correspondence ($2c$ ordered pairs $(a,b)\\in S^2$ with $ab\\in S$); inclusion–exclusion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Restriction on local counts (r,c) of Cayley graphs on finite groups",
+     "statement": "Let $G$ be a finite group, $S=S^{-1}\\subseteq G\\setminus\\{1\\}$, and suppose $\\operatorname{Cay}(G,S)$ (adjacency $x^{-1}y\\in S$) is $(r,c)$-triangle-regular with $r\\ge1$, i.e. every open neighborhood has $r$ vertices and induces $c$ edges. Then there is an integer $x\\ge0$ with $x+1\\le256(r^2-2c)/r$ and $0\\le c-\\left(\\binom r2-\\frac{rx}{2}\\right)\\le2x^2$ (real arithmetic).",
+     "motivation": "It extends Sheffield and Xi's Theorem 4 from abelian to arbitrary finite groups, restricting which pairs $(r,c)$ can have Cayley realizations.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), extending Theorem 4 of Sheffield and Xi (abelian case).",
+     "contribution": "Apply the near-closure proposition (c3) to the connection set with $\\varepsilon=1-2c/r^2$, using that exactly $2c$ ordered pairs $(a,b)\\in S^2$ have $ab\\in S$. The resulting subgroup $H$ and an inclusion–exclusion count give the integer $x$ and the two inequalities."
+    },
+    "zh": {
+     "title": "有限群上 Cayley 图局部计数 (r,c) 的限制",
+     "statement": "设 $G$ 为有限群，$S=S^{-1}\\subseteq G\\setminus\\{1\\}$，且 $\\operatorname{Cay}(G,S)$（邻接关系 $x^{-1}y\\in S$）是 $(r,c)$-三角正则的，$r\\ge1$，即每个开邻域有 $r$ 个顶点并诱导 $c$ 条边。则存在整数 $x\\ge0$，使得 $x+1\\le256(r^2-2c)/r$ 且 $0\\le c-\\left(\\binom r2-\\frac{rx}{2}\\right)\\le2x^2$（实数运算）。",
+     "motivation": "它把 Sheffield 与 Xi 的定理 4 从阿贝尔群推广到任意有限群，限制了哪些 $(r,c)$ 可有 Cayley 实现。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，推广了 Sheffield 与 Xi 的定理 4（阿贝尔情形）。",
+     "contribution": "对连接集取 $\\varepsilon=1-2c/r^2$ 应用近似封闭命题（c3），利用恰有 $2c$ 个有序对 $(a,b)\\in S^2$ 满足 $ab\\in S$。所得子群 $H$ 与容斥计数给出整数 $x$ 及两个不等式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires c3 and a careful inclusion–exclusion with real-valued bookkeeping.",
+     "zh": "需要 c3 以及带实数记账的细致容斥。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-677550738136123453fb4fe9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Hypotheses are a finite group G, S=S⁻¹, 1∉S, `TriangleRegular (mulCay G S) r c` and `1 ≤ r`, matching 'a Cayley graph on a finite group has local counts (r,c) with r≥1'. The conclusion `∃ x : ℕ` with `x+1 ≤ 256(r²-2c)/r` and `0 ≤ c - (C(r,2) - r x/2) ≤ 2x²`, all cast to ℝ, reproduces the display exactly, avoiding ℕ truncation of r²-2c and of rx/2; the x=0 complete-neighborhood boundary is admitted as in the proof."
+   },
+   "provenance": {
+    "whole_key": "e4fef678e2f65452d62c6f910cfe7a9a92826a62256e2ce06a35c58e19b8a9a7",
+    "child_key": "43d83d00d70b6b354a496283bbf5a41605701e37cba8472fa3527360f40ca7e7",
+    "whole_proposal_sha256": "2a0504fb1eb6de01604d7757e3fbc57587bec26edb2c281ce49defa4710867f3",
+    "whole_audit_sha256": "c2649df9eb3e2640ec2b4a7065027d34e6e24e3fc6184044a47e9a58247eded8",
+    "proposal_sha256": "8f8cce4d535cf4f0ab5a889d4c60a832adb38a689d6472b119bb5f92bedf1dbd",
+    "audit_sha256": "d2a356465ada8c4c8612f1bd484fa7fa84c4576b1b5292e7c597a83ec15b1fcf"
+   }
+  },
+  {
+   "id": "direct-bd2d4299bab76859f5880fa5",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "447b6dce8a28eb0927a18353665d4b1322aa88cb195e9f4de3f70fc205e7eeb8",
+    "bytes": 15887,
+    "locator": "quote_1: bytes 14347..14431 sha256 f94128aab08d1b13b6ea8929a5f84cfd54ece63794d8c3d3d9877648e3094192; quote_2: bytes 2146..2290 sha256 80864d8d889a9617a29d82c7f353dbdf32bb6833b605bd06030d67276ec232ad"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: a finite nonempty simple graph is (r,c)-triangle-regular if every\n-- open neighborhood contains r vertices and induces c unordered edges.\ndef TriangleRegular {V : Type} (G : SimpleGraph V) (r c : ℕ) : Prop :=\n  Finite V ∧ Nonempty V ∧ ∀ v : V,\n    Nat.card (G.neighborSet v) = r ∧\n    Nat.card {e : Sym2 V // e ∈ G.edgeSet ∧ ∀ x ∈ e, G.Adj v x} = c\n\n-- Source §3: in Cay(G,S) (multiplicative), distinct x,y are adjacent iff x⁻¹ y ∈ S.\ndef mulCay (G : Type) [Group G] (S : Set G) : SimpleGraph G :=\n  SimpleGraph.fromRel (fun x y => x⁻¹ * y ∈ S)\n\n-- Universal realization question for arbitrary groups (left undecided by the source):\n-- whenever an (r,c)-triangle-regular graph exists, is there an (r,c)-triangle-regular\n-- Cayley graph on some finite group?\ndef wishpool_target_prop : Prop :=\n  ∀ r c : ℕ, (∃ (V : Type) (G : SimpleGraph V), TriangleRegular G r c) →\n    ∃ (G : Type) (_ : Group G) (_ : Finite G) (S : Set G),\n      (∀ s ∈ S, s⁻¹ ∈ S) ∧ (1 : G) ∉ S ∧ TriangleRegular (mulCay G S) r c\n",
+   "target_sha256": "316f0579c890e36f05d166b10427e865b20ec71f4901c1df150d7fe11784b0f6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "316f0579c890e36f05d166b10427e865b20ec71f4901c1df150d7fe11784b0f6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:15:14.638864542Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$(r,c)$-triangle-regular as in c1; multiplicative Cayley graph as in c2.",
+     "domains": "$r,c\\in\\mathbb N$; finite graphs; finite groups $G$ and $S\\subseteq G$.",
+     "quantifiers": "For all $r,c$: if there exists an $(r,c)$-triangle-regular graph, then there exist a finite group $G$ and $S=S^{-1}\\subseteq G\\setminus\\{1\\}$ with $\\operatorname{Cay}(G,S)$ $(r,c)$-triangle-regular.",
+     "assumptions": "Existence of some $(r,c)$-triangle-regular graph.",
+     "conclusions": "Open: does every realizable pair $(r,c)$ have a Cayley realization on some finite (not necessarily abelian) group? This is Conjecture 1 with 'abelian' dropped; the note's $(5,5)$ example (realized on $A_4$) does not decide it.",
+     "boundaries": "Includes all $r,c$, including $r=0$ (trivially realized by the trivial group).",
+     "nonvacuity": "Hypothesis is satisfied e.g. by $(5,5)$ (icosahedral graph), which has a Cayley realization on $A_4$ (c2), so the abelian counterexample does not refute this version.",
+     "why_useful": "The natural weakening of Sheffield–Xi Conjecture 1 that survives the note's counterexample.",
+     "prerequisites": "c1, c2 (show the abelian version fails but this version holds at $(5,5)$); c4 gives necessary conditions for Cayley realizations that a counterexample could exploit."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: does every realizable (r,c) have a Cayley realization on some finite group?",
+     "statement": "A finite nonempty simple graph is $(r,c)$-triangle-regular if every open neighborhood has $r$ vertices and induces $c$ edges. Question: if for some $r,c$ an $(r,c)$-triangle-regular graph exists, must there exist a finite group $G$ and $S=S^{-1}\\subseteq G\\setminus\\{1\\}$ such that $\\operatorname{Cay}(G,S)$ (adjacency $x^{-1}y\\in S$) is $(r,c)$-triangle-regular? This is Sheffield and Xi's Conjecture 1 with \"abelian\" dropped.",
+     "motivation": "The abelian conjecture fails at $(5,5)$, but $(5,5)$ is realized on $A_4$, so the natural weakening to arbitrary finite groups survives the counterexample.",
+     "credit": "Left undecided by Haobo Ma and Wenlin Zhang; the abelian version is Conjecture 1 of Sheffield and Xi.",
+     "contribution": "Known: the abelian version is false (c1), $(5,5)$ is realized on $A_4$ (c2), and c4 gives necessary conditions on $(r,c)$ for any Cayley realization. Open: whether every realizable pair has a Cayley realization on some finite group; the note states that its example does not decide this."
+    },
+    "zh": {
+     "title": "开问题：每个可实现的 (r,c) 是否在某有限群上有 Cayley 实现？",
+     "statement": "有限非空简单图称为 $(r,c)$-三角正则的，若每个开邻域恰有 $r$ 个顶点且诱导出 $c$ 条边。问题：若对某些 $r,c$ 存在 $(r,c)$-三角正则图，是否必存在有限群 $G$ 及 $S=S^{-1}\\subseteq G\\setminus\\{1\\}$，使 $\\operatorname{Cay}(G,S)$（邻接关系 $x^{-1}y\\in S$）是 $(r,c)$-三角正则的？这是去掉“阿贝尔”的 Sheffield–Xi 猜想 1。",
+     "motivation": "阿贝尔猜想在 $(5,5)$ 处失败，但 $(5,5)$ 在 $A_4$ 上可实现，因此推广到任意有限群的自然弱化版本经受住了该反例。",
+     "credit": "该问题由 Haobo Ma 与 Wenlin Zhang 留作未决；阿贝尔版本是 Sheffield 与 Xi 的猜想 1。",
+     "contribution": "已知：阿贝尔版本不成立（c1），$(5,5)$ 在 $A_4$ 上可实现（c2），c4 给出任何 Cayley 实现对 $(r,c)$ 的必要条件。未决：是否每个可实现的数对都在某有限群上有 Cayley 实现；原文指出其例子并不能判定此事。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem; the note gives no approach to it.",
+     "zh": "这是一个开问题，本文未给出解决思路。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ad999c4d0fd37c9338a60852"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-05ec0cb3127843bc6901a439"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-b089f218d271d501cacea40a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean proposition is Sheffield–Xi Conjecture 1 with 'abelian' dropped: every realizable (r,c) has a triangle-regular Cayley graph on some finite group with S=S⁻¹, 1∉S, which is exactly the 'universal realization question for arbitrary groups' that the Scope paragraph says the (5,5) example does not decide. Nothing in the paper proves or refutes it (c2 shows (5,5) is realized on A₄, and c4 only gives necessary conditions), so it is genuinely left open, and the proposition is not trivially true or false."
+   },
+   "provenance": {
+    "whole_key": "e4fef678e2f65452d62c6f910cfe7a9a92826a62256e2ce06a35c58e19b8a9a7",
+    "child_key": "dd495c99c8b9c3b110c669157b7db19843cc9b653b64484cb1ee8a7a22efc88d",
+    "whole_proposal_sha256": "2a0504fb1eb6de01604d7757e3fbc57587bec26edb2c281ce49defa4710867f3",
+    "whole_audit_sha256": "c2649df9eb3e2640ec2b4a7065027d34e6e24e3fc6184044a47e9a58247eded8",
+    "proposal_sha256": "6c7122f5194bc0d0dff002c043fc43a5d47b93d5c2d6ee6cef1d7cf9f923afed",
+    "audit_sha256": "c2745002801c663d7cecc92dd2d7d97aabf4634a7aaf74e452801ca42732899d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

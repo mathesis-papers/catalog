@@ -1,0 +1,258 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bengtsson-grassl-2025-almost-flat-sic-conjecture",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24645676-a-proof-of-the-bengtsson-grassl-conjecture-on-almost-flat-sic-fiducials",
+  "revision": "2c3737c372f5165546482d9c6d798a7ba3aea536",
+  "tree": "63e3ab8031370406554d1debdc289e2a6e31a700"
+ },
+ "archive_sha256": "242bd3012517a3afdbd48f5f377aeb994e908781b185f26482b9abfb63dbedb6",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24645676\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24645677\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7372, \"sha256\": \"242bd3012517a3afdbd48f5f377aeb994e908781b185f26482b9abfb63dbedb6\", \"url\": \"/api/v1/collected-papers/bengtsson-grassl-2025-almost-flat-sic-conjecture/files/source?version=2\"}, \"work\": \"bengtsson-grassl-2025-almost-flat-sic-conjecture\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-e8568d3ad79a7a73d80c27ca",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cdd87b34c27091c49f6ed30d41f97444b5b4a10f672912c196ac51bb6ac00c1d",
+    "bytes": 10478,
+    "locator": "quote_1: bytes 2281..2544 sha256 02d0bb38e9d56b235cb2f9d6e14bc2bf2af968d45ca0fb37d863e4279058b3c8; quote_2: bytes 1797..1879 sha256 8094595c34392926eedac2c8334c17117e45c00d1302ba7b283749c298bc8ac1; quote_3: bytes 1920..2048 sha256 44ce6684dc701075e6a185c5c3f8b46fc3c72b3ed204545427a1846e54804d33"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Source §1: ω^k with ω = e^{2πi/d}, for k ∈ G = ℤ/dℤ (well defined since ω^d = 1).\nnoncomputable def bgOmegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) / (d : ℂ))\n\n-- Source §1: (Xv)_r = v_{r-1}, (Zv)_r = ω^r v_r, hence (X^a Z^b v)_r = ω^{b(r-a)} v_{r-a}.\nnoncomputable def bgDisp (d : ℕ) (a b : ZMod d) (v : ZMod d → ℂ) : ZMod d → ℂ :=\n  fun r => bgOmegaPow d (b * (r - a)) * v (r - a)\n\n-- Source §1: ⟨u,v⟩ = ∑_{r∈G} conj(u_r) v_r.\nnoncomputable def bgInner (d : ℕ) [NeZero d] (u w : ZMod d → ℂ) : ℂ :=\n  ∑ r : ZMod d, starRingEnd ℂ (u r) * w r\n\n-- Source eq. (ansatz), with s = √(d+1):\n-- v_0 = i√(s+2), |v_r| = 1 (r ≠ 0), v_{-r} = -conj(v_r) (r ∈ G).\ndef bgAnsatz (d : ℕ) (v : ZMod d → ℂ) : Prop :=\n  v 0 = Complex.I * (Real.sqrt (Real.sqrt ((d : ℝ) + 1) + 2) : ℂ) ∧\n  (∀ r : ZMod d, r ≠ 0 → ‖v r‖ = 1) ∧\n  (∀ r : ZMod d, v (-r) = -(starRingEnd ℂ (v r)))\n\n-- Source §1: ψ is a Weyl–Heisenberg SIC fiducial if |⟨ψ, X^a Z^b ψ⟩| = 1/s for all (a,b) ≠ (0,0).\ndef bgSIC (d : ℕ) [NeZero d] (ψ : ZMod d → ℂ) : Prop :=\n  ∀ a b : ZMod d, (a, b) ≠ (0, 0) →\n    ‖bgInner d ψ (bgDisp d a b ψ)‖ = 1 / Real.sqrt ((d : ℝ) + 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d → Odd d →\n    ∀ v : ZMod d → ℂ, bgAnsatz d v →\n      let s : ℝ := Real.sqrt ((d : ℝ) + 1)\n      let C : ℝ := s + 1\n      let L : ℝ := s * C\n      let ψ : ZMod d → ℂ := fun r => v r / (Real.sqrt L : ℂ)\n      bgSIC d ψ →\n        ∀ j : ZMod d, j ≠ 0 →\n          bgInner d v (bgDisp d (-2 * j) 0 v) = (C : ℂ) * v j ^ 2 ∧\n          bgInner d ψ (bgDisp d (-2 * j) 0 ψ) =\n            (1 / (s : ℂ)) * (ψ j ^ 2 / ((‖ψ j‖ ^ 2 : ℝ) : ℂ))\n",
+   "target_sha256": "39900b241068a910932fefbb4240cd4a751a0042d366c162b79cd7c793784eb3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "39900b241068a910932fefbb4240cd4a751a0042d366c162b79cd7c793784eb3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:25:24.909697585Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G=\\mathbb Z/d\\mathbb Z$ indexes $\\mathbb C^d$; $\\langle u,v\\rangle=\\sum_{r\\in G}\\overline{u_r}v_r$; $\\omega=e^{2\\pi i/d}$; $(Xv)_r=v_{r-1}$, $(Zv)_r=\\omega^r v_r$, so $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$. $s=\\sqrt{d+1}$, $C=s+1$, $L=sC=d+1+s$. Ansatz (eq:ansatz): $v_0=i\\sqrt{s+2}$, $|v_r|=1$ for $r\\ne0$, $v_{-r}=-\\overline{v_r}$ for all $r\\in G$. $\\psi=v/\\sqrt L$ is a Weyl–Heisenberg SIC fiducial iff $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$ for every $(a,b)\\ne(0,0)$ in $G^2$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$ (global setup); $v:G\\to\\mathbb C$; $j\\in G$.",
+     "quantifiers": "For all $d$ with $d\\ge2$ odd, for all $v$ satisfying the ansatz such that $v/\\sqrt L$ is a SIC fiducial, for all $j\\in G$ with $j\\ne0$: both identities hold.",
+     "assumptions": "$d$ odd (and $d\\ge2$ from the standing setup); $v$ satisfies the ansatz; $v/\\sqrt L$ is a Weyl–Heisenberg SIC fiducial.",
+     "conclusions": "For every nonzero $j\\in G$: $\\langle v,X^{-2j}v\\rangle=Cv_j^2$ and $\\langle\\psi,X^{-2j}\\psi\\rangle=\\frac1s\\,\\psi_j^2/|\\psi_j|^2$, where $\\psi=v/\\sqrt L$.",
+     "boundaries": "$j=0$ excluded. $d=1$ excluded by $d\\ge2$ (the source notes dimension one has no nonzero shift). Since $d$ odd, $-2j\\neq0$ for $j\\ne0$.",
+     "nonvacuity": "The script verify_qutrit.py and README exhibit $d=3$, $v=i(2,-1,-1)$: $s=2$, $v_0=2i=i\\sqrt{4}$, $|v_1|=|v_2|=1$, $v_{-1}=v_2=-i=-\\overline{v_1}$, and all nine squared Weyl overlaps are $9=C^2$ off the origin, so $v/\\sqrt L$ is a SIC fiducial.",
+     "why_useful": "Settles the Bengtsson–Grassl conjecture (arXiv:2512.13201, eqs. (7)–(8)); implies the displacement-sum formula of their Proposition 1 for odd $d$ and reproduces the sign convention of the earlier Stark-unit formula.",
+     "prerequisites": "Character orthogonality on $\\mathbb Z/d$ (Fourier autocorrelation identity eq:fourier, the quartic SIC criterion of Appleby–Dang–Fuchs); reflection symmetry of the ansatz; elementary bound Re$\\,z\\le|z|$ with equality case."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "X-overlap equation for odd-dimensional almost-flat SIC fiducials",
+     "statement": "Let $G=\\mathbb Z/d\\mathbb Z$, $\\omega=e^{2\\pi i/d}$, $\\langle u,v\\rangle=\\sum_{r\\in G}\\overline{u_r}v_r$, $(Xv)_r=v_{r-1}$, $(Zv)_r=\\omega^r v_r$, so $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$. Put $s=\\sqrt{d+1}$, $C=s+1$, $L=sC=d+1+s$. A vector $v:G\\to\\mathbb C$ satisfies the almost-flat ansatz if $v_0=i\\sqrt{s+2}$, $|v_r|=1$ for $r\\ne0$, and $v_{-r}=-\\overline{v_r}$ for all $r\\in G$. A unit vector $\\psi$ is a Weyl–Heisenberg SIC fiducial if $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$ for every $(a,b)\\ne(0,0)$ in $G^2$. Theorem: let $d\\ge2$ be odd, let $v$ satisfy the ansatz, and suppose $\\psi=v/\\sqrt L$ is a SIC fiducial. Then for every $j\\ne0$ in $G$: $\\langle v,X^{-2j}v\\rangle=Cv_j^2$ and $\\langle\\psi,X^{-2j}\\psi\\rangle=\\frac1s\\,\\psi_j^2/|\\psi_j|^2$.",
+     "motivation": "Bengtsson and Grassl conjectured that almost-flat SIC fiducials in odd dimension satisfy a simple overlap equation with the shift operator $X$. The equation determines the fiducial's X-overlaps from its entries and implies their displacement-sum formula for odd $d$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statement is the conjecture of Bengtsson and Grassl (arXiv:2512.13201v1, §1, eqs. (7)–(8)). The proof uses the autocorrelation form of the quartic SIC criterion of Appleby, Dang and Fuchs.",
+     "contribution": "A Fourier (character orthogonality) identity expresses the sum of squared Weyl overlaps through the autocorrelations $A_k=\\langle v,X^{-2k}v\\rangle$. Combined with the reflection symmetry $v_{-r}=-\\overline{v_r}$ and the SIC condition, it gives an aggregate sum of unimodular-times-$C$ terms equal to its maximum possible value $C(d-1)$. Since $\\mathrm{Re}\\,z\\le|z|$ with equality only for matching phase, each term must equal $C$, which is the claimed equation."
+    },
+    "zh": {
+     "title": "奇维近平坦 SIC 基准向量的 X 重叠方程",
+     "statement": "设 $G=\\mathbb Z/d\\mathbb Z$，$\\omega=e^{2\\pi i/d}$，$\\langle u,v\\rangle=\\sum_{r\\in G}\\overline{u_r}v_r$，$(Xv)_r=v_{r-1}$，$(Zv)_r=\\omega^r v_r$，故 $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$。记 $s=\\sqrt{d+1}$，$C=s+1$，$L=sC=d+1+s$。若 $v:G\\to\\mathbb C$ 满足 $v_0=i\\sqrt{s+2}$，当 $r\\ne0$ 时 $|v_r|=1$，且对所有 $r\\in G$ 有 $v_{-r}=-\\overline{v_r}$，则称 $v$ 满足近平坦拟设。单位向量 $\\psi$ 称为 Weyl–Heisenberg SIC 基准向量，若对 $G^2$ 中每个 $(a,b)\\ne(0,0)$ 有 $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$。定理：设 $d\\ge2$ 为奇数，$v$ 满足该拟设，且 $\\psi=v/\\sqrt L$ 是 SIC 基准向量。则对 $G$ 中每个 $j\\ne0$：$\\langle v,X^{-2j}v\\rangle=Cv_j^2$，且 $\\langle\\psi,X^{-2j}\\psi\\rangle=\\frac1s\\,\\psi_j^2/|\\psi_j|^2$。",
+     "motivation": "Bengtsson 与 Grassl 猜想奇数维的近平坦 SIC 基准向量满足一个关于移位算子 $X$ 的简单重叠方程。该方程由基准向量的分量确定其 X 重叠，并蕴含他们在奇数 $d$ 下的位移和公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该命题即 Bengtsson 与 Grassl 的猜想（arXiv:2512.13201v1，§1，式 (7)–(8)）。证明使用了 Appleby、Dang 与 Fuchs 的四次 SIC 判据的自相关形式。",
+     "contribution": "傅里叶（特征标正交）恒等式把 Weyl 重叠平方之和用自相关 $A_k=\\langle v,X^{-2k}v\\rangle$ 表示。结合反射对称 $v_{-r}=-\\overline{v_r}$ 与 SIC 条件，得到“单位模数乘以 $C$”各项之和恰好等于其最大可能值 $C(d-1)$。由于 $\\mathrm{Re}\\,z\\le|z|$ 且仅在相位一致时取等，每一项都必须等于 $C$，即得所述方程。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the headline result, with a short self-contained statement and a concrete $d=3$ example to test against.",
+     "zh": "这是主结果，陈述简短自足，并有具体的 $d=3$ 例子可供检验。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The auxiliary definitions transcribe the source's setup (§1). G is `ZMod d`. `bgInner` is conjugate-linear in the first slot, as in ⟨u,v⟩=Σ conj(u_r)v_r. `bgDisp d a b v r = ω^{b(r-a)} v(r-a)` is (X^aZ^bv)_r for (Xv)_r=v_{r-1} and (Zv)_r=ω^r v_r, and `bgOmegaPow` via `k.val` is well defined because ω^d=1. With a=-2j and b=0 this gives (X^{-2j}v)_r=v_{r+2j}, matching A_k=Σ conj(v_r)v_{r+2k} in the proof. The ansatz `bgAnsatz` matches eq. (ansatz) exactly: v_0=i√(s+2), ‖v_r‖=1 for r≠0, and v(-r)=-conj(v r) for all r. `bgSIC` requires ‖⟨ψ,X^aZ^bψ⟩‖=1/√(d+1) for all (a,b)≠(0,0), which is the source's definition. The hypotheses are d≥2 (standing), Odd d, the ansatz, and that ψ=v/√L is SIC, with L=s(s+1). The conclusion is the conjunction of both displayed identities for every j≠0, with |ψ_j|^2 taken as a real value cast to ℂ. Nothing is dropped, added or weakened. The hypotheses are satisfiable: in d=3, i(2,-1,-1) satisfies the ansatz and is SIC after normalization. I checked A_1=-3=C·v_1^2 by hand, so the proposition is neither vacuous nor trivially true. The role main_result is correct, and the fields agree with the source."
+   },
+   "provenance": {
+    "whole_key": "84609427d91f78b8c40fd051dcc13aabd83c0a6444e6b6e70ffcf7f8cc0e9871",
+    "child_key": "5cc9efbb1ed77d8b5f93c69ccda366d539c87affcb0c2f8a1c2ef004b48c6b86",
+    "whole_proposal_sha256": "62e7347c8804516c2b346e588e7c9ce0b195af438852ead7f43cb46fa3a779fb",
+    "whole_audit_sha256": "63db9386f8aa7b2add1e163dacf9ec69a9f0b40874c9876008202ab594cd0fb5",
+    "proposal_sha256": "dfb6768a79bf845e6215b302044a394427aa14335d490828df0182877cdae34c",
+    "audit_sha256": "b1dbc18002bc1974b61ba407b753679d1e2f11399e951e7176e7e9b34d616cb9"
+   }
+  },
+  {
+   "id": "direct-6f1a44c9b7d24c6c9b1245c5",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cdd87b34c27091c49f6ed30d41f97444b5b4a10f672912c196ac51bb6ac00c1d",
+    "bytes": 10478,
+    "locator": "quote_1: bytes 5197..5351 sha256 4cab529e779a696e6dc7943f61d384dad20ff9c015a520750514accc01904fee"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Source §1: ω^k with ω = e^{2πi/d}, for k ∈ G = ℤ/dℤ (well defined since ω^d = 1).\nnoncomputable def bgOmegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) / (d : ℂ))\n\n-- Source §1: (Xv)_r = v_{r-1}, (Zv)_r = ω^r v_r, hence (X^a Z^b v)_r = ω^{b(r-a)} v_{r-a}.\nnoncomputable def bgDisp (d : ℕ) (a b : ZMod d) (v : ZMod d → ℂ) : ZMod d → ℂ :=\n  fun r => bgOmegaPow d (b * (r - a)) * v (r - a)\n\n-- Source §1: ⟨u,v⟩ = ∑_{r∈G} conj(u_r) v_r.\nnoncomputable def bgInner (d : ℕ) [NeZero d] (u w : ZMod d → ℂ) : ℂ :=\n  ∑ r : ZMod d, starRingEnd ℂ (u r) * w r\n\n-- Source eq. (ansatz), with s = √(d+1):\n-- v_0 = i√(s+2), |v_r| = 1 (r ≠ 0), v_{-r} = -conj(v_r) (r ∈ G).\ndef bgAnsatz (d : ℕ) (v : ZMod d → ℂ) : Prop :=\n  v 0 = Complex.I * (Real.sqrt (Real.sqrt ((d : ℝ) + 1) + 2) : ℂ) ∧\n  (∀ r : ZMod d, r ≠ 0 → ‖v r‖ = 1) ∧\n  (∀ r : ZMod d, v (-r) = -(starRingEnd ℂ (v r)))\n\n-- Source §1: ψ is a Weyl–Heisenberg SIC fiducial if |⟨ψ, X^a Z^b ψ⟩| = 1/s for all (a,b) ≠ (0,0).\ndef bgSIC (d : ℕ) [NeZero d] (ψ : ZMod d → ℂ) : Prop :=\n  ∀ a b : ZMod d, (a, b) ≠ (0, 0) →\n    ‖bgInner d ψ (bgDisp d a b ψ)‖ = 1 / Real.sqrt ((d : ℝ) + 1)\n\n-- Corollary (cor:even): in even dimension d ≥ 2 no ansatz vector, normalized by √L,\n-- is a Weyl–Heisenberg SIC fiducial.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d → Even d →\n    ∀ v : ZMod d → ℂ, bgAnsatz d v →\n      let s : ℝ := Real.sqrt ((d : ℝ) + 1)\n      let C : ℝ := s + 1\n      let L : ℝ := s * C\n      ¬ bgSIC d (fun r => v r / (Real.sqrt L : ℂ))\n",
+   "target_sha256": "96cbd2f5b7ba0ecb2e32e7bb732f657f4f69388c49b3846c41ae3b343939f56e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "96cbd2f5b7ba0ecb2e32e7bb732f657f4f69388c49b3846c41ae3b343939f56e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:25:34.045070088Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $G=\\mathbb Z/d$, $\\langle u,v\\rangle=\\sum_r\\overline{u_r}v_r$, $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$ with $\\omega=e^{2\\pi i/d}$; $s=\\sqrt{d+1}$, $C=s+1$, $L=sC$; ansatz $v_0=i\\sqrt{s+2}$, $|v_r|=1$ ($r\\ne0$), $v_{-r}=-\\overline{v_r}$; SIC fiducial: $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$ for all $(a,b)\\ne(0,0)$.",
+     "domains": "$d\\in\\mathbb N$ even, $d\\ge2$; $v:G\\to\\mathbb C$.",
+     "quantifiers": "For all even $d\\ge2$ and all $v$ satisfying the ansatz, $v/\\sqrt L$ is not a SIC fiducial.",
+     "assumptions": "$d$ even, $d\\ge2$; $v$ satisfies the ansatz.",
+     "conclusions": "$v/\\sqrt L$ is not a Weyl–Heisenberg SIC fiducial.",
+     "boundaries": "$d=2$ included (then $h=1$ and there are $d-2=0$ other nonzero indices).",
+     "nonvacuity": "The ansatz hypotheses are satisfiable for even $d$: e.g. $v_0=i\\sqrt{s+2}$, $v_r=i$ for all $r\\ne0$ satisfies $|v_r|=1$ and $v_{-r}=i=-\\overline{i}$. So the statement is a genuine nonexistence claim.",
+     "why_useful": "Shows the almost-flat cyclic ansatz is confined to odd dimensions; the source relates it to the real-fiducial nonexistence results of Caro Pérez et al. and Van Loo–Oggier.",
+     "prerequisites": "The aggregate identity eq:aggregate (from the proof of c1, which does not use oddness)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No almost-flat cyclic SIC fiducial in even dimension",
+     "statement": "Use the notation of the odd-dimensional theorem: $G=\\mathbb Z/d\\mathbb Z$, $\\omega=e^{2\\pi i/d}$, $\\langle u,v\\rangle=\\sum_r\\overline{u_r}v_r$, $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$, $s=\\sqrt{d+1}$, $C=s+1$, $L=sC$. The ansatz is $v_0=i\\sqrt{s+2}$, $|v_r|=1$ for $r\\ne0$, $v_{-r}=-\\overline{v_r}$ for all $r$; $\\psi$ is a SIC fiducial if $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$ for all $(a,b)\\ne(0,0)$. Theorem: for every even $d\\ge2$ and every $v$ satisfying the ansatz, $v/\\sqrt L$ is not a Weyl–Heisenberg SIC fiducial.",
+     "motivation": "It shows that the almost-flat cyclic ansatz can only produce SIC fiducials in odd dimension, which explains why the conjecture is stated for odd $d$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note remarks that it also follows from Caro Pérez, González Avella and Goyeneche (Quantum 6 (2022) 851, Proposition 7).",
+     "contribution": "The aggregate overlap identity used for the odd case does not use oddness, and here it is applied for even $d$. There it contradicts the SIC condition, so no ansatz vector can be a SIC fiducial. The case $d=2$ is included."
+    },
+    "zh": {
+     "title": "偶数维不存在近平坦循环 SIC 基准向量",
+     "statement": "沿用奇数维定理的记号：$G=\\mathbb Z/d\\mathbb Z$，$\\omega=e^{2\\pi i/d}$，$\\langle u,v\\rangle=\\sum_r\\overline{u_r}v_r$，$(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$，$s=\\sqrt{d+1}$，$C=s+1$，$L=sC$。拟设为 $v_0=i\\sqrt{s+2}$，当 $r\\ne0$ 时 $|v_r|=1$，且对所有 $r$ 有 $v_{-r}=-\\overline{v_r}$；若对所有 $(a,b)\\ne(0,0)$ 有 $|\\langle\\psi,X^aZ^b\\psi\\rangle|=1/s$，则 $\\psi$ 是 SIC 基准向量。定理：对每个偶数 $d\\ge2$ 及每个满足该拟设的 $v$，$v/\\sqrt L$ 都不是 Weyl–Heisenberg SIC 基准向量。",
+     "motivation": "这说明近平坦循环拟设只能在奇数维给出 SIC 基准向量，从而解释了猜想为何只针对奇数 $d$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。文中指出该结论也可由 Caro Pérez、González Avella 与 Goyeneche（Quantum 6 (2022) 851，命题 7）得到。",
+     "contribution": "奇数情形所用的聚合重叠恒等式并不依赖奇偶性，这里将其用于偶数 $d$。此时它与 SIC 条件矛盾，因此没有拟设向量能成为 SIC 基准向量。$d=2$ 的情形也包含在内。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean nonexistence statement, but its proof reuses the aggregate identity from the main result's proof.",
+     "zh": "这是一个简洁的不存在性命题，但其证明复用了主结果证明中的聚合恒等式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary cor:even says that for even d≥2, no vector of the ansatz form is a WH SIC fiducial after normalization. The Lean statement quantifies over all d with `2 ≤ d` and `Even d`, and over every v satisfying `bgAnsatz d v`. It concludes `¬ bgSIC d (v/√L)`, using the same definitions as c1 and normalizing by √L as in the source ('its squared norm is L'). The ansatz is satisfiable for even d (for example v_r=i for r≠0), so the statement really asserts nonexistence and is not vacuous. The boundary case d=2 is included as in the source. The role other_result and the fields are accurate."
+   },
+   "provenance": {
+    "whole_key": "84609427d91f78b8c40fd051dcc13aabd83c0a6444e6b6e70ffcf7f8cc0e9871",
+    "child_key": "20a8c089128dec1643afd83e5e2f05871ad995244aa97249110eb95267117c56",
+    "whole_proposal_sha256": "62e7347c8804516c2b346e588e7c9ce0b195af438852ead7f43cb46fa3a779fb",
+    "whole_audit_sha256": "63db9386f8aa7b2add1e163dacf9ec69a9f0b40874c9876008202ab594cd0fb5",
+    "proposal_sha256": "72943aa15287fc2fbcb726a32999c2d69d7d4fe3482b90508c40e9f393659768",
+    "audit_sha256": "e37f73202c101ff1fafae09340201bc19ea7c58903660d6dffe4a7db77c7b1eb"
+   }
+  },
+  {
+   "id": "direct-27cc569444bfc8a7b43cde74",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "cdd87b34c27091c49f6ed30d41f97444b5b4a10f672912c196ac51bb6ac00c1d",
+    "bytes": 10478,
+    "locator": "quote_1: bytes 6478..6730 sha256 1c41187ce8c09405ec33498e2b72f1b6f42c02fb59b9519c4843d1bfb35dfc24; quote_2: bytes 6907..7260 sha256 943485f1b4186b58ebc26c20974954e070afa69711f351b4958990af3c8992de"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Source §1: ω^k with ω = e^{2πi/d}, for k ∈ G = ℤ/dℤ (well defined since ω^d = 1).\nnoncomputable def bgOmegaPow (d : ℕ) (k : ZMod d) : ℂ :=\n  Complex.exp (2 * Real.pi * Complex.I * (k.val : ℂ) / (d : ℂ))\n\n-- Source §1: (Xv)_r = v_{r-1}, (Zv)_r = ω^r v_r, hence (X^a Z^b v)_r = ω^{b(r-a)} v_{r-a}.\nnoncomputable def bgDisp (d : ℕ) (a b : ZMod d) (v : ZMod d → ℂ) : ZMod d → ℂ :=\n  fun r => bgOmegaPow d (b * (r - a)) * v (r - a)\n\n-- Source §1: ⟨u,v⟩ = ∑_{r∈G} conj(u_r) v_r.\nnoncomputable def bgInner (d : ℕ) [NeZero d] (u w : ZMod d → ℂ) : ℂ :=\n  ∑ r : ZMod d, starRingEnd ℂ (u r) * w r\n\n-- Source eq. (ansatz), with s = √(d+1):\n-- v_0 = i√(s+2), |v_r| = 1 (r ≠ 0), v_{-r} = -conj(v_r) (r ∈ G).\ndef bgAnsatz (d : ℕ) (v : ZMod d → ℂ) : Prop :=\n  v 0 = Complex.I * (Real.sqrt (Real.sqrt ((d : ℝ) + 1) + 2) : ℂ) ∧\n  (∀ r : ZMod d, r ≠ 0 → ‖v r‖ = 1) ∧\n  (∀ r : ZMod d, v (-r) = -(starRingEnd ℂ (v r)))\n\n-- Proposition (prop:error), §3. No SIC hypothesis.\n-- F_a(b) = ⟨v, X^a Z^b v⟩, E_a(b) = |F_a(b)|^2 - C^2, A_k = ⟨v, X^{-2k} v⟩,\n-- P = ∑_{a≠0} E_a(0), Q = (1/d) ∑_{a≠0} ∑_b cos(2π a b / d) E_a(b).\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d → Odd d →\n    ∀ v : ZMod d → ℂ, bgAnsatz d v →\n      let s : ℝ := Real.sqrt ((d : ℝ) + 1)\n      let C : ℝ := s + 1\n      let F : ZMod d → ZMod d → ℂ := fun a b => bgInner d v (bgDisp d a b v)\n      let E : ZMod d → ZMod d → ℝ := fun a b => ‖F a b‖ ^ 2 - C ^ 2\n      let A : ZMod d → ℂ := fun k => bgInner d v (bgDisp d (-2 * k) 0 v)\n      let P : ℝ := ∑ a ∈ Finset.univ.filter (fun a : ZMod d => a ≠ 0), E a 0\n      let Q : ℝ := (1 / (d : ℝ)) *\n        ∑ a ∈ Finset.univ.filter (fun a : ZMod d => a ≠ 0), ∑ b : ZMod d,\n          Real.cos (2 * Real.pi * ((a * b).val : ℝ) / (d : ℝ)) * E a b\n      let err : ℝ := ∑ k ∈ Finset.univ.filter (fun k : ZMod d => k ≠ 0),\n        ‖A k - (C : ℂ) * v k ^ 2‖ ^ 2\n      err = P + 2 * C * Q ∧\n      (P ≤ 0 → Q ≤ 0 → ∀ k : ZMod d, k ≠ 0 → A k = (C : ℂ) * v k ^ 2) ∧\n      (∀ ε : ℝ, (∀ a : ZMod d, a ≠ 0 → ∀ b : ZMod d, |E a b| ≤ ε) →\n        (1 / ((d : ℝ) - 1)) * err ≤ (1 + 2 * C) * ε)\n",
+   "target_sha256": "e6d9da90ac5f706cf00aeff5e70f51d3d26b2ff7a7c2ae4a387497746bcbe67b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e6d9da90ac5f706cf00aeff5e70f51d3d26b2ff7a7c2ae4a387497746bcbe67b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:25:43.543525939Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1, plus: $F_a(b)=\\langle v,X^aZ^bv\\rangle$; $A_k=\\langle v,X^{-2k}v\\rangle=\\sum_r\\overline{v_r}v_{r+2k}$; for $a\\ne0$, $E_a(b)=|F_a(b)|^2-C^2$; $P=\\sum_{a\\ne0}E_a(0)$; $Q=\\frac1d\\sum_{a\\ne0}\\sum_{b\\in G}\\cos(2\\pi ab/d)E_a(b)$ (well defined since $ab$ is taken mod $d$).",
+     "domains": "$d\\in\\mathbb N$ odd, $d\\ge2$; $v:G\\to\\mathbb C$; $\\varepsilon\\in\\mathbb R$.",
+     "quantifiers": "For all odd $d\\ge2$, all $v$ satisfying the ansatz: (i) identity; (ii) if $P\\le0$ and $Q\\le0$ then for all $k\\ne0$, $A_k=Cv_k^2$; (iii) for all real $\\varepsilon$, if $|E_a(b)|\\le\\varepsilon$ for all $a\\ne0$ and all $b$, the averaged bound holds.",
+     "assumptions": "$d$ odd ($d\\ge2$ standing); $v$ satisfies the ansatz. No SIC assumption. For (iii): $|E_a(b)|\\le\\varepsilon$ for all $a\\ne0$, $b\\in G$.",
+     "conclusions": "$\\sum_{k\\ne0}|A_k-Cv_k^2|^2=P+2CQ$; $P\\le0\\wedge Q\\le0\\Rightarrow A_k=Cv_k^2$ for all $k\\ne0$ (the X-overlap equation); and $\\frac1{d-1}\\sum_{k\\ne0}|A_k-Cv_k^2|^2\\le(1+2C)\\varepsilon$.",
+     "boundaries": "$k=0$ and $a=0$ excluded from the sums; $d\\ge3$ in effect, so $d-1>0$. $\\varepsilon$ any real (hypothesis forces $\\varepsilon\\ge0$).",
+     "nonvacuity": "verify_qutrit.py checks the identity in $d=3$ for $v=i(2,-1,-1)$ (error 0) and for the non-SIC ansatz vector $(2i,1,-1)$ (error 64): $v_0=2i$, $|v_1|=|v_2|=1$, $v_2=-1=-\\overline{v_1}$.",
+     "why_useful": "Gives a condition strictly weaker than SIC (witnessed by the dimension-67 example of Bengtsson–Grassl §3) that is equivalent within the ansatz to the X-overlap equation, plus a quantitative stability bound for approximate SICs.",
+     "prerequisites": "Fourier identity eq:fourier; midpoint reindexing and reflection as in the proof of c1; $k\\mapsto-2k$ permutes nonzero residues for odd $d$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact squared-error identity and stability bound for the X-overlap equation",
+     "statement": "Use the notation of the odd-dimensional theorem ($G=\\mathbb Z/d\\mathbb Z$, $\\omega=e^{2\\pi i/d}$, $\\langle u,v\\rangle=\\sum_r\\overline{u_r}v_r$, $(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$, $s=\\sqrt{d+1}$, $C=s+1$, $L=sC$, and the ansatz $v_0=i\\sqrt{s+2}$, $|v_r|=1$ for $r\\ne0$, $v_{-r}=-\\overline{v_r}$), but do not assume SIC. Let $d\\ge2$ be odd and $v$ satisfy the ansatz. Put $F_a(b)=\\langle v,X^aZ^bv\\rangle$, $A_k=\\langle v,X^{-2k}v\\rangle$, $E_a(b)=|F_a(b)|^2-C^2$ for $a\\ne0$, $P=\\sum_{a\\ne0}E_a(0)$, and $Q=\\frac1d\\sum_{a\\ne0}\\sum_{b\\in G}\\cos(2\\pi ab/d)E_a(b)$. Then (i) $\\sum_{k\\ne0}|A_k-Cv_k^2|^2=P+2CQ$; (ii) if $P\\le0$ and $Q\\le0$, then $A_k=Cv_k^2$ for all $k\\ne0$; (iii) if $\\varepsilon\\in\\mathbb R$ and $|E_a(b)|\\le\\varepsilon$ for all $a\\ne0$ and all $b$, then $\\frac1{d-1}\\sum_{k\\ne0}|A_k-Cv_k^2|^2\\le(1+2C)\\varepsilon$.",
+     "motivation": "It gives a sufficient condition for the X-overlap equation that is weaker than being SIC, and a quantitative stability bound for approximately SIC ansatz vectors.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the same Fourier/quartic SIC identity (Appleby, Dang and Fuchs) as the main theorem.",
+     "contribution": "Without assuming SIC, the Fourier identity and the reflection symmetry are used to write the total squared error as $P+2CQ$, in terms of two scalar summaries of the squared Weyl overlaps. Since the error is a sum of squares, $P\\le0$ and $Q\\le0$ force it to vanish, and bounding $|P|$ and $|Q|$ by the uniform deviation $\\varepsilon$ gives the stability estimate. For odd $d$ the map $k\\mapsto-2k$ permutes the nonzero residues, which is used to match indices."
+    },
+    "zh": {
+     "title": "X 重叠方程的精确平方误差恒等式与稳定性界",
+     "statement": "沿用奇数维定理的记号（$G=\\mathbb Z/d\\mathbb Z$，$\\omega=e^{2\\pi i/d}$，$\\langle u,v\\rangle=\\sum_r\\overline{u_r}v_r$，$(X^aZ^bv)_r=\\omega^{b(r-a)}v_{r-a}$，$s=\\sqrt{d+1}$，$C=s+1$，$L=sC$，拟设为 $v_0=i\\sqrt{s+2}$，当 $r\\ne0$ 时 $|v_r|=1$，$v_{-r}=-\\overline{v_r}$），但不假设 SIC。设 $d\\ge2$ 为奇数，$v$ 满足该拟设。记 $F_a(b)=\\langle v,X^aZ^bv\\rangle$，$A_k=\\langle v,X^{-2k}v\\rangle$，对 $a\\ne0$ 记 $E_a(b)=|F_a(b)|^2-C^2$，$P=\\sum_{a\\ne0}E_a(0)$，$Q=\\frac1d\\sum_{a\\ne0}\\sum_{b\\in G}\\cos(2\\pi ab/d)E_a(b)$。则 (i) $\\sum_{k\\ne0}|A_k-Cv_k^2|^2=P+2CQ$；(ii) 若 $P\\le0$ 且 $Q\\le0$，则对所有 $k\\ne0$ 有 $A_k=Cv_k^2$；(iii) 若 $\\varepsilon\\in\\mathbb R$ 且对所有 $a\\ne0$ 及所有 $b$ 有 $|E_a(b)|\\le\\varepsilon$，则 $\\frac1{d-1}\\sum_{k\\ne0}|A_k-Cv_k^2|^2\\le(1+2C)\\varepsilon$。",
+     "motivation": "它给出了 X 重叠方程的一个比 SIC 更弱的充分条件，并为近似 SIC 的拟设向量提供了定量的稳定性界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，所用的傅里叶/四次 SIC 恒等式（Appleby、Dang 与 Fuchs）与主定理相同。",
+     "contribution": "在不假设 SIC 的情况下，利用傅里叶恒等式与反射对称，将总平方误差写成 $P+2CQ$，其中 $P,Q$ 是 Weyl 重叠平方的两个标量概括。由于误差是平方和，$P\\le0$ 且 $Q\\le0$ 迫使其为零；用一致偏差 $\\varepsilon$ 控制 $|P|$ 与 $|Q|$ 即得稳定性估计。对奇数 $d$，映射 $k\\mapsto-2k$ 置换非零剩余类，用于对齐指标。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It has the most involved statement, with three parts and several auxiliary quantities, and needs the full Fourier bookkeeping.",
+     "zh": "其陈述最为复杂，含三部分和若干辅助量，并需要完整的傅里叶计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The let-bindings reproduce the source's §3 definitions. F a b=⟨v,X^aZ^bv⟩, E a b=‖F a b‖^2−C^2, A k=⟨v,X^{-2k}v⟩, and P=Σ_{a≠0}E a 0. Q=(1/d)Σ_{a≠0}Σ_b cos(2π(ab).val/d)E a b, which equals cos(2πab/d) by periodicity. The hypotheses are odd d (d≥2 standing) and the ansatz, with no SIC assumption, exactly as in the source. The conclusion has three parts. (i) The identity err=P+2CQ. (ii) P≤0 and Q≤0 imply A_k=C v_k^2 for every k≠0, which correctly encodes 'suffice for the X-overlap equation'. (iii) For every real ε, if |E_a(b)|≤ε for all a≠0 and all b, then (1/(d−1))·err≤(1+2C)ε. Here d−1 is a real subtraction, so there is no truncation, and d≥3 makes it positive. Quantifiers, boundaries (k=0 and a=0 excluded) and the nonvacuity witnesses (d=3, the vectors i(2,−1,−1) and (2i,1,−1)) are correct."
+   },
+   "provenance": {
+    "whole_key": "84609427d91f78b8c40fd051dcc13aabd83c0a6444e6b6e70ffcf7f8cc0e9871",
+    "child_key": "1dd2a45895436595cef10fafa281c19b8b4b1e4bbcc9c0731371a0e3939a3f05",
+    "whole_proposal_sha256": "62e7347c8804516c2b346e588e7c9ce0b195af438852ead7f43cb46fa3a779fb",
+    "whole_audit_sha256": "63db9386f8aa7b2add1e163dacf9ec69a9f0b40874c9876008202ab594cd0fb5",
+    "proposal_sha256": "d21feb57faacb35ae1370256d08ac6e83f4e16b326e8a51e606f743e3f738935",
+    "audit_sha256": "2ad080f338ca91c45bdef4ee57c3ba409aaad392ceb3478cfa5d01a14e6f18df"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

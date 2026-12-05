@@ -1,0 +1,509 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "schnell-ketzmerick-eckardt-2018-bose-selection-cubic-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24211822-a-cubic-counterexample-at-schnell-ketzmerick-eckardt-2018-sec-v-p-11-eq-55",
+  "revision": "62be23417e07df5641022e81368bb167dbb23411",
+  "tree": "7b7f818d9c87f15ac6d0451b41ba6cbaf31772aa"
+ },
+ "archive_sha256": "8a5ea19cd907a9e55437adca23b0ec438de543cf3a5d0a545f9b960286d69a1d",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24211822\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24211823\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15474, \"sha256\": \"8a5ea19cd907a9e55437adca23b0ec438de543cf3a5d0a545f9b960286d69a1d\", \"url\": \"/api/v1/collected-papers/schnell-ketzmerick-eckardt-2018-bose-selection-cubic-refutation/files/source?version=2\"}, \"work\": \"schnell-ketzmerick-eckardt-2018-bose-selection-cubic-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-4f38e5fd0bebc7b7c07a0260",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 4128..4385 sha256 34049addd5006ddbc583ba0338f684870e6290b572d1d019a6b5895847f800e8; quote_2: bytes 4472..4624 sha256 3292c889eb7b7e4b99cc80514ae5b97d691a50be18862bbebe62c9e473e41789; quote_3: bytes 1979..2087 sha256 3bc37d102002dbc06215f03d23ecd8b7dd269d9d7b7ffbff9bf2e83a58a4bdd7; quote_4: bytes 2584..2668 sha256 e445ce6bdb109c7302b126beac72b519f9175390bd665e4c30aee1aea2efafd4"
+   },
+   "lean": "import Mathlib\n\n/-- Signed power `J_d(x) = |x|^d sgn(x)`, `J_d(0) = 0` (note.tex, Eq. (eq:matrix)). -/\nnoncomputable def Jd (d x : ℝ) : ℝ := Real.sign x * |x| ^ d\n\n/-- Coordinate-sum normalization `f_i = F_i / ∑_j F_j` (note.tex, Eq. (eq:normalize)). -/\nnoncomputable def normalizeW {M : ℕ} (F : Fin M → ℝ) : Fin M → ℝ :=\n  fun i => F i / ∑ j, F j\n\n/-- Two-bath rate-asymmetry matrix `A^{(d)}_{ij} = J_d(ε_j-ε_i)(f_i f_j - g_i g_j)`\nwith `f = normalize F`, `g = normalize G` (note.tex, Eqs. (eq:matrix), (eq:normalize)). -/\nnoncomputable def twoBathMatrix {M : ℕ} (d : ℝ) (ε F G : Fin M → ℝ) :\n    Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => Jd d (ε j - ε i) *\n    (normalizeW F i * normalizeW F j - normalizeW G i * normalizeW G j)\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\n/-- Parameters of note.tex Eq. (eq:parameters): energies `(1,2,3,4,5)`; unnormalized weights\n`F = (5,4,4,4,4)`, `G = (6,6,3,3,3)` (normalizing gives `f = (5,4,4,4,4)/21`,\n`g = (6,6,3,3,3)/21`). -/\nnoncomputable def eps0 : Fin 5 → ℝ := ![1, 2, 3, 4, 5]\nnoncomputable def F0 : Fin 5 → ℝ := ![5, 4, 4, 4, 4]\nnoncomputable def G0 : Fin 5 → ℝ := ![6, 6, 3, 3, 3]\n\n/-- Unique five-mode selection: the full set is the only selected set, and it has a unique\nnormalized selection vector. -/\ndef FiveModeUniqueSelection (A : Matrix (Fin 5) (Fin 5) ℝ) : Prop :=\n  (∀ S : Finset (Fin 5), IsSelectedSet A S ↔ S = Finset.univ) ∧\n  ∃! η : Fin 5 → ℝ, SelVec A Finset.univ η ∧ ∑ i, η i = 1\n\n/-- Occupation vector of note.tex Eq. (eq:occupation). -/\nnoncomputable def eta0 : Fin 5 → ℝ := ![14/100, 56/100, 21/100, 8/100, 1/100]\n\ndef wishpool_target_prop : Prop :=\n  (∀ S : Finset (Fin 5), IsSelectedSet (twoBathMatrix 3 eps0 F0 G0) S ↔ S = Finset.univ) ∧\n  (∀ η : Fin 5 → ℝ,\n      (SelVec (twoBathMatrix 3 eps0 F0 G0) Finset.univ η ∧ ∑ i, η i = 1) ↔ η = eta0) ∧\n  ∃ U : Set ((Fin 5 → ℝ) × (Fin 5 → ℝ) × (Fin 5 → ℝ)),\n    IsOpen U ∧ U.Nonempty ∧\n    ∀ p ∈ U, StrictMono p.1 ∧ (∀ i, 0 < p.2.1 i) ∧ (∀ i, 0 < p.2.2 i) ∧\n      FiveModeUniqueSelection (twoBathMatrix 3 p.1 p.2.1 p.2.2)\n",
+   "target_sha256": "840fe378f3082dc779564437513cac7c4cde839cf86c0138ccdcfc6707f5aba0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "840fe378f3082dc779564437513cac7c4cde839cf86c0138ccdcfc6707f5aba0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:13:16.747308305Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$J_d(x)=|x|^d\\operatorname{sgn}(x)$, $J_d(0)=0$. Two-bath rate-asymmetry matrix $A^{(d)}_{ij}=J_d(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$ with normalized weights $f_i=F_i/\\sum_jF_j$, $g_i=G_i/\\sum_jG_j$ (Eq. (eq:normalize)). A nonempty $S\\subseteq\\{1,\\dots,M\\}$ is selected if some $\\eta$ satisfies $(A\\eta)_i=0,\\eta_i>0$ for $i\\in S$ and $(A\\eta)_i<0,\\eta_i=0$ for $i\\notin S$ (Eq. (eq:selection)); the occupation vector is normalized by $\\sum_i\\eta_i=1$.",
+     "domains": "$M=5$ modes indexed by Fin 5; energies, weights $F,G$ and $\\eta$ are real 5-vectors; exponent $d=3$ (real). Parameter space for the open set: $(\\varepsilon,F,G)\\in(\\mathbb R^5)^3$ with product topology.",
+     "quantifiers": "(i) For all $S$: $S$ selected at the displayed point iff $S=\\{1,..,5\\}$. (ii) For all $\\eta$: $\\eta$ is a normalized selection vector for the full set iff $\\eta=(14,56,21,8,1)/100$. (iii) There exists an open nonempty $U$ such that for all $(\\varepsilon,F,G)\\in U$: energies strictly increasing, $F,G>0$, the only selected set is the full set and it has exactly one normalized selection vector.",
+     "assumptions": "Fixed parameters $\\varepsilon=(1,2,3,4,5)$, $f=(5,4,4,4,4)/21$, $g=(6,6,3,3,3)/21$ (given via $F=(5,4,4,4,4)$, $G=(6,6,3,3,3)$ and normalization, as in the proof), $d=3$.",
+     "conclusions": "The unique selected set is the full set $\\{1,\\dots,5\\}$ with unique normalized occupation vector $\\eta=(14,56,21,8,1)/100$; there is a nonempty open set of ordered energies and positive coupling parameters on which the same unique five-mode selection holds. Hence $M_S=5>3=2M_B-1$ with $M_B=2$.",
+     "boundaries": "No unselected indices at the given point, so only the equalities and positivity matter. The open set lies inside the domain of strictly ordered energies and strictly positive $F,G$ (stated as part of the conclusion for each point of $U$).",
+     "nonvacuity": "The proof shows $B(14,56,21,8,1)^T=0$ for $B=441A$, all signed Pfaffians are positive, $p(B)=36(14,56,21,8,1)>0$, and the first principal $4\\times4$ minor is $504^2$, so the claimed point is a genuine selection; the statement is a concrete assertion about explicit data, not vacuous.",
+     "why_useful": "Refutes the non-Ohmic expectation $M_S\\le 2M_B-1$ of Schnell–Ketzmerick–Eckardt (Sec. V, Eq. (55)) and of Schnell's thesis Eq. (4.54), robustly on an open set.",
+     "prerequisites": "Signed-Pfaffian kernel vector of a $5\\times5$ skew-symmetric matrix ($ap(a)=0$), odd skew matrices are singular, continuity of entries, and the skew-symmetry argument that a strictly positive kernel vector forces full selection (all in the proof); Knebel et al. 2015 for the Pfaffian method."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two cubic baths uniquely select all five modes",
+     "statement": "Let $J_3(x)=|x|^3\\operatorname{sgn}(x)$ (so $J_3(0)=0$). For energies $\\varepsilon\\in\\mathbb R^5$ and positive weights $F,G$, put $f_i=F_i/\\sum_jF_j$, $g_i=G_i/\\sum_jG_j$ and $A_{ij}=J_3(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$. A nonempty set $S\\subseteq\\{1,\\dots,5\\}$ is selected if some $\\eta$ satisfies $(A\\eta)_i=0,\\ \\eta_i>0$ for $i\\in S$ and $(A\\eta)_i<0,\\ \\eta_i=0$ for $i\\notin S$; its occupation vector is normalized by $\\sum_i\\eta_i=1$. Claim: at $\\varepsilon=(1,2,3,4,5)$, $F=(5,4,4,4,4)$, $G=(6,6,3,3,3)$ (i.e. $f=(5,4,4,4,4)/21$, $g=(6,6,3,3,3)/21$) the only selected set is $\\{1,\\dots,5\\}$, and its unique normalized selection vector is $\\eta=(14,56,21,8,1)/100$. Moreover there is a nonempty open set $U$ of parameters $(\\varepsilon,F,G)\\in(\\mathbb R^5)^3$, all with strictly increasing energies and positive $F,G$, such that at every point of $U$ the only selected set is the full set and it has exactly one normalized selection vector. Hence $M_S=5>3=2M_B-1$ for $M_B=2$.",
+     "motivation": "Schnell, Ketzmerick and Eckardt proved $M_S\\le 2M_B-1$ for Ohmic baths and expected the same bound for non-Ohmic spectra $J_d$. A concrete counterexample tests whether that expectation is true.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It answers the expectation of Schnell, Ketzmerick and Eckardt (2018, Sec. V, Eq. (55)) and uses the signed-Pfaffian kernel method of Knebel, Weber, Krüger and Frey (2015).",
+     "contribution": "The proof writes the scaled matrix $B=441A$ explicitly and checks that $B(14,56,21,8,1)^T=0$. For a $5\\times5$ skew-symmetric matrix the kernel vector is given by signed Pfaffians of $4\\times4$ principal submatrices. All of these are positive, and the rank is four, so the kernel is one-dimensional and spanned by a strictly positive vector. Continuity of the entries then gives an open neighborhood with the same full selection."
+    },
+    "zh": {
+     "title": "两个三次浴唯一选出全部五个模式",
+     "statement": "设 $J_3(x)=|x|^3\\operatorname{sgn}(x)$(故 $J_3(0)=0$)。对能量 $\\varepsilon\\in\\mathbb R^5$ 和正权重 $F,G$,令 $f_i=F_i/\\sum_jF_j$,$g_i=G_i/\\sum_jG_j$,$A_{ij}=J_3(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$。非空集合 $S\\subseteq\\{1,\\dots,5\\}$ 称为被选中,若存在 $\\eta$ 满足:对 $i\\in S$ 有 $(A\\eta)_i=0,\\ \\eta_i>0$,对 $i\\notin S$ 有 $(A\\eta)_i<0,\\ \\eta_i=0$;占据向量按 $\\sum_i\\eta_i=1$ 归一化。断言:在 $\\varepsilon=(1,2,3,4,5)$,$F=(5,4,4,4,4)$,$G=(6,6,3,3,3)$(即 $f=(5,4,4,4,4)/21$,$g=(6,6,3,3,3)/21$)处,唯一被选中的集合是 $\\{1,\\dots,5\\}$,其唯一的归一化选择向量为 $\\eta=(14,56,21,8,1)/100$。此外,存在参数空间 $(\\varepsilon,F,G)\\in(\\mathbb R^5)^3$ 中的非空开集 $U$,其中每点的能量严格递增、$F,G$ 为正,且在 $U$ 的每一点上唯一被选中的集合是全集,并且恰有一个归一化选择向量。因此对 $M_B=2$ 有 $M_S=5>3=2M_B-1$。",
+     "motivation": "Schnell、Ketzmerick 与 Eckardt 证明了欧姆浴的 $M_S\\le 2M_B-1$,并预期非欧姆谱 $J_d$ 也满足同样的界。一个具体反例可以检验这一预期是否成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。它回应了 Schnell、Ketzmerick 与 Eckardt(2018,第 V 节,式 (55))的预期,并使用了 Knebel、Weber、Krüger 与 Frey(2015)的带符号 Pfaffian 核向量方法。",
+     "contribution": "证明显式写出缩放矩阵 $B=441A$,并验证 $B(14,56,21,8,1)^T=0$。对 $5\\times5$ 反对称矩阵,核向量由其 $4\\times4$ 主子矩阵的带符号 Pfaffian 给出。这些 Pfaffian 全为正且秩为 4,因此核是一维的,由严格正向量张成。再由矩阵元的连续性得到具有相同全选择性质的开邻域。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a concrete finite computation with explicit rational data, so a newcomer can verify it directly. The other results build on it.",
+     "zh": "这是带显式有理数据的具体有限计算,新手可以直接验证;其他结果都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Jd d x := Real.sign x * |x| ^ d` is the source's $J_d(x)=|x|^d\\sgn x$ with $J_d(0)=0$, and at the real exponent 3 it equals $x^3$. `twoBathMatrix` is Eq. (eq:matrix), using the normalization $f=F/\\sum F$, $g=G/\\sum G$ from Eq. (eq:normalize); at F0=(5,4,4,4,4) and G0=(6,6,3,3,3) this gives exactly the displayed $f,g$ (sums 21). `SelVec` and `IsSelectedSet` are Eq. (eq:selection) with S nonempty. The three conjuncts match the source's three assertions: the selected set is unique and equal to the full set; `(SelVec … univ η ∧ ∑ η = 1) ↔ η = eta0` with eta0=(14,56,21,8,1)/100; and there is a nonempty open U of (ε,F,G), with ε strictly increasing and F,G>0 at every point, on which the same unique five-mode selection holds. No hypotheses are added or dropped, and the statement concerns explicit data, so it is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "84255d68614d0b58c27932fc535d674051053f8070ae605de76fa9f870b4840d",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "58aae8297d974b8310ed5943539ed86d034c61dbea6c931031a53c9651e6e61c",
+    "audit_sha256": "0f20b489a9bb4294b18434953092ab5b63ede42214381770af7386132bf99ef9"
+   }
+  },
+  {
+   "id": "direct-ad616840bf9600f49fb2166b",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 8715..8990 sha256 e946b247996d4122b60abdd99aea9c11b9a747e6fe55f27df7f4b7ad2f5e5f55"
+   },
+   "lean": "import Mathlib\n\n/-- Signed power `J_d(x) = |x|^d sgn(x)`, `J_d(0) = 0` (note.tex, Eq. (eq:matrix)). -/\nnoncomputable def Jd (d x : ℝ) : ℝ := Real.sign x * |x| ^ d\n\n/-- Coordinate-sum normalization `f_i = F_i / ∑_j F_j` (note.tex, Eq. (eq:normalize)). -/\nnoncomputable def normalizeW {M : ℕ} (F : Fin M → ℝ) : Fin M → ℝ :=\n  fun i => F i / ∑ j, F j\n\n/-- Two-bath rate-asymmetry matrix `A^{(d)}_{ij} = J_d(ε_j-ε_i)(f_i f_j - g_i g_j)`\nwith `f = normalize F`, `g = normalize G` (note.tex, Eqs. (eq:matrix), (eq:normalize)). -/\nnoncomputable def twoBathMatrix {M : ℕ} (d : ℝ) (ε F G : Fin M → ℝ) :\n    Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => Jd d (ε j - ε i) *\n    (normalizeW F i * normalizeW F j - normalizeW G i * normalizeW G j)\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\n/-- Parameters of note.tex Eq. (eq:parameters): energies `(1,2,3,4,5)`; unnormalized weights\n`F = (5,4,4,4,4)`, `G = (6,6,3,3,3)` (as chosen in the proof of Theorem thm:example). -/\nnoncomputable def eps0 : Fin 5 → ℝ := ![1, 2, 3, 4, 5]\nnoncomputable def F0 : Fin 5 → ℝ := ![5, 4, 4, 4, 4]\nnoncomputable def G0 : Fin 5 → ℝ := ![6, 6, 3, 3, 3]\n\n/-- Unique five-mode selection: the full set is the only selected set, and it has a unique\nnormalized selection vector. -/\ndef FiveModeUniqueSelection (A : Matrix (Fin 5) (Fin 5) ℝ) : Prop :=\n  (∀ S : Finset (Fin 5), IsSelectedSet A S ↔ S = Finset.univ) ∧\n  ∃! η : Fin 5 → ℝ, SelVec A Finset.univ η ∧ ∑ i, η i = 1\n\ndef wishpool_target_prop : Prop :=\n  (∃ a b : ℝ, a < 3 ∧ 3 < b ∧\n    ∀ d ∈ Set.Ioo a b, 0 < d ∧ FiveModeUniqueSelection (twoBathMatrix d eps0 F0 G0)) ∧\n  ∃ U ∈ nhds ((3 : ℝ), eps0, F0, G0),\n    ∀ p ∈ U, 0 < p.1 ∧ StrictMono p.2.1 ∧ (∀ i, 0 < p.2.2.1 i) ∧ (∀ i, 0 < p.2.2.2 i) ∧\n      FiveModeUniqueSelection (twoBathMatrix p.1 p.2.1 p.2.2.1 p.2.2.2)\n",
+   "target_sha256": "c7c0e643018c39602e1a6825df80e0d0120104a5e4eb2688c698abf0e5b44f68",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c7c0e643018c39602e1a6825df80e0d0120104a5e4eb2688c698abf0e5b44f68",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:13:29.929276079Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $J_d$, two-bath matrix $A^{(d)}$ with $f=F/\\sum F$, $g=G/\\sum G$, selected sets and selection vectors per Eq. (eq:selection). 'Unique five-mode selection' means the full set is the only selected set and it has a unique normalized ($\\sum\\eta=1$) selection vector (as established in Theorem thm:example, whose 'same kernel, rank and uniqueness arguments apply').",
+     "domains": "$d\\in\\mathbb R$; $\\varepsilon,F,G\\in\\mathbb R^5$; joint space $\\mathbb R\\times(\\mathbb R^5)^3$ with product topology. Displayed point: $d=3$, $\\varepsilon=(1,2,3,4,5)$, $F=(5,4,4,4,4)$, $G=(6,6,3,3,3)$.",
+     "quantifiers": "(i) There exist $a<3<b$ such that for all $d\\in(a,b)$: $d>0$ and the parameters of Eq. (eq:parameters) with exponent $d$ have unique five-mode selection. (ii) There exists a neighborhood $U$ of the displayed point such that for every $(d,\\varepsilon,F,G)\\in U$: $d>0$, $\\varepsilon$ strictly increasing, $F,G>0$ and unique five-mode selection holds.",
+     "assumptions": "None beyond the fixed displayed point; $d>0$ is part of the stated domain (encoded as a property of every point of the neighborhood).",
+     "conclusions": "An open interval of exponents around 3, and more generally a joint neighborhood of $(3,\\varepsilon,F,G)$ with $d>0$, on which five-mode selection is unique.",
+     "boundaries": "$d$ stays strictly positive; energies stay strictly ordered so off-diagonal differences are nonzero and $J_d$ is continuous in $(d,x)$.",
+     "nonvacuity": "At the displayed point Theorem thm:example provides the explicit positive kernel vector $(14,56,21,8,1)/100$ and positive Pfaffians, so the neighborhood is nonempty and contains a genuine instance.",
+     "why_useful": "Shows the counterexample is not an artifact of the exact cubic exponent: the expectation $M_S\\le2M_B-1$ fails for an open range of non-Ohmic exponents near 3.",
+     "prerequisites": "Theorem thm:example (c1): positive signed Pfaffians, rank four, uniqueness argument; joint continuity of $|x|^d\\operatorname{sgn}x$ in $(d,x)$ for $x\\ne0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Five-mode selection persists for exponents near 3",
+     "statement": "Use the matrix $A^{(d)}_{ij}=J_d(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$ with $J_d(x)=|x|^d\\operatorname{sgn}(x)$, $f=F/\\sum F$, $g=G/\\sum G$, and the notion of selected set from the previous statement. 'Unique five-mode selection' means that the full set $\\{1,\\dots,5\\}$ is the only selected set and it has exactly one normalized selection vector. Claim: (i) there are $a<3<b$ such that for every $d\\in(a,b)$ (so $d>0$) the parameters $\\varepsilon=(1,2,3,4,5)$, $F=(5,4,4,4,4)$, $G=(6,6,3,3,3)$ with exponent $d$ have unique five-mode selection; (ii) more generally there is a neighborhood $U$ of the point $(3,\\varepsilon,F,G)$ in $\\mathbb R\\times(\\mathbb R^5)^3$ such that every $(d,\\varepsilon,F,G)\\in U$ has $d>0$, strictly increasing $\\varepsilon$, positive $F,G$, and unique five-mode selection.",
+     "motivation": "It shows that the counterexample to $M_S\\le 2M_B-1$ is not an artifact of the exact cubic exponent. The bound fails over a whole range of non-Ohmic exponents.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on their cubic example. It concerns the non-Ohmic expectation of Schnell, Ketzmerick and Eckardt (2018).",
+     "contribution": "The same kernel, rank and uniqueness arguments as in the cubic example apply for nearby $d$. The entries of $A^{(d)}$ depend continuously on $(d,\\varepsilon,F,G)$ when the energies are distinct. The positivity of the signed Pfaffians and the rank-four condition are open conditions, so they persist near the displayed point."
+    },
+    "zh": {
+     "title": "五模式选择在指数接近 3 时保持",
+     "statement": "使用矩阵 $A^{(d)}_{ij}=J_d(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$,其中 $J_d(x)=|x|^d\\operatorname{sgn}(x)$,$f=F/\\sum F$,$g=G/\\sum G$,被选中集合的定义同上一命题。“唯一五模式选择”指全集 $\\{1,\\dots,5\\}$ 是唯一被选中的集合,且它恰有一个归一化选择向量。断言:(i) 存在 $a<3<b$,使得对每个 $d\\in(a,b)$(因而 $d>0$),参数 $\\varepsilon=(1,2,3,4,5)$,$F=(5,4,4,4,4)$,$G=(6,6,3,3,3)$ 在指数 $d$ 下具有唯一五模式选择;(ii) 更一般地,在 $\\mathbb R\\times(\\mathbb R^5)^3$ 中存在点 $(3,\\varepsilon,F,G)$ 的邻域 $U$,使得每个 $(d,\\varepsilon,F,G)\\in U$ 都满足 $d>0$、$\\varepsilon$ 严格递增、$F,G$ 为正,并具有唯一五模式选择。",
+     "motivation": "它说明对 $M_S\\le 2M_B-1$ 的反例并不依赖于恰好为三次的指数:该界在一整段非欧姆指数范围内都失效。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),建立在其三次例子之上。涉及 Schnell、Ketzmerick 与 Eckardt(2018)关于非欧姆情形的预期。",
+     "contribution": "对邻近的 $d$,可使用与三次例子相同的核、秩与唯一性论证。当能量互不相同时,$A^{(d)}$ 的矩阵元对 $(d,\\varepsilon,F,G)$ 连续。带符号 Pfaffian 为正以及秩为 4 都是开条件,因此在给定点附近保持。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a robustness upgrade of the first result and needs it as a starting point. The new work is a continuity argument.",
+     "zh": "这是第一个结果的稳健性加强,需要以其为起点;新增部分是连续性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4f38e5fd0bebc7b7c07a0260"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i), `∃ a b, a<3<b, ∀ d ∈ Ioo a b, 0<d ∧ FiveModeUniqueSelection (twoBathMatrix d eps0 F0 G0)`, is the source's 'open interval of exponents containing 3' at the fixed parameters of Eq. (eq:parameters), with 'unique five-mode selection' read as in Theorem thm:example (only the full set is selected, with a unique normalized vector). Part (ii) asks for a set U ∈ nhds (3, eps0, F0, G0) in the joint (d,ε,F,G) space on which d>0, ordering, positivity and unique selection all hold. That is the 'neighborhood of the displayed point … with d>0' read as staying inside the admissible domain, and since the point is interior to that domain this costs nothing. The definitions are identical to c1's faithful ones, and requiring 0<d on the interval is satisfiable by taking a>0, so no vacuity arises."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "d22a4838bf97be1b8de25087536bfd242d01a49d216a017a784a6ae82d094cdc",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "7cbeda4ad87f995e75b811de05fcbd97ec46a4380b8f204c3d9419b43d692221",
+    "audit_sha256": "f5870975546ec0d6a380fbc4d452ceae926cb6c0b7c3dc2810fa252ac568eb37"
+   }
+  },
+  {
+   "id": "direct-084db5d08dcd5971e81dc304",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 9516..9725 sha256 aa4c3b1e67e002d7c45e35cb238a518262b946f590c1126f0dbce530c5dc6fff"
+   },
+   "lean": "import Mathlib\n\n/-- Signed power `J_d(x) = |x|^d sgn(x)`, `J_d(0) = 0` (note.tex, Eq. (eq:matrix)). -/\nnoncomputable def Jd (d x : ℝ) : ℝ := Real.sign x * |x| ^ d\n\n/-- Coordinate-sum normalization `f_i = F_i / ∑_j F_j` (note.tex, Eq. (eq:normalize)). -/\nnoncomputable def normalizeW {M : ℕ} (F : Fin M → ℝ) : Fin M → ℝ :=\n  fun i => F i / ∑ j, F j\n\n/-- Two-bath rate-asymmetry matrix `A^{(d)}_{ij} = J_d(ε_j-ε_i)(f_i f_j - g_i g_j)`\nwith `f = normalize F`, `g = normalize G` (note.tex, Eqs. (eq:matrix), (eq:normalize)). -/\nnoncomputable def twoBathMatrix {M : ℕ} (d : ℝ) (ε F G : Fin M → ℝ) :\n    Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => Jd d (ε j - ε i) *\n    (normalizeW F i * normalizeW F j - normalizeW G i * normalizeW G j)\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\ndef wishpool_target_prop : Prop :=\n  ∀ M : ℕ, 5 ≤ M →\n    ∃ U : Set ((Fin M → ℝ) × (Fin M → ℝ) × (Fin M → ℝ)),\n      IsOpen U ∧ U.Nonempty ∧\n      ∀ p ∈ U, StrictMono p.1 ∧ (∀ i, 0 < p.2.1 i) ∧ (∀ i, 0 < p.2.2 i) ∧\n        (∃ S : Finset (Fin M), IsSelectedSet (twoBathMatrix 3 p.1 p.2.1 p.2.2) S) ∧\n        (∀ S : Finset (Fin M), IsSelectedSet (twoBathMatrix 3 p.1 p.2.1 p.2.2) S → S.card = 5) ∧\n        ∃! η : Fin M → ℝ,\n          (∃ S : Finset (Fin M), SelVec (twoBathMatrix 3 p.1 p.2.1 p.2.2) S η) ∧ ∑ i, η i = 1\n",
+   "target_sha256": "5d0ca60d84261397d626b872bd63beca2cedb664ac406ba10379be292d6ea9b5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d0ca60d84261397d626b872bd63beca2cedb664ac406ba10379be292d6ea9b5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:13:42.427113821Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two cubic product-coupled baths: $A_{ij}=J_3(\\varepsilon_j-\\varepsilon_i)(f_if_j-g_ig_j)$, $J_3(x)=x^3$, with normalized positive weights $f=F/\\sum F$, $g=G/\\sum G$. Selected set and selection vector as in Eq. (eq:selection); normalization $\\sum_i\\eta_i=1$.",
+     "domains": "$M\\in\\mathbb N$, $M\\ge5$; $\\varepsilon,F,G\\in\\mathbb R^M$ with product topology.",
+     "quantifiers": "For every $M\\ge5$ there exists a nonempty open $U\\subseteq(\\mathbb R^M)^3$ such that for every $(\\varepsilon,F,G)\\in U$: $\\varepsilon$ strictly increasing, $F,G>0$, some set is selected, every selected set has exactly 5 elements, and there is exactly one normalized selection vector (over all possible selected sets).",
+     "assumptions": "$M\\ge5$ finite; cubic spectrum $d=3$; two baths.",
+     "conclusions": "A nonempty open set of positive weights and ordered energies on which exactly five modes are selected with a unique normalized selection vector.",
+     "boundaries": "$M=5$ is included (it reduces to Theorem thm:example, $k=0$).",
+     "nonvacuity": "The proof constructs explicit points: original five energies, extra energies $E_a>5$, weights $f_i/(1+2kt)$, $g_i/(1+kt)$ and $2t/(1+2kt)$, $t/(1+kt)$ on extra levels for small $t>0$; verify.py checks rational examples with 6, 7, 8 levels.",
+     "why_useful": "Shows the violation of $M_S\\le 2M_B-1$ is not tied to the ambient dimension: adding weakly coupled higher levels keeps five selected modes.",
+     "prerequisites": "Theorem thm:example (c1): positive Pfaffian kernel and rank four; continuity in $t$; skew-symmetry argument that any two selection vectors have equal supports."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exactly five selected modes in every ambient dimension M ≥ 5",
+     "statement": "Take two cubic baths, $A_{ij}=(\\varepsilon_j-\\varepsilon_i)^3(f_if_j-g_ig_j)$ with $f=F/\\sum F$, $g=G/\\sum G$, and selected sets and selection vectors as before (normalization $\\sum_i\\eta_i=1$). Claim: for every finite $M\\ge5$ there is a nonempty open set $U\\subseteq(\\mathbb R^M)^3$ of parameters $(\\varepsilon,F,G)$ such that at every point of $U$: $\\varepsilon$ is strictly increasing, $F,G>0$, some set is selected, every selected set has exactly 5 elements, and there is exactly one normalized selection vector (over all selected sets).",
+     "motivation": "It shows that the violation of $M_S\\le 2M_B-1$ is not tied to having exactly five modes. Adding weakly coupled higher levels keeps five selected modes.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on their five-mode cubic example. It concerns the expectation of Schnell, Ketzmerick and Eckardt (2018).",
+     "contribution": "Start from the five-mode example and add extra levels at higher energies with coupling weights of order $t$, for small $t>0$. The weights of the original levels are rescaled by $1/(1+2kt)$ and $1/(1+kt)$ for the two baths. By continuity in $t$ the five-mode selection persists. A skew-symmetry argument shows that any two selection vectors have the same support, which gives uniqueness. The case $M=5$ is the cubic example itself."
+    },
+    "zh": {
+     "title": "在每个环境维数 M ≥ 5 下恰好选出五个模式",
+     "statement": "取两个三次浴,$A_{ij}=(\\varepsilon_j-\\varepsilon_i)^3(f_if_j-g_ig_j)$,其中 $f=F/\\sum F$,$g=G/\\sum G$,被选中集合与选择向量的定义同前(归一化 $\\sum_i\\eta_i=1$)。断言:对每个有限的 $M\\ge5$,存在参数 $(\\varepsilon,F,G)$ 的非空开集 $U\\subseteq(\\mathbb R^M)^3$,使得在 $U$ 的每一点:$\\varepsilon$ 严格递增,$F,G>0$,存在被选中的集合,每个被选中集合恰有 5 个元素,并且(在所有被选中集合上)恰有一个归一化选择向量。",
+     "motivation": "它说明对 $M_S\\le 2M_B-1$ 的违反并不依赖于恰有五个模式:加入弱耦合的更高能级后仍然选出五个模式。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),建立在其五模式三次例子之上。涉及 Schnell、Ketzmerick 与 Eckardt(2018)的预期。",
+     "contribution": "从五模式例子出发,在更高能量处加入额外能级,其耦合权重为小量 $t>0$ 的量级,原有能级的权重对两个浴分别按 $1/(1+2kt)$ 与 $1/(1+kt)$ 缩放。由关于 $t$ 的连续性,五模式选择得以保持。反对称性论证表明任意两个选择向量的支撑相同,由此得到唯一性。$M=5$ 的情形就是三次例子本身。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It extends the five-mode example to any number of modes by a perturbation argument. It is a natural second step after the example.",
+     "zh": "它通过扰动论证把五模式例子推广到任意模式数,是例子之后自然的第二步。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4f38e5fd0bebc7b7c07a0260"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every M ≥ 5 the Lean statement asserts a nonempty open U ⊆ (ℝ^M)^3 of (ε,F,G) on which ε is strictly increasing, F,G>0, at least one set is selected, every selected set has card 5, and there is a unique η with ∑η=1 that is a selection vector for some S. This is exactly 'a nonempty open set of positive coupling weights and ordered energies with exactly five selected modes and a unique normalized selection vector' for two cubic baths (d=3 via `Jd 3`, which is x^3). Quantifying uniqueness over all S is the right reading, since the source's proof shows that any two selection vectors have equal supports. The empty S cannot sneak in, because SelVec for ∅ forces η=0, which contradicts ∑η=1. M=5 is included, as in the source's k=0 remark."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "4ec486c021a850669bf0b1e0d7e31d1ba234f81ca591be7e1a77c3c2d20ce599",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "c68d009ff39d7c2a43a4aaf8b8e3b3a5c3e0ffb5ccd6c4c00ab0a17f9d3e20a8",
+    "audit_sha256": "c9ab2059723f51e8c629b43199cff771cd10df42bdad25ec0c0b2a164e66ed4c"
+   }
+  },
+  {
+   "id": "direct-01ea1a7690a88674ff4e574f",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 11733..11839 sha256 ec479cc4bc5e0aa8ac0e656a9cc9de2b53e5280b0a9ca8f6b083491cdac313b4; quote_2: bytes 11135..11276 sha256 d6b751dd4ccb9e2b7f8b9b39339547a5d2adcae0cc6458f99f9d242733e0aeac; quote_3: bytes 11353..11446 sha256 275577fb3fa92ad5a8aefcb4d7f3f99973010eac9b10bd7f587f1769f9394987"
+   },
+   "lean": "import Mathlib\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\n/-- Many-bath odd-monomial matrix (note.tex, Eq. (eq:many)):\n`A_{ij} = ∑_b σ_b h_i^{(b)} h_j^{(b)} (ε_j - ε_i)^q`. -/\nnoncomputable def manyBathMatrix {M MB : ℕ} (q : ℕ) (σ : Fin MB → ℝ) (h : Fin MB → Fin M → ℝ)\n    (ε : Fin M → ℝ) : Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => ∑ b, σ b * h b i * h b j * (ε j - ε i) ^ q\n\n/-- Nondegenerate selected set: the principal matrix `A_S` has a one-dimensional kernel\n(note.tex, paragraph before Theorem thm:bound). -/\nnoncomputable def Nondegenerate {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ)\n    (S : Finset (Fin M)) : Prop :=\n  Module.finrank ℝ (LinearMap.ker (Matrix.toLin'\n    (A.submatrix (fun i : S => (i : Fin M)) (fun i : S => (i : Fin M))))) = 1\n\n/-- `M_S ≤ (q+1) M_B - 1`, written as `M_S + 1 ≤ (q+1) M_B` to avoid truncated subtraction. -/\ndef wishpool_target_prop : Prop :=\n  ∀ q : ℕ, Odd q → ∀ MB : ℕ, 1 ≤ MB → ∀ M : ℕ,\n    ∀ (σ : Fin MB → ℝ) (h : Fin MB → Fin M → ℝ) (ε : Fin M → ℝ),\n      (∀ b, σ b ≠ 0) → (∀ b i, 0 < h b i) →\n      ∀ S : Finset (Fin M),\n        IsSelectedSet (manyBathMatrix q σ h ε) S →\n        Nondegenerate (manyBathMatrix q σ h ε) S →\n        S.card + 1 ≤ (q + 1) * MB\n",
+   "target_sha256": "c22a00108b4a30f8b08e000f416d0fb6cacc5e9f31cf92105c534e2db49a8d5c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c22a00108b4a30f8b08e000f416d0fb6cacc5e9f31cf92105c534e2db49a8d5c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:13:52.850572057Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Matrix of Eq. (eq:many): $A_{ij}=\\sum_{b=1}^{M_B}\\sigma_bh^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^q$. Selected set per Eq. (eq:selection). Nondegenerate: the principal submatrix $A_S$ (rows and columns in $S$) has a one-dimensional kernel. $M_S=|S|$, $M_B$ = number of baths.",
+     "domains": "$q\\in\\mathbb N$ odd; $M_B\\in\\mathbb N$, $M_B\\ge1$; $M\\in\\mathbb N$ modes; $\\sigma\\in\\mathbb R^{M_B}$; $h\\in\\mathbb R^{M_B\\times M}$; $\\varepsilon\\in\\mathbb R^M$; $S\\subseteq\\{1..M\\}$.",
+     "quantifiers": "For all odd $q$, all $M_B\\ge1$, all $M$, all $\\sigma,h,\\varepsilon$ with $\\sigma_b\\ne0$ and $h^{(b)}_i>0$, and all $S$ that are selected and nondegenerate: $|S|\\le(q+1)M_B-1$.",
+     "assumptions": "$q$ odd (so $q\\ge1$); $M_B\\ge1$; $h^{(b)}_i>0$; $\\sigma_b\\ne0$; $S$ selected; $A_S$ has one-dimensional kernel. No ordering or distinctness of energies is assumed by the source.",
+     "conclusions": "$M_S\\le(q+1)M_B-1$. Special cases: $q=1$ gives the Ohmic bound $2M_B-1$, $q=3$, $M_B=2$ gives $M_S\\le7$.",
+     "boundaries": "Equality is allowed. Nondegeneracy is essential: identical oppositely signed couplings give $A=0$ with every set selectable in any dimension (source remark).",
+     "nonvacuity": "Theorem thm:example gives a nondegenerate selected set ($q=3$, $M_B=2$, $|S|=5$, rank 4 so kernel dimension 1) satisfying all hypotheses (with $\\sigma=(1,-1)$, $h^{(1)}=f$, $h^{(2)}=g$, which reproduces $A^{(3)}$).",
+     "why_useful": "Replaces the refuted exponent-independent expectation by a valid exponent-dependent bound and recovers the Ohmic bound of Schnell–Ketzmerick–Eckardt at $q=1$.",
+     "prerequisites": "Binomial factorization $A_S=VHV^T$ with invertible skew $C$ ($q$ odd); real skew-symmetric matrices have even rank; rank-nullity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-monomial bound $M_S\\le (q+1)M_B-1$ for nondegenerate selected sets",
+     "statement": "Let $q$ be odd, $M_B\\ge1$, $\\sigma_b\\ne0$ and $h^{(b)}_i>0$ for $b=1,\\dots,M_B$. Let $A_{ij}=\\sum_{b=1}^{M_B}\\sigma_b h^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^q$. A set $S$ is selected if some $\\eta$ satisfies $(A\\eta)_i=0,\\ \\eta_i>0$ for $i\\in S$ and $(A\\eta)_i<0,\\ \\eta_i=0$ for $i\\notin S$. Call a selected set nondegenerate if its principal submatrix $A_S$ (rows and columns in $S$) has a one-dimensional kernel. Claim: every nondegenerate selected set satisfies $M_S=|S|\\le (q+1)M_B-1$. No ordering of the energies is assumed.",
+     "motivation": "The Ohmic bound $M_S\\le 2M_B-1$ was proved by Schnell, Ketzmerick and Eckardt, who expected it for non-Ohmic spectra too. The cubic example refutes that expectation. This theorem gives the correct exponent-dependent replacement.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It extends the Ohmic bound of Schnell, Ketzmerick and Eckardt (2018, Sec. V, Eqs. (51)-(54)), which is the case $q=1$.",
+     "contribution": "Expanding $(\\varepsilon_j-\\varepsilon_i)^q$ binomially factors $A_S=VHV^T$, where $H$ is built from an invertible skew-symmetric matrix $C$ because $q$ is odd. This bounds the rank of $A_S$ by $(q+1)M_B$. A real skew-symmetric matrix has even rank, and nondegeneracy forces nullity 1, so rank-nullity gives $|S|-1\\le(q+1)M_B-1$ after parity. Nondegeneracy is essential: identical oppositely signed couplings give $A=0$ and every set is then selectable."
+    },
+    "zh": {
+     "title": "对非退化被选中集合的奇单项式界 $M_S\\le (q+1)M_B-1$",
+     "statement": "设 $q$ 为奇数,$M_B\\ge1$,对 $b=1,\\dots,M_B$ 有 $\\sigma_b\\ne0$ 且 $h^{(b)}_i>0$。令 $A_{ij}=\\sum_{b=1}^{M_B}\\sigma_b h^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^q$。集合 $S$ 称为被选中,若存在 $\\eta$ 使得对 $i\\in S$ 有 $(A\\eta)_i=0,\\ \\eta_i>0$,对 $i\\notin S$ 有 $(A\\eta)_i<0,\\ \\eta_i=0$。若被选中集合的主子矩阵 $A_S$(行列指标在 $S$ 中)的核是一维的,则称其非退化。断言:每个非退化的被选中集合都满足 $M_S=|S|\\le (q+1)M_B-1$。不假设能量有序。",
+     "motivation": "欧姆情形的界 $M_S\\le 2M_B-1$ 由 Schnell、Ketzmerick 与 Eckardt 证明,他们预期非欧姆谱也成立。三次例子反驳了这一预期,本定理给出了依赖指数的正确替代。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。它推广了 Schnell、Ketzmerick 与 Eckardt(2018,第 V 节,式 (51)–(54))的欧姆界,后者即 $q=1$ 的情形。",
+     "contribution": "对 $(\\varepsilon_j-\\varepsilon_i)^q$ 做二项展开,得到分解 $A_S=VHV^T$,由于 $q$ 为奇数,$H$ 由一个可逆反对称矩阵 $C$ 构成,从而 $A_S$ 的秩至多为 $(q+1)M_B$。实反对称矩阵的秩为偶数,非退化使零度为 1,再由秩–零度定理并结合奇偶性得到 $|S|-1\\le(q+1)M_B-1$。非退化性是必要的:相同但符号相反的耦合给出 $A=0$,此时任何集合都可被选中。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a general linear-algebra theorem and does not need the other results. It is more abstract than the explicit example.",
+     "zh": "这是一般性的线性代数定理,不依赖其他结果,但比显式例子更抽象。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`manyBathMatrix q σ h ε i j = ∑ b, σ b * h b i * h b j * (ε j - ε i)^q` is Eq. (eq:many) with ℕ-exponent q, and its hypotheses σ_b≠0 and h>0 are exactly those of the source. 'Odd q ≥ 1' is encoded as `Odd q` and M_B ≥ 1 as `1 ≤ MB`. Nondegeneracy is the source's 'A_S has a one-dimensional kernel': the finrank of the kernel of `toLin'` of the principal submatrix indexed by the subtype S equals 1. The conclusion `S.card + 1 ≤ (q+1)*MB` is the same as $M_S\\le(q+1)M_B-1$ and avoids ℕ truncation, since (q+1)M_B ≥ 2. The source assumes no ordering or distinctness of energies, and its proof (factor $A_S=VHV^T$, nonzero $HV^T\\eta_S$, even rank) does not need any. The hypotheses are satisfiable: Theorem thm:example with σ=(1,-1), h=(f,g) gives a nondegenerate selected set of size 5."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "2ca5f550e932d737f36b23a98d0031979fae6d944177ff6bf04fc36211673307",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "9afd1a9cd9b9a544d902894114d47cd9458c178a74b81df0b9a2ae7efe47bf2f",
+    "audit_sha256": "7aced3470ff5b46ab62a95f3ca74896b64db0773cb26eba3cc16049b37b0e1c9"
+   }
+  },
+  {
+   "id": "direct-62951c3549f8a41eb2e8d36d",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 13422..13758 sha256 2bc289a165121b8f952f8997d0835e6cfb3af353533cad4ad05c2026fad26704"
+   },
+   "lean": "import Mathlib\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\n/-- Signed power `J_d(x) = |x|^d sgn(x)`, `J_d(0) = 0` (note.tex, Eq. (eq:matrix)). -/\nnoncomputable def Jd (d x : ℝ) : ℝ := Real.sign x * |x| ^ d\n\n/-- Eq. (eq:many) with `(ε_j-ε_i)^q` replaced by `J_d(ε_j-ε_i)` (note.tex, Corollary cor:sign):\n`A_{ij} = ∑_b σ_b h_i^{(b)} h_j^{(b)} J_d(ε_j - ε_i)`. -/\nnoncomputable def manyBathJdMatrix {M MB : ℕ} (d : ℝ) (σ : Fin MB → ℝ)\n    (h : Fin MB → Fin M → ℝ) (ε : Fin M → ℝ) : Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => ∑ b, σ b * h b i * h b j * Jd d (ε j - ε i)\n\n/-- Modes are indexed by `Fin (M + 1)` (at least one mode); for strictly increasing `ε`,\nindex `0` is the lowest energy and `Fin.last M` the highest. -/\ndef wishpool_target_prop : Prop :=\n  ∀ M MB : ℕ, 1 ≤ MB → ∀ d : ℝ, 0 < d →\n    ∀ (ε : Fin (M + 1) → ℝ), StrictMono ε →\n    ∀ (σ : Fin MB → ℝ) (h : Fin MB → Fin (M + 1) → ℝ), (∀ b i, 0 < h b i) →\n      ((∀ b, 0 < σ b) →\n        ∀ S : Finset (Fin (M + 1)), IsSelectedSet (manyBathJdMatrix d σ h ε) S ↔ S = {0}) ∧\n      ((∀ b, σ b < 0) →\n        ∀ S : Finset (Fin (M + 1)),\n          IsSelectedSet (manyBathJdMatrix d σ h ε) S ↔ S = {Fin.last M})\n",
+   "target_sha256": "553c483db0c221dd623023c793d3b068038d0ecc113b136de92160aee6c38412",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "553c483db0c221dd623023c793d3b068038d0ecc113b136de92160aee6c38412",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:14:03.993941804Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_{ij}=\\sum_b\\sigma_bh^{(b)}_ih^{(b)}_jJ_d(\\varepsilon_j-\\varepsilon_i)$ with $J_d(x)=|x|^d\\operatorname{sgn}x$, $J_d(0)=0$; selected sets per Eq. (eq:selection).",
+     "domains": "$M+1\\ge1$ modes (Fin (M+1)); $M_B\\ge1$ baths; $d\\in\\mathbb R$, $d>0$; $\\varepsilon\\in\\mathbb R^{M+1}$; $\\sigma\\in\\mathbb R^{M_B}$; $h\\in\\mathbb R^{M_B\\times(M+1)}$.",
+     "quantifiers": "For all $M$, $M_B\\ge1$, $d>0$, strictly increasing $\\varepsilon$, all $\\sigma$, all positive $h$: (if all $\\sigma_b>0$ then for all $S$: $S$ selected iff $S=\\{\\text{lowest}\\}$) and (if all $\\sigma_b<0$ then for all $S$: $S$ selected iff $S=\\{\\text{highest}\\}$).",
+     "assumptions": "Strictly ordered energies, $d>0$, all couplings $h^{(b)}_i>0$, all $\\sigma_b$ of the same sign (nonzero), at least one bath.",
+     "conclusions": "Precisely one mode is selected: the lowest-energy mode for positive signs, the highest-energy mode for negative signs.",
+     "boundaries": "A single mode ($M=0$) is included: the unique mode is both lowest and highest and is selected. $M_B\\ge1$ is needed (with no baths $A=0$).",
+     "nonvacuity": "Any strictly increasing energies with positive couplings and positive $\\sigma$ satisfy the hypotheses, e.g. the single-bath equilibrium case of [ske, Sec. II, Eq. (12)] cited in the proof.",
+     "why_useful": "Generalizes the single-bath equilibrium (ground-state) selection of Schnell et al. to several same-sign baths and arbitrary $d>0$, showing that multi-mode selection requires oppositely signed baths.",
+     "prerequisites": "Sign pattern of $A$ (entries below the diagonal negative for positive signs) and the selection inequalities."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Same-sign baths select exactly one mode",
+     "statement": "Let $\\varepsilon_0<\\dots<\\varepsilon_M$, $d>0$, $M_B\\ge1$, $h^{(b)}_i>0$, and $A_{ij}=\\sum_b\\sigma_bh^{(b)}_ih^{(b)}_jJ_d(\\varepsilon_j-\\varepsilon_i)$ with $J_d(x)=|x|^d\\operatorname{sgn}(x)$, $J_d(0)=0$. Selected sets are defined by $(A\\eta)_i=0,\\eta_i>0$ on $S$ and $(A\\eta)_i<0,\\eta_i=0$ off $S$. Claim: if all $\\sigma_b>0$, then a set $S$ is selected if and only if $S=\\{\\text{lowest-energy mode}\\}$; if all $\\sigma_b<0$, then $S$ is selected if and only if $S=\\{\\text{highest-energy mode}\\}$. The case of a single mode ($M=0$) is included.",
+     "motivation": "A single equilibrium bath selects the ground state. This statement shows that several baths of the same sign still select only one mode, so multi-mode selection needs oppositely signed baths.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It includes the single-bath equilibrium case of Schnell, Ketzmerick and Eckardt (2018, Sec. II, Eq. (12)).",
+     "contribution": "For positive signs the matrix $A$ has a definite sign pattern: entries below the diagonal are negative. Checking the selection inequalities with this pattern shows that the lowest mode alone satisfies them and no other set does. The negative-sign case is symmetric, with the highest mode selected."
+    },
+    "zh": {
+     "title": "同号浴恰好选出一个模式",
+     "statement": "设 $\\varepsilon_0<\\dots<\\varepsilon_M$,$d>0$,$M_B\\ge1$,$h^{(b)}_i>0$,$A_{ij}=\\sum_b\\sigma_bh^{(b)}_ih^{(b)}_jJ_d(\\varepsilon_j-\\varepsilon_i)$,其中 $J_d(x)=|x|^d\\operatorname{sgn}(x)$,$J_d(0)=0$。被选中集合由以下条件定义:在 $S$ 上 $(A\\eta)_i=0,\\eta_i>0$,在 $S$ 外 $(A\\eta)_i<0,\\eta_i=0$。断言:若所有 $\\sigma_b>0$,则 $S$ 被选中当且仅当 $S=\\{\\text{能量最低的模式}\\}$;若所有 $\\sigma_b<0$,则 $S$ 被选中当且仅当 $S=\\{\\text{能量最高的模式}\\}$。单模式情形($M=0$)包含在内。",
+     "motivation": "单个平衡浴选出基态。本命题表明多个同号浴仍然只选出一个模式,因此多模式选择需要符号相反的浴。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。它包含 Schnell、Ketzmerick 与 Eckardt(2018,第 II 节,式 (12))的单浴平衡情形。",
+     "contribution": "对正号情形,矩阵 $A$ 具有确定的符号模式:对角线以下的元素为负。用该模式检验选择不等式,可知只有最低模式满足这些条件,其他集合都不满足。负号情形对称,选出的是最高模式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary and self-contained, based on a sign pattern. It is a good warm-up but does not touch the main question.",
+     "zh": "它基于符号模式,初等且自足,是很好的热身,但不涉及主要问题。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The matrix is Eq. (eq:many) with $(\\varepsilon_j-\\varepsilon_i)^q$ replaced by `Jd d (ε j - ε i)`, as the corollary states. The hypotheses are d>0, StrictMono ε, positive h, M_B ≥ 1 (from the source's 'For $M_B\\geq1$ baths', and needed because with no baths A=0), and all σ_b of one sign. Indexing modes by Fin (M+1) with strictly increasing ε makes index 0 the lowest energy and `Fin.last M` the highest, so `∀ S, IsSelectedSet A S ↔ S = {0}` (resp. `{Fin.last M}`) is exactly 'precisely one mode is selected: the lowest (resp. highest)'. I checked the sign argument: below-diagonal entries are negative for positive σ, so the statement is true. A single mode (M=0) is handled correctly."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "d828e75fe358dbd5d1219d6c1bdbd1432e3d2c8fae8294fd4acbe7761fb45c48",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "6add74241635890a51cb3d80ca08d3131423b712ce16a1436fc1799f219af793",
+    "audit_sha256": "d6881c3efd13b48254719dc9cf8a678ff45467b9a503978c729a5a583d6a0e77"
+   }
+  },
+  {
+   "id": "direct-d8bb67180a06f17310d580c7",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "590d54e226cbde776d7d4d5a6f7cf7849ff54564d40c9001c38558acd2f7967f",
+    "bytes": 20142,
+    "locator": "quote_1: bytes 13160..13243 sha256 b638a93b27fee7f093ee6d230512ef6eef048b9edfe6c06699f0a7b9a3dcf408"
+   },
+   "lean": "import Mathlib\n\n/-- Selection condition (note.tex, Eq. (eq:selection)): `(Aη)_i = 0, η_i > 0` for `i ∈ S`,\n`(Aη)_i < 0, η_i = 0` for `i ∉ S`. -/\ndef SelVec {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) (η : Fin M → ℝ) : Prop :=\n  (∀ i ∈ S, Matrix.mulVec A η i = 0 ∧ 0 < η i) ∧\n  (∀ i ∉ S, Matrix.mulVec A η i < 0 ∧ η i = 0)\n\n/-- A nonempty set `S` is selected if some vector `η` satisfies the selection condition. -/\ndef IsSelectedSet {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ) (S : Finset (Fin M)) : Prop :=\n  S.Nonempty ∧ ∃ η : Fin M → ℝ, SelVec A S η\n\n/-- Many-bath odd-monomial matrix (note.tex, Eq. (eq:many)):\n`A_{ij} = ∑_b σ_b h_i^{(b)} h_j^{(b)} (ε_j - ε_i)^q`. -/\nnoncomputable def manyBathMatrix {M MB : ℕ} (q : ℕ) (σ : Fin MB → ℝ) (h : Fin MB → Fin M → ℝ)\n    (ε : Fin M → ℝ) : Matrix (Fin M) (Fin M) ℝ :=\n  fun i j => ∑ b, σ b * h b i * h b j * (ε j - ε i) ^ q\n\n/-- Nondegenerate selected set: the principal matrix `A_S` has a one-dimensional kernel\n(note.tex, paragraph before Theorem thm:bound). -/\nnoncomputable def Nondegenerate {M : ℕ} (A : Matrix (Fin M) (Fin M) ℝ)\n    (S : Finset (Fin M)) : Prop :=\n  Module.finrank ℝ (LinearMap.ker (Matrix.toLin'\n    (A.submatrix (fun i : S => (i : Fin M)) (fun i : S => (i : Fin M))))) = 1\n\n/-- Open (note.tex, after Theorem thm:bound): can two cubic baths attain `M_S = 7`\nwith a nondegenerate selected set? -/\ndef wishpool_target_prop : Prop :=\n  ∃ M : ℕ, ∃ (σ : Fin 2 → ℝ) (h : Fin 2 → Fin M → ℝ) (ε : Fin M → ℝ),\n    (∀ b, σ b ≠ 0) ∧ (∀ b i, 0 < h b i) ∧\n    ∃ S : Finset (Fin M),\n      IsSelectedSet (manyBathMatrix 3 σ h ε) S ∧\n      Nondegenerate (manyBathMatrix 3 σ h ε) S ∧ S.card = 7\n",
+   "target_sha256": "2628e11669334b463d694132b1408445bbea8bc9bb53c3f0ba37b5cd783fc18d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2628e11669334b463d694132b1408445bbea8bc9bb53c3f0ba37b5cd783fc18d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:14:15.141363004Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "Matrix of Eq. (eq:many) with $q=3$, $M_B=2$: $A_{ij}=\\sum_{b=1}^2\\sigma_bh^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^3$; selected set per Eq. (eq:selection); nondegenerate = $A_S$ has one-dimensional kernel.",
+     "domains": "$M\\in\\mathbb N$; $\\sigma\\in\\mathbb R^2$; $h\\in\\mathbb R^{2\\times M}$; $\\varepsilon\\in\\mathbb R^M$; $S\\subseteq\\{1..M\\}$.",
+     "quantifiers": "Does there exist $M$, $\\sigma$ with $\\sigma_b\\ne0$, $h>0$, $\\varepsilon$, and a nondegenerate selected set $S$ with $|S|=7$?",
+     "assumptions": "Same hypotheses as Theorem thm:bound with $q=3$, $M_B=2$.",
+     "conclusions": "Open: whether the bound $M_S\\le7$ of Theorem thm:bound is attained for two cubic baths, i.e. existence of a nondegenerate selected set of size 7.",
+     "boundaries": "Nondegeneracy is required; without it the question is trivial (identical oppositely signed couplings give $A=0$ and every full set is selected).",
+     "nonvacuity": "The question is meaningful: Theorem thm:bound gives the upper bound 7 and Theorem thm:example gives 5; neither decides 6 or 7.",
+     "why_useful": "Determines whether the exponent-dependent bound $(q+1)M_B-1$ is sharp at $q=3$, $M_B=2$.",
+     "prerequisites": "Theorem thm:bound (c4), Theorem thm:example (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Can two cubic baths attain seven nondegenerately selected modes?",
+     "statement": "Take $q=3$ and $M_B=2$: $A_{ij}=\\sum_{b=1}^2\\sigma_bh^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^3$ with $\\sigma_b\\ne0$, $h^{(b)}_i>0$, and arbitrary $M$ and $\\varepsilon$. Selected sets are defined by $(A\\eta)_i=0,\\eta_i>0$ on $S$ and $(A\\eta)_i<0,\\eta_i=0$ off $S$. A selected set is nondegenerate if $A_S$ has a one-dimensional kernel. Open question: does there exist a nondegenerate selected set with $|S|=7$?",
+     "motivation": "The odd-monomial bound gives $M_S\\le7$ for two cubic baths. The explicit example gives $5$. Whether $6$ or $7$ occurs decides if the bound is sharp at $q=3$, $M_B=2$.",
+     "credit": "Posed by Haobo Ma and Wenlin Zhang (this note) after their odd-monomial bound.",
+     "contribution": "Known: nondegenerate selected sets of size at most 7 only, and an explicit nondegenerate example of size 5. Open: whether size 7 is attained. The note states that this is not decided by its arguments."
+    },
+    "zh": {
+     "title": "两个三次浴能否达到七个非退化选中模式?",
+     "statement": "取 $q=3$,$M_B=2$:$A_{ij}=\\sum_{b=1}^2\\sigma_bh^{(b)}_ih^{(b)}_j(\\varepsilon_j-\\varepsilon_i)^3$,其中 $\\sigma_b\\ne0$,$h^{(b)}_i>0$,$M$ 与 $\\varepsilon$ 任意。被选中集合由以下条件定义:在 $S$ 上 $(A\\eta)_i=0,\\eta_i>0$,在 $S$ 外 $(A\\eta)_i<0,\\eta_i=0$。若 $A_S$ 的核是一维的,则被选中集合称为非退化。开放问题:是否存在满足 $|S|=7$ 的非退化被选中集合?",
+     "motivation": "奇单项式界给出两个三次浴满足 $M_S\\le7$,显式例子给出 $5$。是否出现 $6$ 或 $7$ 决定了该界在 $q=3$、$M_B=2$ 时是否尖锐。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)在其奇单项式界之后提出。",
+     "contribution": "已知:非退化被选中集合的大小至多为 7,且有大小为 5 的显式非退化例子。未解决:是否能达到 7。文中说明其论证无法判定这一点。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is an open question and neither the bound nor the example decides it. It needs new constructions or a sharper obstruction.",
+     "zh": "这是开放问题,界与例子都无法判定,需要新的构造或更强的障碍。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4f38e5fd0bebc7b7c07a0260"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-01ea1a7690a88674ff4e574f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source explicitly leaves open 'Whether seven can be attained by two cubic baths', i.e. whether the bound $M_S\\le7$ of Theorem thm:bound (q=3, M_B=2) is sharp under its nondegeneracy hypothesis. The Lean proposition asks for some M, σ with σ_b≠0, h>0, ε and a selected, nondegenerate S with card 7, using the same definitions as c4. It is neither trivially true (degenerate A=0 examples are excluded by `Nondegenerate`) nor trivially false, and the paper proves neither direction, so the open_question label is correct."
+   },
+   "provenance": {
+    "whole_key": "c73c4f3b157af9be8499d2bfa0b13c6a0909620d6298a0a48eafa9e499cbfd0c",
+    "child_key": "8fc40f5ac1a5b2c6de3ab19ae9648f0597f257a5f5bc7733b6943366987e3f95",
+    "whole_proposal_sha256": "5628dc0db1e270875dd0808dd66fca5c70deb1a7e7fa829ced3e6f96e9f24e09",
+    "whole_audit_sha256": "bc92b70476a7125744be6503d88b2c1a60a031cf42bf3584d19452de3bb901e7",
+    "proposal_sha256": "0bdfbc4831de04b7d965ddcddbbc0115010539320bdb1f69eb35a7b620631e5f",
+    "audit_sha256": "e2b136dfbd3f33cf2d18d070cb36e6b61a7b7fa3e66e3e4c80c6195112a1ceda"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

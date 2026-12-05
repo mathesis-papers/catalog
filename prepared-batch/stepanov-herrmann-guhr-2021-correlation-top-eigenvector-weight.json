@@ -1,0 +1,855 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "stepanov-herrmann-guhr-2021-correlation-top-eigenvector-weight",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23927427-resolving-question-iii-5-of-stepanov-herrmann-guhr-arxiv-2104-08966v1-p-7",
+  "revision": "8ff0191262e9231cb66e4cff034eb4fb36efa4e6",
+  "tree": "2c1d1b9b6ee6aeb5f9ee6b4cabc53ec744ca148d"
+ },
+ "archive_sha256": "85119aab85cb1109001de5f66ba19df8306867142b3a3e6bbecb1c7baa1b2385",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23927427\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23927428\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14624, \"sha256\": \"85119aab85cb1109001de5f66ba19df8306867142b3a3e6bbecb1c7baa1b2385\", \"url\": \"/api/v1/collected-papers/stepanov-herrmann-guhr-2021-correlation-top-eigenvector-weight/files/source?version=2\"}, \"work\": \"stepanov-herrmann-guhr-2021-correlation-top-eigenvector-weight\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-894773a3f191c24bb73b7184",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 2927..3247 sha256 f7fa747cea3e394f344fee154573499febd5e3dd3c108d64658549d4aa56ec7b; quote_2: bytes 2547..2730 sha256 3762c400cf53c3b4547a40f311e89aee25e6600a46109fc4c10ca1dfccc85a6b"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Theorem 1, item 1: eventual existence\ndef EventualExistence (c σ : ℝ) : Prop :=\n  ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n    IsCorrMat C ∧ meanCorr C = c ∧ stdCorr C = σ ∧ WGap C\n\n-- note.tex §1: A, A_1, A_2 and D = A \\ (A_1 ∪ A_2)\ndef InA (c σ : ℝ) : Prop := 0 < c ∧ 0 < σ ∧ c ^ 2 + σ ^ 2 < 1\ndef InA1 (c σ : ℝ) : Prop := InA c σ ∧ (1 / 2 ≤ c ∨ σ < c)\ndef InA2 (c σ : ℝ) : Prop := InA c σ ∧ (Real.sqrt 3 * c < σ ∨ (c < σ ∧ σ < 1 - c))\ndef InD (c σ : ℝ) : Prop := InA c σ ∧ ¬ InA1 c σ ∧ ¬ InA2 c σ\n\ndef wishpool_target_prop : Prop :=\n  ∀ c σ : ℝ, InD c σ →\n    (EventualExistence c σ ↔ c < σ) ∧\n    (σ = c → ∀ n : ℕ, 2 ≤ n → ¬ ∃ C : Matrix (Fin n) (Fin n) ℝ,\n        IsCorrMat C ∧ meanCorr C = c ∧ stdCorr C = σ ∧ WGap C)\n",
+   "target_sha256": "fd81461ba3ba6e9e3ec0986d48d1e2e31eef22161526efc71dbe212a4fa8a217",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fd81461ba3ba6e9e3ec0986d48d1e2e31eef22161526efc71dbe212a4fa8a217",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:26:52.273322622Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A correlation matrix is a real symmetric positive semidefinite $n\\times n$ matrix with unit diagonal. For $n\\ge2$: $c(C)=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}$ and $\\sigma(C)\\ge0$ with $\\sigma(C)^2=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}^2-c(C)^2$. For an orthonormal eigenbasis $Cv_j=\\lambda_jv_j$, $w_j=\\langle v_j,\\delta_n\\rangle^2$ with $\\delta_n=(1,\\dots,1)/\\sqrt n$. $\\mathcal G(C)$: for every orthonormal eigenbasis and every index $i$ of a maximal eigenvalue, some $j\\ne i$ has $w_j>w_i$ (including all choices inside repeated eigenspaces). $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$, $A_1=\\{(c,\\sigma)\\in A: c\\ge 1/2 \\text{ or } \\sigma<c\\}$, $A_2=\\{(c,\\sigma)\\in A:\\sigma>\\sqrt3c \\text{ or } c<\\sigma<1-c\\}$, $D=A\\setminus(A_1\\cup A_2)$.",
+     "domains": "$c,\\sigma\\in\\mathbb R$; $N,n\\in\\mathbb N$; $C$ a real $n\\times n$ matrix.",
+     "quantifiers": "For all $(c,\\sigma)\\in D$: [$\\exists N\\,\\forall n\\ge N\\,\\exists C$ correlation with $c(C)=c$, $\\sigma(C)=\\sigma$, $\\mathcal G(C)$] iff $\\sigma>c$; and if $\\sigma=c$ then for all $n\\ge2$ there is no such $C$.",
+     "assumptions": "$(c,\\sigma)\\in D$.",
+     "conclusions": "Eventual existence is equivalent to $\\sigma>c$; when $\\sigma=c$ no $n\\times n$ correlation matrix with $n\\ge2$ has characteristic $(c,\\sigma)$ and $\\mathcal G$.",
+     "boundaries": "On $D$ one has $0<c<1/2$, $\\sigma\\ge c$, and either $\\sigma=c$ or $1-c\\le\\sigma\\le\\sqrt3 c$; the diagonal $\\sigma=c$ is included and is the negative case. Dimensions $n<2$ are irrelevant (moments undefined).",
+     "nonvacuity": "$D$ is nonempty: e.g. $(c,\\sigma)=(0.4,0.4)$ (diagonal) and the paper's rational example $c=23/60$, $\\sigma^2=32/75$ which 'lies in $D$ above the diagonal'.",
+     "why_useful": "Exactly resolves the open Question III.5 of Stepanov–Herrmann–Guhr on the remaining domain.",
+     "prerequisites": "Proposition (prop:obstruction) for $\\sigma=c$, Proposition (prop:construction) for $\\sigma>c$; characteristic identities of SHG Lemma II.5."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Answer to SHG Question III.5: the weight gap occurs eventually exactly when σ > c",
+     "statement": "Setup: a correlation matrix is a real symmetric positive semidefinite $n\\times n$ matrix $C$ with unit diagonal; for $n\\ge2$ put $c(C)=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}$ and $\\sigma(C)=\\sqrt{\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}^2-c(C)^2}$. For an orthonormal eigenbasis $Cv_j=\\lambda_jv_j$ the weight of $v_j$ is $w_j=\\langle v_j,\\delta_n\\rangle^2$, $\\delta_n=(1,\\dots,1)/\\sqrt n$. $\\mathcal G(C)$ (universal weight gap) means: for every orthonormal eigenbasis and every index $i$ of a maximal eigenvalue, some $j\\ne i$ has $w_j>w_i$. “Eventual existence at $(c,\\sigma)$” means: there is $N$ such that for every $n\\ge N$ some $n\\times n$ correlation matrix $C$ has $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$. Let $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$, $A_1=\\{(c,\\sigma)\\in A: c\\ge\\frac12\\text{ or }\\sigma<c\\}$, $A_2=\\{(c,\\sigma)\\in A:\\sigma>\\sqrt3c\\text{ or }c<\\sigma<1-c\\}$, $D=A\\setminus(A_1\\cup A_2)$. Theorem: for every $(c,\\sigma)\\in D$, eventual existence holds iff $\\sigma>c$. Moreover if $\\sigma=c$, no $n\\times n$ correlation matrix with $n\\ge2$, $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$ exists.",
+     "motivation": "Stepanov, Herrmann and Guhr settled the weight gap for prescribed mean and standard deviation on $A_1\\cup A_2$ and asked (Question III.5, arXiv:2104.08966v1, p. 7) what happens on the remaining domain $D$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Question III.5 of Stepanov, Herrmann and Guhr (J. Math. Phys. 62 (2021)), whose domains $A,A_1,A_2$ and gap definition it uses.",
+     "contribution": "The negative half comes from two centered spectral moments (trace and Frobenius norm) together with the Rayleigh quotient at $\\delta_n$, which rule out the diagonal $\\sigma=c$ in every dimension. The positive half is an explicit positive definite rank-two perturbation of a scalar matrix with the prescribed $(c,\\sigma)$ and a gap in all large dimensions."
+    },
+    "zh": {
+     "title": "回答 SHG 问题 III.5:权重间隙最终出现当且仅当 σ > c",
+     "statement": "设定:相关矩阵是单位对角线的实对称半正定 $n\\times n$ 矩阵 $C$;对 $n\\ge2$ 令 $c(C)=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}$,$\\sigma(C)=\\sqrt{\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}^2-c(C)^2}$。对标准正交特征基 $Cv_j=\\lambda_jv_j$,$v_j$ 的权重为 $w_j=\\langle v_j,\\delta_n\\rangle^2$,其中 $\\delta_n=(1,\\dots,1)/\\sqrt n$。$\\mathcal G(C)$(普遍权重间隙)指:对每个标准正交特征基及最大特征值的每个指标 $i$,存在 $j\\ne i$ 使 $w_j>w_i$。“$(c,\\sigma)$ 处最终存在”指:存在 $N$,使得对每个 $n\\ge N$ 都有 $n\\times n$ 相关矩阵 $C$ 满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。令 $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$,$A_1=\\{(c,\\sigma)\\in A: c\\ge\\frac12\\text{ 或 }\\sigma<c\\}$,$A_2=\\{(c,\\sigma)\\in A:\\sigma>\\sqrt3c\\text{ 或 }c<\\sigma<1-c\\}$,$D=A\\setminus(A_1\\cup A_2)$。定理:对每个 $(c,\\sigma)\\in D$,最终存在当且仅当 $\\sigma>c$。并且若 $\\sigma=c$,则对任何 $n\\ge2$ 都不存在满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$ 的 $n\\times n$ 相关矩阵。",
+     "motivation": "Stepanov、Herrmann 与 Guhr 在 $A_1\\cup A_2$ 上解决了给定均值与标准差时的权重间隙问题,并询问(问题 III.5,arXiv:2104.08966v1,第 7 页)剩余区域 $D$ 上的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Stepanov、Herrmann 与 Guhr(J. Math. Phys. 62 (2021))的问题 III.5,并使用其区域 $A,A_1,A_2$ 与间隙定义。",
+     "contribution": "否定部分来自两个中心化谱矩(迹与 Frobenius 范数)及 $\\delta_n$ 处的 Rayleigh 商,在所有维数下排除对角线 $\\sigma=c$。肯定部分是对标量矩阵作显式的正定秩二扰动,给出具有指定 $(c,\\sigma)$ 且在所有充分大维数下有间隙的矩阵。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main answer to the paper's question; it needs the obstruction (c2) and construction (c4), so it is best read after them.",
+     "zh": "论文的主要结论;依赖障碍引理(c2)与构造(c4),宜在其后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ddcfc6412cfa80ca16b408bb"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-e79c732a4bd2c8f4e8321998"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow note.tex §1 and eq:moments exactly. `IsCorrMat` is `PosSemidef` (which includes symmetry) plus unit diagonal. `meanCorr` and `stdCorr` use the factor 2/(n(n-1)) with real division over the pairs with `j < i`, and `stdCorr` is the nonnegative square root. `weight v j = (∑ k, v k j)^2 / n` is ⟨v_j, δ_n⟩^2. `WGap` quantifies over every orthonormal eigenbasis (`vᵀv = 1`, `Cv = v·diag lam`) and every index of a maximal eigenvalue, as 'for every such basis and every index of a maximal eigenvalue, another index has a strictly larger weight' requires. A, A1, A2 and D are transcribed literally, including √3·c < σ and c < σ < 1-c. The conclusion has both parts of Theorem 1: the equivalence `EventualExistence c σ ↔ c < σ`, and nonexistence for σ = c in every n ≥ 2. D contains points with σ > c (e.g. c=0.45, σ=0.6) and diagonal points, so neither branch is vacuous."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "d203e72c0a1d0d9f0945b054c610126e6a1bd497dabebf7e56a3ec8a9f240040",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "3ede18016fb3bfaa1dc0a913ea9b6a0795f08f7ce00e72cfd7d795219a85484c",
+    "audit_sha256": "e64c59ad0bc988519326ec40745f7331268ff705674d0165457b4ecf6a96b5d3"
+   }
+  },
+  {
+   "id": "direct-ddcfc6412cfa80ca16b408bb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 3710..4031 sha256 633a33e07e4dea6400922042beb334376bb3b3a13f9d8421e49694ba01016e36"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Proposition 2 (prop:obstruction)\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 3 ≤ n → ∀ C : Matrix (Fin n) (Fin n) ℝ, IsCorrMat C → 0 < meanCorr C →\n    ((∃ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam ∧\n        ∃ i : Fin n, (∀ j, lam j ≤ lam i) ∧ weight v i ≤ 1 / 2) →\n      ((n : ℝ) / ((n : ℝ) - 2) * meanCorr C ^ 2 ≤ stdCorr C ^ 2 ∧\n       meanCorr C ≤ ((n : ℝ) - 2) / (2 * ((n : ℝ) - 1)))) ∧\n    (WGap C → meanCorr C < stdCorr C ∧ meanCorr C < 1 / 2)\n",
+   "target_sha256": "fd794094187b0f4eafa93749ad2f60c528aeb0a999a86798e47a24b2f8609c44",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fd794094187b0f4eafa93749ad2f60c528aeb0a999a86798e47a24b2f8609c44",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:27:02.749289187Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Correlation matrix, $c(C)$, $\\sigma(C)$, orthonormal eigenbasis, weights $w_j=\\langle v_j,\\delta_n\\rangle^2$ and $\\mathcal G(C)$ exactly as in note.tex §1 (see c1).",
+     "domains": "$n\\in\\mathbb N$, $n\\ge3$; $C$ a real $n\\times n$ correlation matrix.",
+     "quantifiers": "For all $n\\ge3$ and all correlation matrices $C$ with $c(C)>0$: (i) if there exist an orthonormal eigenbasis and an index $i$ of a maximal eigenvalue with $w_i\\le1/2$, then both inequalities hold; (ii) if $\\mathcal G(C)$ then $\\sigma(C)>c(C)$ and $c(C)<1/2$.",
+     "assumptions": "$n\\ge3$, $C$ correlation matrix, $c(C)>0$; for (i) a top eigenvector with weight $\\le1/2$ in some orthonormal eigenbasis; for (ii) $\\mathcal G(C)$.",
+     "conclusions": "(i) $\\sigma^2\\ge\\frac{n}{n-2}c^2$ and $c\\le\\frac{n-2}{2(n-1)}$. (ii) $\\mathcal G(C)$ is impossible if $\\sigma\\le c$ or $c\\ge1/2$, i.e. $\\mathcal G(C)$ implies $\\sigma>c$ and $c<1/2$.",
+     "boundaries": "Weight exactly $1/2$ is included in (i). $n=2$ is excluded from the statement (handled separately in the proof).",
+     "nonvacuity": "The rational example of §5 ($n=16$, $c=23/60$) has top weight $3/7\\le1/2$.",
+     "why_useful": "Gives the negative half of Theorem 1 (excludes $\\sigma=c$ in every dimension) and explicit dimension lower bounds $n\\ge\\max\\{2\\sigma^2/(\\sigma^2-c^2),2(1-c)/(1-2c)\\}$.",
+     "prerequisites": "Spectral moment identities (trace, Frobenius norm, Rayleigh quotient at $\\delta_n$; SHG Lemma II.5) and Cauchy–Schwarz."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-moment obstruction: a top eigenvector of weight ≤ 1/2 forces σ² ≥ nc²/(n−2) and c ≤ (n−2)/(2(n−1))",
+     "statement": "Setup: a correlation matrix is a real symmetric positive semidefinite $n\\times n$ matrix $C$ with unit diagonal; $c(C)=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}$ and $\\sigma(C)=\\sqrt{\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}^2-c(C)^2}$. For an orthonormal eigenbasis $Cv_j=\\lambda_jv_j$ the weight of $v_j$ is $w_j=\\langle v_j,\\delta_n\\rangle^2$, $\\delta_n=(1,\\dots,1)/\\sqrt n$. $\\mathcal G(C)$ means: for every orthonormal eigenbasis and every index $i$ of a maximal eigenvalue, some $j\\ne i$ has $w_j>w_i$. Statement: let $n\\ge3$ and $C$ a correlation matrix with $c=c(C)>0$, $\\sigma=\\sigma(C)$. (i) If in some orthonormal eigenbasis a top eigenvector (one for a maximal eigenvalue) has weight at most $1/2$, then $\\sigma^2\\ge\\frac{n}{n-2}c^2$ and $c\\le\\frac{n-2}{2(n-1)}$. (ii) Consequently $\\mathcal G(C)$ implies $\\sigma>c$ and $c<1/2$; i.e. $\\mathcal G(C)$ is impossible if $\\sigma\\le c$ or $c\\ge1/2$.",
+     "motivation": "Whether a top eigenvector can fail to carry the largest weight along $\\delta_n$ is the subject of Question III.5 of Stepanov, Herrmann and Guhr; this lemma gives the quantitative necessary conditions and excludes the diagonal $\\sigma=c$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the characteristic identities of Stepanov–Herrmann–Guhr Lemma II.5.",
+     "contribution": "Using the trace, the Frobenius norm and the Rayleigh quotient at $\\delta_n$, the spectrum is centered and a pair estimate with Cauchy–Schwarz bounds the weights. A top weight $\\le1/2$ then forces the two stated inequalities. This excludes $\\sigma=c$ in every dimension and yields explicit dimension lower bounds."
+    },
+    "zh": {
+     "title": "两矩障碍:最大特征向量权重 ≤ 1/2 迫使 σ² ≥ nc²/(n−2) 且 c ≤ (n−2)/(2(n−1))",
+     "statement": "设定:相关矩阵是单位对角线的实对称半正定 $n\\times n$ 矩阵 $C$;$c(C)=\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}$,$\\sigma(C)=\\sqrt{\\frac{2}{n(n-1)}\\sum_{i>j}C_{ij}^2-c(C)^2}$。对标准正交特征基 $Cv_j=\\lambda_jv_j$,$v_j$ 的权重为 $w_j=\\langle v_j,\\delta_n\\rangle^2$,$\\delta_n=(1,\\dots,1)/\\sqrt n$。$\\mathcal G(C)$ 指:对每个标准正交特征基及最大特征值的每个指标 $i$,存在 $j\\ne i$ 使 $w_j>w_i$。命题:设 $n\\ge3$,$C$ 为相关矩阵,$c=c(C)>0$,$\\sigma=\\sigma(C)$。(i) 若在某个标准正交特征基中,某个最大特征向量(对应最大特征值)的权重至多为 $1/2$,则 $\\sigma^2\\ge\\frac{n}{n-2}c^2$ 且 $c\\le\\frac{n-2}{2(n-1)}$。(ii) 因此 $\\mathcal G(C)$ 蕴含 $\\sigma>c$ 且 $c<1/2$;即若 $\\sigma\\le c$ 或 $c\\ge1/2$,则 $\\mathcal G(C)$ 不可能成立。",
+     "motivation": "最大特征向量是否可能不具有沿 $\\delta_n$ 的最大权重,是 Stepanov、Herrmann 与 Guhr 问题 III.5 的主题;本引理给出定量的必要条件并排除对角线 $\\sigma=c$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用 Stepanov–Herrmann–Guhr 引理 II.5 的特征量恒等式。",
+     "contribution": "利用迹、Frobenius 范数与 $\\delta_n$ 处的 Rayleigh 商把谱中心化,再用配对估计与 Cauchy–Schwarz 控制权重。最大权重 $\\le1/2$ 即迫使上述两个不等式成立。这在所有维数下排除 $\\sigma=c$,并给出显式的维数下界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary linear algebra and the key negative tool; a good first target.",
+     "zh": "自成一体,仅需初等线性代数,是关键的否定性工具,适合作为入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses n ≥ 3, a correlation matrix C and c(C) > 0 are those of the source. 'A top eigenvector in an orthonormal eigenbasis has weight at most 1/2' is encoded existentially as ∃ v lam with IsOrthEigenbasis and a maximal index i with weight ≤ 1/2, which is the right reading. The conclusions `n/(n-2)·c^2 ≤ σ^2` and `c ≤ (n-2)/(2(n-1))` are exactly eq:necessary; the real divisions are safe for n ≥ 3. The 'Consequently' clause is stated as `WGap C → c < σ ∧ c < 1/2` under the same hypotheses, which is logically equivalent to 'G(C) impossible if σ ≤ c or c ≥ 1/2'."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "c190ca4f2ecb973a28e2d8e90744a147d9e2ca79e2237e2d163c93942cbb89ca",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "c277d2ed1e0c79a8da8391f1386dda67ab5694a993fb6eea2fa6fdc12fd57ef2",
+    "audit_sha256": "45a22512a72d466431bbd5f06c3dcf66d4acb5be58c8dc91de79211fd3a30ffe"
+   }
+  },
+  {
+   "id": "direct-367aab384a763792a23a08dd",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 5350..5570 sha256 8f711a09baf967b75118769622ca58c6c4e5e38eefea0cf9d1e8543e236be5c0"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- Corollary 3 (cor:majority): for c > 0 and sigma <= c, in every dimension n >= 2,\n-- in every orthonormal eigenbasis, a top eigenvalue is simple, its weight exceeds 1/2,\n-- and θ_1 = arccos (sqrt w_1) <= arctan (sigma / c).\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 2 ≤ n → ∀ C : Matrix (Fin n) (Fin n) ℝ, IsCorrMat C →\n    0 < meanCorr C → stdCorr C ≤ meanCorr C →\n    ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n      ∀ i : Fin n, (∀ j, lam j ≤ lam i) →\n        (∀ j : Fin n, j ≠ i → lam j < lam i) ∧ 1 / 2 < weight v i ∧\n        Real.arccos (Real.sqrt (weight v i)) ≤ Real.arctan (stdCorr C / meanCorr C)\n",
+   "target_sha256": "493edcd7502a7dfb433ea6f1437bed41237e01b6bb03e57fa53a1ef97d2fc509",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "493edcd7502a7dfb433ea6f1437bed41237e01b6bb03e57fa53a1ef97d2fc509",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:27:22.987004195Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: correlation matrix, $c(C)$, $\\sigma(C)$, orthonormal eigenbasis, $w_j=\\langle v_j,\\delta_n\\rangle^2$. $\\theta_1=\\arccos\\sqrt{w_1}$ where $w_1$ is the weight of the top eigenvector.",
+     "domains": "$n\\ge2$ natural; $C$ a real $n\\times n$ correlation matrix.",
+     "quantifiers": "For all $n\\ge2$, all correlation $C$ with $c(C)>0$ and $\\sigma(C)\\le c(C)$, every orthonormal eigenbasis $(v,\\lambda)$ and every index $i$ of a maximal eigenvalue: $\\lambda_j<\\lambda_i$ for all $j\\ne i$, $w_i>1/2$, and $\\arccos\\sqrt{w_i}\\le\\arctan(\\sigma/c)$.",
+     "assumptions": "$c=c(C)>0$, $\\sigma=\\sigma(C)\\le c$, $n\\ge2$ ('in every dimension'; the moments need $n\\ge2$).",
+     "conclusions": "The largest eigenvalue is simple, its eigenvector weight exceeds $1/2$, and $\\theta_1\\le\\arctan(\\sigma/c)$.",
+     "boundaries": "$\\sigma=c$ included; $\\sigma=0$ gives $\\theta_1=0$ (top eigenvector $\\delta_n$). $n=2$ included.",
+     "nonvacuity": "$C=(1-c)I+c\\,ee^T$ with $0<c<1$ has $\\sigma=0\\le c$ (used in cor:legal's proof).",
+     "why_useful": "Extends the sufficient angular regime of SHG Remark III.7 to all $\\sigma\\le c$.",
+     "prerequisites": "Proposition (prop:obstruction); Cauchy–Schwarz on centered spectral vectors; SHG Eq. (IV.17)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Majority and angle bound when σ ≤ c",
+     "statement": "Setup: correlation matrices, $c(C)$, $\\sigma(C)$, orthonormal eigenbases and weights $w_j=\\langle v_j,\\delta_n\\rangle^2$ as in the weight-gap setting ($\\delta_n=(1,\\dots,1)/\\sqrt n$; $c(C)$ and $\\sigma(C)$ are the mean and standard deviation of the off-diagonal entries). Statement: let $n\\ge2$ and $C$ a correlation matrix with $c=c(C)>0$ and $\\sigma=\\sigma(C)\\le c$. Then the largest eigenvalue is simple (every other eigenvalue is strictly smaller), its eigenvector has weight $w_1>1/2$, and the angle $\\theta_1=\\arccos\\sqrt{w_1}$ between it and $\\delta_n$ satisfies $\\theta_1\\le\\arctan(\\sigma/c)$.",
+     "motivation": "It extends the sufficient angular regime of Stepanov–Herrmann–Guhr Remark III.7 and shows that on and below the diagonal the top eigenvector clearly dominates.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the weight-square inequality coincides with Stepanov–Herrmann–Guhr Eq. (IV.17), and the result extends their Remark III.7.",
+     "contribution": "Starting from the obstruction proposition, Cauchy–Schwarz on centered spectral vectors gives simplicity and weight $>1/2$ when $\\sigma\\le c$. The weight-square inequality then converts into the bound on the angle."
+    },
+    "zh": {
+     "title": "σ ≤ c 时的多数权重与角度界",
+     "statement": "设定:相关矩阵、$c(C)$、$\\sigma(C)$、标准正交特征基及权重 $w_j=\\langle v_j,\\delta_n\\rangle^2$ 同权重间隙设定($\\delta_n=(1,\\dots,1)/\\sqrt n$;$c(C)$、$\\sigma(C)$ 为非对角元的均值与标准差)。命题:设 $n\\ge2$,$C$ 为相关矩阵,$c=c(C)>0$,$\\sigma=\\sigma(C)\\le c$。则最大特征值是单重的(其余特征值严格更小),其特征向量的权重 $w_1>1/2$,且它与 $\\delta_n$ 的夹角 $\\theta_1=\\arccos\\sqrt{w_1}$ 满足 $\\theta_1\\le\\arctan(\\sigma/c)$。",
+     "motivation": "它把 Stepanov–Herrmann–Guhr 注记 III.7 的充分角度范围推广,表明在对角线及其下方最大特征向量明显占优。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;权重平方不等式与 Stepanov–Herrmann–Guhr 式 (IV.17) 一致,结果推广其注记 III.7。",
+     "contribution": "由障碍命题出发,对中心化谱向量用 Cauchy–Schwarz,得到 $\\sigma\\le c$ 时最大特征值单重且权重 $>1/2$;再把权重平方不等式转化为角度上界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct refinement of the obstruction, best read after c2.",
+     "zh": "障碍引理的直接加强,宜在 c2 之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ddcfc6412cfa80ca16b408bb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source reads 'in every dimension'; the Lean statement uses n ≥ 2, where the moments are defined, and the proof covers n = 2 separately. Simplicity is encoded as 'for every eigenbasis and every maximal index i, all other indices have strictly smaller eigenvalue', which is equivalent to a one-dimensional top eigenspace. The weight bound `1/2 < weight v i` and the angle bound `arccos (√w) ≤ arctan (σ/c)` are asserted for every basis and every top index. This is the faithful reading of 'its weight', which is basis-independent up to sign. The hypotheses c > 0 and σ ≤ c are exactly those of the source."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "e7f014d54d5e73558b3e1dc39892a89fc3c658159bbd2ed6bd110b668343893c",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "e4c50f6ccb7dacfd427885b6cd19958ba4b399f75a5fe751e80392ffb3649e09",
+    "audit_sha256": "c5fff1971a10b172bf3a46043ef82de695465379d3622f84e564eebb9de169aa"
+   }
+  },
+  {
+   "id": "direct-e79c732a4bd2c8f4e8321998",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 6872..7060 sha256 3911baa3cb378a9b649223b9f0e992720bb82324b524645e0ab92e143cb754ca"
+   },
+   "lean": "import Mathlib\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Proposition 4 (prop:construction): a positive definite correlation matrix\n-- (positive definite, unit diagonal) with characteristic (c, sigma) and G.\ndef wishpool_target_prop : Prop :=\n  ∀ c σ : ℝ, 0 < c → c < 1 / 2 → c < σ → c ^ 2 + σ ^ 2 < 1 →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n      C.PosDef ∧ (∀ i, C i i = 1) ∧ meanCorr C = c ∧ stdCorr C = σ ∧ WGap C\n",
+   "target_sha256": "1270dfb0f60c627800c2592b05f037978c985ba29222a21d7f0ebb9bece74d65",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1270dfb0f60c627800c2592b05f037978c985ba29222a21d7f0ebb9bece74d65",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:27:32.579790885Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; 'positive definite correlation matrix' = real symmetric positive definite with unit diagonal; characteristic $(c,\\sigma)$ means $c(C)=c$, $\\sigma(C)=\\sigma$.",
+     "domains": "$c,\\sigma\\in\\mathbb R$; $N,n\\in\\mathbb N$.",
+     "quantifiers": "For all $c,\\sigma$ with the hypotheses, $\\exists N\\ \\forall n\\ge N\\ \\exists C$ positive definite, unit diagonal, $c(C)=c$, $\\sigma(C)=\\sigma$, $\\mathcal G(C)$.",
+     "assumptions": "$0<c<1/2$, $\\sigma>c$, $c^2+\\sigma^2<1$.",
+     "conclusions": "Eventual existence of positive definite correlation matrices with characteristic $(c,\\sigma)$ and $\\mathcal G$.",
+     "boundaries": "All hypothesis inequalities are strict; boundary cases are handled by other corollaries (c7, c8, c9).",
+     "nonvacuity": "E.g. $c=23/60$, $\\sigma^2=32/75$ (the §5 example) satisfies the hypotheses.",
+     "why_useful": "Supplies the positive direction of Theorem 1 and Corollary cor:all, with an explicit matrix $C_n=d_nI+a_nss^T+b_nee^T$.",
+     "prerequisites": "Elementary inequalities on the parameters $L,U,x$; rank-two spectral analysis; positive definiteness of block matrices (cf. Roustant–Deville)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank-two construction of positive definite correlation matrices with the weight gap",
+     "statement": "Setup: as in c1 ($c(C)$, $\\sigma(C)$ are the mean and standard deviation of the off-diagonal entries; $\\mathcal G(C)$ is the universal weight gap relative to $\\delta_n=(1,\\dots,1)/\\sqrt n$: for every orthonormal eigenbasis and every index of a maximal eigenvalue, some other eigenvector has strictly larger weight). Statement: if $0<c<\\frac12$, $\\sigma>c$ and $c^2+\\sigma^2<1$, then there is $N$ such that for every $n\\ge N$ there is a positive definite correlation matrix $C$ (symmetric positive definite, unit diagonal) with $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$.",
+     "motivation": "It supplies the positive direction of the classification: above the diagonal the obstruction of c2 is not an obstruction at all.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; positivity of block matrices is also studied by Roustant and Deville (arXiv:1705.09793).",
+     "contribution": "The witness is an explicit matrix $C_n=d_nI+a_nss^T+b_nee^T$, a rank-two perturbation of a scalar matrix. Elementary inequalities among the parameters, a spectral analysis of the rank-two part and positive definiteness of the block structure give the prescribed $(c,\\sigma)$ and the gap for all large $n$."
+    },
+    "zh": {
+     "title": "具有权重间隙的正定相关矩阵的秩二构造",
+     "statement": "设定:同 c1($c(C)$、$\\sigma(C)$ 为非对角元的均值与标准差;$\\mathcal G(C)$ 为相对 $\\delta_n=(1,\\dots,1)/\\sqrt n$ 的普遍权重间隙:对每个标准正交特征基及最大特征值的每个指标,存在另一特征向量权重严格更大)。命题:若 $0<c<\\frac12$,$\\sigma>c$ 且 $c^2+\\sigma^2<1$,则存在 $N$,使得对每个 $n\\ge N$ 都有正定相关矩阵 $C$(对称正定、单位对角线)满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。",
+     "motivation": "它提供分类的肯定方向:在对角线之上,c2 的障碍不再成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;分块矩阵的正定性亦见于 Roustant 与 Deville(arXiv:1705.09793)。",
+     "contribution": "见证矩阵为显式的 $C_n=d_nI+a_nss^T+b_nee^T$,即标量矩阵的秩二扰动。通过参数间的初等不等式、秩二部分的谱分析及分块结构的正定性,得到指定的 $(c,\\sigma)$ 以及所有大 $n$ 下的间隙。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The hardest target: explicit parameter choices and several inequalities must be verified.",
+     "zh": "最难的目标:需要显式选取参数并验证多个不等式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses 0<c<1/2, c<σ and c^2+σ^2<1 are exactly those of prop:construction. The conclusion is ∃N ∀n≥N ∃C with C.PosDef (symmetric positive definite), unit diagonal, meanCorr C = c, stdCorr C = σ and WGap C. This is 'a positive definite correlation matrix with characteristic (c,σ) satisfying G in every sufficiently large dimension'. The definitions are identical to c1."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "14ecd3f91883b6ff8bcc6b3ba15fb16baeb6bb88fe23d96785d9bb6e281de4f0",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "4056d190a48f96066312fcbeed531060ef3cb0967df5708b4d22a5faa42b6901",
+    "audit_sha256": "c3ef3bdfc3787eb3f42ed52d51330b372baf049752cb2f35a2ebb59bb7780f0d"
+   }
+  },
+  {
+   "id": "direct-9e85499e0050f3f18f922681",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 10209..10410 sha256 9d442759c04f4238acba7c9b6f9427842e568b8c9321987696b1512121457757"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Theorem 1, item 1: eventual existence\ndef EventualExistence (c σ : ℝ) : Prop :=\n  ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n    IsCorrMat C ∧ meanCorr C = c ∧ stdCorr C = σ ∧ WGap C\n\n-- note.tex §1: A = {(c,σ) : c > 0, σ > 0, c^2 + σ^2 < 1}\ndef InA (c σ : ℝ) : Prop := 0 < c ∧ 0 < σ ∧ c ^ 2 + σ ^ 2 < 1\n\n-- Corollary (cor:all): pointwise classification on A, and a common threshold\n-- on every compact subset of the open region {(c,σ) ∈ A : c < 1/2, σ > c}.\ndef wishpool_target_prop : Prop :=\n  (∀ c σ : ℝ, InA c σ → (EventualExistence c σ ↔ c < 1 / 2 ∧ c < σ)) ∧\n  (∀ K : Set (ℝ × ℝ), IsCompact K →\n    K ⊆ {p : ℝ × ℝ | InA p.1 p.2 ∧ p.1 < 1 / 2 ∧ p.1 < p.2} →\n    ∃ N : ℕ, ∀ p ∈ K, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n      IsCorrMat C ∧ meanCorr C = p.1 ∧ stdCorr C = p.2 ∧ WGap C)\n",
+   "target_sha256": "84839462fb7c0c2fad4c8ad3b9d77a148def6a590e9d6411ed2f132df5eac33a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "84839462fb7c0c2fad4c8ad3b9d77a148def6a590e9d6411ed2f132df5eac33a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:27:42.297367656Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$; 'eventual existence with $\\mathcal G$' = $\\exists N\\,\\forall n\\ge N\\,\\exists$ correlation $C$ with $c(C)=c,\\sigma(C)=\\sigma,\\mathcal G(C)$. 'This open region' = $\\{(c,\\sigma)\\in A: c<1/2,\\ \\sigma>c\\}$.",
+     "domains": "$(c,\\sigma)\\in\\mathbb R^2$; $K\\subseteq\\mathbb R^2$; $N,n\\in\\mathbb N$.",
+     "quantifiers": "(i) $\\forall (c,\\sigma)\\in A$: EE$(c,\\sigma)\\iff c<1/2\\wedge\\sigma>c$. (ii) $\\forall K$ compact $\\subseteq$ region, $\\exists N\\ \\forall (c,\\sigma)\\in K\\ \\forall n\\ge N\\ \\exists C$ correlation with characteristic $(c,\\sigma)$ and $\\mathcal G$.",
+     "assumptions": "(i) $(c,\\sigma)\\in A$. (ii) $K$ compact and contained in the open region.",
+     "conclusions": "Pointwise equivalence and a uniform threshold on compacta.",
+     "boundaries": "$c=1/2$ and $\\sigma=c$ are negative cases; the empty compact set is trivially allowed.",
+     "nonvacuity": "Region nonempty (e.g. $(0.2,0.5)$); singletons are compact.",
+     "why_useful": "Completes SHG Theorems III.3–III.4 to the whole positive domain $A$ with uniform thresholds.",
+     "prerequisites": "Propositions prop:obstruction and prop:construction (c2, c4); continuity of construction parameters."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Classification on all of A with a compact-uniform dimension threshold",
+     "statement": "Setup: as in c1; “eventual existence at $(c,\\sigma)$” means there is $N$ such that for every $n\\ge N$ some $n\\times n$ correlation matrix $C$ has $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$. Let $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$. Theorem: (i) for every $(c,\\sigma)\\in A$, eventual existence holds iff $c<\\frac12$ and $\\sigma>c$. (ii) For every compact subset $K$ of the region $\\{(c,\\sigma)\\in A:c<\\frac12,\\ \\sigma>c\\}$ there is a single $N$ such that for all $(c,\\sigma)\\in K$ and all $n\\ge N$ some correlation matrix of size $n$ has $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$.",
+     "motivation": "Stepanov–Herrmann–Guhr Theorems III.3–III.4 treat only $A_1$ and $A_2$; this completes the picture on the whole positive domain.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it completes the results of Stepanov–Herrmann–Guhr Theorems III.3–III.4.",
+     "contribution": "Necessity comes from the obstruction (c2) and sufficiency from the construction (c4). Continuity of the construction parameters in $(c,\\sigma)$ gives a dimension threshold uniform over compact sets."
+    },
+    "zh": {
+     "title": "整个 A 上的分类及紧集上一致的维数阈值",
+     "statement": "设定:同 c1;“$(c,\\sigma)$ 处最终存在”指存在 $N$,使得对每个 $n\\ge N$ 都有 $n\\times n$ 相关矩阵 $C$ 满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。令 $A=\\{c>0,\\sigma>0,c^2+\\sigma^2<1\\}$。定理:(i) 对每个 $(c,\\sigma)\\in A$,最终存在当且仅当 $c<\\frac12$ 且 $\\sigma>c$。(ii) 对区域 $\\{(c,\\sigma)\\in A:c<\\frac12,\\ \\sigma>c\\}$ 的每个紧子集 $K$,存在统一的 $N$,使得对所有 $(c,\\sigma)\\in K$ 与所有 $n\\ge N$,都有 $n$ 阶相关矩阵满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。",
+     "motivation": "Stepanov–Herrmann–Guhr 的定理 III.3–III.4 只处理 $A_1$ 与 $A_2$;本结果把整个正区域补全。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;补全了 Stepanov–Herrmann–Guhr 定理 III.3–III.4。",
+     "contribution": "必要性来自障碍引理 (c2),充分性来自构造 (c4)。构造参数关于 $(c,\\sigma)$ 的连续性给出紧集上一致的维数阈值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Combines c2 and c4 with a compactness argument.",
+     "zh": "结合 c2、c4 与紧性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ddcfc6412cfa80ca16b408bb"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-e79c732a4bd2c8f4e8321998"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The pointwise part states `InA c σ → (EventualExistence c σ ↔ c < 1/2 ∧ c < σ)`, exactly the first sentence of cor:all. The uniform part quantifies over compact K contained in {(c,σ) ∈ A : c < 1/2, c < σ}, which is 'this open region'. It gives a single N working for every p ∈ K and every n ≥ N, matching 'one common dimension threshold works for all its points'. The empty compact set makes the uniform part trivially true for that K only; the part is not vacuous overall, since singletons and closed balls inside the region are valid K."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "b352bb4c71c2a8543878c9bff306a1250831eb5c7a37418069dda8c54bb0860b",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "77e12c2184c595620cde7e2f027d7da6a757573d5e8c1606e6926758837f16b2",
+    "audit_sha256": "ff27086e49aa26aba4fa5062ed0ff0d9f52b10e01fa28c64a72edf1627013eec"
+   }
+  },
+  {
+   "id": "direct-591cee16a6f3e536937c6e6e",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 11045..11160 sha256 f7e26240dcbfbd5da015f66a7cf09b892628884624bd2534ce2649387883b526; quote_2: bytes 11204..11548 sha256 b1cfcf67255b9b4be557a7c5ac6413991a6977e1923696d6b08ed6b56eb76f16"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: orthonormal eigenbasis H v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ H * v = v * Matrix.diagonal lam\n\n-- note.tex §4 (before prop:projectors): weights relative to a fixed unit vector u,\n-- w_j = <v_j, u>^2.\nnoncomputable def weightU {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ)\n    (u : EuclideanSpace ℝ (Fin n)) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j * u k) ^ 2\n\n-- note.tex §1 / Definition VI.1 of SHG with weights relative to u: the universal\n-- weight gap: for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef UnivGap {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (u : EuclideanSpace ℝ (Fin n)) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis H v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weightU v u i < weightU v u j\n\n-- eigenspace E_μ of H acting on Euclidean space\nnoncomputable def eigSp {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (μ : ℝ) :\n    Submodule ℝ (EuclideanSpace ℝ (Fin n)) :=\n  Module.End.eigenspace (Matrix.toEuclideanLin H) μ\n\n-- q_μ = ‖P_{E_μ} u‖^2\nnoncomputable def projMass {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ) (μ : ℝ)\n    (u : EuclideanSpace ℝ (Fin n)) : ℝ :=\n  ‖(eigSp H μ).starProjection u‖ ^ 2\n\n-- Proposition (prop:projectors). With μ0 the top eigenvalue, the condition\n-- q_0 < max_{j ≥ 1} q_j / m_j (max of empty family = 0) is encoded as the existence\n-- of a smaller eigenvalue μ with q_0 < q_μ / dim E_μ (equivalent since q_0 ≥ 0).\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 1 ≤ n → ∀ (H : Matrix (Fin n) (Fin n) ℝ), H.IsHermitian →\n    ∀ (u : EuclideanSpace ℝ (Fin n)), ‖u‖ = 1 →\n    ∀ μ0 : ℝ, eigSp H μ0 ≠ ⊥ → (∀ μ : ℝ, eigSp H μ ≠ ⊥ → μ ≤ μ0) →\n      (UnivGap H u ↔\n        ∃ μ : ℝ, eigSp H μ ≠ ⊥ ∧ μ < μ0 ∧\n          projMass H μ0 u < projMass H μ u / (Module.finrank ℝ (eigSp H μ) : ℝ))\n",
+   "target_sha256": "5d4ba1eb4f0f82e8d92af4c194f1b12986f12838df579c91df9af878ea2eed01",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d4ba1eb4f0f82e8d92af4c194f1b12986f12838df579c91df9af878ea2eed01",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:27:52.355283036Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For real symmetric $H$ and a unit vector $u$, weights in an orthonormal eigenbasis are $w_j=\\langle v_j,u\\rangle^2$. Universal weight gap: for every orthonormal eigenbasis and every index of a maximal eigenvalue another index has strictly larger weight. $E_0$ top eigenspace, $E_j$ eigenspaces of smaller distinct eigenvalues, $q_j=\\|P_{E_j}u\\|^2$ (orthogonal projection), $m_j=\\dim E_j$.",
+     "domains": "$n\\ge1$; $H$ real symmetric $n\\times n$; $u\\in\\mathbb R^n$ with $\\|u\\|=1$.",
+     "quantifiers": "For all $n\\ge1$, $H$, $u$: gap $\\iff q_0<\\max_{j\\ge1}q_j/m_j$.",
+     "assumptions": "$H$ real symmetric, $u$ a unit vector.",
+     "conclusions": "Universal weight gap iff $q_0<\\max_{1\\le j\\le r}q_j/m_j$ (empty max $=0$).",
+     "boundaries": "Scalar matrix ($r=0$): RHS is 0, gap fails. $q_j=0$ allowed.",
+     "nonvacuity": "Applied in cor:circle to $C=ss^T$; any real symmetric matrix qualifies.",
+     "why_useful": "Makes the universal quantifier over eigenbases in SHG Definition VI.1 explicit, handling repeated eigenvalues.",
+     "prerequisites": "Spectral theorem; existence of orthonormal bases with equal-magnitude components of a given vector."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Spectral-projection criterion for the universal weight gap",
+     "statement": "Let $H$ be a real symmetric $n\\times n$ matrix ($n\\ge1$) and $u$ a unit vector. For an orthonormal eigenbasis $v_j$ the weight of $v_j$ is $\\langle v_j,u\\rangle^2$. The universal weight gap means: for every orthonormal eigenbasis and every index of a maximal eigenvalue, some other index has strictly larger weight. Let $E_0$ be the top eigenspace and $E_1,\\dots,E_r$ the eigenspaces of the distinct smaller eigenvalues; put $q_j=\\|P_{E_j}u\\|^2$ ($P$ the orthogonal projection) and $m_j=\\dim E_j$. Then the universal weight gap holds iff $q_0<\\max_{1\\le j\\le r}q_j/m_j$, the maximum over an empty family being $0$.",
+     "motivation": "The gap definition quantifies over all eigenbases, which matters when eigenvalues repeat; this criterion makes that quantifier explicit and checkable.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it makes explicit Definition VI.1 of Stepanov, Herrmann and Guhr.",
+     "contribution": "Inside a repeated eigenspace one can choose an orthonormal basis in which the projection of $u$ has components of equal magnitude, so weights within an eigenspace can be spread evenly. The spectral theorem then reduces the universal statement to comparing $q_0$ with the best $q_j/m_j$."
+    },
+    "zh": {
+     "title": "普遍权重间隙的谱投影判据",
+     "statement": "设 $H$ 为实对称 $n\\times n$ 矩阵($n\\ge1$),$u$ 为单位向量。对标准正交特征基 $v_j$,$v_j$ 的权重为 $\\langle v_j,u\\rangle^2$。普遍权重间隙指:对每个标准正交特征基及最大特征值的每个指标,存在另一指标使权重严格更大。令 $E_0$ 为最大特征空间,$E_1,\\dots,E_r$ 为其余互异较小特征值的特征空间;记 $q_j=\\|P_{E_j}u\\|^2$($P$ 为正交投影),$m_j=\\dim E_j$。则普遍权重间隙成立当且仅当 $q_0<\\max_{1\\le j\\le r}q_j/m_j$,空族的最大值取 $0$。",
+     "motivation": "间隙的定义对所有特征基取量词,当特征值重复时尤为重要;本判据使这一量词显式且可检验。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它明确了 Stepanov、Herrmann 与 Guhr 的定义 VI.1。",
+     "contribution": "在重特征空间内可选取标准正交基,使 $u$ 的投影各分量大小相等,从而同一特征空间内的权重可均匀分配。再由谱定理把普遍性陈述化为比较 $q_0$ 与最优的 $q_j/m_j$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained linear algebra with no dependence on other targets.",
+     "zh": "自成一体的线性代数,不依赖其他目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Weights are taken relative to an arbitrary unit vector u, as the text preceding the proposition says, and `UnivGap` uses the same all-bases, all-top-indices quantification as G. The eigenspaces `Module.End.eigenspace (toEuclideanLin H) μ`, q = ‖starProjection u‖^2 and m = finrank are the source's objects. μ0 is pinned as the top eigenvalue by nontriviality and maximality. Replacing max_{j≥1} q_j/m_j (empty max = 0) by '∃ a smaller eigenvalue μ with q0 < qμ/mμ' is an exact equivalence. There are finitely many eigenvalues, so the max is attained, and q0 ≥ 0 makes the empty case false on both sides."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "3325ef57c9999e2b599c017074a1f91e851dabcaa8c162bfe9f6c129dbc0ee6f",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "e3d1370d5f95f24d5ca1407085d7dc05102167d2a6efc9a65c746b0bba4e1b8c",
+    "audit_sha256": "bec53299b155a905de004d888ec9b1d3f68470a08fb388dd9cb5921e81a6b083"
+   }
+  },
+  {
+   "id": "direct-fa5ef40b059e59ecc1e1e958",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 12372..12543 sha256 b7f2cc036caf99ecb328c1c99b494c4c32ba1f4acae73ce96f8b5894d18ef4e1"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Corollary (cor:circle): on the boundary circle c^2 + sigma^2 = 1, G holds iff c < 0.\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 2 ≤ n → ∀ C : Matrix (Fin n) (Fin n) ℝ, IsCorrMat C →\n    meanCorr C ^ 2 + stdCorr C ^ 2 = 1 → (WGap C ↔ meanCorr C < 0)\n",
+   "target_sha256": "84c81d44f4af86e368722840819cf21d679c8fcae81c3d0cb7f8ce3ba68532f0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "84c81d44f4af86e368722840819cf21d679c8fcae81c3d0cb7f8ce3ba68532f0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:28:01.580615479Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1.",
+     "domains": "$n\\ge2$; $C$ a real $n\\times n$ correlation matrix.",
+     "quantifiers": "For all $n\\ge2$ and correlation $C$ with $c(C)^2+\\sigma(C)^2=1$: $\\mathcal G(C)\\iff c(C)<0$.",
+     "assumptions": "$n\\ge2$, $C$ correlation, $c^2+\\sigma^2=1$.",
+     "conclusions": "$\\mathcal G(C)\\iff c<0$ (the 'in particular' is the contrapositive for $c\\ge0$).",
+     "boundaries": "$c=0$ included in the negative case.",
+     "nonvacuity": "$C=ss^T$ with $s\\in\\{\\pm1\\}^n$, e.g. $n=2$, $s=(1,-1)$ gives $c=-1$, $\\sigma=0$.",
+     "why_useful": "Settles the rank-one boundary of the legal half-disc (SHG Example II.4, Lemma VI.11).",
+     "prerequisites": "Proposition prop:projectors (c6); rank-one description $C=ss^T$ (SHG Lemma VI.11, Example II.4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Circular boundary c²+σ²=1: the weight gap holds iff c<0",
+     "statement": "Setup: as in c1 ($c(C)$, $\\sigma(C)$ the mean and standard deviation of the off-diagonal entries of a correlation matrix $C$; $\\mathcal G(C)$ the universal weight gap relative to $\\delta_n=(1,\\dots,1)/\\sqrt n$). Statement: for $n\\ge2$ and a correlation matrix $C$ with $c(C)^2+\\sigma(C)^2=1$, $\\mathcal G(C)$ holds if and only if $c(C)<0$. In particular none with $c\\ge0$ satisfies the universal gap.",
+     "motivation": "The circle $c^2+\\sigma^2=1$ is the rank-one boundary of the legal parameter half-disc (Stepanov–Herrmann–Guhr Example II.4, Lemma VI.11).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the rank-one description $C=ss^T$ from Stepanov–Herrmann–Guhr Lemma VI.11 and Example II.4.",
+     "contribution": "On the circle $C=ss^T$ with $s\\in\\{\\pm1\\}^n$, so the spectral-projection criterion (c6) applies directly. The top eigenspace is $\\mathrm{span}(s)$ and the comparison reduces to the sign of $c$."
+    },
+    "zh": {
+     "title": "圆周边界 c²+σ²=1:权重间隙成立当且仅当 c<0",
+     "statement": "设定:同 c1($c(C)$、$\\sigma(C)$ 为相关矩阵 $C$ 非对角元的均值与标准差;$\\mathcal G(C)$ 为相对 $\\delta_n=(1,\\dots,1)/\\sqrt n$ 的普遍权重间隙)。命题:对 $n\\ge2$ 及满足 $c(C)^2+\\sigma(C)^2=1$ 的相关矩阵 $C$,$\\mathcal G(C)$ 成立当且仅当 $c(C)<0$。特别地,$c\\ge0$ 时没有满足普遍间隙者。",
+     "motivation": "圆周 $c^2+\\sigma^2=1$ 是合法参数半圆盘的秩一边界(Stepanov–Herrmann–Guhr 例 II.4、引理 VI.11)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用 Stepanov–Herrmann–Guhr 引理 VI.11 与例 II.4 中的秩一刻画 $C=ss^T$。",
+     "contribution": "在该圆周上 $C=ss^T$,其中 $s\\in\\{\\pm1\\}^n$,故可直接应用谱投影判据 (c6)。最大特征空间为 $\\mathrm{span}(s)$,比较化为 $c$ 的符号。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short application of the c6 criterion to a rank-one matrix.",
+     "zh": "对秩一矩阵应用 c6 判据的简短应用。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-591cee16a6f3e536937c6e6e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For n ≥ 2 and a correlation matrix with `meanCorr C ^ 2 + stdCorr C ^ 2 = 1`, the Lean statement asserts `WGap C ↔ meanCorr C < 0`, which is the corollary's iff. The 'in particular' sentence is its immediate contrapositive. The hypothesis is satisfiable (C = ss^T) on both sides: for n = 2, s = (1,-1) gives c = -1, and C = ee^T gives c = 1."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "389f4c1dc26cd85ad939f7dad90de529cd5508d350677e23863ebe28733771ca",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "4c9eae87ebb4565b068004a9401cb4dec7cfeefcc3ab84178bbf2806d147dfc1",
+    "audit_sha256": "006eeeefde2b8266a08b8faf548f856510fe8ec4d3c91c908a979a46cb75232a"
+   }
+  },
+  {
+   "id": "direct-02b452aa56bb4f6e54136c8e",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 13115..13278 sha256 f19a17c78bc6a848e5d0c5fd65fa4ef4e0724a59a6f82229566c158da9123e14"
+   },
+   "lean": "import Mathlib\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Corollary (cor:zero): zero-mean positive definite correlation matrices with G.\ndef wishpool_target_prop : Prop :=\n  ∀ σ : ℝ, 0 < σ → σ < 1 →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n      C.PosDef ∧ (∀ i, C i i = 1) ∧ meanCorr C = 0 ∧ stdCorr C = σ ∧ WGap C\n",
+   "target_sha256": "1d9cd7dd7bca8d4b63cdb58a8a7567089ef699eb6ad0f61c4ee9cbffbfb35789",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1d9cd7dd7bca8d4b63cdb58a8a7567089ef699eb6ad0f61c4ee9cbffbfb35789",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:28:10.839335505Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c4.",
+     "domains": "$\\sigma\\in\\mathbb R$; $N,n\\in\\mathbb N$.",
+     "quantifiers": "$\\forall\\sigma\\in(0,1)\\ \\exists N\\ \\forall n\\ge N\\ \\exists C$ positive definite, unit diagonal, $c(C)=0$, $\\sigma(C)=\\sigma$, $\\mathcal G(C)$.",
+     "assumptions": "$0<\\sigma<1$.",
+     "conclusions": "Eventual existence of positive definite witnesses with zero mean.",
+     "boundaries": "$\\sigma=0$ and $\\sigma=1$ excluded (handled in cor:legal and cor:circle).",
+     "nonvacuity": "Any $\\sigma\\in(0,1)$, e.g. $1/2$.",
+     "why_useful": "Gives exact prescribed-variance zero-mean examples (cf. SHG Section VII), needed for the $c=0$ part of the half-disc classification; it adds positive definiteness beyond c9.",
+     "prerequisites": "The construction and moment calculation of prop:construction (c4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Zero mean: positive definite correlation matrices with c=0 and the weight gap",
+     "statement": "Setup: as in c1 and c4. Statement: for every fixed $0<\\sigma<1$ there is $N$ such that for every $n\\ge N$ there is a positive definite correlation matrix $C$ of size $n$ with $c(C)=0$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$.",
+     "motivation": "It provides exact prescribed-variance zero-mean examples (cf. Stepanov–Herrmann–Guhr Section VII) needed for the $c=0$ part of the half-disc classification.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it complements the zero-mean examples in Section VII of Stepanov–Herrmann–Guhr.",
+     "contribution": "It reuses the construction and moment calculation of the rank-two matrices of c4, adapted to $c=0$, and checks positive definiteness and the gap for large $n$."
+    },
+    "zh": {
+     "title": "零均值:具有权重间隙的 c=0 正定相关矩阵",
+     "statement": "设定:同 c1 与 c4。命题:对每个固定的 $0<\\sigma<1$,存在 $N$,使得对每个 $n\\ge N$ 都有 $n$ 阶正定相关矩阵 $C$ 满足 $c(C)=0$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。",
+     "motivation": "它给出方差精确指定的零均值例子(参见 Stepanov–Herrmann–Guhr 第 VII 节),是半圆盘分类中 $c=0$ 部分所需。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;补充 Stepanov–Herrmann–Guhr 第 VII 节的零均值例子。",
+     "contribution": "沿用 c4 的秩二矩阵构造与矩计算,调整到 $c=0$,并验证大 $n$ 时的正定性与间隙。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A variant of the c4 construction, to be read after it.",
+     "zh": "c4 构造的变体,宜在其后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-e79c732a4bd2c8f4e8321998"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every σ with 0<σ<1, the statement gives a threshold N such that each n ≥ N has a positive definite, unit-diagonal C with meanCorr C = 0, stdCorr C = σ and WGap C. This is exactly cor:zero. The quantifier order matches 'for every fixed σ ... in every sufficiently large dimension': N depends on σ."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "bbc1d894962db38675e3c6a12fc053589b8f4473bf4892bbfc208daceabd42d3",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "c3b85ce852b133dfb096a40a7eaf66167551c53e847c866ab46eaa8ca1c0205f",
+    "audit_sha256": "d31fa57f2e647f806c3eead3b363278a83999bf2c8442c49e41ccbced05edc32"
+   }
+  },
+  {
+   "id": "direct-1d4844c0e825bd41c325384d",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 14299..14491 sha256 0617e163e71278850f565c0c20ba24b8031d58ef15df8533667a8d02325edc5b"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: \"A correlation matrix is a real symmetric positive semidefinite matrix\n-- $C$ with $C_{ii}=1$.\"\ndef IsCorrMat {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  C.PosSemidef ∧ ∀ i, C i i = 1\n\n-- note.tex eq:moments: c(C) = 2/(n(n-1)) * sum_{i>j} C_ij\nnoncomputable def meanCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  2 / ((n : ℝ) * ((n : ℝ) - 1)) * ∑ i : Fin n, ∑ j : Fin n, if j < i then C i j else 0\n\n-- note.tex eq:moments: sigma(C) >= 0 with\n-- sigma(C)^2 = 2/(n(n-1)) * sum_{i>j} C_ij^2 - c(C)^2\nnoncomputable def stdCorr {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : ℝ :=\n  Real.sqrt (2 / ((n : ℝ) * ((n : ℝ) - 1)) *\n    (∑ i : Fin n, ∑ j : Fin n, if j < i then C i j ^ 2 else 0) - meanCorr C ^ 2)\n\n-- note.tex §1: orthonormal eigenbasis C v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ C * v = v * Matrix.diagonal lam\n\n-- note.tex §1: w_j = <v_j, δ_n>^2 with δ_n = (1,...,1)/sqrt n\nnoncomputable def weight {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j) ^ 2 / (n : ℝ)\n\n-- note.tex §1: G(C): for every orthonormal eigenbasis and every index of a maximal\n-- eigenvalue, another index has a strictly larger weight.\ndef WGap {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  ∀ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis C v lam →\n    ∀ i : Fin n, (∀ j, lam j ≤ lam i) → ∃ j : Fin n, j ≠ i ∧ weight v i < weight v j\n\n-- Theorem 1, item 1: eventual existence\ndef EventualExistence (c σ : ℝ) : Prop :=\n  ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ C : Matrix (Fin n) (Fin n) ℝ,\n    IsCorrMat C ∧ meanCorr C = c ∧ stdCorr C = σ ∧ WGap C\n\n-- Corollary (cor:legal): classification on the legal half-disc\ndef wishpool_target_prop : Prop :=\n  ∀ c σ : ℝ, 0 ≤ σ → c ^ 2 + σ ^ 2 ≤ 1 →\n    (EventualExistence c σ ↔ (0 ≤ c ∧ c < 1 / 2 ∧ c < σ ∧ c ^ 2 + σ ^ 2 < 1))\n",
+   "target_sha256": "12cbf4dd8476befd297a8514156ca4ed010c13f03784e8fb070dbcb613b68c50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "12cbf4dd8476befd297a8514156ca4ed010c13f03784e8fb070dbcb613b68c50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:28:20.557445046Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c5 (eventual existence).",
+     "domains": "$c,\\sigma\\in\\mathbb R$.",
+     "quantifiers": "For all $(c,\\sigma)$ with $\\sigma\\ge0$, $c^2+\\sigma^2\\le1$: EE$(c,\\sigma)\\iff(0\\le c<1/2\\wedge\\sigma>c\\wedge c^2+\\sigma^2<1)$.",
+     "assumptions": "$\\sigma\\ge0$ and $c^2+\\sigma^2\\le1$.",
+     "conclusions": "The stated equivalence.",
+     "boundaries": "Circle, $c=0$, $c<0$, $\\sigma=0$ all covered; $c=0$ is included in the positive case.",
+     "nonvacuity": "Positive case e.g. $(0,1/2)$; negative cases e.g. $(-1/2,1/2)$.",
+     "why_useful": "Complete eventual answer for every legal parameter pair, including zero/negative mean and the circle (SHG Section VII directions).",
+     "prerequisites": "Corollaries cor:all, cor:zero, cor:circle (c5, c8, c7); PSD bound $1+(n-1)c\\ge0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact eventual classification on the legal half-disc",
+     "statement": "Setup: as in c1; “eventual existence at $(c,\\sigma)$” means there is $N$ such that for every $n\\ge N$ some $n\\times n$ correlation matrix $C$ has $c(C)=c$, $\\sigma(C)=\\sigma$ and $\\mathcal G(C)$. Theorem: for every $(c,\\sigma)$ in the legal half-disc $\\{\\sigma\\ge0,\\ c^2+\\sigma^2\\le1\\}$, eventual existence holds exactly when $0\\le c<\\frac12$, $\\sigma>c$ and $c^2+\\sigma^2<1$.",
+     "motivation": "It gives a complete eventual answer for every legal parameter pair, including zero or negative mean and the circle (directions of Stepanov–Herrmann–Guhr Section VII).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the framework of Stepanov, Herrmann and Guhr.",
+     "contribution": "Positive mean is c5, zero mean is c8 and the circle is c7. Negative mean and $\\sigma=0$ are excluded using the positive semidefiniteness bound $1+(n-1)c\\ge0$ and the structure of the remaining cases."
+    },
+    "zh": {
+     "title": "合法半圆盘上的精确最终分类",
+     "statement": "设定:同 c1;“$(c,\\sigma)$ 处最终存在”指存在 $N$,使得对每个 $n\\ge N$ 都有 $n\\times n$ 相关矩阵 $C$ 满足 $c(C)=c$、$\\sigma(C)=\\sigma$ 且 $\\mathcal G(C)$。定理:对合法半圆盘 $\\{\\sigma\\ge0,\\ c^2+\\sigma^2\\le1\\}$ 中的每个 $(c,\\sigma)$,最终存在恰当 $0\\le c<\\frac12$、$\\sigma>c$ 且 $c^2+\\sigma^2<1$ 时成立。",
+     "motivation": "它对每个合法参数对给出完整的最终答案,包括零或负均值及圆周(Stepanov–Herrmann–Guhr 第 VII 节所指方向)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,建立在 Stepanov、Herrmann 与 Guhr 的框架之上。",
+     "contribution": "正均值情形为 c5,零均值为 c8,圆周为 c7。负均值与 $\\sigma=0$ 由半正定性界 $1+(n-1)c\\ge0$ 及其余情形的结构排除。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Assembles the other results into the full classification.",
+     "zh": "整合其他结果得到完整分类。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-9e85499e0050f3f18f922681"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-fa5ef40b059e59ecc1e1e958"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-02b452aa56bb4f6e54136c8e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The legal half-disc is given by the hypotheses 0 ≤ σ and c^2+σ^2 ≤ 1. The conclusion `EventualExistence c σ ↔ 0 ≤ c ∧ c < 1/2 ∧ c < σ ∧ c^2+σ^2 < 1` reproduces cor:legal exactly. Boundary behaviour agrees with the source: c = 0 with 0 < σ < 1 is positive, and c = σ = 0, σ = 0 with c > 0, the circle with c ≥ 0, and c < 0 are all negative."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "dd7fc8980029031801b0ff31dd53708c798c27e19286e51d207cf0e22256bedc",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "77d9beac86db4fc1545526581237af151ecb79c9c13e864e544c98e9ae5c6eca",
+    "audit_sha256": "7af2ad46d44adcb90ac7863ab20e0dc15c0594798a3af9e0fb04a75379b69a0b"
+   }
+  },
+  {
+   "id": "direct-bcec298a0a6df363b562323a",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "098be8ad303f92e1ba85f5c9e4056927956fec16ee98cabc48621b9a6151889e",
+    "bytes": 19964,
+    "locator": "quote_1: bytes 15214..15546 sha256 cef9e2d10901a6dd3f17f82599e59bc20b09365b658d2e7467c6cb7d8624762d"
+   },
+   "lean": "import Mathlib\n\n-- note.tex §1: orthonormal eigenbasis H v_j = λ_j v_j; the columns of `v` are the v_j.\ndef IsOrthEigenbasis {n : ℕ} (H : Matrix (Fin n) (Fin n) ℝ)\n    (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ) : Prop :=\n  v.transpose * v = 1 ∧ H * v = v * Matrix.diagonal lam\n\n-- weight relative to a unit vector u: w_j = <v_j, u>^2\ndef weightU {n : ℕ} (v : Matrix (Fin n) (Fin n) ℝ) (u : Fin n → ℝ) (j : Fin n) : ℝ :=\n  (∑ k : Fin n, v k j * u k) ^ 2\n\n-- Corollary (cor:symmetric)\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 3 ≤ n → ∀ (H : Matrix (Fin n) (Fin n) ℝ), H.IsHermitian →\n    ∀ (u : Fin n → ℝ), (∑ k : Fin n, u k ^ 2) = 1 →\n    ∀ τ r : ℝ, τ = H.trace / (n : ℝ) → r = u ⬝ᵥ H.mulVec u - τ → 0 < r →\n    (∃ (v : Matrix (Fin n) (Fin n) ℝ) (lam : Fin n → ℝ), IsOrthEigenbasis H v lam ∧\n        ∃ i : Fin n, (∀ j, lam j ≤ lam i) ∧ weightU v u i ≤ 1 / 2) →\n      (2 * (n : ℝ) / ((n : ℝ) - 2) * r ^ 2 ≤ ((H - τ • (1 : Matrix (Fin n) (Fin n) ℝ)) ^ 2).trace ∧\n       (H.PosSemidef → u ⬝ᵥ H.mulVec u ≤ H.trace / 2))\n",
+   "target_sha256": "46163575e5c84c0044bd97e7fff903f156a193cc4d7eafad7f055d8859770992",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "46163575e5c84c0044bd97e7fff903f156a193cc4d7eafad7f055d8859770992",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:28:30.747496198Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Weight relative to $u$ of eigenvector $v_j$ in an orthonormal eigenbasis: $\\langle v_j,u\\rangle^2$. Top eigenvector: eigenvector for a maximal eigenvalue.",
+     "domains": "$n\\ge3$; $H$ real symmetric $n\\times n$; $u\\in\\mathbb R^n$ with $\\sum u_k^2=1$.",
+     "quantifiers": "For all such $n,H,u$ with $r>0$: if some orthonormal eigenbasis has a top index with weight $\\le1/2$, then the trace inequality holds, and if moreover $H\\succeq0$ then $u^THu\\le\\operatorname{tr}H/2$.",
+     "assumptions": "$H$ symmetric, $\\|u\\|=1$, $r=u^THu-\\operatorname{tr}H/n>0$, a top eigenvector with weight $\\le1/2$; for the second claim additionally $H$ PSD.",
+     "conclusions": "$\\operatorname{tr}((H-\\tau I)^2)\\ge\\frac{2n}{n-2}r^2$; and under PSD, $u^THu\\le\\operatorname{tr}H/2$.",
+     "boundaries": "Weight exactly $1/2$ included; $r=0$ excluded.",
+     "nonvacuity": "Correlation matrices from c4 with $u=\\delta_n$ (there $r=(n-1)c>0$ and top weight $<1/2$).",
+     "why_useful": "Extends the obstruction beyond correlation matrices (SHG Remark IV.7, Section VII).",
+     "prerequisites": "Pair estimate and Cauchy–Schwarz from prop:obstruction (c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Centered spectral obstruction for real symmetric matrices relative to a unit vector",
+     "statement": "Let $H$ be a real symmetric $n\\times n$ matrix with $n\\ge3$, $u$ a unit vector, $\\tau=\\operatorname{tr}H/n$ and $r=u^THu-\\tau>0$. The weight of an eigenvector $v_j$ of an orthonormal eigenbasis relative to $u$ is $\\langle v_j,u\\rangle^2$; a top eigenvector is one for a maximal eigenvalue. If some orthonormal eigenbasis has a top eigenvector of weight at most $1/2$, then $\\operatorname{tr}\\big((H-\\tau I)^2\\big)\\ge\\frac{2n}{n-2}r^2$. If in addition $H$ is positive semidefinite, then $u^THu\\le\\operatorname{tr}H/2$.",
+     "motivation": "It extends the obstruction beyond correlation matrices, in the direction of Stepanov–Herrmann–Guhr Remark IV.7 and Section VII.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it addresses a direction raised in Remark IV.7 and Section VII of Stepanov, Herrmann and Guhr.",
+     "contribution": "It repeats the pair estimate and Cauchy–Schwarz argument of the correlation-matrix obstruction (c2) for general symmetric $H$ and general $u$, replacing the mean and variance of off-diagonal entries by the trace and the centered second moment."
+    },
+    "zh": {
+     "title": "相对单位向量的实对称矩阵的中心化谱障碍",
+     "statement": "设 $H$ 为 $n\\ge3$ 的实对称 $n\\times n$ 矩阵,$u$ 为单位向量,$\\tau=\\operatorname{tr}H/n$,$r=u^THu-\\tau>0$。标准正交特征基中特征向量 $v_j$ 相对 $u$ 的权重为 $\\langle v_j,u\\rangle^2$;最大特征向量指对应最大特征值者。若某个标准正交特征基中有权重至多为 $1/2$ 的最大特征向量,则 $\\operatorname{tr}\\big((H-\\tau I)^2\\big)\\ge\\frac{2n}{n-2}r^2$。若 $H$ 还是半正定的,则 $u^THu\\le\\operatorname{tr}H/2$。",
+     "motivation": "它把障碍推广到相关矩阵之外,对应 Stepanov–Herrmann–Guhr 注记 IV.7 与第 VII 节所指方向。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;回应 Stepanov、Herrmann 与 Guhr 注记 IV.7 及第 VII 节提出的方向。",
+     "contribution": "对一般对称 $H$ 与一般 $u$ 重复相关矩阵障碍 (c2) 中的配对估计与 Cauchy–Schwarz 论证,把非对角元的均值与方差换成迹与中心化二阶矩。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A generalization of c2 to general symmetric matrices.",
+     "zh": "c2 向一般对称矩阵的推广。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ddcfc6412cfa80ca16b408bb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The assumptions are: H real symmetric (`IsHermitian` over ℝ), n ≥ 3, ∑ u_k^2 = 1, τ = tr H / n, r = uᵀHu − τ > 0, and a top eigenvector of weight ⟨v_i,u⟩^2 ≤ 1/2 in some orthonormal eigenbasis. These are exactly the source's. The conclusion `2n/(n-2)·r^2 ≤ tr((H − τI)^2)` matches. The PSD clause `H.PosSemidef → uᵀHu ≤ tr H / 2` is placed under the same hypotheses, which is how 'If also' reads. Every inequality and constant agrees with cor:symmetric."
+   },
+   "provenance": {
+    "whole_key": "2530b4503e52d79b5ce69a609cd93047ec2e8484bf0598dc3e0ed787b8015180",
+    "child_key": "c5e69eff24d6d359c48cc56f69ad19138f0e94a530b90eeca368850168b3e94c",
+    "whole_proposal_sha256": "00a208ec592e3de79616a2d2eabea55fc2c49c687118ed3e3c4b178bd19720d8",
+    "whole_audit_sha256": "fcaca20049247d5bb022ec76d7242d415219c6592a88efc2c47068ede70714c1",
+    "proposal_sha256": "8171868149c6c4422227f3924d5206efa6b9f640c69c85fcc5fb446bb1385311",
+    "audit_sha256": "382a74c9af9c70f787c4f0ba8d93fd2656e1f5da0c094be29ed08b03a303719b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,668 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "shao-zhao-italian-cycle-closed-form",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24485551-a-general-deficit-extension-of-shao-and-zhao-s-italian-cycle-domination",
+  "revision": "dd7b28d8a28cd9acc924e3a725e1fc73df06625c",
+  "tree": "056606382d60753671a81ee207200f0b2f19fa10"
+ },
+ "archive_sha256": "fb9c05aef017a7d9c76b41dcec7211f399f778779c4adfe501d1ab46d9fadfe5",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24485551\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24485552\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14920, \"sha256\": \"fb9c05aef017a7d9c76b41dcec7211f399f778779c4adfe501d1ab46d9fadfe5\", \"url\": \"/api/v1/collected-papers/shao-zhao-italian-cycle-closed-form/files/source?version=2\"}, \"work\": \"shao-zhao-italian-cycle-closed-form\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f332dbf056354df8d1a33089",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 3359..3520 sha256 784755ec947edf731ac36f382642a7050b93f5b7e5748868e9aa8e139ff6f4da; quote_2: bytes 1663..1774 sha256 72331630f75b40fafc0715da0107b486e9ed4d82137847bba2ff3c76e7fe7134; quote_3: bytes 2996..3036 sha256 ff395e6470b0380ab79621b343210a79771d3fd33f878da2e558ee8fc75c0c26"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: an Italian dominating function on a graph G is f : V → {0,1,2} such that\n-- f(v) = 0 implies that the sum of f over the neighbours of v is ≥ 2; its weight is ∑ f(v).\n-- `italianCount G k` = d_I(G,k), the number of such functions of weight k (labelled, no symmetry\n-- identification). For G = cycleGraph n (n ≥ 3), vertex i has exactly the neighbours i-1, i+1,\n-- so the condition is the source's f(i)=0 ⇒ f(i-1)+f(i+1) ≥ 2.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source convention: binom(u,v) = 0 unless 0 ≤ v ≤ u, ordinary binomial otherwise.\ndef binomZ (u v : ℤ) : ℚ :=\n  if 0 ≤ v ∧ v ≤ u then (Nat.choose u.toNat v.toNat : ℚ) else 0\n\n-- Source: r = j - n, s = 2n - j, Z_{n,j} = (n/s) binom(s,r) if r ≥ 0, 2r ≤ n, s > 0, else 0.\ndef Zterm (n j : ℕ) : ℚ :=\n  let r : ℤ := (j : ℤ) - n\n  let s : ℤ := 2 * (n : ℤ) - j\n  if 0 ≤ r ∧ 2 * r ≤ n ∧ 0 < s then (n : ℚ) / (s : ℚ) * binomZ s r else 0\n\n-- Source: E_{n,j} = 3 if 3 ∣ n and 3j = 4n, else 0.\ndef Eterm (n j : ℕ) : ℚ :=\n  if 3 ∣ n ∧ 3 * j = 4 * n then 3 else 0\n\n-- Source eq. (term): c = j-2a-4b, t = n-j+a+b, m = t+b,\n-- G_{n,j}(a,b) = (n/m) binom(m,b) binom(c+t-1,c) binom(c+t,a) if c ≥ 0 and t ≥ 1, else 0.\ndef Gterm (n j a b : ℕ) : ℚ :=\n  let c : ℤ := (j : ℤ) - 2 * a - 4 * b\n  let t : ℤ := (n : ℤ) - j + a + b\n  let m : ℤ := t + b\n  if 0 ≤ c ∧ 1 ≤ t then\n    (n : ℚ) / (m : ℚ) * binomZ m b * binomZ (c + t - 1) c * binomZ (c + t) a\n  else 0\n\n-- Theorem 1 (eq. main).\ndef wishpool_target_prop : Prop :=\n  ∀ n j : ℕ, 3 ≤ n → j ≤ 2 * n →\n    (italianCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℚ) =\n      Zterm n j + Eterm n j +\n        ∑ b ∈ Finset.range (j + 1), ∑ a ∈ Finset.range (j + 1), Gterm n j a b\n",
+   "target_sha256": "deeaa5bcc340ec5b61b49e8b8465110033a3626f42a442e87d44e6960322b928",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "deeaa5bcc340ec5b61b49e8b8465110033a3626f42a442e87d44e6960322b928",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:15:44.362910988Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$C_n$ is the cycle on labelled vertices $\\mathbb Z/n\\mathbb Z$. An Italian dominating function is $f:V\\to\\{0,1,2\\}$ with $f(i)=0\\Rightarrow f(i-1)+f(i+1)\\ge2$; its weight is $\\sum_i f(i)$; $d_I(C_n,k)$ counts such functions of weight $k$ (no identification under symmetries). For integers $u,v$, $\\binom uv=0$ unless $0\\le v\\le u$, else the ordinary binomial. With $r=j-n$, $s=2n-j$: $Z_{n,j}=\\frac ns\\binom sr$ if $r\\ge0$, $2r\\le n$, $s>0$, else $0$. $E_{n,j}=3$ if $3\\mid n$ and $3j=4n$, else $0$. For $a,b\\ge0$, $c=j-2a-4b$, $t=n-j+a+b$, $m=t+b$, $G_{n,j}(a,b)=\\frac nm\\binom mb\\binom{c+t-1}{c}\\binom{c+t}{a}$ if $c\\ge0$ and $t\\ge1$, else $0$.",
+     "domains": "$n,j\\in\\mathbb N$; $a,b\\in\\{0,\\dots,j\\}$; $c,t,m,r,s\\in\\mathbb Z$; the right side is a rational number (each term is in fact an integer sum).",
+     "quantifiers": "For all $n$ and all $j$ with $n\\ge3$ and $0\\le j\\le 2n$: identity holds.",
+     "assumptions": "$n\\ge3$, $0\\le j\\le2n$.",
+     "conclusions": "$d_I(C_n,2n-j)=Z_{n,j}+E_{n,j}+\\sum_{b=0}^{j}\\sum_{a=0}^{j}G_{n,j}(a,b)$.",
+     "boundaries": "$j=0$ (all-two function, count 1) and $j=2n$ (weight 0, count 0) are included; $n=3$ included. Division in $Z$ and $G$ is only used on branches where $s>0$, $m\\ge1$.",
+     "nonvacuity": "Hypotheses hold e.g. for $n=3,j=0$: $d_I(C_3,6)=1$ and the right side is $G_{3,0}(0,0)=1$. The note's verify.py checks all coefficients for $3\\le n\\le40$.",
+     "why_useful": "Answers Shao--Zhao's fourth future-work direction (general-deficit cycle formulas) with a positive finite sum; it underlies the generating function, stable range and exclusion polynomial results.",
+     "prerequisites": "Local deficit rule $y_i=2\\Rightarrow y_{i-1}+y_{i+1}\\le2$ (Shao--Zhao Cor. 3.2); gap decomposition at zeros; cycle-marking (rooting) argument; weak compositions and slot choices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed binomial-sum formula for Italian domination counts on cycles at every deficit",
+     "statement": "Let $C_n$ be the cycle on labelled vertices $\\mathbb Z/n\\mathbb Z$. An Italian dominating function is $f:V\\to\\{0,1,2\\}$ with $f(i)=0\\Rightarrow f(i-1)+f(i+1)\\ge2$; its weight is $\\sum_i f(i)$, and $d_I(C_n,k)$ counts such functions of weight $k$ (no identification under symmetries). Take $\\binom uv=0$ unless $0\\le v\\le u$. With $r=j-n$, $s=2n-j$, put $Z_{n,j}=\\frac ns\\binom sr$ if $r\\ge0$, $2r\\le n$, $s>0$, else $0$; and $E_{n,j}=3$ if $3\\mid n$ and $3j=4n$, else $0$. For $a,b\\ge0$ let $c=j-2a-4b$, $t=n-j+a+b$, $m=t+b$, and $G_{n,j}(a,b)=\\frac nm\\binom mb\\binom{c+t-1}{c}\\binom{c+t}{a}$ if $c\\ge0$ and $t\\ge1$, else $0$. Then for all $n\\ge3$ and $0\\le j\\le2n$: $d_I(C_n,2n-j)=Z_{n,j}+E_{n,j}+\\sum_{b=0}^{j}\\sum_{a=0}^{j}G_{n,j}(a,b)$. The cases $j=0$ and $j=2n$ are included.",
+     "motivation": "Shao and Zhao gave explicit formulas for $d_I(C_n,2n-j)$ only for deficits $j\\le5$ and asked for general $j$ (fourth future-work direction, their Section 9). This gives a positive finite sum for every deficit.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It extends Theorem 7.1 of P. Shao and C. Zhao (arXiv:2610.00108) and uses their Corollary 3.2 (deficit reformulation).",
+     "contribution": "Rewrite a labelled function as a deficit word, using the local rule that a 2 has neighbour sum at most 2. Cut the word at its zeros into gaps and treat the exceptional gap $22$ separately. Marking a vertex counts periodic words without passing to rotation classes. Counting weak compositions and slot choices then gives the terms $Z$, $E$ and $G$."
+    },
+    "zh": {
+     "title": "在每个亏量下圈的意大利控制数的二项和封闭公式",
+     "statement": "设 $C_n$ 为带标号顶点 $\\mathbb Z/n\\mathbb Z$ 上的圈。意大利控制函数是满足 $f(i)=0\\Rightarrow f(i-1)+f(i+1)\\ge2$ 的 $f:V\\to\\{0,1,2\\}$,其权重为 $\\sum_i f(i)$,$d_I(C_n,k)$ 表示权重为 $k$ 的此类函数的个数(不按对称性等同)。约定 $\\binom uv$ 除 $0\\le v\\le u$ 外均为 $0$。令 $r=j-n$,$s=2n-j$,当 $r\\ge0$、$2r\\le n$、$s>0$ 时 $Z_{n,j}=\\frac ns\\binom sr$,否则为 $0$;当 $3\\mid n$ 且 $3j=4n$ 时 $E_{n,j}=3$,否则为 $0$。对 $a,b\\ge0$,令 $c=j-2a-4b$,$t=n-j+a+b$,$m=t+b$,当 $c\\ge0$ 且 $t\\ge1$ 时 $G_{n,j}(a,b)=\\frac nm\\binom mb\\binom{c+t-1}{c}\\binom{c+t}{a}$,否则为 $0$。则对所有 $n\\ge3$ 与 $0\\le j\\le2n$:$d_I(C_n,2n-j)=Z_{n,j}+E_{n,j}+\\sum_{b=0}^{j}\\sum_{a=0}^{j}G_{n,j}(a,b)$。包含 $j=0$ 与 $j=2n$ 的情形。",
+     "motivation": "Shao 与 Zhao 只给出了亏量 $j\\le5$ 时 $d_I(C_n,2n-j)$ 的显式公式,并询问一般 $j$ 的情形(其第 9 节第四个未来工作方向)。本结果对每个亏量给出了正的有限和。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它推广了 P. Shao 与 C. Zhao 的定理 7.1(arXiv:2610.00108),并使用了他们的推论 3.2(亏量重述)。",
+     "contribution": "利用局部规则(取值为 2 的点其邻点之和至多为 2)把带标号函数改写为亏量字。在零处把字切成若干间隔,并把例外间隔 $22$ 单独处理。标记一个顶点即可在不取旋转类的情况下计数周期字。再数弱组合与插槽选择,得到 $Z$、$E$、$G$ 各项。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The proof is the paper's core gap-decomposition argument and the other cycle results build on it.",
+     "zh": "该证明是本文核心的间隔分解论证,其余圈的结果都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`italianCount (SimpleGraph.cycleGraph n) k` counts maps Fin n → Fin 3 with `f v = 0 → 2 ≤ ∑ w ∈ neighborFinset v, f w` and total weight k; for n ≥ 3 the neighbour finset of i is exactly {i-1, i+1}, so this is the source's condition f(i)=0 ⇒ f(i-1)+f(i+1) ≥ 2 on labelled ℤ/nℤ, with no symmetry quotient. `binomZ` implements the source convention (0 unless 0 ≤ v ≤ u). Zterm, Eterm and Gterm transcribe r=j-n, s=2n-j, c=j-2a-4b, t=n-j+a+b, m=t+b in ℤ with the same case conditions, and divisions happen only where s>0 or m ≥ t ≥ 1. The double sum over `Finset.range (j+1)` matches 0 ≤ a,b ≤ j. The hypotheses `3 ≤ n → j ≤ 2*n` are exactly the source's, and since j ≤ 2n the ℕ subtraction `2*n - j` is exact. Values are compared in ℚ, which is harmless because the left side is a natural number."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "de50a849cb79dc8b958c1c9dd29aef5bc9a9941cafd97489d348f1b6f434ede4",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "bafc73b993c5011e2d131269b75c9a7567fbfe52dd6f518d0bdc8d24aa0cbe3f",
+    "audit_sha256": "ffa241e5bf93f1e2cb47c291bdd4c24cc7a6f2c51e10b4505a7c8bcdec251b02"
+   }
+  },
+  {
+   "id": "direct-d82f8946d4dc79cae9a026eb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 6791..7231 sha256 819757b4357dc090e65a793019d3d4c06768bf8229cba4552fedd05aa43b6275; quote_2: bytes 6337..6391 sha256 f718f304c452afc5c0ae7356970328dc1898ec6a40a37cd9825fa94159f2e52c; quote_3: bytes 6638..6684 sha256 902d7271f42d73990579b8a3746235696990f17127b66913a04fcbf1bf2a979d"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For cycleGraph n with n ≥ 3 the neighbours of i are i ± 1.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source §2: A_n(z) = ∑_{j=0}^{2n} d_I(C_n, 2n-j) z^j.\nnoncomputable def Apoly (n : ℕ) : Polynomial ℤ :=\n  ∑ j ∈ Finset.range (2 * n + 1),\n    Polynomial.C (italianCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℤ) * Polynomial.X ^ j\n\n-- Source §2: P(x,z) = 1-(1+z)x-(z^2+z^3)x^2-z^4x^3+z^5x^4+z^7x^5, as a polynomial in x\n-- (outer variable) with coefficients in ℤ[z] (z = C X).\nnoncomputable def Pxz : Polynomial (Polynomial ℤ) :=\n  let z : Polynomial (Polynomial ℤ) := Polynomial.C Polynomial.X\n  let x : Polynomial (Polynomial ℤ) := Polynomial.X\n  1 - (1 + z) * x - (z ^ 2 + z ^ 3) * x ^ 2 - z ^ 4 * x ^ 3 + z ^ 5 * x ^ 4 + z ^ 7 * x ^ 5\n\n-- -x ∂_x log P = -x P_x / P as a formal power series in x over ℤ[z]\n-- (P has x^0-coefficient 1, so it is invertible).\nnoncomputable def logDerivSeries : PowerSeries (Polynomial ℤ) :=\n  -(PowerSeries.X * ((Polynomial.derivative Pxz : Polynomial (Polynomial ℤ)) :\n      PowerSeries (Polynomial ℤ))) *\n    PowerSeries.invOfUnit (Pxz : PowerSeries (Polynomial ℤ)) 1\n\n-- Corollary 2: generating function, weighted recurrence, total recurrence and initial values.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 3 ≤ n → Apoly n = PowerSeries.coeff n logDerivSeries) ∧\n  (∀ n : ℕ, 3 ≤ n →\n    Apoly (n + 5) =\n      (1 + Polynomial.X) * Apoly (n + 4) + (Polynomial.X ^ 2 + Polynomial.X ^ 3) * Apoly (n + 3)\n        + Polynomial.X ^ 4 * Apoly (n + 2) - Polynomial.X ^ 5 * Apoly (n + 1)\n        - Polynomial.X ^ 7 * Apoly n) ∧\n  (∀ n : ℕ, 3 ≤ n →\n    (Apoly (n + 5)).eval 1 =\n      2 * (Apoly (n + 4)).eval 1 + 2 * (Apoly (n + 3)).eval 1 + (Apoly (n + 2)).eval 1\n        - (Apoly (n + 1)).eval 1 - (Apoly n).eval 1) ∧\n  (Apoly 3).eval 1 = 23 ∧ (Apoly 4).eval 1 = 60 ∧ (Apoly 5).eval 1 = 167 ∧\n  (Apoly 6).eval 1 = 467 ∧ (Apoly 7).eval 1 = 1297\n",
+   "target_sha256": "0c3442ea8cb8f549fc4a79146650e3468c515c5c6fafde836893d8b33b6dd016",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0c3442ea8cb8f549fc4a79146650e3468c515c5c6fafde836893d8b33b6dd016",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:15:55.622805571Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$d_I(C_n,k)$ as in c1. $A_n(z)=\\sum_{j=0}^{2n}d_I(C_n,2n-j)z^j\\in\\mathbb Z[z]$. $P(x,z)=1-(1+z)x-(z^2+z^3)x^2-z^4x^3+z^5x^4+z^7x^5$. $-x\\partial_x\\log P=-xP_x/P$, a formal power series in $x$ over $\\mathbb Z[z]$ (P has $x^0$-coefficient 1, hence is invertible). $a_n=A_n(1)$.",
+     "domains": "$n\\in\\mathbb N$; $z$ a formal variable; $x$ a formal power-series variable.",
+     "quantifiers": "For all $n\\ge3$: the coefficient identity, the weighted recurrence, the total recurrence; plus five specific values.",
+     "assumptions": "$n\\ge3$ for each identity.",
+     "conclusions": "(i) $A_n(z)=[x^n](-xP_x(x,z)/P(x,z))$; (ii) $A_{n+5}=(1+z)A_{n+4}+(z^2+z^3)A_{n+3}+z^4A_{n+2}-z^5A_{n+1}-z^7A_n$; (iii) $a_{n+5}=2a_{n+4}+2a_{n+3}+a_{n+2}-a_{n+1}-a_n$; (iv) $(a_3,\\dots,a_7)=(23,60,167,467,1297)$.",
+     "boundaries": "Only $n\\ge3$; the series coefficients at $x^1,x^2$ are given no interpretation and are not asserted.",
+     "nonvacuity": "Every $n\\ge3$ qualifies; $a_3=23$ is the total count on $C_3$.",
+     "why_useful": "Gives a rational bivariate generating function and answers Shao--Zhao's second future-work direction (total-count recurrence); used for the growth corollary.",
+     "prerequisites": "Gap decomposition and zero-marking argument of Theorem (c1); $-x\\partial_x\\log(1-H)=x\\partial_x\\sum H^m/m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Logarithmic generating function and order-five recurrences for cycle Italian domination polynomials",
+     "statement": "Let $A_n(z)=\\sum_{j=0}^{2n}d_I(C_n,2n-j)z^j$ for $n\\ge3$, with $d_I$ as in the cycle formula. Let $P(x,z)=1-(1+z)x-(z^2+z^3)x^2-z^4x^3+z^5x^4+z^7x^5$; since $P$ has constant term 1 in $x$, $-x\\partial_x\\log P=-xP_x/P$ is a formal power series in $x$ over $\\mathbb Z[z]$. Then for every $n\\ge3$: (i) $A_n(z)=[x^n]\\bigl(-x\\partial_x\\log P(x,z)\\bigr)$; (ii) $A_{n+5}=(1+z)A_{n+4}+(z^2+z^3)A_{n+3}+z^4A_{n+2}-z^5A_{n+1}-z^7A_n$; (iii) with $a_n=A_n(1)$, $a_{n+5}=2a_{n+4}+2a_{n+3}+a_{n+2}-a_{n+1}-a_n$; and (iv) $(a_3,a_4,a_5,a_6,a_7)=(23,60,167,467,1297)$. Nothing is asserted about the coefficients of $x^1,x^2$.",
+     "motivation": "This gives a rational bivariate generating function and answers Shao and Zhao's second future-work direction, a recurrence for the total counts. It is also the tool for the growth-rate results.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It answers a question of Shao and Zhao (arXiv:2610.00108, Section 9).",
+     "contribution": "The gap decomposition and zero-marking argument express the counts through a power series $H$ in $x$ and $z$, with $A_n$ the coefficient of $x^n$ in $x\\partial_x\\sum_m H^m/m=-x\\partial_x\\log(1-H)$. The denominator is the quintic $P$, which gives the weighted order-five recurrence. Setting $z=1$ gives the recurrence for the totals."
+    },
+    "zh": {
+     "title": "圈的意大利控制多项式的对数型生成函数与五阶递推",
+     "statement": "对 $n\\ge3$,令 $A_n(z)=\\sum_{j=0}^{2n}d_I(C_n,2n-j)z^j$,其中 $d_I$ 同圈公式中的定义。令 $P(x,z)=1-(1+z)x-(z^2+z^3)x^2-z^4x^3+z^5x^4+z^7x^5$;因 $P$ 关于 $x$ 的常数项为 1,故 $-x\\partial_x\\log P=-xP_x/P$ 是 $\\mathbb Z[z]$ 上关于 $x$ 的形式幂级数。则对每个 $n\\ge3$:(i) $A_n(z)=[x^n]\\bigl(-x\\partial_x\\log P(x,z)\\bigr)$;(ii) $A_{n+5}=(1+z)A_{n+4}+(z^2+z^3)A_{n+3}+z^4A_{n+2}-z^5A_{n+1}-z^7A_n$;(iii) 记 $a_n=A_n(1)$,则 $a_{n+5}=2a_{n+4}+2a_{n+3}+a_{n+2}-a_{n+1}-a_n$;(iv) $(a_3,a_4,a_5,a_6,a_7)=(23,60,167,467,1297)$。对 $x^1,x^2$ 的系数不作任何断言。",
+     "motivation": "这给出了有理的二元生成函数,并回答了 Shao 与 Zhao 的第二个未来工作方向,即总数的递推。它也是增长率结果的工具。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。它回答了 Shao 与 Zhao 的一个问题(arXiv:2610.00108,第 9 节)。",
+     "contribution": "间隔分解与零点标记论证把计数用关于 $x,z$ 的幂级数 $H$ 表示,$A_n$ 是 $x\\partial_x\\sum_m H^m/m=-x\\partial_x\\log(1-H)$ 中 $x^n$ 的系数。分母是五次多项式 $P$,由此得到带权的五阶递推。令 $z=1$ 即得总数的递推。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows the same decomposition as the main formula but is a more formal power-series computation.",
+     "zh": "它沿用主公式的分解,但是更偏形式幂级数的计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f332dbf056354df8d1a33089"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Apoly n = ∑_{j=0}^{2n} C(d_I(C_n,2n-j)) X^j` is the source's A_n(z) (it uses ℤ[z] coefficients rather than ℚ[z], which is equivalent because the coefficients are integers). `Pxz` is P(x,z)=1-(1+z)x-(z^2+z^3)x^2-z^4x^3+z^5x^4+z^7x^5 with x as the outer variable. `-x ∂_x log P` is encoded as -(X·P_x)·P⁻¹ via `invOfUnit P 1`, which is the true inverse because P(0,z)=1; this is the standard formal meaning of the log-derivative. The four conjuncts are: the coefficient identity for n ≥ 3, the weighted order-five recurrence for n ≥ 3 (computed in ℤ[X], so subtraction is exact), the z=1 total recurrence for n ≥ 3 (evaluated in ℤ), and the five initial values. Together they match the corollary exactly, and the statement makes no claim about coefficients at x^1 or x^2, as in the source."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "c12a9a8f334ffe6b9e3acae9439ae1325a12e970392b56e4c6c4d91e81fbbfd5",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "cc35835ee9fb0804146aff7aaddaf73096005f9e80ffea5fde757ed5d14a1859",
+    "audit_sha256": "5f38d1fd5aef0fc8ed76035440a4bf5d18beefefb602b1aa0a8a75417cc1ac1e"
+   }
+  },
+  {
+   "id": "direct-e18311b95e8efaeff1ab5884",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 8626..8769 sha256 e2033c8fc7a101ed9f8c2ebc562b5affee7a4b32e58e59ab5c911311e23b94f1"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For cycleGraph n with n ≥ 3 the neighbours of i are i ± 1.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Corollary 3: for each fixed j, d_I(C_n, 2n-j) agrees for n ≥ max(3, j+1) with a polynomial\n-- in n of degree j and leading coefficient 1/j!.\ndef wishpool_target_prop : Prop :=\n  ∀ j : ℕ, ∃ p : Polynomial ℚ, p.natDegree = j ∧ p.leadingCoeff = 1 / (Nat.factorial j : ℚ) ∧\n    ∀ n : ℕ, max 3 (j + 1) ≤ n →\n      (italianCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℚ) = p.eval (n : ℚ)\n",
+   "target_sha256": "972c09639d42ba1bba1ada63e061fbcb01c4545955d3b26d897b1bdd4d5778c9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "972c09639d42ba1bba1ada63e061fbcb01c4545955d3b26d897b1bdd4d5778c9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:05.256592374Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$d_I(C_n,k)$ as in c1.",
+     "domains": "$j,n\\in\\mathbb N$; polynomial with rational coefficients.",
+     "quantifiers": "For every $j\\ge0$ there exists a polynomial $p\\in\\mathbb Q[X]$ of degree $j$ and leading coefficient $1/j!$ such that for all $n\\ge\\max(3,j+1)$, $d_I(C_n,2n-j)=p(n)$.",
+     "assumptions": "$n\\ge\\max(3,j+1)$.",
+     "conclusions": "Existence of such $p$ with $\\deg p=j$, leading coefficient $1/j!$, agreeing with $d_I(C_n,2n-j)$ on the range.",
+     "boundaries": "$j=0$: constant polynomial $1$ (degree 0, leading coefficient $1/0!=1$). Endpoint $n=\\max(3,j+1)$ included.",
+     "nonvacuity": "For every $j$ the range $n\\ge\\max(3,j+1)$ is infinite; e.g. $j=1$: $d_I(C_n,2n-1)=n$.",
+     "why_useful": "Provides a concrete sufficient stable range for Lemma 3.4 of Shao--Zhao (eventual polynomiality).",
+     "prerequisites": "Theorem c1 (for $n>j$ only the $G$ terms survive, each polynomial of degree $\\le j-a-3b$; the pair $a=b=0$ gives $\\binom nj$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit stable range for polynomiality of fixed-deficit cycle coefficients",
+     "statement": "For each fixed $j\\ge0$ there is a polynomial $p\\in\\mathbb Q[X]$ of degree $j$ and leading coefficient $1/j!$ such that $d_I(C_n,2n-j)=p(n)$ for all $n\\ge\\max(3,j+1)$. For $j=0$ this is the constant $1$; for $j=1$ it is $d_I(C_n,2n-1)=n$.",
+     "motivation": "It gives a concrete range on which the coefficients of fixed deficit are polynomial in $n$, and it makes the eventual polynomiality of Lemma 3.4 of Shao and Zhao explicit.",
+     "credit": "Haobo Ma and Wenlin Zhang. It strengthens Lemma 3.4 of Shao and Zhao (arXiv:2610.00108) with an explicit range.",
+     "contribution": "For $n>j$ the terms $Z$ and $E$ of the closed formula vanish, so only the $G$ terms remain. Each $G$ term is a polynomial in $n$ of degree at most $j-a-3b$. The pair $a=b=0$ contributes $\\binom nj$, which fixes the degree $j$ and the leading coefficient $1/j!$."
+    },
+    "zh": {
+     "title": "固定亏量下圈系数多项式性质的显式稳定范围",
+     "statement": "对每个固定的 $j\\ge0$,存在次数为 $j$、首项系数为 $1/j!$ 的多项式 $p\\in\\mathbb Q[X]$,使得对所有 $n\\ge\\max(3,j+1)$ 都有 $d_I(C_n,2n-j)=p(n)$。$j=0$ 时为常数 $1$;$j=1$ 时 $d_I(C_n,2n-1)=n$。",
+     "motivation": "它给出固定亏量系数关于 $n$ 为多项式的具体范围,使 Shao 与 Zhao 引理 3.4 中的最终多项式性质变得显式。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它用显式范围加强了 Shao 与 Zhao 的引理 3.4(arXiv:2610.00108)。",
+     "contribution": "当 $n>j$ 时,封闭公式中的 $Z$ 与 $E$ 项为零,只剩 $G$ 项。每个 $G$ 项是 $n$ 的多项式,次数至多为 $j-a-3b$。$a=b=0$ 一项贡献 $\\binom nj$,由此确定次数 $j$ 与首项系数 $1/j!$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short consequence of the closed formula, so it is a good second target once that formula is available.",
+     "zh": "它是封闭公式的简短推论,在有了该公式之后是不错的第二个目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f332dbf056354df8d1a33089"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement `∀ j, ∃ p : ℚ[X], p.natDegree = j ∧ p.leadingCoeff = 1/j! ∧ ∀ n ≥ max 3 (j+1), d_I(C_n,2n-j) = p.eval n` is the source corollary word for word: for each j, the coefficient agrees with a polynomial of degree j and leading coefficient 1/j! on the stated range. The case j=0 (p=1, natDegree 0, leading coefficient 1) is handled correctly, and since n > j the ℕ subtraction 2n-j is exact. The statement is not vacuous because every j has infinitely many admissible n, which together pin down p."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "f6b584ee561fb90ef1e62db7298b5eddacee2da41a415881a404fc73e4d0e8cd",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "fadd13893a265382960673e5004f2938cc89daceed28b84534d37174c1b79241",
+    "audit_sha256": "64e84945c76e9bedca5155fe99019fbc934949fa1f251a48c338de9baf2b2c1a"
+   }
+  },
+  {
+   "id": "direct-a1a434eac0d1b97e936d1481",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 9555..9807 sha256 1b51d1e42a4577e885bb529cbd38e77a755302dc03e72e7023dc51d1751ce94f"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For cycleGraph n with n ≥ 3 the neighbours of i are i ± 1.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source Cor. 4: T(n,j) = [z^j](1+z+z^2)^n.\nnoncomputable def Ttri (n j : ℕ) : ℚ :=\n  ((1 + Polynomial.X + Polynomial.X ^ 2 : Polynomial ℚ) ^ n).coeff j\n\n-- Source Cor. 4: F_j(n) = T(n,j) - d_I(C_n, 2n-j)  (computed in ℚ).\nnoncomputable def Fexcl (j n : ℕ) : ℚ :=\n  Ttri n j - (italianCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℚ)\n\n-- Corollary 4.\ndef wishpool_target_prop : Prop :=\n  (∀ j n : ℕ, j ≤ 4 → 3 ≤ n → j ≤ 2 * n → Fexcl j n = 0) ∧\n  (∀ j : ℕ, 5 ≤ j →\n    ∃ p : Polynomial ℚ, p.natDegree = j - 4 ∧\n      p.leadingCoeff = 2 / (Nat.factorial (j - 5) : ℚ) ∧\n      ∀ n : ℕ, j + 1 ≤ n → Fexcl j n = p.eval (n : ℚ))\n",
+   "target_sha256": "e36a43fac55f25c156ca8b630a3351b0611813c1bbc911ccc20222dcfabd3ded",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e36a43fac55f25c156ca8b630a3351b0611813c1bbc911ccc20222dcfabd3ded",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:15.355834589Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$d_I(C_n,k)$ as in c1; $T(n,j)=[z^j](1+z+z^2)^n$ (number of all words in $\\{0,1,2\\}^n$ of deficit $j$); $F_j(n)=T(n,j)-d_I(C_n,2n-j)$.",
+     "domains": "$j,n\\in\\mathbb N$; values in $\\mathbb Q$; polynomial in $\\mathbb Q[X]$.",
+     "quantifiers": "(i) For all $j\\le4$ and $n\\ge3$ with $j\\le2n$: $F_j(n)=0$. (ii) For all $j\\ge5$ there exists $p\\in\\mathbb Q[X]$ of degree exactly $j-4$ and leading coefficient $2/(j-5)!$ with $F_j(n)=p(n)$ for all $n\\ge j+1$.",
+     "assumptions": "As in the quantifiers.",
+     "conclusions": "Vanishing for $j\\le4$; for $j\\ge5$ polynomiality on $n\\ge j+1$ with exact degree $j-4$ and leading coefficient $2/(j-5)!$.",
+     "boundaries": "$j=5$: degree 1, leading coefficient 2 (matches $F_5(n)=2n$ for $n\\ge4$). Endpoint $n=j+1$ included.",
+     "nonvacuity": "Each $j$ has infinitely many admissible $n$; the low-deficit paragraph gives $d_I(C_n,2n-5)=T(n,5)-2n$ for $n\\ge4$.",
+     "why_useful": "Determines the exact degree and leading term of the exclusion polynomial, strengthening the degree bound in Lemma 3.4 of Shao--Zhao.",
+     "prerequisites": "Deficit reformulation; forbidden triples $122,221,222$ have deficit $\\ge5$; decomposition into positive runs and cyclic marking."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exclusion polynomial: vanishing for $j\\le4$, degree $j-4$ and leading coefficient $2/(j-5)!$",
+     "statement": "Let $T(n,j)=[z^j](1+z+z^2)^n$ and $F_j(n)=T(n,j)-d_I(C_n,2n-j)$. (i) For $j\\le4$, $F_j(n)=0$ for all $n\\ge3$ with $j\\le2n$. (ii) For every $j\\ge5$ there is a polynomial $p\\in\\mathbb Q[X]$ of degree exactly $j-4$ and leading coefficient $2/(j-5)!$ with $F_j(n)=p(n)$ for all $n\\ge j+1$. For $j=5$ this gives $F_5(n)=2n$ for $n\\ge4$.",
+     "motivation": "$T(n,j)$ counts all words in $\\{0,1,2\\}^n$ of deficit $j$, so $F_j$ counts the words that are not Italian. Its degree and leading term show how many words are excluded.",
+     "credit": "Haobo Ma and Wenlin Zhang. It strengthens the degree bound in Lemma 3.4 of Shao and Zhao (arXiv:2610.00108).",
+     "contribution": "In terms of deficit words, the forbidden triples $122$, $221$ and $222$ each have deficit at least 5. This gives vanishing for $j\\le4$. For larger $j$, the words containing a forbidden triple are decomposed into positive runs with cyclic marking. This gives the polynomial for $n\\ge j+1$, its exact degree $j-4$ and its leading coefficient."
+    },
+    "zh": {
+     "title": "排除多项式:$j\\le4$ 时为零,$j\\ge5$ 时次数为 $j-4$、首项系数为 $2/(j-5)!$",
+     "statement": "令 $T(n,j)=[z^j](1+z+z^2)^n$,$F_j(n)=T(n,j)-d_I(C_n,2n-j)$。(i) 当 $j\\le4$ 时,对所有满足 $j\\le2n$ 的 $n\\ge3$,$F_j(n)=0$。(ii) 对每个 $j\\ge5$,存在次数恰为 $j-4$、首项系数为 $2/(j-5)!$ 的多项式 $p\\in\\mathbb Q[X]$,使得对所有 $n\\ge j+1$ 有 $F_j(n)=p(n)$。$j=5$ 时,对 $n\\ge4$ 有 $F_5(n)=2n$。",
+     "motivation": "$T(n,j)$ 计数 $\\{0,1,2\\}^n$ 中亏量为 $j$ 的所有字,因此 $F_j$ 计数不是意大利控制函数的字。其次数与首项刻画了被排除的字的数量。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它加强了 Shao 与 Zhao 引理 3.4 中的次数上界(arXiv:2610.00108)。",
+     "contribution": "就亏量字而言,禁止三元组 $122$、$221$、$222$ 的亏量都至少为 5,由此得到 $j\\le4$ 时为零。对更大的 $j$,把含禁止三元组的字分解为正的游程并作循环标记,得到 $n\\ge j+1$ 时的多项式及其精确次数 $j-4$ 与首项系数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs only the deficit reformulation and a run-decomposition count, with no use of the closed formula.",
+     "zh": "它只需要亏量重述与游程分解计数,不依赖封闭公式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Ttri n j` is the coefficient [z^j](1+z+z^2)^n in ℚ[X], and `Fexcl j n = T(n,j) - d_I(C_n,2n-j)` is computed in ℚ, so no truncation occurs. Part (i) quantifies over j ≤ 4, n ≥ 3 and j ≤ 2n, exactly as the source does. Part (ii) states that for every j ≥ 5 there is p ∈ ℚ[X] with natDegree j-4 (exact ℕ subtraction because j ≥ 5) and leading coefficient 2/(j-5)!, agreeing with F_j(n) for all n ≥ j+1. This is the source's 'F_j(n) is a polynomial in n of degree exactly j-4 with leading coefficient 2/(j-5)!' with the same range."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "2b5623f6d2c6e461f649fde845b12ee9897788858ab06d7a92464375a53f2023",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "0a77183e468ee3dbdb626e9b7d14235e4a5673cc95c585bfe558952acd2ba02e",
+    "audit_sha256": "4cac33860e2bbc79987588273c3fd1bc55d469a42fa38b33654351a4bf02a6af"
+   }
+  },
+  {
+   "id": "direct-189f51ad0bd099fbcc27708e",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 11995..12178 sha256 6ce6de971bdd31bf36efbbda4fa88bddad6a56752d988e006e62fd8a951471c7"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For cycleGraph n with n ≥ 3 the neighbours of i are i ± 1.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source §2: a_n = A_n(1) = ∑_{k=0}^{2n} d_I(C_n, k), the total cycle count.\nnoncomputable def cycleTotal (n : ℕ) : ℕ :=\n  ∑ k ∈ Finset.range (2 * n + 1), italianCount (SimpleGraph.cycleGraph n) k\n\n-- Corollary 5: λ ∈ (2.784, 2.785) is the unique root of largest modulus of\n-- q(u) = u^5-2u^4-2u^3-u^2+u+1, a_n ~ λ^n, and a_{n+1}/a_n → λ.\ndef wishpool_target_prop : Prop :=\n  ∃ lam : ℝ, (2.784 : ℝ) < lam ∧ lam < 2.785 ∧\n    lam ^ 5 - 2 * lam ^ 4 - 2 * lam ^ 3 - lam ^ 2 + lam + 1 = 0 ∧\n    (∀ w : ℂ, w ^ 5 - 2 * w ^ 4 - 2 * w ^ 3 - w ^ 2 + w + 1 = 0 → w ≠ (lam : ℂ) →\n      ‖w‖ < lam) ∧\n    Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (cycleTotal n : ℝ))\n      (fun n : ℕ => lam ^ n) ∧\n    Filter.Tendsto (fun n : ℕ => (cycleTotal (n + 1) : ℝ) / (cycleTotal n : ℝ))\n      Filter.atTop (nhds lam)\n",
+   "target_sha256": "1567503ce6cf145cb6df44827f93040512ad1282204f7444bdc449f1042088a1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1567503ce6cf145cb6df44827f93040512ad1282204f7444bdc449f1042088a1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:26.041630567Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n=A_n(1)=\\sum_{k=0}^{2n}d_I(C_n,k)$, the total number of Italian dominating functions on $C_n$ (c1, c2). $q(u)=u^5-2u^4-2u^3-u^2+u+1$.",
+     "domains": "$n\\in\\mathbb N$; $\\lambda\\in\\mathbb R$; roots of $q$ range over $\\mathbb C$.",
+     "quantifiers": "There exists real $\\lambda$ with $2.784<\\lambda<2.785$, $q(\\lambda)=0$, every other complex root having modulus $<\\lambda$, such that $a_n\\sim\\lambda^n$ and $a_{n+1}/a_n\\to\\lambda$ as $n\\to\\infty$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "$\\lambda$ is the unique root of largest modulus of $q$, lies in $(2.784,2.785)$, $a_n/\\lambda^n\\to1$ and $a_{n+1}/a_n\\to\\lambda$.",
+     "boundaries": "Asymptotic statement; small $n$ (where the formula $a_n$ for $n<3$ is not the paper's object) do not affect limits.",
+     "nonvacuity": "Source: $q(2.784)<0<q(2.785)$ locates the root; totals $23,60,167,467,1297$ grow with ratio near 2.78.",
+     "why_useful": "Establishes the cycle-growth observation in Section 8.5(8) of Shao--Zhao.",
+     "prerequisites": "Corollary c2 ($a_n=\\sum\\lambda_i^n$ from the log-derivative); analysis of $H(x,1)$ and Pringsheim-type argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Growth rate of total Italian domination counts on cycles",
+     "statement": "Let $a_n=\\sum_{k=0}^{2n}d_I(C_n,k)$ and $q(u)=u^5-2u^4-2u^3-u^2+u+1$. There is a real root $\\lambda$ of $q$ with $2.784<\\lambda<2.785$ such that every other complex root has modulus less than $\\lambda$. Moreover $a_n\\sim\\lambda^n$ and $a_{n+1}/a_n\\to\\lambda$.",
+     "motivation": "It confirms the observation on cycle growth in Section 8.5(8) of Shao and Zhao: the totals $23,60,167,467,1297$ grow with ratio close to 2.78.",
+     "credit": "Haobo Ma and Wenlin Zhang. It proves an observation of Shao and Zhao (arXiv:2610.00108, Section 8.5(8)).",
+     "contribution": "By the logarithmic generating function, $a_n$ is the sum of the $n$th powers of the roots of $q$. The proof analyses $H(x,1)$ with a Pringsheim-type argument to identify the dominant root. It shows that this root is unique and lies in $(2.784,2.785)$, since $q(2.784)<0<q(2.785)$. The asymptotics and the ratio limit follow."
+    },
+    "zh": {
+     "title": "圈的意大利控制总数的增长率",
+     "statement": "令 $a_n=\\sum_{k=0}^{2n}d_I(C_n,k)$,$q(u)=u^5-2u^4-2u^3-u^2+u+1$。则 $q$ 有一个实根 $\\lambda$,满足 $2.784<\\lambda<2.785$,且其余复根的模均小于 $\\lambda$。并且 $a_n\\sim\\lambda^n$,$a_{n+1}/a_n\\to\\lambda$。",
+     "motivation": "它证实了 Shao 与 Zhao 第 8.5(8) 节关于圈增长的观察:总数 $23,60,167,467,1297$ 的增长比接近 2.78。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它证明了 Shao 与 Zhao 的一个观察(arXiv:2610.00108,第 8.5(8) 节)。",
+     "contribution": "由对数型生成函数,$a_n$ 等于 $q$ 的各根的 $n$ 次幂之和。证明用 Pringsheim 型论证分析 $H(x,1)$ 以确定主导根,并证明该根唯一且位于 $(2.784,2.785)$ 内(因 $q(2.784)<0<q(2.785)$)。渐近式与比值极限随之得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an analytic consequence of the total-count recurrence.",
+     "zh": "它是总数递推的分析推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d82f8946d4dc79cae9a026eb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cycleTotal n = ∑_{k ≤ 2n} d_I(C_n,k)` equals A_n(1)=a_n, since every Italian weight lies in 0..2n. The statement asserts a real λ in (2.784, 2.785) that is a root of q(u)=u^5-2u^4-2u^3-u^2+u+1, with every other complex root of q having strictly smaller modulus. That is exactly 'the unique root of largest modulus'. It also asserts `IsEquivalent atTop a_n λ^n` and `a_{n+1}/a_n → λ`, which are the source's two limits. The values of a_n at n<3 (degenerate cycleGraph) and any division by zero at those n cannot affect statements about the limit as n → ∞."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "f7916bdd706bcc6f5c563c9bd51cffddf743916f46f2fecb296ad925f7ce3631",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "995d9f5914ac0991fbec6c7a7e45a59ec801df4b0632ebb6a8b900756d7a91e9",
+    "audit_sha256": "6b8357523f91cbc41ef4d39ecbe955dc4692ce398a507624b0ec778efb6f5bb0"
+   }
+  },
+  {
+   "id": "direct-9ef9b995783069d9e253b73b",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 13204..13385 sha256 6588cf3584b85b547a35f34b01df50cff44b61abb8007fddd7352eb19eddaf3f"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For pathGraph n the neighbours of i are i ± 1 when present.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source Cor. 6: p_n = ∑_k d_I(P_n, k) (weights range over 0..2n).\nnoncomputable def pathTotal (n : ℕ) : ℕ :=\n  ∑ k ∈ Finset.range (2 * n + 1), italianCount (SimpleGraph.pathGraph n) k\n\n-- Corollary 6, with λ characterised as in Corollary 5 (the root of\n-- q(u) = u^5-2u^4-2u^3-u^2+u+1 of largest modulus, lying in (2.784, 2.785)).\ndef wishpool_target_prop : Prop :=\n  ∃ lam : ℝ, (2.784 : ℝ) < lam ∧ lam < 2.785 ∧\n    lam ^ 5 - 2 * lam ^ 4 - 2 * lam ^ 3 - lam ^ 2 + lam + 1 = 0 ∧\n    (∀ w : ℂ, w ^ 5 - 2 * w ^ 4 - 2 * w ^ 3 - w ^ 2 + w + 1 = 0 → w ≠ (lam : ℂ) →\n      ‖w‖ < lam) ∧\n    ∃ C : ℝ, 0 < C ∧\n      Asymptotics.IsEquivalent Filter.atTop (fun n : ℕ => (pathTotal n : ℝ))\n        (fun n : ℕ => C * lam ^ n) ∧\n      Filter.Tendsto (fun n : ℕ => (pathTotal (n + 1) : ℝ) / (pathTotal n : ℝ))\n        Filter.atTop (nhds lam)\n",
+   "target_sha256": "4bdf1e7c7177904380269a25bbabe916a2e3a148927d0f2c50b7cccb2eae23d5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4bdf1e7c7177904380269a25bbabe916a2e3a148927d0f2c50b7cccb2eae23d5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:35.795160613Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_n$ is the path on $n$ vertices; $d_I(P_n,k)$ counts Italian dominating functions on $P_n$ of weight $k$ (same definition as c1, using the path's neighbourhoods); $p_n=\\sum_k d_I(P_n,k)$. $\\lambda$ is as in c5: the root of $q(u)=u^5-2u^4-2u^3-u^2+u+1$ of largest modulus, in $(2.784,2.785)$.",
+     "domains": "$n\\in\\mathbb N$; $\\lambda,C\\in\\mathbb R$.",
+     "quantifiers": "There exist $\\lambda$ (characterised as in c5) and $C>0$ with $p_n\\sim C\\lambda^n$ and $p_{n+1}/p_n\\to\\lambda$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "$p_n\\sim C\\lambda^n$ for some $C>0$, and $p_{n+1}/p_n\\to\\lambda$.",
+     "boundaries": "Asymptotic; finite $n$ irrelevant.",
+     "nonvacuity": "$p_n$ is a well-defined positive count for every $n\\ge1$ (verify.py lists path counts for lengths 1--9).",
+     "why_useful": "Proves the path part of Shao--Zhao §8.5(8)--(9): paths and cycles share the growth ratio.",
+     "prerequisites": "Nine-state transfer matrix, primitivity ($M^4>0$), Perron--Frobenius theorem; Corollary c5 to identify $\\mu=\\lambda$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Total Italian domination counts on paths grow like $C\\lambda^n$ with the cycle growth rate",
+     "statement": "Let $P_n$ be the path on $n$ vertices, $d_I(P_n,k)$ the number of Italian dominating functions $f:V\\to\\{0,1,2\\}$ of weight $k$ (zeros need neighbour sum at least 2), and $p_n=\\sum_k d_I(P_n,k)$. Let $\\lambda\\in(2.784,2.785)$ be the root of $q(u)=u^5-2u^4-2u^3-u^2+u+1$ of largest modulus. Then there is a constant $C>0$ with $p_n\\sim C\\lambda^n$. In particular $p_{n+1}/p_n\\to\\lambda$.",
+     "motivation": "It proves the path part of Shao and Zhao's observation: paths and cycles have the same total-count growth ratio.",
+     "credit": "Haobo Ma and Wenlin Zhang. It proves an observation of Shao and Zhao (arXiv:2610.00108, Section 8.5(8)-(9)) and uses the Perron-Frobenius theorem.",
+     "contribution": "A nine-state transfer matrix $M$ counts the path functions. It is primitive, since $M^4>0$, so Perron-Frobenius gives $p_n\\sim C\\mu^n$ for its dominant eigenvalue $\\mu$. The growth rate of the cycle totals identifies $\\mu=\\lambda$."
+    },
+    "zh": {
+     "title": "路的意大利控制总数以与圈相同的增长率按 $C\\lambda^n$ 增长",
+     "statement": "设 $P_n$ 为 $n$ 个顶点的路,$d_I(P_n,k)$ 为权重为 $k$ 的意大利控制函数 $f:V\\to\\{0,1,2\\}$ 的个数(取值 0 的点其邻点之和至少为 2),$p_n=\\sum_k d_I(P_n,k)$。设 $\\lambda\\in(2.784,2.785)$ 为 $q(u)=u^5-2u^4-2u^3-u^2+u+1$ 模最大的根。则存在常数 $C>0$ 使 $p_n\\sim C\\lambda^n$。特别地 $p_{n+1}/p_n\\to\\lambda$。",
+     "motivation": "它证明了 Shao 与 Zhao 观察中关于路的部分:路与圈的总数增长比相同。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它证明了 Shao 与 Zhao 的一个观察(arXiv:2610.00108,第 8.5(8)-(9) 节),并使用了 Perron-Frobenius 定理。",
+     "contribution": "用一个九状态转移矩阵 $M$ 计数路上的函数。它是本原的($M^4>0$),故由 Perron-Frobenius 定理,$p_n\\sim C\\mu^n$,其中 $\\mu$ 为其主特征值。再由圈的总数的增长率得 $\\mu=\\lambda$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs a transfer-matrix and Perron-Frobenius argument on top of the cycle growth result.",
+     "zh": "它在圈的增长结果之上还需要转移矩阵与 Perron-Frobenius 论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-189f51ad0bd099fbcc27708e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`pathTotal n` sums `italianCount (pathGraph n) k` over all possible weights 0..2n, which is the source's p_n = ∑_k d_I(P_n,k). The source's 'same λ as in Corollary 5' is encoded by restating Corollary 5's characterisation (a root of q in (2.784, 2.785) with all other complex roots strictly smaller in modulus). That characterisation determines λ uniquely, so it is the same constant. The conclusion ∃ C > 0 with p_n ~ Cλ^n and p_{n+1}/p_n → λ is exactly the source's statement."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "68f9962b41005f0a44d5082f55e4316ce8ef096417ad5116c0dc75f20ecb9680",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "1b8bfcafabd9570160bb5c3c08e1c7a87930389f1aedd15b4d3749e5174fc05b",
+    "audit_sha256": "abf6e9e4fad709b330919331694839ddd630fe07ff2240127d6ca1c2a8b96a6d"
+   }
+  },
+  {
+   "id": "direct-dbf64c3df677bc9400ea74a5",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 14818..15040 sha256 d32e0871db9efd4a67a89ac5d8036f26c84c1f889b67ca208139c6e1882193df"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2). For cycleGraph n with n ≥ 3 the neighbours of i are i ± 1.\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Source Cor. 7: r(G,k) = number of Roman dominating functions f : V → {0,1,2} of weight k:\n-- each vertex labelled zero must have a neighbour labelled two.\nopen Classical in\nnoncomputable def romanCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → ∃ w, G.Adj v w ∧ f w = 2) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- Corollary 7 (differences computed in ℤ).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n →\n    (∀ j : ℕ, j ≤ 3 →\n      (italianCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℤ) -\n        (romanCount (SimpleGraph.cycleGraph n) (2 * n - j) : ℤ) = 0) ∧\n    (italianCount (SimpleGraph.cycleGraph n) (2 * n - 4) : ℤ) -\n        (romanCount (SimpleGraph.cycleGraph n) (2 * n - 4) : ℤ) = (n : ℤ) ∧\n    (italianCount (SimpleGraph.cycleGraph n) (2 * n - 5) : ℤ) -\n        (romanCount (SimpleGraph.cycleGraph n) (2 * n - 5) : ℤ) = (n : ℤ) * ((n : ℤ) - 3)\n",
+   "target_sha256": "b6b06589e34e6101bafd28376b1e79e64a65144b5e136cc51f24283d3460d18c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b6b06589e34e6101bafd28376b1e79e64a65144b5e136cc51f24283d3460d18c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:46.478892018Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$d_I(C_n,k)$ as in c1. A Roman dominating function is $f:V\\to\\{0,1,2\\}$ in which each vertex labelled zero has a neighbour labelled two; $r(C_n,k)$ counts those of weight $k$ on the labelled cycle.",
+     "domains": "$n,j\\in\\mathbb N$; differences in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge3$: for all $0\\le j\\le3$ the difference is 0; at $j=4$ it is $n$; at $j=5$ it is $n(n-3)$.",
+     "assumptions": "$n\\ge3$.",
+     "conclusions": "$d_I(C_n,2n-j)-r(C_n,2n-j)=0$ ($j\\le3$), $=n$ ($j=4$), $=n(n-3)$ ($j=5$).",
+     "boundaries": "$n=3$ included (then the $j=5$ difference is 0).",
+     "nonvacuity": "Every $n\\ge3$ qualifies; e.g. $n=4,j=4$: the functions $1,0,1,2$-type ($121$ deficit pattern) give difference 4.",
+     "why_useful": "Makes Remark 7.4 of Shao--Zhao quantitative and explains why the Roman formulas of Deepak et al. also count Italian functions for $j\\le3$.",
+     "prerequisites": "Deficit reformulation; Italian-but-not-Roman iff some zero has both neighbours one (deficit pattern $121$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Italian minus Roman domination counts on cycles at deficits up to five",
+     "statement": "A Roman dominating function is $f:V\\to\\{0,1,2\\}$ in which each vertex labelled 0 has a neighbour labelled 2; $r(C_n,k)$ counts those of weight $k$ on the labelled cycle. For all $n\\ge3$, the difference $d_I(C_n,2n-j)-r(C_n,2n-j)$ is $0$ for $0\\le j\\le3$, is $n$ for $j=4$, and is $n(n-3)$ for $j=5$.",
+     "motivation": "It makes Remark 7.4 of Shao and Zhao quantitative. It also explains why the Roman formulas of Deepak et al. also count Italian functions for $j\\le3$.",
+     "credit": "Haobo Ma and Wenlin Zhang. As the note says, the result can also be derived from Theorem 2.4 of Deepak, Alwardi and Indiramma (2021) and Theorem 7.1 of Shao and Zhao (2026).",
+     "contribution": "Via the deficit reformulation, an Italian function fails to be Roman exactly when some zero has both neighbours equal to 1, which is the deficit pattern $121$. This pattern has deficit at least 4, so nothing differs for $j\\le3$. Counting such words at deficits 4 and 5 gives $n$ and $n(n-3)$."
+    },
+    "zh": {
+     "title": "圈上意大利控制与罗马控制计数在亏量至多为五时的差",
+     "statement": "罗马控制函数是满足每个取值 0 的顶点都有取值 2 的邻点的 $f:V\\to\\{0,1,2\\}$;$r(C_n,k)$ 表示带标号圈上权重为 $k$ 的此类函数个数。对所有 $n\\ge3$,差 $d_I(C_n,2n-j)-r(C_n,2n-j)$ 在 $0\\le j\\le3$ 时为 $0$,$j=4$ 时为 $n$,$j=5$ 时为 $n(n-3)$。",
+     "motivation": "它使 Shao 与 Zhao 的注 7.4 变得定量,并解释了为什么 Deepak 等人的罗马控制公式在 $j\\le3$ 时也计数意大利控制函数。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。如文中所述,该结果也可由 Deepak、Alwardi 与 Indiramma(2021)的定理 2.4 和 Shao 与 Zhao(2026)的定理 7.1 推出。",
+     "contribution": "通过亏量重述,意大利控制函数不是罗马控制函数,当且仅当存在某个零点其两个邻点都取 1,即亏量模式 $121$。该模式的亏量至少为 4,故 $j\\le3$ 时无差别。在亏量 4 与 5 时数这类字,得到 $n$ 与 $n(n-3)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and elementary: a direct count of words with the single pattern $121$ at small deficit.",
+     "zh": "它自成一体且初等:直接数小亏量下含单一模式 $121$ 的字。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`romanCount` requires every zero vertex to have an adjacent vertex labelled 2, which is the source's definition of a Roman dominating function, on the same labelled cycle; `italianCount` is as in c1. For every n ≥ 3 the statement asserts, with the subtraction done in ℤ, that the difference is 0 for all j ≤ 3, equals n at j=4, and equals n(n-3) at j=5. This is exactly the corollary, and the n=3 boundary is included. The ℕ subtraction 2n-j is exact since 2n ≥ 6 ≥ j. Spot checks agree: for n=3, j=4 the difference is 3 (the functions (1,1,0) are Italian but not Roman), and for j=5 it is 0."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "40269c6daaba4c12056fa60bd26735423875b6b2f84173fca8acf6aae4c7fe53",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "3bf2c7e50651026916a95d73aad798af90fcbfab7319b944e621165a48e0279c",
+    "audit_sha256": "6b749d0628e4576dbe77ddf4ee209a94c667abc3e04e3842eb89954caaafa57f"
+   }
+  },
+  {
+   "id": "direct-d1d723f4bdc91d0af0c19e6c",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "70b061ff118ce27ad5175850ef8b971d26877ae6912b91a18b0cca2d8e6006c9",
+    "bytes": 21070,
+    "locator": "quote_1: bytes 15726..15937 sha256 c9b54c059d81be3abf47d321db2840f1326ca97172e864021782450984031c22"
+   },
+   "lean": "import Mathlib\n\n-- Source §1: d_I(G,k) = number of Italian dominating functions f : V → {0,1,2} of weight k\n-- (f(v) = 0 ⇒ ∑_{w ~ v} f(w) ≥ 2).\nopen Classical in\nnoncomputable def italianCount {V : Type} [Fintype V] (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun f : V → Fin 3 =>\n    (∀ v, f v = 0 → 2 ≤ ∑ w ∈ G.neighborFinset v, (f w : ℕ)) ∧\n      ∑ v, (f v : ℕ) = k)).card\n\n-- The star K_{1,m}: one centre joined to m leaves.\nabbrev star (m : ℕ) : SimpleGraph (Fin 1 ⊕ Fin m) := completeBipartiteGraph (Fin 1) (Fin m)\n\n-- Weight polynomial D_I(K_{1,m}, u) = ∑_k d_I(K_{1,m}, k) u^k; weights lie in 0..2(m+1).\nnoncomputable def starPoly (m : ℕ) : Polynomial ℤ :=\n  ∑ k ∈ Finset.range (2 * (m + 1) + 1),\n    Polynomial.C (italianCount (star m) k : ℤ) * Polynomial.X ^ k\n\n-- Corollary 8.\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, 2 ≤ m →\n    starPoly m = Polynomial.X ^ 2 * (1 + Polynomial.X + Polynomial.X ^ 2) ^ m +\n      (1 + Polynomial.X) * (Polynomial.X + Polynomial.X ^ 2) ^ m) ∧\n  (∀ m : ℕ, 3 ≤ m → italianCount (star m) 2 = 1) ∧\n  italianCount (star 1) 2 = 3 ∧ italianCount (star 2) 2 = 2\n",
+   "target_sha256": "4082dcf21cf23918524aa7ccc7c9f75ff5fd706f95d68c11fa0d1bd8c0b6df42",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4082dcf21cf23918524aa7ccc7c9f75ff5fd706f95d68c11fa0d1bd8c0b6df42",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:16:57.660097631Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$K_{1,m}$: one centre adjacent to $m$ leaves. $d_I(G,k)$ counts Italian dominating functions $f:V\\to\\{0,1,2\\}$ ($f(v)=0\\Rightarrow\\sum_{w\\sim v}f(w)\\ge2$) of weight $k$. $D_I(G,u)=\\sum_k d_I(G,k)u^k$.",
+     "domains": "$m\\in\\mathbb N$; polynomials in $\\mathbb Z[u]$.",
+     "quantifiers": "For all $m\\ge2$ the polynomial identity; for all $m\\ge3$, $d_I(K_{1,m},2)=1$; and the two values at $m=1,2$.",
+     "assumptions": "$m\\ge2$ for the polynomial identity; $m\\ge3$ for the coefficient value.",
+     "conclusions": "$D_I(K_{1,m},u)=u^2(1+u+u^2)^m+(1+u)(u+u^2)^m$ ($m\\ge2$); $d_I(K_{1,m},2)=1$ ($m\\ge3$); $d_I(K_{1,1},2)=3$, $d_I(K_{1,2},2)=2$.",
+     "boundaries": "$m=2$ included in the polynomial identity; $m=1$ handled separately by explicit value.",
+     "nonvacuity": "Every $m\\ge2$ qualifies; verify.py checks stars with 2--8 leaves.",
+     "why_useful": "Proves the star observation in Section 8.5(10) of Shao--Zhao.",
+     "prerequisites": "Case split on the centre label."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Italian domination weight polynomial of the star $K_{1,m}$",
+     "statement": "Let $K_{1,m}$ be the star with one centre adjacent to $m$ leaves. Let $d_I(G,k)$ count Italian dominating functions $f:V\\to\\{0,1,2\\}$ ($f(v)=0\\Rightarrow\\sum_{w\\sim v}f(w)\\ge2$) of weight $k$, and $D_I(G,u)=\\sum_k d_I(G,k)u^k$. For $m\\ge2$, $D_I(K_{1,m},u)=u^2(1+u+u^2)^m+(1+u)(u+u^2)^m$. Consequently $d_I(K_{1,m},2)=1$ for $m\\ge3$, while $d_I(K_{1,1},2)=3$ and $d_I(K_{1,2},2)=2$.",
+     "motivation": "It proves the star observation in Section 8.5(10) of Shao and Zhao.",
+     "credit": "Haobo Ma and Wenlin Zhang. It proves an observation of Shao and Zhao (arXiv:2610.00108, Section 8.5(10)).",
+     "contribution": "Split on the centre label. If it is 2, every leaf may take any label, which gives $u^2(1+u+u^2)^m$. If it is 0 or 1, every leaf must be nonzero, because a zero leaf would have neighbour sum at most 1. This gives $(1+u)(u+u^2)^m$. The coefficient values follow by expanding."
+    },
+    "zh": {
+     "title": "星图 $K_{1,m}$ 的意大利控制权重多项式",
+     "statement": "设 $K_{1,m}$ 为一个中心与 $m$ 个叶子相邻的星图。令 $d_I(G,k)$ 为权重为 $k$ 的意大利控制函数 $f:V\\to\\{0,1,2\\}$($f(v)=0\\Rightarrow\\sum_{w\\sim v}f(w)\\ge2$)的个数,$D_I(G,u)=\\sum_k d_I(G,k)u^k$。对 $m\\ge2$,$D_I(K_{1,m},u)=u^2(1+u+u^2)^m+(1+u)(u+u^2)^m$。因此当 $m\\ge3$ 时 $d_I(K_{1,m},2)=1$,而 $d_I(K_{1,1},2)=3$,$d_I(K_{1,2},2)=2$。",
+     "motivation": "它证明了 Shao 与 Zhao 第 8.5(10) 节中关于星图的观察。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。它证明了 Shao 与 Zhao 的一个观察(arXiv:2610.00108,第 8.5(10) 节)。",
+     "contribution": "按中心的标号分情形。若为 2,则每个叶子可取任意标号,得到 $u^2(1+u+u^2)^m$。若为 0 或 1,则每个叶子必须非零(取 0 的叶子其邻点之和至多为 1),得到 $(1+u)(u+u^2)^m$。系数的取值由展开得到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a short case split on the centre label with no machinery from the rest of the paper.",
+     "zh": "它只是对中心标号的简短分情形,不需要本文其余部分的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "K_{1,m} is encoded as `completeBipartiteGraph (Fin 1) (Fin m)`: one centre adjacent to m leaves, with no edges among the leaves. `starPoly m` sums d_I(K_{1,m},k) u^k over 0..2(m+1), which covers every possible weight, so it is D_I(K_{1,m},u). The three conjuncts are the polynomial identity for m ≥ 2, d_I(K_{1,m},2)=1 for m ≥ 3, and the explicit values 3 and 2 for m=1 and m=2. These are exactly the source's claims with the same ranges of m."
+   },
+   "provenance": {
+    "whole_key": "0f91a8b766d103f4bc4e4a388e6fd26b4e75264ebaa94443c779ddc7582a757a",
+    "child_key": "38bc7e454339fda28959a856254c821625adbd6b582cbf603e9d06c0a2a05ba0",
+    "whole_proposal_sha256": "627cb6b1c9e849d7c1f4daf737db590020f5783ce661574784dd1075cc2eef72",
+    "whole_audit_sha256": "301256200b51f01739ebd2d2a20a61906d2576cfa8805a568d2800d3c99d0607",
+    "proposal_sha256": "981d5c4e25694434f8bc81d66a678470aaa2f0ca2c9cf6024934c1f7c3f4d94a",
+    "audit_sha256": "4185fb703d7a6da14cb853ca4a7e965a0373f1267cd106ce0b407de969962b3f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

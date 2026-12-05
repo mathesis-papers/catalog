@@ -1,0 +1,535 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ding-hu-2020-hyperdisk-regular-subset-finite-cover",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23970197-ding-hu-section-v-p-8-arxiv-1909-11256v3-negative-answers-to-the-two-open",
+  "revision": "baef1e7ed1050072674d44aa31d2126ffa3db41c",
+  "tree": "a7a2d5726651ee75fb26cf6fcd4d0a58dc5b4fb3"
+ },
+ "archive_sha256": "cb95ae6ab0c4d7e1afe88cffea593b83f12c878a5140d6fbe4fed5d9a6b09db9",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23970197\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23970198\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16544, \"sha256\": \"cb95ae6ab0c4d7e1afe88cffea593b83f12c878a5140d6fbe4fed5d9a6b09db9\", \"url\": \"/api/v1/collected-papers/ding-hu-2020-hyperdisk-regular-subset-finite-cover/files/source?version=2\"}, \"work\": \"ding-hu-2020-hyperdisk-regular-subset-finite-cover\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-cea7c6cd7e4b4437b56a04c2",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 3324..3559 sha256 afb488c84f6fd0b569ef0726413471aa784ca0276a23b3462b3b130d791240ec; quote_2: bytes 2951..3041 sha256 968984700de6c0c07d983ca9d23d32df5898f79f3154c4cad9ff6e0cf851cb42; quote_3: bytes 2618..2714 sha256 af846179e705ea27bf132c9e6bbb48030ab74756d4db2955a1b72a8fdf9cab2f"
+   },
+   "lean": "import Mathlib\n\n/-- Ding–Hu Definition 1 (as recalled in the note, Section 1): the hyperdisk\n`H(φ,a) = {∑_{p=1}^m a_p u_p φ_p : u_p ∈ 𝕋}` with `φ_p` orthonormal, `a_p > 0`,\n`∑ a_p^2 = 1`; its dimension is `m`. -/\ndef IsHyperdiskOfDim {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (m : ℕ) (H : Set E) : Prop :=\n  ∃ (φ : Fin m → E) (a : Fin m → ℝ), Orthonormal ℂ φ ∧ (∀ p, 0 < a p) ∧\n    ∑ p, a p ^ 2 = 1 ∧\n    H = {x | ∃ u : Fin m → ℂ, (∀ p, ‖u p‖ = 1) ∧ x = ∑ p, ((a p : ℂ) * u p) • φ p}\n\ndef IsHyperdisk {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (H : Set E) : Prop :=\n  ∃ m, IsHyperdiskOfDim m H\n\n/-- A cover of `C` (note, Section 1; Ding–Hu Eq. (16)): a family of hyperdisks,\neach contained in `C`, whose union is `C`. -/\ndef IsHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (F : Set (Set E)) (C : Set E) : Prop :=\n  (∀ H ∈ F, IsHyperdisk H ∧ H ⊆ C) ∧ ⋃₀ F = C\n\n/-- \"the least cardinality of a hyperdisk cover of `C` is `κ`\". -/\ndef LeastCoverCardIs {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C : Set E) (κ : Cardinal.{0}) : Prop :=\n  (∃ F : Set (Set E), IsHyperdiskCover F C ∧ Cardinal.mk F = κ) ∧\n    ∀ F : Set (Set E), IsHyperdiskCover F C → κ ≤ Cardinal.mk F\n\n/-- The ray of a unit vector: its full circle of phase representatives. -/\ndef rayOf {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E] (x : E) : Set E :=\n  {y | ∃ u : ℂ, ‖u‖ = 1 ∧ y = u • x}\n\n/-- Eq. (1): `r = (1,2,3,4)/√30`. -/\nnoncomputable def rEx (j : Fin 4) : ℝ := ((j : ℕ) + 1 : ℝ) / Real.sqrt 30\n\n/-- Eq. (1): `S = {x ∈ ℂ^4 : |x_j| = r_j}`. -/\ndef SEx : Set (EuclideanSpace ℂ (Fin 4)) := {x | ∀ j, ‖x j‖ = rEx j}\n\n/-- Eq. (1): `C = L ∩ S`, `L = {6x_0 + 3x_1 + 2x_2 + 3x_3 = 0}`. -/\ndef CEx : Set (EuclideanSpace ℂ (Fin 4)) :=\n  {x | x ∈ SEx ∧ 6 * x 0 + 3 * x 1 + 2 * x 2 + 3 * x 3 = 0}\n\ndef wishpool_target_prop : Prop :=\n  -- every (nonempty) hyperdisk contained in C has dimension one\n  (∀ (m : ℕ) (H : Set (EuclideanSpace ℂ (Fin 4))),\n      IsHyperdiskOfDim m H → H ⊆ CEx → m = 1) ∧\n  -- C has a continuum of rays\n  Cardinal.mk ↥{R : Set (EuclideanSpace ℂ (Fin 4)) | ∃ x ∈ CEx, R = rayOf x} =\n    Cardinal.continuum ∧\n  -- span(C) = L\n  (∀ x : EuclideanSpace ℂ (Fin 4),\n      x ∈ Submodule.span ℂ CEx ↔ 6 * x 0 + 3 * x 1 + 2 * x 2 + 3 * x 3 = 0) ∧\n  -- of complex dimension three\n  Module.finrank ℂ (Submodule.span ℂ CEx) = 3 ∧\n  -- least cardinality of a hyperdisk cover of C is 𝔠\n  LeastCoverCardIs CEx Cardinal.continuum\n",
+   "target_sha256": "79c1136ebbeed3b2eddfa61d42cf52b82967fbb5dc79e5c6d6fe0bc3bfce039b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "79c1136ebbeed3b2eddfa61d42cf52b82967fbb5dc79e5c6d6fe0bc3bfce039b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:24.074663350Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Hyperdisk (Ding--Hu Def. 1): $H(\\phi,a)=\\{\\sum_{p=1}^m a_pu_p\\phi_p:u_p\\in\\mathbb T\\}$ with $\\phi_1,\\dots,\\phi_m$ orthonormal, $a_p>0$, $\\sum_p a_p^2=1$; its dimension is $m$ (= dimension of its span). States are represented by unit vectors, so a 1-dimensional hyperdisk is the full circle $\\{u x: u\\in\\mathbb T\\}$ (a ray). A cover of $C$ is a family of hyperdisks each contained in $C$ whose union is $C$ (Ding--Hu Eq. (16)). Example: $r=(1,2,3,4)/\\sqrt{30}$, $S=\\{x\\in\\mathbb C^4:|x_j|=r_j\\}$, $L=\\{6x_0+3x_1+2x_2+3x_3=0\\}$, $C=L\\cap S$.",
+     "domains": "$\\mathbb C^4$ with its standard Hermitian inner product; $m\\in\\mathbb N$; families of subsets of $\\mathbb C^4$; cardinals.",
+     "quantifiers": "For all $m$ and all hyperdisks $H$ of dimension $m$ with $H\\subseteq C$: $m=1$. The set of rays $\\{\\mathbb T x: x\\in C\\}$ has cardinality $\\mathfrak c$. For all $x$: $x\\in\\operatorname{span}C\\iff 6x_0+3x_1+2x_2+3x_3=0$, and $\\dim\\operatorname{span}C=3$. There is a cover of cardinality $\\mathfrak c$ and every cover has cardinality $\\ge\\mathfrak c$.",
+     "assumptions": "None beyond the explicit definition of $C$.",
+     "conclusions": "(i) every hyperdisk contained in $C$ has dimension one; (ii) $C$ has continuum many rays; (iii) $\\operatorname{span}_{\\mathbb C}C=L$; (iv) $\\dim_{\\mathbb C}L=3$; (v) the least cardinality of a hyperdisk cover of $C$ is $\\mathfrak c$.",
+     "boundaries": "Hyperdisks always have $m\\ge1$ since $\\sum a_p^2=1$, so 'nonempty' is automatic. Cover cardinality is exactly $\\mathfrak c$ (attained by the family of all rays).",
+     "nonvacuity": "$C$ is nonempty: the family $x(t)=(r_ju_j(t))$ of Eq. (phases), $-3/4\\le t\\le -1/2$, lies in $C$, as do the three vectors $D(-1,\\omega,\\bar\\omega,1)$ etc. of Eq. (basis).",
+     "why_useful": "Gives a negative answer to Ding--Hu's second open question (Section V, p. 8): regular subsets need not have finite hyperdisk covers, and refutes the span-dimension bound proposed in v1.",
+     "prerequisites": "Lemma 2 (support obstruction, c2); elementary explicit phase computations; Ding--Hu Definitions 1 and 4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A regular subset of span dimension three whose contained hyperdisks are all rays",
+     "statement": "A hyperdisk is $H(\\phi,a)=\\{\\sum_{p=1}^m a_pu_p\\phi_p:u_p\\in\\mathbb T\\}$ with $\\phi_1,\\dots,\\phi_m$ orthonormal, $a_p>0$, $\\sum_pa_p^2=1$; its dimension is $m$. States are unit vectors, so a 1-dimensional hyperdisk is a ray $\\{ux:u\\in\\mathbb T\\}$. A cover of $C$ is a family of hyperdisks contained in $C$ whose union is $C$. Let $r=(1,2,3,4)/\\sqrt{30}$, $S=\\{x\\in\\mathbb C^4:|x_j|=r_j\\}$, $L=\\{x:6x_0+3x_1+2x_2+3x_3=0\\}$, $C=L\\cap S$. Then: (i) every hyperdisk contained in $C$ has dimension one; (ii) $C$ consists of continuum many rays; (iii) $\\operatorname{span}_{\\mathbb C}C=L$; (iv) $\\dim_{\\mathbb C}L=3$; (v) the least cardinality of a hyperdisk cover of $C$ is $\\mathfrak c=|\\mathbb R|$ (attained by the family of all rays, and no cover is smaller).",
+     "motivation": "Ding and Hu asked whether every regular subset of a hyperdisk admits a finite cover by hyperdisks contained in it; such covers describe maskable sets of quantum information. This example shows the answer is no, and also refutes the span-dimension bound proposed in the first version of the note.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it answers an open question of F. Ding and X. Hu (Masking quantum information on hyperdisks, arXiv:1909.11256v3, Section V).",
+     "contribution": "The support lemma (c2) shows that the generators of any hyperdisk inside $C$ have pairwise disjoint coordinate supports, which in this example forces a single generator. Explicit phase families (e.g. $x(t)=(r_ju_j(t))$) and three explicit vectors show $C$ is nonempty and spans all of $L$, giving continuum many rays and hence cover cardinality exactly $\\mathfrak c$."
+    },
+    "zh": {
+     "title": "跨度维数为三且所含超圆盘均为射线的正则子集",
+     "statement": "超圆盘是 $H(\\phi,a)=\\{\\sum_{p=1}^m a_pu_p\\phi_p:u_p\\in\\mathbb T\\}$，其中 $\\phi_1,\\dots,\\phi_m$ 标准正交，$a_p>0$，$\\sum_pa_p^2=1$；其维数为 $m$。态用单位向量表示，因此一维超圆盘就是射线 $\\{ux:u\\in\\mathbb T\\}$。$C$ 的覆盖是由包含于 $C$ 的超圆盘构成、并集为 $C$ 的族。令 $r=(1,2,3,4)/\\sqrt{30}$，$S=\\{x\\in\\mathbb C^4:|x_j|=r_j\\}$，$L=\\{x:6x_0+3x_1+2x_2+3x_3=0\\}$，$C=L\\cap S$。则：(i) 包含于 $C$ 的每个超圆盘维数为一；(ii) $C$ 由连续统个射线构成；(iii) $\\operatorname{span}_{\\mathbb C}C=L$；(iv) $\\dim_{\\mathbb C}L=3$；(v) $C$ 的超圆盘覆盖的最小基数为 $\\mathfrak c=|\\mathbb R|$（由全体射线构成的族达到，且不存在更小的覆盖）。",
+     "motivation": "Ding 和 Hu 问：超圆盘的每个正则子集是否都能被其中所含的有限个超圆盘覆盖；这类覆盖刻画量子信息的可掩蔽集合。该例表明答案为否，同时也否定了本文第一版中提出的跨度维数界。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明；回答了 F. Ding 和 X. Hu（Masking quantum information on hyperdisks，arXiv:1909.11256v3，第五节）提出的开放问题。",
+     "contribution": "支撑引理（c2）表明 $C$ 内任一超圆盘的生成元的坐标支撑两两不相交，在本例中这迫使只有一个生成元。显式的相位族（如 $x(t)=(r_ju_j(t))$）与三个显式向量表明 $C$ 非空且张成整个 $L$，从而有连续统个射线，覆盖基数恰为 $\\mathfrak c$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the paper's headline counterexample, but its proof rests on the support lemma c2.",
+     "zh": "这是本文的核心反例，但其证明依赖支撑引理 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-95df6e7faee1e39d6f2782ce"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "IsHyperdiskOfDim transcribes Definition 1 literally (orthonormal φ : Fin m → E, real a_p > 0, ∑ a_p^2 = 1, H the set of phase sums ∑ (a_p u_p) • φ_p), and since ∑ a_p^2 = 1 forces m ≥ 1 the source's 'nonempty' qualifier is automatic, so `IsHyperdiskOfDim m H → H ⊆ CEx → m = 1` is exactly 'every nonempty contained hyperdisk has dimension one'. CEx uses rEx j = (j+1)/√30 and the hyperplane 6x_0+3x_1+2x_2+3x_3=0, matching Eq. (1) with 0-based indexing; the ray-count, the pointwise span equality, finrank = 3 and LeastCoverCardIs CEx 𝔠 (an attained cover of size 𝔠 plus a lower bound for every cover by contained hyperdisks with union C, as in Eq. (16)) are exactly the four assertions of Theorem 1. No hypotheses are added or dropped, and the statement is not trivial: it depends on the nonempty explicit C."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "963309fa3ae8c2b07f5856b54aa3bcadd0dbcf11f0d18eee33872cc708a93a55",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "ecbbb32cde6f798eecd20cba458722a763419f7850dcb86ce59f7e03e2699745",
+    "audit_sha256": "a48d1e8ba6f00be47d219bda7724b25ca231fe0e9139fa0adfca6f868780a3cb"
+   }
+  },
+  {
+   "id": "direct-95df6e7faee1e39d6f2782ce",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 4406..4504 sha256 f9c0a7ebcd468ac5664a7c55a4fc37666307f864ab73e815a4891a0e58d841ec"
+   },
+   "lean": "import Mathlib\n\n/-- Lemma 2 (support obstruction): if `|∑_p a_p u_p|` takes one fixed value `c` for all\nindependent phases `u_p ∈ 𝕋`, then at most one `a_p` is nonzero. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ) (a : Fin m → ℂ) (c : ℝ),\n    (∀ u : Fin m → ℂ, (∀ p, ‖u p‖ = 1) → ‖∑ p, a p * u p‖ = c) →\n      ∀ p q : Fin m, a p ≠ 0 → a q ≠ 0 → p = q\n",
+   "target_sha256": "ffd3e4fd0ee6ecf7fc2bacacff7fe0802c846163d222e6f977fab021a1dd9fd2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ffd3e4fd0ee6ecf7fc2bacacff7fe0802c846163d222e6f977fab021a1dd9fd2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:33.090970916Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathbb T=\\{z\\in\\mathbb C:|z|=1\\}$. No other notion needed.",
+     "domains": "Finitely many coefficients $a_1,\\dots,a_m\\in\\mathbb C$ (in the application $a_p=(v_p)_j$ are complex coordinates); phases $u_p\\in\\mathbb T$ chosen independently.",
+     "quantifiers": "For all $m$, all $a\\in\\mathbb C^m$ and $c\\in\\mathbb R$: if for all $u\\in\\mathbb T^m$, $|\\sum_p a_pu_p|=c$, then for all $p,q$ with $a_p\\ne0\\ne a_q$, $p=q$.",
+     "assumptions": "$|\\sum_p a_pu_p|$ takes the same value for all choices of independent phases.",
+     "conclusions": "At most one $a_p$ is nonzero.",
+     "boundaries": "$m=0$ and $m=1$ are trivially included; the all-zero vector is allowed.",
+     "nonvacuity": "Any $a$ with a single nonzero entry satisfies the hypothesis (e.g. $a=(1,0)$, value $c=1$).",
+     "why_useful": "It is the support obstruction: generators of a hyperdisk inside a set of vectors with fixed coordinate moduli have pairwise disjoint supports, which drives Theorem 1, Corollary (spectra) and Corollary (degenerate).",
+     "prerequisites": "Elementary: compare $|a_pu+B|^2$ at $u=\\pm1,\\pm i$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Support lemma: a phase sum of fixed modulus has at most one nonzero coefficient",
+     "statement": "Let $\\mathbb T=\\{z\\in\\mathbb C:|z|=1\\}$, $m\\in\\mathbb N$, $a\\in\\mathbb C^m$ and $c\\in\\mathbb R$. If $|\\sum_{p=1}^m a_pu_p|=c$ for all independent choices $u\\in\\mathbb T^m$, then at most one $a_p$ is nonzero: $a_p\\ne0\\ne a_q\\Rightarrow p=q$.",
+     "motivation": "A hyperdisk inside a set of vectors with prescribed coordinate moduli forces each coordinate of a phase sum to have constant modulus; this lemma converts that into a disjoint-support condition on the generators.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the same mechanism underlies Ding and Hu's Section II, Eq. (10).",
+     "contribution": "The proof is elementary: isolate one coefficient $a_pu$ and compare $|a_pu+B|^2$ at $u=\\pm1,\\pm i$. Constancy of the modulus forces the cross term to vanish for every choice of the other phases, so at most one coefficient can be nonzero."
+    },
+    "zh": {
+     "title": "支撑引理：模长固定的相位和至多有一个非零系数",
+     "statement": "设 $\\mathbb T=\\{z\\in\\mathbb C:|z|=1\\}$，$m\\in\\mathbb N$，$a\\in\\mathbb C^m$，$c\\in\\mathbb R$。若对所有独立选取的 $u\\in\\mathbb T^m$ 都有 $|\\sum_{p=1}^m a_pu_p|=c$，则至多一个 $a_p$ 非零：$a_p\\ne0\\ne a_q\\Rightarrow p=q$。",
+     "motivation": "位于坐标模长给定的向量集合内的超圆盘，要求其相位和的每个坐标模长为常数；该引理把这一条件转化为生成元支撑互不相交。",
+     "credit": "Haobo Ma 和 Wenlin Zhang（本文）；同一机制也是 Ding 和 Hu 第二节式 (10) 的基础。",
+     "contribution": "证明是初等的：分离出一个系数 $a_pu$，比较 $u=\\pm1,\\pm i$ 时的 $|a_pu+B|^2$。模长恒定迫使在其余相位任意取值时交叉项都为零，因此至多一个系数非零。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, elementary and self-contained; it is the tool used by every other result.",
+     "zh": "简短、初等、自成一体，是其余结果所用的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies over m, a : Fin m → ℂ and a real c, and assumes ‖∑ a_p u_p‖ = c for every independent choice of unit phases u. This is exactly 'constant for all independent u_p ∈ 𝕋'. The conclusion `a p ≠ 0 → a q ≠ 0 → p = q` is 'at most one a_p is nonzero'. Complex coefficients are the generality used in the applications (a_p = (v_p)_j), the lemma is true there by the source's ±1, ±i argument, and the m = 0, m = 1 and zero-vector boundaries are handled correctly."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "3ea4430efd73893e931662cb555a1d9868752547c2efc3a498e9e0eeb32f36a6",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "2d911d118d819d0e81747b465eefdea1b0d4dd7ae6de8e84c9196af11b28571f",
+    "audit_sha256": "5fee5610356de6546d45a28eac2111fcde6ff4f6ef58f04b0785a0704cb86123"
+   }
+  },
+  {
+   "id": "direct-3df2a0c409ef355990b64a2e",
+   "candidate": "c3",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 10537..11452 sha256 0344abd57f5af116f0688926f83745ea45631f40fb4bfd0b9699b2a890979caa; quote_2: bytes 2385..2584 sha256 33be78afa5dda162099e12e78db114e49544f59260bb2ecd9f5f822488e04809"
+   },
+   "lean": "import Mathlib\n\n/-- Ding–Hu Definition 1 (as recalled in the note, Section 1): the hyperdisk\n`H(φ,a) = {∑_{p=1}^m a_p u_p φ_p : u_p ∈ 𝕋}` with `φ_p` orthonormal, `a_p > 0`,\n`∑ a_p^2 = 1`; its dimension is `m`. -/\ndef IsHyperdiskOfDim {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (m : ℕ) (H : Set E) : Prop :=\n  ∃ (φ : Fin m → E) (a : Fin m → ℝ), Orthonormal ℂ φ ∧ (∀ p, 0 < a p) ∧\n    ∑ p, a p ^ 2 = 1 ∧\n    H = {x | ∃ u : Fin m → ℂ, (∀ p, ‖u p‖ = 1) ∧ x = ∑ p, ((a p : ℂ) * u p) • φ p}\n\ndef IsHyperdisk {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (H : Set E) : Prop :=\n  ∃ m, IsHyperdiskOfDim m H\n\n/-- A cover of `C` (Ding–Hu Eq. (16)): hyperdisks contained in `C` with union `C`. -/\ndef IsHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (F : Set (Set E)) (C : Set E) : Prop :=\n  (∀ H ∈ F, IsHyperdisk H ∧ H ⊆ C) ∧ ⋃₀ F = C\n\ndef HasFiniteHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C : Set E) : Prop :=\n  ∃ F : Set (Set E), F.Finite ∧ IsHyperdiskCover F C\n\n/-- \"the least cardinality of a hyperdisk cover of `C` is `κ`\". -/\ndef LeastCoverCardIs {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C : Set E) (κ : Cardinal.{0}) : Prop :=\n  (∃ F : Set (Set E), IsHyperdiskCover F C ∧ Cardinal.mk F = κ) ∧\n    ∀ F : Set (Set E), IsHyperdiskCover F C → κ ≤ Cardinal.mk F\n\n/-- Ding–Hu Definition 4: `C ⊆ S` is regular if `span_ℂ(C) ∩ S = C`. -/\ndef IsRegularSubset {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C S : Set E) : Prop :=\n  C ⊆ S ∧ (Submodule.span ℂ C : Set E) ∩ S = C\n\n/-- First marginal `Tr_B |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margA {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin a) (Fin a) ℂ :=\n  Matrix.of fun i i' => ∑ k, ψ (i, k) * star (ψ (i', k))\n\n/-- Second marginal `Tr_A |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margB {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin b) (Fin b) ℂ :=\n  Matrix.of fun k k' => ∑ i, ψ (i, k) * star (ψ (i, k'))\n\n/-- Nondegenerate marginal of rank `d`: Hermitian, rank `d`, nonzero eigenvalues\npairwise distinct. -/\ndef NondegRank {a : ℕ} (ρ : Matrix (Fin a) (Fin a) ℂ) (d : ℕ) : Prop :=\n  ∃ h : ρ.IsHermitian, ρ.rank = d ∧\n    ∀ i j, h.eigenvalues i ≠ 0 → h.eigenvalues i = h.eigenvalues j → i = j\n\n/-- Complete maskable set of an isometry `V` for fixed marginals `ρA, ρB`:\nall unit inputs whose two marginals are `ρA` and `ρB`. -/\ndef completeMaskable {n a b : ℕ}\n    (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin a × Fin b))\n    (ρA : Matrix (Fin a) (Fin a) ℂ) (ρB : Matrix (Fin b) (Fin b) ℂ) :\n    Set (EuclideanSpace ℂ (Fin n)) :=\n  {x | ‖x‖ = 1 ∧ margA (V x) = ρA ∧ margB (V x) = ρB}\n\n/-- `(n,d)` admits a nondegenerate masking machine (input space = span of its\ncomplete maskable set, of dimension `n`; marginal rank `d`) whose complete\nmaskable set has no finite hyperdisk cover. -/\ndef ObstructedPair (n d : ℕ) : Prop :=\n  ∃ (a b : ℕ) (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin a × Fin b))\n    (ρA : Matrix (Fin a) (Fin a) ℂ) (ρB : Matrix (Fin b) (Fin b) ℂ),\n    Submodule.span ℂ (completeMaskable V ρA ρB) = ⊤ ∧\n    NondegRank ρA d ∧ NondegRank ρB d ∧\n    ¬ HasFiniteHyperdiskCover (completeMaskable V ρA ρB)\n\n/-- `S_d = {x ∈ ℂ^d : |x_j| = r_j}`. -/\ndef Sd (d : ℕ) (r : Fin d → ℝ) : Set (EuclideanSpace ℂ (Fin d)) :=\n  {x | ∀ j, ‖x j‖ = r j}\n\n/-- `L_d = {x : x_0/r_0 + x_1/r_1 + x_2/r_2 + 2x_3/r_3 = 0}`. -/\ndef Ld (d : ℕ) (hd : 4 ≤ d) (r : Fin d → ℝ) : Set (EuclideanSpace ℂ (Fin d)) :=\n  {x | x ⟨0, by omega⟩ / (r ⟨0, by omega⟩ : ℂ) + x ⟨1, by omega⟩ / (r ⟨1, by omega⟩ : ℂ)\n      + x ⟨2, by omega⟩ / (r ⟨2, by omega⟩ : ℂ)\n      + 2 * x ⟨3, by omega⟩ / (r ⟨3, by omega⟩ : ℂ) = 0}\n\n/-- `L_{d,n} = {x ∈ L_d : x_j/r_j = x_3/r_3 (n+1 ≤ j ≤ d-1)}`. -/\ndef Ldn (d : ℕ) (hd : 4 ≤ d) (r : Fin d → ℝ) (n : ℕ) : Set (EuclideanSpace ℂ (Fin d)) :=\n  {x | x ∈ Ld d hd r ∧ ∀ j : Fin d, n + 1 ≤ (j : ℕ) →\n      x j / (r j : ℂ) = x ⟨3, by omega⟩ / (r ⟨3, by omega⟩ : ℂ)}\n\n/-- The isometry `x ↦ ∑_j x_j |jj⟩`. -/\ndef Vdiag (d : ℕ) (x : EuclideanSpace ℂ (Fin d)) : EuclideanSpace ℂ (Fin d × Fin d) :=\n  WithLp.toLp 2 (fun ik : Fin d × Fin d => if ik.1 = ik.2 then x ik.1 else 0)\n\n/-- The diagonal isometry restricted to the input set `K` has complete maskable\nset `T` for both marginals `diag(r_0^2, …, r_{d-1}^2)`. -/\ndef DiagMaskRealizes (d : ℕ) (r : Fin d → ℝ) (K T : Set (EuclideanSpace ℂ (Fin d))) : Prop :=\n  (∀ x ∈ K, ‖Vdiag d x‖ = ‖x‖) ∧\n  ∀ x ∈ K, ((‖x‖ = 1 ∧\n      margA (Vdiag d x) = Matrix.diagonal (fun j => ((r j ^ 2 : ℝ) : ℂ)) ∧\n      margB (Vdiag d x) = Matrix.diagonal (fun j => ((r j ^ 2 : ℝ) : ℂ))) ↔ x ∈ T)\n\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (hd : 4 ≤ d) (r : Fin d → ℝ), (∀ j, 0 < r j) → ∑ j, r j ^ 2 = 1 →\n    -- C_d = L_d ∩ S_d is regular, spans L_d, least cover cardinality 𝔠\n    IsRegularSubset (Ld d hd r ∩ Sd d r) (Sd d r) ∧\n    (∀ x, x ∈ Submodule.span ℂ (Ld d hd r ∩ Sd d r) ↔ x ∈ Ld d hd r) ∧\n    LeastCoverCardIs (Ld d hd r ∩ Sd d r) Cardinal.continuum ∧\n    -- the diagonal isometry on L_d has complete maskable set C_d, input dimension d-1\n    DiagMaskRealizes d r (Ld d hd r) (Ld d hd r ∩ Sd d r) ∧\n    Module.finrank ℂ (Submodule.span ℂ (Ld d hd r ∩ Sd d r)) = d - 1 ∧\n    -- for 3 ≤ n < d: L_{d,n} has dimension n, same cover cardinality and realization\n    ∀ n : ℕ, 3 ≤ n → n < d →\n      (∀ x, x ∈ Submodule.span ℂ (Ldn d hd r n ∩ Sd d r) ↔ x ∈ Ldn d hd r n) ∧\n      Module.finrank ℂ (Submodule.span ℂ (Ldn d hd r n ∩ Sd d r)) = n ∧\n      LeastCoverCardIs (Ldn d hd r n ∩ Sd d r) Cardinal.continuum ∧\n      DiagMaskRealizes d r (Ldn d hd r n) (Ldn d hd r n ∩ Sd d r)) ∧\n  -- the obstructed pairs (n,d) are exactly 3 ≤ n < d\n  ∀ n d : ℕ, ObstructedPair n d ↔ (3 ≤ n ∧ n < d)\n",
+   "target_sha256": "85665abf4a3a3766b2df9091260c5655b660d28ec8864bf93ab8c3a0caf3e164",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "85665abf4a3a3766b2df9091260c5655b660d28ec8864bf93ab8c3a0caf3e164",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:41.498861121Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Hyperdisk, cover, least cover cardinality: as in c1. Regular (Ding--Hu Def. 4): $C\\subseteq S$ with $\\operatorname{span}(C)\\cap S=C$. $S_d=\\{x\\in\\mathbb C^d:|x_j|=r_j\\}$, $L_d=\\{x_0/r_0+x_1/r_1+x_2/r_2+2x_3/r_3=0\\}$, $C_d=L_d\\cap S_d$, $L_{d,n}=\\{x\\in L_d: x_j/r_j=x_3/r_3,\\ n+1\\le j\\le d-1\\}$. Masking machine: an isometry $V$ from the input space into $\\mathbb C^a\\otimes\\mathbb C^b$; its complete maskable set for fixed marginals $\\rho_A,\\rho_B$ is the set of unit inputs $x$ with $\\operatorname{Tr}_B|Vx\\rangle\\langle Vx|=\\rho_A$ and $\\operatorname{Tr}_A|Vx\\rangle\\langle Vx|=\\rho_B$; by the Section III convention the input space is the complex span of this set, $n$ its dimension, and $d$ the common marginal rank. Nondegenerate: the marginals have pairwise distinct nonzero eigenvalues. The diagonal isometry is $x\\mapsto\\sum_j x_j|jj\\rangle$.",
+     "domains": "$d,n\\in\\mathbb N$; $r\\in\\mathbb R^d$; vectors in $\\mathbb C^d$ and $\\mathbb C^a\\otimes\\mathbb C^b$ with standard inner products.",
+     "quantifiers": "For all $d\\ge4$ and all positive $r$ with $\\sum r_j^2=1$: [regularity, span, cover cardinality, realization, dimension $d-1$] and for all $n$ with $3\\le n<d$: [span of $L_{d,n}\\cap S_d$ is $L_{d,n}$ of dimension $n$, cover cardinality $\\mathfrak c$, realization]. Separately, for all $n,d$: an obstructed nondegenerate machine with parameters $(n,d)$ exists iff $3\\le n<d$.",
+     "assumptions": "$d\\ge4$, $r_j>0$, $\\sum_j r_j^2=1$ (for the construction); none for the final characterization.",
+     "conclusions": "$C_d$ is regular in $S_d$; $\\operatorname{span}C_d=L_d$; least cover cardinality of $C_d$ is $\\mathfrak c$; the diagonal isometry on $L_d$ has complete maskable set $C_d$ with both marginals $\\operatorname{diag}(r_j^2)$ and input dimension $d-1$; for $3\\le n<d$, $\\operatorname{span}(L_{d,n}\\cap S_d)=L_{d,n}$ has dimension $n$, $L_{d,n}\\cap S_d$ has least cover cardinality $\\mathfrak c$ and the diagonal isometry on $L_{d,n}$ has complete maskable set $L_{d,n}\\cap S_d$; the pairs $(n,d)$ admitting a nondegenerate masking machine whose complete maskable set has no finite hyperdisk cover are exactly those with $3\\le n<d$.",
+     "boundaries": "$n=d-1$ gives $L_{d,d-1}=L_d$. $n\\le2$ and $n\\ge d$ are excluded (finite covers exist there). Equal $r_j$ allowed in the construction; nondegeneracy of the spectrum is then the extra requirement for 'every nondegenerate spectrum occurs'.",
+     "nonvacuity": "E.g. $d=4$, $r=(1,2,3,4)/\\sqrt{30}$ recovers Eq. (1), with explicit points $x(t)\\in C$; for general $r$ the rescaled phase vectors of Eqs. (phases), (basis) with appended fixed phases lie in $C_d$.",
+     "why_useful": "Negative answer to Ding--Hu's first open question for every prescribed nondegenerate marginal spectrum of rank $d\\ge4$ and a sharp classification of the obstructed dimension pairs.",
+     "prerequisites": "Lemma c2; Theorem c1 construction; Ding--Hu Lemma 1 (finite covers in span dimension two), Eqs. (26)--(29) (complete target set is a regular subset of the Schmidt hyperdisk, $n\\le d$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary nondegenerate spectra: complete maskable sets with cover cardinality continuum exactly for 3 ≤ n < d",
+     "statement": "Let $d\\ge4$, $r_j>0$, $\\sum_jr_j^2=1$, $S_d=\\{x\\in\\mathbb C^d:|x_j|=r_j\\}$, $L_d=\\{x:x_0/r_0+x_1/r_1+x_2/r_2+2x_3/r_3=0\\}$, $C_d=L_d\\cap S_d$. Then $C_d$ is regular (i.e. $\\operatorname{span}(C_d)\\cap S_d=C_d$), $\\operatorname{span}C_d=L_d$, and its least hyperdisk-cover cardinality is $\\mathfrak c$. The isometry $x\\mapsto\\sum_jx_j|jj\\rangle$ on $L_d$ has complete maskable set $C_d$ for both marginals $\\operatorname{diag}(r_0^2,\\dots,r_{d-1}^2)$, with input dimension $d-1$; so every nondegenerate rank-$d$ spectrum occurs. For $3\\le n<d$ let $L_{d,n}=\\{x\\in L_d:x_j/r_j=x_3/r_3,\\ n+1\\le j\\le d-1\\}$; it has dimension $n$, $L_{d,n}\\cap S_d$ spans it, has least cover cardinality $\\mathfrak c$, and is the complete maskable set of the diagonal isometry on $L_{d,n}$. With the convention that the input space is the complex span of the complete maskable set (dimension $n$, marginal rank $d$), the pairs $(n,d)$ admitting a nondegenerate masking machine whose complete maskable set has no finite hyperdisk cover are exactly $3\\le n<d$.",
+     "motivation": "Ding and Hu's first open question asked whether complete maskable sets of nondegenerate masking machines always have finite hyperdisk covers. This result answers it negatively for every prescribed nondegenerate marginal spectrum and sharply classifies the dimension pairs.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), using Ding and Hu's Lemma 1 and Eqs. (26)–(29) for the necessity direction (finite covers exist when $n\\le2$ or $n\\ge d$).",
+     "contribution": "The construction generalizes the four-coordinate example to arbitrary moduli $r_j$ with a weighted hyperplane, and the support lemma again forces all contained hyperdisks to be rays. Imposing the extra linear relations $x_j/r_j=x_3/r_3$ lowers the input dimension to any $3\\le n<d$. The converse uses Ding and Hu's finite-cover results for the remaining cases."
+    },
+    "zh": {
+     "title": "任意非退化谱：完备可掩蔽集的覆盖基数为连续统，当且仅当 3 ≤ n < d",
+     "statement": "设 $d\\ge4$，$r_j>0$，$\\sum_jr_j^2=1$，$S_d=\\{x\\in\\mathbb C^d:|x_j|=r_j\\}$，$L_d=\\{x:x_0/r_0+x_1/r_1+x_2/r_2+2x_3/r_3=0\\}$，$C_d=L_d\\cap S_d$。则 $C_d$ 是正则的（即 $\\operatorname{span}(C_d)\\cap S_d=C_d$），$\\operatorname{span}C_d=L_d$，其超圆盘覆盖的最小基数为 $\\mathfrak c$。$L_d$ 上的等距映射 $x\\mapsto\\sum_jx_j|jj\\rangle$ 对两个边缘 $\\operatorname{diag}(r_0^2,\\dots,r_{d-1}^2)$ 的完备可掩蔽集为 $C_d$，输入维数为 $d-1$；因此每个非退化的 $d$ 秩谱都会出现。对 $3\\le n<d$，令 $L_{d,n}=\\{x\\in L_d:x_j/r_j=x_3/r_3,\\ n+1\\le j\\le d-1\\}$；其维数为 $n$，$L_{d,n}\\cap S_d$ 张成它，最小覆盖基数为 $\\mathfrak c$，且是 $L_{d,n}$ 上对角等距映射的完备可掩蔽集。按输入空间取为完备可掩蔽集的复张成空间（维数 $n$，边缘秩 $d$）的约定，存在完备可掩蔽集没有有限超圆盘覆盖的非退化掩蔽机的 $(n,d)$ 恰为 $3\\le n<d$。",
+     "motivation": "Ding 和 Hu 的第一个开放问题是：非退化掩蔽机的完备可掩蔽集是否总有有限超圆盘覆盖。该结果对每个给定的非退化边缘谱给出否定回答，并精确刻画了维数对。",
+     "credit": "Haobo Ma 和 Wenlin Zhang（本文）；必要性方向使用了 Ding 和 Hu 的引理 1 及式 (26)–(29)（$n\\le2$ 或 $n\\ge d$ 时存在有限覆盖）。",
+     "contribution": "该构造用加权超平面把四坐标例子推广到任意模长 $r_j$，并再次由支撑引理迫使所含超圆盘均为射线。附加线性关系 $x_j/r_j=x_3/r_3$ 把输入维数降到任意 $3\\le n<d$。反方向则借助 Ding 和 Hu 对其余情形的有限覆盖结果。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement, combining the construction with the masking-machine formalism and a full classification.",
+     "zh": "这是最一般的结论，结合了构造、掩蔽机形式体系与完整分类。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cea7c6cd7e4b4437b56a04c2"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-95df6e7faee1e39d6f2782ce"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Ld and Ldn reproduce the source's linear conditions verbatim: x_0/r_0 + x_1/r_1 + x_2/r_2 + 2x_3/r_3 = 0, and x_j/r_j = x_3/r_3 for n+1 ≤ j ≤ d-1 over Fin d. The divisions are safe because r_j > 0. The hypotheses d ≥ 4, r_j > 0 and ∑ r_j^2 = 1 are exactly the source's. Regularity, span = L_d, cover cardinality 𝔠, the diagonal masking realization, input dimension d-1, and for 3 ≤ n < d the span/dimension n/cardinality/realization of L_{d,n} ∩ S_d all appear, without ℕ-subtraction trouble since d ≥ 4. The final characterization `ObstructedPair n d ↔ 3 ≤ n ∧ n < d` models a nondegenerate masking machine as a linear isometry ℂ^n → ℂ^a ⊗ ℂ^b with fixed marginals ρA, ρB. It imposes the Section III convention span(completeMaskable) = ⊤, requires both marginals to have rank d with distinct nonzero eigenvalues, and requires that no finite cover by contained hyperdisks exists. This matches the source's notion. The necessity direction (n ≤ 2 by Lemma 1; n ≤ d and n = d giving the whole Schmidt hyperdisk) is valid in this model, so the statement is neither weakened nor trivialized."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "1afbec0bbfcfc09251dcb2a4927aa2338af4ab697e0839ff30fc3c27c8217a0d",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "73003cba9ec0e2727f7a0c7740d01e6660df0020cc007ef4847285b828fd791f",
+    "audit_sha256": "8b24ae3320be1bead3e8a04306d6e11e0ea0482f91db8370b0af4e05a5bf00d5"
+   }
+  },
+  {
+   "id": "direct-be294bb7238d16e4dd44a15a",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 8130..8391 sha256 ec8d809674451264ea184b23e3e8c114c1d09d82d38850f9a0ac428e8a2ba950"
+   },
+   "lean": "import Mathlib\n\n/-- Ding–Hu Definition 1 (as recalled in the note, Section 1): the hyperdisk\n`H(φ,a) = {∑_{p=1}^m a_p u_p φ_p : u_p ∈ 𝕋}` with `φ_p` orthonormal, `a_p > 0`,\n`∑ a_p^2 = 1`; its dimension is `m`. -/\ndef IsHyperdiskOfDim {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (m : ℕ) (H : Set E) : Prop :=\n  ∃ (φ : Fin m → E) (a : Fin m → ℝ), Orthonormal ℂ φ ∧ (∀ p, 0 < a p) ∧\n    ∑ p, a p ^ 2 = 1 ∧\n    H = {x | ∃ u : Fin m → ℂ, (∀ p, ‖u p‖ = 1) ∧ x = ∑ p, ((a p : ℂ) * u p) • φ p}\n\ndef IsHyperdisk {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (H : Set E) : Prop :=\n  ∃ m, IsHyperdiskOfDim m H\n\n/-- A cover of `C` (Ding–Hu Eq. (16)): hyperdisks contained in `C` with union `C`. -/\ndef IsHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (F : Set (Set E)) (C : Set E) : Prop :=\n  (∀ H ∈ F, IsHyperdisk H ∧ H ⊆ C) ∧ ⋃₀ F = C\n\ndef HasFiniteHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C : Set E) : Prop :=\n  ∃ F : Set (Set E), F.Finite ∧ IsHyperdiskCover F C\n\n/-- Ding–Hu Definition 4: `C ⊆ S` is regular if `span_ℂ(C) ∩ S = C`. -/\ndef IsRegularSubset {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C S : Set E) : Prop :=\n  C ⊆ S ∧ (Submodule.span ℂ C : Set E) ∩ S = C\n\n/-- First marginal `Tr_B |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margA {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin a) (Fin a) ℂ :=\n  Matrix.of fun i i' => ∑ k, ψ (i, k) * star (ψ (i', k))\n\n/-- Second marginal `Tr_A |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margB {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin b) (Fin b) ℂ :=\n  Matrix.of fun k k' => ∑ i, ψ (i, k) * star (ψ (i, k'))\n\n/-- Nondegenerate marginal of rank `d`: Hermitian, rank `d`, nonzero eigenvalues\npairwise distinct. -/\ndef NondegRank {a : ℕ} (ρ : Matrix (Fin a) (Fin a) ℂ) (d : ℕ) : Prop :=\n  ∃ h : ρ.IsHermitian, ρ.rank = d ∧\n    ∀ i j, h.eigenvalues i ≠ 0 → h.eigenvalues i = h.eigenvalues j → i = j\n\n/-- Complete maskable set of an isometry `V` for fixed marginals `ρA, ρB`. -/\ndef completeMaskable {n a b : ℕ}\n    (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin a × Fin b))\n    (ρA : Matrix (Fin a) (Fin a) ℂ) (ρB : Matrix (Fin b) (Fin b) ℂ) :\n    Set (EuclideanSpace ℂ (Fin n)) :=\n  {x | ‖x‖ = 1 ∧ margA (V x) = ρA ∧ margB (V x) = ρB}\n\n/-- `(n,d)` admits a nondegenerate masking machine (input space = span of its\ncomplete maskable set, of dimension `n`; marginal rank `d`) whose complete\nmaskable set has no finite hyperdisk cover. -/\ndef ObstructedPair (n d : ℕ) : Prop :=\n  ∃ (a b : ℕ) (V : EuclideanSpace ℂ (Fin n) →ₗᵢ[ℂ] EuclideanSpace ℂ (Fin a × Fin b))\n    (ρA : Matrix (Fin a) (Fin a) ℂ) (ρB : Matrix (Fin b) (Fin b) ℂ),\n    Submodule.span ℂ (completeMaskable V ρA ρB) = ⊤ ∧\n    NondegRank ρA d ∧ NondegRank ρB d ∧\n    ¬ HasFiniteHyperdiskCover (completeMaskable V ρA ρB)\n\ndef wishpool_target_prop : Prop :=\n  -- ambient hyperdisks of dimension ≤ 3: every regular subset has a finite cover\n  (∀ (N m : ℕ) (S C : Set (EuclideanSpace ℂ (Fin N))),\n      m ≤ 3 → IsHyperdiskOfDim m S → IsRegularSubset C S → HasFiniteHyperdiskCover C) ∧\n  -- dimension four admits a regular subset with no finite cover\n  (∃ S C : Set (EuclideanSpace ℂ (Fin 4)),\n      IsHyperdiskOfDim 4 S ∧ IsRegularSubset C S ∧ ¬ HasFiniteHyperdiskCover C) ∧\n  -- nondegenerate masking: the minimal obstructed (n,d) is (3,4)\n  ObstructedPair 3 4 ∧\n  (∀ n d : ℕ, ObstructedPair n d → 3 ≤ n ∧ 4 ≤ d)\n",
+   "target_sha256": "70eade9ff06b3ac21eba09b2dfc6dce4b3df3692c40bc0177505bcc03445f1b5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "70eade9ff06b3ac21eba09b2dfc6dce4b3df3692c40bc0177505bcc03445f1b5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:19:51.036083593Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Hyperdisk, dimension, cover, regular subset as in c1/c3; masking machine, complete maskable set, nondegenerate marginal of rank $d$, input dimension $n$ as in c3.",
+     "domains": "Hyperdisks in $\\mathbb C^N$ for arbitrary $N$; $m,n,d\\in\\mathbb N$.",
+     "quantifiers": "(a) For all $N$, $m\\le3$, every hyperdisk $S\\subseteq\\mathbb C^N$ of dimension $m$ and every regular $C\\subseteq S$: $C$ has a finite cover by hyperdisks contained in $C$. (b) There exist a 4-dimensional hyperdisk $S$ and a regular $C\\subseteq S$ with no finite cover. (c) There is an obstructed nondegenerate masking machine with $(n,d)=(3,4)$, and every obstructed one has $n\\ge3$, $d\\ge4$.",
+     "assumptions": "As quantified; no further hypotheses.",
+     "conclusions": "Four is the least ambient hyperdisk dimension admitting a regular subset without finite contained-hyperdisk cover; $(n,d)=(3,4)$ is the least pair for nondegenerate masking machines.",
+     "boundaries": "Empty regular subset (span dimension 0) has the empty cover; dimension $m\\le3$ includes $m=1,2,3$.",
+     "nonvacuity": "(b),(c) witnessed by Eq. (1) and Corollary (masker); (a) applies e.g. to $C=S$.",
+     "why_useful": "Shows the example of Theorem 1 is dimensionally optimal.",
+     "prerequisites": "Theorem c1, Corollary masker (c3), Ding--Hu Eq. (15), Lemma 1, Eqs. (26)--(29)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp dimensions: ambient hyperdisk dimension 4 and (n,d)=(3,4) are minimal for cover obstructions",
+     "statement": "(a) For every $N$, every hyperdisk $S\\subseteq\\mathbb C^N$ of dimension $m\\le3$ and every regular $C\\subseteq S$, $C$ has a finite cover by hyperdisks contained in $C$. (b) There is a 4-dimensional hyperdisk $S$ and a regular $C\\subseteq S$ with no finite cover. Hence four is the smallest ambient hyperdisk dimension admitting a regular subset without a finite cover. (c) For nondegenerate masking machines, an obstructed one (complete maskable set without finite hyperdisk cover) exists with $(n,d)=(3,4)$, and every obstructed one has $n\\ge3$ and $d\\ge4$.",
+     "motivation": "It shows the example of the main theorem is dimensionally optimal, so no smaller counterexample need be sought.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), relying on Ding and Hu's Eq. (15), Lemma 1 and Eqs. (26)–(29).",
+     "contribution": "Existence in dimension four and at $(n,d)=(3,4)$ follows from the explicit example and the masker corollary. Minimality combines Ding and Hu's finite-cover results in small span dimension (Lemma 1) with the reduction of complete target sets to regular subsets of the Schmidt hyperdisk of dimension at most $d$."
+    },
+    "zh": {
+     "title": "精确维数：超圆盘环境维数 4 与 (n,d)=(3,4) 是覆盖障碍的最小值",
+     "statement": "(a) 对任意 $N$、任意维数 $m\\le3$ 的超圆盘 $S\\subseteq\\mathbb C^N$ 及任意正则的 $C\\subseteq S$，$C$ 可被 $C$ 中所含的有限个超圆盘覆盖。(b) 存在 4 维超圆盘 $S$ 及正则的 $C\\subseteq S$ 没有有限覆盖。因此 4 是允许无有限覆盖的正则子集的最小环境超圆盘维数。(c) 对非退化掩蔽机，存在 $(n,d)=(3,4)$ 的受阻（完备可掩蔽集无有限超圆盘覆盖）掩蔽机，且任何受阻掩蔽机都满足 $n\\ge3$、$d\\ge4$。",
+     "motivation": "这表明主定理的例子在维数上是最优的，无需再寻找更小的反例。",
+     "credit": "Haobo Ma 和 Wenlin Zhang（本文），依赖 Ding 和 Hu 的式 (15)、引理 1 及式 (26)–(29)。",
+     "contribution": "四维及 $(n,d)=(3,4)$ 的存在性由显式例子和掩蔽机推论给出。最小性则结合 Ding 和 Hu 在小跨度维数下的有限覆盖结果（引理 1），以及把完备目标集化为维数至多为 $d$ 的 Schmidt 超圆盘的正则子集的归约。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A natural follow-up once the main example is understood; its lower bounds lean on prior results of the posing paper.",
+     "zh": "理解主例之后的自然后续；其下界依赖提出问题的论文中的已有结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cea7c6cd7e4b4437b56a04c2"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-3df2a0c409ef355990b64a2e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'Four is the smallest ambient hyperdisk dimension' is split into (a) for every N, every hyperdisk S ⊆ ℂ^N of dimension m ≤ 3 and every regular C ⊆ S, a finite cover by contained hyperdisks exists, and (b) a 4-dimensional hyperdisk in ℂ^4 has a regular subset without one. Together these say exactly that 4 is the least such dimension. The masking half, `ObstructedPair 3 4 ∧ ∀ n d, ObstructedPair n d → 3 ≤ n ∧ 4 ≤ d`, uses the same definitions as c3 and states that n = 3 and d = 4 are attained and minimal, as in the corollary. Neither part drops or adds hypotheses, and the boundary m = 0 is vacuous because no 0-dimensional hyperdisk exists, matching the source's 'empty cover' remark."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "499e1136fe2081a590a5d226983ab8278dd8da6cfc49da7db8fa6395d373053a",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "40d96bb576f720dcac5ee981abcb6dcfcd9d8e0e1a142dfd0c43eb23bc4eacc9",
+    "audit_sha256": "495f1a276459ed6e8b6f7911a366f48a6ee9fc8ddd3700edcf7a3f36f0c74819"
+   }
+  },
+  {
+   "id": "direct-b518c1cbe094270f98f22907",
+   "candidate": "c5",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 13836..14038 sha256 6761405c52ab2b6d8a14e6b457a7779bb15613e7b84a374cb82da7aee96b4560; quote_2: bytes 14069..14170 sha256 d703a1716596246d2563b371611aaf8acb82a0854666969954c310e506aa2b86; quote_3: bytes 14358..14512 sha256 9d3ee8a2725c23d88fda695cbc18eb2b0b06781cfd5f221070d06d37e6c1b3a6; quote_4: bytes 14986..15077 sha256 1f5156f57b4792060bf1f3fd8c18f2d67ad23947f808be4df52a2413928619cc"
+   },
+   "lean": "import Mathlib\n\n/-- Ding–Hu Definition 1 (as recalled in the note, Section 1): the hyperdisk\n`H(φ,a) = {∑_{p=1}^m a_p u_p φ_p : u_p ∈ 𝕋}` with `φ_p` orthonormal, `a_p > 0`,\n`∑ a_p^2 = 1`; its dimension is `m`. -/\ndef IsHyperdiskOfDim {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (m : ℕ) (H : Set E) : Prop :=\n  ∃ (φ : Fin m → E) (a : Fin m → ℝ), Orthonormal ℂ φ ∧ (∀ p, 0 < a p) ∧\n    ∑ p, a p ^ 2 = 1 ∧\n    H = {x | ∃ u : Fin m → ℂ, (∀ p, ‖u p‖ = 1) ∧ x = ∑ p, ((a p : ℂ) * u p) • φ p}\n\ndef IsHyperdisk {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (H : Set E) : Prop :=\n  ∃ m, IsHyperdiskOfDim m H\n\n/-- A cover of `C` (Ding–Hu Eq. (16)): hyperdisks contained in `C` with union `C`. -/\ndef IsHyperdiskCover {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (F : Set (Set E)) (C : Set E) : Prop :=\n  (∀ H ∈ F, IsHyperdisk H ∧ H ⊆ C) ∧ ⋃₀ F = C\n\n/-- \"the least cardinality of a hyperdisk cover of `C` is `κ`\". -/\ndef LeastCoverCardIs {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℂ E]\n    (C : Set E) (κ : Cardinal.{0}) : Prop :=\n  (∃ F : Set (Set E), IsHyperdiskCover F C ∧ Cardinal.mk F = κ) ∧\n    ∀ F : Set (Set E), IsHyperdiskCover F C → κ ≤ Cardinal.mk F\n\n/-- First marginal `Tr_B |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margA {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin a) (Fin a) ℂ :=\n  Matrix.of fun i i' => ∑ k, ψ (i, k) * star (ψ (i', k))\n\n/-- Second marginal `Tr_A |ψ⟩⟨ψ|` of `ψ ∈ ℂ^a ⊗ ℂ^b`. -/\ndef margB {a b : ℕ} (ψ : EuclideanSpace ℂ (Fin a × Fin b)) : Matrix (Fin b) (Fin b) ℂ :=\n  Matrix.of fun k k' => ∑ i, ψ (i, k) * star (ψ (i, k'))\n\n/-- Ding–Hu Eq. (36), as used in the note: the maximally entangled target set in\n`W = span{|00⟩, |11⟩, |01⟩+|10⟩} ⊆ ℂ^2 ⊗ ℂ^2`: unit vectors of `W` (i.e. `ψ_{01} = ψ_{10}`)\nboth of whose marginals are `I/2`. -/\ndef T36 : Set (EuclideanSpace ℂ (Fin 2 × Fin 2)) :=\n  {ψ | ψ (0, 1) = ψ (1, 0) ∧ ‖ψ‖ = 1 ∧\n    margA ψ = (1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ) ∧\n    margB ψ = (1 / 2 : ℂ) • (1 : Matrix (Fin 2) (Fin 2) ℂ)}\n\n/-- The unnormalised-phase representative of Ding–Hu Eq. (51) with parameter `η`, as\ndescribed in the note: `a e^{iη}|00⟩ + a e^{-iη}|11⟩ + b g`, where `a = √(λ₁/2)`,\n`b = √(λ₁+λ₂)` and `g = (i√(λ₁/2)(|01⟩+|10⟩) + √λ₂|22⟩)/√(λ₁+λ₂)`; hence `b g` has\ncoefficients `i a` at `|01⟩, |10⟩` and `√λ₂` at `|22⟩`. -/\nnoncomputable def psi51 (l1 l2 η : ℝ) : EuclideanSpace ℂ (Fin 3 × Fin 3) :=\n  WithLp.toLp 2 (fun ik : Fin 3 × Fin 3 =>\n    if ik = (0, 0) then (Real.sqrt (l1 / 2) : ℂ) * Complex.exp (η * Complex.I)\n    else if ik = (1, 1) then (Real.sqrt (l1 / 2) : ℂ) * Complex.exp (-(η * Complex.I))\n    else if ik = (0, 1) ∨ ik = (1, 0) then Complex.I * (Real.sqrt (l1 / 2) : ℂ)\n    else if ik = (2, 2) then (Real.sqrt l2 : ℂ)\n    else 0)\n\n/-- Ding–Hu Eq. (51) complete target set: all phase multiples of `psi51 η`. -/\ndef T51 (l1 l2 : ℝ) : Set (EuclideanSpace ℂ (Fin 3 × Fin 3)) :=\n  {ψ | ∃ (u : ℂ) (η : ℝ), ‖u‖ = 1 ∧ ψ = u • psi51 l1 l2 η}\n\ndef wishpool_target_prop : Prop :=\n  LeastCoverCardIs T36 Cardinal.continuum ∧\n  ∀ l1 l2 : ℝ, 0 < l1 → 0 < l2 → 2 * l1 + l2 = 1 → l1 ≠ l2 →\n    LeastCoverCardIs (T51 l1 l2) Cardinal.continuum ∧\n    ∀ (m : ℕ) (H : Set (EuclideanSpace ℂ (Fin 3 × Fin 3))),\n      IsHyperdiskOfDim m H → H ⊆ T51 l1 l2 → m ≤ 1\n",
+   "target_sha256": "6b4ab0be39176948557bd4028309cd77c98e884fed34a6a7303d8506d740a5b2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6b4ab0be39176948557bd4028309cd77c98e884fed34a6a7303d8506d740a5b2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:20:01.203299141Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Hyperdisk, cover, least cover cardinality as in c1. Eq. (51) target set (as described in the note): with $\\lambda_1,\\lambda_2>0$, $2\\lambda_1+\\lambda_2=1$, $\\lambda_1\\ne\\lambda_2$, $a=\\sqrt{\\lambda_1/2}$, $b=\\sqrt{\\lambda_1+\\lambda_2}$, $g=(i\\sqrt{\\lambda_1/2}(|01\\rangle+|10\\rangle)+\\sqrt{\\lambda_2}|22\\rangle)/\\sqrt{\\lambda_1+\\lambda_2}$, the set of all $u(ae^{i\\eta}|00\\rangle+ae^{-i\\eta}|11\\rangle+bg)$, $u\\in\\mathbb T$, $\\eta\\in\\mathbb R$, in $\\mathbb C^3\\otimes\\mathbb C^3$. Eq. (36) target set: the maximally entangled unit vectors (both marginals $I/2$) in $W=\\operatorname{span}\\{|00\\rangle,|11\\rangle,|01\\rangle+|10\\rangle\\}\\subseteq\\mathbb C^2\\otimes\\mathbb C^2$.",
+     "domains": "$\\mathbb C^2\\otimes\\mathbb C^2$ and $\\mathbb C^3\\otimes\\mathbb C^3$; $\\lambda_1,\\lambda_2\\in\\mathbb R$; $m\\in\\mathbb N$.",
+     "quantifiers": "Least cover cardinality of the Eq. (36) set is $\\mathfrak c$; for all admissible $\\lambda_1,\\lambda_2$: least cover cardinality of the Eq. (51) set is $\\mathfrak c$ and every contained hyperdisk has dimension $\\le1$.",
+     "assumptions": "$\\lambda_1,\\lambda_2>0$, $2\\lambda_1+\\lambda_2=1$, $\\lambda_1\\ne\\lambda_2$ for Eq. (51).",
+     "conclusions": "Both complete target sets have least hyperdisk-cover cardinality $\\mathfrak c$; the Eq. (51) set contains no hyperdisk of dimension $>1$.",
+     "boundaries": "$\\eta$ ranges over all reals (periodic); $\\lambda_1=\\lambda_2=1/3$ is excluded as in the source.",
+     "nonvacuity": "e.g. $\\lambda_1=1/4$, $\\lambda_2=1/2$; the Eq. (36) set contains $(|00\\rangle+|11\\rangle)/\\sqrt2$ and the family $[f_0+tf_1+t^2f_2]$.",
+     "why_useful": "Determines the precise cover cardinalities of the degenerate examples of the posing paper.",
+     "prerequisites": "Lemma c2 (disjoint supports); polynomial-root counting for Eq. (36)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact cover cardinality continuum for Ding–Hu's degenerate examples Eqs. (36) and (51)",
+     "statement": "Let $W=\\operatorname{span}\\{|00\\rangle,|11\\rangle,|01\\rangle+|10\\rangle\\}\\subseteq\\mathbb C^2\\otimes\\mathbb C^2$; the Eq. (36) target set is the set of maximally entangled unit vectors in $W$ (both marginals $I/2$). For $\\lambda_1,\\lambda_2>0$ with $2\\lambda_1+\\lambda_2=1$ and $\\lambda_1\\ne\\lambda_2$, put $a=\\sqrt{\\lambda_1/2}$, $b=\\sqrt{\\lambda_1+\\lambda_2}$, $g=(i\\sqrt{\\lambda_1/2}(|01\\rangle+|10\\rangle)+\\sqrt{\\lambda_2}|22\\rangle)/\\sqrt{\\lambda_1+\\lambda_2}$; the Eq. (51) target set in $\\mathbb C^3\\otimes\\mathbb C^3$ is $\\{u(ae^{i\\eta}|00\\rangle+ae^{-i\\eta}|11\\rangle+bg):u\\in\\mathbb T,\\eta\\in\\mathbb R\\}$. Both sets have least hyperdisk-cover cardinality $\\mathfrak c$, and the Eq. (51) set contains no hyperdisk of dimension greater than one.",
+     "motivation": "Ding and Hu's degenerate examples were left without a determined cover cardinality; this settles it exactly.",
+     "credit": "The examples are due to F. Ding and X. Hu (Eqs. (36), (51)); the cover cardinalities are proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "For Eq. (51), the support lemma shows every contained hyperdisk is a ray, while the family of rays has cardinality $\\mathfrak c$. For Eq. (36), a polynomial-root counting argument shows each contained hyperdisk can cover only a small part of the target set, so continuum many hyperdisks are needed."
+    },
+    "zh": {
+     "title": "Ding–Hu 退化例子式 (36) 与 (51) 的覆盖基数恰为连续统",
+     "statement": "令 $W=\\operatorname{span}\\{|00\\rangle,|11\\rangle,|01\\rangle+|10\\rangle\\}\\subseteq\\mathbb C^2\\otimes\\mathbb C^2$；式 (36) 的目标集是 $W$ 中的最大纠缠单位向量（两个边缘均为 $I/2$）。对满足 $2\\lambda_1+\\lambda_2=1$、$\\lambda_1\\ne\\lambda_2$ 的 $\\lambda_1,\\lambda_2>0$，令 $a=\\sqrt{\\lambda_1/2}$，$b=\\sqrt{\\lambda_1+\\lambda_2}$，$g=(i\\sqrt{\\lambda_1/2}(|01\\rangle+|10\\rangle)+\\sqrt{\\lambda_2}|22\\rangle)/\\sqrt{\\lambda_1+\\lambda_2}$；$\\mathbb C^3\\otimes\\mathbb C^3$ 中式 (51) 的目标集为 $\\{u(ae^{i\\eta}|00\\rangle+ae^{-i\\eta}|11\\rangle+bg):u\\in\\mathbb T,\\eta\\in\\mathbb R\\}$。这两个集合的超圆盘覆盖最小基数均为 $\\mathfrak c$，且式 (51) 的集合不含维数大于一的超圆盘。",
+     "motivation": "Ding 和 Hu 的退化例子的覆盖基数此前未被确定；本结果给出其精确值。",
+     "credit": "例子来自 F. Ding 和 X. Hu（式 (36)、(51)）；覆盖基数由 Haobo Ma 和 Wenlin Zhang 在本文中证明。",
+     "contribution": "对式 (51)，由支撑引理知所含超圆盘都是射线，而射线族的基数为 $\\mathfrak c$。对式 (36)，多项式根的计数论证表明每个所含超圆盘只能覆盖目标集的一小部分，因此需要连续统个超圆盘。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete application of the support lemma to known examples, less central than the main theorem.",
+     "zh": "是支撑引理对已知例子的具体应用，不如主定理核心。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-95df6e7faee1e39d6f2782ce"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts LeastCoverCardIs 𝔠 for both target sets and m ≤ 1 for every hyperdisk contained in the Eq. (51) set, under exactly the source's assumptions λ₁, λ₂ > 0, 2λ₁+λ₂ = 1, λ₁ ≠ λ₂. This is precisely the corollary: cover cardinality 𝔠 for both, and no contained hyperdisk of dimension greater than one for the latter. The sets are nonempty: T36 contains the family [f_0 + t f_1 + t^2 f_2], whose marginals are I/2 as I checked by direct computation, and T51 contains psi51 η. The cardinality claims are therefore not vacuous."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "d046a4f682f650e52262e52d2e6304dcefcd4cb06a4b133dba6c1439b41a1c99",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "12e65d7f791dbb66e0ef4044300d5bd552ba87bff5b95d117ba8ccccd407e241",
+    "audit_sha256": "3c055e55ae2bfb68c6631b0949f506dcd2e521e5a8b1abd419cdcb21af421086"
+   }
+  },
+  {
+   "id": "direct-e61ca4f58dd97417eaf88b07",
+   "candidate": "c6",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "64ff6595134285ff09f5af2729ea7969de0e14511f96317e8b29b33264eecd2a",
+    "bytes": 25104,
+    "locator": "quote_1: bytes 17098..17405 sha256 995ec763a98740ce6aeee86ac3dac91eba2c238da6280bf278cacf14e65399ef; quote_2: bytes 16949..17057 sha256 34cca58f487da42c7daa38dd53adfd1ec9293e62394d3641d2b2ae039f79ed01"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n/-- Density matrices on `ℂ^d`: positive semidefinite with unit trace. -/\ndef densityMatrices (d : ℕ) : Set (Matrix (Fin d) (Fin d) ℂ) :=\n  {σ | σ.PosSemidef ∧ σ.trace = 1}\n\n/-- `𝒟_r = {σ ≥ 0 : diag(σ) = (r_j^2)_j}` (Section 6). -/\ndef Dr {d : ℕ} (r : Fin d → ℝ) : Set (Matrix (Fin d) (Fin d) ℂ) :=\n  {σ | σ.PosSemidef ∧ ∀ j, σ j j = ((r j ^ 2 : ℝ) : ℂ)}\n\n/-- `𝒫_r = {|x⟩⟨x| : |x_j| = r_j}` (Section 6). -/\ndef Pr {d : ℕ} (r : Fin d → ℝ) : Set (Matrix (Fin d) (Fin d) ℂ) :=\n  {σ | ∃ x : Fin d → ℂ, (∀ j, ‖x j‖ = r j) ∧ σ = Matrix.vecMulVec x (star x)}\n\n/-- Partial trace over the second factor of an operator on `ℂ^a ⊗ ℂ^b`. -/\ndef ptraceB {a b : ℕ} (X : Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) :\n    Matrix (Fin a) (Fin a) ℂ :=\n  Matrix.of fun i i' => ∑ k, X (i, k) (i', k)\n\n/-- Partial trace over the first factor of an operator on `ℂ^a ⊗ ℂ^b`. -/\ndef ptraceA {a b : ℕ} (X : Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) :\n    Matrix (Fin b) (Fin b) ℂ :=\n  Matrix.of fun k k' => ∑ i, X (i, k) (i, k')\n\n/-- The isometry `V : ℂ^d → ℂ^a ⊗ ℂ^b` (matrix with `V† V = 1`) masks the set `𝒮`\nof states: both marginals of `V σ V†` are the same for all `σ ∈ 𝒮`. -/\ndef Masks {d a b : ℕ} (V : Matrix (Fin a × Fin b) (Fin d) ℂ)\n    (𝒮 : Set (Matrix (Fin d) (Fin d) ℂ)) : Prop :=\n  Vᴴ * V = 1 ∧\n  ∀ σ ∈ 𝒮, ∀ τ ∈ 𝒮,\n    ptraceB (V * σ * Vᴴ) = ptraceB (V * τ * Vᴴ) ∧\n    ptraceA (V * σ * Vᴴ) = ptraceA (V * τ * Vᴴ)\n\ndef Maskable {d : ℕ} (𝒮 : Set (Matrix (Fin d) (Fin d) ℂ)) : Prop :=\n  ∃ (a b : ℕ) (V : Matrix (Fin a × Fin b) (Fin d) ℂ), Masks V 𝒮\n\n/-- Maximal maskable among density matrices on `ℂ^d`: a maskable set of density\nmatrices not properly contained in any maskable set of density matrices. -/\ndef MaximalMaskable {d : ℕ} (𝒮 : Set (Matrix (Fin d) (Fin d) ℂ)) : Prop :=\n  𝒮 ⊆ densityMatrices d ∧ Maskable 𝒮 ∧\n  ∀ 𝒯, 𝒮 ⊆ 𝒯 → 𝒯 ⊆ densityMatrices d → Maskable 𝒯 → 𝒯 = 𝒮\n\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) (r : Fin d → ℝ), (∀ j, 0 < r j) → ∑ j, r j ^ 2 = 1 →\n    MaximalMaskable (Dr r) ∧\n    convexHull ℝ (Pr r) ⊆ Dr r ∧\n    (convexHull ℝ (Pr r) = Dr r ↔ d ≤ 3) ∧\n    -- Zhu's Conjecture 1 (maximality of the convex hull of phase states)\n    (MaximalMaskable (convexHull ℝ (Pr r)) ↔ d ≤ 3)\n",
+   "target_sha256": "14a430d5241805971770ab5eb88dcd2f96665f5d18125a24ec4ea9448fb74b09",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "14a430d5241805971770ab5eb88dcd2f96665f5d18125a24ec4ea9448fb74b09",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:20:10.846091678Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a positive normalized $r\\in\\mathbb R^d$: $\\mathcal D_r=\\{\\sigma\\ge0:\\operatorname{diag}\\sigma=(r_j^2)\\}$, $\\mathcal P_r=\\{|x\\rangle\\langle x|:|x_j|=r_j\\}$. An isometry $V:\\mathbb C^d\\to\\mathbb C^a\\otimes\\mathbb C^b$ masks a set of states if both partial traces of $V\\sigma V^*$ are the same for all states in the set; a set is maskable if some isometry masks it; maximal maskable among density matrices: maskable and not properly contained in any maskable set of density matrices. Zhu's Conjecture 1 (as described in the note): the convex hull of the phase states $\\mathcal P_r$ is maximal maskable.",
+     "domains": "$d\\in\\mathbb N$, $r\\in\\mathbb R^d$; $d\\times d$ complex matrices; isometries into $\\mathbb C^a\\otimes\\mathbb C^b$ for arbitrary $a,b$.",
+     "quantifiers": "For all $d$ and all $r$ with $r_j>0$, $\\sum r_j^2=1$: $\\mathcal D_r$ maximal maskable; $\\operatorname{conv}\\mathcal P_r\\subseteq\\mathcal D_r$; $\\operatorname{conv}\\mathcal P_r=\\mathcal D_r\\iff d\\le3$; $\\operatorname{conv}\\mathcal P_r$ maximal maskable $\\iff d\\le3$.",
+     "assumptions": "$r_j>0$, $\\sum_j r_j^2=1$.",
+     "conclusions": "As in quantifiers; in particular proper inclusion for $d\\ge4$ and Zhu's Conjecture 1 holds exactly for $d\\le3$.",
+     "boundaries": "$d=1$ (trivially included, both sets are $\\{[1]\\}$); $d\\ge1$ forced by normalization.",
+     "nonvacuity": "Any positive normalized $r$, e.g. uniform $r_j=1/\\sqrt d$; the explicit rank-two witness with rows $(1,0),(0,1),(1,1)/\\sqrt2,(1,i)/\\sqrt2$ for $d\\ge4$.",
+     "why_useful": "Distinguishes maximal maskable sets of density matrices from convex hulls of phase states and corrects Zhu's Conjecture 1.",
+     "prerequisites": "Du et al. Theorem 3.2 (diagonal isometry masks $\\mathcal D_r$); Li--Tam correlation-matrix rank bound and construction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fixed-diagonal density matrices are maximal maskable; convex hull of phase states equals them iff d ≤ 3",
+     "statement": "For $r\\in\\mathbb R^d$ with $r_j>0$ and $\\sum r_j^2=1$, let $\\mathcal D_r=\\{\\sigma\\ge0:\\operatorname{diag}(\\sigma)=(r_j^2)_j\\}$ and $\\mathcal P_r=\\{|x\\rangle\\langle x|:|x_j|=r_j\\}$. A set of states is maskable if some isometry $V:\\mathbb C^d\\to\\mathbb C^a\\otimes\\mathbb C^b$ gives the same two partial traces of $V\\sigma V^*$ for all states in it. Then $\\mathcal D_r$ is maximal maskable among density matrices on $\\mathbb C^d$; $\\operatorname{conv}\\mathcal P_r\\subseteq\\mathcal D_r$, with equality iff $d\\le3$ (a proper subset for every $d\\ge4$). Consequently Zhu's Conjecture 1 (that $\\operatorname{conv}\\mathcal P_r$ is maximal maskable) holds for $d=2,3$ and fails for $d\\ge4$; the corrected maximal set is $\\mathcal D_r$.",
+     "motivation": "It distinguishes maximal maskable sets of density matrices from convex hulls of phase states and corrects a conjecture in the literature.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), specializing Li–Tam (1994) and building on Du et al. (arXiv:2004.14572) and Zhu (arXiv:2010.07843, Conjecture 1).",
+     "contribution": "Maximality uses Du et al.'s result that the diagonal isometry masks $\\mathcal D_r$ together with a maximality argument. For $d\\ge4$, a Li–Tam correlation-matrix rank bound and an explicit rank-two witness show a point of $\\mathcal D_r$ lies outside $\\operatorname{conv}\\mathcal P_r$; for $d\\le3$ the two sets coincide."
+    },
+    "zh": {
+     "title": "固定对角元的密度矩阵是极大可掩蔽集；相位态的凸包与之相等当且仅当 d ≤ 3",
+     "statement": "设 $r\\in\\mathbb R^d$，$r_j>0$，$\\sum r_j^2=1$，令 $\\mathcal D_r=\\{\\sigma\\ge0:\\operatorname{diag}(\\sigma)=(r_j^2)_j\\}$，$\\mathcal P_r=\\{|x\\rangle\\langle x|:|x_j|=r_j\\}$。若存在等距映射 $V:\\mathbb C^d\\to\\mathbb C^a\\otimes\\mathbb C^b$，使集合中所有态的 $V\\sigma V^*$ 具有相同的两个偏迹，则称该态集可掩蔽。则 $\\mathcal D_r$ 是 $\\mathbb C^d$ 上密度矩阵中的极大可掩蔽集；$\\operatorname{conv}\\mathcal P_r\\subseteq\\mathcal D_r$，且等号成立当且仅当 $d\\le3$（$d\\ge4$ 时为真子集）。因此 Zhu 的猜想 1（$\\operatorname{conv}\\mathcal P_r$ 是极大可掩蔽集）在 $d=2,3$ 成立，在 $d\\ge4$ 不成立；修正后的极大集为 $\\mathcal D_r$。",
+     "motivation": "它区分了密度矩阵的极大可掩蔽集与相位态的凸包，并修正了文献中的一个猜想。",
+     "credit": "Haobo Ma 和 Wenlin Zhang（本文），特化了 Li–Tam (1994) 的结果，并建立在 Du 等人 (arXiv:2004.14572) 与 Zhu (arXiv:2010.07843，猜想 1) 的工作之上。",
+     "contribution": "极大性利用 Du 等人关于对角等距映射掩蔽 $\\mathcal D_r$ 的结果加上极大性论证。对 $d\\ge4$，Li–Tam 相关矩阵秩界与显式的秩二见证表明 $\\mathcal D_r$ 中存在不在 $\\operatorname{conv}\\mathcal P_r$ 内的点；$d\\le3$ 时两个集合相同。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained matrix statement independent of the cover results, but it needs outside literature (Li–Tam, Du et al.).",
+     "zh": "是独立于覆盖结果的矩阵命题，但需要外部文献（Li–Tam、Du 等）。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Dr (PSD with diagonal r_j^2) and Pr (|x⟩⟨x| with |x_j| = r_j) are the source's 𝒟_r and 𝒫_r. Masks/Maskable/MaximalMaskable encode masking by an isometry matrix (Vᴴ V = 1) with equal partial traces of V σ Vᴴ across the set, and maximality among sets of density matrices, as in the source's proof. The conclusions are: 𝒟_r maximal maskable; conv 𝒫_r ⊆ 𝒟_r; equality iff d ≤ 3, i.e. equality for d ≤ 3 and proper inclusion for d ≥ 4; and maximality of the hull iff d ≤ 3. Together these are exactly the corollary, under the stated hypotheses r_j > 0 and ∑ r_j^2 = 1, and the hypotheses are satisfiable, e.g. with uniform r."
+   },
+   "provenance": {
+    "whole_key": "9a58bb4f30999561810e6e353f0d7da9fb3022da6bd51c9e22be95ba2fbc622e",
+    "child_key": "b3228939102fe239508c81065f296c0ac670df308abf2a6ec913d67b63bf785a",
+    "whole_proposal_sha256": "5fb003ec6b25284cfa53b9bcead183840de2f571aff3178ab5f94598b652b16a",
+    "whole_audit_sha256": "808c0ea03b6d978fad342e27d7e0341f8d27fbb5958c417f7ad9d01630128487",
+    "proposal_sha256": "3c560366357b3ab1c5edfb0da9f428162e7d2d6bc23f8b426256be614687a73f",
+    "audit_sha256": "979080f770b71c877151ff492cbfbd0975f99f1a42bed5cc95b91ecd42dd39ef"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Refutation of the v1 span-dimension upper bound",
+   "reason": "trivial_specialization_of:c1"
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Masking machine with n=3, d=4 and no countable cover",
+   "reason": "trivial_specialization_of:c3"
+  }
+ ]
+}

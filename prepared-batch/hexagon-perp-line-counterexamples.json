@@ -1,0 +1,436 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hexagon-perp-line-counterexamples",
+ "version": 5,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23904467-counterexamples-to-saniga-et-al-s-line-subgeometry-conjecture-and-fourfold",
+  "revision": "6d4cd5ab04bc5fb5fb34ea30af86f46baab75060",
+  "tree": "fab250b5d350c98f47858b12821bf23653bc3133"
+ },
+ "archive_sha256": "cf6e7d1921d6054a519401121c955096fd07ca3702e4349c8645daac7e0ca10b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23904467\", \"current_version\": 5, \"doi\": \"10.5281/zenodo.24548100\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 35565, \"sha256\": \"cf6e7d1921d6054a519401121c955096fd07ca3702e4349c8645daac7e0ca10b\", \"url\": \"/api/v1/collected-papers/hexagon-perp-line-counterexamples/files/source?version=5\"}, \"work\": \"hexagon-perp-line-counterexamples\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-1853be7cc8c16f57c4b36da9",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "47ad633e14d69ee67e101c59ccc1154fded8d7ca5110ac045d2120ec4a344887",
+    "bytes": 17993,
+    "locator": "quote_1: bytes 3798..4118 sha256 986d22197399f5f727ae53c6520e9b9913ab661fa47c7958a32efb1f3a292cc9; quote_2: bytes 3221..3291 sha256 435d7d884678f736f850c90ed26da49bba04f8242956c11379fa39b2fe586d2f"
+   },
+   "lean": "import Mathlib\n\n/-- Labels `V_n = (F_2^2)^n`; the `j`-th entry is `(x_j, z_j)` (source, Section 1). -/\nabbrev PLabel (n : ℕ) := Fin n → ZMod 2 × ZMod 2\n\n/-- Symplectic form `B(u,v) = ∑_j (x_j z'_j + z_j x'_j)` (source, Section 1). -/\ndef symB {n : ℕ} (u v : PLabel n) : ZMod 2 :=\n  ∑ j, ((u j).1 * (v j).2 + (u j).2 * (v j).1)\n\n/-- Pauli `X`. -/\ndef pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]\n/-- Pauli `Z`. -/\ndef pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]\n\n/-- Single-qubit factor `i^{xz} X^x Z^z` (source, Section 1). -/\nnoncomputable def pauli1 (a : ZMod 2 × ZMod 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (Complex.I ^ (a.1.val * a.2.val)) • (pauliX ^ a.1.val * pauliZ ^ a.2.val)\n\n/-- `P_v = ⊗_j i^{x_j z_j} X^{x_j} Z^{z_j}`, realised as the tensor product\nindexed by `Fin n → Fin 2`: entry `(r,c)` is `∏_j (factor j) (r j) (c j)`. -/\nnoncomputable def pauliN {n : ℕ} (v : PLabel n) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  fun r c => ∏ j, pauli1 (v j) (r j) (c j)\n\n/-- Isotropic lines `ℓ = {u, v, u+v}` of `W(2n-1,2)`: `u, v` distinct, nonzero,\n`B(u,v) = 0` (the set `𝓛_n` of the source). -/\ndef isoLines (n : ℕ) : Set (Finset (PLabel n)) :=\n  {ℓ | ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ symB u v = 0 ∧ ℓ = {u, v, u + v}}\n\n/-- Line `ℓ` is violated by `f` iff `∑_{q∈ℓ} f(q) ≠ s(ℓ)`, where\n`∏_{q∈ℓ} P_q = (-1)^{s(ℓ)} I`; equivalently the product differs from\n`(-1)^{∑ f} I`. -/\ndef violated {n : ℕ} (f : PLabel n → ZMod 2) (ℓ : Finset (PLabel n)) : Prop :=\n  ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ ℓ = {u, v, u + v} ∧\n    pauliN u * pauliN v * pauliN (u + v) ≠\n      ((-1 : ℂ) ^ (f u + f v + f (u + v)).val) •\n        (1 : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n\n/-- Number of lines of `C` violated by `f`. -/\nnoncomputable def numViolated {n : ℕ} (C : Set (Finset (PLabel n)))\n    (f : PLabel n → ZMod 2) : ℕ :=\n  Set.ncard {ℓ | ℓ ∈ C ∧ violated f ℓ}\n\n/-- `d(C) = k`: the minimum over assignments of the number of violated lines\nis `k` (source definition of the contextuality degree `d`). -/\ndef IsDegree {n : ℕ} (C : Set (Finset (PLabel n))) (k : ℕ) : Prop :=\n  (∃ f : PLabel n → ZMod 2, numViolated C f = k) ∧\n    ∀ f : PLabel n → ZMod 2, k ≤ numViolated C f\n\n/-- `S_p = {q ≠ 0 : B(p,q) = 0}`. -/\ndef perpPts {n : ℕ} (p : PLabel n) : Set (PLabel n) := {q | q ≠ 0 ∧ symB p q = 0}\n\n/-- `C_p` (resp. `C_p^{(n)}`): all isotropic lines contained in `S_p`. -/\ndef perpLines {n : ℕ} (p : PLabel n) : Set (Finset (PLabel n)) :=\n  {ℓ | ℓ ∈ isoLines n ∧ (↑ℓ : Set (PLabel n)) ⊆ perpPts p}\n\n/-- Theorem 1: for every nonzero `p ∈ V_3`, `C_p` has 31 points, 75 lines and\ndegree 12, and every `H ⊆ 𝓛_3` with exactly three lines through each of the\n63 nonzero points meets `C_p` in exactly 15 lines. -/\ndef wishpool_target_prop : Prop :=\n  ∀ p : PLabel 3, p ≠ 0 →\n    (perpPts p).ncard = 31 ∧\n    (perpLines p).ncard = 75 ∧\n    IsDegree (perpLines p) 12 ∧\n    ∀ H : Set (Finset (PLabel 3)), H ⊆ isoLines 3 →\n      (∀ q : PLabel 3, q ≠ 0 → {ℓ | ℓ ∈ H ∧ q ∈ ℓ}.ncard = 3) →\n      (perpLines p ∩ H).ncard = 15\n",
+   "target_sha256": "89f7abd230f7c4abdf47e748b3d1c0ef67ea3dac585804a3eb49abf7d52edf46",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "89f7abd230f7c4abdf47e748b3d1c0ef67ea3dac585804a3eb49abf7d52edf46",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:11:45.117818214Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$V_n=(\\mathbb F_2^2)^n$ with labels $v=((x_1,z_1),\\dots,(x_n,z_n))$; $B(u,v)=\\sum_j(x_jz'_j+z_jx'_j)$; $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$. Isotropic lines $\\mathcal L_n$: sets $\\{u,v,u+v\\}$ with $u,v$ distinct nonzero and $B(u,v)=0$. Sign $s(\\ell)\\in\\mathbb F_2$ by $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$. For a line family $C$, $d(C)=\\min_{f:V_n\\setminus\\{0\\}\\to\\mathbb F_2}|\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}|$. $S_p=\\{q\\ne0:B(p,q)=0\\}$, $C_p=\\{\\ell\\in\\mathcal L_3:\\ell\\subseteq S_p\\}$. The 31 points of $C_p$ are the points of $S_p$.",
+     "domains": "$p\\in V_3\\setminus\\{0\\}$; $H$ a set of lines of $\\mathcal L_3$; assignments $f:V_3\\setminus\\{0\\}\\to\\mathbb F_2$.",
+     "quantifiers": "For all nonzero $p$: $|S_p|=31$, $|C_p|=75$, $d(C_p)=12$, and for all $H\\subseteq\\mathcal L_3$ with exactly three lines of $H$ through every nonzero point, $|C_p\\cap H|=15$.",
+     "assumptions": "$p\\neq0$; for the intersection part, $H\\subseteq\\mathcal L_3$ and each of the 63 nonzero points lies on exactly three lines of $H$.",
+     "conclusions": "$|S_p|=31$, $|C_p|=75$, $d(C_p)=12$, and $|C_p\\cap H|=15$. The 'in particular' clause (failure of $d(C)=|C\\cap H|$ for every classically embedded split Cayley hexagon) follows from the cited fact that such hexagons are three-regular on all 63 points; it is not encoded separately because it requires the definition of a classical embedding, and $12\\neq15$ makes it immediate.",
+     "boundaries": "$p=0$ excluded (then $S_0$ is all 63 points). Three-regularity is exact (exactly three), which forces $|H|=63$.",
+     "nonvacuity": "Nonzero $p$ exist (e.g. $IIZ$); the source notes that the classical coordinate model of Saniga et al. eqs. (13)-(14) is a 63-line three-regular isotropic family, verified to meet every perp in 15 lines.",
+     "why_useful": "Refutes the Section 4.4 line-subgeometry conjecture of Saniga et al.: $d(C_p)=12<15=|C_p\\cap H|$ for every classically embedded hexagon simultaneously.",
+     "prerequisites": "Proposition 2 (lifting identity) and Lemma 3 ($d_2=3$) for the degree; the incidence count $3\\cdot31=3k+(63-k)$ for the intersection; Clifford transport (Li-Gupta-Ganesh Lemma 3) for arbitrary poles."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Three-qubit perp geometry: degree 12, but 15 lines in common with every hexagon-type family",
+     "statement": "Let $V_n=(\\mathbb F_2^2)^n$ be the $n$-qubit Pauli labels $v=((x_1,z_1),\\dots,(x_n,z_n))$, with symplectic form $B(u,v)=\\sum_j(x_jz'_j+z_jx'_j)$ and Pauli operator $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$. An isotropic line is a set $\\{u,v,u+v\\}$ with $u,v$ distinct nonzero and $B(u,v)=0$; $\\mathcal L_n$ is the set of all of them. Each line $\\ell$ has a sign $s(\\ell)\\in\\mathbb F_2$ defined by $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$. For a set $C$ of lines, the contextuality degree is $d(C)=\\min_{f:V_n\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$. For nonzero $p\\in V_3$ put $S_p=\\{q\\ne0:B(p,q)=0\\}$ and $C_p=\\{\\ell\\in\\mathcal L_3:\\ell\\subseteq S_p\\}$. Then $|S_p|=31$, $|C_p|=75$ and $d(C_p)=12$. Moreover, if $H\\subseteq\\mathcal L_3$ has exactly three lines through each of the 63 nonzero points of $V_3$, then $|C_p\\cap H|=15$. (Classically embedded split Cayley hexagons are such families, so $d(C_p)=12\\ne15=|C_p\\cap H|$ for each of them.)",
+     "motivation": "Saniga et al. (Quantum 9 (2025) 1601, Sec. 4.4, p. 20) propose that the hexagon description of contextuality holds for any contextual sub-geometry of $W(5,2)$ whose contexts are lines. This would imply $d(C)=|C\\cap H|$ for some classically embedded split Cayley hexagon $H$. The note tests this on the most natural configuration, all isotropic lines contained in the perp hyperplane of a point.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It refutes the line-subgeometry conjecture of Saniga et al. (Sec. 4.4). The degree uses the lifting identity of this note, the doily value $d_2=3$ (Saniga et al., Sec. 2), and the signed Clifford transport principle of Li, Gupta and Ganesh (Lemma 3).",
+     "contribution": "The degree is $d(C_p)=4d_2=12$ by the lifting identity. For the intersection, every isotropic line meets $S_p$ in three points or in one point, and a three-regular $H$ has $|H|=63$. Counting incidences of $H$ with the 31 points of $S_p$ gives $3\\cdot31=3k+(63-k)$ for $k=|C_p\\cap H|$, so $k=15$. A classically embedded hexagon is three-regular on all 63 points, so $d(C_p)=12<15$ and the conjecture fails for every such hexagon at once."
+    },
+    "zh": {
+     "title": "三量子比特 perp 几何:语境度为 12,却与每个六边形型直线族恰有 15 条公共直线",
+     "statement": "设 $V_n=(\\mathbb F_2^2)^n$ 为 $n$ 量子比特 Pauli 标签 $v=((x_1,z_1),\\dots,(x_n,z_n))$,辛形式 $B(u,v)=\\sum_j(x_jz'_j+z_jx'_j)$,Pauli 算符 $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$。等距(迷向)直线是形如 $\\{u,v,u+v\\}$ 的集合,其中 $u,v$ 为不同的非零元且 $B(u,v)=0$;$\\mathcal L_n$ 为所有这类直线之集。每条直线 $\\ell$ 的符号 $s(\\ell)\\in\\mathbb F_2$ 由 $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$ 定义。对直线集 $C$,其语境度为 $d(C)=\\min_{f:V_n\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$。对非零 $p\\in V_3$,令 $S_p=\\{q\\ne0:B(p,q)=0\\}$,$C_p=\\{\\ell\\in\\mathcal L_3:\\ell\\subseteq S_p\\}$。则 $|S_p|=31$,$|C_p|=75$,$d(C_p)=12$。此外,若 $H\\subseteq\\mathcal L_3$ 使 $V_3$ 的 63 个非零点中每点恰在 $H$ 的三条直线上,则 $|C_p\\cap H|=15$。(经典嵌入的分裂 Cayley 六边形正是这类直线族,故对每个这样的 $H$,$d(C_p)=12\\ne15=|C_p\\cap H|$。)",
+     "motivation": "Saniga 等人(Quantum 9 (2025) 1601,§4.4,第20页)提出:六边形对语境性的刻画对 $W(5,2)$ 中任何以直线为语境的语境子几何都成立。这将推出存在经典嵌入的分裂 Cayley 六边形 $H$ 使 $d(C)=|C\\cap H|$。本文在最自然的构型——某点的 perp 超平面所含的全部等距直线——上检验该猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。结果推翻了 Saniga 等人(§4.4)的直线子几何猜想。语境度部分用到本文的提升恒等式、doily 的值 $d_2=3$(Saniga 等人,第2节)以及 Li、Gupta 与 Ganesh 的带符号 Clifford 传输原理(引理3)。",
+     "contribution": "由提升恒等式得 $d(C_p)=4d_2=12$。关于交:每条等距直线与 $S_p$ 交于三点或一点,且三正则的 $H$ 满足 $|H|=63$。对 $H$ 与 $S_p$ 的 31 个点作关联计数,记 $k=|C_p\\cap H|$,得 $3\\cdot31=3k+(63-k)$,故 $k=15$。经典嵌入六边形在全部 63 点上三正则,所以 $d(C_p)=12<15$,猜想对所有这类六边形同时失败。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the main refutation, but its proof relies on the lifting identity and the doily value.",
+     "zh": "这是主要的反驳结果,但其证明依赖提升恒等式与 doily 的值。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-579ddad6f3489338f3ed9b5f"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-f0b55885724c08fe93e7b716"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match Section 1 of the source. `symB` is B. `pauli1` is i^{xz}X^xZ^z (for (1,1) it gives iXZ = Y), and `pauliN` is an exact Kronecker product indexed by `Fin n → Fin 2`. `isoLines` is the source's L_n, and `violated` encodes Σ_{q∈ℓ} f(q) ≠ s(ℓ) through `P_uP_vP_{u+v} ≠ (-1)^{(f u+f v+f(u+v)).val} • 1`. The choice of representation in the existential does not matter, because the three observables on an isotropic line commute. `IsDegree` is 'minimum attained and is a lower bound', and `perpPts`/`perpLines` are S_p and C_p exactly. The statement quantifies over every nonzero p ∈ V_3 and asserts |S_p| = 31, |C_p| = 75 and d(C_p) = 12. For every H ⊆ L_3 with exactly three H-lines through each nonzero point it asserts |C_p ∩ H| = 15. These are exactly the hypotheses and conclusions of Theorem 1, with no added or dropped assumptions. Assignments defined on all of V_3 are harmless because 0 lies on no line, and all `ncard`s are taken over finite types."
+   },
+   "provenance": {
+    "whole_key": "b0ec3ba3bcb53ac38d55d614f0814e28e96061e62150fdd2b6b7102e56b26ac2",
+    "child_key": "aa13c7ed1be3e9f18119203c54024ad779e04ea4c6964dce41950ea2f8166c44",
+    "whole_proposal_sha256": "9049551af5ce6f4b4efab8218958c402f8c2994d2606cbae8b4f4493dca74119",
+    "whole_audit_sha256": "aa0cd94a063adc6abbf0b05e0203fdaeac277c79ffea06c7d323df042aa62cb5",
+    "proposal_sha256": "9990978e344b88067d176cc9ec450468c002e57bef1c3f98f081cac98108aa9e",
+    "audit_sha256": "3ac7cd2079c40fef5118c90749cf3fd16a3e6cb364be1a254f61682c2e641cf3"
+   }
+  },
+  {
+   "id": "direct-579ddad6f3489338f3ed9b5f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "47ad633e14d69ee67e101c59ccc1154fded8d7ca5110ac045d2120ec4a344887",
+    "bytes": 17993,
+    "locator": "quote_1: bytes 4330..4473 sha256 63ecd321504737afdf152e0fb128e8506b7d5a9a55300fe2e8d1d3ee77fc2506; quote_2: bytes 4179..4198 sha256 4bd167c9ed15e128bd763384b0fd839a24446f7456d70107f0b7bbfb667031c3"
+   },
+   "lean": "import Mathlib\n\n/-- Labels `V_n = (F_2^2)^n`; the `j`-th entry is `(x_j, z_j)` (source, Section 1). -/\nabbrev PLabel (n : ℕ) := Fin n → ZMod 2 × ZMod 2\n\n/-- Symplectic form `B(u,v) = ∑_j (x_j z'_j + z_j x'_j)` (source, Section 1). -/\ndef symB {n : ℕ} (u v : PLabel n) : ZMod 2 :=\n  ∑ j, ((u j).1 * (v j).2 + (u j).2 * (v j).1)\n\n/-- Pauli `X`. -/\ndef pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]\n/-- Pauli `Z`. -/\ndef pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]\n\n/-- Single-qubit factor `i^{xz} X^x Z^z` (source, Section 1). -/\nnoncomputable def pauli1 (a : ZMod 2 × ZMod 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (Complex.I ^ (a.1.val * a.2.val)) • (pauliX ^ a.1.val * pauliZ ^ a.2.val)\n\n/-- `P_v = ⊗_j i^{x_j z_j} X^{x_j} Z^{z_j}`, realised as the tensor product\nindexed by `Fin n → Fin 2`: entry `(r,c)` is `∏_j (factor j) (r j) (c j)`. -/\nnoncomputable def pauliN {n : ℕ} (v : PLabel n) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  fun r c => ∏ j, pauli1 (v j) (r j) (c j)\n\n/-- Isotropic lines `ℓ = {u, v, u+v}` of `W(2n-1,2)`: `u, v` distinct, nonzero,\n`B(u,v) = 0` (the set `𝓛_n` of the source). -/\ndef isoLines (n : ℕ) : Set (Finset (PLabel n)) :=\n  {ℓ | ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ symB u v = 0 ∧ ℓ = {u, v, u + v}}\n\n/-- Line `ℓ` is violated by `f` iff `∑_{q∈ℓ} f(q) ≠ s(ℓ)`, where\n`∏_{q∈ℓ} P_q = (-1)^{s(ℓ)} I`; equivalently the product differs from\n`(-1)^{∑ f} I`. -/\ndef violated {n : ℕ} (f : PLabel n → ZMod 2) (ℓ : Finset (PLabel n)) : Prop :=\n  ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ ℓ = {u, v, u + v} ∧\n    pauliN u * pauliN v * pauliN (u + v) ≠\n      ((-1 : ℂ) ^ (f u + f v + f (u + v)).val) •\n        (1 : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n\n/-- Number of lines of `C` violated by `f`. -/\nnoncomputable def numViolated {n : ℕ} (C : Set (Finset (PLabel n)))\n    (f : PLabel n → ZMod 2) : ℕ :=\n  Set.ncard {ℓ | ℓ ∈ C ∧ violated f ℓ}\n\n/-- `d(C) = k`: the minimum over assignments of the number of violated lines\nis `k` (source definition of the contextuality degree `d`). -/\ndef IsDegree {n : ℕ} (C : Set (Finset (PLabel n))) (k : ℕ) : Prop :=\n  (∃ f : PLabel n → ZMod 2, numViolated C f = k) ∧\n    ∀ f : PLabel n → ZMod 2, k ≤ numViolated C f\n\n/-- `S_p = {q ≠ 0 : B(p,q) = 0}`. -/\ndef perpPts {n : ℕ} (p : PLabel n) : Set (PLabel n) := {q | q ≠ 0 ∧ symB p q = 0}\n\n/-- `C_p^{(n)}`: all isotropic lines contained in `p^⊥ \\ {0}`. -/\ndef perpLines {n : ℕ} (p : PLabel n) : Set (Finset (PLabel n)) :=\n  {ℓ | ℓ ∈ isoLines n ∧ (↑ℓ : Set (PLabel n)) ⊆ perpPts p}\n\n/-- Proposition 2 (written with `n = m + 1`, `m ≥ 1`): for every nonzero\n`p ∈ V_n`, `d(C_p^{(n)}) = 4 d_{n-1}` where `d_{n-1} = d(𝓛_{n-1})`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 1 ≤ m → ∀ p : PLabel (m + 1), p ≠ 0 →\n    ∀ k : ℕ, IsDegree (isoLines m) k → IsDegree (perpLines p) (4 * k)\n",
+   "target_sha256": "0b7a3b526c994ba0eb5fe76090f951f1676e92ec6f39c68732a7fff78e8f6651",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0b7a3b526c994ba0eb5fe76090f951f1676e92ec6f39c68732a7fff78e8f6651",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:10.286895178Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $V_n$, $B$, $P_v$, $\\mathcal L_n$, $s(\\ell)$, $d(C)$. $C^{(n)}_p$ is the set of all lines of $\\mathcal L_n$ contained in $p^\\perp\\setminus\\{0\\}=\\{q\\neq0:B(p,q)=0\\}$. $d_m=d(\\mathcal L_m)$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$; $p\\in V_n\\setminus\\{0\\}$.",
+     "quantifiers": "For all $n\\ge2$ and all nonzero $p\\in V_n$: $d(C^{(n)}_p)=4d_{n-1}$.",
+     "assumptions": "$n\\ge2$, $p\\ne0$.",
+     "conclusions": "$d(C^{(n)}_p)=4\\,d(\\mathcal L_{n-1})$.",
+     "boundaries": "$n=2$ included: then $\\mathcal L_1=\\emptyset$, $d_1=0$ and the perp geometry has degree 0 (the source notes the argument remains valid for $m=1$).",
+     "nonvacuity": "For each $m\\ge1$, $d_m$ exists since assignments are finitely many; e.g. $d_2=3$ (Lemma 3) gives $d(C_p)=12$ in three qubits, and $d_3=63$ gives 252 in four qubits.",
+     "why_useful": "Gives the exact degree of every full perp line geometry in every number of qubits, pole-independently; yields Theorem 1's degree 12 and degree 252 for four-qubit perps.",
+     "prerequisites": "Linear-section double counting; signed Clifford transport (Li, Gupta, Ganesh, Lemma 3) to move any nonzero pole to $I^{\\otimes(n-1)}Z$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lifting identity for perp line geometries",
+     "statement": "Let $V_n=(\\mathbb F_2^2)^n$ with symplectic form $B$, Pauli operators $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$, isotropic lines $\\{u,v,u+v\\}$ ($u,v$ distinct nonzero, $B(u,v)=0$) forming $\\mathcal L_n$, and line signs $s(\\ell)$ given by $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$. For a set $C$ of lines, $d(C)=\\min_{f:V_n\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$, and $d_m=d(\\mathcal L_m)$. Let $n\\ge2$, let $p\\in V_n$ be nonzero, and let $C^{(n)}_p$ be the set of all isotropic lines of $\\mathcal L_n$ contained in $p^\\perp\\setminus\\{0\\}=\\{q\\ne0:B(p,q)=0\\}$. Then $d(C^{(n)}_p)=4\\,d_{n-1}$. The case $n=2$ is included (then $\\mathcal L_1=\\emptyset$ and $d_1=0$).",
+     "motivation": "It gives the exact degree of the full contained-line geometry of a perp in every number of qubits, independently of the pole. It yields degree 12 in three qubits and degree 252 in four qubits (using $d_3=63$ from Saniga et al., Sec. 4.1).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The reduction of an arbitrary nonzero pole to $I^{\\otimes(n-1)}Z$ is the signed Clifford transport principle of Li, Gupta and Ganesh (Lemma 3), with the assignment correspondence made explicit here.",
+     "contribution": "For the pole $I^{\\otimes(n-1)}Z$, the lines through the pole are positive. Every other line is one of four lifts of a line of $\\mathcal L_{n-1}$ with the same sign. Each linear functional $\\lambda$ gives a section $u\\mapsto(u,\\lambda(u))$ that is a copy of $\\mathcal L_{n-1}$, and a non-pole line lies in exactly $2^{2m-2}$ of the $2^{2m}$ sections ($m=n-1$). Double counting gives at least $4d_{m}$ violated lines, and lifting an optimal assignment attains this. A Clifford transport $f'(gv)=f(v)+\\tau(v)$ preserves violation status and moves any pole to the coordinate one."
+    },
+    "zh": {
+     "title": "perp 直线几何的提升恒等式",
+     "statement": "设 $V_n=(\\mathbb F_2^2)^n$,辛形式为 $B$,Pauli 算符 $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$,等距直线 $\\{u,v,u+v\\}$($u,v$ 为不同非零元,$B(u,v)=0$)之集为 $\\mathcal L_n$,直线符号 $s(\\ell)$ 由 $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$ 给出。对直线集 $C$,$d(C)=\\min_{f:V_n\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$,并记 $d_m=d(\\mathcal L_m)$。设 $n\\ge2$,$p\\in V_n$ 非零,$C^{(n)}_p$ 为 $\\mathcal L_n$ 中所有含于 $p^\\perp\\setminus\\{0\\}=\\{q\\ne0:B(p,q)=0\\}$ 的等距直线之集。则 $d(C^{(n)}_p)=4\\,d_{n-1}$。包含 $n=2$ 的情形(此时 $\\mathcal L_1=\\emptyset$,$d_1=0$)。",
+     "motivation": "它给出任意量子比特数下 perp 的完整含直线几何的精确语境度,且与极点选取无关。三量子比特得 12,四量子比特得 252(利用 Saniga 等人 §4.1 的 $d_3=63$)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。把任意非零极点化为 $I^{\\otimes(n-1)}Z$ 用的是 Li、Gupta 与 Ganesh 的带符号 Clifford 传输原理(引理3),本文将赋值的对应显式写出。",
+     "contribution": "对极点 $I^{\\otimes(n-1)}Z$,过极点的直线符号为正。其余每条直线是 $\\mathcal L_{n-1}$ 中某条直线的四个同符号提升之一。每个线性泛函 $\\lambda$ 给出截面 $u\\mapsto(u,\\lambda(u))$,它是 $\\mathcal L_{n-1}$ 的一个拷贝;非极点直线恰属于 $2^{2m}$ 个截面中的 $2^{2m-2}$ 个($m=n-1$)。双计数得至少 $4d_m$ 条被违反的直线,再把最优赋值提升即可达到。Clifford 传输 $f'(gv)=f(v)+\\tau(v)$ 保持违反状态,并把任意极点移到坐标极点。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The general-$n$ proof combines linear-section double counting with Clifford transport, and the other targets build on it.",
+     "zh": "一般 $n$ 的证明结合了线性截面双计数与 Clifford 传输,其他目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement writes n = m+1 with m ≥ 1, which is exactly n ≥ 2 and avoids truncated subtraction. It quantifies over every nonzero p : PLabel (m+1), and `perpLines p` is the set of all isotropic lines contained in p^⊥ \\ {0}, which is C_p^{(n)}. d_{n-1} = d(L_m) always exists and is unique, because the assignment space is finite and the line set is finite. So '∀ k, IsDegree (isoLines m) k → IsDegree (perpLines p) (4*k)' is equivalent to d(C_p^{(n)}) = 4 d_{n-1} and is not vacuous. The boundary case m = 1 is included, matching the source's remark: L_1 is empty because B ≠ 0 on distinct nonzero one-qubit labels, so d_1 = 0."
+   },
+   "provenance": {
+    "whole_key": "b0ec3ba3bcb53ac38d55d614f0814e28e96061e62150fdd2b6b7102e56b26ac2",
+    "child_key": "87f2b945c0473e6d778fecac1988965e99b98a6d8c72496b81c108679ace75be",
+    "whole_proposal_sha256": "9049551af5ce6f4b4efab8218958c402f8c2994d2606cbae8b4f4493dca74119",
+    "whole_audit_sha256": "aa0cd94a063adc6abbf0b05e0203fdaeac277c79ffea06c7d323df042aa62cb5",
+    "proposal_sha256": "8a00735cf778c80f17df3582dc361ac3b5f9efded77a53db919d0a754b8bfbed",
+    "audit_sha256": "6d7cccbdf8681179242ea6905d4d69a162b6da86f998b820c875b69cb587c45e"
+   }
+  },
+  {
+   "id": "direct-f0b55885724c08fe93e7b716",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "47ad633e14d69ee67e101c59ccc1154fded8d7ca5110ac045d2120ec4a344887",
+    "bytes": 17993,
+    "locator": "quote_1: bytes 6933..6985 sha256 29ecde104c1555ee9ef743e90f8cc81e36012865fea7fb59d80a81ee741a744d"
+   },
+   "lean": "import Mathlib\n\n/-- Labels `V_n = (F_2^2)^n`; the `j`-th entry is `(x_j, z_j)` (source, Section 1). -/\nabbrev PLabel (n : ℕ) := Fin n → ZMod 2 × ZMod 2\n\n/-- Symplectic form `B(u,v) = ∑_j (x_j z'_j + z_j x'_j)` (source, Section 1). -/\ndef symB {n : ℕ} (u v : PLabel n) : ZMod 2 :=\n  ∑ j, ((u j).1 * (v j).2 + (u j).2 * (v j).1)\n\n/-- Pauli `X`. -/\ndef pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]\n/-- Pauli `Z`. -/\ndef pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]\n\n/-- Single-qubit factor `i^{xz} X^x Z^z` (source, Section 1). -/\nnoncomputable def pauli1 (a : ZMod 2 × ZMod 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (Complex.I ^ (a.1.val * a.2.val)) • (pauliX ^ a.1.val * pauliZ ^ a.2.val)\n\n/-- `P_v = ⊗_j i^{x_j z_j} X^{x_j} Z^{z_j}`, realised as the tensor product\nindexed by `Fin n → Fin 2`: entry `(r,c)` is `∏_j (factor j) (r j) (c j)`. -/\nnoncomputable def pauliN {n : ℕ} (v : PLabel n) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  fun r c => ∏ j, pauli1 (v j) (r j) (c j)\n\n/-- Isotropic lines `ℓ = {u, v, u+v}` of `W(2n-1,2)`: `u, v` distinct, nonzero,\n`B(u,v) = 0` (the set `𝓛_n` of the source). -/\ndef isoLines (n : ℕ) : Set (Finset (PLabel n)) :=\n  {ℓ | ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ symB u v = 0 ∧ ℓ = {u, v, u + v}}\n\n/-- Line `ℓ` is violated by `f` iff `∑_{q∈ℓ} f(q) ≠ s(ℓ)`, where\n`∏_{q∈ℓ} P_q = (-1)^{s(ℓ)} I`; equivalently the product differs from\n`(-1)^{∑ f} I`. -/\ndef violated {n : ℕ} (f : PLabel n → ZMod 2) (ℓ : Finset (PLabel n)) : Prop :=\n  ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ ℓ = {u, v, u + v} ∧\n    pauliN u * pauliN v * pauliN (u + v) ≠\n      ((-1 : ℂ) ^ (f u + f v + f (u + v)).val) •\n        (1 : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n\n/-- Number of lines of `C` violated by `f`. -/\nnoncomputable def numViolated {n : ℕ} (C : Set (Finset (PLabel n)))\n    (f : PLabel n → ZMod 2) : ℕ :=\n  Set.ncard {ℓ | ℓ ∈ C ∧ violated f ℓ}\n\n/-- `d(C) = k`: the minimum over assignments of the number of violated lines\nis `k` (source definition of the contextuality degree `d`). -/\ndef IsDegree {n : ℕ} (C : Set (Finset (PLabel n))) (k : ℕ) : Prop :=\n  (∃ f : PLabel n → ZMod 2, numViolated C f = k) ∧\n    ∀ f : PLabel n → ZMod 2, k ≤ numViolated C f\n\n/-- Lemma 3: the full two-qubit line geometry `𝓛_2` has degree `d_2 = 3`. -/\ndef wishpool_target_prop : Prop :=\n  IsDegree (isoLines 2) 3\n",
+   "target_sha256": "a136b2f1832454fd5d38579a4b1b9bf94bf44d44121624bc82b87eb3b7f0c1cf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a136b2f1832454fd5d38579a4b1b9bf94bf44d44121624bc82b87eb3b7f0c1cf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:20.441237882Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1, with $n=2$: $\\mathcal L_2$ is the set of all 15 isotropic lines of $W(3,2)$ with their Pauli signs; $d_2=d(\\mathcal L_2)$.",
+     "domains": "Assignments $f:V_2\\setminus\\{0\\}\\to\\mathbb F_2$.",
+     "quantifiers": "Minimum over all assignments equals 3.",
+     "assumptions": "None.",
+     "conclusions": "$d(\\mathcal L_2)=3$.",
+     "boundaries": "Not applicable (closed finite statement).",
+     "nonvacuity": "Concrete finite statement; the zero assignment violates exactly the three negative lines 10, 13, 14 of Table 1.",
+     "why_useful": "Base value used with Proposition 2 to obtain $d(C_p)=12$ in Theorem 1.",
+     "prerequisites": "Table 1 of signs and the ten parity-contradictory grids of Table 2 (each line in four grids, giving $4k\\ge10$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The two-qubit line geometry (doily) has degree 3",
+     "statement": "Let $V_2=(\\mathbb F_2^2)^2$ with symplectic form $B(u,v)=\\sum_j(x_jz'_j+z_jx'_j)$ and Pauli operators $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$. The set $\\mathcal L_2$ consists of the 15 isotropic lines $\\{u,v,u+v\\}$ ($u,v$ distinct nonzero, $B(u,v)=0$), each with sign $s(\\ell)\\in\\mathbb F_2$ defined by $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$. Then $d(\\mathcal L_2)=\\min_{f:V_2\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in\\mathcal L_2:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}=3$. Some assignment violates exactly 3 lines, and every assignment violates at least 3.",
+     "motivation": "It is the base value that, through the lifting identity, gives degree $4\\cdot3=12$ for the three-qubit perp geometry.",
+     "credit": "The value $d_2=3$ is the familiar doily value in Saniga et al. (Sec. 2, Figure 4). Haobo Ma and Wenlin Zhang reprove it here with an explicit certificate; the ten-grid method is that of Li, Gupta and Ganesh (Lemma 8, Proposition 10).",
+     "contribution": "The zero assignment violates exactly the three negative lines, so $d_2\\le3$. For the lower bound the note lists ten grids of six lines in which every point occurs twice and an odd number of lines are negative. Summing the parity equations gives $0=1$, so each grid contains a violated line. Each of the 15 lines lies in four grids, so $4k\\ge10$ and hence $k\\ge3$."
+    },
+    "zh": {
+     "title": "两量子比特直线几何(doily)的语境度为 3",
+     "statement": "设 $V_2=(\\mathbb F_2^2)^2$,辛形式 $B(u,v)=\\sum_j(x_jz'_j+z_jx'_j)$,Pauli 算符 $P_v=\\bigotimes_j i^{x_jz_j}X^{x_j}Z^{z_j}$。$\\mathcal L_2$ 由 15 条等距直线 $\\{u,v,u+v\\}$($u,v$ 为不同非零元,$B(u,v)=0$)构成,每条直线的符号 $s(\\ell)\\in\\mathbb F_2$ 由 $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$ 定义。则 $d(\\mathcal L_2)=\\min_{f:V_2\\setminus\\{0\\}\\to\\mathbb F_2}\\#\\{\\ell\\in\\mathcal L_2:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}=3$:存在某个赋值恰违反 3 条直线,且每个赋值至少违反 3 条。",
+     "motivation": "它是基值,通过提升恒等式得到三量子比特 perp 几何的语境度 $4\\cdot3=12$。",
+     "credit": "$d_2=3$ 是 Saniga 等人(第2节,图4)中熟知的 doily 值。Haobo Ma 与 Wenlin Zhang 在此用显式证书重新证明;十网格方法来自 Li、Gupta 与 Ganesh(引理8、命题10)。",
+     "contribution": "零赋值恰违反三条符号为负的直线,故 $d_2\\le3$。下界方面,文中列出十个由六条直线构成的网格,其中每个点恰出现两次且负直线数为奇数。把各奇偶方程相加得 $0=1$,所以每个网格都含一条被违反的直线。15 条直线中每条恰属于四个网格,故 $4k\\ge10$,从而 $k\\ge3$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a closed finite statement about 15 lines, self-contained and approachable for a newcomer.",
+     "zh": "这是关于 15 条直线的封闭有限命题,自成一体,适合新手入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsDegree (isoLines 2) 3` says that some assignment violates exactly 3 of the signed two-qubit isotropic lines and that every assignment violates at least 3. This is d(L_2) = 3 in the source's sense. Signs come from actual Pauli matrix products, not from Table 1, so the statement is defined from the source definitions rather than from the claimed value. It is a closed finite statement, and the role key_lemma is appropriate."
+   },
+   "provenance": {
+    "whole_key": "b0ec3ba3bcb53ac38d55d614f0814e28e96061e62150fdd2b6b7102e56b26ac2",
+    "child_key": "a1356dd089b2fe91903dc742291ba5c6ceb7fdd2b962ef2879fe77f538734987",
+    "whole_proposal_sha256": "9049551af5ce6f4b4efab8218958c402f8c2994d2606cbae8b4f4493dca74119",
+    "whole_audit_sha256": "aa0cd94a063adc6abbf0b05e0203fdaeac277c79ffea06c7d323df042aa62cb5",
+    "proposal_sha256": "3009fb86f445f48397ae88a9b8da0b54d055e4ffa49b9e23214c78391dac0c00",
+    "audit_sha256": "5a5ff5f009537681bd01f05a5dee17faddfcdd6160f3e181677dc1f9ca1ec650"
+   }
+  },
+  {
+   "id": "direct-481095c32ae939d11808ad31",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "47ad633e14d69ee67e101c59ccc1154fded8d7ca5110ac045d2120ec4a344887",
+    "bytes": 17993,
+    "locator": "quote_1: bytes 9795..9948 sha256 bf1376f1d2138a0ffc04d7ffa9848651f399cf3824ae6c677f7995ea67a53696; quote_2: bytes 5255..5413 sha256 676219635fefe0a24af2e3c39e7fde3116dc9a03618dbfb80a97fbaeef1a07b2"
+   },
+   "lean": "import Mathlib\n\n/-- Labels `V_n = (F_2^2)^n`; the `j`-th entry is `(x_j, z_j)` (source, Section 1). -/\nabbrev PLabel (n : ℕ) := Fin n → ZMod 2 × ZMod 2\n\n/-- Symplectic form `B(u,v) = ∑_j (x_j z'_j + z_j x'_j)` (source, Section 1). -/\ndef symB {n : ℕ} (u v : PLabel n) : ZMod 2 :=\n  ∑ j, ((u j).1 * (v j).2 + (u j).2 * (v j).1)\n\n/-- Pauli `X`. -/\ndef pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]\n/-- Pauli `Z`. -/\ndef pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]\n\n/-- Single-qubit factor `i^{xz} X^x Z^z` (source, Section 1). -/\nnoncomputable def pauli1 (a : ZMod 2 × ZMod 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (Complex.I ^ (a.1.val * a.2.val)) • (pauliX ^ a.1.val * pauliZ ^ a.2.val)\n\n/-- `P_v = ⊗_j i^{x_j z_j} X^{x_j} Z^{z_j}`, realised as the tensor product\nindexed by `Fin n → Fin 2`: entry `(r,c)` is `∏_j (factor j) (r j) (c j)`. -/\nnoncomputable def pauliN {n : ℕ} (v : PLabel n) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  fun r c => ∏ j, pauli1 (v j) (r j) (c j)\n\n/-- Isotropic lines `ℓ = {u, v, u+v}` of `W(2n-1,2)`: `u, v` distinct, nonzero,\n`B(u,v) = 0` (the set `𝓛_n` of the source). -/\ndef isoLines (n : ℕ) : Set (Finset (PLabel n)) :=\n  {ℓ | ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ symB u v = 0 ∧ ℓ = {u, v, u + v}}\n\n/-- Line `ℓ` is violated by `f` iff `∑_{q∈ℓ} f(q) ≠ s(ℓ)`, where\n`∏_{q∈ℓ} P_q = (-1)^{s(ℓ)} I`; equivalently the product differs from\n`(-1)^{∑ f} I`. -/\ndef violated {n : ℕ} (f : PLabel n → ZMod 2) (ℓ : Finset (PLabel n)) : Prop :=\n  ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ ℓ = {u, v, u + v} ∧\n    pauliN u * pauliN v * pauliN (u + v) ≠\n      ((-1 : ℂ) ^ (f u + f v + f (u + v)).val) •\n        (1 : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n\n/-- Number of lines of `C` violated by `f`. -/\nnoncomputable def numViolated {n : ℕ} (C : Set (Finset (PLabel n)))\n    (f : PLabel n → ZMod 2) : ℕ :=\n  Set.ncard {ℓ | ℓ ∈ C ∧ violated f ℓ}\n\n/-- `S_p = {q ≠ 0 : B(p,q) = 0}`. -/\ndef perpPts {n : ℕ} (p : PLabel n) : Set (PLabel n) := {q | q ≠ 0 ∧ symB p q = 0}\n\n/-- `C_p`: all isotropic lines contained in `S_p`. -/\ndef perpLines {n : ℕ} (p : PLabel n) : Set (Finset (PLabel n)) :=\n  {ℓ | ℓ ∈ isoLines n ∧ (↑ℓ : Set (PLabel n)) ⊆ perpPts p}\n\n/-- The label `(u,t)` of the proof of Proposition 2, representing\n`P_u ⊗ Z^t`: two-qubit label `u` followed by last-qubit label `(x,z) = (0,t)`. -/\ndef liftLabel (u : PLabel 2) (t : ZMod 2) : PLabel 3 :=\n  Fin.snoc (α := fun _ : Fin 3 => ZMod 2 × ZMod 2) u (0, t)\n\n/-- The pole `IIZ = (0,1)`. -/\ndef poleIIZ : PLabel 3 := liftLabel 0 1\n\n/-- The linear (graph) copy of `𝓛_2` inside `C_{IIZ}` for a linear functional\n`λ : V_2 → F_2`: the image of `𝓛_2` under `u ↦ (u, λ(u))`. -/\ndef graphLines (lam : PLabel 2 →ₗ[ZMod 2] ZMod 2) : Set (Finset (PLabel 3)) :=\n  {ℓ' | ∃ ℓ ∈ isoLines 2, ℓ' = ℓ.image (fun u => liftLabel u (lam u))}\n\n/-- Corollary 4: an assignment on `C_{IIZ}` is optimal iff all 15 pole lines\nare satisfied and each of the 16 linear graph copies has exactly three\nviolated lines. -/\ndef wishpool_target_prop : Prop :=\n  ∀ f : PLabel 3 → ZMod 2,\n    (∀ g : PLabel 3 → ZMod 2,\n        numViolated (perpLines poleIIZ) f ≤ numViolated (perpLines poleIIZ) g) ↔\n      ((∀ ℓ ∈ perpLines poleIIZ, poleIIZ ∈ ℓ → ¬ violated f ℓ) ∧\n        ∀ lam : PLabel 2 →ₗ[ZMod 2] ZMod 2,\n          {ℓ | ℓ ∈ graphLines lam ∧ violated f ℓ}.ncard = 3)\n",
+   "target_sha256": "9e87a42bb4444db41a33052a076101b741835569f7203f706c93dbb0708ce157",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9e87a42bb4444db41a33052a076101b741835569f7203f706c93dbb0708ce157",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:29.843612785Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1. Labels in $IIZ^\\perp$ are written $(u,t)$, $u\\in V_2$, $t\\in\\mathbb F_2$, representing $P_u\\otimes Z^t$; the pole is $(0,1)=IIZ$. Pole lines: lines of $C_{IIZ}$ through the pole (15 of them). For a linear functional $\\lambda:V_2\\to\\mathbb F_2$, the linear section is the image of $\\mathcal L_2$ under $u\\mapsto(u,\\lambda(u))$ (16 sections). An assignment is optimal if it violates $d(C_{IIZ})$ lines, i.e. the minimum number.",
+     "domains": "Assignments $f:V_3\\setminus\\{0\\}\\to\\mathbb F_2$; linear functionals $\\lambda$ on $V_2$.",
+     "quantifiers": "For every assignment $f$: $f$ optimal iff (every pole line satisfied and for every $\\lambda$, exactly three lines of section $\\lambda$ are violated).",
+     "assumptions": "None beyond the setting.",
+     "conclusions": "Biconditional as stated.",
+     "boundaries": "The zero functional gives the section $u\\mapsto(u,0)$; included among the 16.",
+     "nonvacuity": "Optimal assignments exist (e.g. the zero assignment violates exactly the four lifts of lines 10, 13, 14, i.e. 12 lines).",
+     "why_useful": "Describes exactly the structure of optimal violated sets on the perp, relevant to the stronger proposed description of optimal violated contexts in Saniga et al.",
+     "prerequisites": "Proposition 2's section argument (each non-pole line in exactly 4 sections, each section at least $d_2=3$ violations) and Theorem 1's degree 12."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Optimal assignments on the perp of IIZ",
+     "statement": "Use the setting of the two-qubit and three-qubit Pauli labels: $B$ the symplectic form, $P_v$ the Pauli operators, $s(\\ell)$ the sign of an isotropic line, and an assignment $f:V_3\\setminus\\{0\\}\\to\\mathbb F_2$ violating a line $\\ell$ when $\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)$. Write the labels of $IIZ^\\perp$ as $(u,t)$ with $u\\in V_2$, $t\\in\\mathbb F_2$, representing $P_u\\otimes Z^t$; the pole is $(0,1)=IIZ$. Let $C_{IIZ}$ be the set of isotropic lines contained in $IIZ^\\perp$. The 15 pole lines are the lines of $C_{IIZ}$ through the pole. For each of the 16 linear functionals $\\lambda:V_2\\to\\mathbb F_2$ (including $\\lambda=0$), the linear section is the image of $\\mathcal L_2$ under $u\\mapsto(u,\\lambda(u))$. An assignment is optimal if it violates exactly $d(C_{IIZ})$ lines, the minimum. Then an assignment is optimal if and only if all 15 pole lines are satisfied and each of the 16 linear sections has exactly three violated lines.",
+     "motivation": "It describes exactly the structure of optimal violated sets on the perp. This is relevant to the stronger description of optimal violated contexts proposed by Saniga et al., which the note says also fails in this generality.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the section argument of the lifting identity and the degree 12 from Theorem 1.",
+     "contribution": "Every section has at least $d_2=3$ violations, so the section incidences number at least $16\\cdot3=48$. Each violated non-pole line lies in exactly four sections and pole lines lie in none. With 12 violations in total, the incidences are at most $4\\cdot12=48$. Equality forces every section to have exactly three violations and every violation to avoid the pole. Conversely, those conditions give 48 incidences, hence $48/4=12$ violations."
+    },
+    "zh": {
+     "title": "IIZ 的 perp 上的最优赋值刻画",
+     "statement": "沿用两、三量子比特 Pauli 标签的设定:$B$ 为辛形式,$P_v$ 为 Pauli 算符,$s(\\ell)$ 为等距直线的符号,赋值 $f:V_3\\setminus\\{0\\}\\to\\mathbb F_2$ 在 $\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)$ 时称违反直线 $\\ell$。将 $IIZ^\\perp$ 中的标签写作 $(u,t)$($u\\in V_2$,$t\\in\\mathbb F_2$),表示 $P_u\\otimes Z^t$;极点为 $(0,1)=IIZ$。$C_{IIZ}$ 为含于 $IIZ^\\perp$ 的等距直线之集。15 条极点直线是 $C_{IIZ}$ 中过极点的直线。对 16 个线性泛函 $\\lambda:V_2\\to\\mathbb F_2$(含 $\\lambda=0$)中的每个,线性截面是 $\\mathcal L_2$ 在映射 $u\\mapsto(u,\\lambda(u))$ 下的像。若赋值恰违反 $d(C_{IIZ})$ 条(最小值)直线,则称其最优。那么赋值最优当且仅当 15 条极点直线全被满足,且 16 个线性截面中每个恰有三条被违反的直线。",
+     "motivation": "它精确刻画了 perp 上最优违反集的结构,与 Saniga 等人提出的关于最优违反语境的更强描述相关;本文指出该描述在此一般性下同样不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,用到提升恒等式中的截面论证与定理1的语境度 12。",
+     "contribution": "每个截面至少有 $d_2=3$ 条违反,故截面关联数至少为 $16\\cdot3=48$。每条被违反的非极点直线恰属于四个截面,极点直线不属于任何截面。总违反数为 12 时,关联数至多为 $4\\cdot12=48$。等号迫使每个截面恰有三条违反,且所有违反都避开极点。反之,这些条件给出 48 个关联,从而恰有 $48/4=12$ 条违反。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary of the section argument and the degree 12, so it is best attacked after those.",
+     "zh": "它是截面论证与语境度 12 的简短推论,宜在这些之后再处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-1853be7cc8c16f57c4b36da9"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-579ddad6f3489338f3ed9b5f"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-f0b55885724c08fe93e7b716"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`liftLabel u t = Fin.snoc u (0,t)` puts the third-qubit label (x,z) = (0,t), i.e. Z^t, after the two-qubit label u. This is the source's (u,t) ↔ P_u ⊗ Z^t, with pole (0,1) = IIZ. The 'linear sections' are the images of L_2 under u ↦ (u, λ u) for λ ranging over the 16 linear functionals `PLabel 2 →ₗ[ZMod 2] ZMod 2`. Pole lines are the lines of C_IIZ that contain the pole, and 'optimal' is minimality of `numViolated` over all assignments, which equals attaining d(C_IIZ). The biconditional asserts exactly the corollary: optimality ⇔ (no pole line violated ∧ each section has exactly three violated lines). Violation status of a section line coincides with its status in C_IIZ, as in the source proof."
+   },
+   "provenance": {
+    "whole_key": "b0ec3ba3bcb53ac38d55d614f0814e28e96061e62150fdd2b6b7102e56b26ac2",
+    "child_key": "bc56db3c80c458875490c208291295c0daeef2574563caffd430f1e6c48b6893",
+    "whole_proposal_sha256": "9049551af5ce6f4b4efab8218958c402f8c2994d2606cbae8b4f4493dca74119",
+    "whole_audit_sha256": "aa0cd94a063adc6abbf0b05e0203fdaeac277c79ffea06c7d323df042aa62cb5",
+    "proposal_sha256": "9757026c5c173d0b87994ae38a5eddb9da08d31e9b4bc9157bb462014e352fc7",
+    "audit_sha256": "80bd7efdac33720e4c5dfea6d76af27686e9e7170c5590aba9741750078bf99b"
+   }
+  },
+  {
+   "id": "direct-23e48feac5fe3a839cc11569",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "47ad633e14d69ee67e101c59ccc1154fded8d7ca5110ac045d2120ec4a344887",
+    "bytes": 17993,
+    "locator": "quote_1: bytes 11727..11858 sha256 79c1a76c315f44b8033f033f5d81343375d67fa0658e6ed4c820b146111f741b"
+   },
+   "lean": "import Mathlib\n\n/-- Labels `V_n = (F_2^2)^n`; the `j`-th entry is `(x_j, z_j)` (source, Section 1). -/\nabbrev PLabel (n : ℕ) := Fin n → ZMod 2 × ZMod 2\n\n/-- Symplectic form `B(u,v) = ∑_j (x_j z'_j + z_j x'_j)` (source, Section 1). -/\ndef symB {n : ℕ} (u v : PLabel n) : ZMod 2 :=\n  ∑ j, ((u j).1 * (v j).2 + (u j).2 * (v j).1)\n\n/-- Pauli `X`. -/\ndef pauliX : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; 1, 0]\n/-- Pauli `Z`. -/\ndef pauliZ : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, -1]\n\n/-- Single-qubit factor `i^{xz} X^x Z^z` (source, Section 1). -/\nnoncomputable def pauli1 (a : ZMod 2 × ZMod 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (Complex.I ^ (a.1.val * a.2.val)) • (pauliX ^ a.1.val * pauliZ ^ a.2.val)\n\n/-- `P_v = ⊗_j i^{x_j z_j} X^{x_j} Z^{z_j}`, realised as the tensor product\nindexed by `Fin n → Fin 2`: entry `(r,c)` is `∏_j (factor j) (r j) (c j)`. -/\nnoncomputable def pauliN {n : ℕ} (v : PLabel n) :\n    Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ :=\n  fun r c => ∏ j, pauli1 (v j) (r j) (c j)\n\n/-- Isotropic lines `ℓ = {u, v, u+v}` of `W(2n-1,2)`: `u, v` distinct, nonzero,\n`B(u,v) = 0` (the set `𝓛_n` of the source). -/\ndef isoLines (n : ℕ) : Set (Finset (PLabel n)) :=\n  {ℓ | ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ symB u v = 0 ∧ ℓ = {u, v, u + v}}\n\n/-- Line `ℓ` is violated by `f` iff `∑_{q∈ℓ} f(q) ≠ s(ℓ)`, where\n`∏_{q∈ℓ} P_q = (-1)^{s(ℓ)} I`; equivalently the product differs from\n`(-1)^{∑ f} I`. -/\ndef violated {n : ℕ} (f : PLabel n → ZMod 2) (ℓ : Finset (PLabel n)) : Prop :=\n  ∃ u v : PLabel n, u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧ ℓ = {u, v, u + v} ∧\n    pauliN u * pauliN v * pauliN (u + v) ≠\n      ((-1 : ℂ) ^ (f u + f v + f (u + v)).val) •\n        (1 : Matrix (Fin n → Fin 2) (Fin n → Fin 2) ℂ)\n\n/-- Number of lines of `C` violated by `f`. -/\nnoncomputable def numViolated {n : ℕ} (C : Set (Finset (PLabel n)))\n    (f : PLabel n → ZMod 2) : ℕ :=\n  Set.ncard {ℓ | ℓ ∈ C ∧ violated f ℓ}\n\n/-- `d(C) = k`: the minimum over assignments of the number of violated lines\nis `k` (source definition of the contextuality degree `d`). -/\ndef IsDegree {n : ℕ} (C : Set (Finset (PLabel n))) (k : ℕ) : Prop :=\n  (∃ f : PLabel n → ZMod 2, numViolated C f = k) ∧\n    ∀ f : PLabel n → ZMod 2, k ≤ numViolated C f\n\n/-- Corollary 5: there is a 19-line family `C ⊆ 𝓛_3` with `d(C) = 1` and\n`|C ∩ H| ≥ 3` for every `H ⊆ 𝓛_3` with exactly three lines through each of the\n63 nonzero points. -/\ndef wishpool_target_prop : Prop :=\n  ∃ C : Set (Finset (PLabel 3)), C ⊆ isoLines 3 ∧ C.ncard = 19 ∧ IsDegree C 1 ∧\n    ∀ H : Set (Finset (PLabel 3)), H ⊆ isoLines 3 →\n      (∀ q : PLabel 3, q ≠ 0 → {ℓ | ℓ ∈ H ∧ q ∈ ℓ}.ncard = 3) →\n      3 ≤ (C ∩ H).ncard\n",
+   "target_sha256": "b280e065de023f8a95474cb7c6da32c7c6f12b4c0702011c6c6a617edf45d873",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b280e065de023f8a95474cb7c6da32c7c6f12b4c0702011c6c6a617edf45d873",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:12:39.736327720Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1. A three-regular isotropic line family on all 63 points: $H\\subseteq\\mathcal L_3$ with exactly three lines of $H$ through each nonzero point of $V_3$.",
+     "domains": "$C\\subseteq\\mathcal L_3$; $H\\subseteq\\mathcal L_3$.",
+     "quantifiers": "There exists $C$ with $|C|=19$ and $d(C)=1$ such that for all three-regular $H$, $|C\\cap H|\\ge3$.",
+     "assumptions": "None for the existence; $H$ three-regular on all 63 points.",
+     "conclusions": "Existence of such $C$ (the source's witness: the 15 lines through $XII$ together with the rows and columns of the Mermin-Peres square with entries $XII,IXI,XXI;IZI,ZII,ZZI;XZI,ZXI,YYI$).",
+     "boundaries": "Inequality $\\ge3$ (not equality).",
+     "nonvacuity": "Three-regular families exist (classical hexagon embeddings, coordinate model of Saniga et al. eqs. (13)-(14)); the witness is explicit.",
+     "why_useful": "A minimal-size counterexample to $d(C)=|C\\cap H|$: degree 1 but intersection at least 3 with every hexagon.",
+     "prerequisites": "Positivity of lines through $XII$; Mermin-Peres square parity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A 19-line family of degree 1 meeting every hexagon-type family in at least 3 lines",
+     "statement": "Use the three-qubit setting: $\\mathcal L_3$ is the set of isotropic lines $\\{u,v,u+v\\}$ in $V_3=(\\mathbb F_2^2)^3$ with signs $s(\\ell)$ given by $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$, and $d(C)=\\min_f\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$ over assignments $f:V_3\\setminus\\{0\\}\\to\\mathbb F_2$. Call $H\\subseteq\\mathcal L_3$ three-regular if exactly three lines of $H$ pass through each of the 63 nonzero points. There is a family $C\\subseteq\\mathcal L_3$ of 19 isotropic lines with $d(C)=1$ and $|C\\cap H|\\ge3$ for every three-regular $H$. The witness is the 15 lines through $XII$ together with the rows and columns of the Mermin–Peres square with entries $XII,IXI,XXI;\\ IZI,ZII,ZZI;\\ XZI,ZXI,YYI$.",
+     "motivation": "It is a small counterexample to $d(C)=|C\\cap H|$ for hexagon-type families $H$: degree 1, but intersection at least 3. This concerns the Saniga et al. (Sec. 4.4) conjecture that every contextual line subgeometry has $d(C)=|C\\cap H|$ for some classically embedded split Cayley hexagon $H$.",
+     "credit": "Haobo Ma and Wenlin Zhang. The witness uses the Mermin–Peres square, and the result is a second counterexample to the conjecture of Saniga et al. (Sec. 4.4).",
+     "contribution": "Exactly two square lines contain $XII$, so the union has $15+6-2=19$ lines. All lines through $XII$ are positive, and the square has a single negative line $\\{XXI,ZZI,YYI\\}$. The zero assignment therefore violates one line, and the square's odd parity forces at least one violation, so $d(C)=1$. A three-regular $H$ has three lines through $XII$, all contained in $C$, giving $|C\\cap H|\\ge3$."
+    },
+    "zh": {
+     "title": "度为 1 且与每个六边形型直线族至少有 3 条公共直线的 19 线族",
+     "statement": "沿用三量子比特设定:$\\mathcal L_3$ 为 $V_3=(\\mathbb F_2^2)^3$ 中的等距直线 $\\{u,v,u+v\\}$ 之集,符号 $s(\\ell)$ 由 $\\prod_{q\\in\\ell}P_q=(-1)^{s(\\ell)}I$ 给出,$d(C)=\\min_f\\#\\{\\ell\\in C:\\sum_{q\\in\\ell}f(q)\\ne s(\\ell)\\}$,其中 $f$ 取遍 $V_3\\setminus\\{0\\}\\to\\mathbb F_2$ 的赋值。称 $H\\subseteq\\mathcal L_3$ 为三正则的,若 63 个非零点中每点恰在 $H$ 的三条直线上。存在由 19 条等距直线构成的族 $C\\subseteq\\mathcal L_3$,使 $d(C)=1$,且对每个三正则的 $H$ 有 $|C\\cap H|\\ge3$。其见证为过 $XII$ 的 15 条直线,加上 Mermin–Peres 方阵(元素 $XII,IXI,XXI;\\ IZI,ZII,ZZI;\\ XZI,ZXI,YYI$)的各行各列。",
+     "motivation": "它是 $d(C)=|C\\cap H|$ 对六边形型直线族 $H$ 的一个小反例:度为 1,而交至少为 3。这涉及 Saniga 等人(§4.4)的猜想:每个语境直线子几何都存在经典嵌入的分裂 Cayley 六边形 $H$ 使 $d(C)=|C\\cap H|$。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。见证用到 Mermin–Peres 方阵,该结果是 Saniga 等人(§4.4)猜想的又一个反例。",
+     "contribution": "方阵中恰有两条直线含 $XII$,故并集有 $15+6-2=19$ 条直线。过 $XII$ 的直线符号全为正,方阵只有一条负直线 $\\{XXI,ZZI,YYI\\}$。因此零赋值恰违反一条直线,而方阵的奇偶性迫使至少违反一条,所以 $d(C)=1$。三正则的 $H$ 有三条过 $XII$ 的直线,它们都在 $C$ 中,故 $|C\\cap H|\\ge3$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite counterexample that is independent of the other targets and is checked by direct computation.",
+     "zh": "一个具体的有限反例,与其他目标相互独立,可通过直接计算验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts the existence of C ⊆ isoLines 3 with `C.ncard = 19` and `IsDegree C 1` such that every H ⊆ L_3 with exactly three lines through each nonzero point has 3 ≤ |C ∩ H|. This is Corollary 5. The requirement C ⊆ L_3 matches the source's meaning of 'line family' in W(5,2), and the source witness (15 lines through XII plus the Mermin–Peres rows and columns) satisfies it. The ∀H clause is not vacuous, because three-regular families such as classical hexagons exist. The inequality ≥ 3 matches the source."
+   },
+   "provenance": {
+    "whole_key": "b0ec3ba3bcb53ac38d55d614f0814e28e96061e62150fdd2b6b7102e56b26ac2",
+    "child_key": "f85406bd6db64dfb4ee16646719362d59a7c3a0c72ee49951693f202d87e974a",
+    "whole_proposal_sha256": "9049551af5ce6f4b4efab8218958c402f8c2994d2606cbae8b4f4493dca74119",
+    "whole_audit_sha256": "aa0cd94a063adc6abbf0b05e0203fdaeac277c79ffea06c7d323df042aa62cb5",
+    "proposal_sha256": "164f2e8480f83c56e5bf56745b102214a5de74413cb71b8fd69a0817ba3064ee",
+    "audit_sha256": "5728ee101da1ffcf137c93b6c504125aec999b513b4cc648a065c001be9374d1"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

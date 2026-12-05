@@ -1,0 +1,536 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "barker-tea-coordination-sequence",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409049-proof-of-barker-s-tea-tiling-conjectures-oeis-a299285-a299286-formula",
+  "revision": "bf4dac76c7a592d53f86a8bc28d6321b358af036",
+  "tree": "5f76b2d7b53590645fc653a454f83ac7a0fe4178"
+ },
+ "archive_sha256": "5a5aae1a75a53ecb3f44319e1ef184ddf60c4d61ccd6d2081cee2f58874d4447",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409049\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24409050\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16557, \"sha256\": \"5a5aae1a75a53ecb3f44319e1ef184ddf60c4d61ccd6d2081cee2f58874d4447\", \"url\": \"/api/v1/collected-papers/barker-tea-coordination-sequence/files/source?version=2\"}, \"work\": \"barker-tea-coordination-sequence\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-2e11c04ef7fd082d364cdcc6",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 4239..4749 sha256 be093222a165102f389a03c188e52efdd1c637ab330b31dc82f7ed20fb3b2227; quote_2: bytes 3094..3267 sha256 49ae512251af63b7a5a736a559506a1a0c7e43a35c206e8523572b313b87287f; quote_3: bytes 1647..1795 sha256 5e491e8f2746fc7cd06b3fe99fef82d181b4c25623d161cda3512f3f634be17c"
+   },
+   "lean": "import Mathlib\n\n/-- The planar displacement set `𝒯 = {0, e₁, e₂}` (source, Section 1). -/\ndef tDisp : Set (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1)}\n\n/-- Within-layer edges: displacements `±(1,0,0)`, `±(0,1,0)`, `±(1,-1,0)` (source, Section 1). -/\ndef horizEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 ∧\n  (v.1 - u.1, v.2.1 - u.2.1) ∈\n    ({(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)} : Set (ℤ × ℤ))\n\n/-- Edges between layer `k` and `k+1` (upper-minus-lower planar displacement), table (edges):\n`k mod 4 = 0 ↦ 𝒯`, `1 ↦ {0}`, `2 ↦ -𝒯`, `3 ↦ {0}`. -/\ndef teaUpEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 + 1 ∧\n  (if u.2.2 % 4 = 0 then (v.1 - u.1, v.2.1 - u.2.1) ∈ tDisp\n   else if u.2.2 % 4 = 2 then (u.1 - v.1, u.2.1 - v.2.1) ∈ tDisp\n   else v.1 = u.1 ∧ v.2.1 = u.2.1)\n\n/-- The (undirected) edge graph of the tea tiling in the integer coordinate model. -/\ndef teaGraph : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (fun u v => horizEdge u v ∨ teaUpEdge u v)\n\n/-- `a(n)`: number of vertices at graph distance exactly `n` from the origin. -/\nnoncomputable def teaShell (n : ℕ) : ℕ :=\n  Set.ncard {v : ℤ × ℤ × ℤ | teaGraph.edist 0 v = (n : ℕ∞)}\n\n/-- `b(n) = ∑_{m=0}^n a(m)`. -/\nnoncomputable def teaBall (n : ℕ) : ℕ := ∑ m ∈ Finset.range (n + 1), teaShell m\n\n/-- `(c₀,c₁,c₂,c₃) = (16,17,12,17)`. -/\ndef cTea (r : ℕ) : ℚ := if r = 0 then 16 else if r = 1 then 17 else if r = 2 then 12 else 17\n\n/-- `(d₀,d₁,d₂,d₃) = (32,38,24,30)`. -/\ndef dTea (r : ℕ) : ℚ := if r = 0 then 32 else if r = 1 then 38 else if r = 2 then 24 else 30\n\nopen PowerSeries in\ndef wishpool_target_prop : Prop :=\n  teaShell 0 = 1 ∧\n  (∀ n : ℕ, 1 ≤ n → (teaShell n : ℚ) = (63 * (n : ℚ) ^ 2 + cTea (n % 4)) / 8) ∧\n  (∀ n : ℕ, (teaBall n : ℚ) =\n      (84 * (n : ℚ) ^ 3 + 126 * (n : ℚ) ^ 2 + 104 * (n : ℚ) + dTea (n % 4)) / 32) ∧\n  (let P : PowerSeries ℚ :=\n      1 + 8 * X + 14 * X ^ 2 + 17 * X ^ 3 + 14 * X ^ 4 + 8 * X ^ 5 + X ^ 6\n   PowerSeries.mk (fun n => (teaShell n : ℚ)) * ((1 - X) ^ 3 * (1 + X) * (1 + X ^ 2)) = P ∧\n   PowerSeries.mk (fun n => (teaBall n : ℚ)) * ((1 - X) ^ 4 * (1 + X) * (1 + X ^ 2)) = P)\n",
+   "target_sha256": "3c867ae798baca8bb77cf75cd66adcec863460973542fafed5c25e4e57739e57",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3c867ae798baca8bb77cf75cd66adcec863460973542fafed5c25e4e57739e57",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:25:59.353442382Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The tea graph (integer coordinate model, Section 1): vertex set $\\mathbb Z^3$, points $(i,j,k)$ with $k$ the layer. Within a layer, $(i,j,k)$ is adjacent to $(i,j,k)+d$ for $d\\in\\{\\pm(1,0,0),\\pm(0,1,0),\\pm(1,-1,0)\\}$. With $\\mathcal T=\\{(0,0),(1,0),(0,1)\\}$, a vertex in layer $k$ is adjacent to a vertex in layer $k+1$ iff the upper-minus-lower planar displacement lies in $\\mathcal T$ if $k\\equiv0$, in $\\{0\\}$ if $k\\equiv1,3$, in $-\\mathcal T$ if $k\\equiv2\\pmod 4$. All edges undirected. $a(n)$ = number of vertices at graph distance exactly $n$ from the origin, $b(n)=\\sum_{m=0}^n a(m)$. $(c_0,\\dots,c_3)=(16,17,12,17)$, $(d_0,\\dots,d_3)=(32,38,24,30)$, $P(x)=1+8x+14x^2+17x^3+14x^4+8x^5+x^6$.",
+     "domains": "$n\\in\\mathbb N$; $a(n),b(n)\\in\\mathbb N$, formulas evaluated in $\\mathbb Q$; generating functions are formal power series over $\\mathbb Q$.",
+     "quantifiers": "$a(0)=1$; for all $n\\ge1$ the shell formula; for all $n\\ge0$ the ball formula; two formal power series identities.",
+     "assumptions": "None beyond the definition of the graph. The source counts about an arbitrary vertex and notes vertex-transitivity, reducing to the origin $(0,0,0)$, which is what is formalized.",
+     "conclusions": "$a(0)=1$; $a(n)=(63n^2+c_{n\\bmod 4})/8$ for $n\\ge1$; $b(n)=(84n^3+126n^2+104n+d_{n\\bmod4})/32$ for $n\\ge0$; $\\sum a(n)x^n=P(x)/((1-x)^3(1+x)(1+x^2))$ and $\\sum b(n)x^n=P(x)/((1-x)^4(1+x)(1+x^2))$.",
+     "boundaries": "The shell formula excludes $n=0$ (it would give 2), where $a(0)=1$ separately. The ball formula includes $n=0$ ($b(0)=32/32=1$).",
+     "nonvacuity": "No hypotheses; the statement concerns concrete numbers. E.g. $a(1)=(63+17)/8=10$, $a(2)=(252+12)/8=33$ match the OEIS data in verify.py.",
+     "why_useful": "Proves Barker's 2018 conjectured generating functions in OEIS A299285 and A299286 and Spezia's conditional closed form, giving a proved quasipolynomial for the tea coordination sequence.",
+     "prerequisites": "Lemma (distance formula, c2) and Lemma (hexagon counts, c3), the layer sum (layersum), partial fraction manipulation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed forms and generating functions for the tea coordination sequence",
+     "statement": "The tea graph has vertex set $\\mathbb Z^3$ (the third coordinate $k$ is the layer). Inside a layer, $(i,j,k)$ is joined to $(i,j,k)+d$ for $d\\in\\{\\pm(1,0,0),\\pm(0,1,0),\\pm(1,-1,0)\\}$. Between layers $k$ and $k+1$, a vertex in layer $k+1$ and a vertex in layer $k$ are adjacent iff the planar displacement (upper minus lower) lies in $\\mathcal T=\\{(0,0),(1,0),(0,1)\\}$ when $k\\equiv0$, in $\\{0\\}$ when $k\\equiv1,3$, and in $-\\mathcal T$ when $k\\equiv2 \\pmod 4$. All edges are undirected. Let $a(n)$ be the number of vertices at graph distance exactly $n$ from the origin and $b(n)=\\sum_{m\\le n}a(m)$. Let $(c_0,c_1,c_2,c_3)=(16,17,12,17)$, $(d_0,d_1,d_2,d_3)=(32,38,24,30)$ and $P(x)=1+8x+14x^2+17x^3+14x^4+8x^5+x^6$. Then $a(0)=1$; $a(n)=(63n^2+c_{n\\bmod4})/8$ for all $n\\ge1$; $b(n)=(84n^3+126n^2+104n+d_{n\\bmod4})/32$ for all $n\\ge0$; and as formal power series over $\\mathbb Q$, $\\sum a(n)x^n=P(x)/((1-x)^3(1+x)(1+x^2))$ and $\\sum b(n)x^n=P(x)/((1-x)^4(1+x)(1+x^2))$.",
+     "motivation": "The tea uniform tiling's coordination sequence (OEIS A299285) and its partial sums (A299286) only had conjectural generating functions and recurrences. A proved closed form settles these entries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It proves the generating-function conjectures of Colin Barker (OEIS A299285/A299286, February 11, 2018) and Stefano Spezia's conditional closed form (June 8, 2024). The tiling is Grünbaum's tiling 4.",
+     "contribution": "The exact distance formula (c2) turns each sphere into a union of integer hexagon shells, one per layer. Summing the hexagon counts (c3) over layers gives a quadratic quasipolynomial of period four for $a(n)$. Summing again gives the cubic ball formula, and partial fractions give the generating functions."
+    },
+    "zh": {
+     "title": "tea 配位序列的闭式与母函数",
+     "statement": "tea 图的顶点集为 $\\mathbb Z^3$(第三坐标 $k$ 为层)。同一层内,$(i,j,k)$ 与 $(i,j,k)+d$ 相邻,其中 $d\\in\\{\\pm(1,0,0),\\pm(0,1,0),\\pm(1,-1,0)\\}$。层 $k$ 与层 $k+1$ 之间,上层顶点与下层顶点相邻当且仅当平面位移(上层减下层)在以下集合中:$k\\equiv0$ 时属于 $\\mathcal T=\\{(0,0),(1,0),(0,1)\\}$;$k\\equiv1,3$ 时属于 $\\{0\\}$;$k\\equiv2 \\pmod 4$ 时属于 $-\\mathcal T$。所有边无向。设 $a(n)$ 为到原点图距离恰为 $n$ 的顶点数,$b(n)=\\sum_{m\\le n}a(m)$。令 $(c_0,c_1,c_2,c_3)=(16,17,12,17)$,$(d_0,d_1,d_2,d_3)=(32,38,24,30)$,$P(x)=1+8x+14x^2+17x^3+14x^4+8x^5+x^6$。则 $a(0)=1$;对所有 $n\\ge1$,$a(n)=(63n^2+c_{n\\bmod4})/8$;对所有 $n\\ge0$,$b(n)=(84n^3+126n^2+104n+d_{n\\bmod4})/32$;并且在 $\\mathbb Q$ 上的形式幂级数中,$\\sum a(n)x^n=P(x)/((1-x)^3(1+x)(1+x^2))$,$\\sum b(n)x^n=P(x)/((1-x)^4(1+x)(1+x^2))$。",
+     "motivation": "tea 均匀铺砌的配位序列(OEIS A299285)及其部分和(A299286)此前只有猜想性的母函数与递推式。严格证明的闭式解决了这些条目。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。结果证明了 Colin Barker 的母函数猜想(OEIS A299285/A299286,2018 年 2 月 11 日)以及 Stefano Spezia 的条件闭式(2024 年 6 月 8 日)。该铺砌为 Grünbaum 的 4 号铺砌。",
+     "contribution": "精确距离公式(c2)把每个球面分解为各层中的整点六边形壳层。对各层的六边形计数(c3)求和,得到周期为 4 的二次拟多项式 $a(n)$;再求和得到三次球计数公式,并用部分分式得到母函数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result but needs c2 and c3 first, so it is not the first thing to attack.",
+     "zh": "这是核心结果,但依赖 c2 与 c3,不宜作为入门首选。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b389a4ad2d9d6c8d045cc7da"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-076b706a6a8d9cf39c4cb685"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "teaGraph encodes table (edges) exactly. Lean `%` on Int is emod, so `u.2.2 % 4` lies in {0,1,2,3} for negative layers too. The -T column is written as lower-minus-upper ∈ tDisp, which is the same as upper-minus-lower ∈ -T. `fromRel` symmetrizes, as 'All edges are undirected' requires. a(n) is the ncard of the edist-sphere about the origin, and b(n) is the partial sum, as the source defines it. The closed forms are stated in ℚ with the correct c and d tables, the correct ranges (n≥1 for a, all n for b) and a(0)=1. The rational generating-function identities are stated as series·denominator = P in PowerSeries ℚ. That is equivalent because each denominator has constant term 1."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "3b1b16180e544c67d577f4d7ddde8852330bc589e93356bb93923d7fdaf50cab",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "917062dd97b18727eff07ff436c5c99de5f92b00188c6ea980160d614db323f4",
+    "audit_sha256": "80d869048e4c6763988bc2a2386cacbc761cf70e1ee22f7533b5bda04abb5c03"
+   }
+  },
+  {
+   "id": "direct-b389a4ad2d9d6c8d045cc7da",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 5892..5987 sha256 6e57aeec02db3ce53a48e3ae1b1380a91c5dd4ace37aef4207688b1ad25978bf; quote_2: bytes 5500..5644 sha256 5a6f76150427581cc56ffdcc02f0c81a4c1bc2649aab4d91c0c29dac2db8a4ad; quote_3: bytes 5773..5850 sha256 d4fc4c6ed665f98033cbd96270d739d0735545d8521d61203e86ce9d57ca6e8d"
+   },
+   "lean": "import Mathlib\n\n/-- The planar displacement set `𝒯 = {0, e₁, e₂}` (source, Section 1). -/\ndef tDisp : Set (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1)}\n\n/-- Within-layer edges: displacements `±(1,0,0)`, `±(0,1,0)`, `±(1,-1,0)` (source, Section 1). -/\ndef horizEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 ∧\n  (v.1 - u.1, v.2.1 - u.2.1) ∈\n    ({(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)} : Set (ℤ × ℤ))\n\n/-- Edges between layer `k` and `k+1` (upper-minus-lower planar displacement), table (edges):\n`k mod 4 = 0 ↦ 𝒯`, `1 ↦ {0}`, `2 ↦ -𝒯`, `3 ↦ {0}`. -/\ndef teaUpEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 + 1 ∧\n  (if u.2.2 % 4 = 0 then (v.1 - u.1, v.2.1 - u.2.1) ∈ tDisp\n   else if u.2.2 % 4 = 2 then (u.1 - v.1, u.2.1 - v.2.1) ∈ tDisp\n   else v.1 = u.1 ∧ v.2.1 = u.2.1)\n\n/-- The (undirected) edge graph of the tea tiling in the integer coordinate model. -/\ndef teaGraph : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (fun u v => horizEdge u v ∨ teaUpEdge u v)\n\n/-- `p_k` from equation (slabs): `⌊(k+3)/4⌋` for `k ≥ 0`, `⌊(-k+2)/4⌋` for `k < 0`. -/\ndef pk (k : ℤ) : ℤ := if 0 ≤ k then (k + 3) / 4 else (-k + 2) / 4\n\n/-- `q_k` from equation (slabs): `⌊(k+1)/4⌋` for `k ≥ 0`, `⌊(-k)/4⌋` for `k < 0`. -/\ndef qk (k : ℤ) : ℤ := if 0 ≤ k then (k + 1) / 4 else (-k) / 4\n\n/-- The residual `R_{p,q}(i,j) = max{0, i-p, j-p, i+j-p, -q-i, -q-j, -q-i-j}`. -/\ndef resid (p q i j : ℤ) : ℤ :=\n  max 0 (max (i - p) (max (j - p) (max (i + j - p) (max (-q - i) (max (-q - j) (-q - i - j))))))\n\ndef wishpool_target_prop : Prop :=\n  ∀ i j k : ℤ,\n    teaGraph.edist 0 (i, j, k) = (((|k| + resid (pk k) (qk k) i j).toNat : ℕ) : ℕ∞)\n",
+   "target_sha256": "b78b2fa707d8ee7fbde5107910415e5fc279fa7eecec896c60ee9c32d25ba8e6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b78b2fa707d8ee7fbde5107910415e5fc279fa7eecec896c60ee9c32d25ba8e6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:26:08.197957655Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Tea graph on $\\mathbb Z^3$ as in c1 (table (edges)). $(p_k,q_k)=(\\lfloor(k+3)/4\\rfloor,\\lfloor(k+1)/4\\rfloor)$ for $k\\ge0$ and $(\\lfloor(-k+2)/4\\rfloor,\\lfloor -k/4\\rfloor)$ for $k<0$. $R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$. $D$ is graph distance from the origin.",
+     "domains": "$i,j,k\\in\\mathbb Z$; $p_k,q_k\\in\\mathbb Z_{\\ge0}$; distance in $\\mathbb N$.",
+     "quantifiers": "For all $(i,j,k)\\in\\mathbb Z^3$.",
+     "assumptions": "None.",
+     "conclusions": "$D(i,j,k)=|k|+R_{p_k,q_k}(i,j)$; in particular every vertex is reachable from the origin.",
+     "boundaries": "Includes the origin ($D=0$) and $k=0$, where $p_0=q_0=0$ and $D$ is the triangular-lattice distance.",
+     "nonvacuity": "Universal statement over all of $\\mathbb Z^3$, no hypotheses; e.g. $(1,0,1)$: $p_1=1,q_1=0$, $R=0$, distance 1 (edge with displacement $e_1$ at $k=0$).",
+     "why_useful": "Reduces the graph spheres to integer hexagons in each layer, the basis of all counts in the paper; the verify script checks it on every vertex of balls through radius 32.",
+     "prerequisites": "Description of hexagon $\\mathcal H(p,q)$ as sums of $p$ elements of $\\mathcal T$ and $q$ of $-\\mathcal T$; one-Lipschitz argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact graph distance formula in the tea tiling",
+     "statement": "Take the tea graph of c1 (vertex set $\\mathbb Z^3$; triangular-lattice edges $\\pm(1,0),\\pm(0,1),\\pm(1,-1)$ inside each layer $k$; between layers $k$ and $k+1$ the upper-minus-lower planar displacement lies in $\\mathcal T=\\{(0,0),(1,0),(0,1)\\}$ if $k\\equiv0$, in $\\{0\\}$ if $k\\equiv1,3$, in $-\\mathcal T$ if $k\\equiv2 \\pmod 4$; edges undirected). Put $(p_k,q_k)=(\\lfloor(k+3)/4\\rfloor,\\lfloor(k+1)/4\\rfloor)$ for $k\\ge0$ and $(p_k,q_k)=(\\lfloor(-k+2)/4\\rfloor,\\lfloor -k/4\\rfloor)$ for $k<0$, and $R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$. Then for every $(i,j,k)\\in\\mathbb Z^3$ the graph distance from the origin is $D(i,j,k)=|k|+R_{p_k,q_k}(i,j)$. In particular every vertex is reachable.",
+     "motivation": "It reduces graph spheres to integer hexagons in each layer, which is the basis for every count in the paper.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The paper states no prior result for it.",
+     "contribution": "The proof describes the reachable set at layer $k$ as the hexagon $\\mathcal H(p_k,q_k)$, built from $p_k$ elements of $\\mathcal T$ and $q_k$ of $-\\mathcal T$. A one-Lipschitz argument gives the matching lower bound, and the paper checks the formula on all balls up to radius 32."
+    },
+    "zh": {
+     "title": "tea 铺砌中的精确图距离公式",
+     "statement": "取 c1 中的 tea 图(顶点集 $\\mathbb Z^3$;每层 $k$ 内为三角格边 $\\pm(1,0),\\pm(0,1),\\pm(1,-1)$;层 $k$ 与 $k+1$ 之间,上层减下层的平面位移在 $k\\equiv0$ 时属于 $\\mathcal T=\\{(0,0),(1,0),(0,1)\\}$,$k\\equiv1,3$ 时属于 $\\{0\\}$,$k\\equiv2 \\pmod 4$ 时属于 $-\\mathcal T$;边无向)。令 $k\\ge0$ 时 $(p_k,q_k)=(\\lfloor(k+3)/4\\rfloor,\\lfloor(k+1)/4\\rfloor)$,$k<0$ 时 $(p_k,q_k)=(\\lfloor(-k+2)/4\\rfloor,\\lfloor -k/4\\rfloor)$,并令 $R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$。则对每个 $(i,j,k)\\in\\mathbb Z^3$,到原点的图距离为 $D(i,j,k)=|k|+R_{p_k,q_k}(i,j)$。特别地,每个顶点都可达。",
+     "motivation": "该公式把图的球面化为各层中的整点六边形,是本文所有计数的基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。论文未声称有先前结果。",
+     "contribution": "证明把第 $k$ 层的可达集刻画为六边形 $\\mathcal H(p_k,q_k)$,由 $p_k$ 个 $\\mathcal T$ 元素与 $q_k$ 个 $-\\mathcal T$ 元素之和构成,再用一-Lipschitz 论证给出匹配的下界。论文还在半径不超过 32 的所有球上验证了该公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Key lemma and a self-contained graph-theoretic argument, but harder than the counting lemma c3.",
+     "zh": "关键引理,是自洽的图论论证,但比计数引理 c3 难。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "pk and qk follow equation (slabs) exactly. Every numerator is nonnegative and the divisor is positive, so Int `/` (ediv) equals the floor. resid is the seven-term maximum R_{p,q}. The statement quantifies over all (i,j,k) ∈ ℤ³ and gives edist from 0 as the cast of (|k|+R).toNat. Because |k|+R ≥ 0, toNat loses nothing, and a finite edist also encodes the reachability that the source's 'distance' presupposes. I spot-checked k=-1 and k=-2 against the edge table: (p,q) = (0,0) and (1,0), which agrees with the downward reading of the -T slab."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "a30b831bc2dfc1a8c74dd1bf4b2d175bfcf546c962e71f5c91bf4aa4520d4e84",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "a9687992309d63734cae61db0b759b6ad6fa2895add49a468c3a2b7ea6422167",
+    "audit_sha256": "b72b3e59f5bc432fa709e1a0b6d5daf913fabe22ae92b325e39588d256ff878b"
+   }
+  },
+  {
+   "id": "direct-076b706a6a8d9cf39c4cb685",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 7624..7837 sha256 7a0b80fccb161e177ed5ed2fc2e5628d7ee8f20adcbd28ff5767000185fc6003; quote_2: bytes 4863..4908 sha256 b1532405c4b5170e6f640cd08f4758fbdd40f1c493cb3a6b37d8092b41395c1e"
+   },
+   "lean": "import Mathlib\n\n/-- The integer hexagon `𝓗(p,q) = {(i,j) ∈ ℤ² : -q ≤ i, j, i+j ≤ p}` (source, Section 2). -/\ndef hexagon (p q : ℕ) : Set (ℤ × ℤ) :=\n  {z | -(q : ℤ) ≤ z.1 ∧ z.1 ≤ p ∧ -(q : ℤ) ≤ z.2 ∧ z.2 ≤ p ∧\n       -(q : ℤ) ≤ z.1 + z.2 ∧ z.1 + z.2 ≤ p}\n\n/-- The residual `R_{p,q}(i,j) = max{0, i-p, j-p, i+j-p, -q-i, -q-j, -q-i-j}`. -/\ndef resid (p q i j : ℤ) : ℤ :=\n  max 0 (max (i - p) (max (j - p) (max (i + j - p) (max (-q - i) (max (-q - j) (-q - i - j))))))\n\n/-- `C(p,q) = (p² + 4pq + q² + 3p + 3q + 2)/2`. -/\ndef hexC (p q : ℕ) : ℚ := ((p : ℚ) ^ 2 + 4 * p * q + (q : ℚ) ^ 2 + 3 * p + 3 * q + 2) / 2\n\ndef wishpool_target_prop : Prop :=\n  ∀ p q : ℕ,\n    ((hexagon p q).ncard : ℚ) = hexC p q ∧\n    ((({z : ℤ × ℤ | resid p q z.1 z.2 = 0}).ncard : ℚ) = hexC p q) ∧\n    ∀ r : ℕ, 1 ≤ r →\n      (({z : ℤ × ℤ | resid p q z.1 z.2 = (r : ℤ)}).ncard : ℚ) = 3 * ((p : ℚ) + q) + 6 * r\n",
+   "target_sha256": "1e8c9c14e15c2da6aa9ac524e34b192647922cfaa7e5aeb9fe52711b7a9cc67e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1e8c9c14e15c2da6aa9ac524e34b192647922cfaa7e5aeb9fe52711b7a9cc67e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:26:18.210797Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal H(p,q)=\\{(i,j)\\in\\mathbb Z^2:-q\\le i,j,i+j\\le p\\}$ (each of $i$, $j$, $i+j$ between $-q$ and $p$). Residual $R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$. $C(p,q)=(p^2+4pq+q^2+3p+3q+2)/2$.",
+     "domains": "$p,q,r\\in\\mathbb N$; points in $\\mathbb Z^2$.",
+     "quantifiers": "For all $p,q\\ge0$; for all $r\\ge1$.",
+     "assumptions": "$p,q\\ge 0$ integers.",
+     "conclusions": "$|\\mathcal H(p,q)|=C(p,q)$; $\\#\\{z: R_{p,q}(z)=0\\}=C(p,q)$; $\\#\\{z:R_{p,q}(z)=r\\}=3(p+q)+6r$ for $r\\ge1$.",
+     "boundaries": "$p=q=0$: $\\mathcal H(0,0)=\\{0\\}$, $C=1$. $r=0$ handled separately from $r\\ge1$.",
+     "nonvacuity": "E.g. $p=q=0,r=1$: six neighbours of the origin, $3\\cdot0+6=6$.",
+     "why_useful": "Gives the per-layer sphere contributions in the layer sum (layersum) for tea, tcd and every orientation.",
+     "prerequisites": "Row-by-row summation; residual at most $r$ exactly on $\\mathcal H(p+r,q+r)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lattice-point counts of integer hexagons and residual shells",
+     "statement": "For integers $p,q\\ge0$ let $\\mathcal H(p,q)=\\{(i,j)\\in\\mathbb Z^2:-q\\le i,j,i+j\\le p\\}$ and $R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$. Let $C(p,q)=(p^2+4pq+q^2+3p+3q+2)/2$. Then $|\\mathcal H(p,q)|=C(p,q)$, the number of points with $R_{p,q}=0$ is $C(p,q)$, and for every $r\\ge1$ the number of points with $R_{p,q}=r$ is $3(p+q)+6r$.",
+     "motivation": "These counts give the per-layer sphere contributions in the layer sum for the tea graph, the tcd graph and every orientation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The paper states no prior result for it.",
+     "contribution": "The hexagon count comes from summing row by row. The residual is at most $r$ exactly on $\\mathcal H(p+r,q+r)$, so the shell count follows by differencing the hexagon counts."
+    },
+    "zh": {
+     "title": "整点六边形与剩余壳层的格点计数",
+     "statement": "对整数 $p,q\\ge0$,令 $\\mathcal H(p,q)=\\{(i,j)\\in\\mathbb Z^2:-q\\le i,j,i+j\\le p\\}$,$R_{p,q}(i,j)=\\max\\{0,i-p,j-p,i+j-p,-q-i,-q-j,-q-i-j\\}$,$C(p,q)=(p^2+4pq+q^2+3p+3q+2)/2$。则 $|\\mathcal H(p,q)|=C(p,q)$,满足 $R_{p,q}=0$ 的点数为 $C(p,q)$,且对每个 $r\\ge1$,满足 $R_{p,q}=r$ 的点数为 $3(p+q)+6r$。",
+     "motivation": "这些计数给出 tea 图、tcd 图及任意取向情形下逐层求和中每层的球面贡献。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。论文未声称有先前结果。",
+     "contribution": "六边形的点数通过逐行求和得到。剩余 $\\le r$ 恰好对应 $\\mathcal H(p+r,q+r)$,因此壳层点数由六边形点数作差得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary, self-contained lattice counting with no graph needed.",
+     "zh": "初等且自洽的格点计数,不涉及图。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "hexagon p q encodes {-q ≤ i, j, i+j ≤ p} with all six inequalities. C(p,q) is computed in ℚ, so there is no ℕ-division pitfall. The three conclusions match the lemma: |H| = C, #{R=0} = C, and #{R=r} = 3(p+q)+6r for r≥1, all over p,q ∈ ℕ as in 'For p,q≥0'. ncard would return 0 on an infinite set, but these sets are finite and the asserted values are positive, so the encoding cannot be satisfied vacuously."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "f84eddda2ecf01e49e0cd021b312012851089a8b9e8ba5af83f90de0a626f2f2",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "146c597b20b531c7eaab952f687636631d3f1fd876b07a6a178f6e6f3fbfd126",
+    "audit_sha256": "80dff95811b06f02d34f46ebbf6cc8dea178c3d6213d19f0a8803a3dd0d55641"
+   }
+  },
+  {
+   "id": "direct-597c5e3e66360c0c1ee5a2b6",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 9714..10070 sha256 2d428511f681ae7ffbbfb3e1fec9dffc11b892fc9b7f0c051997ae2f6bebb369"
+   },
+   "lean": "import Mathlib\n\n/-- The planar displacement set `𝒯 = {0, e₁, e₂}` (source, Section 1). -/\ndef tDisp : Set (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1)}\n\n/-- Within-layer edges: displacements `±(1,0,0)`, `±(0,1,0)`, `±(1,-1,0)` (source, Section 1). -/\ndef horizEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 ∧\n  (v.1 - u.1, v.2.1 - u.2.1) ∈\n    ({(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)} : Set (ℤ × ℤ))\n\n/-- Edges between layer `k` and `k+1` (upper-minus-lower planar displacement), table (edges):\n`k mod 4 = 0 ↦ 𝒯`, `1 ↦ {0}`, `2 ↦ -𝒯`, `3 ↦ {0}`. -/\ndef teaUpEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 + 1 ∧\n  (if u.2.2 % 4 = 0 then (v.1 - u.1, v.2.1 - u.2.1) ∈ tDisp\n   else if u.2.2 % 4 = 2 then (u.1 - v.1, u.2.1 - v.2.1) ∈ tDisp\n   else v.1 = u.1 ∧ v.2.1 = u.2.1)\n\n/-- The (undirected) edge graph of the tea tiling in the integer coordinate model. -/\ndef teaGraph : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (fun u v => horizEdge u v ∨ teaUpEdge u v)\n\n/-- `a(n)`: number of vertices at graph distance exactly `n` from the origin. -/\nnoncomputable def teaShell (n : ℕ) : ℕ :=\n  Set.ncard {v : ℤ × ℤ × ℤ | teaGraph.edist 0 v = (n : ℕ∞)}\n\n/-- `b(n) = ∑_{m=0}^n a(m)`. -/\nnoncomputable def teaBall (n : ℕ) : ℕ := ∑ m ∈ Finset.range (n + 1), teaShell m\n\n/-- `f` satisfies an eventual linear recurrence of order `d` with rational coefficients:\n`f(n+d) = ∑_{i<d} c_i f(n+i)` for all large `n`. -/\ndef HasEventualRec (f : ℕ → ℚ) (d : ℕ) : Prop :=\n  ∃ c : Fin d → ℚ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → f (n + d) = ∑ i : Fin d, c i * f (n + i)\n\n/-- `f` agrees on `n ≥ n₀` with a quasipolynomial of period `h`. -/\ndef IsQuasiPolyFrom (f : ℕ → ℚ) (n₀ h : ℕ) : Prop :=\n  ∃ P : ℕ → Polynomial ℚ, ∀ n : ℕ, n₀ ≤ n → f n = (P (n % h)).eval (n : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  let a : ℕ → ℚ := fun n => (teaShell n : ℚ)\n  let b : ℕ → ℚ := fun n => (teaBall n : ℚ)\n  (∀ n : ℕ, 7 ≤ n →\n      a n = 2 * a (n - 1) - a (n - 2) + a (n - 4) - 2 * a (n - 5) + a (n - 6)) ∧\n  (∀ n : ℕ, 7 ≤ n →\n      b n = 3 * b (n - 1) - 3 * b (n - 2) + b (n - 3) + b (n - 4)\n            - 3 * b (n - 5) + 3 * b (n - 6) - b (n - 7)) ∧\n  (HasEventualRec a 6 ∧ ∀ d : ℕ, d < 6 → ¬ HasEventualRec a d) ∧\n  (HasEventualRec b 7 ∧ ∀ d : ℕ, d < 7 → ¬ HasEventualRec b d) ∧\n  (IsQuasiPolyFrom a 1 4 ∧ ∀ h : ℕ, 0 < h → IsQuasiPolyFrom a 1 h → 4 ≤ h) ∧\n  (IsQuasiPolyFrom b 0 4 ∧ ∀ h : ℕ, 0 < h → IsQuasiPolyFrom b 0 h → 4 ≤ h)\n",
+   "target_sha256": "214dd69fc1936bdd6ea2a1e2436850edafa46468b0d230da9ca4cef751b59df4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "214dd69fc1936bdd6ea2a1e2436850edafa46468b0d230da9ca4cef751b59df4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:26:26.371253792Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a,b$ as in c1 (tea sphere and ball counts). An eventual recurrence of order $d$ over $\\mathbb Q$: rationals $c_0,\\dots,c_{d-1}$ and $N$ with $f(n+d)=\\sum_{i<d}c_if(n+i)$ for all $n\\ge N$. A quasipolynomial of period $h$ on $n\\ge n_0$: polynomials $P_0,\\dots,P_{h-1}\\in\\mathbb Q[x]$ with $f(n)=P_{n\\bmod h}(n)$ for all $n\\ge n_0$.",
+     "domains": "$n,d,h,N\\in\\mathbb N$, coefficients in $\\mathbb Q$.",
+     "quantifiers": "Recurrences for all $n\\ge7$. Least order: order 6 (resp. 7) exists and for every $d<6$ (resp. $d<7$) no eventual recurrence of order $d$ exists. Least period: period 4 exists and every positive period $h$ satisfies $h\\ge4$.",
+     "assumptions": "None.",
+     "conclusions": "The two displayed recurrences for $n\\ge7$; least eventual orders six (for $a$) and seven (for $b$); least quasipolynomial period four, for $a$ on $n\\ge1$ and for $b$ on $n\\ge0$.",
+     "boundaries": "Recurrences start at $n=7$ (for $a$ the case $n=6$ would involve $a(0)=1$, off the quasipolynomial). Period $h=0$ excluded.",
+     "nonvacuity": "The non-existence parts are substantive: they require the uncancelled poles ($P(1)=63$, $P(-1)=-3$, $P\\equiv -x \\bmod x^2+1$).",
+     "why_useful": "Proves Barker's recurrence conjectures in A299285/A299286 and shows they cannot be shortened.",
+     "prerequisites": "Theorem (c1) generating functions; reduced-denominator argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's recurrences for tea with least orders 6, 7 and least period 4",
+     "statement": "With $a,b$ the tea sphere and ball counts as in c1: for all $n\\ge7$, $a(n)=2a(n-1)-a(n-2)+a(n-4)-2a(n-5)+a(n-6)$ and $b(n)=3b(n-1)-3b(n-2)+b(n-3)+b(n-4)-3b(n-5)+3b(n-6)-b(n-7)$. The least eventual recurrence orders over $\\mathbb Q$ (a recurrence $f(n+d)=\\sum_{i<d}c_if(n+i)$ for all $n\\ge N$) are six for $a$ and seven for $b$. The least quasipolynomial period (polynomials $P_{n\\bmod h}$ with $f(n)=P_{n\\bmod h}(n)$ for $n\\ge n_0$) is four for each sequence, for $a$ on $n\\ge1$ and for $b$ on $n\\ge0$.",
+     "motivation": "Barker conjectured these recurrences in OEIS. The question is whether they are true and whether they can be shortened.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrences were conjectured by Colin Barker (OEIS A299285/A299286, February 11, 2018).",
+     "contribution": "The recurrences follow from the rational generating functions in c1. Minimality comes from the reduced denominator: the poles at $1$ and $-1$ and the factor $1+x^2$ are not cancelled by $P$ (for example $P(1)=63$, $P(-1)=-3$ and $P\\equiv -x \\bmod x^2+1$). Hence no shorter recurrence and no smaller period exist."
+    },
+    "zh": {
+     "title": "tea 的 Barker 递推式及其最小阶 6、7 与最小周期 4",
+     "statement": "设 $a,b$ 为 c1 中 tea 的球面与球计数。对所有 $n\\ge7$:$a(n)=2a(n-1)-a(n-2)+a(n-4)-2a(n-5)+a(n-6)$,$b(n)=3b(n-1)-3b(n-2)+b(n-3)+b(n-4)-3b(n-5)+3b(n-6)-b(n-7)$。在 $\\mathbb Q$ 上最终递推的最小阶(即对所有 $n\\ge N$ 有 $f(n+d)=\\sum_{i<d}c_if(n+i)$)对 $a$ 为 6,对 $b$ 为 7。最小拟多项式周期(存在多项式 $P_{n\\bmod h}$ 使 $n\\ge n_0$ 时 $f(n)=P_{n\\bmod h}(n)$)对两个序列均为 4,其中 $a$ 在 $n\\ge1$ 上,$b$ 在 $n\\ge0$ 上。",
+     "motivation": "Barker 在 OEIS 中猜想了这些递推式。问题是它们是否成立,以及能否缩短。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。递推式由 Colin Barker 猜想(OEIS A299285/A299286,2018 年 2 月 11 日)。",
+     "contribution": "递推式由 c1 中的有理母函数得出。最小性来自既约分母:$1$、$-1$ 处的极点及因子 $1+x^2$ 不被 $P$ 消去(例如 $P(1)=63$,$P(-1)=-3$,$P\\equiv -x \\bmod x^2+1$),因此不存在更短的递推式或更小的周期。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Follows from c1 by a reduced-denominator argument; a good follow-up once c1 is understood.",
+     "zh": "由 c1 经既约分母论证得到,理解 c1 后是自然的后续目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-2e11c04ef7fd082d364cdcc6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both recurrences are stated in ℚ for n≥7. The ℕ subtractions n-i have i≤7≤n, so nothing is truncated. 'Least eventual order' is encoded as: an order-6 (resp. 7) eventual recurrence exists, and none of order d<6 (resp. d<7) exists. In the shifted form, an order-d recurrence also covers every lower order, which is the right reading of minimality. 'Least quasipolynomial period four' is encoded as: a period-4 quasipolynomial exists, and every positive period h is at least 4. This is on n≥1 for a, as the source says, and on n≥0 for b, where the ball formula holds. Excluding h=0 avoids the degenerate case n%0=n."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "3fc35d40aa24b49ca635fe2b818f0ccbad86a33f6c466560a07d59049b3414ab",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "40d564ba2d5605414c7081d0fc99ebf2f7f0550234faa94d8509dfbd15efb793",
+    "audit_sha256": "51f521896439536429faadbb929aba31ce5fe7ecce4b9c21a1ebf6e76d455753"
+   }
+  },
+  {
+   "id": "direct-fc0c31864b5ff80a6956ec56",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 10841..11135 sha256 004691efb46f02f3aa45413ebb71c4684673a8e7b48fc8472c2f6460870c9194; quote_2: bytes 11811..11945 sha256 e1d624d41d967596abdfd7f335cad0ac520db5178e9fe3f2e595a5b1887a2fe2; quote_3: bytes 12076..12214 sha256 99af6ac75a0f016181359c201f7508c94d5b37dacfcc8da640c041afb4fb10e9; quote_4: bytes 12285..12406 sha256 4a26b3f698adcc64babc73ad9b72a2569257ac0efc32810b44dbefd494a8b351; quote_5: bytes 12695..12786 sha256 921d125eab44295c55530f1a1260831d72ca39ba939b1b1509d0607b38b35fd6; quote_6: bytes 11378..11429 sha256 2c68f5324d08608539bfc8ae87e09f4f3f33ef82e80422ceff43e160fbc1cf35"
+   },
+   "lean": "import Mathlib\n\n/-- The planar displacement set `𝒯 = {0, e₁, e₂}` (source, Section 1). -/\ndef tDisp : Set (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1)}\n\n/-- Within-layer edges: displacements `±(1,0,0)`, `±(0,1,0)`, `±(1,-1,0)` (source, Section 1). -/\ndef horizEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 ∧\n  (v.1 - u.1, v.2.1 - u.2.1) ∈\n    ({(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)} : Set (ℤ × ℤ))\n\n/-- tcd: table (edges) with both even columns replaced by `𝒯` (source, Section 4):\n`k` even ↦ `𝒯`, `k` odd ↦ `{0}`. -/\ndef tcdUpEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 + 1 ∧\n  (if u.2.2 % 2 = 0 then (v.1 - u.1, v.2.1 - u.2.1) ∈ tDisp\n   else v.1 = u.1 ∧ v.2.1 = u.2.1)\n\n/-- The (undirected) edge graph of the tcd tiling in the integer coordinate model. -/\ndef tcdGraph : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (fun u v => horizEdge u v ∨ tcdUpEdge u v)\n\n/-- `α(n)`: tcd sphere count about the origin. -/\nnoncomputable def tcdShell (n : ℕ) : ℕ :=\n  Set.ncard {v : ℤ × ℤ × ℤ | tcdGraph.edist 0 v = (n : ℕ∞)}\n\n/-- `β(n) = ∑_{m=0}^n α(m)`: tcd ball count. -/\nnoncomputable def tcdBall (n : ℕ) : ℕ := ∑ m ∈ Finset.range (n + 1), tcdShell m\n\n/-- `ε_n`: zero for even `n`, one for odd `n`. -/\ndef eps (n : ℕ) : ℚ := if n % 2 = 0 then 0 else 1\n\ndef HasEventualRec (f : ℕ → ℚ) (d : ℕ) : Prop :=\n  ∃ c : Fin d → ℚ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → f (n + d) = ∑ i : Fin d, c i * f (n + i)\n\ndef IsQuasiPolyFrom (f : ℕ → ℚ) (n₀ h : ℕ) : Prop :=\n  ∃ P : ℕ → Polynomial ℚ, ∀ n : ℕ, n₀ ≤ n → f n = (P (n % h)).eval (n : ℚ)\n\nopen PowerSeries in\ndef wishpool_target_prop : Prop :=\n  let α : ℕ → ℚ := fun n => (tcdShell n : ℚ)\n  let β : ℕ → ℚ := fun n => (tcdBall n : ℚ)\n  α 0 = 1 ∧\n  (∀ n : ℕ, 1 ≤ n → α n = (31 * (n : ℚ) ^ 2 + 8 + eps n) / 4) ∧\n  (∀ n : ℕ, β n = (62 * (n : ℚ) ^ 3 + 93 * (n : ℚ) ^ 2 + 82 * n + 24 + 3 * eps n) / 24) ∧\n  (PowerSeries.mk α * ((1 - X) ^ 3 * (1 + X)) = 1 + 8 * X + 13 * X ^ 2 + 8 * X ^ 3 + X ^ 4) ∧\n  (PowerSeries.mk β * ((1 - X) ^ 4 * (1 + X)) = 1 + 8 * X + 13 * X ^ 2 + 8 * X ^ 3 + X ^ 4) ∧\n  (∀ n : ℕ, 5 ≤ n → α n = 2 * α (n - 1) - 2 * α (n - 3) + α (n - 4)) ∧\n  (∀ n : ℕ, 5 ≤ n →\n      β n = 3 * β (n - 1) - 2 * β (n - 2) - 2 * β (n - 3) + 3 * β (n - 4) - β (n - 5)) ∧\n  (HasEventualRec α 4 ∧ ∀ d : ℕ, d < 4 → ¬ HasEventualRec α d) ∧\n  (HasEventualRec β 5 ∧ ∀ d : ℕ, d < 5 → ¬ HasEventualRec β d) ∧\n  (IsQuasiPolyFrom α 1 2 ∧ ∀ h : ℕ, 0 < h → IsQuasiPolyFrom α 1 h → 2 ≤ h) ∧\n  (IsQuasiPolyFrom β 0 2 ∧ ∀ h : ℕ, 0 < h → IsQuasiPolyFrom β 0 h → 2 ≤ h) ∧\n  (∀ x : ℝ, HasSum (fun n : ℕ => (tcdShell n : ℝ) * x ^ n / (n.factorial : ℝ))\n      (((8 + 31 * x + 31 * x ^ 2) * Real.cosh x + (9 + 31 * x + 31 * x ^ 2) * Real.sinh x - 4) / 4))\n",
+   "target_sha256": "92b7fd8a1c3d1329deb044d9c05e8fd22b13c08a36ea9c75b26acacc05286313",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "92b7fd8a1c3d1329deb044d9c05e8fd22b13c08a36ea9c75b26acacc05286313",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:26:36.103372958Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "tcd graph: as the tea graph (c1) but the interlayer displacement set between layers $k,k+1$ is $\\mathcal T$ for every even $k$ and $\\{0\\}$ for odd $k$. $\\alpha(n)$ = tcd sphere count about the origin, $\\beta(n)=\\sum_{m\\le n}\\alpha(m)$ (balls). $\\epsilon_n=0$ for even $n$, $1$ for odd $n$. Least eventual order / least quasipolynomial period as in c4.",
+     "domains": "$n\\in\\mathbb N$; power series over $\\mathbb Q$; exponential generating function evaluated at every real $x$.",
+     "quantifiers": "Closed forms for all $n\\ge1$ ($\\alpha$) and $n\\ge0$ ($\\beta$); recurrences for all $n\\ge5$; EGF identity for all real $x$.",
+     "assumptions": "None.",
+     "conclusions": "$\\alpha(0)=1$, $\\alpha(n)=(31n^2+8+\\epsilon_n)/4$ ($n\\ge1$), $\\beta(n)=(62n^3+93n^2+82n+24+3\\epsilon_n)/24$; ordinary GFs $(1+8x+13x^2+8x^3+x^4)/((1-x)^3(1+x))$ and $/((1-x)^4(1+x))$; the two recurrences for $n\\ge5$; least eventual orders 4 and 5; least quasipolynomial periods 2 ($\\alpha$ on $n\\ge1$, $\\beta$ on $n\\ge0$); $\\sum\\alpha(n)x^n/n!=((8+31x+31x^2)\\cosh x+(9+31x+31x^2)\\sinh x-4)/4$.",
+     "boundaries": "$n=0$ excluded from the $\\alpha$ closed form; recurrences start at $n=5$ (at $n=4$ the $\\alpha$ recurrence fails because $\\alpha(0)=1$).",
+     "nonvacuity": "Concrete numeric statements; $\\alpha(1)=10$, $\\alpha(2)=33$, $\\alpha(3)=72$ match OEIS A299287 data in verify.py.",
+     "why_useful": "Proves all FORMULA-field conjectures of A299287/A299288 (Barker) and Spezia's EGF for the tcd tiling.",
+     "prerequisites": "Distance formula and hexagon counts (c2, c3) transferred to tcd parameters $(\\lceil k/2\\rceil,0)$ and $(0,\\lfloor k/2\\rfloor)$; pole argument from c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Formulas for the tcd coordination sequence and ball counts",
+     "statement": "The tcd graph is the tea graph of c1 except that the interlayer displacement set between layers $k$ and $k+1$ is $\\mathcal T$ for every even $k$ and $\\{0\\}$ for odd $k$. Let $\\alpha(n)$ be its sphere count about the origin, $\\beta(n)=\\sum_{m\\le n}\\alpha(m)$, and $\\epsilon_n=0$ for even $n$, $1$ for odd $n$. Then $\\alpha(0)=1$; $\\alpha(n)=(31n^2+8+\\epsilon_n)/4$ for $n\\ge1$; $\\beta(n)=(62n^3+93n^2+82n+24+3\\epsilon_n)/24$ for $n\\ge0$; $\\sum\\alpha(n)x^n=(1+8x+13x^2+8x^3+x^4)/((1-x)^3(1+x))$ and $\\sum\\beta(n)x^n=(1+8x+13x^2+8x^3+x^4)/((1-x)^4(1+x))$. For $n\\ge5$, $\\alpha(n)=2\\alpha(n-1)-2\\alpha(n-3)+\\alpha(n-4)$ and $\\beta(n)=3\\beta(n-1)-2\\beta(n-2)-2\\beta(n-3)+3\\beta(n-4)-\\beta(n-5)$, with least eventual orders four and five and least quasipolynomial periods two (for $\\alpha$ on $n\\ge1$, for $\\beta$ on $n\\ge0$). Also $\\sum\\alpha(n)x^n/n!=((8+31x+31x^2)\\cosh x+(9+31x+31x^2)\\sinh x-4)/4$ for all real $x$.",
+     "motivation": "The tcd tiling (OEIS A299287/A299288) has the same kind of conjectured formulas as tea. The same method settles them.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The ordinary formulas were conjectured by Colin Barker (OEIS A299287/A299288, February 11, 2018), and the exponential generating function is Stefano Spezia's (June 8, 2024). The tiling is Grünbaum's tiling 3.",
+     "contribution": "The distance formula and hexagon counts (c2, c3) are transferred to the tcd parameters $(\\lceil k/2\\rceil,0)$ and $(0,\\lfloor k/2\\rfloor)$. Summing over layers gives the closed forms and generating functions, and the pole argument of c4 gives the least orders and periods."
+    },
+    "zh": {
+     "title": "tcd 配位序列与球计数的公式",
+     "statement": "tcd 图与 c1 的 tea 图相同,只是层 $k$ 与 $k+1$ 之间的层间位移集对每个偶数 $k$ 为 $\\mathcal T$,对奇数 $k$ 为 $\\{0\\}$。设 $\\alpha(n)$ 为其关于原点的球面计数,$\\beta(n)=\\sum_{m\\le n}\\alpha(m)$,$\\epsilon_n$ 在 $n$ 为偶数时为 0、奇数时为 1。则 $\\alpha(0)=1$;$n\\ge1$ 时 $\\alpha(n)=(31n^2+8+\\epsilon_n)/4$;$n\\ge0$ 时 $\\beta(n)=(62n^3+93n^2+82n+24+3\\epsilon_n)/24$;$\\sum\\alpha(n)x^n=(1+8x+13x^2+8x^3+x^4)/((1-x)^3(1+x))$,$\\sum\\beta(n)x^n=(1+8x+13x^2+8x^3+x^4)/((1-x)^4(1+x))$。对 $n\\ge5$,$\\alpha(n)=2\\alpha(n-1)-2\\alpha(n-3)+\\alpha(n-4)$,$\\beta(n)=3\\beta(n-1)-2\\beta(n-2)-2\\beta(n-3)+3\\beta(n-4)-\\beta(n-5)$,最小最终递推阶分别为 4 和 5,最小拟多项式周期均为 2($\\alpha$ 在 $n\\ge1$ 上,$\\beta$ 在 $n\\ge0$ 上)。并且对所有实数 $x$,$\\sum\\alpha(n)x^n/n!=((8+31x+31x^2)\\cosh x+(9+31x+31x^2)\\sinh x-4)/4$。",
+     "motivation": "tcd 铺砌(OEIS A299287/A299288)有与 tea 同类的猜想公式,同一方法可以解决它们。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。普通公式由 Colin Barker 猜想(OEIS A299287/A299288,2018 年 2 月 11 日),指数母函数为 Stefano Spezia 所给(2024 年 6 月 8 日)。该铺砌为 Grünbaum 的 3 号铺砌。",
+     "contribution": "把距离公式与六边形计数(c2、c3)转移到 tcd 的参数 $(\\lceil k/2\\rceil,0)$ 与 $(0,\\lfloor k/2\\rfloor)$。逐层求和得到闭式与母函数,再用 c4 的极点论证得到最小阶与周期。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Same method as c1 with simpler parameters, so best tackled after the tea case.",
+     "zh": "方法与 c1 相同但参数更简单,适合在 tea 情形之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b389a4ad2d9d6c8d045cc7da"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-076b706a6a8d9cf39c4cb685"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-597c5e3e66360c0c1ee5a2b6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "tcdGraph replaces both even columns of (edges) with T, matching 'replace both even columns of (edges) by T'. α and β are the sphere count and its partial sums. The closed forms, with eps n = [n odd], the GFs, the recurrences for n≥5, the least orders 4 and 5, the least periods 2 (α on n≥1, β on n≥0) and the EGF all match the displayed formulas. The EGF is stated as HasSum over ℝ for every real x. That is sound because the series is entire, and at x=0 it gives (8-4)/4 = 1 = α(0)."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "6605029e6fb338a9d8476925c3586d9d1ad8489d35e196b97a93e68fd4d6434b",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "bc79a07da80b025a648b4a4938724fc0ba8d05891c008ff9c3f7fadc458a5f6d",
+    "audit_sha256": "22c6a7722e16e8dda5604739fb256aa8b98c60ec93f58f927810fd727b09fa83"
+   }
+  },
+  {
+   "id": "direct-0ed17cee328c4f19d51e76a0",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7ef5ee7722f40462c91e48e770f4bcb8936c97cdef7c77e00b3ed78a965111e8",
+    "bytes": 20868,
+    "locator": "quote_1: bytes 13548..14208 sha256 b70aa1fc7febc18a9013e04c2a4c5dcfe31a492284b603704944e97a27c7e9f4; quote_2: bytes 13047..13511 sha256 ca53fdd342edc9966fdf5dc7321c29fdeca9b2cab39cdafc6e903859ccdf258f"
+   },
+   "lean": "import Mathlib\n\n/-- The planar displacement set `𝒯 = {0, e₁, e₂}` (source, Section 1). -/\ndef tDisp : Set (ℤ × ℤ) := {(0, 0), (1, 0), (0, 1)}\n\n/-- Within-layer edges: displacements `±(1,0,0)`, `±(0,1,0)`, `±(1,-1,0)` (source, Section 1). -/\ndef horizEdge (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 ∧\n  (v.1 - u.1, v.2.1 - u.2.1) ∈\n    ({(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)} : Set (ℤ × ℤ))\n\n/-- Edges between layer `k` and `k+1` for the sign sequence `σ` (source, Section 5):\nprism slabs (only the vertical edge) at odd `k`; at even `k` the upper-minus-lower\nplanar displacements are `𝒯` if `σ k = true` and `-𝒯` if `σ k = false`.\n(Values of `σ` at odd `k` are irrelevant.) -/\ndef upEdge (σ : ℤ → Bool) (u v : ℤ × ℤ × ℤ) : Prop :=\n  v.2.2 = u.2.2 + 1 ∧\n  (if u.2.2 % 2 = 0 then\n      (if σ u.2.2 then (v.1 - u.1, v.2.1 - u.2.1) ∈ tDisp\n       else (u.1 - v.1, u.2.1 - v.2.1) ∈ tDisp)\n   else v.1 = u.1 ∧ v.2.1 = u.2.1)\n\n/-- The layered graph `G_σ` on `ℤ³` (undirected). -/\ndef layerGraph (σ : ℤ → Bool) : SimpleGraph (ℤ × ℤ × ℤ) :=\n  SimpleGraph.fromRel (fun u v => horizEdge u v ∨ upEdge σ u v)\n\n/-- tea: table (edges), `𝒯` at `k ≡ 0 (mod 4)` and `-𝒯` at `k ≡ 2 (mod 4)`. -/\ndef teaSign (k : ℤ) : Bool := decide (k % 4 = 0)\n\n/-- tcd: `𝒯` at every even boundary. -/\ndef tcdSign (_k : ℤ) : Bool := true\n\n/-- `a_σ(n)`: sphere count about `(0,0,0)`. -/\nnoncomputable def sphereCount (σ : ℤ → Bool) (n : ℕ) : ℕ :=\n  Set.ncard {v : ℤ × ℤ × ℤ | (layerGraph σ).edist 0 v = (n : ℕ∞)}\n\n/-- `b_σ(n)`: ball count about `(0,0,0)`. -/\nnoncomputable def ballCount (σ : ℤ → Bool) (n : ℕ) : ℕ :=\n  Set.ncard {v : ℤ × ℤ × ℤ | (layerGraph σ).edist 0 v ≤ (n : ℕ∞)}\n\n/-- `p_k`: number of `𝒯` displacements on a monotone path from layer `0` to layer `k`,\nsigns reversed on downward crossings. Boundary `m` lies between layers `m` and `m+1`. -/\ndef pk (σ : ℤ → Bool) (k : ℤ) : ℕ :=\n  if 0 ≤ k then ((Finset.Ico 0 k).filter (fun m => m % 2 = 0 ∧ σ m = true)).card\n  else ((Finset.Ico k 0).filter (fun m => m % 2 = 0 ∧ σ m = false)).card\n\n/-- `q_k`: number of `-𝒯` displacements on that path (signs reversed downward). -/\ndef qk (σ : ℤ → Bool) (k : ℤ) : ℕ :=\n  if 0 ≤ k then ((Finset.Ico 0 k).filter (fun m => m % 2 = 0 ∧ σ m = false)).card\n  else ((Finset.Ico k 0).filter (fun m => m % 2 = 0 ∧ σ m = true)).card\n\ndef wishpool_target_prop : Prop :=\n  -- `α = a_{tcd}`, `a = a_{tea}`, `β = b_{tcd}`, `b = b_{tea}`\n  (∀ n : ℕ, sphereCount teaSign n - (sphereCount tcdSign n : ℤ) = ((n ^ 2 / 8 : ℕ) : ℤ)) ∧\n  (∀ n : ℕ, ballCount teaSign n - (ballCount tcdSign n : ℤ) =\n      ∑ m ∈ Finset.Icc 1 n, ((m ^ 2 / 8 : ℕ) : ℤ)) ∧\n  ∀ σ : ℤ → Bool,\n    (∀ n : ℕ, 1 ≤ n →\n      sphereCount σ n =\n        sphereCount tcdSign n + pk σ n * qk σ n + pk σ (-(n : ℤ)) * qk σ (-(n : ℤ))) ∧\n    (∀ n : ℕ, sphereCount tcdSign n ≤ sphereCount σ n ∧ sphereCount σ n ≤ sphereCount teaSign n) ∧\n    (∀ n : ℕ, ballCount tcdSign n ≤ ballCount σ n ∧ ballCount σ n ≤ ballCount teaSign n) ∧\n    (∀ n : ℕ, 1 ≤ n →\n      (sphereCount σ n = sphereCount tcdSign n ↔\n        pk σ n * qk σ n = 0 ∧ pk σ (-(n : ℤ)) * qk σ (-(n : ℤ)) = 0)) ∧\n    (∀ n : ℕ, 1 ≤ n →\n      (sphereCount σ n = sphereCount teaSign n ↔\n        |(pk σ n : ℤ) - qk σ n| ≤ 1 ∧ |(pk σ (-(n : ℤ)) : ℤ) - qk σ (-(n : ℤ))| ≤ 1))\n",
+   "target_sha256": "5a1922cb51b4761051677b6989185666596ecb6e7f5f7e8666110e8def814ae6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5a1922cb51b4761051677b6989185666596ecb6e7f5f7e8666110e8def814ae6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:26:45.204126446Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $\\sigma:\\mathbb Z\\to\\{\\mathcal T,-\\mathcal T\\}$ (only even indices used), $G_\\sigma$ on $\\mathbb Z^3$: triangular-lattice edges in each layer; between layers $k,k+1$ the planar displacement set is $\\{0\\}$ for odd $k$ and $\\sigma(k)$ for even $k$. $a_\\sigma(n)$, $b_\\sigma(n)$: sphere/ball counts about $(0,0,0)$. $p_k,q_k$: number of $\\mathcal T$ resp. $-\\mathcal T$ displacements crossed on a monotone path from layer 0 to $k$, with signs reversed on downward crossings (boundary $m$ between layers $m,m+1$; for $k>0$ crossed even boundaries $0\\le m<k$, for $k<0$ even boundaries $k\\le m<0$). tea: $\\sigma(k)=\\mathcal T$ iff $k\\equiv0\\pmod4$; tcd: $\\sigma\\equiv\\mathcal T$. $a,b$ (tea) and $\\alpha,\\beta$ (tcd) are the corresponding counts.",
+     "domains": "$\\sigma$ any function $\\mathbb Z\\to$ Bool; $n,m\\in\\mathbb N$; counts in $\\mathbb N$, differences in $\\mathbb Z$.",
+     "quantifiers": "For every $\\sigma$: for all $n\\ge1$ the sphere identity and equality characterizations; for all $n\\ge0$ the sphere and ball bounds. Gap identities for all $n\\ge0$.",
+     "assumptions": "None (no periodicity of $\\sigma$).",
+     "conclusions": "$a_\\sigma(n)=\\alpha(n)+p_nq_n+p_{-n}q_{-n}$ ($n\\ge1$); $\\alpha(n)\\le a_\\sigma(n)\\le a(n)$ and $\\beta(n)\\le b_\\sigma(n)\\le b(n)$ ($n\\ge0$); $a(n)-\\alpha(n)=\\lfloor n^2/8\\rfloor$, $b(n)-\\beta(n)=\\sum_{m=1}^n\\lfloor m^2/8\\rfloor$; for $n\\ge1$: $a_\\sigma(n)=\\alpha(n)\\iff p_nq_n=p_{-n}q_{-n}=0$, and $a_\\sigma(n)=a(n)\\iff|p_n-q_n|\\le1\\wedge|p_{-n}-q_{-n}|\\le1$. (Attainment by tcd/tea is definitional.)",
+     "boundaries": "At $n=0$ all counts are 1; gaps are 0 at $n=0$ ($\\lfloor0\\rfloor$, empty sum). Equality characterizations are for $n\\ge1$ only.",
+     "nonvacuity": "Every $\\sigma$ gives a graph; for tea the source table gives $p_nq_n>0$ e.g. $n=3$: $(p_3,q_3)=(1,1)$, so the gap $a(3)-\\alpha(3)=73-72=1=\\lfloor9/8\\rfloor$ is nontrivial.",
+     "why_useful": "Shows tcd and tea are extremal among all orientations of the tetrahedron-octahedron slabs, including nonperiodic ones, with exact gap.",
+     "prerequisites": "Distance formula (c2) generalized to $G_\\sigma$; layer sum and hexagon counts (c3); max of product with fixed sum; c1, c5 closed forms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary slab orientations: tcd and tea as sharp bounds with gap floor(n^2/8)",
+     "statement": "For any sign sequence $\\sigma:\\mathbb Z\\to\\{\\mathcal T,-\\mathcal T\\}$ (only even indices used), let $G_\\sigma$ be the graph on $\\mathbb Z^3$ with the triangular-lattice edges in each layer and, between layers $k,k+1$, planar displacement set $\\{0\\}$ for odd $k$ and $\\sigma(k)$ for even $k$. Let $a_\\sigma(n),b_\\sigma(n)$ be its sphere and ball counts about the origin. Let $p_k,q_k$ count the $\\mathcal T$ and $-\\mathcal T$ displacements crossed on a monotone path from layer 0 to layer $k$, with signs reversed on downward crossings. With $a,b$ for tea ($\\sigma(k)=\\mathcal T$ iff $k\\equiv0\\bmod4$) and $\\alpha,\\beta$ for tcd ($\\sigma\\equiv\\mathcal T$): for $n\\ge1$, $a_\\sigma(n)=\\alpha(n)+p_nq_n+p_{-n}q_{-n}$; for all $n\\ge0$, $\\alpha(n)\\le a_\\sigma(n)\\le a(n)$ and $\\beta(n)\\le b_\\sigma(n)\\le b(n)$. Moreover $a(n)-\\alpha(n)=\\lfloor n^2/8\\rfloor$ and $b(n)-\\beta(n)=\\sum_{m=1}^n\\lfloor m^2/8\\rfloor$. For $n\\ge1$, $a_\\sigma(n)=\\alpha(n)$ iff $p_nq_n=p_{-n}q_{-n}=0$, and $a_\\sigma(n)=a(n)$ iff $|p_n-q_n|\\le1$ and $|p_{-n}-q_{-n}|\\le1$.",
+     "motivation": "It asks how the coordination sequence depends on how the tetrahedron-octahedron slabs are oriented. The result shows tcd and tea are the extremes among all orientations, including non-periodic ones.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. This extension is the paper's own and is not posed in the OEIS entries.",
+     "contribution": "The distance formula (c2) is generalised to $G_\\sigma$, and the layer sum with hexagon counts (c3) gives the sphere identity. The bounds come from maximising a product $p_nq_n$ with fixed sum, which is attained by the tea orientation and not exceeded. The exact gap follows from the closed forms of c1 and c5."
+    },
+    "zh": {
+     "title": "任意板层取向:tcd 与 tea 为间隙 floor(n^2/8) 的最优界",
+     "statement": "对任意符号序列 $\\sigma:\\mathbb Z\\to\\{\\mathcal T,-\\mathcal T\\}$(只用到偶数下标),令 $G_\\sigma$ 为 $\\mathbb Z^3$ 上的图:每层内为三角格边,层 $k,k+1$ 之间的平面位移集对奇数 $k$ 为 $\\{0\\}$,对偶数 $k$ 为 $\\sigma(k)$。设 $a_\\sigma(n),b_\\sigma(n)$ 为其关于原点的球面与球计数。令 $p_k,q_k$ 分别为从第 0 层到第 $k$ 层的单调路径所跨越的 $\\mathcal T$ 与 $-\\mathcal T$ 位移个数,向下穿越时符号反转。记 tea 的计数为 $a,b$($\\sigma(k)=\\mathcal T$ 当且仅当 $k\\equiv0\\bmod4$),tcd 的计数为 $\\alpha,\\beta$($\\sigma\\equiv\\mathcal T$)。则对 $n\\ge1$,$a_\\sigma(n)=\\alpha(n)+p_nq_n+p_{-n}q_{-n}$;对所有 $n\\ge0$,$\\alpha(n)\\le a_\\sigma(n)\\le a(n)$ 且 $\\beta(n)\\le b_\\sigma(n)\\le b(n)$。并且 $a(n)-\\alpha(n)=\\lfloor n^2/8\\rfloor$,$b(n)-\\beta(n)=\\sum_{m=1}^n\\lfloor m^2/8\\rfloor$。对 $n\\ge1$,$a_\\sigma(n)=\\alpha(n)$ 当且仅当 $p_nq_n=p_{-n}q_{-n}=0$;$a_\\sigma(n)=a(n)$ 当且仅当 $|p_n-q_n|\\le1$ 且 $|p_{-n}-q_{-n}|\\le1$。",
+     "motivation": "问题是配位序列如何依赖四面体-八面体板层的取向。结果表明 tcd 与 tea 是所有取向(包括非周期取向)中的两个极端。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该推广是本文自己的结果,OEIS 条目中并未提出。",
+     "contribution": "把距离公式(c2)推广到 $G_\\sigma$,再用逐层求和与六边形计数(c3)得到球面恒等式。界来自固定和时乘积 $p_nq_n$ 的最大化,tea 取向达到最大。精确间隙由 c1 与 c5 的闭式得出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement; it needs the distance formula for arbitrary orientations plus both closed forms.",
+     "zh": "最一般的陈述,需要任意取向的距离公式以及两个闭式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-2e11c04ef7fd082d364cdcc6"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b389a4ad2d9d6c8d045cc7da"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-076b706a6a8d9cf39c4cb685"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-fc0c31864b5ff80a6956ec56"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "layerGraph σ keeps the horizontal edges and the odd prism slabs, and lets σ choose T or -T at each even boundary, with no periodicity assumption. teaSign = (k%4=0) reproduces table (edges), and tcdSign ≡ true reproduces tcd, so attainment by tea and tcd holds by definition. For k<0, pk/qk count the crossed even boundaries k≤m<0 with signs swapped. This matches 'reversing signs on downward crossings' and agrees with c2's formula for tea. All parts of the corollary are present: the sphere identity (n≥1), the sphere and ball bounds (all n≥0), the gap formulas in ℤ with ⌊n²/8⌋ as ℕ division, and both equality characterizations (n≥1). The proof-only notation r, s is omitted. The ball is ncard{edist ≤ n}, as the source defines it."
+   },
+   "provenance": {
+    "whole_key": "8e6b535f3fbd65cebc236292cfdaa4dd4a92c75806f9a30b99bb13cdcb7ac750",
+    "child_key": "447a95a77a42c22fdaeccd1360453469086b1dab99a8a68a191f390187f1153d",
+    "whole_proposal_sha256": "1bb25be25ac6de328fc9ee33868df814bbeb546a422cb4e7922944fd654bc9c8",
+    "whole_audit_sha256": "17adbbb88a426686180b612ba0f083a3c7c21f06b3092fa1f616ef5a3ab519ac",
+    "proposal_sha256": "f5b69062d1bd0cdfccf0401e218de43989226b19e28b8a1340c7fb9e7e7294d6",
+    "audit_sha256": "bc683c5c48bad5511af961d88aa00939ea0a08f80c2baebf38583b3d96a05ca7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,670 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "tarabunga-frau-haug-tirrito-piroli-2025-shannon-branch-bound",
+ "version": 1,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23903315-a-counterexample-to-the-shannon-conjecture-following-eq-69-in-tarabunga-et",
+  "revision": "07415df52a37376699a7ddbba5cd308672bfd7f8",
+  "tree": "f25752b94721e159b425d2ff02cc9e41e0bb8ca3"
+ },
+ "archive_sha256": "a7d626b93c374df5fcaa0e8cfd7fc25a3838ae2c65fa582b912e79e439b8649c",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23903315\", \"current_version\": 1, \"doi\": \"10.5281/zenodo.23903316\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15714, \"sha256\": \"a7d626b93c374df5fcaa0e8cfd7fc25a3838ae2c65fa582b912e79e439b8649c\", \"url\": \"/api/v1/collected-papers/tarabunga-frau-haug-tirrito-piroli-2025-shannon-branch-bound/files/source?version=1\"}, \"work\": \"tarabunga-frau-haug-tirrito-piroli-2025-shannon-branch-bound\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-0f42dff8cbc86dc8a2c5cab5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 3619..3910 sha256 96ef417fc5b6fabcaba4a8e24a859fd52ed62f8ef51264ebee181feaaff8ae8e; quote_2: bytes 1851..1894 sha256 b86201b8ff6e77806c0f18766e66a5351b5239fd86955afbd51b84be0111405d; quote_3: bytes 2555..2618 sha256 6ec0ae21c2a8dae98bdb0f51eb9b12bed169d92a22a919ad82607dd97337037f"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- Stabilizer basis, note.tex Eq. (basis):\n-- b_{Q',c,d}(x) = 2^{-N/2} (-1)^{d·x + x^T Q' x} i^{∑_j c_j x_j}.\nnoncomputable def basisVec {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c d x : Bits N) : ℂ :=\n  ((Real.sqrt (2 ^ N))⁻¹ : ℝ) * sgnF (dotF d x + quadF Q x) * Complex.I ^ (intSum c x)\n\n-- Overlap distribution p_{Q',c}(d) = |∑_x conj(b_{Q',c,d}(x)) ψ(x)|².\nnoncomputable def pFull {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N)\n    (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, (starRingEnd ℂ) (basisVec Q c d x) * ψ x)\n\n-- Comparison distribution q(d) = |∑_x b_{0,0,d}(x) |ψ(x)||².\nnoncomputable def qFull {N : ℕ} (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, basisVec 0 0 d x * ((‖ψ x‖ : ℝ) : ℂ))\n\n-- Normalized state.\ndef Normalized {N : ℕ} (ψ : Bits N → ℂ) : Prop := ∑ v, ‖ψ v‖ ^ 2 = 1\n\n-- Shannon entropy (natural log, 0 log 0 = 0).\nnoncomputable def shannon {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (f i)\n\n-- Position of x = x₀x₁x₂ in the computational order 000, 001, …, 111.\ndef idx3 (x : Bits 3) : ℕ := 4 * (x 0).val + 2 * (x 1).val + (x 2).val\n\n-- The witness ψ = (1,0,2,-1,1,0,0,1)/√8 of Theorem thm:main.\nnoncomputable def psiW : Bits 3 → ℂ :=\n  fun x => ((([1, 0, 2, -1, 1, 0, 0, 1] : List ℝ).getD (idx3 x) 0 / Real.sqrt 8 : ℝ) : ℂ)\n\n-- Theorem thm:main (R = I₃, Q' = c = 0).\ndef wishpool_target_prop : Prop :=\n  (∀ d : Bits 3, qFull psiW d = ([9, 1, 1, 1, 1, 1, 1, 1] : List ℝ).getD (idx3 d) 0 / 16) ∧\n  (∀ d : Bits 3, pFull 0 0 psiW d = ([1, 1, 0, 0, 0, 1, 0, 1] : List ℝ).getD (idx3 d) 0 / 4) ∧\n  Normalized psiW ∧\n  ¬ (∀ ψ : Bits 3 → ℂ, Normalized ψ →\n      ∀ (Q : Matrix (Fin 3) (Fin 3) (ZMod 2)) (c : Bits 3), StrictUpper Q →\n        shannon (qFull ψ) ≤ shannon (pFull Q c ψ))\n",
+   "target_sha256": "7552d35da0a5b5c3e3abee97c1aaefacd7c51eddd924659e8236bcdfe7d8e0af",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7552d35da0a5b5c3e3abee97c1aaefacd7c51eddd924659e8236bcdfe7d8e0af",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:42:44.851895555Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Full support ($R=I_N$, $k=N$). For $d,x\\in\\mathbb F_2^N$, strictly upper-triangular binary $Q'$ and binary $c$, the stabilizer basis vector is $b_{Q',c,d}(x)=2^{-N/2}(-1)^{d\\cdot x+x^TQ'x}i^{\\sum_j c_jx_j}$, where $d\\cdot x$ and $x^TQ'x$ are computed in $\\mathbb F_2$ and the exponent of $i$ is the ordinary integer sum. For a normalized amplitude vector $\\psi$, the overlap distribution is $p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}\\psi(x)|^2$ and the comparison distribution is $q(d)=|\\sum_x b_{0,0,d}(x)|\\psi(x)||^2$. Shannon entropy $H(r)=-\\sum r\\log r$ with natural log and $0\\log 0=0$. The conjecture (eq:conjecture) at $R=I_3$ says $\\min_{Q',c}H(p_{Q',c})\\ge H(q)$ for every normalized state. Computational order $000,\\dots,111$: the string $x_0x_1x_2$ has index $4x_0+2x_1+x_2$.",
+     "domains": "$\\psi:\\mathbb F_2^3\\to\\mathbb C$ (the witness is real); $d,x\\in\\mathbb F_2^3$; $Q'$ a $3\\times3$ strictly upper-triangular matrix over $\\mathbb F_2$; $c\\in\\mathbb F_2^3$.",
+     "quantifiers": "For the specific $\\psi=\\frac1{\\sqrt8}(1,0,2,-1,1,0,0,1)$: for all $d$, $q(d)$ and $p_{0,0}(d)$ have the displayed values; and it is not the case that for all normalized $\\psi'$ and all admissible $(Q',c)$, $H(q_{\\psi'})\\le H(p_{Q',c,\\psi'})$.",
+     "assumptions": "None beyond the definitions: the witness is explicit; $R=I_3$, $Q'=0$, $c=0$.",
+     "conclusions": "$q=\\frac1{16}(9,1,1,1,1,1,1,1)$, $p=\\frac14(1,1,0,0,0,1,0,1)$, and consequently the conjectured inequality $\\min_{Q',c}H(p_{Q',c,R})\\ge H(q_R)$ is false (here $H(p)=\\log4<\\log16-\\frac98\\log3=H(q)$). The Lean statement additionally records that $\\psi$ is normalized (needed for the conjecture's hypothesis).",
+     "boundaries": "Zero amplitudes occur at three strings; $0\\log0=0$. The gap $H(q)-H(p)=\\frac18\\log(2^{16}/3^9)>0$ is strict.",
+     "nonvacuity": "The witness is explicit, normalized (squares sum to 8, divided by 8), and $Q'=0$ is strictly upper triangular; the refutation is a concrete existential.",
+     "why_useful": "Shows that the Shannon (alpha = 1) extension of the branch-and-bound pruning inequality of Tarabunga et al. (after Eq. (69), arXiv:2411.05766v1) is not a valid pruning certificate.",
+     "prerequisites": "Direct computation of the Walsh transforms $W(1,0,2,-1,1,0,0,1)^T=(4,4,0,0,0,4,0,-4)^T$ and $W(1,0,2,1,1,0,0,1)^T=(6,2,-2,2,2,2,-2,-2)^T$, and $65536>19683$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit three-qubit counterexample to the Shannon branch-and-bound conjecture",
+     "statement": "Take full support $R=I_3$. For $d,x\\in\\mathbb F_2^3$, strictly upper-triangular binary $Q'$ and binary $c$, let $b_{Q',c,d}(x)=2^{-3/2}(-1)^{d\\cdot x+x^TQ'x}i^{\\sum_j c_jx_j}$, where $d\\cdot x$ and $x^TQ'x$ are computed in $\\mathbb F_2$ and the exponent of $i$ is the ordinary integer sum. For a normalized $\\psi$ put $p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}\\psi(x)|^2$ and $q(d)=|\\sum_x b_{0,0,d}(x)\\,|\\psi(x)||^2$. The conjecture asserts $\\min_{Q',c}H(p_{Q',c})\\ge H(q)$ for every normalized state, with $H(r)=-\\sum r\\log r$ (natural log, $0\\log0=0$). Order strings as $000,\\dots,111$ (index $4x_0+2x_1+x_2$) and let $\\psi=\\frac1{\\sqrt8}(1,0,2,-1,1,0,0,1)$, which is normalized. Then $q=\\frac1{16}(9,1,1,1,1,1,1,1)$ and $p_{0,0}=\\frac14(1,1,0,0,0,1,0,1)$, so $H(p_{0,0})=\\log4<\\log16-\\frac98\\log3=H(q)$. Hence the conjectured inequality is false.",
+     "motivation": "Tarabunga, Frau, Haug, Tirrito and Piroli use a branch-and-bound pruning inequality to bound stabilizer entropies. The inequality compares the entropy of the outcome distribution in a stabilizer basis with that of the distribution obtained by replacing amplitudes with their absolute values. A Shannon ($\\alpha=1$) version would give a convenient pruning certificate, so it matters whether it is true.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It refutes the conjecture of Tarabunga, Frau, Haug, Tirrito and Piroli (arXiv:2411.05766v1, Sec. V.C, after Eq. (69)).",
+     "contribution": "The proof is a direct computation with Walsh transforms. For $\\psi$ the transform is $(4,4,0,0,0,4,0,-4)$ up to normalization, which gives the flat-looking distribution $p$ supported on four points. For $|\\psi|$ the transform is $(6,2,-2,2,2,2,-2,-2)$, which gives $q$. The gap $H(q)-H(p)=\\frac18\\log(2^{16}/3^9)$ is positive because $65536>19683$."
+    },
+    "zh": {
+     "title": "香农分支定界猜想的显式三量子比特反例",
+     "statement": "取满支撑 $R=I_3$。对 $d,x\\in\\mathbb F_2^3$、严格上三角的二元矩阵 $Q'$ 与二元向量 $c$，令 $b_{Q',c,d}(x)=2^{-3/2}(-1)^{d\\cdot x+x^TQ'x}i^{\\sum_j c_jx_j}$，其中 $d\\cdot x$ 与 $x^TQ'x$ 在 $\\mathbb F_2$ 中计算，$i$ 的指数取普通整数和。对归一化的 $\\psi$，令 $p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}\\psi(x)|^2$，$q(d)=|\\sum_x b_{0,0,d}(x)\\,|\\psi(x)||^2$。猜想断言对每个归一化态都有 $\\min_{Q',c}H(p_{Q',c})\\ge H(q)$，其中 $H(r)=-\\sum r\\log r$（自然对数，$0\\log0=0$）。将比特串按 $000,\\dots,111$ 排序（下标 $4x_0+2x_1+x_2$），取 $\\psi=\\frac1{\\sqrt8}(1,0,2,-1,1,0,0,1)$（已归一化）。则 $q=\\frac1{16}(9,1,1,1,1,1,1,1)$，$p_{0,0}=\\frac14(1,1,0,0,0,1,0,1)$，故 $H(p_{0,0})=\\log4<\\log16-\\frac98\\log3=H(q)$。因此该猜想的不等式不成立。",
+     "motivation": "Tarabunga、Frau、Haug、Tirrito 和 Piroli 用分支定界的剪枝不等式来界定稳定子熵。该不等式把稳定子基下结果分布的熵，与把振幅换成其绝对值后所得分布的熵作比较。香农（$\\alpha=1$）版本若成立，将给出方便的剪枝判据，因此其真伪很重要。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。本文否定了 Tarabunga、Frau、Haug、Tirrito 和 Piroli 的猜想（arXiv:2411.05766v1，第 V.C 节，式 (69) 之后）。",
+     "contribution": "证明是用 Walsh 变换直接计算。对 $\\psi$，变换（至归一化因子）为 $(4,4,0,0,0,4,0,-4)$，由此得到支撑在四个点上的分布 $p$。对 $|\\psi|$，变换为 $(6,2,-2,2,2,2,-2,-2)$，由此得到 $q$。因 $65536>19683$，差值 $H(q)-H(p)=\\frac18\\log(2^{16}/3^9)$ 为正。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained finite computation on three qubits and is the base result the other targets build on.",
+     "zh": "这是三量子比特上自成一体的有限计算，也是其他目标所依赖的基础结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "basisVec encodes Eq. (basis) exactly: the 2^{-N/2} prefactor, binary d·x + x^T Q' x through sgnF, and an integer-sum exponent of i. pFull conjugates b and qFull uses b_{0,0,d}|ψ(x)|, as in the source. idx3 = 4x0+2x1+x2 gives the order 000,…,111, and the listed q=(9,1,…,1)/16 and p=(1,1,0,0,0,1,0,1)/4 agree with the Walsh vectors (6,2,…)/8 and (4,4,0,0,0,4,0,-4)/8 after squaring. The negated statement `∀ ψ normalized, ∀ Q strictly upper, ∀ c, H(q) ≤ H(p_{Q,c})` is exactly Eq. (conjecture), min_{Q',c} H(p) ≥ H(q_R), at R=I_3. That is the setting the theorem refutes."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "d093a5c4ac96e406572e6a6224345104eedd6485ca4a3a4406b14be57e9a1d47",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "0d1c3441192ea4ca5453ebca4971e62dafc8fbf4b716c9d82f6add787846d0cd",
+    "audit_sha256": "bdaa2c4a2a9159490973739c6a3ab6d5958b70ea939094de33804bf63119563e"
+   }
+  },
+  {
+   "id": "direct-fb79d973bdf8d4dd96c400ff",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 4825..4935 sha256 6f470d9255465d59e1fbc19d1e1a81a010a6d87e4936dd8db731f3c233e4f233"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- Stabilizer basis, note.tex Eq. (basis):\n-- b_{Q',c,d}(x) = 2^{-N/2} (-1)^{d·x + x^T Q' x} i^{∑_j c_j x_j}.\nnoncomputable def basisVec {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c d x : Bits N) : ℂ :=\n  ((Real.sqrt (2 ^ N))⁻¹ : ℝ) * sgnF (dotF d x + quadF Q x) * Complex.I ^ (intSum c x)\n\n-- Overlap distribution p_{Q',c}(d) = |∑_x conj(b_{Q',c,d}(x)) ψ(x)|².\nnoncomputable def pFull {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N)\n    (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, (starRingEnd ℂ) (basisVec Q c d x) * ψ x)\n\n-- Comparison distribution q(d) = |∑_x b_{0,0,d}(x) |ψ(x)||².\nnoncomputable def qFull {N : ℕ} (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, basisVec 0 0 d x * ((‖ψ x‖ : ℝ) : ℂ))\n\n-- Shannon entropy (natural log, 0 log 0 = 0).\nnoncomputable def shannon {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (f i)\n\n-- Corollary cor:positive: the Shannon lower bound H(q) ≤ min_{Q',c} H(p_{Q',c}) fails\n-- for some nonnegative real normalized amplitude vector, and also for some strictly\n-- positive one.\ndef wishpool_target_prop : Prop :=\n  (∃ (N : ℕ) (a : Bits N → ℝ), (∀ x, 0 ≤ a x) ∧ ∑ x, a x ^ 2 = 1 ∧\n    ∃ (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N), StrictUpper Q ∧\n      shannon (pFull Q c (fun x => (a x : ℂ))) < shannon (qFull (fun x => (a x : ℂ)))) ∧\n  (∃ (N : ℕ) (a : Bits N → ℝ), (∀ x, 0 < a x) ∧ ∑ x, a x ^ 2 = 1 ∧\n    ∃ (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N), StrictUpper Q ∧\n      shannon (pFull Q c (fun x => (a x : ℂ))) < shannon (qFull (fun x => (a x : ℂ))))\n",
+   "target_sha256": "91ca0b566625ad4842f5d847880f62fcd1610d26cd0b92f9e05089790afe8f07",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "91ca0b566625ad4842f5d847880f62fcd1610d26cd0b92f9e05089790afe8f07",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:42:54.845909252Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (full support $R=I_N$): $b_{Q',c,d}(x)=2^{-N/2}(-1)^{d\\cdot x+x^TQ'x}i^{\\sum_jc_jx_j}$, $p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$, $q(d)=|\\sum_xb_{0,0,d}(x)|a(x)||^2$, Shannon entropy in nats. \"The Shannon lower bound fails\" means there is an admissible $(Q',c)$ with $H(p_{Q',c})<H(q)$.",
+     "domains": "$N\\in\\mathbb N$; $a:\\mathbb F_2^N\\to\\mathbb R$; $Q'$ strictly upper triangular over $\\mathbb F_2$; $c\\in\\mathbb F_2^N$.",
+     "quantifiers": "(i) $\\exists N\\,\\exists a$ with $a\\ge0$, $\\sum a^2=1$, $\\exists (Q',c)$: $H(p_{Q',c})<H(q)$. (ii) the same with $a>0$ pointwise.",
+     "assumptions": "Amplitudes real and nonnegative (resp. strictly positive), normalized.",
+     "conclusions": "Both existential statements hold.",
+     "boundaries": "Part (ii) requires strict positivity at every computational string.",
+     "nonvacuity": "Source: $a=|\\psi|$ with $c=0$ and $x^TQ'x=x_0x_1+x_1x_2$ reproduces $p$ of Theorem 1; explicit strictly positive instance $a_+=(100,1,200,100,100,1,1,100)/\\sqrt{80003}$ with gap in $(0.137,0.139)$.",
+     "why_useful": "Refutes the positive-amplitude observation of Appendix C.2 at alpha = 1 (Q' = 0 need not minimize), so sign structure is not the only obstruction.",
+     "prerequisites": "Theorem 1 (c1); continuity of entropy in the amplitudes."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Shannon bound fails for nonnegative and for strictly positive amplitudes",
+     "statement": "Use the full-support definitions of c1 ($R=I_N$): $b_{Q',c,d}$, $p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$, $q(d)=|\\sum_x b_{0,0,d}(x)|a(x)||^2$, and Shannon entropy in nats. Then (i) there exist $N$, a real $a:\\mathbb F_2^N\\to\\mathbb R$ with $a\\ge0$ and $\\sum a^2=1$, and admissible $(Q',c)$ with $H(p_{Q',c})<H(q)$; and (ii) the same holds with $a>0$ at every string.",
+     "motivation": "Appendix C.2 of the posing paper contains an observation about positive amplitudes. This result shows that, at $\\alpha=1$, removing signs does not rescue the bound, so sign structure is not the only obstruction.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on Theorem 1 of the note. It refutes the positive-amplitude observation of Appendix C.2 of Tarabunga et al. (arXiv:2411.05766v1) at $\\alpha=1$.",
+     "contribution": "For (i), take $a=|\\psi|$ from c1 with $c=0$ and $x^TQ'x=x_0x_1+x_1x_2$; this reproduces the distribution $p$ of Theorem 1, while $q$ is unchanged. For (ii), the strictly positive vector $a_+=(100,1,200,100,100,1,1,100)/\\sqrt{80003}$ has a gap in $(0.137,0.139)$; continuity of entropy in the amplitudes is the underlying reason such perturbations of the witness persist."
+    },
+    "zh": {
+     "title": "香农界对非负振幅及严格正振幅均不成立",
+     "statement": "沿用 c1 的满支撑定义（$R=I_N$）：$b_{Q',c,d}$、$p_{Q',c}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$、$q(d)=|\\sum_x b_{0,0,d}(x)|a(x)||^2$，以及以奈特为单位的香农熵。则 (i) 存在 $N$、实函数 $a:\\mathbb F_2^N\\to\\mathbb R$（$a\\ge0$，$\\sum a^2=1$）以及可容许的 $(Q',c)$，使 $H(p_{Q',c})<H(q)$；(ii) 在 $a$ 于每个比特串上均严格为正时，同样成立。",
+     "motivation": "提出该问题的论文附录 C.2 中有一个关于正振幅的观察。本结果表明，在 $\\alpha=1$ 时去掉符号并不能挽救该界，所以符号结构并非唯一的障碍。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），建立在本文定理 1 之上。它在 $\\alpha=1$ 处否定了 Tarabunga 等人（arXiv:2411.05766v1）附录 C.2 的正振幅观察。",
+     "contribution": "对 (i)，取 c1 中的 $a=|\\psi|$，$c=0$，$x^TQ'x=x_0x_1+x_1x_2$；这重现定理 1 的分布 $p$，而 $q$ 不变。对 (ii)，严格为正的向量 $a_+=(100,1,200,100,100,1,1,100)/\\sqrt{80003}$ 的差值落在 $(0.137,0.139)$ 内；熵对振幅的连续性是这类对见证态的扰动仍然保持反例性质的根本原因。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary of c1 plus an explicit numerical instance.",
+     "zh": "它是 c1 的简短推论，另加一个显式的数值例子。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0f42dff8cbc86dc8a2c5cab5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The corollary claims the Shannon lower bound fails for some nonnegative amplitude vector and for some strictly positive one. The Lean statement gives two existentials over N, a real a with a ≥ 0 (resp. a > 0) and Σ a² = 1, and an admissible (Q',c) with H(p_{Q',c}) < H(q), and that is exactly failure of min_{Q',c} H(p) ≥ H(q). Both existentials are satisfiable: a = |ψ| with x^TQ'x = x0x1+x1x2 for the first, and a_+ from Eq. (strict) for the second. Leaving N existential is faithful because the corollary does not fix a dimension."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "90ccea905886e6f4b246ecda9fb70082f5d978bd501d4a405a44844daebbbb9d",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "11595fe5a6b9f11572ad83ca9d06db14a4347fa52eb5b34d83e5084ccbdc37fd",
+    "audit_sha256": "80061bb12fd8abf413e09970a788f543c50edfcec7ec5ae3abbc59b99232e994"
+   }
+  },
+  {
+   "id": "direct-60f233bb7977d1112d59fed4",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 6427..6875 sha256 f84ad81327e1994cdae2c9251e6a76d63d69efd669709eff89c91eac8a7e507d"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- Stabilizer basis, note.tex Eq. (basis):\n-- b_{Q',c,d}(x) = 2^{-N/2} (-1)^{d·x + x^T Q' x} i^{∑_j c_j x_j}.\nnoncomputable def basisVec {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c d x : Bits N) : ℂ :=\n  ((Real.sqrt (2 ^ N))⁻¹ : ℝ) * sgnF (dotF d x + quadF Q x) * Complex.I ^ (intSum c x)\n\n-- Overlap distribution p_{Q',c}(d) = |∑_x conj(b_{Q',c,d}(x)) ψ(x)|².\nnoncomputable def pFull {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N)\n    (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, (starRingEnd ℂ) (basisVec Q c d x) * ψ x)\n\n-- Comparison distribution q(d) = |∑_x b_{0,0,d}(x) |ψ(x)||².\nnoncomputable def qFull {N : ℕ} (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, basisVec 0 0 d x * ((‖ψ x‖ : ℝ) : ℂ))\n\n-- Normalized state.\ndef Normalized {N : ℕ} (ψ : Bits N → ℂ) : Prop := ∑ v, ‖ψ v‖ ^ 2 = 1\n\n-- Shannon entropy (natural log, 0 log 0 = 0).\nnoncomputable def shannon {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (f i)\n\n-- Rényi entropy S_α for 0 ≤ α ≤ ∞ (natural log): S_0 = log of support size,\n-- S_1 = Shannon entropy, S_∞ = -log max, otherwise log(∑ f^α)/(1-α).\nopen scoped Classical in\nnoncomputable def renyi {ι : Type} [Fintype ι] (α : ENNReal) (f : ι → ℝ) : ℝ :=\n  if α = ⊤ then -Real.log (⨆ i, f i)\n  else if α = 0 then Real.log ((Finset.univ.filter (fun i => f i ≠ 0)).card : ℝ)\n  else if α = 1 then ∑ i, Real.negMulLog (f i)\n  else Real.log (∑ i, f i ^ α.toReal) / (1 - α.toReal)\n\n-- The distributions of Theorem thm:main: q = (9,1,1,1,1,1,1,1)/16, p = (1,1,0,0,0,1,0,1)/4.\nnoncomputable def qThm : Fin 8 → ℝ := fun i => (![9, 1, 1, 1, 1, 1, 1, 1] : Fin 8 → ℝ) i / 16\nnoncomputable def pThm : Fin 8 → ℝ := fun i => (![1, 1, 0, 0, 0, 1, 0, 1] : Fin 8 → ℝ) i / 4\n\n-- Corollary cor:extensions.\ndef wishpool_target_prop : Prop :=\n  -- (i) counterexamples (full support R = I_N) exist for every N ≥ 3\n  (∀ N : ℕ, 3 ≤ N → ∃ ψ : Bits N → ℂ, Normalized ψ ∧\n    ∃ (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N), StrictUpper Q ∧\n      shannon (pFull Q c ψ) < shannon (qFull ψ)) ∧\n  -- (ii) α_* > 1 is the unique root above one of (9/4)^α + 7·4^{-α} = 4, and\n  --      S_α(q) > S_α(p) exactly for 0 ≤ α < α_*  (α ranging over [0, ∞])\n  (∃ αs : ℝ, (1 < αs ∧ (9 / 4 : ℝ) ^ αs + 7 * (4 : ℝ) ^ (-αs) = 4) ∧\n    (∀ β : ℝ, 1 < β → (9 / 4 : ℝ) ^ β + 7 * (4 : ℝ) ^ (-β) = 4 → β = αs) ∧\n    ∀ α : ENNReal, (renyi α pThm < renyi α qThm ↔ α < ENNReal.ofReal αs)) ∧\n  -- (iii) no dimension-independent additive correction repairs the Shannon bound\n  (∀ C : ℝ, ∃ (N : ℕ) (ψ : Bits N → ℂ), Normalized ψ ∧\n    ∃ (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N), StrictUpper Q ∧\n      shannon (pFull Q c ψ) + C < shannon (qFull ψ))\n",
+   "target_sha256": "f506e9549cc17649b7c1f7695ca08a67798baa93c3f2e4a1c9f9fba99e62c8a4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f506e9549cc17649b7c1f7695ca08a67798baa93c3f2e4a1c9f9fba99e62c8a4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:04.408482389Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Full-support $p_{Q',c}$, $q$ as in c1. Renyi entropy $S_\\alpha(r)=\\log(\\sum_d r(d)^\\alpha)/(1-\\alpha)$ for $\\alpha\\ne0,1,\\infty$; $S_0=\\log|\\mathrm{supp}\\,r|$; $S_1=H$; $S_\\infty=-\\log\\max r$. The distributions of Theorem 1: $q=\\frac1{16}(9,1,\\dots,1)$, $p=\\frac14(1,1,0,0,0,1,0,1)$.",
+     "domains": "$N\\in\\mathbb N$; states $\\psi:\\mathbb F_2^N\\to\\mathbb C$ normalized; $\\alpha\\in[0,\\infty]$; $\\alpha_*\\in\\mathbb R$; $C\\in\\mathbb R$.",
+     "quantifiers": "(i) $\\forall N\\ge3\\,\\exists\\psi\\,\\exists(Q',c)$: $H(p_{Q',c})<H(q)$. (ii) $\\exists!\\,\\alpha_*>1$ solving $(9/4)^{\\alpha_*}+7\\cdot4^{-\\alpha_*}=4$, and $\\forall\\alpha\\in[0,\\infty]$: $S_\\alpha(q)>S_\\alpha(p)\\iff\\alpha<\\alpha_*$. (iii) $\\forall C\\in\\mathbb R\\,\\exists N\\,\\exists\\psi\\,\\exists(Q',c)$: $H(p_{Q',c})+C<H(q)$.",
+     "assumptions": "Normalized states; admissible (strictly upper triangular) $Q'$ and binary $c$.",
+     "conclusions": "Counterexamples in every dimension $N\\ge3$; the Renyi inequality $S_\\alpha(q)>S_\\alpha(p)$ holds exactly on $[0,\\alpha_*)$; the Shannon defect is unbounded in $N$, so no dimension-independent additive constant repairs the bound.",
+     "boundaries": "$\\alpha=0$ included (support sizes 8 vs 4); $\\alpha=1$ included; $\\alpha=\\alpha_*$ excluded (equality); $\\alpha=\\infty$ excluded ($\\log(16/9)<\\log4$). The numerical value 1.262623 is not part of the target.",
+     "nonvacuity": "Source: tensor $\\psi$ with $|0\\rangle^{\\otimes(N-3)}$; $b$ copies give Shannon gap $b\\delta$, $\\delta=\\frac18\\log(2^{16}/3^9)$.",
+     "why_useful": "Shows the failure is robust: in all dimensions, for a range of Renyi indices containing 1, and not fixable by a constant correction; delimits exactly which indices are refuted by this witness.",
+     "prerequisites": "Theorem 1 (c1); additivity of Renyi entropies under tensor products; strict convexity of $g(\\alpha)=(9/4)^\\alpha+7\\cdot4^{-\\alpha}-4$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "All dimensions N >= 3, exact Renyi range 0 <= alpha < alpha_*, and no additive repair",
+     "statement": "Use the full-support $p_{Q',c}$ and $q$ of c1, and let $S_\\alpha(r)=\\frac1{1-\\alpha}\\log\\sum_d r(d)^\\alpha$ for $\\alpha\\ne0,1,\\infty$, $S_0=\\log|\\mathrm{supp}\\,r|$, $S_1=H$, $S_\\infty=-\\log\\max r$. Then: (i) for every $N\\ge3$ there are a normalized $\\psi$ on $\\mathbb F_2^N$ and admissible $(Q',c)$ with $H(p_{Q',c})<H(q)$. (ii) There is a unique $\\alpha_*>1$ solving $(9/4)^{\\alpha_*}+7\\cdot4^{-\\alpha_*}=4$, and, for the distributions of Theorem 1 ($q=\\frac1{16}(9,1,\\dots,1)$, $p=\\frac14(1,1,0,0,0,1,0,1)$), for every $\\alpha\\in[0,\\infty]$: $S_\\alpha(q)>S_\\alpha(p)$ if and only if $\\alpha<\\alpha_*$. (iii) For every real $C$ there are $N$, a normalized $\\psi$ and admissible $(Q',c)$ with $H(p_{Q',c})+C<H(q)$, so no dimension-independent additive constant repairs the Shannon bound.",
+     "motivation": "A single three-qubit counterexample leaves open whether the failure is a low-dimensional accident, whether other Renyi indices are affected, and whether a small correction term could fix the bound. This result answers all three.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It extends their Theorem 1, which refutes the conjecture of Tarabunga et al. (arXiv:2411.05766v1).",
+     "contribution": "Counterexamples in higher dimension come from tensoring the witness with $|0\\rangle^{\\otimes(N-3)}$. Taking $b$ copies of the witness makes Shannon gaps add up to $b\\delta$ with $\\delta=\\frac18\\log(2^{16}/3^9)$, which is unbounded. The Renyi range follows from additivity of Renyi entropies under tensor products and strict convexity of $g(\\alpha)=(9/4)^\\alpha+7\\cdot4^{-\\alpha}-4$, whose root above 1 is $\\alpha_*\\approx1.2626$. The endpoint $\\alpha=\\infty$ is excluded because $\\log(16/9)<\\log4$."
+    },
+    "zh": {
+     "title": "所有维数 N ≥ 3、精确的 Rényi 指数范围 0 ≤ α < α_*，以及无法用加性修正补救",
+     "statement": "沿用 c1 的满支撑 $p_{Q',c}$ 与 $q$，并令 $S_\\alpha(r)=\\frac1{1-\\alpha}\\log\\sum_d r(d)^\\alpha$（$\\alpha\\ne0,1,\\infty$），$S_0=\\log|\\mathrm{supp}\\,r|$，$S_1=H$，$S_\\infty=-\\log\\max r$。则：(i) 对每个 $N\\ge3$，存在 $\\mathbb F_2^N$ 上的归一化 $\\psi$ 与可容许的 $(Q',c)$，使 $H(p_{Q',c})<H(q)$。(ii) 存在唯一的 $\\alpha_*>1$ 满足 $(9/4)^{\\alpha_*}+7\\cdot4^{-\\alpha_*}=4$；并且对定理 1 中的分布（$q=\\frac1{16}(9,1,\\dots,1)$，$p=\\frac14(1,1,0,0,0,1,0,1)$），对每个 $\\alpha\\in[0,\\infty]$：$S_\\alpha(q)>S_\\alpha(p)$ 当且仅当 $\\alpha<\\alpha_*$。(iii) 对每个实数 $C$，存在 $N$、归一化 $\\psi$ 与可容许的 $(Q',c)$，使 $H(p_{Q',c})+C<H(q)$，因此不存在与维数无关的加性常数能修复香农界。",
+     "motivation": "单个三量子比特反例留下了几个问题：失效是否只是低维的偶然现象，其他 Rényi 指数是否也受影响，以及一个小的修正项能否修复该界。本结果回答了这三个问题。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。它推广了他们的定理 1，后者否定了 Tarabunga 等人（arXiv:2411.05766v1）的猜想。",
+     "contribution": "高维反例由见证态与 $|0\\rangle^{\\otimes(N-3)}$ 作张量积得到。取 $b$ 份见证态，则香农差值累加为 $b\\delta$，其中 $\\delta=\\frac18\\log(2^{16}/3^9)$，因而无界。Rényi 范围来自 Rényi 熵对张量积的可加性，以及 $g(\\alpha)=(9/4)^\\alpha+7\\cdot4^{-\\alpha}-4$ 的严格凸性，其大于 1 的根为 $\\alpha_*\\approx1.2626$。端点 $\\alpha=\\infty$ 被排除，因为 $\\log(16/9)<\\log4$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It bundles three statements, including an exact analytic threshold for the Renyi index and an unbounded-gap argument.",
+     "zh": "它包含三个结论，其中有 Rényi 指数的精确解析阈值以及差值无界的论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0f42dff8cbc86dc8a2c5cab5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) encodes 'counterexamples exist for every N≥3' as a strict Shannon failure in full support for each N ≥ 3. Part (ii) encodes α_* as the unique root above one of (9/4)^α+7·4^{-α}=4. It then states S_α(p) < S_α(q) ↔ α < α_* for every α in [0,∞] (ENNReal), with renyi treating α = 0 (log support size), α = 1 (Shannon) and α = ∞ (−log max) by separate cases. That matches the source's 'holds exactly for 0≤α<α_*', and at ∞ the left side is false, as it should be (log 4 vs log(16/9)). Part (iii) states ∀C ∃N,ψ,Q,c with H(p)+C < H(q), which is the claim that no dimension-independent additive correction repairs the bound. pThm/qThm are the distributions Theorem 1 proves, and the corollary refers to exactly those."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "2c5a2895f7531734fb5c8b5d597b083b6294669a3baa5859234897f4d641383b",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "94bed57309698564c5d298412f9e05746baf6fbdf7a27b61c900231e3041b3a7",
+    "audit_sha256": "60b6481220a49aa6fc573659df6885c347db874aecd7df41706a40a8cd9f0956"
+   }
+  },
+  {
+   "id": "direct-87fa22865f7a07a4eedbe5f1",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 9192..9468 sha256 b8e696fff9797c9343f364edbc6a4db7eb323454befdc8bb0a8add33bccfd563; quote_2: bytes 12245..12295 sha256 7906c092553dad8fccf66dfe595fc44d2b91a09065fd7971688d808270c3bace; quote_3: bytes 12299..12351 sha256 957c0db986c1d52d751a57edb696a5ae01debf1d1bbcb915767b5375a888084e"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum), note.tex Eq. (basis).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- `T` is a set of representatives: exactly one element of each coset of Im R.\ndef IsCosetReps {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) : Prop :=\n  ∀ v : Bits N, ∃! t : Bits N, t ∈ T ∧ ∃ x : Bits k, v = R.mulVec x + t\n\n-- z_t(x) = (-1)^{x^T Q' x} (-i)^{∑ c_j x_j} ψ(R x + t)  (proof of Prop. prop:safe).\nnoncomputable def zt {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (ψ : Bits N → ℂ) (t : Bits N) (x : Bits k) : ℂ :=\n  sgnF (quadF Q x) * (-Complex.I) ^ (intSum c x) * ψ (R.mulVec x + t)\n\n-- Overlap distribution p_{Q',c,R}(d,t) = 2^{-k} |∑_x (-1)^{d·x} z_t(x)|².\nnoncomputable def pR {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) (ψ : Bits N → ℂ)\n    (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * zt Q c R ψ dt.2.1 x) / 2 ^ k\n\n-- The strictly upper-triangular matrix (B_c)_{ij} = c_i c_j for i < j (Prop. prop:real).\ndef Bmat {k : ℕ} (c : Bits k) : Matrix (Fin k) (Fin k) (ZMod 2) :=\n  fun i j => if i < j then c i * c j else 0\n\n-- Rényi entropy S_α for 0 ≤ α ≤ ∞ (natural log): S_0 = log of support size,\n-- S_1 = Shannon entropy, S_∞ = -log max, otherwise log(∑ f^α)/(1-α).\nopen scoped Classical in\nnoncomputable def renyi {ι : Type} [Fintype ι] (α : ENNReal) (f : ι → ℝ) : ℝ :=\n  if α = ⊤ then -Real.log (⨆ i, f i)\n  else if α = 0 then Real.log ((Finset.univ.filter (fun i => f i ≠ 0)).card : ℝ)\n  else if α = 1 then ∑ i, Real.negMulLog (f i)\n  else Real.log (∑ i, f i ^ α.toReal) / (1 - α.toReal)\n\n-- Proposition prop:real (integer-sum convention): for real amplitudes,\n-- S_α(p_{Q'+B_c,0,R}) ≤ S_α(p_{Q',c,R}) for every 0 ≤ α ≤ ∞.\ndef wishpool_target_prop : Prop :=\n  ∀ (N k : ℕ) (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)),\n    Function.Injective R.mulVec → IsCosetReps R T →\n    ∀ ψ : Bits N → ℝ, ∑ v, ψ v ^ 2 = 1 →\n    ∀ (α : ENNReal) (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k), StrictUpper Q →\n      renyi α (pR (Q + Bmat c) 0 R T (fun v => (ψ v : ℂ))) ≤\n        renyi α (pR Q c R T (fun v => (ψ v : ℂ)))\n",
+   "target_sha256": "e2f097171bb19f320430b5c36d2a55f01607f4339ff55a5fc168576371811be4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e2f097171bb19f320430b5c36d2a55f01607f4339ff55a5fc168576371811be4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:14.636323280Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Support matrix $R\\in\\mathbb F_2^{N\\times k}$ of rank $k$; a set $T$ containing exactly one representative $t$ of each coset of $\\mathrm{Im}R$; $M=2^k$. For strictly upper-triangular $Q'\\in\\mathbb F_2^{k\\times k}$ and $c\\in\\mathbb F_2^k$, $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$ (integer exponent sum) and $p_{Q',c,R}(d,t)=M^{-1}|\\sum_{x\\in\\mathbb F_2^k}(-1)^{d\\cdot x}z_t(x)|^2$ for $d\\in\\mathbb F_2^k$, $t\\in T$. $(B_c)_{ij}=c_ic_j$ for $i<j$, else $0$. Renyi $S_\\alpha$ for $\\alpha\\in[0,\\infty]$ as in c3.",
+     "domains": "$N,k\\in\\mathbb N$; $R$, $T$ as above; $\\psi:\\mathbb F_2^N\\to\\mathbb R$ normalized; $\\alpha\\in[0,\\infty]$; $Q'$, $c$ as above.",
+     "quantifiers": "For all $N,k,R,T$ with $R$ injective and $T$ a coset transversal, all real normalized $\\psi$, all $\\alpha\\in[0,\\infty]$, all admissible $Q',c$: $S_\\alpha(p_{Q'+B_c,0,R})\\le S_\\alpha(p_{Q',c,R})$.",
+     "assumptions": "Real amplitudes; $R$ of rank $k$ (injective); $Q'$ strictly upper triangular. Normalization is the note's standing convention for amplitude vectors.",
+     "conclusions": "$S_\\alpha(p_{Q'+B_c,0,R})\\le S_\\alpha(p_{Q',c,R})$; in particular the minimum over $(Q',c)$ is attained at $c=0$.",
+     "boundaries": "$c=0$ gives equality; $\\alpha=0,1,\\infty$ included; $k=0$ allowed.",
+     "nonvacuity": "Any real normalized state works, e.g. the two-qubit $\\eta=(1,1,1,-1)/2$ with $R=I_2$, $c=(1,1)$ discussed in the source, where the inequality is strict ($0\\le\\log2$ after the adjustment).",
+     "why_useful": "Corrects the c = 0 reduction of Appendix C.2 of the posing paper for the integer-sum phase convention (the fixed-Q' analogue fails) and justifies restricting the minimization to real bases.",
+     "prerequisites": "Identity $(-i)^s=(-1)^{x^TB_cx}(-i)^{c\\cdot x}$ from $\\lfloor s/2\\rfloor\\equiv\\binom s2$; pairing $d\\leftrightarrow d+c$; convexity/concavity of $u^\\alpha$ and $-u\\log u$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Real-amplitude reduction to c = 0 via Q' -> Q' + B_c (integer-sum convention)",
+     "statement": "Let $R\\in\\mathbb F_2^{N\\times k}$ have rank $k$, let $T$ contain exactly one representative of each coset of $\\mathrm{Im}R$, and let $M=2^k$. For strictly upper-triangular $Q'\\in\\mathbb F_2^{k\\times k}$, $c\\in\\mathbb F_2^k$ and a real normalized $\\psi:\\mathbb F_2^N\\to\\mathbb R$, put $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$ (integer exponent sum) and $p_{Q',c,R}(d,t)=M^{-1}|\\sum_{x\\in\\mathbb F_2^k}(-1)^{d\\cdot x}z_t(x)|^2$. Define $(B_c)_{ij}=c_ic_j$ for $i<j$ and $0$ otherwise. Then for every $\\alpha\\in[0,\\infty]$, $S_\\alpha(p_{Q'+B_c,0,R})\\le S_\\alpha(p_{Q',c,R})$. In particular, for real amplitudes the minimum over $(Q',c)$ is attained at $c=0$.",
+     "motivation": "Reducing to $c=0$ restricts the minimization to real stabilizer bases, which makes it much easier to handle. The posing paper's reduction in Appendix C.2 does not account for the integer-sum phase convention; this fixes it.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It is a corrected integer-sum version of the reduction in Appendix C.2 of Tarabunga et al. (arXiv:2411.05766v1).",
+     "contribution": "The proof rests on the identity $(-i)^s=(-1)^{x^TB_cx}(-i)^{c\\cdot x}$ for $s=c\\cdot x$ computed as an integer, which follows from $\\lfloor s/2\\rfloor\\equiv\\binom s2 \\pmod 2$. This identity absorbs the phase into $Q'$ and shifts it to $Q'+B_c$. The remaining outcome distribution is paired by $d\\leftrightarrow d+c$, and convexity (concavity) of $u^\\alpha$ and $-u\\log u$ then gives the inequality for each Renyi index. Keeping $Q'$ fixed instead of shifting it would make the analogous statement fail."
+    },
+    "zh": {
+     "title": "通过 Q' → Q' + B_c 将实振幅情形化归为 c = 0（整数和约定）",
+     "statement": "设 $R\\in\\mathbb F_2^{N\\times k}$ 的秩为 $k$，$T$ 恰含 $\\mathrm{Im}R$ 每个陪集的一个代表元，$M=2^k$。对严格上三角的 $Q'\\in\\mathbb F_2^{k\\times k}$、$c\\in\\mathbb F_2^k$ 及实归一化的 $\\psi:\\mathbb F_2^N\\to\\mathbb R$，令 $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$（指数为整数和），$p_{Q',c,R}(d,t)=M^{-1}|\\sum_{x\\in\\mathbb F_2^k}(-1)^{d\\cdot x}z_t(x)|^2$。定义 $(B_c)_{ij}=c_ic_j$（$i<j$），其余为 $0$。则对每个 $\\alpha\\in[0,\\infty]$，有 $S_\\alpha(p_{Q'+B_c,0,R})\\le S_\\alpha(p_{Q',c,R})$。特别地，对实振幅，$(Q',c)$ 上的最小值可在 $c=0$ 处取到。",
+     "motivation": "化归为 $c=0$ 把极小化限制在实稳定子基上，处理起来容易得多。提出该问题的论文附录 C.2 中的化归没有考虑整数和的相位约定，本结果对此作了修正。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。这是对 Tarabunga 等人（arXiv:2411.05766v1）附录 C.2 中化归的整数和版本的修正。",
+     "contribution": "证明依赖恒等式 $(-i)^s=(-1)^{x^TB_cx}(-i)^{c\\cdot x}$（$s=c\\cdot x$ 按整数计算），它来自 $\\lfloor s/2\\rfloor\\equiv\\binom s2 \\pmod 2$。该恒等式把相位吸收进 $Q'$，使其变为 $Q'+B_c$。其余的结果分布通过 $d\\leftrightarrow d+c$ 配对，再利用 $u^\\alpha$ 与 $-u\\log u$ 的凸（凹）性，对每个 Rényi 指数得到不等式。若保持 $Q'$ 不变而不作平移，则类似的命题不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a clean algebraic lemma that needs no earlier target, but its general-support notation takes some care.",
+     "zh": "这是一个干净的代数引理，不依赖其他目标，但一般支撑下的记号需要一些耐心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The general-support encoding has R injective (rank k), T a coset transversal (IsCosetReps), and z_t(x) = (-1)^{x^TQ'x}(-i)^{Σc_jx_j}ψ(Rx+t), the integer-sum exponent the source fixes. p(d,t) = 2^{-k}|Σ(-1)^{d·x}z_t(x)|² is taken verbatim from the proof of Prop. safe. Bmat c i j = c_i c_j for i<j matches (B_c), Q + Bmat c is the F2 sum as intended, and the conclusion S_α(p_{Q'+B_c,0,R}) ≤ S_α(p_{Q',c,R}) for all α ∈ [0,∞] is exactly the displayed inequality. The 'minimum attained at c=0' clause follows immediately from it. Because ψ is real-valued and coerced to ℂ, the real-amplitude assumption is kept."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "c2845e6bb912dea7bf4c2911f66f289adbaec0c08d94cfbac5ab880c32bdfe1f",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "2e0629d798db5b0e519d1d19051c2aae9582cad476f337e9bb82f16e1512325a",
+    "audit_sha256": "89ebaf09d50e415cf4d083facfb820d6d3e792057f8cec1722a600d7e9476933"
+   }
+  },
+  {
+   "id": "direct-7c4f56dc635bd676a1573901",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 11170..11319 sha256 c4175ed40d1bb682ddd7bbb337578c16678747801c58feb953138257af8a6568"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- Stabilizer basis, note.tex Eq. (basis):\n-- b_{Q',c,d}(x) = 2^{-N/2} (-1)^{d·x + x^T Q' x} i^{∑_j c_j x_j}.\nnoncomputable def basisVec {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c d x : Bits N) : ℂ :=\n  ((Real.sqrt (2 ^ N))⁻¹ : ℝ) * sgnF (dotF d x + quadF Q x) * Complex.I ^ (intSum c x)\n\n-- Overlap distribution p_{Q',c}(d) = |∑_x conj(b_{Q',c,d}(x)) ψ(x)|².\nnoncomputable def pFull {N : ℕ} (Q : Matrix (Fin N) (Fin N) (ZMod 2)) (c : Bits N)\n    (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, (starRingEnd ℂ) (basisVec Q c d x) * ψ x)\n\n-- Comparison distribution q(d) = |∑_x b_{0,0,d}(x) |ψ(x)||².\nnoncomputable def qFull {N : ℕ} (ψ : Bits N → ℂ) (d : Bits N) : ℝ :=\n  Complex.normSq (∑ x, basisVec 0 0 d x * ((‖ψ x‖ : ℝ) : ℂ))\n\n-- Rényi entropy S_α for 0 ≤ α ≤ ∞ (natural log): S_0 = log of support size,\n-- S_1 = Shannon entropy, S_∞ = -log max, otherwise log(∑ f^α)/(1-α).\nopen scoped Classical in\nnoncomputable def renyi {ι : Type} [Fintype ι] (α : ENNReal) (f : ι → ℝ) : ℝ :=\n  if α = ⊤ then -Real.log (⨆ i, f i)\n  else if α = 0 then Real.log ((Finset.univ.filter (fun i => f i ≠ 0)).card : ℝ)\n  else if α = 1 then ∑ i, Real.negMulLog (f i)\n  else Real.log (∑ i, f i ^ α.toReal) / (1 - α.toReal)\n\n-- Position of x = x₀x₁x₂ in the computational order 000, 001, …, 111.\ndef idx3 (x : Bits 3) : ℕ := 4 * (x 0).val + 2 * (x 1).val + (x 2).val\n\n-- a = |ψ| for the witness ψ = (1,0,2,-1,1,0,0,1)/√8 of Theorem thm:main.\nnoncomputable def absPsiW : Bits 3 → ℂ :=\n  fun x => ((|([1, 0, 2, -1, 1, 0, 0, 1] : List ℝ).getD (idx3 x) 0| / Real.sqrt 8 : ℝ) : ℂ)\n\n-- Corollary cor:minimum: min_{Q',c} S_α(p^a_{Q',c,I₃}) = min{log 4, S_α(q)} for all α ∈ [0,∞],\n-- where q is the comparison distribution (the same for a and ψ).\ndef wishpool_target_prop : Prop :=\n  ∀ α : ENNReal,\n    IsLeast {v : ℝ | ∃ (Q : Matrix (Fin 3) (Fin 3) (ZMod 2)) (c : Bits 3),\n        StrictUpper Q ∧ v = renyi α (pFull Q c absPsiW)}\n      (min (Real.log 4) (renyi α (qFull absPsiW)))\n",
+   "target_sha256": "b181cb2b36a0f6f4e16652e5fbf38c71c944632a8cde8bfa007c4e8691a7c680",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b181cb2b36a0f6f4e16652e5fbf38c71c944632a8cde8bfa007c4e8691a7c680",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:24.146033281Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Full-support overlap distribution $p^a_{Q',c,I_3}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$ with $b$ from Eq. (basis); $q$ the comparison distribution of Theorem 1 (equal to that of $a$, since $|a|=|\\psi|$); Renyi $S_\\alpha$ as in c3.",
+     "domains": "$a=|\\psi|=\\frac1{\\sqrt8}(1,0,2,1,1,0,0,1)$ on $\\mathbb F_2^3$; $Q'$ strictly upper triangular $3\\times3$ over $\\mathbb F_2$; $c\\in\\mathbb F_2^3$; $\\alpha\\in[0,\\infty]$.",
+     "quantifiers": "For every $\\alpha\\in[0,\\infty]$, $\\min\\{\\log 4,S_\\alpha(q)\\}$ is the least element of $\\{S_\\alpha(p^a_{Q',c,I_3}) : Q',c\\}$ (attained and a lower bound).",
+     "assumptions": "None beyond the specific state.",
+     "conclusions": "$\\min_{Q',c}S_\\alpha(p^a_{Q',c,I_3})=\\min\\{\\log4,S_\\alpha(q)\\}$.",
+     "boundaries": "Covers $\\alpha=0$ (value $\\log4$), $\\alpha=1$ (value $\\log 4$), $\\alpha=\\infty$ (value $\\log(16/9)$).",
+     "nonvacuity": "The set ranges over 64 admissible $(Q',c)$; source's verify.py checks all 64 at $\\alpha=1$.",
+     "why_useful": "Determines exactly the fixed-support stabilizer minimum for the witness at every index, quantifying the failure of the conjecture.",
+     "prerequisites": "Proposition prop:real (c4); the four sign patterns $(1,0,2,s,1,0,0,t)/\\sqrt8$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "All-index fixed-support minimum for the nonnegative witness |psi|",
+     "statement": "Let $a=|\\psi|=\\frac1{\\sqrt8}(1,0,2,1,1,0,0,1)$ on $\\mathbb F_2^3$ (computational order, as in c1), and let $p^a_{Q',c,I_3}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$ with $b$ as in c1. Let $q$ be the comparison distribution of Theorem 1, which is the same for $a$ and $\\psi$. Then for every $\\alpha\\in[0,\\infty]$, $\\min_{Q',c}S_\\alpha(p^a_{Q',c,I_3})=\\min\\{\\log4,S_\\alpha(q)\\}$, where the minimum runs over strictly upper-triangular $Q'$ and $c\\in\\mathbb F_2^3$, and is attained. For example, the value is $\\log4$ at $\\alpha=0$ and $\\alpha=1$, and $\\log(16/9)$ at $\\alpha=\\infty$.",
+     "motivation": "Theorem 1 only exhibits one basis where the entropy is lower than the conjectured bound. This result computes the exact best stabilizer basis for the witness at every Renyi index, which measures precisely how badly the conjecture fails.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "By c4, the minimum can be taken at $c=0$, which reduces the problem to the four sign patterns $(1,0,2,s,1,0,0,t)/\\sqrt8$ and a finite set of $Q'$. A direct computation of the resulting distributions then shows that the minimum is either $\\log4$ (from the distribution of c1) or the value of $q$, whichever is smaller. The source's script checks all 64 admissible $(Q',c)$ at $\\alpha=1$."
+    },
+    "zh": {
+     "title": "非负见证态 |ψ| 在所有指数下的固定支撑最小值",
+     "statement": "设 $a=|\\psi|=\\frac1{\\sqrt8}(1,0,2,1,1,0,0,1)$（定义在 $\\mathbb F_2^3$ 上，按 c1 的计算基次序），$p^a_{Q',c,I_3}(d)=|\\sum_x\\overline{b_{Q',c,d}(x)}a(x)|^2$，其中 $b$ 同 c1。设 $q$ 为定理 1 的比较分布（对 $a$ 与 $\\psi$ 相同）。则对每个 $\\alpha\\in[0,\\infty]$，$\\min_{Q',c}S_\\alpha(p^a_{Q',c,I_3})=\\min\\{\\log4,S_\\alpha(q)\\}$，其中最小值取遍严格上三角的 $Q'$ 与 $c\\in\\mathbb F_2^3$，且可取到。例如 $\\alpha=0$ 与 $\\alpha=1$ 时其值为 $\\log4$，$\\alpha=\\infty$ 时为 $\\log(16/9)$。",
+     "motivation": "定理 1 只给出了一个熵低于猜想下界的基。本结果对见证态在每个 Rényi 指数下精确算出最优的稳定子基，从而准确刻画了猜想失效的程度。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "由 c4，最小值可在 $c=0$ 处取得，于是问题归结为四种符号模式 $(1,0,2,s,1,0,0,t)/\\sqrt8$ 与有限个 $Q'$。对所得分布直接计算即知，最小值是 $\\log4$（来自 c1 中的分布）与 $q$ 的取值中较小者。原文脚本在 $\\alpha=1$ 时核查了全部 64 个可容许的 $(Q',c)$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the reduction of c4 and a finite but intricate case analysis over all Renyi indices.",
+     "zh": "它需要 c4 的化归，并要对所有 Rényi 指数做有限但繁复的情形分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0f42dff8cbc86dc8a2c5cab5"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-87fa22865f7a07a4eedbe5f1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "absPsiW is |ψ| for the Theorem 1 witness, built from the source vector by absolute value rather than from a claimed table. qFull absPsiW equals the source's q because qFull only uses moduli. The source's 'min_{Q',c} S_α(p^a) = min{log4, S_α(q)}' is encoded as IsLeast of the set of attained values over all strictly upper-triangular Q' and all c ∈ F2^3, for every α ∈ [0,∞]. IsLeast asserts both attainment and the lower bound, which is the right reading of an equality with a min over a finite set. The definitions are the full-support ones of Eq. (basis), with R = I_3 as stated."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "ec004d24ae7b72bd85172364db5fcba33ca9534255e529623e16e71b133c8a4e",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "f48dcced93d9e74de5526ad05213d2b90aeaf2dee065a902441958c8c65a4d80",
+    "audit_sha256": "7ad38bce1e7240a49c6f542cb9ddfdb877666559b1c5af8a7b7e8f0e5f13de22"
+   }
+  },
+  {
+   "id": "direct-114aa495575972544f103218",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 11930..12117 sha256 20ec4d1543a8bc50f10409480b595878d24fffc5490875286c49ceabe27d5e53; quote_2: bytes 12245..12295 sha256 7906c092553dad8fccf66dfe595fc44d2b91a09065fd7971688d808270c3bace; quote_3: bytes 12352..12390 sha256 edc5532bab6607cf439c534f9c61bd1cba8818e2fe00bd228b6712c6226de8c0"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum), note.tex Eq. (basis).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- `T` is a set of representatives: exactly one element of each coset of Im R.\ndef IsCosetReps {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) : Prop :=\n  ∀ v : Bits N, ∃! t : Bits N, t ∈ T ∧ ∃ x : Bits k, v = R.mulVec x + t\n\n-- Normalized state.\ndef Normalized {N : ℕ} (ψ : Bits N → ℂ) : Prop := ∑ v, ‖ψ v‖ ^ 2 = 1\n\n-- z_t(x) = (-1)^{x^T Q' x} (-i)^{∑ c_j x_j} ψ(R x + t)  (proof of Prop. prop:safe).\nnoncomputable def zt {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (ψ : Bits N → ℂ) (t : Bits N) (x : Bits k) : ℂ :=\n  sgnF (quadF Q x) * (-Complex.I) ^ (intSum c x) * ψ (R.mulVec x + t)\n\n-- Overlap distribution p_{Q',c,R}(d,t) = 2^{-k} |∑_x (-1)^{d·x} z_t(x)|².\nnoncomputable def pR {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) (ψ : Bits N → ℂ)\n    (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * zt Q c R ψ dt.2.1 x) / 2 ^ k\n\n-- Comparison distribution q_R: replace z_t by |z_t| = |ψ(R x + t)|.\nnoncomputable def qR {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N))\n    (ψ : Bits N → ℂ) (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * ((‖ψ (R.mulVec x + dt.2.1)‖ : ℝ) : ℂ)) / 2 ^ k\n\n-- Shannon entropy (natural log, 0 log 0 = 0).\nnoncomputable def shannon {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (f i)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (N k : ℕ) (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)),\n    Function.Injective R.mulVec → IsCosetReps R T →\n    ∀ ψ : Bits N → ℂ, Normalized ψ →\n    ∀ (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k), StrictUpper Q →\n      -Real.log (∑ dt : Bits k × T, qR R T ψ dt ^ 2) ≤ shannon (pR Q c R T ψ)\n",
+   "target_sha256": "cb6cf5f2ec90256e7d0dedd1a578a113ecf219221711d71f22d7e0099e2f1bf9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb6cf5f2ec90256e7d0dedd1a578a113ecf219221711d71f22d7e0099e2f1bf9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:33.814935538Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c4: $R\\in\\mathbb F_2^{N\\times k}$ of rank $k$, transversal $T$ of the cosets of $\\mathrm{Im}R$, $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$, $p(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}z_t(x)|^2$, and $q_R(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}|z_t(x)||^2$ with $|z_t(x)|=|\\psi(Rx+t)|$. Shannon entropy in nats.",
+     "domains": "$N,k\\in\\mathbb N$; $\\psi:\\mathbb F_2^N\\to\\mathbb C$ normalized; $Q'$ strictly upper triangular over $\\mathbb F_2$ ($k\\times k$); $c\\in\\mathbb F_2^k$.",
+     "quantifiers": "For all $N,k,R,T$ (rank $k$, transversal), all normalized $\\psi$, all admissible $Q',c$.",
+     "assumptions": "$\\psi$ normalized; $R$ of rank $k$; $Q'$ strictly upper triangular.",
+     "conclusions": "$H(p_{Q',c,R})\\ge-\\log\\sum_{d,t}q_R(d,t)^2$.",
+     "boundaries": "$k=0$ allowed (character orthogonality still valid); zero-probability outcomes contribute $0$.",
+     "nonvacuity": "Any normalized state; for Theorem 1's witness the bound equals $\\log(32/11)$.",
+     "why_useful": "Gives a provably safe Shannon pruning certificate for branch-and-bound replacing the false conjecture.",
+     "prerequisites": "Character orthogonality, triangle inequality, Jensen's inequality; the moment argument of Appendix C.1 of Tarabunga et al."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Collision entropy of the comparison distribution is a valid Shannon lower bound",
+     "statement": "Let $R\\in\\mathbb F_2^{N\\times k}$ have rank $k$, let $T$ be a transversal of the cosets of $\\mathrm{Im}R$, and let $\\psi:\\mathbb F_2^N\\to\\mathbb C$ be normalized. For strictly upper-triangular $Q'$ and $c\\in\\mathbb F_2^k$, put $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$ (integer exponent sum), $p_{Q',c,R}(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}z_t(x)|^2$ and $q_R(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}|z_t(x)||^2$, where $|z_t(x)|=|\\psi(Rx+t)|$. Then $H(p_{Q',c,R})\\ge-\\log\\sum_{d,t}q_R(d,t)^2$, with $H$ the Shannon entropy in nats.",
+     "motivation": "Since the Shannon form of the branch-and-bound inequality is false (c1), a pruning certificate that is provably valid is needed. The collision entropy $S_2$ of the comparison distribution gives one, valid for every affine support.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), adapting the integer-index argument of Appendix C.1 of Tarabunga et al. (arXiv:2411.05766v1).",
+     "contribution": "Using character orthogonality, the proof bounds the collision sum $\\sum p^2$ of the true outcome distribution by that of $q_R$, by applying the triangle inequality to replace $z_t$ by $|z_t|$. Jensen's inequality then gives $H(p)\\ge S_2(p)\\ge S_2(q_R)$, which is the displayed inequality. The case $k=0$ is included, and zero-probability outcomes contribute $0$."
+    },
+    "zh": {
+     "title": "比较分布的碰撞熵是有效的香农熵下界",
+     "statement": "设 $R\\in\\mathbb F_2^{N\\times k}$ 的秩为 $k$，$T$ 为 $\\mathrm{Im}R$ 的陪集代表系，$\\psi:\\mathbb F_2^N\\to\\mathbb C$ 归一化。对严格上三角的 $Q'$ 与 $c\\in\\mathbb F_2^k$，令 $z_t(x)=(-1)^{x^TQ'x}(-i)^{\\sum_jc_jx_j}\\psi(Rx+t)$（指数为整数和），$p_{Q',c,R}(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}z_t(x)|^2$，$q_R(d,t)=2^{-k}|\\sum_x(-1)^{d\\cdot x}|z_t(x)||^2$，其中 $|z_t(x)|=|\\psi(Rx+t)|$。则 $H(p_{Q',c,R})\\ge-\\log\\sum_{d,t}q_R(d,t)^2$，其中 $H$ 为以奈特为单位的香农熵。",
+     "motivation": "既然分支定界不等式的香农形式不成立（c1），就需要一个可证有效的剪枝判据。比较分布的碰撞熵 $S_2$ 给出了这样的判据，并对每个仿射支撑都有效。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），改编自 Tarabunga 等人（arXiv:2411.05766v1）附录 C.1 的整数指标论证。",
+     "contribution": "利用特征标正交性，证明通过三角不等式把 $z_t$ 换成 $|z_t|$，用 $q_R$ 的碰撞和来控制真实结果分布的碰撞和 $\\sum p^2$。再由 Jensen 不等式得 $H(p)\\ge S_2(p)\\ge S_2(q_R)$，即所述不等式。$k=0$ 的情形包含在内，概率为零的结果贡献为 $0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the main positive result and has a short proof from standard tools, though it uses the general-support setup.",
+     "zh": "它是主要的正面结果，证明只用标准工具且较短，但需要一般支撑的设定。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every N, k, R of rank k (injective mulVec), coset transversal T, normalized complex ψ and admissible Q', c, the statement gives H(p_{Q',c,R}) ≥ −log Σ_{d,t} q_R(d,t)². p and q_R are defined exactly as in the proof ('q_R replaces z_t by |z_t|', and |z_t(x)| = |ψ(Rx+t)|). No hypothesis is added or dropped, k = 0 is allowed as the source notes, and the statement is nonvacuous: the Theorem 1 witness gives log(32/11)."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "2c65df4a4137398b3a24cd117be28b2d186977fa16ba10617c57cc43343b852d",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "6e8ab24b6abde6ed262a4f9ce3cd5aa80c40d151491bd4369d775d4172214245",
+    "audit_sha256": "9c7d9d7faee792b0d3e2345aad208bb892167cb2e9d90166ecf01cd948e18a7d"
+   }
+  },
+  {
+   "id": "direct-6002d35b8ddd5cfc0e22764a",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 14084..14242 sha256 2e7e04b016fda86a8b81f48234296a0c5f78421a2aa158f991f06b87169ad717"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum), note.tex Eq. (basis).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- `T` is a set of representatives: exactly one element of each coset of Im R.\ndef IsCosetReps {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) : Prop :=\n  ∀ v : Bits N, ∃! t : Bits N, t ∈ T ∧ ∃ x : Bits k, v = R.mulVec x + t\n\n-- Normalized state.\ndef Normalized {N : ℕ} (ψ : Bits N → ℂ) : Prop := ∑ v, ‖ψ v‖ ^ 2 = 1\n\n-- z_t(x) = (-1)^{x^T Q' x} (-i)^{∑ c_j x_j} ψ(R x + t)  (proof of Prop. prop:safe).\nnoncomputable def zt {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (ψ : Bits N → ℂ) (t : Bits N) (x : Bits k) : ℂ :=\n  sgnF (quadF Q x) * (-Complex.I) ^ (intSum c x) * ψ (R.mulVec x + t)\n\n-- Overlap distribution p_{Q',c,R}(d,t) = 2^{-k} |∑_x (-1)^{d·x} z_t(x)|².\nnoncomputable def pR {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) (ψ : Bits N → ℂ)\n    (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * zt Q c R ψ dt.2.1 x) / 2 ^ k\n\n-- Comparison distribution q_R: replace z_t by |z_t| = |ψ(R x + t)|.\nnoncomputable def qR {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N))\n    (ψ : Bits N → ℂ) (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * ((‖ψ (R.mulVec x + dt.2.1)‖ : ℝ) : ℂ)) / 2 ^ k\n\n-- Rényi entropy S_α for 0 ≤ α ≤ ∞ (natural log): S_0 = log of support size,\n-- S_1 = Shannon entropy, S_∞ = -log max, otherwise log(∑ f^α)/(1-α).\nopen scoped Classical in\nnoncomputable def renyi {ι : Type} [Fintype ι] (α : ENNReal) (f : ι → ℝ) : ℝ :=\n  if α = ⊤ then -Real.log (⨆ i, f i)\n  else if α = 0 then Real.log ((Finset.univ.filter (fun i => f i ≠ 0)).card : ℝ)\n  else if α = 1 then ∑ i, Real.negMulLog (f i)\n  else Real.log (∑ i, f i ^ α.toReal) / (1 - α.toReal)\n\n-- Proposition prop:flat: coset-flat amplitudes satisfy the original bound at every index.\ndef wishpool_target_prop : Prop :=\n  ∀ (N k : ℕ) (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)),\n    Function.Injective R.mulVec → IsCosetReps R T →\n    ∀ ψ : Bits N → ℂ, Normalized ψ →\n    (∀ (t : Bits N) (x y : Bits k), ‖ψ (R.mulVec x + t)‖ = ‖ψ (R.mulVec y + t)‖) →\n    ∀ (α : ENNReal) (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k), StrictUpper Q →\n      renyi α (qR R T ψ) ≤ renyi α (pR Q c R T ψ)\n",
+   "target_sha256": "dae457cfaedfabc5b63bddf19ddacd5a7d41adfe0132846ca05e85ce93556cb8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "dae457cfaedfabc5b63bddf19ddacd5a7d41adfe0132846ca05e85ce93556cb8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:43.624081370Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c4/c6 (general support, $p_{Q',c,R}$, $q_R$); Renyi $S_\\alpha$ as in c3.",
+     "domains": "$N,k,R,T$ as in c4; $\\psi:\\mathbb F_2^N\\to\\mathbb C$ normalized; $\\alpha\\in[0,\\infty]$; admissible $Q',c$.",
+     "quantifiers": "For all $N,k,R,T$, all normalized $\\psi$ whose modulus is constant on every coset of $\\mathrm{Im}R$, all $\\alpha\\in[0,\\infty]$, all admissible $Q',c$.",
+     "assumptions": "$|\\psi(Rx+t)|$ independent of $x$ for every $t$; $\\psi$ normalized; $R$ of rank $k$.",
+     "conclusions": "$S_\\alpha(p_{Q',c,R})\\ge S_\\alpha(q_R)$.",
+     "boundaries": "$\\alpha=0,1,\\infty$ included; cosets with $a_t=0$ allowed.",
+     "nonvacuity": "Source: the Figure 1 states $2^{-N/2}(|0\\rangle+e^{i\\theta}|1\\rangle)^{\\otimes N}$ have globally constant modulus.",
+     "why_useful": "Shows the original pruning bound is valid on the posing paper's Figure 1 product-state families at every index.",
+     "prerequisites": "Character orthogonality ($q_R(d,t)=w_t\\mathbf 1_{d=0}$), majorization by mass splitting, Shannon chain rule."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Original bound holds at every Renyi index for coset-flat amplitudes",
+     "statement": "Use the general-support setting of c4 and c6 ($R$ of rank $k$, coset transversal $T$, $p_{Q',c,R}$ and $q_R$), with $S_\\alpha$ the Renyi entropy as in c3. Suppose $\\psi:\\mathbb F_2^N\\to\\mathbb C$ is normalized and $|\\psi(Rx+t)|=a_t$ does not depend on $x$, for every coset representative $t$ (so $|\\psi|$ is constant on each affine coset of $\\mathrm{Im}R$). Then $S_\\alpha(p_{Q',c,R})\\ge S_\\alpha(q_R)$ for every $\\alpha\\in[0,\\infty]$ and every admissible $Q',c$. Cosets with $a_t=0$ are allowed.",
+     "motivation": "The original bound fails in general, but it is natural to ask where it does hold. This result shows it is valid on the product-state families $2^{-N/2}(|0\\rangle+e^{i\\theta}|1\\rangle)^{\\otimes N}$ of Figure 1 of the posing paper, at every Renyi index.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), concerning the bound posed by Tarabunga et al. (arXiv:2411.05766v1).",
+     "contribution": "Flatness makes character orthogonality give $q_R(d,t)=w_t\\mathbf 1_{d=0}$, so $q_R$ is concentrated on $d=0$ with weight $w_t$ on each coset. The true distribution $p$ has the same coset masses $w_t$ and splits each mass over the outcomes $d$. A majorization argument by mass splitting, with the Shannon chain rule for the Shannon case, gives $S_\\alpha(p)\\ge S_\\alpha(q_R)$."
+    },
+    "zh": {
+     "title": "对陪集平坦的振幅，原始界在每个 Rényi 指数下成立",
+     "statement": "采用 c4 与 c6 的一般支撑设定（秩为 $k$ 的 $R$、陪集代表系 $T$、$p_{Q',c,R}$ 与 $q_R$），$S_\\alpha$ 为 c3 中的 Rényi 熵。设 $\\psi:\\mathbb F_2^N\\to\\mathbb C$ 归一化，且对每个陪集代表元 $t$，$|\\psi(Rx+t)|=a_t$ 与 $x$ 无关（即 $|\\psi|$ 在 $\\mathrm{Im}R$ 的每个仿射陪集上为常数）。则对每个 $\\alpha\\in[0,\\infty]$ 与每个可容许的 $Q',c$，$S_\\alpha(p_{Q',c,R})\\ge S_\\alpha(q_R)$。允许出现 $a_t=0$ 的陪集。",
+     "motivation": "原始界一般不成立，但自然要问它在哪里成立。本结果表明，它在提出该问题的论文图 1 中的乘积态族 $2^{-N/2}(|0\\rangle+e^{i\\theta}|1\\rangle)^{\\otimes N}$ 上，对每个 Rényi 指数都有效。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），涉及 Tarabunga 等人（arXiv:2411.05766v1）提出的界。",
+     "contribution": "平坦性使特征标正交性给出 $q_R(d,t)=w_t\\mathbf 1_{d=0}$，即 $q_R$ 集中在 $d=0$，在每个陪集上的权重为 $w_t$。真实分布 $p$ 在各陪集上的质量同为 $w_t$，并把每份质量分散到不同的结果 $d$ 上。通过质量拆分的优超论证（香农情形再加香农链式法则）即得 $S_\\alpha(p)\\ge S_\\alpha(q_R)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is an approachable positive result in the general-support setting, independent of the other targets.",
+     "zh": "它是一般支撑设定下较易上手的正面结果，与其他目标相互独立。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Flatness is encoded as ‖ψ(Rx+t)‖ = ‖ψ(Ry+t)‖ for all t, x, y, which is equivalent to |ψ(Rx+t)| = a_t being constant on every affine coset. The conclusion S_α(q_R) ≤ S_α(p_{Q',c,R}) for every α ∈ [0,∞] and every admissible Q', c is the source's statement. The general-support definitions match Prop. safe, and normalization is the standing hypothesis of 'normalized state'. The Figure 1 product states satisfy the hypothesis, so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "a6f1005c8994a814ed686f9560aba606a6b2e7428ea68fa1e8675a884876b373",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "e427f1b19c1aeda5255736873b93ae829f67ce349fede19c9dbfc83318c2080f",
+    "audit_sha256": "3fb1302d4a23e50b536991cabb216ccd887f7894e718c291c338837de9002224"
+   }
+  },
+  {
+   "id": "direct-659679ba2d9b4163260d7f77",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "33442ac7b4bbb4cbac56f89dce286c4b36d74ee28ed27b8db8fa2fb919355943",
+    "bytes": 18642,
+    "locator": "quote_1: bytes 13513..13647 sha256 ed5498aa371f169f692d3af7a92089266980414effc9afa5ed27adac5e366165; quote_2: bytes 13765..13832 sha256 227b2d6f93c583e6d9f29c38f9a711d749a79c664e66de8b32eae17c70e9254d"
+   },
+   "lean": "import Mathlib\n\nopen scoped BigOperators\n\n-- Binary vectors in 𝔽₂^n.\nabbrev Bits (n : ℕ) := Fin n → ZMod 2\n\n-- The sign (-1)^z for z ∈ 𝔽₂.\ndef sgnF (z : ZMod 2) : ℂ := if z = 0 then 1 else -1\n\n-- Binary dot product d·x ∈ 𝔽₂.\ndef dotF {n : ℕ} (u v : Bits n) : ZMod 2 := ∑ j, u j * v j\n\n-- Binary quadratic exponent x^T Q' x ∈ 𝔽₂.\ndef quadF {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) (x : Bits n) : ZMod 2 :=\n  ∑ i, ∑ j, x i * Q i j * x j\n\n-- Q' strictly upper triangular.\ndef StrictUpper {n : ℕ} (Q : Matrix (Fin n) (Fin n) (ZMod 2)) : Prop :=\n  ∀ i j : Fin n, j ≤ i → Q i j = 0\n\n-- Integer-sum exponent ∑_j c_j x_j (ordinary integer sum), note.tex Eq. (basis).\ndef intSum {n : ℕ} (c x : Bits n) : ℕ := ∑ j, (c j).val * (x j).val\n\n-- `T` is a set of representatives: exactly one element of each coset of Im R.\ndef IsCosetReps {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) : Prop :=\n  ∀ v : Bits N, ∃! t : Bits N, t ∈ T ∧ ∃ x : Bits k, v = R.mulVec x + t\n\n-- Normalized state.\ndef Normalized {N : ℕ} (ψ : Bits N → ℂ) : Prop := ∑ v, ‖ψ v‖ ^ 2 = 1\n\n-- z_t(x) = (-1)^{x^T Q' x} (-i)^{∑ c_j x_j} ψ(R x + t)  (proof of Prop. prop:safe).\nnoncomputable def zt {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (ψ : Bits N → ℂ) (t : Bits N) (x : Bits k) : ℂ :=\n  sgnF (quadF Q x) * (-Complex.I) ^ (intSum c x) * ψ (R.mulVec x + t)\n\n-- Overlap distribution p_{Q',c,R}(d,t) = 2^{-k} |∑_x (-1)^{d·x} z_t(x)|².\nnoncomputable def pR {N k : ℕ} (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k)\n    (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)) (ψ : Bits N → ℂ)\n    (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * zt Q c R ψ dt.2.1 x) / 2 ^ k\n\n-- Comparison distribution q_R: replace z_t by |z_t| = |ψ(R x + t)|.\nnoncomputable def qR {N k : ℕ} (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N))\n    (ψ : Bits N → ℂ) (dt : Bits k × T) : ℝ :=\n  Complex.normSq (∑ x : Bits k, sgnF (dotF dt.1 x) * ((‖ψ (R.mulVec x + dt.2.1)‖ : ℝ) : ℂ)) / 2 ^ k\n\n-- Shannon entropy (natural log, 0 log 0 = 0).\nnoncomputable def shannon {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := ∑ i, Real.negMulLog (f i)\n\n-- Collision entropy S₂(f) = -log ∑ f².\nnoncomputable def collision {ι : Type} [Fintype ι] (f : ι → ℝ) : ℝ := -Real.log (∑ i, f i ^ 2)\n\n-- Eq. (conditioned): H(p) ≥ H(w) + ∑_{t : w_t > 0} w_t S₂(q̂_t) ≥ S₂(q_R),\n-- with w_t = ∑_d p(d,t) and q̂_t(d) = q_R(d,t) / w_t.\ndef wishpool_target_prop : Prop :=\n  ∀ (N k : ℕ) (R : Matrix (Fin N) (Fin k) (ZMod 2)) (T : Finset (Bits N)),\n    Function.Injective R.mulVec → IsCosetReps R T →\n    ∀ ψ : Bits N → ℂ, Normalized ψ →\n    ∀ (Q : Matrix (Fin k) (Fin k) (ZMod 2)) (c : Bits k), StrictUpper Q →\n      let p : Bits k × T → ℝ := pR Q c R T ψ\n      let q : Bits k × T → ℝ := qR R T ψ\n      let w : T → ℝ := fun t => ∑ d : Bits k, p (d, t)\n      let mid : ℝ := shannon w +\n        ∑ t : T, (if 0 < w t then w t * collision (fun d : Bits k => q (d, t) / w t) else 0)\n      mid ≤ shannon p ∧ collision q ≤ mid\n",
+   "target_sha256": "054ae8dbc6ee1994d6f6ae61ccbce12efdb15d34bd39872d5c71a4c762b68109",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "054ae8dbc6ee1994d6f6ae61ccbce12efdb15d34bd39872d5c71a4c762b68109",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:53.931386338Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c6, with $w_t=\\sum_dp(d,t)$, $\\widehat q_t(d)=q_R(d,t)/w_t$ for $w_t>0$, and $S_2(r)=-\\log\\sum r^2$.",
+     "domains": "As in c6.",
+     "quantifiers": "As in c6.",
+     "assumptions": "As in c6.",
+     "conclusions": "$H(p)\\ge H(w)+\\sum_{t:w_t>0}w_tS_2(\\widehat q_t)\\ge S_2(q_R)$.",
+     "boundaries": "Zero-mass cosets are excluded from the sum (contribute zero).",
+     "nonvacuity": "Any normalized state, e.g. Theorem 1's witness with $R=I_3$ (one coset).",
+     "why_useful": "Strengthens the safe pruning bound of c6 by conditioning on affine cosets.",
+     "prerequisites": "Collision argument of c6 within each coset; Shannon chain rule; Jensen's inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coset-conditioned collision bound for Shannon entropy",
+     "statement": "In the setting of c6, let $w_t=\\sum_dp(d,t)$ (which equals $\\sum_dq_R(d,t)$) and, for $w_t>0$, $\\widehat q_t(d)=q_R(d,t)/w_t$. Let $S_2(r)=-\\log\\sum r^2$. Then $H(p)\\ge H(w)+\\sum_{t:w_t>0}w_tS_2(\\widehat q_t)\\ge S_2(q_R)$. Cosets with $w_t=0$ contribute zero to the sum.",
+     "motivation": "The collision bound of c6 treats all cosets together. Conditioning on the affine coset gives a sharper certificate that is still provably valid for Shannon entropy.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), refining their own bound in c6.",
+     "contribution": "The collision argument of c6 is applied inside each coset separately to bound the conditional entropy by $S_2(\\widehat q_t)$. The Shannon chain rule splits $H(p)$ into the entropy $H(w)$ of the coset masses plus the weighted conditional entropies. Jensen's inequality then shows that this sum is at least $S_2(q_R)$."
+    },
+    "zh": {
+     "title": "香农熵的陪集条件碰撞界",
+     "statement": "在 c6 的设定下，令 $w_t=\\sum_dp(d,t)$（它等于 $\\sum_dq_R(d,t)$），并对 $w_t>0$ 令 $\\widehat q_t(d)=q_R(d,t)/w_t$。设 $S_2(r)=-\\log\\sum r^2$。则 $H(p)\\ge H(w)+\\sum_{t:w_t>0}w_tS_2(\\widehat q_t)\\ge S_2(q_R)$。$w_t=0$ 的陪集对求和贡献为零。",
+     "motivation": "c6 的碰撞界把所有陪集合在一起处理。按仿射陪集作条件化，得到更强且对香农熵仍可证有效的判据。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），是对其自身 c6 中界的加强。",
+     "contribution": "把 c6 的碰撞论证分别用于每个陪集内部，以 $S_2(\\widehat q_t)$ 控制条件熵。香农链式法则把 $H(p)$ 拆为陪集质量的熵 $H(w)$ 加上加权的条件熵。再由 Jensen 不等式知此和不小于 $S_2(q_R)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a refinement of c6 and is best attempted after c6.",
+     "zh": "它是对 c6 的加强，宜在 c6 之后再做。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-114aa495575972544f103218"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Eq. (conditioned) has two inequalities, H(p) ≥ H(w) + Σ_{t:w_t>0} w_t S_2(q̂_t) and that middle term ≥ S_2(q_R). The Lean statement has both, with w_t = Σ_d p(d,t) as defined in the source and q̂_t = q_R(·,t)/w_t used only when w_t > 0 (an if-then-else elsewhere, contributing zero, as the source says). The hypotheses are the same as in Prop. safe (c6), which is the stated context. This displayed result has no claim id in claims.json, and the producer correctly lists it with claims []."
+   },
+   "provenance": {
+    "whole_key": "cf46712d05bd0399996d5bf5b1ccc1c0bf6b48704d2d5de8e71cf697cf768bba",
+    "child_key": "6d31c30483d6815738076a540ec7d35e7f4dd8b3d5b5f965ac84c96fb86ed8c1",
+    "whole_proposal_sha256": "33f65f214238e6d2c915ed03eedbef74c5a618e5a3155edbfe8aa528282a2446",
+    "whole_audit_sha256": "0725f91c34ae9a56768051dfe8961cdb8665a62f16e31dab6429e323da6a8272",
+    "proposal_sha256": "f28cc11451b738eafc541f45beb185808031d0b58669f021c003a8b1ea622115",
+    "audit_sha256": "3ec30b9e0064a03668c023e99bdbbe81048e14edc7f20e1eaeaf6cffedd28a22"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

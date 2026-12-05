@@ -1,0 +1,685 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hsw17",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24415598-weighted-and-rank-two-extensions-of-patel-s-proof-hemmer-straub-westrem-s",
+  "revision": "a51b2d642f7eb52e2cd342057142e847dd306a43",
+  "tree": "5f0bcdb0ad4b4a8301cd4faaa6211345150956b7"
+ },
+ "archive_sha256": "6c58efc85d339fe6951a94d471e7e28950e701bd4a5685c6a041e8c46f39ae1d",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24415598\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24415599\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21940, \"sha256\": \"6c58efc85d339fe6951a94d471e7e28950e701bd4a5685c6a041e8c46f39ae1d\", \"url\": \"/api/v1/collected-papers/hsw17/files/source?version=2\"}, \"work\": \"hsw17\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-50531bde05f03fe3a711e5d0",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 3313..3614 sha256 03d8aa977cc2ab7ec64dccaeb89f7e06743841bdd5266dc7b32b23011d4aa017; quote_2: bytes 2499..2713 sha256 40ac383f27e08616d93591f341cc84d28be45babb5c621500bd7f415d9f665fb"
+   },
+   "lean": "import Mathlib\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables (for `d = 3`: `(x-y)(x-z)(y-z)`). -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a triple -/\ndef hswTriple (μ : Fin 3 → ℕ) : ℕ → ℕ := fun i => if h : i < 3 then μ ⟨i, h⟩ else 0\n\n/-- `R_3(2n)`: partitions of `2n` with at most three parts, all even (as padded triples). -/\nnoncomputable def hswR3 (n : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 (2 * n)).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ ∀ i, Even (μ i))\n\n/-- `L_λ = ∑_{τ ∈ Ev(λ)} (-1)^{ℓ(τ)} ∑_{μ ∈ R_3(2n)} χ^μ_τ`, where `n = |λ|`. -/\nnoncomputable def hswL (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => (-1 : ℤ) ^ τ.card *\n     ∑ μ ∈ hswR3 parts.sum, hswChi 3 (hswTriple μ) τ)).sum\n\n/-- `B_λ = ∑_{τ ∈ Ev(λ)} χ^{(n,n)}_τ`, where `n = |λ|`. -/\nnoncomputable def hswB (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => hswChi 3 (hswTriple ![parts.sum, parts.sum, 0]) τ)).sum\n\n/-- `z_λ = ∏_k k^{m_k} m_k!`. -/\ndef hswZ (parts : Multiset ℕ) : ℕ :=\n  ∏ k ∈ parts.toFinset, k ^ (parts.count k) * (parts.count k).factorial\n\n/-- `L_n = ∑_{λ ⊢ n} L_λ / z_λ` (for `n = 0` this is the empty-partition value `1`). -/\nnoncomputable def hswLn (n : ℕ) : ℚ :=\n  ∑ lam : Nat.Partition n, (hswL lam.parts : ℚ) / (hswZ lam.parts : ℚ)\n\n/-- `B_n = ∑_{λ ⊢ n} B_λ / z_λ`. -/\nnoncomputable def hswBn (n : ℕ) : ℚ :=\n  ∑ lam : Nat.Partition n, (hswB lam.parts : ℚ) / (hswZ lam.parts : ℚ)\n\n/-- Theorem (note.tex, Theorem `thm:weighted`). The generating function identity\n`∑ L_n t^n = (1-t^2)^{-3}` is encoded as `(∑ L_n t^n) * (1 - t^2)^3 = 1` in `ℚ⟦t⟧`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n →\n    hswLn n = hswBn n ∧\n    hswLn n = (if Even n then (((n / 2 + 2).choose 2 : ℕ) : ℚ) else 0)) ∧\n  hswLn 0 = 1 ∧ hswBn 0 = 1 ∧\n  PowerSeries.mk hswLn * (1 - PowerSeries.X ^ 2) ^ 3 = 1 ∧\n  PowerSeries.mk hswBn * (1 - PowerSeries.X ^ 2) ^ 3 = 1\n",
+   "target_sha256": "b4e33efcecebcbcc8a9393076e3cfe716c8be44cfb5960b5d9b5ad4610ec42a8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b4e33efcecebcbcc8a9393076e3cfe716c8be44cfb5960b5d9b5ad4610ec42a8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:27.535142958Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $\\lambda=(a_1,\\dots,a_r)\\vdash n$: $m_k$ = multiplicity of $k$, $z_\\lambda=\\prod_k k^{m_k}m_k!$. $\\Ev(\\lambda)$ is the multiset (size $2^r$, multiplicities kept) of partitions of $2n$ obtained by replacing each part $a_i$ by $(2a_i)$ or $(a_i,a_i)$. $\\chi^\\mu_\\tau$ is the irreducible character of $S_{2n}$ indexed by $\\mu$ at cycle type $\\tau$; by the Frobenius formula (used in the note, eq. before $L_\\lambda=E_{2n}(F_-)$) $\\chi^\\mu_\\tau=[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\Delta p_\\tau$ for $\\ell(\\mu)\\le3$, $\\Delta=(x-y)(x-z)(y-z)$, $p_\\tau=\\prod_{a\\in\\tau}(x^a+y^a+z^a)$. $\\R_3(2n)$ = partitions of $2n$ with at most three parts, all even. $L_\\lambda=\\sum_{\\tau\\in\\Ev(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\R_3(2n)}\\chi^\\mu_\\tau$, $B_\\lambda=\\sum_{\\tau\\in\\Ev(\\lambda)}\\chi^{(n,n)}_\\tau$, $L_n=\\sum_{\\lambda\\vdash n}L_\\lambda/z_\\lambda$, $B_n=\\sum_{\\lambda\\vdash n}B_\\lambda/z_\\lambda$.",
+     "domains": "$n\\in\\mathbb N$; $\\lambda$ ranges over integer partitions of $n$; $L_n,B_n\\in\\mathbb Q$; generating functions in $\\mathbb Q[[t]]$.",
+     "quantifiers": "For all $n\\ge1$: $L_n=B_n$ and $L_n=\\binom{n/2+2}{2}$ if $n$ even, $0$ if odd. Plus the generating-function identity over all $n\\ge0$.",
+     "assumptions": "$n\\ge1$ for the closed form; for the generating function the empty-partition value $L_0=B_0=1$.",
+     "conclusions": "$L_n=B_n=\\binom{n/2+2}{2}$ ($n$ even), $=0$ ($n$ odd), for $n\\ge1$; and $\\sum_{n\\ge0}L_nt^n=\\sum_{n\\ge0}B_nt^n=(1-t^2)^{-3}$.",
+     "boundaries": "$n=0$ is covered only by the convention $L_0=B_0=1$ (which also holds for the empty partition with the given definitions: $\\Ev(\\varnothing)=\\{\\varnothing\\}$, $\\chi^{\\varnothing}_{\\varnothing}=1$). Odd $n$ give $0$.",
+     "nonvacuity": "Every $n\\ge1$ has partitions; e.g. $n=2$: value $\\binom{3}{2}=3$; the note's $q$-series check $1+3q^2-\\dots$ and verify.py check $0\\le n\\le8$.",
+     "why_useful": "Answers HSW's Conjecture 17 (eq. (6.1)) and identifies the weighted sums with the Hilbert series of $\\mathbb C[V\\oplus V]^{SL_2}$, $V$ binary quadratics (Benanti et al.).",
+     "prerequisites": "Lemma (Patel's pointwise identity, c3); cycle-index identity $\\exp(\\sum_k a_k t^k/k)$ for $z_\\lambda^{-1}$-weighted sums; Frobenius character formula; constant-term computation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted Ev character averages equal $\\binom{n/2+2}{2}$ (Hemmer–Straub–Westrem Conjecture 17)",
+     "statement": "For a partition $\\lambda=(a_1,\\dots,a_r)\\vdash n$, let $\\mathrm{Ev}(\\lambda)$ be the multiset of $2^r$ partitions of $2n$ obtained by replacing each part $a_i$ independently by $(2a_i)$ or $(a_i,a_i)$ (all $2^r$ choices are counted, even when they give equal partitions). Let $\\chi^\\mu_\\tau$ be the irreducible character of $S_{2n}$ indexed by $\\mu$ at cycle type $\\tau$; for $\\ell(\\mu)\\le 3$ it equals the Frobenius coefficient $[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\,\\Delta\\,p_\\tau$, where $\\Delta=(x-y)(x-z)(y-z)$ and $p_\\tau=\\prod_{a\\in\\tau}(x^a+y^a+z^a)$. Let $\\mathcal R_3(2n)$ be the partitions of $2n$ with at most three parts, all even, and $z_\\lambda=\\prod_k k^{m_k}m_k!$ ($m_k$ the multiplicity of $k$). Put $L_\\lambda=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\mathcal R_3(2n)}\\chi^\\mu_\\tau$, $B_\\lambda=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}\\chi^{(n,n)}_\\tau$, $L_n=\\sum_{\\lambda\\vdash n}L_\\lambda/z_\\lambda$ and $B_n=\\sum_{\\lambda\\vdash n}B_\\lambda/z_\\lambda$. Then for every $n\\ge1$, $L_n=B_n=\\binom{n/2+2}{2}$ if $n$ is even and $L_n=B_n=0$ if $n$ is odd. With $L_0=B_0=1$, $\\sum_{n\\ge0}L_nt^n=\\sum_{n\\ge0}B_nt^n=(1-t^2)^{-3}$.",
+     "motivation": "Hemmer, Straub and Westrem conjectured this evaluation of the centralizer-weighted character sums. The common value is the Hilbert series of the invariants of two binary quadratics (Benanti et al.), which links these character sums to classical invariant theory.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, extending Patel's pointwise proof. It is Conjecture 17 (eq. (6.1)) of Hemmer–Straub–Westrem; the equivalent Hilbert series was evaluated earlier by Benanti et al. (2012).",
+     "contribution": "By Patel's pointwise identity, $L_\\lambda=B_\\lambda=2^r\\,\\mathrm{CT}_u((1-u^{-1})Q_\\lambda)$. Summing over $\\lambda$ with weights $1/z_\\lambda$ via the cycle-index exponential formula turns the average into a single constant term, which equals $(1-t^2)^{-3}$. Reading off coefficients gives the closed form."
+    },
+    "zh": {
+     "title": "加权 Ev 特征标平均值等于 $\\binom{n/2+2}{2}$（Hemmer–Straub–Westrem 猜想 17）",
+     "statement": "对分拆 $\\lambda=(a_1,\\dots,a_r)\\vdash n$，令 $\\mathrm{Ev}(\\lambda)$ 为 $2n$ 的 $2^r$ 个分拆构成的多重集：把每个部分 $a_i$ 独立地替换为 $(2a_i)$ 或 $(a_i,a_i)$（全部 $2^r$ 种选择都计入，即使得到相同的分拆）。设 $\\chi^\\mu_\\tau$ 为 $S_{2n}$ 中由 $\\mu$ 标记的不可约特征标在轮换型 $\\tau$ 处的取值；当 $\\ell(\\mu)\\le3$ 时它等于 Frobenius 系数 $[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\,\\Delta\\,p_\\tau$，其中 $\\Delta=(x-y)(x-z)(y-z)$，$p_\\tau=\\prod_{a\\in\\tau}(x^a+y^a+z^a)$。设 $\\mathcal R_3(2n)$ 为 $2n$ 的至多三个部分且各部分均为偶数的分拆全体，$z_\\lambda=\\prod_k k^{m_k}m_k!$（$m_k$ 为 $k$ 的重数）。令 $L_\\lambda=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\mathcal R_3(2n)}\\chi^\\mu_\\tau$，$B_\\lambda=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}\\chi^{(n,n)}_\\tau$，$L_n=\\sum_{\\lambda\\vdash n}L_\\lambda/z_\\lambda$，$B_n=\\sum_{\\lambda\\vdash n}B_\\lambda/z_\\lambda$。则对每个 $n\\ge1$，当 $n$ 为偶数时 $L_n=B_n=\\binom{n/2+2}{2}$，当 $n$ 为奇数时 $L_n=B_n=0$。约定 $L_0=B_0=1$，则 $\\sum_{n\\ge0}L_nt^n=\\sum_{n\\ge0}B_nt^n=(1-t^2)^{-3}$。",
+     "motivation": "Hemmer、Straub 与 Westrem 猜想了这种以中心化子加权的特征标和的取值。其公共值是两个二元二次型不变量的 Hilbert 级数（Benanti 等），从而把这些特征标和与经典不变量理论联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，推广了 Patel 的逐点证明。这是 Hemmer–Straub–Westrem 的猜想 17（式 (6.1)）；等价的 Hilbert 级数此前已由 Benanti 等（2012）算出。",
+     "contribution": "由 Patel 的逐点恒等式，$L_\\lambda=B_\\lambda=2^r\\,\\mathrm{CT}_u((1-u^{-1})Q_\\lambda)$。借助轮换指标的指数公式按权 $1/z_\\lambda$ 对 $\\lambda$ 求和，平均值化为单个常数项，其值为 $(1-t^2)^{-3}$。比较系数即得闭式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the headline theorem, but its proof needs the pointwise identity and a generating-function computation.",
+     "zh": "这是主定理，但其证明需要逐点恒等式及母函数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-fcb0a83b24a36cde40018f4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hswEvList` puts both options {2a} and {a,a} into a Multiset via cons-insert, so all 2^r choices are kept with multiplicity, as the source requires. Ev(∅)={∅}, the sign (-1)^{τ.card} is (-1)^{ℓ(τ)}, R_3(2n) is the even weakly decreasing triples summing to 2n, B uses μ=(n,n,0), and z_λ=∏k^{m_k}m_k!. L_n and B_n sum over `Nat.Partition n` in ℚ. The conclusion has the n≥1 closed form, with exact n/2 under `Even n`, the convention L_0=B_0=1 (which in fact holds under these definitions), and (1-t^2)^{-3} encoded as `mk L * (1-X^2)^3 = 1`. That encoding is equivalent because (1-X^2)^3 is a unit. This is exactly Theorem 1."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "34368a3d990acf43cc0f2a89e930bc3874d7651e3465c1b31df26dadd599236b",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "0dc36919ee8b85209e0766ec2fd4548ac03709f88edf3fdd37628e1ec0a61dd2",
+    "audit_sha256": "7b13f7f1535fbcc977c9f98dcccb71ba6e1343d5790e63c4f04ce8b67220e14f"
+   }
+  },
+  {
+   "id": "direct-d3552f9459b7cf93fba1224d",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 5792..5939 sha256 5ed551f6a37b57ad4e2baf51d419a662fcfb11b7712775facef06d1eb63750f0; quote_2: bytes 5349..5478 sha256 e017439b53bb761ea6464a233cf08e4241da2f5462f41723650a965341934636"
+   },
+   "lean": "import Mathlib\n\n/-- `Δ = (x-y)(x-z)(y-z)` in `ℚ[x,y,z]` with `(x,y,z) = (X 0, X 1, X 2)` (note.tex §2). -/\nnoncomputable def hswDelta : MvPolynomial (Fin 3) ℚ :=\n  (MvPolynomial.X 0 - MvPolynomial.X 1) * (MvPolynomial.X 0 - MvPolynomial.X 2) *\n    (MvPolynomial.X 1 - MvPolynomial.X 2)\n\n/-- `S_3(m)`: weakly decreasing triples of nonnegative integers summing to `m` whose\nentries all have the same parity (note.tex §2). -/\nnoncomputable def hswS3 (m : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 m).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ μ 0 % 2 = μ 1 % 2 ∧ μ 1 % 2 = μ 2 % 2)\n\n/-- `E_m(F) = ∑_{μ ∈ S_3(m)} [x^{μ_1+2} y^{μ_2+1} z^{μ_3}] Δ F`. -/\nnoncomputable def hswE (m : ℕ) (F : MvPolynomial (Fin 3) ℚ) : ℚ :=\n  ∑ μ ∈ hswS3 m,\n    (hswDelta * F).coeff (Finsupp.equivFunOnFinite.symm ![μ 0 + 2, μ 1 + 1, μ 2])\n\n/-- Lemma (Patel's Schur detector), note.tex eq. (detector):\n`E_m(F) = ([u^m] - [u^{m+1}]) F(u^2, u, 1)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ) (F : MvPolynomial (Fin 3) ℚ), F.IsSymmetric → F.IsHomogeneous m →\n    hswE m F =\n      (MvPolynomial.aeval ![(Polynomial.X : Polynomial ℚ) ^ 2, Polynomial.X, 1] F).coeff m -\n      (MvPolynomial.aeval ![(Polynomial.X : Polynomial ℚ) ^ 2, Polynomial.X, 1] F).coeff (m + 1)\n",
+   "target_sha256": "246c465eb417e04c693e4fdcf936b7faea8cba677b9750b340c7f0c7e79c5ff3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "246c465eb417e04c693e4fdcf936b7faea8cba677b9750b340c7f0c7e79c5ff3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:37.317067981Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Delta=(x-y)(x-z)(y-z)$. $\\mathcal S_3(m)$: weakly decreasing triples $(\\mu_1,\\mu_2,\\mu_3)$ of nonnegative integers with sum $m$ and all entries of the same parity. $E_m(F)=\\sum_{\\mu\\in\\mathcal S_3(m)}[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\Delta F$.",
+     "domains": "$m\\in\\mathbb N$, $F\\in\\mathbb Q[x,y,z]$.",
+     "quantifiers": "For all $m\\ge0$ and all symmetric $F$ homogeneous of degree $m$.",
+     "assumptions": "$F$ symmetric under permutations of $x,y,z$; $F$ homogeneous of degree $m$.",
+     "conclusions": "$E_m(F)=[u^m]F(u^2,u,1)-[u^{m+1}]F(u^2,u,1)$.",
+     "boundaries": "$m=0$ included (then $F$ is constant $c$ and both sides equal $c$). $F=0$ allowed.",
+     "nonvacuity": "E.g. $F=(x+y+z)^m$ (used in Corollary cor:riordan) or $F_-=\\prod_i(p_{a_i}^2-p_{2a_i})$ in the pointwise lemma.",
+     "why_useful": "Converts the sum of same-parity Schur coefficients of $F$ into adjacent coefficients of a one-variable specialization; this is the engine of the pointwise identity and the Riordan formula.",
+     "prerequisites": "Schur basis expansion of symmetric polynomials in three variables, bialternant formula, principal specialization of $s_{(a,b,c)}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Patel's same-parity Schur detector",
+     "statement": "Let $\\Delta=(x-y)(x-z)(y-z)$ and let $\\mathcal S_3(m)$ be the set of weakly decreasing triples $(\\mu_1,\\mu_2,\\mu_3)$ of nonnegative integers with sum $m$ whose entries all have the same parity. For $F\\in\\mathbb Q[x,y,z]$ put $E_m(F)=\\sum_{\\mu\\in\\mathcal S_3(m)}[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\,\\Delta F$. Then for every $m\\ge0$ and every symmetric homogeneous $F$ of degree $m$, $E_m(F)=[u^m]F(u^2,u,1)-[u^{m+1}]F(u^2,u,1)$.",
+     "motivation": "It converts a sum of same-parity Schur coefficients of a symmetric polynomial into two adjacent coefficients of a one-variable specialization. This is the engine behind the pointwise identity and the Riordan formula.",
+     "credit": "Due to Patel (MathDB 370115, Solution 1); the full proof is written out by Ma and Zhang in this note.",
+     "contribution": "Expand $F$ in the Schur basis, so that $[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\Delta F$ is the coefficient of $s_\\mu$. The principal specialization $(x,y,z)\\mapsto(u^2,u,1)$ of each Schur function follows from the bialternant formula. Summing over same-parity $\\mu$ then collapses to the difference of two adjacent coefficients."
+    },
+    "zh": {
+     "title": "Patel 的同奇偶 Schur 检测器",
+     "statement": "设 $\\Delta=(x-y)(x-z)(y-z)$，$\\mathcal S_3(m)$ 为弱递减的非负整数三元组 $(\\mu_1,\\mu_2,\\mu_3)$ 的集合，其和为 $m$ 且三个分量奇偶性相同。对 $F\\in\\mathbb Q[x,y,z]$ 令 $E_m(F)=\\sum_{\\mu\\in\\mathcal S_3(m)}[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\,\\Delta F$。则对每个 $m\\ge0$ 与每个 $m$ 次对称齐次多项式 $F$，有 $E_m(F)=[u^m]F(u^2,u,1)-[u^{m+1}]F(u^2,u,1)$。",
+     "motivation": "它把对称多项式中同奇偶 Schur 系数之和转化为一元特化中相邻两个系数，是逐点恒等式与 Riordan 公式的核心工具。",
+     "credit": "归功于 Patel（MathDB 370115，解法 1）；完整证明由 Ma 与 Zhang 在本文中写出。",
+     "contribution": "将 $F$ 按 Schur 基展开，则 $[x^{\\mu_1+2}y^{\\mu_2+1}z^{\\mu_3}]\\Delta F$ 即 $s_\\mu$ 的系数。各 Schur 函数在主特化 $(x,y,z)\\mapsto(u^2,u,1)$ 下的值由双交替式公式得到。对同奇偶的 $\\mu$ 求和后，结果化为相邻两个系数之差。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained statement about three-variable symmetric polynomials; no character theory is needed to understand or attack it.",
+     "zh": "这是关于三变量对称多项式的自足命题，理解和着手证明都不需要特征标理论。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hswDelta` is (x-y)(x-z)(y-z), and `hswS3 m` is the weakly decreasing triples summing to m with equal parities, which is S_3(m). E_m extracts the coefficient of x^{μ0+2}y^{μ1+1}z^{μ2} in ΔF. The hypotheses `F.IsSymmetric` and `F.IsHomogeneous m` are exactly the source's, and m=0 is included. The right side evaluates F at (u^2,u,1) with `aeval ![X^2, X, 1]` and takes [u^m]-[u^{m+1}], which is exactly eq. (detector)."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "ac8a0ee69b934fdf50fed27fba5b944b224b64230be17abf6b646ae667b9db5c",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "540d6061fd2c192d1409e36ef674d2b7ef83a314b088f2711be3f56fcc914501",
+    "audit_sha256": "d7cbf14c541c392bebed878f73543ac782b77a13c929af813cb5aaed82c61f76"
+   }
+  },
+  {
+   "id": "direct-fcb0a83b24a36cde40018f4f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 7550..7770 sha256 9a216ff8801ea78552fe9bbe93887b4a4d65d9e399540dad91984c5b2cc6e364"
+   },
+   "lean": "import Mathlib\n\nopen LaurentPolynomial\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables (for `d = 3`: `(x-y)(x-z)(y-z)`). -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a triple -/\ndef hswTriple (μ : Fin 3 → ℕ) : ℕ → ℕ := fun i => if h : i < 3 then μ ⟨i, h⟩ else 0\n\n/-- `R_3(2n)`: partitions of `2n` with at most three parts, all even (as padded triples). -/\nnoncomputable def hswR3 (n : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 (2 * n)).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ ∀ i, Even (μ i))\n\n/-- `L_λ = ∑_{τ ∈ Ev(λ)} (-1)^{ℓ(τ)} ∑_{μ ∈ R_3(2n)} χ^μ_τ`, where `n = |λ|`. -/\nnoncomputable def hswL (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => (-1 : ℤ) ^ τ.card *\n     ∑ μ ∈ hswR3 parts.sum, hswChi 3 (hswTriple μ) τ)).sum\n\n/-- `B_λ = ∑_{τ ∈ Ev(λ)} χ^{(n,n)}_τ`, where `n = |λ|`. -/\nnoncomputable def hswB (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => hswChi 3 (hswTriple ![parts.sum, parts.sum, 0]) τ)).sum\n\n/-- `Q_λ(u) = ∏_i (u^{-a_i} + 1 + u^{a_i})`. -/\nnoncomputable def hswQ (parts : Multiset ℕ) : LaurentPolynomial ℤ :=\n  (parts.map (fun a => T (-(a : ℤ)) + 1 + T (a : ℤ))).prod\n\n/-- `CT_u = [u^0]`: the coefficient of `u^0` of a Laurent polynomial. -/\nnoncomputable def hswCT (p : LaurentPolynomial ℤ) : ℤ := p.coeff 0\n\n/-- Lemma (Patel's pointwise identity), note.tex eq. (pointwise). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ lam : Nat.Partition n,\n    hswL lam.parts = hswB lam.parts ∧\n    hswB lam.parts = 2 ^ lam.parts.card * hswCT ((1 - T (-1)) * hswQ lam.parts)\n",
+   "target_sha256": "370a73e790f01c33be3389045ea9906a08409d3a8436404a0c55e15fb975824c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "370a73e790f01c33be3389045ea9906a08409d3a8436404a0c55e15fb975824c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:47.503198861Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Ev(\\lambda)$, $\\chi^\\mu_\\tau$, $\\R_3(2n)$, $L_\\lambda$, $B_\\lambda$ as in c1. $Q_\\lambda(u)=\\prod_{i=1}^r(u^{-a_i}+1+u^{a_i})\\in\\mathbb Z[u,u^{-1}]$, $\\CT_u=[u^0]$.",
+     "domains": "$n\\ge1$ integer, $\\lambda$ a partition of $n$ with $r$ parts; values in $\\mathbb Z$.",
+     "quantifiers": "For all $n\\ge1$ and all $\\lambda\\vdash n$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$L_\\lambda=B_\\lambda=2^r\\CT_u((1-u^{-1})Q_\\lambda(u))$.",
+     "boundaries": "$n=0$ excluded in the source (the empty partition is handled by convention elsewhere).",
+     "nonvacuity": "Source example: $\\lambda=(2,1)$ gives $L_\\lambda=B_\\lambda=4(1-2)=-4$.",
+     "why_useful": "Gives HSW's pointwise Conjecture 6 (eq. (2.4)) for all mixed part sizes; all weighted results (Theorem, q-series, arbitrary weights, gcd and equal-part corollaries) follow from it.",
+     "prerequisites": "Schur detector (c2), Frobenius character formula, expansion of $\\prod_i(p_{a_i}^2\\mp p_{2a_i})$ over $\\Ev$ (Westrem's factorization in three variables)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Pointwise identity $L_\\lambda=B_\\lambda=2^r\\,\\mathrm{CT}\\big((1-u^{-1})Q_\\lambda\\big)$ (Hemmer–Straub–Westrem Conjecture 6)",
+     "statement": "With $\\mathrm{Ev}(\\lambda)$, $\\chi^\\mu_\\tau$ (Frobenius coefficient for $\\ell(\\mu)\\le3$), $\\mathcal R_3(2n)$, $L_\\lambda$ and $B_\\lambda$ as in the main theorem (c1), let $Q_\\lambda(u)=\\prod_{i=1}^r(u^{-a_i}+1+u^{a_i})\\in\\mathbb Z[u,u^{-1}]$. Then for every $n\\ge1$ and every $\\lambda=(a_1,\\dots,a_r)\\vdash n$, $L_\\lambda=B_\\lambda=2^r\\,[u^0]\\big((1-u^{-1})Q_\\lambda(u)\\big)$. For example $\\lambda=(2,1)$ gives $L_\\lambda=B_\\lambda=-4$.",
+     "motivation": "This proves, for all mixed part sizes, the pointwise form of the Hemmer–Straub–Westrem conjecture. The weighted sums, the $q$-series, the gcd formula and the equal-part cases all follow from it.",
+     "credit": "Proved by Patel (MathDB 370115, Solution 1); this note supplies the complete coefficient argument. It was conjectured by Hemmer–Straub–Westrem (Conjecture 6) and builds on Westrem's factorization.",
+     "contribution": "Westrem's factorization expands the signed sum over $\\mathrm{Ev}(\\lambda)$ of power-sum products into a symmetric polynomial of degree $2n$ in three variables. The Frobenius formula turns $L_\\lambda$ and $B_\\lambda$ into same-parity Schur coefficient sums of it, to which the detector (c2) applies. Both reduce to the same constant term."
+    },
+    "zh": {
+     "title": "逐点恒等式 $L_\\lambda=B_\\lambda=2^r\\,\\mathrm{CT}\\big((1-u^{-1})Q_\\lambda\\big)$（Hemmer–Straub–Westrem 猜想 6）",
+     "statement": "设 $\\mathrm{Ev}(\\lambda)$、$\\chi^\\mu_\\tau$（$\\ell(\\mu)\\le3$ 时为 Frobenius 系数）、$\\mathcal R_3(2n)$、$L_\\lambda$、$B_\\lambda$ 同主定理（c1），并令 $Q_\\lambda(u)=\\prod_{i=1}^r(u^{-a_i}+1+u^{a_i})\\in\\mathbb Z[u,u^{-1}]$。则对每个 $n\\ge1$ 及每个 $\\lambda=(a_1,\\dots,a_r)\\vdash n$，有 $L_\\lambda=B_\\lambda=2^r\\,[u^0]\\big((1-u^{-1})Q_\\lambda(u)\\big)$。例如 $\\lambda=(2,1)$ 时 $L_\\lambda=B_\\lambda=-4$。",
+     "motivation": "这对所有混合部分大小证明了 Hemmer–Straub–Westrem 猜想的逐点形式。加权和、$q$-级数、最大公约数公式及等部分情形均由它推出。",
+     "credit": "由 Patel 证明（MathDB 370115，解法 1）；本文给出完整的系数论证。它由 Hemmer–Straub–Westrem 提出（猜想 6），并建立在 Westrem 的分解之上。",
+     "contribution": "Westrem 的分解把 $\\mathrm{Ev}(\\lambda)$ 上幂和乘积的带符号和展开为三变量的 $2n$ 次对称多项式。Frobenius 公式把 $L_\\lambda$ 与 $B_\\lambda$ 化为它的同奇偶 Schur 系数和，再应用检测器（c2）。两者归结为同一常数项。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Central lemma of the paper; it is a direct application of c2 but requires the Frobenius formula and Westrem's factorization.",
+     "zh": "本文的核心引理；它是 c2 的直接应用，但需要 Frobenius 公式与 Westrem 分解。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d3552f9459b7cf93fba1224d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "L_λ and B_λ are defined as in c1. Q_λ = ∏(T(-a)+1+T(a)) in ℤ[u,u^{-1}], CT is `coeff 0`, the factor is (1-T(-1)), and r = `parts.card`. The quantifiers are n≥1 and all λ⊢n, with conclusion L=B ∧ B=2^r·CT((1-u^{-1})Q_λ), exactly as in the source's Lemma (pointwise). Nothing is added or dropped, and the source's example λ=(2,1) giving -4 shows the statement is nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "8768e127a2d8679fd1c71a3e013cc67fe252ce494091341cbadbb62b770bbd7d",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "14fefcd8dfa6b3478d6d409a351482f31e4e3a7157a9fcabcd07d05e1a518f41",
+    "audit_sha256": "d8870b807aa5a00a1f7f7b469d5b92a76df37d7c2f69606d6fa55b99fd5a0e45"
+   }
+  },
+  {
+   "id": "direct-8af3028feb28425af8c9977a",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 9965..10130 sha256 f0d051b4c461ade82634f207d2d97c33b072f5c0a1067f058b848e22bb737cb1; quote_2: bytes 9363..9541 sha256 05d8ffadf0cf6f3918a903e3c71b73e094f894b1a5839e3ad531a3956903dcd5"
+   },
+   "lean": "import Mathlib\n\nopen LaurentPolynomial\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables (for `d = 3`: `(x-y)(x-z)(y-z)`). -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a triple -/\ndef hswTriple (μ : Fin 3 → ℕ) : ℕ → ℕ := fun i => if h : i < 3 then μ ⟨i, h⟩ else 0\n\n/-- `R_3(2n)`: partitions of `2n` with at most three parts, all even (as padded triples). -/\nnoncomputable def hswR3 (n : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 (2 * n)).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ ∀ i, Even (μ i))\n\n/-- `L_λ = ∑_{τ ∈ Ev(λ)} (-1)^{ℓ(τ)} ∑_{μ ∈ R_3(2n)} χ^μ_τ`, where `n = |λ|`. -/\nnoncomputable def hswL (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => (-1 : ℤ) ^ τ.card *\n     ∑ μ ∈ hswR3 parts.sum, hswChi 3 (hswTriple μ) τ)).sum\n\n/-- `B_λ = ∑_{τ ∈ Ev(λ)} χ^{(n,n)}_τ`, where `n = |λ|`. -/\nnoncomputable def hswB (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => hswChi 3 (hswTriple ![parts.sum, parts.sum, 0]) τ)).sum\n\n/-- `S_3(m)`: weakly decreasing triples of nonnegative integers summing to `m` whose\nentries all have the same parity (note.tex §2). -/\nnoncomputable def hswS3 (m : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 m).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ μ 0 % 2 = μ 1 % 2 ∧ μ 1 % 2 = μ 2 % 2)\n\n/-- number of letters `c` among the first `j` letters of a word `w`. -/\ndef hswCnt {m : ℕ} (w : Fin m → Fin 3) (j : ℕ) (c : Fin 3) : ℕ :=\n  (Finset.univ.filter (fun i : Fin m => (i : ℕ) < j ∧ w i = c)).card\n\nopen Classical in\n/-- `f^μ`: number of standard Young tableaux of shape `μ` (at most three rows), counted via the\nstandard bijection with Yamanouchi (ballot) words: letter `i` of the word is the row of entry `i+1`. -/\nnoncomputable def hswSYT (m : ℕ) (μ : Fin 3 → ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin m → Fin 3 =>\n    (∀ j ∈ Finset.range (m + 1), hswCnt w j 1 ≤ hswCnt w j 0 ∧ hswCnt w j 2 ≤ hswCnt w j 1) ∧\n    (∀ c : Fin 3, hswCnt w m c = μ c))).card\n\n/-- height after the first `j` steps; step `i` is `(s i : ℤ) - 1 ∈ {-1, 0, 1}`. -/\ndef hswHeight {m : ℕ} (s : Fin m → Fin 3) (j : ℕ) : ℤ :=\n  ∑ i : Fin m, if (i : ℕ) < j then ((s i : ℕ) : ℤ) - 1 else 0\n\nopen Classical in\n/-- `R_m`: Riordan paths of length `m` (steps `(1,1),(1,0),(1,-1)` from `(0,0)` to `(m,0)`,\nnever below the axis, no horizontal step on the axis). -/\nnoncomputable def hswRiordan (m : ℕ) : ℕ :=\n  (Finset.univ.filter (fun s : Fin m → Fin 3 =>\n    (∀ j ∈ Finset.range (m + 1), 0 ≤ hswHeight s j) ∧ hswHeight s m = 0 ∧\n    (∀ i : Fin m, s i = 1 → hswHeight s i ≠ 0))).card\n\n/-- central trinomial coefficient `T_r = [u^0](u^{-1} + 1 + u)^r`. -/\nnoncomputable def hswTri (r : ℕ) : ℤ := ((T (-1) + 1 + T 1 : LaurentPolynomial ℤ) ^ r).coeff 0\n\n/-- Corollary (Riordan tableaux and equal parts), note.tex `cor:riordan`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℕ, ∑ μ ∈ hswS3 m, hswSYT m μ = hswRiordan m) ∧\n  (∀ k r : ℕ, 0 < k → 0 < r →\n    hswL (Multiset.replicate r k) = hswB (Multiset.replicate r k) ∧\n    hswB (Multiset.replicate r k) =\n      (if k = 1 then 2 ^ r * (hswRiordan r : ℤ) else 2 ^ r * hswTri r))\n",
+   "target_sha256": "6f4535e6a37542805626946340c784abcc12e70680c2c39add7cc1eaa78948b3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6f4535e6a37542805626946340c784abcc12e70680c2c39add7cc1eaa78948b3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:19:57.326741455Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f^\\mu$: number of standard Young tableaux of shape $\\mu$. $R_m$: number of Riordan paths of length $m$ (steps $(1,1),(1,0),(1,-1)$ from $(0,0)$ to $(m,0)$, never below the axis, no horizontal step on the axis). $T_r=[u^0](u^{-1}+1+u)^r$. $\\mathcal S_3(m)$ as in c2. $L_{(k^r)},B_{(k^r)}$ as in c1 for the partition with $r$ parts equal to $k$.",
+     "domains": "$m\\in\\mathbb N$; $k,r$ positive integers.",
+     "quantifiers": "(i) for all $m\\ge0$; (ii) for all $k\\ge1$, $r\\ge1$.",
+     "assumptions": "$k,r>0$ for (ii).",
+     "conclusions": "(i) $\\sum_{\\mu\\in\\mathcal S_3(m)}f^\\mu=R_m$. (ii) $L_{(k^r)}=B_{(k^r)}$, equal to $2^rR_r$ if $k=1$ and $2^rT_r$ if $k>1$.",
+     "boundaries": "$m=0$: both sides $1$; $m=1$: both sides $0$.",
+     "nonvacuity": "Any $m$, $k$, $r$; e.g. $m=2$: $f^{(2)}=1=R_2$.",
+     "why_useful": "Recovers the Riordan tableau formula (Meilhan–Suzuki, Okada, HSW Theorem 11) and the single-part-size cases of HSW Sections 4–5 from the detector and pointwise identity.",
+     "prerequisites": "c2 with $F=(x+y+z)^m$, Frobenius formula at the identity, Callan's adjacent-trinomial formula for $R_m$, c3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Riordan tableau count and equal-part evaluations",
+     "statement": "Let $f^\\mu$ be the number of standard Young tableaux of shape $\\mu$, let $\\mathcal S_3(m)$ be the weakly decreasing triples of nonnegative integers with sum $m$ and entries of equal parity, let $R_m$ be the number of Riordan paths of length $m$ (paths from $(0,0)$ to $(m,0)$ with steps $(1,1),(1,0),(1,-1)$, never below the horizontal axis, with no horizontal step on the axis), and let $T_r=[u^0](u^{-1}+1+u)^r$. Then (i) $\\sum_{\\mu\\in\\mathcal S_3(m)}f^\\mu=R_m$ for all $m\\ge0$; (ii) for positive integers $k,r$ and $\\lambda=(k^r)$ (the partition with $r$ parts equal to $k$), $L_\\lambda=B_\\lambda=2^rR_r$ if $k=1$ and $=2^rT_r$ if $k>1$ ($L_\\lambda,B_\\lambda$ as in c1).",
+     "motivation": "It recovers the known Riordan tableau formula and the single-part-size cases of Hemmer–Straub–Westrem directly from the detector and the pointwise identity.",
+     "credit": "A rederivation by Ma and Zhang. Part (i) is already known (Meilhan–Suzuki 2015, Lemma 3.7; Okada 2016, Cor. 5.5(3); Jagenteufel; Hemmer–Straub–Westrem Thm 11). For (ii), Wallach (OEIS 2014) gave $k=1$, and Hemmer–Straub–Westrem Sections 4–5 proved both sums.",
+     "contribution": "Applying the detector (c2) to $F=(x+y+z)^m$ and evaluating the Frobenius formula at the identity expresses the left side of (i) through adjacent coefficients of a trinomial power. Callan's adjacent-trinomial formula identifies this with $R_m$. Part (ii) follows by specializing the pointwise identity (c3) to $\\lambda=(k^r)$."
+    },
+    "zh": {
+     "title": "Riordan 表数目与等部分分拆的取值",
+     "statement": "设 $f^\\mu$ 为形状 $\\mu$ 的标准 Young 表数目，$\\mathcal S_3(m)$ 为和为 $m$ 且分量奇偶性相同的弱递减非负整数三元组的集合，$R_m$ 为长度 $m$ 的 Riordan 路径数（从 $(0,0)$ 到 $(m,0)$、步为 $(1,1),(1,0),(1,-1)$、不低于横轴、且在横轴上无水平步的路径），$T_r=[u^0](u^{-1}+1+u)^r$。则 (i) 对所有 $m\\ge0$，$\\sum_{\\mu\\in\\mathcal S_3(m)}f^\\mu=R_m$；(ii) 对正整数 $k,r$ 及 $\\lambda=(k^r)$（$r$ 个部分均为 $k$ 的分拆），当 $k=1$ 时 $L_\\lambda=B_\\lambda=2^rR_r$，当 $k>1$ 时 $L_\\lambda=B_\\lambda=2^rT_r$（$L_\\lambda,B_\\lambda$ 同 c1）。",
+     "motivation": "它由检测器与逐点恒等式直接恢复已知的 Riordan 表公式以及 Hemmer–Straub–Westrem 中单一部分大小的情形。",
+     "credit": "由 Ma 与 Zhang 重新推导。(i) 已为已知结果（Meilhan–Suzuki 2015，引理 3.7；Okada 2016，推论 5.5(3)；Jagenteufel；Hemmer–Straub–Westrem 定理 11）。对 (ii)，Wallach（OEIS 2014）给出 $k=1$ 情形，Hemmer–Straub–Westrem 第 4–5 节证明了两个和。",
+     "contribution": "对 $F=(x+y+z)^m$ 应用检测器（c2），并在单位元处计算 Frobenius 公式，使 (i) 的左边用三项式幂的相邻系数表示。Callan 的相邻三项式公式把它等同于 $R_m$。(ii) 由把逐点恒等式（c3）特化到 $\\lambda=(k^r)$ 得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete enumerative corollary; accessible once the detector and pointwise identity are available.",
+     "zh": "一个具体的计数推论；有了检测器与逐点恒等式后便容易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d3552f9459b7cf93fba1224d"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-fcb0a83b24a36cde40018f4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R_m counts words of steps in {-1,0,1} with every prefix height ≥0 and final height 0. The condition `s i = 1 → hswHeight s i ≠ 0` forbids horizontal steps that start on the axis, which matches the source's 'no horizontal step on that axis'. T_r = [u^0](u^{-1}+1+u)^r. The second part takes k,r>0 for the partition (k^r) = `replicate r k` and splits on k=1 versus k>1. Both formulas are exactly as in the Corollary (Riordan tableaux and equal parts)."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "4d4f9b9b6ee9c617061e7ad410f7b915ef450292c96c35c605c22ee555fee673",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "990497dbb82fa0c9a47b2f9cf79cea8f9517f2e5c4bf88110bc925777facc398",
+    "audit_sha256": "683a403c01876f6162c1df8e1349b9b25fff1126ae2b6a433f1abb1906161264"
+   }
+  },
+  {
+   "id": "direct-a8db7e27e44a493231cd5d5f",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 11739..11912 sha256 e3af35d1b92f646fa16739bfae55a1e7f96d97db11cda32a4d5ab6744273efe8"
+   },
+   "lean": "import Mathlib\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables (for `d = 3`: `(x-y)(x-z)(y-z)`). -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a triple -/\ndef hswTriple (μ : Fin 3 → ℕ) : ℕ → ℕ := fun i => if h : i < 3 then μ ⟨i, h⟩ else 0\n\n/-- `R_3(2n)`: partitions of `2n` with at most three parts, all even (as padded triples). -/\nnoncomputable def hswR3 (n : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 (2 * n)).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ ∀ i, Even (μ i))\n\n/-- `L_λ = ∑_{τ ∈ Ev(λ)} (-1)^{ℓ(τ)} ∑_{μ ∈ R_3(2n)} χ^μ_τ`, where `n = |λ|`. -/\nnoncomputable def hswL (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => (-1 : ℤ) ^ τ.card *\n     ∑ μ ∈ hswR3 parts.sum, hswChi 3 (hswTriple μ) τ)).sum\n\n/-- `B_λ = ∑_{τ ∈ Ev(λ)} χ^{(n,n)}_τ`, where `n = |λ|`. -/\nnoncomputable def hswB (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => hswChi 3 (hswTriple ![parts.sum, parts.sum, 0]) τ)).sum\n\n/-- The number of `(ε_1,…,ε_r) ∈ {-1,0,1}^r` with `∑ ε_i a_i = 0`, for the parts `a_1,…,a_r` (listed in some\norder; the count is order-independent). `ε_i` is encoded as `(e i : ℤ) - 1` with `e i : Fin 3`. -/\ndef hswBalanced (l : List ℕ) : ℕ :=\n  (Finset.univ.filter (fun e : Fin l.length → Fin 3 =>\n    ∑ i : Fin l.length, (((e i : ℕ) : ℤ) - 1) * (l.get i : ℤ) = 0)).card\n\n/-- Corollary (Common divisors), note.tex `cor:gcd`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (lam : Nat.Partition n), 1 < lam.parts.gcd →\n    hswL lam.parts = hswB lam.parts ∧\n    hswB lam.parts = 2 ^ lam.parts.card * (hswBalanced lam.parts.toList : ℤ) ∧\n    0 ≤ hswB lam.parts\n",
+   "target_sha256": "8e801fd92602ba080bb22589c0066a22340b5ce2e9e1c4193c06a0c72f244c4d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8e801fd92602ba080bb22589c0066a22340b5ce2e9e1c4193c06a0c72f244c4d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:20:06.845269183Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_\\lambda,B_\\lambda$ as in c1; $\\lambda=(a_1,\\dots,a_r)$.",
+     "domains": "$\\lambda$ a partition of some $n$; $\\epsilon\\in\\{-1,0,1\\}^r$.",
+     "quantifiers": "For all $n$ and $\\lambda\\vdash n$ with $\\gcd(a_i)>1$.",
+     "assumptions": "$\\gcd(a_1,\\dots,a_r)>1$ (forces $r\\ge1$, hence $n\\ge1$).",
+     "conclusions": "$L_\\lambda=B_\\lambda=2^r\\cdot\\#\\{\\epsilon\\in\\{-1,0,1\\}^r:\\sum_i\\epsilon_ia_i=0\\}$, which is $\\ge0$.",
+     "boundaries": "The empty partition is excluded since its gcd is $0$.",
+     "nonvacuity": "E.g. $\\lambda=(4,2)$ ($\\gcd=2$) or $(k^r)$ with $k>1$ (central trinomial case).",
+     "why_useful": "Extends the central-trinomial evaluation to mixed part sizes and gives nonnegativity of individual summands when parts share a divisor.",
+     "prerequisites": "c3 (pointwise identity)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Common-divisor formula: $L_\\lambda=B_\\lambda=2^r\\cdot\\#$ balanced sign choices",
+     "statement": "Let $\\lambda=(a_1,\\dots,a_r)$ be a partition with $\\gcd(a_1,\\dots,a_r)>1$ (so $r\\ge1$). Then $L_\\lambda=B_\\lambda=2^r\\,\\#\\{(\\epsilon_1,\\dots,\\epsilon_r)\\in\\{-1,0,1\\}^r:\\sum_i\\epsilon_ia_i=0\\}$; in particular $L_\\lambda=B_\\lambda\\ge0$ ($L_\\lambda,B_\\lambda$ as in c1).",
+     "motivation": "It extends the central-trinomial evaluation to mixed part sizes and shows that each summand is nonnegative when the parts share a common divisor.",
+     "credit": "Ma and Zhang (this note), derived from Patel's pointwise identity.",
+     "contribution": "The coefficient $[u^k]Q_\\lambda$ counts sign vectors $\\epsilon$ with $\\sum\\epsilon_ia_i=k$. When the gcd exceeds 1, only exponents divisible by the gcd occur in $Q_\\lambda$, so the coefficient of $u^1$ vanishes. The constant term of $(1-u^{-1})Q_\\lambda$ is then $[u^0]Q_\\lambda$, and the pointwise identity (c3) gives the formula."
+    },
+    "zh": {
+     "title": "公约数公式：$L_\\lambda=B_\\lambda=2^r\\cdot$（平衡符号选择的个数）",
+     "statement": "设 $\\lambda=(a_1,\\dots,a_r)$ 为分拆且 $\\gcd(a_1,\\dots,a_r)>1$（故 $r\\ge1$）。则 $L_\\lambda=B_\\lambda=2^r\\,\\#\\{(\\epsilon_1,\\dots,\\epsilon_r)\\in\\{-1,0,1\\}^r:\\sum_i\\epsilon_ia_i=0\\}$；特别地 $L_\\lambda=B_\\lambda\\ge0$（$L_\\lambda,B_\\lambda$ 同 c1）。",
+     "motivation": "它把中心三项式的取值推广到混合部分大小，并说明当各部分有公约数时每个求和项非负。",
+     "credit": "Ma 与 Zhang（本文），由 Patel 的逐点恒等式导出。",
+     "contribution": "系数 $[u^k]Q_\\lambda$ 计数满足 $\\sum\\epsilon_ia_i=k$ 的符号向量 $\\epsilon$。当最大公约数大于 1 时，$Q_\\lambda$ 中只出现该公约数的倍数次幂，故 $u^1$ 的系数为零。于是 $(1-u^{-1})Q_\\lambda$ 的常数项就是 $[u^0]Q_\\lambda$，再由逐点恒等式（c3）得到公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the pointwise identity with a clean combinatorial statement.",
+     "zh": "这是逐点恒等式的简短推论，组合陈述清晰。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-fcb0a83b24a36cde40018f4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypothesis `1 < lam.parts.gcd` is gcd(a_1,…,a_r)>1. The count `hswBalanced` takes ε_i=(e i)-1 ∈ {-1,0,1} over Fin r and requires ∑ε_i a_i=0; this encoding is a bijection, and the count does not depend on the order of the parts list. The chain L=B=2^r·#{…}≥0 is stated as three conjuncts, which is the source's statement exactly."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "5934883df3a9c142da253b628d0678c86b6c301a7b953bdbbd9ec30a82c2040b",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "f603a421064dbd9fb5c3c5f41ebf52e31699adc4fab0f8ae9b082e2d8ff9fdb4",
+    "audit_sha256": "c567b096051a4352706d9954fca0b9fc68bc3087eb584dbbaa9fcdaf67f09bd4"
+   }
+  },
+  {
+   "id": "direct-16c0e5e200da3b3ad921c658",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 12267..12386 sha256 e7f5c7b9886e05b83659de4962664e9e4423775eaf172f7357f30c61149f06e0"
+   },
+   "lean": "import Mathlib\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables. -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- parts of a partition in weakly decreasing order, padded by zeros: `μ_1 ≥ μ_2 ≥ ⋯`. -/\ndef hswSort (μ : Multiset ℕ) : ℕ → ℕ := fun i => (μ.sort (· ≥ ·)).getD i 0\n\n/-- Corollary (Vanishing above the first-row bound), note.tex `cor:row`.\nCharacters of `S_{2n}` are computed by the Frobenius formula in `2n ≥ ℓ(μ)` variables. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (lam : Nat.Partition n) (μ : Nat.Partition (2 * n)),\n    n < hswSort μ.parts 0 →\n    ((hswEv lam.parts).map (fun τ =>\n      (-1 : ℤ) ^ τ.card * hswChi (2 * n) (hswSort μ.parts) τ)).sum = 0\n",
+   "target_sha256": "e9c0ee906315acc21ae89111a2dbd988d78e58bc3ef3714009fb33423353fabc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e9c0ee906315acc21ae89111a2dbd988d78e58bc3ef3714009fb33423353fabc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:20:17.602108821Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Ev(\\lambda)$ as in c1; $\\chi^\\mu_\\tau$ the irreducible character of $S_{2n}$, given by the Frobenius formula $\\chi^\\mu_\\tau=[x_1^{\\mu_1+d-1}\\cdots x_d^{\\mu_d}]\\Delta_d p_\\tau$ for any $d\\ge\\ell(\\mu)$.",
+     "domains": "$n\\in\\mathbb N$, $\\lambda\\vdash n$, $\\mu\\vdash 2n$ arbitrary length.",
+     "quantifiers": "For all $n$, $\\lambda\\vdash n$, $\\mu\\vdash2n$ with $\\mu_1>n$.",
+     "assumptions": "$\\mu_1>n$.",
+     "conclusions": "$\\sum_{\\tau\\in\\Ev(\\lambda)}(-1)^{\\ell(\\tau)}\\chi^\\mu_\\tau=0$.",
+     "boundaries": "$\\mu_1=n$ excluded; $n=0$ is vacuous.",
+     "nonvacuity": "E.g. $n=1$, $\\lambda=(1)$, $\\mu=(2)$: $\\chi^{(2)}_{(2)}\\cdot(-1)+\\chi^{(2)}_{(1,1)}=-1+1=0$.",
+     "why_useful": "Row-wise vanishing consequence of Westrem's factorization; explains why only $\\mu$ with $\\mu_1\\le n$ contribute.",
+     "prerequisites": "Westrem's signed power-sum factorization $F_-=\\prod_i2e_2(x^{a_i})$; Frobenius formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed Ev character sums vanish when $\\mu_1>n$",
+     "statement": "For $n\\ge1$, $\\lambda\\vdash n$ and $\\mu\\vdash 2n$ with $\\mu_1>n$, $\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\chi^\\mu_\\tau=0$. Here $\\mathrm{Ev}(\\lambda)$ is the multiset of $2^r$ partitions of $2n$ obtained by replacing each part $a_i$ of $\\lambda$ independently by $(2a_i)$ or $(a_i,a_i)$, and $\\chi^\\mu_\\tau$ is the irreducible character of $S_{2n}$, given by the Frobenius formula $[x_1^{\\mu_1+d-1}\\cdots x_d^{\\mu_d}]\\Delta_dp_\\tau$ for any $d\\ge\\ell(\\mu)$.",
+     "motivation": "It explains why only $\\mu$ with $\\mu_1\\le n$ contribute to the signed Ev character sums.",
+     "credit": "First proved by Westrem (2024, Corollary 3.4); Ma and Zhang give a reproof in this note.",
+     "contribution": "The reproof rests on Westrem's factorization of the signed power-sum sum over $\\mathrm{Ev}(\\lambda)$ as $\\prod_i 2e_2(x^{a_i})$, combined with the Frobenius formula. Because of the factored form, the coefficient extraction for $\\mu$ with first row longer than $n$ gives zero."
+    },
+    "zh": {
+     "title": "当 $\\mu_1>n$ 时带符号 Ev 特征标和为零",
+     "statement": "对 $n\\ge1$、$\\lambda\\vdash n$ 及 $\\mu\\vdash 2n$ 且 $\\mu_1>n$，有 $\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\chi^\\mu_\\tau=0$。这里 $\\mathrm{Ev}(\\lambda)$ 为把 $\\lambda$ 的每个部分 $a_i$ 独立替换为 $(2a_i)$ 或 $(a_i,a_i)$ 所得的 $2n$ 的 $2^r$ 个分拆构成的多重集，$\\chi^\\mu_\\tau$ 为 $S_{2n}$ 的不可约特征标，由 Frobenius 公式 $[x_1^{\\mu_1+d-1}\\cdots x_d^{\\mu_d}]\\Delta_dp_\\tau$ 给出（任意 $d\\ge\\ell(\\mu)$）。",
+     "motivation": "它解释了为什么在带符号的 Ev 特征标和中只有 $\\mu_1\\le n$ 的 $\\mu$ 有贡献。",
+     "credit": "最早由 Westrem 证明（2024，推论 3.4）；Ma 与 Zhang 在本文中给出重新证明。",
+     "contribution": "重新证明基于 Westrem 对 $\\mathrm{Ev}(\\lambda)$ 上带符号幂和之和的分解 $\\prod_i 2e_2(x^{a_i})$，并结合 Frobenius 公式。由于这一分解形式，对第一行长于 $n$ 的 $\\mu$，系数提取得到零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained consequence of Westrem's factorization, independent of the other targets.",
+     "zh": "它是 Westrem 分解的自足推论，与其他目标无关。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "μ ranges over all partitions of 2n, and μ_1 is the largest part via `hswSort`. Characters use the Frobenius coefficient in d=2n variables with exponent μ_i+(d-1-i). This is valid because ℓ(μ)≤2n, and the coefficient does not depend on d≥ℓ(μ). The hypothesis n<μ_1 and the vanishing signed Ev-sum are exactly the source's Corollary (row vanishing). n=0 is vacuous, as in the source, and for n≥1 the hypothesis is satisfiable with μ=(2n)."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "9cd66c4ca61f6110ae8925c8eb375377cd08fb4e70a8f92767ee1f22149d2eb1",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "2ad69bb0c34df13a6540b22096a25794ee910d1af21f328b23da0e965e50cdfb",
+    "audit_sha256": "0603876d563035c4fb00e88e7bb71c51a4a952f5fbc29bdc65159300606fd8a5"
+   }
+  },
+  {
+   "id": "direct-5ede5c8cbee2b6bf2a1fab4f",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 16688..17042 sha256 8547b709b8c66d41c0b18e56fe584e248cc334bd61e19dff8c011531488c06f8"
+   },
+   "lean": "import Mathlib\n\nopen LaurentPolynomial\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables (for `d = 3`: `(x-y)(x-z)(y-z)`). -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a triple -/\ndef hswTriple (μ : Fin 3 → ℕ) : ℕ → ℕ := fun i => if h : i < 3 then μ ⟨i, h⟩ else 0\n\n/-- `R_3(2n)`: partitions of `2n` with at most three parts, all even (as padded triples). -/\nnoncomputable def hswR3 (n : ℕ) : Finset (Fin 3 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 3 (2 * n)).filter\n    (fun μ => μ 1 ≤ μ 0 ∧ μ 2 ≤ μ 1 ∧ ∀ i, Even (μ i))\n\n/-- `L_λ = ∑_{τ ∈ Ev(λ)} (-1)^{ℓ(τ)} ∑_{μ ∈ R_3(2n)} χ^μ_τ`, where `n = |λ|`. -/\nnoncomputable def hswL (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => (-1 : ℤ) ^ τ.card *\n     ∑ μ ∈ hswR3 parts.sum, hswChi 3 (hswTriple μ) τ)).sum\n\n/-- `B_λ = ∑_{τ ∈ Ev(λ)} χ^{(n,n)}_τ`, where `n = |λ|`. -/\nnoncomputable def hswB (parts : Multiset ℕ) : ℤ :=\n  ((hswEv parts).map (fun τ => hswChi 3 (hswTriple ![parts.sum, parts.sum, 0]) τ)).sum\n\n/-- `z_λ = ∏_k k^{m_k} m_k!`. -/\ndef hswZ (parts : Multiset ℕ) : ℕ :=\n  ∏ k ∈ parts.toFinset, k ^ (parts.count k) * (parts.count k).factorial\n\n/-- `[t^n]` of `∑_{n≥0} t^n ∑_{λ ⊢ n} z_λ^{-1} (∏_i w_{a_i}) X_λ`, for `X = L` or `X = B`. -/\nnoncomputable def hswLhs (A : Type) [CommRing A] [Algebra ℚ A] (w : ℕ → A)\n    (X : Multiset ℕ → ℤ) (n : ℕ) : A :=\n  ∑ lam : Nat.Partition n,\n    ((hswZ lam.parts : ℚ)⁻¹) • ((lam.parts.map w).prod * (X lam.parts : A))\n\n/-- `S(t,u) = 2 ∑_{k≥1} w_k t^k (u^k + 1 + u^{-k}) / k ∈ A[u,u⁻¹]⟦t⟧`. -/\nnoncomputable def hswS (A : Type) [CommRing A] [Algebra ℚ A] (w : ℕ → A) :\n    PowerSeries (LaurentPolynomial A) :=\n  PowerSeries.mk (fun k => if k = 0 then 0 else\n    ((2 : ℚ) / (k : ℚ)) • (LaurentPolynomial.C (w k) * (T (k : ℤ) + 1 + T (-(k : ℤ)))))\n\n/-- `[t^n] exp(S) = ∑_{j=0}^{n} [t^n] S^j / j!` (exact, since `S` has zero `t^0`-coefficient,\nso `S^j` has `t`-order at least `j`). -/\nnoncomputable def hswExpCoeff (A : Type) [CommRing A] [Algebra ℚ A] (w : ℕ → A) (n : ℕ) :\n    LaurentPolynomial A :=\n  ∑ j ∈ Finset.range (n + 1), ((j.factorial : ℚ)⁻¹) • PowerSeries.coeff n (hswS A w ^ j)\n\n/-- `[t^n] CT_u (1 - u^{-1}) exp(S)`, taken coefficientwise in `t`. -/\nnoncomputable def hswRhs (A : Type) [CommRing A] [Algebra ℚ A] (w : ℕ → A) (n : ℕ) : A :=\n  ((1 - T (-1)) * hswExpCoeff A w n).coeff 0\n\n/-- Corollary (Arbitrary multiplicative weights), note.tex `cor:weights`, stated\ncoefficientwise in `t` (equality of formal power series in `t`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (w : ℕ → A) (n : ℕ),\n    hswLhs A w hswL n = hswLhs A w hswB n ∧\n    hswLhs A w hswB n = hswRhs A w n\n",
+   "target_sha256": "2712af0b4da9131af6f011f62c18412b03692deee2638c98151f91d6fe3b83be",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2712af0b4da9131af6f011f62c18412b03692deee2638c98151f91d6fe3b83be",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:20:29.014301854Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_\\lambda,B_\\lambda,z_\\lambda$ as in c1, with $L_\\varnothing=B_\\varnothing=1$. $\\exp$ of a power series in $t$ with zero constant term, over $A[u,u^{-1}]$. $\\CT_u$ taken coefficientwise in $t$.",
+     "domains": "$A$ a commutative $\\mathbb Q$-algebra, $w:\\mathbb Z_{\\ge1}\\to A$, $t$ formal, $u$ Laurent variable.",
+     "quantifiers": "For every $A$ and every weight sequence $w$; equality of formal series in $t$ (every coefficient $n\\ge0$).",
+     "assumptions": "None beyond $A$ commutative $\\mathbb Q$-algebra.",
+     "conclusions": "$\\sum_n t^n\\sum_{\\lambda\\vdash n}z_\\lambda^{-1}(\\prod_iw_{a_i})L_\\lambda=\\sum_n t^n\\sum_{\\lambda\\vdash n}z_\\lambda^{-1}(\\prod_iw_{a_i})B_\\lambda=\\CT_u(1-u^{-1})\\exp(2\\sum_{k\\ge1}w_kt^k(u^k+1+u^{-k})/k)$.",
+     "boundaries": "$n=0$ coefficient: both sides $1$.",
+     "nonvacuity": "Any $A$ and $w$; $w_k=1$ recovers Theorem c1, $w_k=q^k/(1+q^k)$ gives the q-series corollary; README checks $w_k=(-1)^k(k+1)$.",
+     "why_useful": "A single formula covering the centralizer average, Amdeberhan's q-series ($N=1$), and any multiplicative weighting.",
+     "prerequisites": "c3 and the cycle-index (exponential formula) summation over multiplicities."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary multiplicative weights: common constant-term value",
+     "statement": "Let $A$ be a commutative $\\mathbb Q$-algebra, $w_k\\in A$ for $k\\ge1$, and $t$ a formal variable, with $L_\\varnothing=B_\\varnothing=1$ ($L_\\lambda,B_\\lambda,z_\\lambda$ as in c1). Then the series $\\sum_{n\\ge0}t^n\\sum_{\\lambda\\vdash n}z_\\lambda^{-1}\\big(\\prod_iw_{a_i}\\big)L_\\lambda$ and the same series with $B_\\lambda$ in place of $L_\\lambda$ are equal, with common value $\\mathrm{CT}_u\\,(1-u^{-1})\\exp\\!\\Big(2\\sum_{k\\ge1}\\frac{w_kt^k(u^k+1+u^{-k})}{k}\\Big)$, where the constant term in $u$ is taken coefficientwise in $t$.",
+     "motivation": "One formula covers the centralizer average, the $N=1$ case of Amdeberhan's $q$-series conjecture, and any multiplicative weighting.",
+     "credit": "Ma and Zhang (this note).",
+     "contribution": "By the pointwise identity (c3), the weighted sum is a constant term of a sum over partitions of products of factors $2w_{a_i}(u^{a_i}+1+u^{-a_i})$ weighted by $z_\\lambda^{-1}$. The cycle-index (exponential) formula resums this into the stated exponential. The choice $w_k=1$ recovers the main theorem, and $w_k=q^k/(1+q^k)$ gives the $q$-series case."
+    },
+    "zh": {
+     "title": "任意乘性权重：公共的常数项取值",
+     "statement": "设 $A$ 为交换 $\\mathbb Q$-代数，$w_k\\in A$（$k\\ge1$），$t$ 为形式变量，并设 $L_\\varnothing=B_\\varnothing=1$（$L_\\lambda,B_\\lambda,z_\\lambda$ 同 c1）。则级数 $\\sum_{n\\ge0}t^n\\sum_{\\lambda\\vdash n}z_\\lambda^{-1}\\big(\\prod_iw_{a_i}\\big)L_\\lambda$ 与把 $L_\\lambda$ 换成 $B_\\lambda$ 的对应级数相等，且公共值为 $\\mathrm{CT}_u\\,(1-u^{-1})\\exp\\!\\Big(2\\sum_{k\\ge1}\\frac{w_kt^k(u^k+1+u^{-k})}{k}\\Big)$，其中关于 $u$ 的常数项对 $t$ 的每个系数分别取。",
+     "motivation": "一个公式同时涵盖中心化子平均、Amdeberhan 的 $q$-级数猜想的 $N=1$ 情形以及任意乘性加权。",
+     "credit": "Ma 与 Zhang（本文）。",
+     "contribution": "由逐点恒等式（c3），加权和是对分拆求和、以 $z_\\lambda^{-1}$ 加权的因子 $2w_{a_i}(u^{a_i}+1+u^{-a_i})$ 乘积之和的常数项。轮换指标（指数）公式把它重组为所述的指数。取 $w_k=1$ 恢复主定理，取 $w_k=q^k/(1+q^k)$ 得到 $q$-级数情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A formal-power-series generalization of the main theorem; once c3 is known the proof is an exponential-formula resummation.",
+     "zh": "这是主定理的形式幂级数推广；已知 c3 后，证明是指数公式的重组。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-fcb0a83b24a36cde40018f4f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The left side is ∑_{λ⊢n} z_λ^{-1}(∏w_{a_i})X_λ at each t-degree n, with X_∅=1 coming from the definitions. The right side is CT_u((1-u^{-1})·[t^n]exp(S)), where S=∑_{k≥1}(2/k)w_k t^k(u^k+1+u^{-k}). [t^n]exp(S) is computed exactly as ∑_{j≤n}[t^n]S^j/j!, which is correct because S has zero constant term. Stating the identity coefficientwise in t, for every n, matches the source's 'coefficientwise' formal series identity exactly."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "8a0cdd34632ae363f8ab8f08fbe891bddc7ea8cb7597747402056cb74df74842",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "e6b102dbaf82c118f7eeeb14d49c8a351d615ce9fa18fcb990624222b803ab0b",
+    "audit_sha256": "4aca4d66f215556807d33c4e40caff389caf08e2abe211e22c1e2d702cb047ef"
+   }
+  },
+  {
+   "id": "direct-c04a114a421623441a2841ae",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9efe01c273c6c8ede41186a15848974067cac9c619766e574a46317be2aefd53",
+    "bytes": 29458,
+    "locator": "quote_1: bytes 19403..19623 sha256 db7eb4fc4fa1f63b5a9ba3c8aed4c20f21b35ee7e7949c3471ca788fe981c089; quote_2: bytes 19035..19206 sha256 19eb62d1bc9a3b6b0e34ec8cf69deb6f9f083e487ce44fdbfe7bf877e13cb643"
+   },
+   "lean": "import Mathlib\n\n/-- `Ev(λ)` (note.tex §1): the multiset obtained by independently replacing each part\n`a` by `(2a)` or by `(a,a)`; all `2^r` choices are counted with multiplicity. -/\nnoncomputable def hswEvList : List ℕ → Multiset (Multiset ℕ)\n  | [] => {0}\n  | a :: l => (hswEvList l).bind (fun τ => {(2 * a) ::ₘ τ, a ::ₘ a ::ₘ τ})\n\nnoncomputable def hswEv (parts : Multiset ℕ) : Multiset (Multiset ℕ) :=\n  hswEvList parts.toList\n\n/-- Vandermonde `Δ = ∏_{i<j} (x_i - x_j)` in `d` variables. -/\nnoncomputable def hswVdm (d : ℕ) : MvPolynomial (Fin d) ℤ :=\n  ∏ i : Fin d, ∏ j : Fin d, if i < j then (MvPolynomial.X i - MvPolynomial.X j) else 1\n\n/-- Power-sum product `p_τ = ∏_{a ∈ τ} (x_1^a + ⋯ + x_d^a)`. -/\nnoncomputable def hswPow (d : ℕ) (τ : Multiset ℕ) : MvPolynomial (Fin d) ℤ :=\n  (τ.map (fun a => ∑ i : Fin d, (MvPolynomial.X i) ^ a)).prod\n\n/-- Frobenius character formula (note.tex §2): `χ^μ_τ = [x_1^{μ_1+d-1} ⋯ x_d^{μ_d}] Δ p_τ`,\nvalid whenever `d ≥ ℓ(μ)`; `μ` is given as a zero-padded weakly decreasing sequence. -/\nnoncomputable def hswChi (d : ℕ) (μ : ℕ → ℕ) (τ : Multiset ℕ) : ℤ :=\n  (hswVdm d * hswPow d τ).coeff\n    (Finsupp.equivFunOnFinite.symm (fun i : Fin d => μ i + (d - 1 - i)))\n\n/-- zero padding of a `k`-tuple -/\ndef hswPad {k : ℕ} (μ : Fin k → ℕ) : ℕ → ℕ := fun i => if h : i < k then μ ⟨i, h⟩ else 0\n\n/-- `R_5(2n)`: even-row partitions of `2n` with at most `5` rows (padded weakly decreasing\n`5`-tuples of even entries summing to `2n`). -/\nnoncomputable def hswR5 (n : ℕ) : Finset (Fin 5 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 5 (2 * n)).filter\n    (fun μ => (∀ i j : Fin 5, i ≤ j → μ j ≤ μ i) ∧ ∀ i, Even (μ i))\n\n/-- `R_4^c(2n)`: partitions of `2n` with at most `4` rows and all columns even; for a padded\nweakly decreasing `4`-tuple this means `μ_1 = μ_2` and `μ_3 = μ_4`. -/\nnoncomputable def hswR4c (n : ℕ) : Finset (Fin 4 → ℕ) :=\n  (Finset.Nat.antidiagonalTuple 4 (2 * n)).filter\n    (fun μ => (∀ i j : Fin 4, i ≤ j → μ j ≤ μ i) ∧ μ 0 = μ 1 ∧ μ 2 = μ 3)\n\n/-- Corollary (rank-two companion), note.tex `cor:ranktwo`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ lam : Nat.Partition n,\n    ((hswEv lam.parts).map (fun τ =>\n      (-1 : ℤ) ^ τ.card * ∑ μ ∈ hswR5 n, hswChi 5 (hswPad μ) τ)).sum =\n    ((hswEv lam.parts).map (fun τ =>\n      ∑ μ ∈ hswR4c n, hswChi 4 (hswPad μ) τ)).sum\n",
+   "target_sha256": "a2928210d1c1298dd9bb8c9eabcc72d12dc33efb52f9d63c5f0b7cc947b51826",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a2928210d1c1298dd9bb8c9eabcc72d12dc33efb52f9d63c5f0b7cc947b51826",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:20:39.450074528Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\R_5(2n)$: partitions of $2n$ with at most 5 rows, all rows even. $\\R_4^c(2n)$: partitions of $2n$ with at most 4 rows and all columns even (equivalently $\\mu_1=\\mu_2$, $\\mu_3=\\mu_4$ after zero padding). $\\Ev$, $\\chi^\\mu_\\tau$ as in c1/c6.",
+     "domains": "$n\\ge1$, $\\lambda\\vdash n$; integer values.",
+     "quantifiers": "For all $n\\ge1$ and all $\\lambda\\vdash n$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$\\sum_{\\tau\\in\\Ev(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\R_5(2n)}\\chi^\\mu_\\tau=\\sum_{\\tau\\in\\Ev(\\lambda)}\\sum_{\\mu\\in\\R_4^c(2n)}\\chi^\\mu_\\tau$.",
+     "boundaries": "$n=0$ excluded in the source.",
+     "nonvacuity": "Any partition; README reports checks on all 30 partitions with $n\\le6$.",
+     "why_useful": "Answers HSW Questions 4 and 5 affirmatively for $N=2$ and (after weighting) proves Conjecture 18 for $N=2$.",
+     "prerequisites": "Drensky–Hristova invariant criteria for $O_5$ and $Sp_4$; Adams operations; the exceptional isogeny $Sp_4\\to SO_5$; Frobenius formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank-two ($N=2$) Ev identity via $Sp_4\\to SO_5$",
+     "statement": "Let $\\mathcal R_5(2n)$ be the partitions of $2n$ with at most 5 rows, all rows even, and $\\mathcal R_4^c(2n)$ the partitions of $2n$ with at most 4 rows and all columns even (equivalently $\\mu_1=\\mu_2$ and $\\mu_3=\\mu_4$ after padding with zeros). With $\\mathrm{Ev}(\\lambda)$ and the $S_{2n}$-characters $\\chi^\\mu_\\tau$ as in c1 and c6, for every $n\\ge1$ and every $\\lambda\\vdash n$: $\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\mathcal R_5(2n)}\\chi^\\mu_\\tau=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}\\sum_{\\mu\\in\\mathcal R_4^c(2n)}\\chi^\\mu_\\tau$.",
+     "motivation": "It is the rank-two ($N=2$) analogue of the source's two character identities. It answers Hemmer–Straub–Westrem's Questions 4 and 5 affirmatively for $N=2$ and, after weighting, proves their Conjecture 18 for $N=2$.",
+     "credit": "Ma and Zhang (this note), using the Drensky–Hristova invariant criteria (Cor. 2.3, 3.3) and the classical identification $Sp_4\\to SO_5$. The questions were posed by Hemmer–Straub–Westrem.",
+     "contribution": "The two sides are matched through invariants in the adjoint representation of $O_5$ and $Sp_4$, using the Drensky–Hristova criteria and Adams operations. The identification $Sp_4\\to SO_5$ relates the two representations, so the two character sums agree. The Frobenius formula translates between invariant counts and symmetric-group character sums."
+    },
+    "zh": {
+     "title": "秩二（$N=2$）Ev 恒等式：通过 $Sp_4\\to SO_5$",
+     "statement": "设 $\\mathcal R_5(2n)$ 为 $2n$ 的至多 5 行且各行均为偶数的分拆全体，$\\mathcal R_4^c(2n)$ 为 $2n$ 的至多 4 行且各列均为偶数的分拆全体（补零后等价于 $\\mu_1=\\mu_2$ 且 $\\mu_3=\\mu_4$）。$\\mathrm{Ev}(\\lambda)$ 与 $S_{2n}$ 的特征标 $\\chi^\\mu_\\tau$ 同 c1、c6。则对每个 $n\\ge1$ 及 $\\lambda\\vdash n$：$\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}(-1)^{\\ell(\\tau)}\\sum_{\\mu\\in\\mathcal R_5(2n)}\\chi^\\mu_\\tau=\\sum_{\\tau\\in\\mathrm{Ev}(\\lambda)}\\sum_{\\mu\\in\\mathcal R_4^c(2n)}\\chi^\\mu_\\tau$。",
+     "motivation": "这是原文两个特征标恒等式的秩二（$N=2$）类比，对 $N=2$ 肯定地回答了 Hemmer–Straub–Westrem 的问题 4 与 5，并在加权后证明了其猜想 18 的 $N=2$ 情形。",
+     "credit": "Ma 与 Zhang（本文），使用 Drensky–Hristova 的不变量判据（推论 2.3、3.3）及经典的 $Sp_4\\to SO_5$ 对应。这些问题由 Hemmer–Straub–Westrem 提出。",
+     "contribution": "借助 Drensky–Hristova 判据与 Adams 算子，通过 $O_5$ 与 $Sp_4$ 伴随表示中的不变量把两边联系起来。$Sp_4\\to SO_5$ 的对应关联了这两个表示，因此两个特征标和相等。Frobenius 公式用于在不变量计数与对称群特征标和之间转换。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs invariant theory of $O_5$ and $Sp_4$ (Drensky–Hristova, Adams operations), beyond the symmetric-function methods of the other targets.",
+     "zh": "需要 $O_5$ 与 $Sp_4$ 的不变量理论（Drensky–Hristova、Adams 算子），超出其他目标所用的对称函数方法。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R_5(2n) is the weakly decreasing 5-tuples of even entries summing to 2n. R_4^c(2n) is the weakly decreasing 4-tuples with μ0=μ1 and μ2=μ3, which is exactly the condition that all columns are even for at most 4 rows. Characters use the Frobenius coefficient in 5 and 4 variables respectively, valid since ℓ(μ)≤d. The quantifiers (n≥1, all λ⊢n) and the signed versus unsigned Ev-sums match the displayed identity of Corollary (rank two)."
+   },
+   "provenance": {
+    "whole_key": "12ba88cbbd4e27f36ff531b817fcf8cc15830164403bedf89008f826906fa3ad",
+    "child_key": "6441d2b5af8c9f24aa8a7f37085a72b0b7c560989ca79578fdb0a231ca9e0116",
+    "whole_proposal_sha256": "048300884c181d2ae7fe157ebfee3c00c610767019b0078959c7d8f371a86914",
+    "whole_audit_sha256": "41ac11cffcf5594e1676360e5a5e0088450b773a45de271f16df942e7f31134a",
+    "proposal_sha256": "18757cb7d08f106f1eed99daebc39bfa188fc5f7cce04c9915e2df8f11c2ad50",
+    "audit_sha256": "29ed2ba646d7efaf42e19b233294ecd52b9647f00adc8d246e886e5d81814feb"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s7"
+   ],
+   "title": "N=1 case of Amdeberhan's q-series conjecture",
+   "reason": "trivial_specialization_of:c3 — the identity follows termwise by multiplying the pointwise equality L_λ=B_λ (c3) by g_λ(q)/z_λ and summing; it is also the special case w_k=q^k/(1+q^k) of c7."
+  }
+ ]
+}

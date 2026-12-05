@@ -1,0 +1,1124 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kurkov-binary-stirling-row-edge",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24446051-kurkov-s-binary-stirling-row-edge-and-extensions-of-ehrenborg-steingrimsson",
+  "revision": "3b9d0921d011f3b92dfe1cafa2f2f67e0adde1fa",
+  "tree": "950653f3c041d14963469696e1ea8de3cb420626"
+ },
+ "archive_sha256": "cb557ba345c87328c9b5a20a188e6fb9dedca0cb77734f9f10821e6e6e98ee92",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24446051\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24446052\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19003, \"sha256\": \"cb557ba345c87328c9b5a20a188e6fb9dedca0cb77734f9f10821e6e6e98ee92\", \"url\": \"/api/v1/collected-papers/kurkov-binary-stirling-row-edge/files/source?version=2\"}, \"work\": \"kurkov-binary-stirling-row-edge\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-6ebd9011f0e154c76b0ae324",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 4250..4464 sha256 41114e3216a6f0cf1165108092a93955c043786b7a7d38772de975e7ca0efce2; quote_2: bytes 3370..3432 sha256 3dba9133b6d33b51a59e20cdf201f2327c14280bf04c3fac49260571b42bb40f; quote_3: bytes 3563..3622 sha256 cec590fefaea5a8512b4ba5c1307f4f622afb6c80a2ca8eec790d1662fe8111b"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- Theorem 1 (main): integrality, exact support 1 ≤ k ≤ wt n + 2, and edge T(n, wt n + 2) = e(n)\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ,\n    (∀ k : ℕ, ∃ m : ℕ, T n k = (m : ℚ)) ∧\n    (∀ k : ℕ, 0 < T n k ↔ 1 ≤ k ∧ k ≤ wt n + 2) ∧\n    T n (wt n + 2) = e n ∧\n    (∃ m : ℕ, 0 < m ∧ e n = (m : ℚ))\n",
+   "target_sha256": "cf9c8a1630570959d7378563afbdc26a4e56518c66dafe3da8e50d95f206849d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf9c8a1630570959d7378563afbdc26a4e56518c66dafe3da8e50d95f206849d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:53:34.662145321Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\wt(n)$ = number of ones in the binary expansion of $n$. $T(n,k)\\in\\mathbb Q$ ($n,k\\in\\mathbb N$): $T(n,0)=0$, $T(n,1)=1$, $T(0,2)=1$, $T(0,k)=0$ for $k>2$; for $k\\ge2$: $T(2m+1,k)=kT(m,k)+T(m,k-1)$ ($m\\ge0$) and $T(2m,k)=kT(m,k)+T(m,k-1)-\\frac{T(2m,k-1)+T(m,k-1)}{k-1}$ ($m\\ge1$). $a(0)=1$, $a(n)=(1+\\wt(n))a(\\lfloor n/2\\rfloor)$ for $n>0$ (A284005). $e(n)=a(n)/(1+\\wt(n))!$ (A341392).",
+     "domains": "$n,k\\in\\mathbb N$; $T$ takes values in $\\mathbb Q$; $a$ in $\\mathbb N$; $e$ in $\\mathbb Q$.",
+     "quantifiers": "For every $n\\ge0$: (for every $k\\ge0$, $T(n,k)$ is a nonnegative integer) and (for every $k$, $T(n,k)>0\\iff1\\le k\\le\\wt(n)+2$) and $T(n,\\wt(n)+2)=e(n)$ and $e(n)$ is a positive integer.",
+     "assumptions": "None beyond $n\\in\\mathbb N$.",
+     "conclusions": "All $T(n,k)$ are nonnegative integers; $T(n,k)>0$ exactly for $1\\le k\\le\\wt(n)+2$; $T(n,\\wt(n)+2)=e(n)$; hence $e(n)$ is a positive integer.",
+     "boundaries": "Includes $n=0$ (row $(0,1,1,0,\\dots)$, $e(0)=1$) and column $k=0$ (always $0$, so not positive).",
+     "nonvacuity": "No hypotheses; the source example: row ten is $(1,21,28,6)$ and $e(10)=6$.",
+     "why_useful": "Proves Kurkov's row-length and first conjectured formula in OEIS A358612 (rev. 52) for all rows, identifying the rational array's last entry with A341392.",
+     "prerequisites": "Lemma 2 (Kurkov's block formula), the dyadic decomposition $n=2^r(2h+1)$ with $\\wt(n)=\\wt(h)+1$, and strong induction on $n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's row-edge theorem: integrality, exact support and last entry",
+     "statement": "Let $\\mathrm{wt}(n)$ be the number of ones in the binary expansion of $n$. Define $T(n,k)\\in\\mathbb Q$ by $T(n,0)=0$, $T(n,1)=1$, $T(0,2)=1$, $T(0,k)=0$ for $k>2$, and for $k\\ge 2$: $T(2m+1,k)=kT(m,k)+T(m,k-1)$ ($m\\ge0$) and $T(2m,k)=kT(m,k)+T(m,k-1)-\\frac{T(2m,k-1)+T(m,k-1)}{k-1}$ ($m\\ge1$). Let $a(0)=1$, $a(n)=(1+\\mathrm{wt}(n))\\,a(\\lfloor n/2\\rfloor)$ for $n>0$ (A284005), and $e(n)=a(n)/(1+\\mathrm{wt}(n))!$ (A341392). Then for every $n\\ge0$: every $T(n,k)$ is a nonnegative integer; $T(n,k)>0$ if and only if $1\\le k\\le \\mathrm{wt}(n)+2$; and $T(n,\\mathrm{wt}(n)+2)=e(n)$. In particular $e(n)$ is a positive integer (including $e(0)=1$).",
+     "motivation": "Kurkov's rational array T, defined by a binary odd/even recurrence with a same-row correction term, was conjectured in OEIS A358612 to have integer entries, row length wt(n)+2 and last entry e(n). The theorem settles this first conjectured formula for all rows.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statement was conjectured by M. Kurkov (OEIS A358612, rev. 52). The note mentions a pinned Lean file covering vanishing above the edge and the rational edge identity.",
+     "contribution": "The proof rests on Kurkov's dyadic block formula (Lemma 2), writing $n=2^r(2h+1)$ with $\\mathrm{wt}(n)=\\mathrm{wt}(h)+1$. Strong induction on $n$ then gives integrality, positivity on exactly the stated range, and the edge recurrence $e(2^r(2h+1))=(\\mathrm{wt}(h)+2)^r e(h)$ for the last entry. Example: row ten is $(1,21,28,6)$ and $e(10)=6$."
+    },
+    "zh": {
+     "title": "Kurkov 行边界定理：整性、精确支撑与末项",
+     "statement": "设 $\\mathrm{wt}(n)$ 为 $n$ 的二进制展开中 1 的个数。定义 $T(n,k)\\in\\mathbb Q$：$T(n,0)=0$，$T(n,1)=1$，$T(0,2)=1$，当 $k>2$ 时 $T(0,k)=0$；对 $k\\ge2$，$T(2m+1,k)=kT(m,k)+T(m,k-1)$（$m\\ge0$），$T(2m,k)=kT(m,k)+T(m,k-1)-\\frac{T(2m,k-1)+T(m,k-1)}{k-1}$（$m\\ge1$）。令 $a(0)=1$，$n>0$ 时 $a(n)=(1+\\mathrm{wt}(n))\\,a(\\lfloor n/2\\rfloor)$（A284005），并令 $e(n)=a(n)/(1+\\mathrm{wt}(n))!$（A341392）。则对每个 $n\\ge0$：所有 $T(n,k)$ 都是非负整数；$T(n,k)>0$ 当且仅当 $1\\le k\\le \\mathrm{wt}(n)+2$；且 $T(n,\\mathrm{wt}(n)+2)=e(n)$。特别地，$e(n)$ 是正整数（包括 $e(0)=1$）。",
+     "motivation": "Kurkov 的有理数阵列 T 由带同行修正项的二进制奇偶递推定义。OEIS A358612 中猜想其各项为整数、第 n 行长度为 wt(n)+2、末项为 e(n)。该定理对所有行证明了这第一个猜想公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该命题由 M. Kurkov 猜想（OEIS A358612，rev. 52）。文中提到有一个固定版本的 Lean 文件，涵盖边界以上为零及有理边界等式。",
+     "contribution": "证明依赖 Kurkov 的二进块公式（引理 2），将 $n$ 写成 $n=2^r(2h+1)$，此时 $\\mathrm{wt}(n)=\\mathrm{wt}(h)+1$。对 $n$ 做强归纳即得整性、恰在所述范围内为正，以及末项的边界递推 $e(2^r(2h+1))=(\\mathrm{wt}(h)+2)^r e(h)$。例：第十行为 $(1,21,28,6)$，且 $e(10)=6$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the paper's headline result, but its proof needs the block formula c2 and an induction.",
+     "zh": "这是本文的主要结果，但证明需要块公式 c2 和归纳法。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d9c2a12d6a93f6aa652d0331"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "T is built row by row. Row 0 is `if k = 1 ∨ k = 2 then 1 else 0`, which is (initial). Odd rows n+1 = 2m+1 use `oddRow (T m)`, which is (odd) for k ≥ 2 with columns 0 and 1 fixed at 0 and 1. Even rows n+1 = 2m with m ≥ 1 use `evenRow`, whose case k+2 is (k+2)T(m,k+2)+T(m,k+1)-(T(2m,k+1)+T(m,k+1))/(k+1), exactly (even) at column K = k+2. `a` is (productrec) and `e n = a n/(1+wt n)!` is the A341392 definition. The proposition conjoins integrality and nonnegativity for every k (`∃ m : ℕ, T n k = m`), exact support `0 < T n k ↔ 1 ≤ k ∧ k ≤ wt n + 2`, the edge `T n (wt n + 2) = e n`, and positivity and integrality of e(n), for all n with no hypotheses. That is Theorem 1 verbatim."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "2a52ae92970943e3b50ef4532244979d9806cbc5dcfa5258778cb50918b24817",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "76cbbbc914689822f4449d90a689b285df0dcc6b5c399064242ebce588d42e9a",
+    "audit_sha256": "e0709eccb119ebde1413acda1f592e6912e8878e8b5580cfb3eb4cfe65d5f77f"
+   }
+  },
+  {
+   "id": "direct-d9c2a12d6a93f6aa652d0331",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 4831..4953 sha256 63a13fbcb9aff87b81d2cb4ca5d638c3d9a96ea02d3ae539a4403c3b7a72d981"
+   },
+   "lean": "import Mathlib\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- Lemma 2 (Kurkov's block formula)\ndef wishpool_target_prop : Prop :=\n  ∀ r h k : ℕ, 2 ≤ k →\n    T (2 ^ r * (2 * h + 1)) k\n      = ((k : ℚ) - 1) ^ r * T h (k - 1) + (k : ℚ) ^ (r + 1) * T h k\n",
+   "target_sha256": "e9bd07cb4f679b3d4c09aa9e4128ea0e69717e8af1dd236e6aef513101e4840a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e9bd07cb4f679b3d4c09aa9e4128ea0e69717e8af1dd236e6aef513101e4840a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:53:44.066750486Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)\\in\\mathbb Q$ as in the source: $T(n,0)=0$, $T(n,1)=1$, $T(0,2)=1$, $T(0,k)=0$ ($k>2$); for $k\\ge2$, $T(2m+1,k)=kT(m,k)+T(m,k-1)$ ($m\\ge0$), $T(2m,k)=kT(m,k)+T(m,k-1)-\\frac{T(2m,k-1)+T(m,k-1)}{k-1}$ ($m\\ge1$).",
+     "domains": "$r,h,k\\in\\mathbb N$; identity in $\\mathbb Q$.",
+     "quantifiers": "For all $r,h\\ge0$ and all $k\\ge2$.",
+     "assumptions": "$k\\ge2$.",
+     "conclusions": "$T(2^r(2h+1),k)=(k-1)^rT(h,k-1)+k^{r+1}T(h,k)$.",
+     "boundaries": "$r=0$ is the odd recurrence; $h=0$ included; $k=2$ is the base case of the inner induction. $k<2$ excluded.",
+     "nonvacuity": "Any $r,h$ and $k\\ge2$ satisfy the hypothesis, e.g. $r=1,h=2,k=3$ gives $T(10,3)=2T(2,2)+27T(2,3)$, consistent with row ten $(1,21,28,6)$.",
+     "why_useful": "Removes the within-row correction term of the even recurrence; it is the engine of the proofs of Theorem 1, Theorem 5 and the edge recurrence; it proves Kurkov's June 21, 2024 block conjecture in A358612.",
+     "prerequisites": "Only the defining recurrences; induction on $r$ and then on $k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's dyadic block formula for T",
+     "statement": "With $T(n,k)$ as in the row-edge theorem (the odd/even recurrences with $T(n,0)=0$, $T(n,1)=1$, $T(0,2)=1$, $T(0,k)=0$ for $k>2$), for all $r,h\\ge0$ and all $k\\ge2$:\n$$T(2^r(2h+1),k)=(k-1)^r\\,T(h,k-1)+k^{r+1}\\,T(h,k).$$",
+     "motivation": "The even recurrence for T contains a correction term inside the same row. The block formula removes it and expresses an entire dyadic block in terms of the row of h.",
+     "credit": "Conjectured by M. Kurkov (June 21, 2024, OEIS A358612). A written proof is given by Haobo Ma and Wenlin Zhang. The note cites a pinned Lean declaration dyadic_extended_stirling_block.",
+     "contribution": "The proof uses only the defining recurrences, by induction on r and then on k. The case r=0 is the odd recurrence and k=2 is the base of the inner induction. It is the engine for Theorem 1, Theorem 5 and the edge recurrence."
+    },
+    "zh": {
+     "title": "Kurkov 关于 T 的二进块公式",
+     "statement": "设 $T(n,k)$ 如行边界定理中所定义（奇偶递推，$T(n,0)=0$，$T(n,1)=1$，$T(0,2)=1$，$k>2$ 时 $T(0,k)=0$）。则对所有 $r,h\\ge0$ 及所有 $k\\ge2$：\n$$T(2^r(2h+1),k)=(k-1)^r\\,T(h,k-1)+k^{r+1}\\,T(h,k).$$",
+     "motivation": "T 的偶数递推在同一行内含有修正项。块公式消去该项，把整个二进块用 h 所在行表示出来。",
+     "credit": "由 M. Kurkov 猜想（2024 年 6 月 21 日，OEIS A358612）。Haobo Ma 与 Wenlin Zhang 给出了书面证明。文中引用了固定版本的 Lean 声明 dyadic_extended_stirling_block。",
+     "contribution": "证明只用到定义递推，先对 r 归纳，再对 k 归纳。r=0 即奇数递推，k=2 是内层归纳的起点。它是证明定理 1、定理 5 以及边界递推的核心工具。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained identity that only needs the definition and a double induction, but it is the engine of most other results.",
+     "zh": "这是只需定义和双重归纳的独立恒等式，也是多数其他结果的核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∀ r h k, 2 ≤ k → T (2^r*(2h+1)) k = ((k:ℚ)-1)^r * T h (k-1) + (k:ℚ)^(r+1) * T h k` is Lemma 2 verbatim, using the same faithful T as c1. Because k ≥ 2, `k-1` in ℕ is not truncated. The base of the power is the rational k-1, and r = 0 and h = 0 are included as in the source."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "63f9a9d75c5c91aa5696f3382b6b978a2c38217c74f6f52aea66128d645fd801",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "6fa7a9ca47030d97368ddda5563823303455a7c3db152380f018d7c229edceb7",
+    "audit_sha256": "eea88bcf8340379a30df003fa3c4e4590c80235f8968cfc21538af86ce341e76"
+   }
+  },
+  {
+   "id": "direct-153354948a9b787553634128",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 6883..7145 sha256 657a58a4c68fc30225d8c3c897cac76811601508a835e1c77ca4b03ee78d246b; quote_2: bytes 7160..7342 sha256 2a93577ad627c8c15d8893eb6b36e6a30a2553d3bffc7a72e95920dba2eb03f5"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- gap exponents of Corollary 3, 0-indexed: gapExp pos 0 = d_1 = b_1 and\n-- gapExp pos j = d_{j+1} = b_{j+1} - b_j - 1 (pos j stands for b_{j+1})\ndef gapExp (pos : ℕ → ℕ) (j : ℕ) : ℕ :=\n  if j = 0 then pos 0 else pos j - pos (j - 1) - 1\n\n-- Corollary 3 (binary products and binomial identities)\ndef wishpool_target_prop : Prop :=\n  (∀ (n w : ℕ) (pos : ℕ → ℕ),\n      (∀ i j : ℕ, i < j → j < w → pos i < pos j) →\n      n = ∑ j ∈ Finset.range w, 2 ^ pos j →\n      e n = ∏ j ∈ Finset.range w, ((w - j + 1 : ℕ) : ℚ) ^ gapExp pos j) ∧\n  (∀ n : ℕ, e (2 * n + 1) = e n ∧ e (2 * n) = ((1 + wt n : ℕ) : ℚ) * e n) ∧\n  (∀ m n : ℕ, e (2 ^ m * (2 * n + 1))\n      = ∑ j ∈ Finset.range (m + 1), (Nat.choose m j : ℚ) * e (2 ^ j * n)) ∧\n  (∀ m n : ℕ, a (2 ^ m * (2 * n + 1))\n      = ∑ j ∈ Finset.range (m + 2), Nat.choose (m + 1) j * a (2 ^ j * n))\n",
+   "target_sha256": "b959f86768ec7043eb248d64cd53e3f0f18ebe28906f6ddb0499008620f82401",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b959f86768ec7043eb248d64cd53e3f0f18ebe28906f6ddb0499008620f82401",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:53:53.666362809Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\wt$ = binary weight; $a(0)=1$, $a(n)=(1+\\wt(n))a(\\lfloor n/2\\rfloor)$ ($n>0$); $e(n)=a(n)/(1+\\wt(n))!$. For $n=\\sum_{j=1}^w2^{b_j}$ with $b_1<\\dots<b_w$: $d_1=b_1$, $d_j=b_j-b_{j-1}-1$ ($j>1$).",
+     "domains": "$n,m,w\\in\\mathbb N$; bit positions $b_j\\in\\mathbb N$; $e$ rational, $a$ natural.",
+     "quantifiers": "(i) For all $n$, all $w$ and all strictly increasing $b_1<\\dots<b_w$ with $n=\\sum2^{b_j}$; (ii) for all $n\\ge0$; (iii),(iv) for all $m,n\\ge0$.",
+     "assumptions": "(i) $0\\le b_1<\\dots<b_w$ and $n=\\sum_j2^{b_j}$ (the binary expansion of $n$). No other hypotheses.",
+     "conclusions": "(i) $e(n)=\\prod_{j=1}^w(w-j+2)^{d_j}$ (empty product $e(0)=1$); (ii) $e(2n+1)=e(n)$, $e(2n)=(1+\\wt(n))e(n)$; (iii) $e(2^m(2n+1))=\\sum_{j=0}^m\\binom mj e(2^jn)$; (iv) $a(2^m(2n+1))=\\sum_{j=0}^{m+1}\\binom{m+1}j a(2^jn)$.",
+     "boundaries": "$w=0$ ($n=0$) included as the empty product; $n=0$ and $m=0$ included in (ii)-(iv).",
+     "nonvacuity": "Source example: $10=2^1+2^3$ gives $e(10)=3\\cdot2=6$ (here $w=2$, $d_1=1,d_2=1$).",
+     "why_useful": "Gives the closed binary gap product for A341392 and proves the April 24, 2023 binomial identities in A341392 and A284005.",
+     "prerequisites": "The edge recurrence $e(2^r(2h+1))=(\\wt(h)+2)^re(h)$ from the proof of Theorem 1 (or directly from the product recurrence), and the binomial theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binary gap product for e(n) and binomial identities for e and a",
+     "statement": "With $a(0)=1$, $a(n)=(1+\\mathrm{wt}(n))a(\\lfloor n/2\\rfloor)$ and $e(n)=a(n)/(1+\\mathrm{wt}(n))!$: (i) if $n=\\sum_{j=1}^{w}2^{b_j}$ with $0\\le b_1<\\dots<b_w$, and $d_1=b_1$, $d_j=b_j-b_{j-1}-1$ for $j>1$, then $e(n)=\\prod_{j=1}^{w}(w-j+2)^{d_j}$ (empty product $e(0)=1$). For all $m,n\\ge0$: (ii) $e(2n+1)=e(n)$ and $e(2n)=(1+\\mathrm{wt}(n))e(n)$; (iii) $e(2^m(2n+1))=\\sum_{j=0}^{m}\\binom mj e(2^jn)$; (iv) $a(2^m(2n+1))=\\sum_{j=0}^{m+1}\\binom{m+1}{j}a(2^jn)$.",
+     "motivation": "It gives a closed product formula for the sequence A341392 and proves binomial identities that were stated in the OEIS entries for A341392 and A284005.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The gap product is a regrouping of the prefix product derived by Erlbacher (July 2026, Section 2), and Kurkov's December 2, 2020 comments state the equivalent run-length product. The binomial identities are from Kurkov's April 24, 2023 OEIS entries. The note says (abin) has a pinned Lean declaration.",
+     "contribution": "The proof uses the edge recurrence $e(2^r(2h+1))=(\\mathrm{wt}(h)+2)^r e(h)$ from the proof of Theorem 1, or directly the product recurrence. The gap product follows by iterating it over the bits. The binomial identities follow from the binomial theorem. Example: $10=2^1+2^3$ gives $e(10)=3\\cdot 2=6$."
+    },
+    "zh": {
+     "title": "e(n) 的二进间隔乘积公式及 e、a 的二项式恒等式",
+     "statement": "设 $a(0)=1$，$a(n)=(1+\\mathrm{wt}(n))a(\\lfloor n/2\\rfloor)$，$e(n)=a(n)/(1+\\mathrm{wt}(n))!$。(i) 若 $n=\\sum_{j=1}^{w}2^{b_j}$，$0\\le b_1<\\dots<b_w$，且 $d_1=b_1$，$j>1$ 时 $d_j=b_j-b_{j-1}-1$，则 $e(n)=\\prod_{j=1}^{w}(w-j+2)^{d_j}$（空积给出 $e(0)=1$）。对所有 $m,n\\ge0$：(ii) $e(2n+1)=e(n)$，$e(2n)=(1+\\mathrm{wt}(n))e(n)$；(iii) $e(2^m(2n+1))=\\sum_{j=0}^{m}\\binom mj e(2^jn)$；(iv) $a(2^m(2n+1))=\\sum_{j=0}^{m+1}\\binom{m+1}{j}a(2^jn)$。",
+     "motivation": "它给出序列 A341392 的封闭乘积公式，并证明了 A341392 与 A284005 的 OEIS 条目中所陈述的二项式恒等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。间隔乘积是 Erlbacher（2026 年 7 月，第 2 节）所得前缀乘积的重新分组，Kurkov 2020 年 12 月 2 日的评论给出了等价的游程乘积。二项式恒等式出自 Kurkov 2023 年 4 月 24 日的 OEIS 条目。文中称 (abin) 有固定版本的 Lean 声明。",
+     "contribution": "证明使用定理 1 证明中的边界递推 $e(2^r(2h+1))=(\\mathrm{wt}(h)+2)^r e(h)$，或直接使用乘积递推。逐位迭代即得间隔乘积，二项式恒等式由二项式定理得到。例：$10=2^1+2^3$ 给出 $e(10)=3\\cdot 2=6$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary identities about a and e, but they rely on the edge recurrence from the proof of c1.",
+     "zh": "这些是关于 a 和 e 的初等恒等式，但依赖 c1 证明中的边界递推。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6ebd9011f0e154c76b0ae324"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The bit positions are a function pos that is strictly increasing on indices below w, with n = ∑_{j<w} 2^{pos j}. `gapExp` gives d_1 = b_1 and d_{j+1} = b_{j+1}-b_j-1, and strict monotonicity means the subtraction is never truncated. The 0-indexed base `w - j + 1` equals the source's w-j'+2 with j' = j+1. w = 0 gives the empty product, i.e. e(0) = 1. (erecs) is stated for all n, (ebin) is summed over range(m+1) with choose m j, and (abin) over range(m+2) with choose (m+1) j in ℕ, all for all m, n ≥ 0, exactly as in Corollary 3."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "dee90df403d2ffcfedf04c868594556189b0d8824568b5bbe2631b823d85a1a0",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "8391c026460e79fb87ad4a9b701fba27c2ce604fca7a278a2f7b6084a7a10f0a",
+    "audit_sha256": "f4fb755ad5c1de38f5e021ac0f02dcc217baf0fe6f9b46ac8ca721cd50a6f038"
+   }
+  },
+  {
+   "id": "direct-c4bd72bb0022a29570fc2000",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 9531..9765 sha256 bcc648f487e339fe505406616556615f1718d1e9984b5da0dfa201a39fafcb85"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- Corollary 4 (lower-bit identities); bit j of h (epsilon_j) is h.testBit j,\n-- so h + 2^j (1 - epsilon_j) is h when the bit is set and h + 2^j otherwise\ndef wishpool_target_prop : Prop :=\n  ∀ L h : ℕ, h < 2 ^ L → 1 < 2 ^ L + h →\n    a (2 ^ L + h)\n        = 2 * a h + ∑ j ∈ Finset.range L, a (h + 2 ^ j * (if h.testBit j then 0 else 1)) ∧\n    e (2 ^ L + h)\n        = e h + ∑ j ∈ (Finset.range L).filter (fun j => h.testBit j = false), e (h + 2 ^ j)\n",
+   "target_sha256": "cfc69fbecb7fa0614095be08f7cef2727961cb05dbda1b6e42546f7d589b075f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cfc69fbecb7fa0614095be08f7cef2727961cb05dbda1b6e42546f7d589b075f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:02.863097478Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a(0)=1$, $a(n)=(1+\\wt(n))a(\\lfloor n/2\\rfloor)$ ($n>0$); $e(n)=a(n)/(1+\\wt(n))!$; $\\epsilon_j$ is bit $j$ of $h$.",
+     "domains": "$L,h\\in\\mathbb N$.",
+     "quantifiers": "For all $L,h$ with $0\\le h<2^L$ and $n=2^L+h>1$.",
+     "assumptions": "$0\\le h<2^L$ and $2^L+h>1$.",
+     "conclusions": "$a(2^L+h)=2a(h)+\\sum_{j=0}^{L-1}a(h+2^j(1-\\epsilon_j))$ and $e(2^L+h)=e(h)+\\sum_{0\\le j<L,\\ \\epsilon_j=0}e(h+2^j)$.",
+     "boundaries": "$n=1$ ($L=0,h=0$) excluded; $h=0$ with $L\\ge1$ included.",
+     "nonvacuity": "E.g. $L=3$, $h=2$ ($n=10$) satisfies the hypotheses.",
+     "why_useful": "Proves Kurkov's November 10, 2019 conjecture in A284005 (answering MathOverflow 445013) and the April 24, 2023 formula in A341392.",
+     "prerequisites": "Product recurrence for $a$; telescoping with $c_j=1+\\wt(\\lfloor h/2^j\\rfloor)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lower-bit identities for A284005 and A341392",
+     "statement": "Let $a$ and $e$ be as above. Let $L,h\\ge0$ with $0\\le h<2^L$ and $n=2^L+h>1$, and let $\\epsilon_j$ be bit $j$ of $h$. Then $a(n)=2a(h)+\\sum_{j=0}^{L-1}a\\bigl(h+2^j(1-\\epsilon_j)\\bigr)$ and $e(n)=e(h)+\\sum_{0\\le j<L,\\ \\epsilon_j=0}e(h+2^j)$.",
+     "motivation": "These express the value at $n$ through values at numbers obtained by changing a single lower bit. They were conjectured in the OEIS entries and in a MathOverflow question.",
+     "credit": "Conjectured by M. Kurkov (OEIS A284005 and A341392; the A284005 conjecture is from November 10, 2019 and answers MathOverflow 445013; the A341392 formula is from April 24, 2023). Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof uses the product recurrence for a and a telescoping argument with $c_j=1+\\mathrm{wt}(\\lfloor h/2^j\\rfloor)$. The case n=1 is excluded."
+    },
+    "zh": {
+     "title": "A284005 与 A341392 的低位恒等式",
+     "statement": "设 $a$、$e$ 如上。设 $L,h\\ge0$，$0\\le h<2^L$，$n=2^L+h>1$，$\\epsilon_j$ 为 $h$ 的第 $j$ 位。则 $a(n)=2a(h)+\\sum_{j=0}^{L-1}a\\bigl(h+2^j(1-\\epsilon_j)\\bigr)$，且 $e(n)=e(h)+\\sum_{0\\le j<L,\\ \\epsilon_j=0}e(h+2^j)$。",
+     "motivation": "这些公式把 $n$ 处的值用改变单个低位所得数的值表示。它们曾在 OEIS 条目和 MathOverflow 问题中被猜想。",
+     "credit": "由 M. Kurkov 猜想（OEIS A284005 与 A341392；A284005 的猜想为 2019 年 11 月 10 日，回答 MathOverflow 445013；A341392 的公式为 2023 年 4 月 24 日）。由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "证明使用 a 的乘积递推，并以 $c_j=1+\\mathrm{wt}(\\lfloor h/2^j\\rfloor)$ 做裂项求和。n=1 的情形被排除。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained and elementary, needing only the product recurrence for a, but less central than the row-edge results.",
+     "zh": "它是独立的初等结果，只需 a 的乘积递推，但不如行边界结果核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses `h < 2^L` and `1 < 2^L + h` encode n = 2^L+h > 1 with 0 ≤ h < 2^L. ε_j is `h.testBit j`, and h+2^j(1-ε_j) is written as `h + 2^j * (if h.testBit j then 0 else 1)`, which avoids ℕ subtraction. The e-sum is filtered to the j < L with ε_j = 0. Both (aflip) and (eflip) match the source, with a in ℕ and e in ℚ."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "8447211f3db180a09dafbd68ff54d99761132c7e7bc29190415770f70aad4dc1",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "c92a858bade8f83245cbe222fed1df3ddbd6f43524dc3164947abe227b08ee2e",
+    "audit_sha256": "ed957bc3bbe72d6daa30fceb10ea9d49323a507ba3b5c8e8831b40cb3b11f9f2"
+   }
+  },
+  {
+   "id": "direct-2d2bc236df146aeeff1ef87d",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 11199..11519 sha256 3ca9d2bbf73de2500defd4f47d0e9c0b2840db0ed05e7809b3eeb45a36498f42; quote_2: bytes 10797..10857 sha256 3cc02ec6a0a69bd67a60c99c38e7bb82500d05d9904f48f84f806237741dab90"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- the operator D f(x) = x (f(x+1) - f(x)) on ℚ[x] (note.tex, Section 4)\nnoncomputable def Dop (f : Polynomial ℚ) : Polynomial ℚ :=\n  Polynomial.X * (f.comp (Polynomial.X + 1) - f)\n\n-- A373183 row polynomials: R_0 = x, R_{2h+1} = x R_h, R_{2h} = D R_h (h > 0) (note.tex, Section 4)\nnoncomputable def R : ℕ → Polynomial ℚ\n  | 0 => Polynomial.X\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then Polynomial.X * R ((n + 1) / 2) else Dop (R ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- Theorem 5 (polynomial refinement); the rising factorial x^{(i)} is ascPochhammer ℚ i\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ,\n    Polynomial.X * R n\n      = ∑ i ∈ Finset.Icc 1 (wt n + 2),\n          Polynomial.C ((-1 : ℚ) ^ (wt n + 2 - i) * T n i) * ascPochhammer ℚ i) ∧\n  (∀ r h : ℕ,\n    R (2 ^ r * (2 * h + 1))\n      = ∑ i ∈ Finset.Icc 1 (wt h + 2),\n          Polynomial.C ((-1 : ℚ) ^ (wt h + 2 - i) * T h i * (i : ℚ) ^ r) * ascPochhammer ℚ i)\n",
+   "target_sha256": "3df3dd03da50d78c8af0372e0be26d691cee565497fe7138b80de801d8ad9837",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3df3dd03da50d78c8af0372e0be26d691cee565497fe7138b80de801d8ad9837",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:12.338257653Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $f\\in\\mathbb Q[x]$: $Xf=xf$, $Df=x(f(x+1)-f(x))$. $R_0=x$, $R_{2h+1}=XR_h$, $R_{2h}=DR_h$ ($h>0$) (A373183). $x^{\\overline i}=x(x+1)\\cdots(x+i-1)$. $T$ as in c1.",
+     "domains": "$n,r,h\\in\\mathbb N$; identities in $\\mathbb Q[x]$.",
+     "quantifiers": "(i) for every $n\\ge0$; (ii) for all $r,h\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "(i) $xR_n(x)=\\sum_{i=1}^{\\wt(n)+2}(-1)^{\\wt(n)+2-i}T(n,i)x^{\\overline i}$; (ii) $R_{2^r(2h+1)}(x)=\\sum_{i=1}^{\\wt(h)+2}(-1)^{\\wt(h)+2-i}T(h,i)i^rx^{\\overline i}$.",
+     "boundaries": "$n=0$: $x^{\\overline2}-x^{\\overline1}=x^2=xR_0$. $r=0,h=0$ included.",
+     "nonvacuity": "Unconditional polynomial identities; e.g. $n=0$ checked in the source proof.",
+     "why_useful": "Identifies the complete row of the rational array with the rising-factorial coefficients of the A373183 polynomials; all Stirling-basis, signed factorial and falling-factorial consequences follow.",
+     "prerequisites": "Lemma 2 (block formula), $D(x^{\\overline i})=ix^{\\overline i}$, $x^{\\overline{i+1}}=(x+i)x^{\\overline i}$, strong induction on $n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rising-factorial expansion of the A373183 polynomials by the rows of T",
+     "statement": "For $f\\in\\mathbb Q[x]$ let $Xf=xf$ and $Df=x\\bigl(f(x+1)-f(x)\\bigr)$. Define $R_0=x$, $R_{2h+1}=XR_h$, and $R_{2h}=DR_h$ for $h>0$ (A373183). Let $x^{\\overline i}=x(x+1)\\cdots(x+i-1)$. Then for every $n\\ge0$, with $w=\\mathrm{wt}(n)$, $xR_n(x)=\\sum_{i=1}^{w+2}(-1)^{w+2-i}T(n,i)\\,x^{\\overline i}$. In particular, for all $r,h\\ge0$, $R_{2^r(2h+1)}(x)=\\sum_{i=1}^{\\mathrm{wt}(h)+2}(-1)^{\\mathrm{wt}(h)+2-i}\\,T(h,i)\\,i^r\\,x^{\\overline i}$.",
+     "motivation": "It identifies the complete row of Kurkov's rational array with the rising-factorial coefficients of the A373183 polynomials. All Stirling-basis, signed factorial and falling-factorial consequences follow.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, as a polynomial refinement of the excedance formulas of Ehrenborg and Steingrímsson (2000).",
+     "contribution": "The proof is a strong induction on n, using the block formula (Lemma 2), $D(x^{\\overline i})=i\\,x^{\\overline i}$ and $x^{\\overline{i+1}}=(x+i)x^{\\overline i}$. For $n=0$ the identity reads $x^{\\overline 2}-x^{\\overline1}=x^2=xR_0$."
+    },
+    "zh": {
+     "title": "A373183 多项式按 T 的行作升阶乘展开",
+     "statement": "对 $f\\in\\mathbb Q[x]$，令 $Xf=xf$，$Df=x\\bigl(f(x+1)-f(x)\\bigr)$。定义 $R_0=x$，$R_{2h+1}=XR_h$，$h>0$ 时 $R_{2h}=DR_h$（A373183）。记 $x^{\\overline i}=x(x+1)\\cdots(x+i-1)$。则对每个 $n\\ge0$，令 $w=\\mathrm{wt}(n)$，有 $xR_n(x)=\\sum_{i=1}^{w+2}(-1)^{w+2-i}T(n,i)\\,x^{\\overline i}$。特别地，对所有 $r,h\\ge0$，$R_{2^r(2h+1)}(x)=\\sum_{i=1}^{\\mathrm{wt}(h)+2}(-1)^{\\mathrm{wt}(h)+2-i}\\,T(h,i)\\,i^r\\,x^{\\overline i}$。",
+     "motivation": "它把 Kurkov 有理数阵列的整行等同于 A373183 多项式的升阶乘系数。所有 Stirling 基、带符号阶乘与降阶乘的推论都由此而来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，是 Ehrenborg 与 Steingrímsson（2000）关于 excedance 公式的多项式精化。",
+     "contribution": "证明是对 n 的强归纳，使用块公式（引理 2）、$D(x^{\\overline i})=i\\,x^{\\overline i}$ 以及 $x^{\\overline{i+1}}=(x+i)x^{\\overline i}$。n=0 时恒等式化为 $x^{\\overline 2}-x^{\\overline1}=x^2=xR_0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Central structural theorem linking T to the polynomials R_n; most later results build on it.",
+     "zh": "这是连接 T 与多项式 R_n 的核心结构定理，后续多数结果以它为基础。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d9c2a12d6a93f6aa652d0331"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Dop f = X·(f∘(X+1) - f) is the source's D. R satisfies R_0 = x, R_{2h+1} = xR_h and R_{2h} = DR_h, and the parity split on n+1 ensures h ≥ 1 in the even case. The rising factorial is `ascPochhammer ℚ i`. For i ∈ Icc 1 (wt n+2) the sign exponent `wt n + 2 - i` is never truncated. Both (rising) and (risingblock) are asserted unconditionally for all n and for all r, h, as in Theorem 5."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "de60df046cebf8d71cc0efbc0627f0b763290c74d8f5f1a1aff3a39ef2333299",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "cc50ee2e8fad20444f8beb47196efa8f1cb17128468f960db4f5ddfa8b3097e0",
+    "audit_sha256": "34cf481c8d6454b35202e8b427d6405a2bac3cb32366079267386daf77fbea93"
+   }
+  },
+  {
+   "id": "direct-d07bd6ed9c16ec5424dcacf9",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 12444..12753 sha256 596bc1acd55598c611787f1f90cf98c8bc5fca0edf84bf93f073bbfadcd24d93; quote_2: bytes 12925..12991 sha256 55087fbb7082d81ebe82bff112ef87f5d36465e871efa9270b51e453165d16d2"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- the operator D f(x) = x (f(x+1) - f(x)) on ℚ[x] (note.tex, Section 4)\nnoncomputable def Dop (f : Polynomial ℚ) : Polynomial ℚ :=\n  Polynomial.X * (f.comp (Polynomial.X + 1) - f)\n\n-- A373183 row polynomials: R_0 = x, R_{2h+1} = x R_h, R_{2h} = D R_h (h > 0) (note.tex, Section 4)\nnoncomputable def R : ℕ → Polynomial ℚ\n  | 0 => Polynomial.X\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then Polynomial.X * R ((n + 1) / 2) else Dop (R ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- signed Stirling numbers of the first kind s(i,q), defined by (x)_i = sum_q s(i,q) x^q\n-- (note.tex, Section 4), where (x)_i is the falling factorial descPochhammer\nnoncomputable def stir1 (i q : ℕ) : ℚ := ((descPochhammer ℤ i).coeff q : ℚ)\n\n-- Corollary 6 (the two Stirling-basis identities and the falling-factorial identity);\n-- P(n,q) = (R n).coeff q; the identity (1/x) Σ T(n,i)(x)_i = (-1)^{wt n+1} R_n(-x) is stated\n-- after multiplying both sides by x (equivalent in the domain ℚ[x])\ndef wishpool_target_prop : Prop :=\n  (∀ n q : ℕ, 0 < q →\n    (R n).coeff q = (-1 : ℚ) ^ ((wt n : ℤ) - q + 1)\n      * ∑ i ∈ Finset.Icc (q + 1) (wt n + 2), stir1 i (q + 1) * T n i) ∧\n  (∀ r h q : ℕ, 0 < q →\n    (R (2 ^ r * (2 * h + 1))).coeff q = (-1 : ℚ) ^ ((wt h : ℤ) - q)\n      * ∑ i ∈ Finset.Icc q (wt h + 2), stir1 i q * T h i * (i : ℚ) ^ r) ∧\n  (∀ n : ℕ,\n    ∑ i ∈ Finset.Icc 1 (wt n + 2), Polynomial.C (T n i) * descPochhammer ℚ i\n      = Polynomial.X * (Polynomial.C ((-1 : ℚ) ^ (wt n + 1)) * (R n).comp (-Polynomial.X)))\n",
+   "target_sha256": "6392506e7bfef0f89efbceb47e058fb889d149d4936485570731919aafdce361",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6392506e7bfef0f89efbceb47e058fb889d149d4936485570731919aafdce361",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:21.730270091Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P(n,q)=[x^q]R_n(x)$; $(x)_i=x(x-1)\\cdots(x-i+1)$; signed Stirling numbers of the first kind $s(i,q)$ defined by $(x)_i=\\sum_qs(i,q)x^q$; $R_n$, $T$ as in c5/c1.",
+     "domains": "$n,r,h,q\\in\\mathbb N$; values in $\\mathbb Q$ / $\\mathbb Q[x]$.",
+     "quantifiers": "(i) for all $n\\ge0$, $q>0$; (ii) for all $r,h\\ge0$, $q>0$; (iii) for all $n\\ge0$.",
+     "assumptions": "$q>0$ in (i),(ii).",
+     "conclusions": "(i) $P(n,q)=(-1)^{\\wt(n)-q+1}\\sum_{i=q+1}^{\\wt(n)+2}s(i,q+1)T(n,i)$; (ii) $P(2^r(2h+1),q)=(-1)^{\\wt(h)-q}\\sum_{i=q}^{\\wt(h)+2}s(i,q)T(h,i)i^r$; (iii) $\\frac1x\\sum_{i=1}^{\\wt(n)+2}T(n,i)(x)_i=(-1)^{\\wt(n)+1}R_n(-x)$ as polynomials.",
+     "boundaries": "$q=0$ excluded. For $q$ beyond the range the sums are empty and both sides are $0$; the sign exponent may then be negative (an integer power of $-1$).",
+     "nonvacuity": "E.g. $n=2$, $q=1$: $R_2=x+2x^2$ (source), so $P(2,1)=1$.",
+     "why_useful": "Proves the final June 19, 2024 formula and the January 17, 2025 conjecture in A373183 (rev. 28), and the conjectured identity of MathOverflow 483753.",
+     "prerequisites": "Theorem 5; coefficient of $x^q$ in $x^{\\overline i}$ is $(-1)^{i-q}s(i,q)$; $(-x)^{\\overline i}=(-1)^i(x)_i$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Stirling-basis coefficient formulas for P(n,q) and the MathOverflow 483753 identity",
+     "statement": "Let $P(n,q)=[x^q]R_n(x)$, $(x)_i=x(x-1)\\cdots(x-i+1)$, and let $s(i,q)$ be the signed Stirling numbers of the first kind, $(x)_i=\\sum_q s(i,q)x^q$. (i) For all $n\\ge0$ and $q>0$: $P(n,q)=(-1)^{\\mathrm{wt}(n)-q+1}\\sum_{i=q+1}^{\\mathrm{wt}(n)+2}s(i,q+1)\\,T(n,i)$. (ii) For all $r,h\\ge0$ and $q>0$: $P(2^r(2h+1),q)=(-1)^{\\mathrm{wt}(h)-q}\\sum_{i=q}^{\\mathrm{wt}(h)+2}s(i,q)\\,T(h,i)\\,i^r$. (iii) For all $n\\ge0$, as polynomials: $\\frac1x\\sum_{i=1}^{\\mathrm{wt}(n)+2}T(n,i)(x)_i=(-1)^{\\mathrm{wt}(n)+1}R_n(-x)$.",
+     "motivation": "These give explicit formulas for the monomial coefficients of the A373183 polynomials, and the falling-factorial identity conjectured in MathOverflow question 483753.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjectures are by M. Kurkov (A373183, including the final June 19, 2024 formula and the January 17, 2025 conjecture) and by user231922 (MathOverflow 483753).",
+     "contribution": "Starting from the rising-factorial expansion (Theorem 5), the proof uses that the coefficient of $x^q$ in $x^{\\overline i}$ is $(-1)^{i-q}s(i,q)$ and that $(-x)^{\\overline i}=(-1)^i(x)_i$. For $q$ beyond the range both sides are $0$. Example: $R_2=x+2x^2$, so $P(2,1)=1$."
+    },
+    "zh": {
+     "title": "P(n,q) 的 Stirling 基系数公式与 MathOverflow 483753 的降阶乘恒等式",
+     "statement": "设 $P(n,q)=[x^q]R_n(x)$，$(x)_i=x(x-1)\\cdots(x-i+1)$，$s(i,q)$ 为带符号第一类 Stirling 数，即 $(x)_i=\\sum_q s(i,q)x^q$。(i) 对所有 $n\\ge0$，$q>0$：$P(n,q)=(-1)^{\\mathrm{wt}(n)-q+1}\\sum_{i=q+1}^{\\mathrm{wt}(n)+2}s(i,q+1)\\,T(n,i)$。(ii) 对所有 $r,h\\ge0$，$q>0$：$P(2^r(2h+1),q)=(-1)^{\\mathrm{wt}(h)-q}\\sum_{i=q}^{\\mathrm{wt}(h)+2}s(i,q)\\,T(h,i)\\,i^r$。(iii) 对所有 $n\\ge0$，作为多项式：$\\frac1x\\sum_{i=1}^{\\mathrm{wt}(n)+2}T(n,i)(x)_i=(-1)^{\\mathrm{wt}(n)+1}R_n(-x)$。",
+     "motivation": "这些结果给出 A373183 多项式单项式系数的显式公式，以及 MathOverflow 问题 483753 中猜想的降阶乘恒等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。相关猜想由 M. Kurkov 提出（A373183，包括 2024 年 6 月 19 日的最终公式与 2025 年 1 月 17 日的猜想）以及 user231922 提出（MathOverflow 483753）。",
+     "contribution": "从升阶乘展开（定理 5）出发，使用 $x^{\\overline i}$ 中 $x^q$ 的系数为 $(-1)^{i-q}s(i,q)$，以及 $(-x)^{\\overline i}=(-1)^i(x)_i$。当 $q$ 超出范围时两边均为 $0$。例：$R_2=x+2x^2$，故 $P(2,1)=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct coefficient extraction from c5 once Stirling-number conventions are fixed.",
+     "zh": "在确定 Stirling 数约定后，这是对 c5 的直接系数提取。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`stir1 i q` is the coefficient of x^q in descPochhammer i, which is exactly the source's definition (x)_i = ∑ s(i,q)x^q. Extracting [x^{q+1}] from (rising) and [x^q] from (risingblock), using [x^q]x^{(i)} = (-1)^{i-q}s(i,q), gives exactly the encoded formulas with signs (-1)^{wt(n)-q+1} and (-1)^{wt(h)-q}. The sign exponents use ℤ zpow, so a large q causes no truncation; there the sums are empty and both sides are 0. The ranges Icc (q+1) (wt n+2) and Icc q (wt h+2) and the hypothesis q > 0 match the source."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "b0ecbe85969bd120825983e8fc660f341e43b66eceb1693c0800b430bcc1d9b2",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "8f04250381339fec2a3649c903076c3d8c23fa0268405f0a4c764dfd2505d502",
+    "audit_sha256": "2054d92e7c4b163c527857fda678e1afeace5e3285f9882bb1a73c29cb00a9ed"
+   }
+  },
+  {
+   "id": "direct-eab911002ceba6bd033aae86",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 13996..14130 sha256 ac2946c58c1f23bf45623431a62f570f81209354519eb0ac00836ff075ba6dfb; quote_2: bytes 13697..13812 sha256 b1b359a1c4ab50906876709710899dfd6b1a3278a85d3c5a5deaa4c2a669bcbc"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- A329369 excedance-set count b(n), encoded by its established recurrences (note.tex, Section 5):\n-- b(0) = 1, b(2h+1) = b(h), b(2h) = b(h) + b(h - 2^{v_2(h)}) + b(2h - 2^{v_2(h)}) for h > 0\ndef b : ℕ → ℕ\n  | 0 => 1\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then b ((n + 1) / 2)\n      else b ((n + 1) / 2) + b ((n + 1) / 2 - 2 ^ padicValNat 2 ((n + 1) / 2))\n        + b (2 * ((n + 1) / 2) - 2 ^ padicValNat 2 ((n + 1) / 2))\ndecreasing_by\n  all_goals first\n    | omega\n    | (have := Nat.one_le_two_pow (n := padicValNat 2 ((n + 1) / 2)); omega)\n\n-- Corollary 7 (signed factorial companion)\ndef wishpool_target_prop : Prop :=\n  ∀ r h : ℕ,\n    (b (2 ^ r * (2 * h + 1)) : ℚ)\n      = ∑ i ∈ Finset.Icc 1 (wt h + 2),\n          (-1 : ℚ) ^ (wt h + 2 - i) * (i.factorial : ℚ) * (i : ℚ) ^ r * T h i\n",
+   "target_sha256": "a6b3b85f97ffab0454f447fd63128f13b69595bf14e1c8ff9221d599b5334856",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a6b3b85f97ffab0454f447fd63128f13b69595bf14e1c8ff9221d599b5334856",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:30.479422643Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b(n)$ = A329369, the number of permutations with excedance set specified by the binary digits of $n$; the note uses its established recurrences $b(0)=1$, $b(2h+1)=b(h)$, $b(2h)=b(h)+b(h-2^{v_2(h)})+b(2h-2^{v_2(h)})$ ($h>0$), which determine $b$ uniquely. $T$ as in c1.",
+     "domains": "$r,h\\in\\mathbb N$; identity in $\\mathbb Q$ (both sides integers).",
+     "quantifiers": "For all $r,h\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$b(2^r(2h+1))=\\sum_{i=1}^{\\wt(h)+2}(-1)^{\\wt(h)+2-i}\\,i!\\,i^r\\,T(h,i)$.",
+     "boundaries": "$r=0$, $h=0$ included (e.g. $h=0$: $b(2^r)=2\\cdot2^r-1$).",
+     "nonvacuity": "Unconditional identity over all $r,h$.",
+     "why_useful": "Proves the second conjectured formula in A358612 (rev. 52) and A329369 Conjecture 4; specializes for $h=2^j-1$ to Ehrenborg–Steingrímsson Proposition 6.5.",
+     "prerequisites": "Theorem 5 (block form evaluated at $x=1$), the identity $R_n(1)=b(n)$ via $DX=X+D+XD$, and the recurrences of $b$ (Ehrenborg–Steingrímsson Props. 2.1, 2.5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed factorial formula for the excedance counts b(2^r(2h+1))",
+     "statement": "Let $b(n)$ be A329369, the number of permutations whose excedance set is given by the binary digits of $n$. It satisfies $b(0)=1$, $b(2h+1)=b(h)$ and, for $h>0$, $b(2h)=b(h)+b(h-2^{v_2(h)})+b(2h-2^{v_2(h)})$, and these recurrences determine $b$. Then for all $r,h\\ge0$: $b(2^r(2h+1))=\\sum_{i=1}^{\\mathrm{wt}(h)+2}(-1)^{\\mathrm{wt}(h)+2-i}\\,i!\\,i^r\\,T(h,i)$.",
+     "motivation": "It expresses the excedance counts through the integer rows of T. For $h=2^j-1$ it recovers a known formula of Ehrenborg and Steingrímsson. For $h=0$ it gives $b(2^r)=2\\cdot2^r-1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It was conjectured by Kurkov (second formula in OEIS A358612 and A329369 Conjecture 4). The two-block case was previously proved by Ehrenborg and Steingrímsson (2000, Prop. 6.5).",
+     "contribution": "Evaluating the block form of the rising-factorial expansion (Theorem 5) at $x=1$ gives $i!$ from $1^{\\overline i}$. The identity $R_n(1)=b(n)$ follows from $DX=X+D+XD$ and the recurrences for $b$ (Ehrenborg–Steingrímsson Props. 2.1, 2.5)."
+    },
+    "zh": {
+     "title": "excedance 计数 b(2^r(2h+1)) 的带符号阶乘公式",
+     "statement": "设 $b(n)$ 为 A329369，即 excedance 集由 $n$ 的二进制数字给定的排列个数。它满足 $b(0)=1$，$b(2h+1)=b(h)$，且 $h>0$ 时 $b(2h)=b(h)+b(h-2^{v_2(h)})+b(2h-2^{v_2(h)})$，这些递推唯一确定 $b$。则对所有 $r,h\\ge0$：$b(2^r(2h+1))=\\sum_{i=1}^{\\mathrm{wt}(h)+2}(-1)^{\\mathrm{wt}(h)+2-i}\\,i!\\,i^r\\,T(h,i)$。",
+     "motivation": "它用 T 的整数行表示 excedance 计数。取 $h=2^j-1$ 时恢复 Ehrenborg 与 Steingrímsson 的已知公式，取 $h=0$ 时给出 $b(2^r)=2\\cdot2^r-1$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该公式由 Kurkov 猜想（OEIS A358612 中的第二个公式及 A329369 猜想 4）。两块情形此前已由 Ehrenborg 与 Steingrímsson 证明（2000，命题 6.5）。",
+     "contribution": "把升阶乘展开（定理 5）的块形式在 $x=1$ 处取值，由 $1^{\\overline i}$ 得到 $i!$。恒等式 $R_n(1)=b(n)$ 由 $DX=X+D+XD$ 及 $b$ 的递推（Ehrenborg–Steingrímsson 命题 2.1、2.5）得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs c5 plus the operator identity linking R_n(1) to b(n) and the combinatorial recurrences for b.",
+     "zh": "它需要 c5，以及联系 R_n(1) 与 b(n) 的算子恒等式和 b 的组合递推。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-d9c2a12d6a93f6aa652d0331"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`(b (2^r*(2h+1)) : ℚ) = ∑_{i∈Icc 1 (wt h+2)} (-1)^(wt h+2-i) * i! * i^r * T h i` is (factorialsum) for all r, h ≥ 0, and the sign exponent is never truncated. Given the faithful recurrence encoding of b and the shared T, the statement is exactly Corollary 7."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "d1e7a7ca66be63ffe0a86fdac126cf7703aa068b9ed1087ab681fc27bd968991",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "72cec807f12393b88592111cb5d25c36739ae96f73fe3a0643e02e75d868bead",
+    "audit_sha256": "a5479a6960ab1e1af80b7de2f0bcc8dfccd747c56b92632f35edb09fe546356e"
+   }
+  },
+  {
+   "id": "direct-5fb61e0d9c71ebbc3b382f81",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 15145..15236 sha256 07083d3cb9e3ca9d954184c189d56e5122b72a71ac86b798a3bdf60d2b9b552b; quote_2: bytes 14951..15020 sha256 7609f2c58a680ea211dc10ca5409347adf44c0c308030c6d8035de941bf7bc55"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A329369 excedance-set count b(n), encoded by its established recurrences (note.tex, Section 5):\n-- b(0) = 1, b(2h+1) = b(h), b(2h) = b(h) + b(h - 2^{v_2(h)}) + b(2h - 2^{v_2(h)}) for h > 0\ndef b : ℕ → ℕ\n  | 0 => 1\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then b ((n + 1) / 2)\n      else b ((n + 1) / 2) + b ((n + 1) / 2 - 2 ^ padicValNat 2 ((n + 1) / 2))\n        + b (2 * ((n + 1) / 2) - 2 ^ padicValNat 2 ((n + 1) / 2))\ndecreasing_by\n  all_goals first\n    | omega\n    | (have := Nat.one_le_two_pow (n := padicValNat 2 ((n + 1) / 2)); omega)\n\n-- Corollary 8 (Boolean transform); k ⊆₂ n (every one-bit of k is a one-bit of n) is encoded as\n-- k &&& n = k, and such k satisfy k ≤ n, so they all lie in range (n + 1)\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ,\n    a n = ∑ k ∈ (Finset.range (n + 1)).filter (fun k => k &&& n = k), b k ∧\n    (b n : ℚ) = ∑ k ∈ (Finset.range (n + 1)).filter (fun k => k &&& n = k),\n      (-1 : ℚ) ^ ((wt n : ℤ) - (wt k : ℤ)) * (a k : ℚ)\n",
+   "target_sha256": "a23468e8ea914c60651bedea0d4340462ad828a1832c610c9c90b36f3cc68eb1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a23468e8ea914c60651bedea0d4340462ad828a1832c610c9c90b36f3cc68eb1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:40.061062901Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$k\\subseteq_2n$: every one-bit of $k$ is a one-bit of $n$. $a$ (A284005) and $b$ (A329369, via its recurrences) as in c3/c7.",
+     "domains": "$n,k\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge0$; sums over all $k\\subseteq_2n$.",
+     "assumptions": "None.",
+     "conclusions": "$a(n)=\\sum_{k\\subseteq_2n}b(k)$ and $b(n)=\\sum_{k\\subseteq_2n}(-1)^{\\wt(n)-\\wt(k)}a(k)$.",
+     "boundaries": "$n=0$: only $k=0$, $a(0)=b(0)=1$.",
+     "nonvacuity": "Unconditional for every $n$.",
+     "why_useful": "Kurkov's March 10, 2023 conjecture in A284005 and the inverse-transform conjecture in A329369; operator form of Ehrenborg–Steingrímsson's Lemma 6.2/Theorem 6.3.",
+     "prerequisites": "Operator construction of $R_n$, $(D+X)x^{\\overline i}=x^{\\overline{i+1}}$, Corollary 3 (gap product), Boolean inclusion–exclusion, $R_n(1)=b(n)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Boolean (submask) transform between a(n) and b(n)",
+     "statement": "Write $k\\subseteq_2 n$ when every one-bit of $k$ is a one-bit of $n$. With $a$ as in A284005 and $b$ as in A329369 (defined by its recurrences), for all $n\\ge0$: $a(n)=\\sum_{k\\subseteq_2 n}b(k)$ and $b(n)=\\sum_{k\\subseteq_2 n}(-1)^{\\mathrm{wt}(n)-\\mathrm{wt}(k)}a(k)$.",
+     "motivation": "It relates the multiplicative sequence a to the excedance counts b by a Boolean (Möbius) transform. It was conjectured in the OEIS and is the operator form of known excedance results.",
+     "credit": "A known consequence of Ehrenborg and Steingrímsson (2000, Lemma 6.2 and Theorem 6.3), re-derived in operator form by Haobo Ma and Wenlin Zhang. Kurkov conjectured it on March 10, 2023 (A284005), together with the inverse transform in A329369. JetfiRex (MathOverflow 413850) discusses the same transform.",
+     "contribution": "The proof uses the operator construction of $R_n$, the identity $(D+X)x^{\\overline i}=x^{\\overline{i+1}}$, the gap product (c3), Boolean inclusion–exclusion and $R_n(1)=b(n)$. At $n=0$ only $k=0$ occurs and $a(0)=b(0)=1$."
+    },
+    "zh": {
+     "title": "a(n) 与 b(n) 之间的布尔（子掩码）变换",
+     "statement": "当 $k$ 的每个为 1 的二进制位都是 $n$ 的为 1 的位时，记 $k\\subseteq_2 n$。设 $a$ 为 A284005，$b$ 为 A329369（由其递推定义）。则对所有 $n\\ge0$：$a(n)=\\sum_{k\\subseteq_2 n}b(k)$，且 $b(n)=\\sum_{k\\subseteq_2 n}(-1)^{\\mathrm{wt}(n)-\\mathrm{wt}(k)}a(k)$。",
+     "motivation": "它通过布尔（Möbius）变换把乘性序列 a 与 excedance 计数 b 联系起来。该变换曾在 OEIS 中被猜想，也是已知 excedance 结果的算子形式。",
+     "credit": "这是 Ehrenborg 与 Steingrímsson（2000，引理 6.2 与定理 6.3）的已知推论，由 Haobo Ma 与 Wenlin Zhang 以算子形式重新推导。Kurkov 于 2023 年 3 月 10 日（A284005）猜想了它，并在 A329369 中猜想了逆变换。JetfiRex（MathOverflow 413850）讨论了同一变换。",
+     "contribution": "证明使用 $R_n$ 的算子构造、恒等式 $(D+X)x^{\\overline i}=x^{\\overline{i+1}}$、间隔乘积（c3）、布尔容斥以及 $R_n(1)=b(n)$。n=0 时只有 $k=0$，且 $a(0)=b(0)=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Clean statement, but its proof combines the operator calculus of c5 with the gap product and inclusion–exclusion.",
+     "zh": "命题简洁，但证明综合了 c5 的算子演算、间隔乘积和容斥。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-153354948a9b787553634128"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "k ⊆₂ n is `k &&& n = k` over range(n+1). This is exactly 'every one-bit of k is a one-bit of n', and every such k satisfies k ≤ n. Both identities of (bool) are stated for all n. The inverse uses the integer exponent wt(n)-wt(k), which is nonnegative for submasks, and a and b are the source objects."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "4f8af709df07881e7dae530c08d0a71c03b8bb23fc1fcce0f44999a501d5c366",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "21d84c915ce9618ad0895a5a10a256648c552a7a24de240070431212702ce8ae",
+    "audit_sha256": "32b9e1e454d02f4118c1d8c542d50aca4fe16a86b46590d942a43fae5f1b765a"
+   }
+  },
+  {
+   "id": "direct-a15a9f111167c51ac2d1d43d",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 16577..16900 sha256 7cb73bdbb2f236de2fffc98677efd7a1e5a04ba6f86649d9ac86cb9b42ce8a58; quote_2: bytes 16907..16946 sha256 02cb45d8936d26e15500300e95ce08571f1d933e85dd50957ee5921bbf487300; quote_3: bytes 17648..17694 sha256 098208db1a8978decacbe9aa1069b52307d79b3347da80294ea6bc32289c30ec; quote_4: bytes 17698..17769 sha256 d7245bab82759438060c45c29fbe44bb8cf5cc3d42d3495c0ec57f22819682dd"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- A329369 excedance-set count b(n), encoded by its established recurrences (note.tex, Section 5):\n-- b(0) = 1, b(2h+1) = b(h), b(2h) = b(h) + b(h - 2^{v_2(h)}) + b(2h - 2^{v_2(h)}) for h > 0\ndef b : ℕ → ℕ\n  | 0 => 1\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then b ((n + 1) / 2)\n      else b ((n + 1) / 2) + b ((n + 1) / 2 - 2 ^ padicValNat 2 ((n + 1) / 2))\n        + b (2 * ((n + 1) / 2) - 2 ^ padicValNat 2 ((n + 1) / 2))\ndecreasing_by\n  all_goals first\n    | omega\n    | (have := Nat.one_le_two_pow (n := padicValNat 2 ((n + 1) / 2)); omega)\n\n-- the operator D f(x) = x (f(x+1) - f(x)) on ℚ[x] (note.tex, Section 4)\nnoncomputable def Dop (f : Polynomial ℚ) : Polynomial ℚ :=\n  Polynomial.X * (f.comp (Polynomial.X + 1) - f)\n\n-- A373183 row polynomials: R_0 = x, R_{2h+1} = x R_h, R_{2h} = D R_h (h > 0) (note.tex, Section 4)\nnoncomputable def R : ℕ → Polynomial ℚ\n  | 0 => Polynomial.X\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then Polynomial.X * R ((n + 1) / 2) else Dop (R ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- signed Stirling numbers of the first kind s(i,q), defined by (x)_i = sum_q s(i,q) x^q\nnoncomputable def stir1 (i q : ℕ) : ℚ := ((descPochhammer ℤ i).coeff q : ℚ)\n\n-- operator word L_n: read the shortest binary expansion of n from the most significant digit,\n-- applying multiplication by x for a one and D for a zero; L_0 = identity\n-- (note.tex, Corollary initialfactorials and proof of Corollary boolean)\nnoncomputable def Lop : ℕ → Polynomial ℚ → Polynomial ℚ\n  | 0 => fun f => f\n  | n + 1 => fun f =>\n      if (n + 1) % 2 = 1 then Polynomial.X * Lop ((n + 1) / 2) f else Dop (Lop ((n + 1) / 2) f)\ndecreasing_by all_goals omega\n\n-- U_{n,k} = L_n x^{(k)}, x^{(k)} the rising factorial\nnoncomputable def U (n k : ℕ) : Polynomial ℚ := Lop n (ascPochhammer ℚ k)\n\n-- d(n,k,j) = [x^{wt(n)+k-j+1}] U_{n,k}(x), zero when the exponent is negative\nnoncomputable def d (n k j : ℕ) : ℚ :=\n  if j ≤ wt n + k + 1 then (U n k).coeff (wt n + k + 1 - j) else 0\n\n-- A357990 by its defining leading-bit recurrence as stated in note.tex (proof of Corollary\n-- initialfactorials): A(0,k) = 1; for n = 2^L + h > 0 with 0 ≤ h < 2^L, t the bit length of h\n-- (t = 0 at h = 0) and g = L - t: A(n,k) = (k+1)^{g+1} A(h,k+1) - k^{g+1} A(h,k)\ndef A357990 : ℕ → ℕ → ℤ\n  | 0 => fun _ => 1\n  | n + 1 => fun k =>\n      ((k : ℤ) + 1) ^ (Nat.log 2 (n + 1) - Nat.size (n + 1 - 2 ^ Nat.log 2 (n + 1)) + 1)\n          * A357990 (n + 1 - 2 ^ Nat.log 2 (n + 1)) (k + 1)\n        - (k : ℤ) ^ (Nat.log 2 (n + 1) - Nat.size (n + 1 - 2 ^ Nat.log 2 (n + 1)) + 1)\n          * A357990 (n + 1 - 2 ^ Nat.log 2 (n + 1)) k\ndecreasing_by\n  all_goals (have := Nat.one_le_two_pow (n := Nat.log 2 (n + 1)); omega)\n\n-- Corollary 9 (general initial factorials)\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, Lop n Polynomial.X = R n) ∧\n  (∀ n k : ℕ, 0 < k →\n    (A357990 n k : ℚ) = (U n k).eval 1 / (k.factorial : ℚ)) ∧\n  (∀ n : ℕ, A357990 n 1 = (b n : ℤ)) ∧\n  (∀ n k j : ℕ, 0 < n → 0 < k → 1 ≤ j →\n    d n k j\n      = ((k : ℚ) + 1) ^ (Nat.log 2 n - Nat.size (n - 2 ^ Nat.log 2 n))\n          * d (n - 2 ^ Nat.log 2 n) (k + 1) j\n        - (k : ℚ) ^ (Nat.log 2 n - Nat.size (n - 2 ^ Nat.log 2 n) + 1)\n          * d (n - 2 ^ Nat.log 2 n) k (j - 1)) ∧\n  (∀ k j : ℕ, 0 < k → 1 ≤ j → j ≤ k → d 0 k j = |stir1 k (k - j + 1)|) ∧\n  (∀ n k : ℕ, 0 < k → d n k 0 = 0) ∧\n  (∀ n : ℕ, d n 1 1 = e n)\n",
+   "target_sha256": "775ecd8a239c6bfed0095f648538b7db8cc187e931a206dde0cd23b9b040f102",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "775ecd8a239c6bfed0095f648538b7db8cc187e931a206dde0cd23b9b040f102",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:49.286085169Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal L_n$: read the binary digits of $n$ from most to least significant, applying $X$ (multiplication by $x$) for a one and $D$ for a zero; $\\mathcal L_0=I$; so $R_n=\\mathcal L_nx$. $U_{n,k}=\\mathcal L_nx^{\\overline k}$. $d(n,k,j)=[x^{\\wt(n)+k-j+1}]U_{n,k}$ (zero outside). A357990$(n,k)$ by its defining recurrence as stated in the note: $F_0(k)=1$ and, for $n=2^L+h>0$ ($0\\le h<2^L$, $t$ = bit length of $h$, $g=L-t$), $F_n(k)=(k+1)^{g+1}F_h(k+1)-k^{g+1}F_h(k)$. $s(i,q)$ signed Stirling numbers of the first kind; $e$, $b$ as before.",
+     "domains": "$n,k,j\\in\\mathbb N$; polynomials over $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge0$ and integers $k>0$ (and $j$ as indicated).",
+     "assumptions": "$k>0$; for the $d$ recurrence $n>0$, $j\\ge1$; for the initial values $1\\le j\\le k$.",
+     "conclusions": "A357990$(n,k)=U_{n,k}(1)/k!$; A357990$(n,1)=b(n)$; $d(n,k,j)=(k+1)^gd(h,k+1,j)-k^{g+1}d(h,k,j-1)$ for $n=2^L+h>0$; $d(0,k,j)=|s(k,k-j+1)|$ ($1\\le j\\le k$); $d(n,k,0)=0$; $d(n,1,1)=e(n)$.",
+     "boundaries": "$n=0$ included in the A357990 identity ($U_{0,k}(1)/k!=1$). The claim that these $d$ are 'precisely Kurkov's coefficients' is captured by the recurrence and initial values the note checks against the source.",
+     "nonvacuity": "Every $k>0$ and $n$ qualifies; e.g. $U_{0,2}=x+x^2$ in the source.",
+     "why_useful": "Proves the first-column conjecture of A357990 (A329369 Conjecture 3) and Kurkov's June 19, 2024 $d$-recurrence, initial-factorial extension and leading coefficient formulas in A373183.",
+     "prerequisites": "Leading-one decomposition $\\mathcal L_n=\\mathcal L_hD^gX$, $Dx^{\\overline i}=ix^{\\overline i}$, $Xx^{\\overline k}=x^{\\overline{k+1}}-kx^{\\overline k}$, $R_n(1)=b(n)$, leading coefficient of $R_n$ equal to $e(n)$ (Corollary 11 proof)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A357990 via operator words on rising factorials, and Kurkov's d coefficients",
+     "statement": "Let $\\mathcal L_n$ be the operator word obtained by reading the binary digits of $n$ from most to least significant, applying $X$ (multiplication by $x$) for a one and $D$ for a zero, with $\\mathcal L_0=I$; thus $R_n=\\mathcal L_n x$. For an integer $k>0$ let $U_{n,k}=\\mathcal L_n x^{\\overline k}$ and $d(n,k,j)=[x^{\\mathrm{wt}(n)+k-j+1}]U_{n,k}(x)$ (zero outside the polynomial). Let A357990 be defined by $F_0(k)=1$ and, for $n=2^L+h>0$ with $0\\le h<2^L$, $t$ the bit length of $h$ and $g=L-t$, $F_n(k)=(k+1)^{g+1}F_h(k+1)-k^{g+1}F_h(k)$. Then for $n\\ge0$, $k>0$: A357990$(n,k)=U_{n,k}(1)/k!$; in particular A357990$(n,1)=b(n)$. For $n=2^L+h>0$: $d(n,k,j)=(k+1)^g\\,d(h,k+1,j)-k^{g+1}\\,d(h,k,j-1)$ for $j\\ge1$. Moreover $d(0,k,j)=|s(k,k-j+1)|$ for $1\\le j\\le k$, $d(n,k,0)=0$, and $d(n,1,1)=e(n)$.",
+     "motivation": "It proves that the first column of A357990 is the excedance count b(n), and that Kurkov's coefficients $d$ in A373183 satisfy the stated recurrence, initial values and leading-coefficient formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjectures and the $d$ coefficients are due to M. Kurkov (A357990, A373183, A329369), including the first-column conjecture (A329369 Conjecture 3) and the June 19, 2024 recurrence, initial-factorial extension and leading coefficient formulas.",
+     "contribution": "The proof uses the leading-one decomposition $\\mathcal L_n=\\mathcal L_h D^g X$, together with $Dx^{\\overline i}=ix^{\\overline i}$ and $Xx^{\\overline k}=x^{\\overline{k+1}}-kx^{\\overline k}$. It also uses $R_n(1)=b(n)$ and that the leading coefficient of $R_n$ equals $e(n)$."
+    },
+    "zh": {
+     "title": "通过升阶乘上的算子字刻画 A357990，及 Kurkov 的 d 系数",
+     "statement": "设 $\\mathcal L_n$ 为从最高位到最低位读取 $n$ 的二进制数字所得的算子字：遇 1 作用 $X$（乘以 $x$），遇 0 作用 $D$，且 $\\mathcal L_0=I$；于是 $R_n=\\mathcal L_n x$。对整数 $k>0$，令 $U_{n,k}=\\mathcal L_n x^{\\overline k}$，$d(n,k,j)=[x^{\\mathrm{wt}(n)+k-j+1}]U_{n,k}(x)$（在多项式之外取零）。A357990 由 $F_0(k)=1$ 定义，且对 $n=2^L+h>0$（$0\\le h<2^L$，$t$ 为 $h$ 的二进制位长，$g=L-t$），$F_n(k)=(k+1)^{g+1}F_h(k+1)-k^{g+1}F_h(k)$。则对 $n\\ge0$，$k>0$：A357990$(n,k)=U_{n,k}(1)/k!$，特别地 A357990$(n,1)=b(n)$。对 $n=2^L+h>0$，$j\\ge1$：$d(n,k,j)=(k+1)^g\\,d(h,k+1,j)-k^{g+1}\\,d(h,k,j-1)$。此外 $1\\le j\\le k$ 时 $d(0,k,j)=|s(k,k-j+1)|$，$d(n,k,0)=0$，且 $d(n,1,1)=e(n)$。",
+     "motivation": "它证明 A357990 的第一列就是 excedance 计数 b(n)，并证明 A373183 中 Kurkov 的 $d$ 系数满足所述递推、初值与首项系数公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。相关猜想与 $d$ 系数归功于 M. Kurkov（A357990、A373183、A329369），包括第一列猜想（A329369 猜想 3）以及 2024 年 6 月 19 日的递推、初始阶乘扩展与首项系数公式。",
+     "contribution": "证明使用首位 1 分解 $\\mathcal L_n=\\mathcal L_h D^g X$，以及 $Dx^{\\overline i}=ix^{\\overline i}$、$Xx^{\\overline k}=x^{\\overline{k+1}}-kx^{\\overline k}$。同时用到 $R_n(1)=b(n)$，以及 $R_n$ 的首项系数等于 $e(n)$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Many interlocking conjuncts with heavy notation; it relies on c5 and on b(n)=R_n(1) from the c7 argument.",
+     "zh": "包含许多相互关联的结论且记号繁重，依赖 c5 以及 c7 论证中的 b(n)=R_n(1)。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6ebd9011f0e154c76b0ae324"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-eab911002ceba6bd033aae86"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lop applies the last binary digit's operator after L_h: X for a 1, D for a 0, with L_0 = id. It therefore reads the shortest expansion most-significant-first, which the conjunct `Lop n X = R n` records. U = Lop n x^{(k)}. d is [x^{wt n+k+1-j}]U, guarded to 0 when the exponent would be negative, which matches 'coefficients outside the polynomial are zero'. I re-derived the d recurrence from U_{n,k} = (k+1)^gU_{h,k+1} - k^{g+1}U_{h,k} with wt n = wt h+1; it has the encoded indices, and the guard cases are consistent. The remaining conjuncts are d(0,k,j) = |s(k,k-j+1)| for 1≤j≤k, d(n,k,0) = 0, A357990(n,k) = U_{n,k}(1)/k! for k>0, A357990(n,1) = b(n) and d(n,1,1) = e(n). They match the corollary and its proof exactly."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "74ebb4442abf437d133c1b23df4179cc013b4db3a646656cc7ee6fc95e39892b",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "5089976eb43bf975c0c1ef00ab88595c133782f40d40c8e34eece41e53d62efc",
+    "audit_sha256": "8ef3b94b30ba386f11352a71266b4d36d8df9a0499f9fdc808dbd1c7d3028337"
+   }
+  },
+  {
+   "id": "direct-a1638611103b6c61762b65ed",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 18175..18272 sha256 ac5512e08f7c0a32c129c41a1cf4721dca7c7c23620329cfd905c5f699ba5cb6; quote_2: bytes 18288..18414 sha256 44c08996a7dbdfa41c30f8c73d5760ec87e5c04450f45772bc2f71c2508ebcfe; quote_3: bytes 18486..18805 sha256 c0e4eb03661a11a15c13eb9985a68f067d00c8736d1732947937c1773c4d7a26"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A329369 excedance-set count b(n), encoded by its established recurrences (note.tex, Section 5):\n-- b(0) = 1, b(2h+1) = b(h), b(2h) = b(h) + b(h - 2^{v_2(h)}) + b(2h - 2^{v_2(h)}) for h > 0\ndef b : ℕ → ℕ\n  | 0 => 1\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then b ((n + 1) / 2)\n      else b ((n + 1) / 2) + b ((n + 1) / 2 - 2 ^ padicValNat 2 ((n + 1) / 2))\n        + b (2 * ((n + 1) / 2) - 2 ^ padicValNat 2 ((n + 1) / 2))\ndecreasing_by\n  all_goals first\n    | omega\n    | (have := Nat.one_le_two_pow (n := padicValNat 2 ((n + 1) / 2)); omega)\n\n-- the operator D f(x) = x (f(x+1) - f(x)) on ℚ[x] (note.tex, Section 4)\nnoncomputable def Dop (f : Polynomial ℚ) : Polynomial ℚ :=\n  Polynomial.X * (f.comp (Polynomial.X + 1) - f)\n\n-- A373183 row polynomials: R_0 = x, R_{2h+1} = x R_h, R_{2h} = D R_h (h > 0) (note.tex, Section 4)\nnoncomputable def R : ℕ → Polynomial ℚ\n  | 0 => Polynomial.X\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then Polynomial.X * R ((n + 1) / 2) else Dop (R ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- operator word L_n: read the shortest binary expansion of n from the most significant digit,\n-- applying multiplication by x for a one and D for a zero; L_0 = identity\n-- (note.tex, Corollary initialfactorials and proof of Corollary boolean)\nnoncomputable def Lop : ℕ → Polynomial ℚ → Polynomial ℚ\n  | 0 => fun f => f\n  | n + 1 => fun f =>\n      if (n + 1) % 2 = 1 then Polynomial.X * Lop ((n + 1) / 2) f else Dop (Lop ((n + 1) / 2) f)\ndecreasing_by all_goals omega\n\n-- U_{n,k} = L_n x^{(k)}, x^{(k)} the rising factorial\nnoncomputable def U (n k : ℕ) : Polynomial ℚ := Lop n (ascPochhammer ℚ k)\n\n-- d(n,k,j) = [x^{wt(n)+k-j+1}] U_{n,k}(x), zero when the exponent is negative\nnoncomputable def d (n k j : ℕ) : ℚ :=\n  if j ≤ wt n + k + 1 then (U n k).coeff (wt n + k + 1 - j) else 0\n\n-- A357990 by its defining leading-bit recurrence as stated in note.tex (proof of Corollary\n-- initialfactorials): A(0,k) = 1; for n = 2^L + h > 0 with 0 ≤ h < 2^L, t the bit length of h\n-- (t = 0 at h = 0) and g = L - t: A(n,k) = (k+1)^{g+1} A(h,k+1) - k^{g+1} A(h,k)\ndef A357990 : ℕ → ℕ → ℤ\n  | 0 => fun _ => 1\n  | n + 1 => fun k =>\n      ((k : ℤ) + 1) ^ (Nat.log 2 (n + 1) - Nat.size (n + 1 - 2 ^ Nat.log 2 (n + 1)) + 1)\n          * A357990 (n + 1 - 2 ^ Nat.log 2 (n + 1)) (k + 1)\n        - (k : ℤ) ^ (Nat.log 2 (n + 1) - Nat.size (n + 1 - 2 ^ Nat.log 2 (n + 1)) + 1)\n          * A357990 (n + 1 - 2 ^ Nat.log 2 (n + 1)) k\ndecreasing_by\n  all_goals (have := Nat.one_le_two_pow (n := Nat.log 2 (n + 1)); omega)\n\n-- Corollary 10 (corrected suffix ranges and the two counterexamples); P(n,i) = (R n).coeff i.\n-- The d index wt(n) - i + k + 1 is written wt n + k + 1 - i (no truncation since i ≤ wt n + k).\ndef wishpool_target_prop : Prop :=\n  (∀ n m q : ℕ, q < 2 ^ m →\n    (b (2 ^ m * n + q) : ℚ)\n      = ∑ i ∈ Finset.Icc 1 (wt n + 1),\n          (R n).coeff i * (b (2 ^ m * (2 ^ (i - 1) - 1) + q) : ℚ)) ∧\n  ((b (2 ^ 0 * 2 + 1) : ℚ) = 1 ∧\n    ∑ i ∈ Finset.Icc 1 (wt 2 + 1),\n      (R 2).coeff i * (b (2 ^ 0 * (2 ^ (i - 1) - 1) + 1) : ℚ) = 7) ∧\n  (∀ n k m q : ℕ, 0 < n → 0 < k → q < 2 ^ m →\n    (k.factorial : ℚ) * (A357990 (2 ^ m * n + q) k : ℚ)\n      = ∑ i ∈ Finset.Icc 1 (wt n + k),\n          d n k (wt n + k + 1 - i) * (b (2 ^ m * (2 ^ (i - 1) - 1) + q) : ℚ)) ∧\n  ((Nat.factorial 2 : ℚ) * (A357990 (2 ^ 1 * 0 + 0) 2 : ℚ) = 2 ∧\n    ∑ i ∈ Finset.Icc 1 (wt 0 + 2),\n      d 0 2 (wt 0 + 2 + 1 - i) * (b (2 ^ 1 * (2 ^ (i - 1) - 1) + 0) : ℚ) = 4)\n",
+   "target_sha256": "3c62035d0a5a59e56d64cc82524d6b77e881dfde9cd3f16e644f90593eb3d3a0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3c62035d0a5a59e56d64cc82524d6b77e881dfde9cd3f16e644f90593eb3d3a0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:54:58.783199685Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P(n,i)=[x^i]R_n$; $b$ (A329369 via recurrences); $d(n,k,j)$ and A357990 as in c9.",
+     "domains": "$n,m,q,k\\in\\mathbb N$.",
+     "quantifiers": "(i) for all $n,m\\ge0$ and $0\\le q<2^m$; (iii) for all $n>0$, $k>0$, $m\\ge0$, $0\\le q<2^m$.",
+     "assumptions": "(i) $q<2^m$; (iii) $n>0$, $k>0$, $q<2^m$.",
+     "conclusions": "(i) $b(2^mn+q)=\\sum_{i=1}^{\\wt(n)+1}P(n,i)b(2^m(2^{i-1}-1)+q)$; (ii) at $(n,m,q)=(2,0,1)$ the left side is $1$ and the right side $7$ (so the unrestricted version fails); (iii) $k!\\,\\mathrm{A357990}(2^mn+q,k)=\\sum_{i=1}^{\\wt(n)+k}d(n,k,\\wt(n)-i+k+1)b(2^m(2^{i-1}-1)+q)$; (iv) at $(n,k,m,q)=(0,2,1,0)$ the two sides are $2$ and $4$.",
+     "boundaries": "$q=2^m$ and above excluded (counterexample (ii) has $q=1=2^0$); $n=0$ excluded in (iii) (counterexample (iv)).",
+     "nonvacuity": "E.g. $m=1$, $q=0$, any $n$; the counterexamples are explicit instances.",
+     "why_useful": "Corrects and proves the second conjectured formula in A373183, Conjecture 6 in A329369 and the generalized $d$ sum in A373183, while refuting their printed unrestricted ranges.",
+     "prerequisites": "Concatenation $R_{2^mn+q}=\\mathcal S_{m,q}R_n$ for $q<2^m$, $R_{2^{i-1}-1}=x^i$, $R_n(1)=b(n)$, c9."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected suffix identities (0 ≤ q < 2^m) and refutation of the unrestricted printed ranges",
+     "statement": "With $P(n,i)=[x^i]R_n$, $b$, $d$ and A357990 as above: (i) for all $n,m\\ge0$ and $0\\le q<2^m$, $b(2^mn+q)=\\sum_{i=1}^{\\mathrm{wt}(n)+1}P(n,i)\\,b\\bigl(2^m(2^{i-1}-1)+q\\bigr)$. (ii) The same identity with printed range $q\\ge0$ and no upper bound fails at $(n,m,q)=(2,0,1)$, where the left side is $1$ and the right side is $7$. (iii) For $n>0$, $k>0$, $m\\ge0$, $0\\le q<2^m$: $k!\\,\\mathrm{A357990}(2^mn+q,k)=\\sum_{i=1}^{\\mathrm{wt}(n)+k}d(n,k,\\mathrm{wt}(n)-i+k+1)\\,b\\bigl(2^m(2^{i-1}-1)+q\\bigr)$. (iv) The printed generalized range also fails at $(n,k,m,q)=(0,2,1,0)$, where the two sides are $2$ and $4$.",
+     "motivation": "The suffix identities printed in the OEIS entries hold only with the restriction $q<2^m$ (and a nonzero prefix in the generalized version). This target gives the corrected statements and explicit counterexamples to the printed ones.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The printed identities are due to M. Kurkov (A373183, A329369); the corrected versions and counterexamples are the note's.",
+     "contribution": "The proof uses the concatenation $R_{2^mn+q}=\\mathcal S_{m,q}R_n$ for $q<2^m$, where $\\mathcal S_{m,q}$ is the operator word of the lower bits. It also uses $R_{2^{i-1}-1}=x^i$, $R_n(1)=b(n)$ and the results of c9. The counterexamples are direct evaluations at the stated parameters."
+    },
+    "zh": {
+     "title": "修正后的后缀恒等式（0 ≤ q < 2^m）及对无限制印刷范围的反驳",
+     "statement": "设 $P(n,i)=[x^i]R_n$，$b$、$d$、A357990 如上。(i) 对所有 $n,m\\ge0$ 与 $0\\le q<2^m$：$b(2^mn+q)=\\sum_{i=1}^{\\mathrm{wt}(n)+1}P(n,i)\\,b\\bigl(2^m(2^{i-1}-1)+q\\bigr)$。(ii) 同一恒等式在印刷范围 $q\\ge0$（无上界）下不成立：在 $(n,m,q)=(2,0,1)$ 处左边为 $1$，右边为 $7$。(iii) 对 $n>0$，$k>0$，$m\\ge0$，$0\\le q<2^m$：$k!\\,\\mathrm{A357990}(2^mn+q,k)=\\sum_{i=1}^{\\mathrm{wt}(n)+k}d(n,k,\\mathrm{wt}(n)-i+k+1)\\,b\\bigl(2^m(2^{i-1}-1)+q\\bigr)$。(iv) 印刷的推广范围在 $(n,k,m,q)=(0,2,1,0)$ 处也不成立，两边分别为 $2$ 与 $4$。",
+     "motivation": "OEIS 条目中印刷的后缀恒等式只有在 $q<2^m$ 的限制下才成立（推广版本还需前缀非零）。该目标给出修正后的命题以及对印刷版本的显式反例。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。被印刷的恒等式归功于 M. Kurkov（A373183、A329369），修正版本与反例由本文给出。",
+     "contribution": "证明使用拼接关系 $R_{2^mn+q}=\\mathcal S_{m,q}R_n$（$q<2^m$，$\\mathcal S_{m,q}$ 为低位的算子字），以及 $R_{2^{i-1}-1}=x^i$、$R_n(1)=b(n)$ 与 c9 的结果。反例是在所述参数处的直接计算。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the operator results of c5 and c9 with delicate range conditions and counterexamples.",
+     "zh": "它把 c5、c9 的算子结果与细致的范围条件及反例结合在一起。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     },
+     {
+      "entry_id": "c9",
+      "target_identity": "direct-a15a9f111167c51ac2d1d43d"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-eab911002ceba6bd033aae86"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "(suffixrange) is stated for all n, m and q < 2^m, with P(n,i) = (R n).coeff i over Icc 1 (wt n+1). (dsuffix) has the source's hypotheses n>0, k>0 and q<2^m, and its ℕ index `wt n + k + 1 - i` equals wt(n)-i+k+1 for i ≤ wt n+k. 2^{i-1}-1 is never truncated. The two refutations are encoded as the exact side values the source gives, and I checked both by hand. At (2,0,1): b(3)=1, and P(2,1)b(1)+P(2,2)b(2) = 1+2·3 = 7. At (0,2,1,0): 2!·A357990(0,2) = 2, and d(0,2,2)b(0)+d(0,2,1)b(2) = 1+3 = 4."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "182cbd1a395f1689fb0330ed81959cd1ae26a6bbc569a8bfc10c2bff0fa297db",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "9d30b8d49cdaa1b1aeb336f8320d8749a6313cb13852c2d818380e1b1e535087",
+    "audit_sha256": "89ce1fe6b457d879e64de5aa49d61390552a00ca1c78a22cc6001d198090126e"
+   }
+  },
+  {
+   "id": "direct-b41b0585c264fa60c977321e",
+   "candidate": "c11",
+   "claims": [
+    "s11"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 19888..20071 sha256 8ae8c592be1b4f3c1414b24c524d6920b214319e900edaa7e28eb4f5cdd17ae5"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- A329369 excedance-set count b(n), encoded by its established recurrences (note.tex, Section 5):\n-- b(0) = 1, b(2h+1) = b(h), b(2h) = b(h) + b(h - 2^{v_2(h)}) + b(2h - 2^{v_2(h)}) for h > 0\ndef b : ℕ → ℕ\n  | 0 => 1\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then b ((n + 1) / 2)\n      else b ((n + 1) / 2) + b ((n + 1) / 2 - 2 ^ padicValNat 2 ((n + 1) / 2))\n        + b (2 * ((n + 1) / 2) - 2 ^ padicValNat 2 ((n + 1) / 2))\ndecreasing_by\n  all_goals first\n    | omega\n    | (have := Nat.one_le_two_pow (n := padicValNat 2 ((n + 1) / 2)); omega)\n\n-- Corollary 11 (sharp comparison with the edge). For n > 0, deleting the leading one-bit of n\n-- gives n - 2^{floor(log_2 n)}; \"leaves only trailing ones (zero is allowed)\" means this\n-- number equals 2^j - 1 for some j ≥ 0 (j = 0 is the zero case).\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 2 * e n - 1 ≤ (b n : ℚ)) ∧\n  (∀ n : ℕ, 0 < n →\n    ((b n : ℚ) = 2 * e n - 1 ↔ ∃ j : ℕ, n - 2 ^ Nat.log 2 n = 2 ^ j - 1)) ∧\n  (b 0 : ℚ) = 2 * e 0 - 1\n",
+   "target_sha256": "84a06c51b4e3d673dca778b5ad59608e8314ecfae14d1c6746e379c649fb62b4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "84a06c51b4e3d673dca778b5ad59608e8314ecfae14d1c6746e379c649fb62b4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:07.905425660Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b$ (A329369 via its recurrences), $e(n)=a(n)/(1+\\wt(n))!$. Deleting the leading one-bit of $n>0$ gives $n-2^{\\lfloor\\log_2n\\rfloor}$; 'only trailing ones (zero allowed)' means this equals $2^j-1$ for some $j\\ge0$.",
+     "domains": "$n,j\\in\\mathbb N$; inequality in $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge0$ (bound); for all $n>0$ (equality iff); $n=0$ separately.",
+     "assumptions": "None for the bound; $n>0$ for the characterization.",
+     "conclusions": "$b(n)\\ge2e(n)-1$; for $n>0$: $b(n)=2e(n)-1\\iff\\exists j,\\ n-2^{\\lfloor\\log_2n\\rfloor}=2^j-1$; and $b(0)=2e(0)-1$.",
+     "boundaries": "$n=0$ equality included; leading-bit-deleted value $0$ ($n$ a power of two) counts as equality.",
+     "nonvacuity": "E.g. $n=10$: $e(10)=6$; deleting the leading bit gives $2$, not of the form $2^j-1$, so strict inequality is asserted.",
+     "why_useful": "Proves the bracketed equality comparison in A341392 (indicator A036987(A053645(n))) and gives a new sharp bound.",
+     "prerequisites": "Exact positive support of $R_n$ in degrees $v_2(n+1)+1,\\dots,\\wt(n)+1$, leading coefficient $e(n)$, $R_n(-1)=(-1)^{\\wt(n)+1}$, $R_n(1)=b(n)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp bound b(n) ≥ 2e(n) − 1 with equality characterization",
+     "statement": "For all $n\\ge0$, $b(n)\\ge 2e(n)-1$. For $n>0$, equality holds exactly when deleting the leading one-bit of $n$ leaves only trailing ones (zero allowed), that is, $n-2^{\\lfloor\\log_2 n\\rfloor}=2^j-1$ for some $j\\ge0$. Equality also holds at $n=0$.",
+     "motivation": "It compares the excedance counts b(n) with the integers e(n) and shows that the resulting lower bound is sharp. It also proves the bracketed equality comparison in OEIS A341392.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note lists the bound as not posed before and proved there. The equality comparison appears in A341392 (indicator A036987(A053645(n))).",
+     "contribution": "The proof uses the exact positive support of $R_n$ in degrees $v_2(n+1)+1,\\dots,\\mathrm{wt}(n)+1$, its leading coefficient $e(n)$, $R_n(-1)=(-1)^{\\mathrm{wt}(n)+1}$ and $R_n(1)=b(n)$. Example: for $n=10$, $e(10)=6$ and deleting the leading bit gives $2$, not of the form $2^j-1$, so the inequality is strict."
+    },
+    "zh": {
+     "title": "尖锐下界 b(n) ≥ 2e(n) − 1 及取等刻画",
+     "statement": "对所有 $n\\ge0$，$b(n)\\ge 2e(n)-1$。对 $n>0$，等号成立当且仅当删去 $n$ 的最高位 1 后只剩末尾的若干个 1（允许为零），即对某个 $j\\ge0$ 有 $n-2^{\\lfloor\\log_2 n\\rfloor}=2^j-1$。在 $n=0$ 处等号也成立。",
+     "motivation": "它比较 excedance 计数 b(n) 与整数 e(n)，并说明所得下界是尖锐的。同时证明了 OEIS A341392 中方括号内的等式比较。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。文中将该界列为此前未被提出、在本文中得证。等式比较出现在 A341392 中（指示函数 A036987(A053645(n))）。",
+     "contribution": "证明使用 $R_n$ 在次数 $v_2(n+1)+1,\\dots,\\mathrm{wt}(n)+1$ 上恰为正的精确支撑、其首项系数 $e(n)$、$R_n(-1)=(-1)^{\\mathrm{wt}(n)+1}$ 以及 $R_n(1)=b(n)$。例：$n=10$ 时 $e(10)=6$，删去最高位得 $2$，不是 $2^j-1$ 的形式，故不等号严格。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the fine structure of R_n (support, leading coefficient, values at ±1) and an equality analysis.",
+     "zh": "需要 R_n 的精细结构（支撑、首项系数、在 ±1 处的值）以及取等分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-2d2bc236df146aeeff1ef87d"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6ebd9011f0e154c76b0ae324"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-eab911002ceba6bd033aae86"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The bound `2 * e n - 1 ≤ b n` is stated in ℚ for all n, and equality at 0 is a separate conjunct. For n > 0, 'deleting the leading one-bit leaves only trailing ones (zero allowed)' is `∃ j, n - 2^{log₂ n} = 2^j - 1`. This agrees with the proof's criterion v_2(n+1) ≥ wt(n)-1: for n = 2^L+2^j-1 with j ≤ L, n+1 = 2^L+2^j gives v_2 = j and wt(n) = j+1 when j < L, and the all-ones case is similar. Neither truncated subtraction can misfire."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "4ebc4d73123dafdf0a1c16ca4d8d819a143937c2ce2d270db09cb2f492b305b7",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "2a85f7f968f56724151d566e87c6009c9db3f3defdf5bc0f9f22ca4d1d8d5e83",
+    "audit_sha256": "0ea4bbf444d321e57447aacdec8c86c3ba6f9aa7c2fed39bbed7a182b19b942a"
+   }
+  },
+  {
+   "id": "direct-05582a4fa22121736c8e9cf5",
+   "candidate": "c12",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 9177..9474 sha256 b1f483556b91f7dddc0946f4f40081162dd62fc98fb19a1c3ba7e20474b6cb32"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- even-row recurrence (eq. even) of T, computed column by column from the parent row m:\n-- T(2m,k) = k T(m,k) + T(m,k-1) - (T(2m,k-1) + T(m,k-1))/(k-1) for k ≥ 2, T(2m,0)=0, T(2m,1)=1\ndef evenRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n      - (evenRow prev (k + 1) + prev (k + 1)) / ((k + 1 : ℕ) : ℚ)\n\n-- odd-row recurrence (eq. odd): T(2m+1,k) = k T(m,k) + T(m,k-1) for k ≥ 2, T(·,0)=0, T(·,1)=1\ndef oddRow (prev : ℕ → ℚ) : ℕ → ℚ\n  | 0 => 0\n  | 1 => 1\n  | k + 2 => ((k + 2 : ℕ) : ℚ) * prev (k + 2) + prev (k + 1)\n\n-- Kurkov's rational array T(n,k) (note.tex eqs. initial, odd, even):\n-- row 0 is T(0,1) = T(0,2) = 1 and all other entries 0\ndef T : ℕ → ℕ → ℚ\n  | 0 => fun k => if k = 1 ∨ k = 2 then 1 else 0\n  | n + 1 =>\n      if (n + 1) % 2 = 1 then oddRow (T ((n + 1) / 2)) else evenRow (T ((n + 1) / 2))\ndecreasing_by all_goals omega\n\n-- Stirling numbers of the second kind S(n,k), by the standard recurrence (DLMF 26.8.22):\n-- S(0,0)=1, S(0,k+1)=0, S(n+1,0)=0, S(n+1,k+1) = (k+1) S(n,k+1) + S(n,k)\ndef S : ℕ → ℕ → ℕ\n  | 0, 0 => 1\n  | 0, _ + 1 => 0\n  | _ + 1, 0 => 0\n  | n + 1, k + 1 => (k + 1) * S n (k + 1) + S n k\n\n-- note.tex after Corollary 3: T(n,2) = 2n+1 and T(2^j-1,k) = S(j+2,k) for j ≥ 0, k ≥ 1\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, T n 2 = 2 * (n : ℚ) + 1) ∧\n  (∀ j k : ℕ, 1 ≤ k → T (2 ^ j - 1) k = (S (j + 2) k : ℚ))\n",
+   "target_sha256": "2bbfb2a6042916b35973d44f2fc89527e9af859a3a479bfa42af56593c3a985a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2bbfb2a6042916b35973d44f2fc89527e9af859a3a479bfa42af56593c3a985a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:30.727261277Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ is Kurkov's array: $T(0,1)=T(0,2)=1$, other $T(0,k)=0$; for $n\\ge1$, $T(n,0)=0$, $T(n,1)=1$; for $k\\ge2$, $T(2m+1,k)=kT(m,k)+T(m,k-1)$ (odd) and, for $m\\ge1$, $T(2m,k)=kT(m,k)+T(m,k-1)-\\frac{T(2m,k-1)+T(m,k-1)}{k-1}$ (even). $S(n,k)$ are Stirling numbers of the second kind (recurrence $S(n+1,k)=kS(n,k)+S(n,k-1)$, $S(0,0)=1$).",
+     "domains": "$n,j,k\\in\\mathbb N$; $T$ rational-valued, $S$ natural-valued.",
+     "quantifiers": "(i) for all $n\\ge0$; (ii) for all $j\\ge0$ and all $k\\ge1$.",
+     "assumptions": "(ii) $k\\ge1$. No other hypotheses.",
+     "conclusions": "(i) $T(n,2)=2n+1$; (ii) $T(2^j-1,k)=S(j+2,k)$.",
+     "boundaries": "$n=0$ ($T(0,2)=1$) and $j=0$ (row $0$, $S(2,1)=S(2,2)=1$) included; $k=0$ excluded in (ii) as in the source (there $T=0=S(j+2,0)$ anyway); $k>j+2$ included (both sides $0$).",
+     "nonvacuity": "All $n$, $j$ and $k\\ge1$ qualify. Example: $T(1,2)=2T(0,2)+T(0,1)=3=2\\cdot1+1$, and row $1=2^1-1$ is $(1,3,1)=(S(3,1),S(3,2),S(3,3))$.",
+     "why_useful": "Proves the remaining elementary formulas in OEIS A358612 (coverage table: 'A358612, column two and all-ones rows — Proved above'); the all-ones rows connect $T$ to Stirling numbers.",
+     "prerequisites": "The recurrences (odd), (even); the Stirling recurrence DLMF 26.8.22."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Column two and all-ones rows of T: T(n,2)=2n+1 and T(2^j−1,k)=S(j+2,k)",
+     "statement": "With Kurkov's array $T$ (odd/even recurrences as in the row-edge theorem) and $S(n,k)$ the Stirling numbers of the second kind (recurrence $S(n+1,k)=kS(n,k)+S(n,k-1)$, $S(0,0)=1$): (i) $T(n,2)=2n+1$ for all $n\\ge0$; (ii) $T(2^j-1,k)=S(j+2,k)$ for all $j\\ge0$ and $k\\ge1$.",
+     "motivation": "These are the remaining elementary formulas listed in OEIS A358612. The all-ones rows connect $T$ to the Stirling numbers of the second kind.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, establishing formulas listed in OEIS A358612 (Kurkov). The proof uses the standard Stirling recurrence (DLMF 26.8.22).",
+     "contribution": "Part (i) is an induction using the odd recurrence and $T(2m,2)=2T(m,2)-1$. Part (ii) follows by repeatedly applying the odd recurrence together with the Stirling recurrence, starting from $S(2,1)=S(2,2)=1$. Example: $T(1,2)=3=2\\cdot1+1$, and row $1$ is $(1,3,1)=(S(3,1),S(3,2),S(3,3))$."
+    },
+    "zh": {
+     "title": "T 的第二列与全 1 行：T(n,2)=2n+1 及 T(2^j−1,k)=S(j+2,k)",
+     "statement": "设 $T$ 为 Kurkov 阵列（奇偶递推如行边界定理），$S(n,k)$ 为第二类 Stirling 数（递推 $S(n+1,k)=kS(n,k)+S(n,k-1)$，$S(0,0)=1$）。(i) 对所有 $n\\ge0$，$T(n,2)=2n+1$；(ii) 对所有 $j\\ge0$ 与 $k\\ge1$，$T(2^j-1,k)=S(j+2,k)$。",
+     "motivation": "这是 OEIS A358612 中列出的其余初等公式。全 1 行把 $T$ 与第二类 Stirling 数联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，所证为 OEIS A358612（Kurkov）中列出的公式。证明使用标准 Stirling 递推（DLMF 26.8.22）。",
+     "contribution": "(i) 用奇数递推及 $T(2m,2)=2T(m,2)-1$ 做归纳。(ii) 从 $S(2,1)=S(2,2)=1$ 出发，反复使用奇数递推与 Stirling 递推。例：$T(1,2)=3=2\\cdot1+1$，且第 $1$ 行为 $(1,3,1)=(S(3,1),S(3,2),S(3,3))$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and approachable: only the defining recurrences and the Stirling recurrence are needed.",
+     "zh": "独立且易入手：只需定义递推和 Stirling 递推。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both formulas use the faithful T of c1. S is the standard Stirling-of-the-second-kind triangle S(0,0)=1, S(n+1,k+1)=(k+1)S(n,k+1)+S(n,k), which is the recurrence DLMF 26.8.22 that the source invokes. `T n 2 = 2n+1` for all n and `T (2^j-1) k = S(j+2,k)` for all j and k ≥ 1 are exactly the source's 'T(n,2)=2n+1' and 'T(2^j-1,k)=S(j+2,k) for j≥0,k≥1'. 2^j-1 is never truncated. This resolves the blocking omission from the first audit."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "f5cfa13ca3f64dd1558629ac3bcce02292f2ca89ec4d3ac2c3c29aead8609598",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "533dc5652a05dfc991d3d29ec9bae661a161f04c151dbe64731750a47fd8d15b",
+    "audit_sha256": "d0196d897f5dcc8b9c82d1d0ec0e540bfce6d8a66c2936c112a5e9de2d8a689a"
+   }
+  },
+  {
+   "id": "direct-bbd537107d22f1c78d8a5f2b",
+   "candidate": "c13",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4eafa3774d57d0b619a7c646f6993df5bd2ac8bf0ecef13a1f2575b5310b6cf1",
+    "bytes": 32143,
+    "locator": "quote_1: bytes 8362..8616 sha256 d82be81b29bd5cd87b757cc990637d6135084e145482dbc47305edd254019c1d"
+   },
+   "lean": "import Mathlib\n\n-- binary weight wt(n): number of ones in the binary expansion of n (note.tex, Section 1)\ndef wt (n : ℕ) : ℕ := (Nat.digits 2 n).sum\n\n-- A284005: a(0) = 1, a(n) = (1 + wt n) a(floor(n/2)) for n > 0 (note.tex eq. productrec)\ndef a : ℕ → ℕ\n  | 0 => 1\n  | n + 1 => (1 + wt (n + 1)) * a ((n + 1) / 2)\ndecreasing_by omega\n\n-- A341392: e(n) = a(n)/(1+wt(n))! (note.tex, Section 1)\nnoncomputable def e (n : ℕ) : ℚ := (a n : ℚ) / ((1 + wt n).factorial : ℚ)\n\n-- note.tex after Corollary 3: a(2n+1) = a(n) + a(2n) for n ≥ 0, and eq. (lower):\n-- a(2n) = a(n) + a(2n - 2^{v_2(n)}), e(2n) = e(n) + e(2n - 2^{v_2(n)}) for n > 0\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, a (2 * n + 1) = a n + a (2 * n)) ∧\n  (∀ n : ℕ, 0 < n →\n    a (2 * n) = a n + a (2 * n - 2 ^ padicValNat 2 n) ∧\n    e (2 * n) = e n + e (2 * n - 2 ^ padicValNat 2 n))\n",
+   "target_sha256": "dadfb22f699baa5b49652b2929ac1b72b721622de4e58cb58be6fa87b8c581a0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "dadfb22f699baa5b49652b2929ac1b72b721622de4e58cb58be6fa87b8c581a0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:39.689951595Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\wt$ = binary weight; $a(0)=1$, $a(n)=(1+\\wt(n))a(\\lfloor n/2\\rfloor)$ ($n>0$) (A284005); $e(n)=a(n)/(1+\\wt(n))!$ (A341392); $v_2(n)$ = 2-adic valuation of $n$.",
+     "domains": "$n\\in\\mathbb N$; $a$ natural, $e$ rational.",
+     "quantifiers": "(i) for all $n\\ge0$; (ii),(iii) for all $n>0$.",
+     "assumptions": "(ii),(iii): $n>0$.",
+     "conclusions": "(i) $a(2n+1)=a(n)+a(2n)$; (ii) $a(2n)=a(n)+a(2n-2^{v_2(n)})$; (iii) $e(2n)=e(n)+e(2n-2^{v_2(n)})$.",
+     "boundaries": "$n=0$ included in (i), excluded in (ii),(iii) as in the source ($v_2(0)$ undefined).",
+     "nonvacuity": "Every $n>0$ qualifies; e.g. $n=1$: $a(2)=a(1)+a(1)$, i.e. $4=2+2$.",
+     "why_useful": "Proves the displayed odd and even-step recurrences in OEIS A341392/A284005 (coverage table).",
+     "prerequisites": "The product recurrence and the dyadic recurrences $a(2^r(2h+1))=(s+2)^{r+1}a(h)$, $e(2^r(2h+1))=(s+2)^re(h)$, $s=\\wt(h)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd and even-step recurrences for A284005 and A341392",
+     "statement": "With $a(0)=1$, $a(n)=(1+\\mathrm{wt}(n))a(\\lfloor n/2\\rfloor)$ and $e(n)=a(n)/(1+\\mathrm{wt}(n))!$, and $v_2$ the 2-adic valuation: (i) $a(2n+1)=a(n)+a(2n)$ for all $n\\ge0$; (ii) $a(2n)=a(n)+a(2n-2^{v_2(n)})$ for $n>0$; (iii) $e(2n)=e(n)+e(2n-2^{v_2(n)})$ for $n>0$.",
+     "motivation": "These are the one-step odd and even recurrences displayed in the OEIS entries for A284005 and A341392.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, as recurrences displayed in OEIS A341392 and A284005.",
+     "contribution": "They follow from the product recurrence and the dyadic recurrences $a(2^r(2h+1))=(s+2)^{r+1}a(h)$ and $e(2^r(2h+1))=(s+2)^re(h)$, where $s=\\mathrm{wt}(h)$. Example: $n=1$ gives $a(2)=a(1)+a(1)$, that is $4=2+2$."
+    },
+    "zh": {
+     "title": "A284005 与 A341392 的奇数步与偶数步递推",
+     "statement": "设 $a(0)=1$，$a(n)=(1+\\mathrm{wt}(n))a(\\lfloor n/2\\rfloor)$，$e(n)=a(n)/(1+\\mathrm{wt}(n))!$，$v_2$ 为 2-adic 赋值。(i) 对所有 $n\\ge0$，$a(2n+1)=a(n)+a(2n)$；(ii) 对 $n>0$，$a(2n)=a(n)+a(2n-2^{v_2(n)})$；(iii) 对 $n>0$，$e(2n)=e(n)+e(2n-2^{v_2(n)})$。",
+     "motivation": "这些是 OEIS 中 A284005 与 A341392 条目里列出的单步奇偶递推。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，所证为 OEIS A341392 与 A284005 中列出的递推。",
+     "contribution": "它们由乘积递推以及二进递推 $a(2^r(2h+1))=(s+2)^{r+1}a(h)$、$e(2^r(2h+1))=(s+2)^re(h)$（$s=\\mathrm{wt}(h)$）推出。例：$n=1$ 给出 $a(2)=a(1)+a(1)$，即 $4=2+2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary, but it needs the dyadic recurrences for a and e from the proof of c1 and c3.",
+     "zh": "初等，但需要 c1、c3 证明中关于 a 和 e 的二进递推。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-153354948a9b787553634128"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statements are a(2n+1) = a(n)+a(2n) for all n, and, for n>0, a(2n) = a(n)+a(2n-2^{v_2(n)}) and e(2n) = e(n)+e(2n-2^{v_2(n)}). They match the text after Corollary 3 and eq. (lower) with the same ranges. v_2 is padicValNat 2. For n>0, 2^{v_2 n} ≤ n, so 2n-2^{v_2 n} is not truncated. This resolves the minor omission from the first audit."
+   },
+   "provenance": {
+    "whole_key": "803132ac622e1eac9fc8caa9c33bfe56453a895db8cb784d5b4b2456ffa17cbb",
+    "child_key": "5ca53c6373f588e33c645d78fb82a283ebb1960a85b5b3c136642331fa8c7cea",
+    "whole_proposal_sha256": "a1787936f8a7586613d33d5964a6b38bc2cd3f2ca4657738c6c2e74bf432b0a2",
+    "whole_audit_sha256": "122c88682ab981c29321184169b13f9bfc79170c470b62c91c22a1d64a133cfb",
+    "proposal_sha256": "06777852f5fca876b8602bbd6ce382d22f7a8f9bb4b53717c374ca7b537f576d",
+    "audit_sha256": "446898fd723a7dd8a85ebe9fa4ef97ef816de9e9d588cd78f98f805db437faee"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s12"
+   ],
+   "title": "Sums of b(n) by binary weight give Eulerian numbers; total (L+1)!",
+   "reason": "known_cited_result: the note's proof is a direct regrouping of the cited Ehrenborg–Steingrímsson / A329369 interpretation of b(n) as the number of permutations of L+1 elements with prescribed excedance set; the coverage table lists it as 'Reproved; prior count interpretation Ehrenborg--Steingrímsson (2000)'."
+  }
+ ]
+}

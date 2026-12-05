@@ -1,0 +1,349 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "viakhirev-borodin-mkrtchian-deterministic-arm",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24831251-deterministic-arms-and-stability-in-the-viakhirev-borodin-mkrtchian-winner",
+  "revision": "091869ebef5ffd427207c88e1a2c199ffb28ae03",
+  "tree": "bdbb04403fe53cf18f1716bb22df9aa46a461757"
+ },
+ "archive_sha256": "23ecabb24b0112c837d4c2e03d7938e26963bec8a6fdb4eef67b78edb7291deb",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": null, \"current_version\": 2, \"doi\": null, \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8732, \"sha256\": \"23ecabb24b0112c837d4c2e03d7938e26963bec8a6fdb4eef67b78edb7291deb\", \"url\": \"/api/v1/collected-papers/viakhirev-borodin-mkrtchian-deterministic-arm/files/source?version=2\"}, \"work\": \"viakhirev-borodin-mkrtchian-deterministic-arm\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3311a584f7ca260fbf61c3ca",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ff058e0c4e942eb5c4d541ad7a23ffffefddd825b372ed9547917a0d1b6698e5",
+    "bytes": 13845,
+    "locator": "quote_1: bytes 1924..2108 sha256 d298ba10549e4c1b120996fce97a2ef3328637a64a0838f8e1d9df0171e407ab; quote_2: bytes 2792..2845 sha256 ca16bab9dffb6ba993cde66fc024b11be7f58952bba1c5d4057527537a4e13cd; quote_3: bytes 2861..2998 sha256 4703a81d452bda41c348b6c1cb7a1d73549e4e6cb38f3fb5b04db29ae506b87c; quote_4: bytes 3052..3091 sha256 02c3936ee07ba73efba6c4a04ca10f7077d78abf98e3cb7e46c24dc33b2b21f2; quote_5: bytes 3092..3129 sha256 f4a12ae97c87236e5d970337a009981f26a26b39cefe959f44b43150357b9426; quote_6: bytes 3157..3253 sha256 4011c957e0c9f7f153f822f02d1f1d34b33eeaa2e06e2cbd240639ff81aefc29"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- An arm law (§1): a centered real probability law with finite second moment. -/\ndef IsArmLaw (μ : Measure ℝ) : Prop :=\n  IsProbabilityMeasure μ ∧ Integrable (fun x : ℝ => x ^ 2) μ ∧ ∫ x, x ∂μ = 0\n\n/-- Cascade law of index `k` with scale `s` (Theorem 1, eq. (2)):\n`k s` with probability `1/(k+1)` and `-s` with probability `k/(k+1)`.\nFor `k = 0` this is the Dirac mass at `0` (the deterministic zero arm). -/\nnoncomputable def cascadeLaw (s : ℝ) (k : ℕ) : Measure ℝ :=\n  ENNReal.ofReal (1 / ((k : ℝ) + 1)) • Measure.dirac ((k : ℝ) * s) +\n    ENNReal.ofReal ((k : ℝ) / ((k : ℝ) + 1)) • Measure.dirac (-s)\n\n/-- Theorem 1: the sharp bound, the equality classification (cascade with one zero\narm, up to permutation, with the stated scale), and that exactly one arm is\ndeterministic at equality. Independence is encoded by the product law\n`Measure.pi μ`; `V` is the sum of variances (second moments, arms are centered). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (M : ℕ), 2 ≤ M → ∀ (μ : Fin M → Measure ℝ), (∀ i, IsArmLaw (μ i)) →\n    let V : ℝ := ∑ i, ∫ x, x ^ 2 ∂(μ i)\n    let EM : ℝ := ∫ z, (⨆ i, z i) ∂(Measure.pi μ)\n    EM ≤ Real.sqrt (((M : ℝ) - 1) / (2 * (M : ℝ)) * V) ∧\n    (0 < V →\n      ((EM = Real.sqrt (((M : ℝ) - 1) / (2 * (M : ℝ)) * V) ↔\n          ∃ σ : Equiv.Perm (Fin M), ∃ s : ℝ, 0 < s ∧\n            (∀ i : Fin M, μ (σ i) = cascadeLaw s i.val)) ∧\n       (EM = Real.sqrt (((M : ℝ) - 1) / (2 * (M : ℝ)) * V) →\n          (∃! i : Fin M, ∃ c : ℝ, μ i = Measure.dirac c) ∧\n          ∀ σ : Equiv.Perm (Fin M), ∀ s : ℝ, 0 < s →\n            (∀ i : Fin M, μ (σ i) = cascadeLaw s i.val) →\n              s = Real.sqrt (2 * V / ((M : ℝ) * ((M : ℝ) - 1))))))\n",
+   "target_sha256": "d880c679483b348be5d2d871220d3a1069a7f8bfcb1ae1494e95a23de0446f85",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d880c679483b348be5d2d871220d3a1069a7f8bfcb1ae1494e95a23de0446f85",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:44:35.012845751Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Arm: a centered real random variable with finite second moment. $V=\\sum_i \\Var(Z_i)$, which for centered arms equals $\\sum_i \\E[Z_i^2]$. Cascade law of index $k\\ge1$ with scale $s>0$: $ks$ with probability $1/(k+1)$, $-s$ with probability $k/(k+1)$. The zero arm is $\\delta_0$, which is the same formula with $k=0$. An arm is deterministic if its law is a Dirac mass.",
+     "domains": "$M\\in\\mathbb N$ with $M\\ge2$; laws $\\mu_1,\\dots,\\mu_M$ of the arms are probability measures on $\\mathbb R$; $s\\in\\mathbb R$; the permutation ranges over permutations of $\\{1,\\dots,M\\}$.",
+     "quantifiers": "For all $M\\ge2$ and all families of independent arms: the bound holds; and if $V>0$, equality holds iff there exist a permutation and $s>0$ such that the permuted arms have the cascade laws with indices $0,\\dots,M-1$ (index 0 = zero arm). Moreover, at equality exactly one arm is deterministic and any such $s$ equals $\\sqrt{2V/(M(M-1))}$.",
+     "assumptions": "$Z_1,\\dots,Z_M$ independent, centered, real-valued, with finite second moments; $M\\ge2$. The equality classification additionally assumes $V>0$.",
+     "conclusions": "(a) $\\E[\\max_i Z_i]\\le\\sqrt{\\tfrac{M-1}{2M}V}$. (b) If $V>0$: equality iff, after a permutation, $Z_M=0$ a.s. and $Z_k$ has the cascade law of index $k$ for $1\\le k<M$ for some $s>0$. (c) At equality, exactly one arm is deterministic, and $s=\\sqrt{2V/(M(M-1))}$.",
+     "boundaries": "$M=2$ is included (VBM had proved deterministic-arm necessity there). $V=0$: all arms are a.s. zero and the bound holds with equality; the classification is stated only for $V>0$.",
+     "nonvacuity": "The cascade with one zero arm (eq. (2)) is centered, independent, with $V=M(M-1)s^2/2>0$, and attains equality (Theorem 1; checks.txt: 'Equality for 27 cascades with one zero arm (2–10 arms)').",
+     "why_useful": "It proves the VBM conjecture (their §7 and Appendix D.5) that equality in the sharp winner's-bias bound requires a deterministic arm, and it gives the complete equality classification, which is the basis for Corollaries 2 and 3.",
+     "prerequisites": "The two-point energy bound $H\\le G_n$ with equality conditions (§2), the VBM Appendix E identity, the strictness for nondegenerate two-point arms (candidate c2), and the centered two-point mixture decomposition (cf. Pinelis, Thm 2.2) with Jensen/Cauchy–Schwarz (§3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp expected-maximum bound for independent centered arms, with equality only at the one-zero-arm cascade",
+     "statement": "Let $M\\ge2$ and let $Z_1,\\dots,Z_M$ be independent, centered real random variables (arms) with finite second moments, and $V=\\sum_i\\mathrm{Var}(Z_i)$. Then $\\mathbb E[\\max_i Z_i]\\le\\sqrt{\\tfrac{M-1}{2M}V}$. If $V>0$, equality holds if and only if, after a permutation of the arms, $Z_M=0$ almost surely and, for some $s>0$ and each $1\\le k<M$, $Z_k$ takes the value $ks$ with probability $1/(k+1)$ and $-s$ with probability $k/(k+1)$ (the cascade with one zero arm). In particular exactly one arm is deterministic at equality, and $s=\\sqrt{2V/(M(M-1))}$.",
+     "motivation": "The bound is the sharp winner's-bias estimate of Viakhirev, Borodin and Mkrtchian: how large the expected best of several independent noisy arms can be, given only the total variance. They conjectured that every equality case contains a deterministic arm; this result settles that and gives the full classification of extremisers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The inequality is Theorem 3 of Viakhirev, Borodin and Mkrtchian (arXiv:2610.31948v1), who also showed the cascade attains it; deterministic-arm necessity was their conjecture (§7 and Appendix D.5), which they proved for M=2. The proof uses their Appendix E identity and a two-point mixture of the type studied by Pinelis (EJP 2009, Thm 2.2).",
+     "contribution": "Each centered arm is written as a mixture of centered two-point laws, so the expectation of the maximum becomes an average over products of two-point arms. For such products the two-point energy bound with the Appendix E identity gives the sharp bound, and Jensen with Cauchy–Schwarz reassembles the mixture. Strictness for nondegenerate two-point arms (c2) forces every mixture component to contain a zero arm, which yields deterministic-arm necessity and then the unique cascade."
+    },
+    "zh": {
+     "title": "独立中心化臂的期望最大值之尖锐上界,等号仅在含一个零臂的级联处成立",
+     "statement": "设 $M\\ge2$,$Z_1,\\dots,Z_M$ 为相互独立、中心化(均值为零)且二阶矩有限的实随机变量(称为“臂”),$V=\\sum_i\\mathrm{Var}(Z_i)$。则 $\\mathbb E[\\max_i Z_i]\\le\\sqrt{\\tfrac{M-1}{2M}V}$。若 $V>0$,则等号成立当且仅当:经某个排列后 $Z_M=0$ 几乎必然成立,且存在 $s>0$,使得对每个 $1\\le k<M$,$Z_k$ 以概率 $1/(k+1)$ 取值 $ks$,以概率 $k/(k+1)$ 取值 $-s$(即含一个零臂的级联)。特别地,取等时恰有一个臂是确定性的,且 $s=\\sqrt{2V/(M(M-1))}$。",
+     "motivation": "该上界是 Viakhirev、Borodin 与 Mkrtchian 给出的尖锐“赢家偏差”估计:在仅知总方差时,若干独立带噪声的臂中最优者的期望最多能有多大。他们曾猜想每个取等情形都含有确定性臂;本结果证明了该猜想,并给出极值情形的完整分类。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。该不等式是 Viakhirev、Borodin 与 Mkrtchian(arXiv:2610.31948v1)的定理 3,他们同时证明了级联可取等;“取等需要确定性臂”是他们的猜想(§7 与附录 D.5),其 M=2 情形已由他们证明。证明用到其附录 E 的恒等式,以及 Pinelis(EJP 2009,定理 2.2)所研究类型的两点混合。",
+     "contribution": "把每个中心化臂写成中心化两点分布的混合,使最大值的期望变成两点臂乘积上的平均。对这类乘积,两点能量界与附录 E 恒等式给出尖锐上界,再用 Jensen 与 Cauchy–Schwarz 不等式重组混合。非退化两点臂的严格不等式(c2)迫使每个混合分量含零臂,由此得到确定性臂的必要性,进而得到唯一的级联极值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The central theorem of the note; it needs the strict two-point lemma c2 first, so attack c2 before it.",
+     "zh": "本文的核心定理;需要先有严格两点引理 c2,故宜先做 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-4abfd2f514ce2ac9bdcdb21a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Independence is encoded faithfully through the marginal laws `μ : Fin M → Measure ℝ` and `Measure.pi μ`. `IsArmLaw` (probability measure, x^2 integrable, mean 0) is exactly 'centered, finite second moment', and V = Σ ∫x^2 equals the variance sum for centered arms. The maximum `⨆ i, z i` over the nonempty `Fin M` is the finite max. `cascadeLaw s k` reproduces eq. (2): `ks` with mass `1/(k+1)` and `-s` with mass `k/(k+1)`, and it reduces to `δ_0` at k=0. So `∃ σ s, 0<s ∧ ∀ i, μ (σ i) = cascadeLaw s i.val` is the source's 'after a permutation Z_M=0 and Z_k has law (2)', with the zero arm relabelled to index 0. The iff under `0 < V`, the `∃!` deterministic arm, and the forced scale `s = sqrt(2V/(M(M-1)))` (real arithmetic, no ℕ subtraction) match the theorem exactly, and the cascade makes the hypotheses satisfiable."
+   },
+   "provenance": {
+    "whole_key": "7a4d41334dab9c828c4bdbebb1c521baa437e71720a1c3dc0642daa040572d75",
+    "child_key": "e5d255ffa5178191959486a495b83c8dc1696ea2b5918189e349ce684f951e2c",
+    "whole_proposal_sha256": "d4af6769108e7edc8e00858e7803fd220ded92f3e90199f3e4782a8a04363192",
+    "whole_audit_sha256": "0d26884a9c23197f2b4c42b33767c3338a2755c1de33265db9e20dd6e73771db",
+    "proposal_sha256": "2b7268b7cc1c42cc31b93a43d64aeacc6592b18e139aed6810ceee50d042919f",
+    "audit_sha256": "7bbd8ff760a0a37b546590931908b8e82b90c741f13c9631006405d325793864"
+   }
+  },
+  {
+   "id": "direct-4abfd2f514ce2ac9bdcdb21a",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ff058e0c4e942eb5c4d541ad7a23ffffefddd825b372ed9547917a0d1b6698e5",
+    "bytes": 13845,
+    "locator": "quote_1: bytes 3295..3562 sha256 1cb0d7355151b397cfdd20603ae136d75c1b7819b14440cfa1c4de9183859f5b; quote_2: bytes 6063..6141 sha256 427ad8dfada477b61d2ed97fd7c32fb91df3555e8c04a598d8b0399504b84341; quote_3: bytes 12652..12773 sha256 f609bb2a71ad8bf268450bcefe979b076bb41241e1d41a62b74fa76e993b1739"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- Centered nondegenerate two-point law (§2): up-value `u > 0` with probability\n`p ∈ (0,1)` and down-value `-p u / q` with probability `q = 1 - p`. -/\nnoncomputable def twoPointLaw (u p : ℝ) : Measure ℝ :=\n  ENNReal.ofReal p • Measure.dirac u + ENNReal.ofReal (1 - p) • Measure.dirac (-(p * u / (1 - p)))\n\n/-- §2 (Lean: `two_point_product_mean_max_lt`): for `M ≥ 2` independent centered\nnondegenerate two-point arms, the expected maximum is strictly below\n`sqrt (G_{M-1} V)` with `G_{M-1} = (M-1)/(2M)` and `V = ∑ σ_i^2`,\n`σ_i = u_i sqrt(p_i/q_i)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (M : ℕ), 2 ≤ M → ∀ (u p : Fin M → ℝ),\n    (∀ i, 0 < u i ∧ 0 < p i ∧ p i < 1) →\n    ∫ z, (⨆ i, z i) ∂(Measure.pi (fun i => twoPointLaw (u i) (p i))) <\n      Real.sqrt (((M : ℝ) - 1) / (2 * (M : ℝ)) *\n        ∑ i, (u i) ^ 2 * (p i / (1 - p i)))\n",
+   "target_sha256": "ce27172c850b4d506689b9d5ab41166893177f50cea32af0ff69e39c61e88ca9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ce27172c850b4d506689b9d5ab41166893177f50cea32af0ff69e39c61e88ca9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:44:46.501745160Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Nondegenerate centered two-point law with parameters $u>0$, $p\\in(0,1)$: value $u$ with probability $p$ and value $-pu/q$ with probability $q=1-p$. Its variance is $\\sigma^2=u^2p/q$. $G_{M-1}=(M-1)/(2M)$.",
+     "domains": "$M\\in\\mathbb N$, $M\\ge2$; $u_i,p_i\\in\\mathbb R$ for $i=1,\\dots,M$.",
+     "quantifiers": "For all $M\\ge2$ and all parameter vectors $(u_i,p_i)$ with $u_i>0$ and $0<p_i<1$.",
+     "assumptions": "The arms are independent, and arm $i$ has the two-point law with parameters $u_i>0$, $p_i\\in(0,1)$.",
+     "conclusions": "$\\E[\\max_i Z_i]<\\sqrt{G_{M-1}\\sum_i\\sigma_i^2}$ with $\\sigma_i^2=u_i^2p_i/(1-p_i)$.",
+     "boundaries": "Degenerate parameters ($p\\in\\{0,1\\}$, $u\\le 0$) are excluded. Every arm is nondegenerate, so no zero arm is allowed, and the inequality is strict.",
+     "nonvacuity": "Any choice $u_i>0$, $p_i\\in(0,1)$ qualifies; checks.txt reports 'Strict inequality for 9324 ordered nondegenerate binary families (2–5 arms).'",
+     "why_useful": "This is the strictness input to the mixture argument: when every arm in a component product is nonzero, the bound is strict. That gives deterministic-arm necessity and the classification in Theorem 1. The pinned Lean file proves it as two_point_product_mean_max_lt.",
+     "prerequisites": "The two-point energy computation (eq. (3)), the VBM Appendix E identity, the prepend inequality $b(1-b)+b^2G_j\\le G_{j+1}$, and Cauchy–Schwarz."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict bound for independent nondegenerate centered two-point arms",
+     "statement": "Let $M\\ge2$ and $u_i>0$, $p_i\\in(0,1)$, $q_i=1-p_i$ for $i=1,\\dots,M$. Let $Z_1,\\dots,Z_M$ be independent, with $Z_i=u_i$ with probability $p_i$ and $Z_i=-p_iu_i/q_i$ with probability $q_i$ (a nondegenerate centered two-point law with variance $\\sigma_i^2=u_i^2p_i/q_i$). Then $\\mathbb E[\\max_i Z_i]<\\sqrt{G_{M-1}\\sum_i\\sigma_i^2}$, where $G_{M-1}=\\frac{M-1}{2M}$.",
+     "motivation": "This is the strictness input to the mixture argument: when every arm in a mixture component is a nondegenerate two-point law (no zero arm), the sharp bound cannot be attained. It is what forces deterministic arms at equality.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), using the identity of Viakhirev, Borodin and Mkrtchian, Appendix E.",
+     "contribution": "The expected maximum of a product of two-point arms is controlled through the two-point energy computation and the Appendix E identity. An inductive prepend inequality $b(1-b)+b^2G_j\\le G_{j+1}$ together with Cauchy–Schwarz gives the bound, and nondegeneracy of all arms makes it strict."
+    },
+    "zh": {
+     "title": "独立非退化中心化两点臂的严格上界",
+     "statement": "设 $M\\ge2$,对 $i=1,\\dots,M$ 取 $u_i>0$,$p_i\\in(0,1)$,$q_i=1-p_i$。设 $Z_1,\\dots,Z_M$ 相互独立,$Z_i$ 以概率 $p_i$ 取 $u_i$,以概率 $q_i$ 取 $-p_iu_i/q_i$(非退化中心化两点分布,方差 $\\sigma_i^2=u_i^2p_i/q_i$)。则 $\\mathbb E[\\max_i Z_i]<\\sqrt{G_{M-1}\\sum_i\\sigma_i^2}$,其中 $G_{M-1}=\\frac{M-1}{2M}$。",
+     "motivation": "这是混合论证所需的严格性输入:当混合分量中每个臂都是非退化两点分布(没有零臂)时,尖锐上界不可能取到。正是它迫使取等时必须出现确定性臂。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,使用了 Viakhirev、Borodin 与 Mkrtchian 附录 E 的恒等式。",
+     "contribution": "借助两点能量的计算与附录 E 恒等式来控制两点臂乘积的最大值期望。归纳的“前插”不等式 $b(1-b)+b^2G_j\\le G_{j+1}$ 配合 Cauchy–Schwarz 给出上界,而所有臂的非退化性使其严格。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained inequality about two-point laws with finitely many parameters; the most approachable target and the key input to c1.",
+     "zh": "这是关于两点分布、参数有限的自包含不等式,最易上手,也是 c1 的关键输入。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`twoPointLaw u p = ofReal p • δ_u + ofReal (1-p) • δ_{-(p u/(1-p))}` is exactly the §2 law: up-value u_i>0 with probability p_i and down-value -p_i u_i/q_i with probability q_i. Every centered nondegenerate two-point law has this form, so the parametrisation loses nothing. The conclusion, a strict `<` against `sqrt((M-1)/(2M) · Σ u_i^2 p_i/(1-p_i))`, is the source's 'strictness whenever all M arms are nondegenerate two-point laws' for bound (1), since σ_i^2 = u_i^2 p_i/q_i. The hypotheses `0<u i ∧ 0<p i ∧ p i<1` are satisfiable and nothing is trivial. The key_lemma role is appropriate: the paper uses this as the strictness input to the mixture argument and names the corresponding Lean lemma."
+   },
+   "provenance": {
+    "whole_key": "7a4d41334dab9c828c4bdbebb1c521baa437e71720a1c3dc0642daa040572d75",
+    "child_key": "8001ee378480fb6671a537c14c896ab7f578714a8ac88c8e8a22028ae3534d02",
+    "whole_proposal_sha256": "d4af6769108e7edc8e00858e7803fd220ded92f3e90199f3e4782a8a04363192",
+    "whole_audit_sha256": "0d26884a9c23197f2b4c42b33767c3338a2755c1de33265db9e20dd6e73771db",
+    "proposal_sha256": "03b7a12405c91d5c903bbd94cd7361e71d33ef2ffc7ee061fb366de4b45ec62c",
+    "audit_sha256": "26c346e1699b3ab2c4fb32318f5d75ec4bdd43d5f6226e3199412c0db4fd5e42"
+   }
+  },
+  {
+   "id": "direct-43668860c677afc59fd05214",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ff058e0c4e942eb5c4d541ad7a23ffffefddd825b372ed9547917a0d1b6698e5",
+    "bytes": 13845,
+    "locator": "quote_1: bytes 9539..9824 sha256 47882721084ef0a6e08e8016c44b806d4661ce0e3bd311048af9e6fc0ba0d8f5; quote_2: bytes 3671..3711 sha256 db974490781c63d3133cc28577ce459b1f044c246ba2bdc06ff4e064f2fa04ee"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- An arm law (§1): a centered real probability law with finite second moment. -/\ndef IsArmLaw (μ : Measure ℝ) : Prop :=\n  IsProbabilityMeasure μ ∧ Integrable (fun x : ℝ => x ^ 2) μ ∧ ∫ x, x ∂μ = 0\n\n/-- Cascade law of index `k` with scale `s` (Theorem 1, eq. (2)); `k = 0` gives `δ_0`. -/\nnoncomputable def cascadeLaw (s : ℝ) (k : ℕ) : Measure ℝ :=\n  ENNReal.ofReal (1 / ((k : ℝ) + 1)) • Measure.dirac ((k : ℝ) * s) +\n    ENNReal.ofReal ((k : ℝ) / ((k : ℝ) + 1)) • Measure.dirac (-s)\n\n/-- `G_n = n / (2 (n+1))` (§2). -/\nnoncomputable def Gcoef (n : ℕ) : ℝ := (n : ℝ) / (2 * ((n : ℝ) + 1))\n\n/-- Expected maximum of independent arms with marginal laws `μ`. -/\nnoncomputable def expMax {M : ℕ} (μ : Fin M → Measure ℝ) : ℝ :=\n  ∫ z, (⨆ i, z i) ∂(Measure.pi μ)\n\n/-- Total variance of a family of centered arms. -/\nnoncomputable def totVar {M : ℕ} (μ : Fin M → Measure ℝ) : ℝ :=\n  ∑ i, ∫ x, x ^ 2 ∂(μ i)\n\n/-- Corollary 2. Admissible families: independent centered square-integrable arms\nwith total variance `V`. An arm is nondeterministic if its law is not a Dirac mass.\n(i) For `1 ≤ j ≤ M-1` and exactly `j` nondeterministic arms, `sqrt (G_j V)` is an upper\nbound that is attained, and attained exactly by the `j`-arm cascade\n(laws `k s`, `k = 1..j`) together with `M - j` zero arms, up to permutation.\n(ii) With all `M` arms nondeterministic, the bound `sqrt (G_{M-1} V)` is strict and is\nthe supremum. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (M : ℕ), 2 ≤ M → ∀ (V : ℝ), 0 < V →\n    (∀ j : ℕ, 1 ≤ j → j ≤ M - 1 →\n      (∀ μ : Fin M → Measure ℝ, (∀ i, IsArmLaw (μ i)) → totVar μ = V →\n        Nat.card {i : Fin M // ¬ ∃ c : ℝ, μ i = Measure.dirac c} = j →\n          expMax μ ≤ Real.sqrt (Gcoef j * V) ∧\n          (expMax μ = Real.sqrt (Gcoef j * V) ↔\n            ∃ σ : Equiv.Perm (Fin M), ∃ s : ℝ, 0 < s ∧\n              ∀ i : Fin M, μ (σ i) = cascadeLaw s (if i.val ≤ j then i.val else 0))) ∧\n      (∃ μ : Fin M → Measure ℝ, (∀ i, IsArmLaw (μ i)) ∧ totVar μ = V ∧\n        Nat.card {i : Fin M // ¬ ∃ c : ℝ, μ i = Measure.dirac c} = j ∧\n        expMax μ = Real.sqrt (Gcoef j * V))) ∧\n    (∀ μ : Fin M → Measure ℝ, (∀ i, IsArmLaw (μ i)) → totVar μ = V →\n        (∀ i, ¬ ∃ c : ℝ, μ i = Measure.dirac c) →\n          expMax μ < Real.sqrt (Gcoef (M - 1) * V)) ∧\n    (∀ ε : ℝ, 0 < ε → ∃ μ : Fin M → Measure ℝ, (∀ i, IsArmLaw (μ i)) ∧ totVar μ = V ∧\n        (∀ i, ¬ ∃ c : ℝ, μ i = Measure.dirac c) ∧\n        Real.sqrt (Gcoef (M - 1) * V) - ε < expMax μ)\n",
+   "target_sha256": "483df9ac1b7b4eb25ef25b6c3993a28d2222ad0e18286c2126959121d499e4d3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "483df9ac1b7b4eb25ef25b6c3993a28d2222ad0e18286c2126959121d499e4d3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:44:56.145086351Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_n=n/(2(n+1))$. Admissible family: independent centered real arms with finite second moments and total variance $V$. An arm is nondeterministic if its law is not a Dirac mass. The $j$-arm cascade with $M-j$ zero arms: for some $s>0$, arms with cascade laws $ks$ w.p. $1/(k+1)$ and $-s$ w.p. $k/(k+1)$ for $k=1,\\dots,j$, plus $M-j$ arms equal to $0$.",
+     "domains": "$M\\in\\mathbb N$, $M\\ge2$; $V\\in\\mathbb R$, $V>0$; $j\\in\\mathbb N$ with $1\\le j\\le M-1$; families of $M$ laws on $\\mathbb R$; $\\varepsilon>0$ real.",
+     "quantifiers": "For all $M\\ge2$, $V>0$: (i) for each $j\\in\\{1,\\dots,M-1\\}$: every admissible family with exactly $j$ nondeterministic arms has $\\E\\max\\le\\sqrt{G_jV}$, with equality iff it is a permuted $j$-arm cascade with $M-j$ zero arms; and some such family attains equality. (ii) Every admissible family with all arms nondeterministic has $\\E\\max<\\sqrt{G_{M-1}V}$. For every $\\varepsilon>0$ some such family has $\\E\\max>\\sqrt{G_{M-1}V}-\\varepsilon$.",
+     "assumptions": "Independence, centering, finite second moments, total variance exactly $V>0$, $M\\ge2$; the count of nondeterministic arms as stated.",
+     "conclusions": "As in the quantifiers: the sharp maximum $\\sqrt{G_jV}$ is attained exactly by the $j$-arm cascade with $M-j$ zero arms. With all $M$ arms nondeterministic, $\\sqrt{G_{M-1}V}$ is the supremum and it is not attained.",
+     "boundaries": "$j=0$ is excluded: it is impossible when $V>0$. $j=M-1$ recovers Theorem 1. $j=M$ is the non-attainment case (ii).",
+     "nonvacuity": "The $j$-arm cascade with $M-j$ zero arms, scaled to variance $V$, has exactly $j$ nondeterministic arms. Perturbing the zero arm of an $M$-arm cascade by $\\pm\\varepsilon$ and rescaling gives all-nondeterministic families (proof of Corollary 2; checks.txt: 81 perturbed cascades and 24 shortened cascades).",
+     "why_useful": "It quantifies exactly how much each deterministic arm costs in the winner's-bias bound. It also shows that the VBM bound is not attained by any family without a deterministic arm, while it can still be approached.",
+     "prerequisites": "Theorem 1 (c1) applied to $j+1$ arms. The $\\pm\\varepsilon$ perturbation of the zero arm, followed by rescaling."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp bound by number of nondeterministic arms, and a non-attained supremum when all arms are nondeterministic",
+     "statement": "Let $G_n=n/(2(n+1))$, $M\\ge2$, $V>0$, and consider independent centered real arms with finite second moments and total variance $V$. (i) For $j\\in\\{1,\\dots,M-1\\}$, if exactly $j$ arms are nondeterministic (not Dirac masses), then $\\mathbb E[\\max_iZ_i]\\le\\sqrt{G_jV}$, with equality if and only if, after a permutation, the family is the $j$-arm cascade (laws $ks$ w.p. $1/(k+1)$, $-s$ w.p. $k/(k+1)$ for $k=1,\\dots,j$, some $s>0$) together with $M-j$ zero arms; such a family exists. (ii) If all $M$ arms are nondeterministic then $\\mathbb E[\\max_iZ_i]<\\sqrt{G_{M-1}V}$, and for every $\\varepsilon>0$ some such family has $\\mathbb E[\\max_iZ_i]>\\sqrt{G_{M-1}V}-\\varepsilon$; so the supremum is not attained.",
+     "motivation": "It quantifies how much each deterministic arm costs in the winner's-bias bound, and shows that the bound of c1 is not attained without a deterministic arm but can still be approached arbitrarily closely.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), building on Theorem 3 of Viakhirev, Borodin and Mkrtchian.",
+     "contribution": "A centered deterministic arm is zero, so case (i) reduces to c1 applied to $j+1$ arms (the $j$ random ones plus a zero arm). For (ii), strictness follows from the equality classification in c1, and the approximation perturbs the zero arm of the $M$-arm cascade by $\\pm\\varepsilon$ and rescales to total variance $V$."
+    },
+    "zh": {
+     "title": "按非确定性臂个数的尖锐上界,以及全部臂非确定性时不可取到的上确界",
+     "statement": "令 $G_n=n/(2(n+1))$,$M\\ge2$,$V>0$,考虑相互独立、中心化、二阶矩有限且总方差为 $V$ 的实值臂。(i) 对 $j\\in\\{1,\\dots,M-1\\}$,若恰有 $j$ 个臂是非确定性的(不是 Dirac 测度),则 $\\mathbb E[\\max_iZ_i]\\le\\sqrt{G_jV}$,且等号成立当且仅当经某排列后,该族由 $j$ 臂级联(对 $k=1,\\dots,j$,取 $ks$ 的概率为 $1/(k+1)$、取 $-s$ 的概率为 $k/(k+1)$,某 $s>0$)与 $M-j$ 个零臂组成;这样的族存在。(ii) 若全部 $M$ 个臂都是非确定性的,则 $\\mathbb E[\\max_iZ_i]<\\sqrt{G_{M-1}V}$,且对任意 $\\varepsilon>0$ 存在这样的族使 $\\mathbb E[\\max_iZ_i]>\\sqrt{G_{M-1}V}-\\varepsilon$;因此上确界不可取到。",
+     "motivation": "它精确刻画了每个确定性臂在赢家偏差上界中的代价,并表明 c1 的上界在没有确定性臂时取不到,但可以任意逼近。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,建立在 Viakhirev、Borodin 与 Mkrtchian 的定理 3 之上。",
+     "contribution": "中心化的确定性臂恒为零,故情形 (i) 归结为对 $j+1$ 个臂($j$ 个随机臂加一个零臂)应用 c1。对 (ii),严格性来自 c1 的等号分类;逼近则是把 $M$ 臂级联中的零臂扰动为 $\\pm\\varepsilon$,再重新缩放到总方差 $V$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of c1 once the equality classification is available.",
+     "zh": "在有 c1 的等号分类之后,这是一个较短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3311a584f7ca260fbf61c3ca"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) quantifies over every j with 1 ≤ j ≤ M-1 (ℕ subtraction is safe because M ≥ 2) and over admissible families with `totVar μ = V`. 'Exactly j nondeterministic' is encoded as `Nat.card {i // ¬∃ c, μ i = dirac c} = j`. It asserts the bound sqrt(G_j V), equality iff the family is a permuted `cascadeLaw s (if i.val ≤ j then i.val else 0)`, and existence of an attaining family. Together these encode 'sharp maximum, attained only by the j-arm cascade with M−j zero arms': indices 1..j carry the cascade laws, and the 1+(M−1−j)=M−j remaining arms are δ_0. Part (ii) gives the strict bound sqrt(G_{M-1}V) for all-nondeterministic families plus ε-approximation by such families. That is exactly 'the supremum is sqrt(G_{M-1}V) and is not attained', with Gcoef n = n/(2(n+1)) as defined in §2."
+   },
+   "provenance": {
+    "whole_key": "7a4d41334dab9c828c4bdbebb1c521baa437e71720a1c3dc0642daa040572d75",
+    "child_key": "7a5c2d53e69dea346d65e1346885f356550b18e251c2a96201b2dbd5ea756294",
+    "whole_proposal_sha256": "d4af6769108e7edc8e00858e7803fd220ded92f3e90199f3e4782a8a04363192",
+    "whole_audit_sha256": "0d26884a9c23197f2b4c42b33767c3338a2755c1de33265db9e20dd6e73771db",
+    "proposal_sha256": "e8517f1582aa0ee1f15aad05b2aacfa9ac3769fd152778a6c6aa1018736e591d",
+    "audit_sha256": "c8340663f1ae20efd10630328c9df05f8e8fae437d8a80d6c22e2c21d0840579"
+   }
+  },
+  {
+   "id": "direct-62da74ecb77f60af7800eb40",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ff058e0c4e942eb5c4d541ad7a23ffffefddd825b372ed9547917a0d1b6698e5",
+    "bytes": 13845,
+    "locator": "quote_1: bytes 10479..10970 sha256 8692132517b67349e46cb6705b39bf65f70e3ed45115bf0cc54c4fd3427d5543; quote_2: bytes 3157..3253 sha256 4011c957e0c9f7f153f822f02d1f1d34b33eeaa2e06e2cbd240639ff81aefc29"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory Filter\n\n/-- An arm law (§1): a centered real probability law with finite second moment. -/\ndef IsArmLaw (μ : Measure ℝ) : Prop :=\n  IsProbabilityMeasure μ ∧ Integrable (fun x : ℝ => x ^ 2) μ ∧ ∫ x, x ∂μ = 0\n\n/-- Cascade law of index `k` with scale `s` (Theorem 1, eq. (2)); `k = 0` gives `δ_0`. -/\nnoncomputable def cascadeLaw (s : ℝ) (k : ℕ) : Measure ℝ :=\n  ENNReal.ofReal (1 / ((k : ℝ) + 1)) • Measure.dirac ((k : ℝ) * s) +\n    ENNReal.ofReal ((k : ℝ) / ((k : ℝ) + 1)) • Measure.dirac (-s)\n\n/-- `G_n = n / (2 (n+1))` (§2). -/\nnoncomputable def Gcoef (n : ℕ) : ℝ := (n : ℝ) / (2 * ((n : ℝ) + 1))\n\n/-- Expected maximum of independent arms with marginal laws `μ`. -/\nnoncomputable def expMax {M : ℕ} (μ : Fin M → Measure ℝ) : ℝ :=\n  ∫ z, (⨆ i, z i) ∂(Measure.pi μ)\n\n/-- Total variance of a family of centered arms. -/\nnoncomputable def totVar {M : ℕ} (μ : Fin M → Measure ℝ) : ℝ :=\n  ∑ i, ∫ x, x ^ 2 ∂(μ i)\n\n/-- Squared quadratic Wasserstein distance between laws on `ℝ`: infimum over\ncouplings `γ` (marginals `μ`, `ν`) of `∫ (x - y)^2 dγ`, valued in `[0, ∞]`. -/\nnoncomputable def W2sq (μ ν : Measure ℝ) : ENNReal :=\n  ⨅ (γ : Measure (ℝ × ℝ)) (_ : γ.map Prod.fst = μ ∧ γ.map Prod.snd = ν),\n    ∫⁻ p, ENNReal.ofReal ((p.1 - p.2) ^ 2) ∂γ\n\n/-- Corollary 3 (stability). With `s = sqrt (2V/(M(M-1)))` the cascade scale for\ntotal variance `V`: (i) near-attaining sequences approach the cascade marginals\n(including the zero arm) up to permutation in summed squared `W_2`; (ii) a fixed\nvariance profile admitting a near-attaining sequence is a permutation of\n`(0, s^2, 2 s^2, …, (M-1) s^2)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (M : ℕ), 2 ≤ M → ∀ (V : ℝ), 0 < V →\n    let s : ℝ := Real.sqrt (2 * V / ((M : ℝ) * ((M : ℝ) - 1)))\n    (∀ μ : ℕ → Fin M → Measure ℝ, (∀ n i, IsArmLaw (μ n i)) → (∀ n, totVar (μ n) = V) →\n      Tendsto (fun n => expMax (μ n)) atTop (nhds (Real.sqrt (Gcoef (M - 1) * V))) →\n      Tendsto (fun n => ⨅ σ : Equiv.Perm (Fin M), ∑ i : Fin M,\n          W2sq (μ n (σ i)) (cascadeLaw s i.val)) atTop (nhds 0)) ∧\n    (∀ v : Fin M → ℝ,\n      (∃ μ : ℕ → Fin M → Measure ℝ, (∀ n i, IsArmLaw (μ n i)) ∧ (∀ n, totVar (μ n) = V) ∧\n        (∀ n i, ∫ x, x ^ 2 ∂(μ n i) = v i) ∧\n        Tendsto (fun n => expMax (μ n)) atTop (nhds (Real.sqrt (Gcoef (M - 1) * V)))) →\n      ∃ σ : Equiv.Perm (Fin M), ∀ i : Fin M, v (σ i) = (i.val : ℝ) * s ^ 2)\n",
+   "target_sha256": "0f2a5e6b18ca0a3527a9b8bee6296accac57db4aaae3b3ebd5951554893e83f7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0f2a5e6b18ca0a3527a9b8bee6296accac57db4aaae3b3ebd5951554893e83f7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:45:05.403342424Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_n=n/(2(n+1))$. Cascade marginals with scale $s=\\sqrt{2V/(M(M-1))}$: the zero arm $\\delta_0$ and, for $k=1,\\dots,M-1$, $ks$ w.p. $1/(k+1)$ and $-s$ w.p. $k/(k+1)$. Squared quadratic Wasserstein distance $W_2^2(\\mu,\\nu)=\\inf_\\gamma\\int(x-y)^2\\,d\\gamma$ over couplings $\\gamma$ of $\\mu,\\nu$. Admissible family: independent centered arms with finite second moments and total variance $V$.",
+     "domains": "$M\\in\\mathbb N$, $M\\ge2$; $V>0$ real; sequences $(\\mu^{(n)})_{n\\in\\mathbb N}$ of $M$-tuples of laws on $\\mathbb R$; variance profiles $v\\in\\mathbb R^M$; permutations of $\\{1,\\dots,M\\}$.",
+     "quantifiers": "For all $M\\ge2$, $V>0$: (i) for every sequence of admissible families with $\\E\\max\\to\\sqrt{G_{M-1}V}$, $\\min_\\pi\\sum_i W_2^2(\\mu^{(n)}_{\\pi(i)},\\text{cascade}_i)\\to0$. (ii) For every profile $v$ for which there is such a sequence with all variances equal to $v$, there is a permutation $\\pi$ with $v_{\\pi(i)}=i s^2$ for $i=0,\\dots,M-1$.",
+     "assumptions": "Each family consists of independent, centered, square-integrable arms with total variance exactly $V$, and the expected maxima converge to $\\sqrt{G_{M-1}V}$. In (ii), the variance of each arm is fixed along the sequence and equals $v_i$.",
+     "conclusions": "(i) The minimum over permutations of the summed squared $W_2$ distances to the cascade marginals (including the zero arm) tends to $0$. (ii) The profile is a permutation of $(0,s^2,2s^2,\\dots,(M-1)s^2)$.",
+     "boundaries": "$V>0$ is required, because the cascade scale must be positive. The constant sequence equal to the cascade is included.",
+     "nonvacuity": "The constant sequence of the attaining cascade satisfies the hypotheses (Theorem 1). So do the perturbed cascades with $\\varepsilon\\downarrow0$ from the proof of Corollary 2.",
+     "why_useful": "This is a stability version of the equality classification: any family nearly attaining the VBM bound is close, marginal by marginal, to a permuted cascade. It also rules out approaching the bound with any other variance profile.",
+     "prerequisites": "Theorem 1 (c1). Tightness/Prokhorov, weak convergence of product laws, uniform integrability, lower semicontinuity of the second moment, and the quantile coupling for $W_2$ convergence."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quadratic Wasserstein stability of near-extremal families",
+     "statement": "Fix $M\\ge2$, $V>0$, and put $s=\\sqrt{2V/(M(M-1))}$ and $G_{M-1}=\\frac{M-1}{2M}$. Cascade marginals: $\\delta_0$ and, for $k=1,\\dots,M-1$, the law taking $ks$ w.p. $1/(k+1)$ and $-s$ w.p. $k/(k+1)$. (i) For any sequence of independent centered square-integrable families with total variance $V$ and $\\mathbb E[\\max_i Z_i]\\to\\sqrt{G_{M-1}V}$, the quantity $\\min_\\pi\\sum_i W_2^2(\\mu^{(n)}_{\\pi(i)},\\text{cascade}_i)$ tends to $0$, where $W_2$ is the quadratic Wasserstein distance and $\\pi$ ranges over permutations. (ii) If the arm variances are fixed along such a sequence and equal $v$, then $v$ is a permutation of $(0,s^2,2s^2,\\dots,(M-1)s^2)$.",
+     "motivation": "This is a stability version of the equality classification: any family nearly attaining the bound is close, marginal by marginal, to a permuted cascade, and the bound can be approached only with the cascade variance profile.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), building on Theorem 3 of Viakhirev, Borodin and Mkrtchian.",
+     "contribution": "A compactness argument: tightness and Prokhorov give weakly convergent subsequences of the marginals, and uniform integrability with lower semicontinuity of the second moment control the limit. The limit family is independent, centered, of total variance $V$ and attains the bound, so by c1 it is a permuted cascade. Convergence in $W_2$ follows from the quantile coupling and matching second moments."
+    },
+    "zh": {
+     "title": "近极值族的二次 Wasserstein 稳定性",
+     "statement": "固定 $M\\ge2$,$V>0$,令 $s=\\sqrt{2V/(M(M-1))}$,$G_{M-1}=\\frac{M-1}{2M}$。级联边缘分布为:$\\delta_0$,以及对 $k=1,\\dots,M-1$,以概率 $1/(k+1)$ 取 $ks$、以概率 $k/(k+1)$ 取 $-s$ 的分布。(i) 对任意由相互独立、中心化、平方可积且总方差为 $V$ 的族构成的序列,若 $\\mathbb E[\\max_i Z_i]\\to\\sqrt{G_{M-1}V}$,则 $\\min_\\pi\\sum_i W_2^2(\\mu^{(n)}_{\\pi(i)},\\text{cascade}_i)\\to0$,其中 $W_2$ 为二次 Wasserstein 距离,$\\pi$ 取遍排列。(ii) 若沿这样的序列各臂方差固定且等于 $v$,则 $v$ 是 $(0,s^2,2s^2,\\dots,(M-1)s^2)$ 的一个排列。",
+     "motivation": "这是等号分类的稳定性版本:任何近似取到上界的族,其各边缘都接近某个被排列的级联,并且上界只能在级联的方差分布下被逼近。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,建立在 Viakhirev、Borodin 与 Mkrtchian 的定理 3 之上。",
+     "contribution": "采用紧性论证:由紧致性(tightness)与 Prokhorov 定理得到边缘的弱收敛子列,再用一致可积性与二阶矩的下半连续性控制极限。极限族相互独立、中心化、总方差为 $V$ 且取到上界,故由 c1 为某个被排列的级联。由分位数耦合与二阶矩匹配即得 $W_2$ 收敛。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the full classification c1 plus compactness and Wasserstein machinery; the hardest target here.",
+     "zh": "需要 c1 的完整分类以及紧性与 Wasserstein 工具,是其中最难的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3311a584f7ca260fbf61c3ca"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`W2sq` is the standard squared quadratic Wasserstein distance: the infimum, over couplings γ with `map Prod.fst = μ` and `map Prod.snd = ν`, of ∫(x−y)^2. The sum over permutations `⨅ σ, Σ_i W2sq (μ n (σ i)) (cascadeLaw s i.val)` with s = sqrt(2V/(M(M−1))) includes the zero arm via `cascadeLaw s 0 = δ_0`, as the corollary requires. The hypotheses (each family admissible with total variance exactly V, and `expMax → sqrt(G_{M-1}V)`) and the conclusion (ENNReal convergence to 0) match part one. The variance-profile part says that a profile held constant along a near-attaining sequence must be a permutation of (i s^2)_{i=0..M-1}; this is correct, since the index-k cascade has variance k^2 s^2/(k+1) + k s^2/(k+1) = k s^2. The constant cascade sequence makes both parts nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "7a4d41334dab9c828c4bdbebb1c521baa437e71720a1c3dc0642daa040572d75",
+    "child_key": "6abb71b6cee702ad4ff0472bca156e591c1418a603702b19dfcbc118fdef58e6",
+    "whole_proposal_sha256": "d4af6769108e7edc8e00858e7803fd220ded92f3e90199f3e4782a8a04363192",
+    "whole_audit_sha256": "0d26884a9c23197f2b4c42b33767c3338a2755c1de33265db9e20dd6e73771db",
+    "proposal_sha256": "f4fe6a7269f2586b79e6d9fd5cff6ad52857b5dd0654b53bd5d73ee42deaa271",
+    "audit_sha256": "ea37c2b3c0c76a67294cb56dc1f6cca9cd4ad6f21aa0d0aee158c3c198d4076c"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

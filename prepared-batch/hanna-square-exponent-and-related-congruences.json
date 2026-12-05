@@ -1,0 +1,766 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hanna-square-exponent-and-related-congruences",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488316-proof-of-hanna-s-square-exponent-congruence-and-an-extension-of-fried-s",
+  "revision": "605af1ce7b1288c3241d70aaf844536c9c06a6b1",
+  "tree": "548c176d83a58163ad61ec265ae5269c5cfa7aa1"
+ },
+ "archive_sha256": "0572ce73315891469306f42f29884d0acf3a8d485925616802039d312168dabd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488316\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24488317\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15989, \"sha256\": \"0572ce73315891469306f42f29884d0acf3a8d485925616802039d312168dabd\", \"url\": \"/api/v1/collected-papers/hanna-square-exponent-and-related-congruences/files/source?version=2\"}, \"work\": \"hanna-square-exponent-and-related-congruences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-935e9d11c2e0e9e06b3a283a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 2699..3028 sha256 6556eca5f2902a40d8dd416a101cf6d97cb65014ba680ed8b15d6269279c4391"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1: \"their formal exponentials are defined coefficientwise by\n-- finite sums\"): exp(H) = ∑_{k ≥ 0} H^k / k!, whose x^n-coefficient only\n-- involves k ≤ n because H^k has order ≥ k.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- H(x) = ∑_{j ≥ 1} b_j x^j / j!  (Lemma `lem:transfer`)\nnoncomputable def egfSeries (b : ℕ → ℤ) : PowerSeries ℚ :=\n  PowerSeries.mk fun j => if j = 0 then 0 else (b j : ℚ) / (Nat.factorial j : ℚ)\n\n-- u_n = n! [x^n] exp(H(x))\nnoncomputable def uCoeff (b : ℕ → ℤ) (n : ℕ) : ℚ :=\n  (Nat.factorial n : ℚ) * coeff n (fexp (egfSeries b))\n\ndef wishpool_target_prop : Prop :=\n  ∀ b : ℕ → ℤ,\n    (∀ n : ℕ, ∃ z : ℤ, uCoeff b n = (z : ℚ)) ∧\n    ∀ M : ℤ, 1 ≤ M → ∀ t : ℤ, b 1 = t →\n      ((∀ n : ℕ, ∃ z : ℤ, uCoeff b n = (z : ℚ) ∧ z ≡ t ^ n [ZMOD M]) ↔\n        (∀ j : ℕ, 2 ≤ j → M ∣ b j))\n",
+   "target_sha256": "774b7276ee8189501049a547f5803635be516b3477936083c5dffe3aabf4bee1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "774b7276ee8189501049a547f5803635be516b3477936083c5dffe3aabf4bee1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:47:58.212029823Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal exponential over $\\mathbb Q[[x]]$ of a series $H$ with zero constant term, as in the note (§1: formal exponentials are defined coefficientwise by finite sums): $[x^n]\\exp(H)=\\sum_{k=0}^n [x^n]H^k/k!$. $H(x)=\\sum_{j\\ge1}b_jx^j/j!$ and $u_n=n![x^n]\\exp(H(x))$.",
+     "domains": "$b=(b_j)_{j\\ge1}$ a sequence of integers; $n\\in\\mathbb N$ ($n\\ge0$); $j\\ge2$ natural; $M\\in\\mathbb Z$ with $M\\ge1$; $t\\in\\mathbb Z$.",
+     "quantifiers": "For all integer sequences $b$: (i) for all $n\\ge0$, $u_n\\in\\mathbb Z$; and (ii) for all $M\\ge1$ and all $t$ with $b_1=t$: [for all $n\\ge0$, $u_n\\equiv t^n \\pmod M$] iff [for all $j\\ge2$, $M\\mid b_j$].",
+     "assumptions": "$b_j\\in\\mathbb Z$ for all $j\\ge1$; $M\\ge1$; $b_1=t$.",
+     "conclusions": "All $u_n$ are integers, and $u_n\\equiv t^n\\pmod M$ for every $n\\ge0$ holds exactly when $M\\mid b_j$ for every $j\\ge2$.",
+     "boundaries": "$n=0$ included with $u_0=1=t^0$ even when $t=0$. $M=1$ allowed (both sides trivially true). $b_j$ for $j\\ge2$ may be zero.",
+     "nonvacuity": "Any integer sequence works; e.g. $b_j=(m^2)!/m^m$ at $j=m^2$ and $0$ elsewhere gives Hanna's A226838 (Theorem thm:square), with $M=6$, $t=1$.",
+     "why_useful": "Reduces congruences for factorial-normalized coefficients of $\\exp(H)$ to divisibility of the coefficients of $H$; it is the engine for Theorem thm:square and Corollaries cor:triangular, cor:weighted, cor:sharpweights, and its converse gives sharpness.",
+     "prerequisites": "Formal differentiation $U'=H'U$, giving Carlitz's recurrence $u_{n+1}=\\sum_{j=0}^n\\binom nj b_{j+1}u_{n-j}$; induction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Integrality and congruence transfer criterion for exponentials",
+     "statement": "Let $b_1,b_2,\\dots$ be integers, $H(x)=\\sum_{j\\ge1}b_jx^j/j!$, and let $\\exp(H)=\\sum_{k\\ge0}H^k/k!$ be the formal exponential in $\\mathbb Q[[x]]$ (a finite sum coefficientwise, since $H$ has zero constant term). Write $\\exp(H(x))=\\sum_{n\\ge0}u_nx^n/n!$. Then every $u_n$ is an integer. Moreover, for every integer $M\\ge1$ and $t=b_1$: $u_n\\equiv t^n \\pmod M$ for all $n\\ge0$ if and only if $M\\mid b_j$ for all $j\\ge2$ (with $t^0=1$ even when $t=0$).",
+     "motivation": "Series like $\\exp(\\sum x^{m^2}/m^m)$ have rational inner coefficients, so integrality and congruences of the factorial-normalized coefficients are not obvious. This lemma reduces them to simple divisibility of the coefficients of $H$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; the recurrence used is Carlitz's (1961, §2, (2.1)-(2.2)).",
+     "contribution": "Differentiating $U=\\exp(H)$ gives $U'=H'U$, i.e. Carlitz's recurrence $u_{n+1}=\\sum_{j}\\binom nj b_{j+1}u_{n-j}$. Induction on $n$ gives integrality, and the congruence when $M\\mid b_j$ for all $j\\ge2$. The converse follows by reading the recurrence at the first index where divisibility fails."
+    },
+    "zh": {
+     "title": "整系数指数生成函数之指数的整性与同余传递判据",
+     "statement": "设 $b_1,b_2,\\dots$ 为整数,$H(x)=\\sum_{j\\ge1}b_jx^j/j!$,$\\exp(H)=\\sum_{k\\ge0}H^k/k!$ 为 $\\mathbb Q[[x]]$ 中的形式指数(因 $H$ 常数项为零,逐系数为有限和)。记 $\\exp(H(x))=\\sum_{n\\ge0}u_nx^n/n!$。则所有 $u_n$ 均为整数。并且对任意整数 $M\\ge1$ 及 $t=b_1$:对所有 $n\\ge0$ 有 $u_n\\equiv t^n \\pmod M$,当且仅当对所有 $j\\ge2$ 有 $M\\mid b_j$(约定 $t^0=1$,即使 $t=0$)。",
+     "motivation": "形如 $\\exp(\\sum x^{m^2}/m^m)$ 的级数内部系数为有理数,其阶乘归一化系数的整性与同余并不显然。该引理把问题化为 $H$ 的系数的简单整除性。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;所用递推为 Carlitz(1961,§2,(2.1)-(2.2))。",
+     "contribution": "对 $U=\\exp(H)$ 求导得 $U'=H'U$,即 Carlitz 递推 $u_{n+1}=\\sum_{j}\\binom nj b_{j+1}u_{n-j}$。对 $n$ 归纳得整性,以及当对所有 $j\\ge2$ 有 $M\\mid b_j$ 时的同余。反向由递推在首个整除性失效的指标处得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the engine for most other results, but its proof is a clean, self-contained recurrence-and-induction argument.",
+     "zh": "这是多数其他结果的核心引擎,其证明是自足的递推加归纳。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`egfSeries b` has coefficient 0 at j=0 and `b j / j!` at j ≥ 1, exactly H(x)=∑_{j≥1} b_j x^j/j!, and `fexp` (∑_{k≤n} coeff n (H^k)/k!) is the true formal exponential because H has zero constant term, so `uCoeff b n` is n![x^n]exp(H). The proposition asserts integrality for all n and, for every integer M ≥ 1 and t = b 1, the equivalence (∀ n, ∃ z, u_n = z ∧ z ≡ t^n [ZMOD M]) ↔ (∀ j ≥ 2, M ∣ b j); Lean's t^0 = 1 matches the source convention, n = 0 is included, and no hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "1328f8ae09c0bb256924945e7e237315f900ae68ed62453eac945e84942f2833",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "569a5569e81a96c3e16fe4446317f44a8d0f04e11931ee2d4f44123a296439d7",
+    "audit_sha256": "0336629bbef46e5f6e8fa8265ae3d830c7f4e5339f86c9c4c5cb3914138db968"
+   }
+  },
+  {
+   "id": "direct-73b02386b3e722129ca51e8d",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 3970..4063 sha256 1dad3323e147236f609ebeca4f04c72adbbba8fba1104451e58217108d0d4516"
+   },
+   "lean": "import Mathlib\n\n-- Lemma `lem:six`: for every integer m ≥ 2, 6 m^m ∣ (m^2)!.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 2 ≤ m → 6 * m ^ m ∣ Nat.factorial (m ^ 2)\n",
+   "target_sha256": "549746e645646bc4bade50446639a2ac12727399db75c0a6c585696b14f41097",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "549746e645646bc4bade50446639a2ac12727399db75c0a6c585696b14f41097",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:07.184791906Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond factorial and divisibility on natural numbers (standard Mathlib).",
+     "domains": "$m\\in\\mathbb N$.",
+     "quantifiers": "For all $m\\ge2$.",
+     "assumptions": "$m\\ge2$.",
+     "conclusions": "$6m^m\\mid(m^2)!$.",
+     "boundaries": "$m=2$ included and tight ($4!=24=6\\cdot2^2$); $m=1$ excluded (6 does not divide 1).",
+     "nonvacuity": "Hypothesis $m\\ge2$ is satisfiable; the source checks $m=2,3$ explicitly (quotients $(m^2)!/m^m=6$ and $13440$).",
+     "why_useful": "Shows every inner coefficient $(m^2)!/m^m$ with $m\\ge2$ of Hanna's series is divisible by six, feeding the transfer criterion for Theorem thm:square and Corollary cor:sharpweights.",
+     "prerequisites": "Integrality of the multinomial $(m^2)!/(m!)^m$; $6\\mid(m-1)!$ for $m\\ge4$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "$6m^m$ divides $(m^2)!$ for $m\\ge2$",
+     "statement": "For every integer $m\\ge2$, $6m^m \\mid (m^2)!$.",
+     "motivation": "It shows the inner coefficients $(m^2)!/m^m$ of Hanna's series are divisible by $6$, which is exactly what the transfer criterion needs.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "The proof uses integrality of the multinomial coefficient $(m^2)!/(m!)^m$ together with $6\\mid (m-1)!$ for $m\\ge4$ to extract the factors $m^m$ and $6$; the small cases $m=2,3$ are checked directly ($m=2$ is tight: $4!=6\\cdot 2^2$)."
+    },
+    "zh": {
+     "title": "当 $m\\ge2$ 时 $6m^m$ 整除 $(m^2)!$",
+     "statement": "对每个整数 $m\\ge2$,$6m^m \\mid (m^2)!$。",
+     "motivation": "它表明 Hanna 级数的内部系数 $(m^2)!/m^m$ 可被 $6$ 整除,正是转移判据所需。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "证明利用多项式系数 $(m^2)!/(m!)^m$ 为整数,并结合 $m\\ge4$ 时 $6\\mid (m-1)!$,分离出因子 $m^m$ 与 $6$;小情形 $m=2,3$ 直接验证($m=2$ 时取等:$4!=6\\cdot 2^2$)。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short, self-contained elementary number theory statement with no formal power series.",
+     "zh": "这是一个简短、自足的初等数论命题,不涉及形式幂级数。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∀ m : ℕ, 2 ≤ m → 6 * m ^ m ∣ Nat.factorial (m ^ 2)` is literally Lemma lem:six, with no subtraction or division pitfalls. The range m ≥ 2 matches the source and the statement is true and non-trivial (tight at m = 2)."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "1cf74e6c30121d1dfb4b85b7c31c37ef15ac2f8c3838e6cba325df41a4598ac0",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "f13d0fff8acc172f4ed24cd9d25e3c197217cc2bdeaf3a0b83a960b9d185307b",
+    "audit_sha256": "ceccf10a2e0b3cbae34d538a93ab5130921a2cb75e04e54e00d68c74c04a7c78"
+   }
+  },
+  {
+   "id": "direct-fa997bcfe273fa2b9ff4fa79",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 1501..1595 sha256 b2b16af1d4765e0a3ba519b9129d298bb5c3b16655a268aacee6b3b479a68a46; quote_2: bytes 4623..4737 sha256 a637df67c8bf7faad2d21aa2d88ccdece76abb41cd5a163de388b5ff292cfad9"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1): exp(H) = ∑_{k ≥ 0} H^k / k!, coefficientwise finite.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- The inner series ∑_{m ≥ 1} x^{m^2} / m^m of (eq:square): the coefficient of\n-- x^j is the sum of 1/m^m over the (at most one) m ≥ 1 with m^2 = j.\nnoncomputable def squareInner : PowerSeries ℚ :=\n  PowerSeries.mk fun j =>\n    ∑ m ∈ (Finset.range (j + 1)).filter (fun m => 1 ≤ m ∧ m ^ 2 = j),\n      1 / ((m : ℚ) ^ m)\n\n-- a_n = n! [x^n] A(x), A(x) = exp(∑_{m≥1} x^{m^2}/m^m)  (OEIS A226838)\nnoncomputable def hannaA (n : ℕ) : ℚ :=\n  (Nat.factorial n : ℚ) * coeff n (fexp squareInner)\n\n-- Theorem `thm:square`: a_n ∈ ℤ and a_n ≡ 1 (mod 6) for all n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, ∃ k : ℤ, hannaA n = 1 + 6 * (k : ℚ)\n",
+   "target_sha256": "764cd0e83a2bf738744368aaa75a463f88db4e0b791295747db4de81b941d8cd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "764cd0e83a2bf738744368aaa75a463f88db4e0b791295747db4de81b941d8cd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:16.588444432Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal exponential over $\\mathbb Q[[x]]$ of a series $H$ with zero constant term: $[x^n]\\exp(H)=\\sum_{k=0}^n [x^n]H^k/k!$ (note §1). $A(x)=\\exp(\\sum_{m\\ge1}x^{m^2}/m^m)=\\sum_{n\\ge0}a_nx^n/n!$, i.e. $a_n=n![x^n]A(x)$ (OEIS A226838), a priori rational.",
+     "domains": "$n\\in\\mathbb N$; $a_n\\in\\mathbb Q$.",
+     "quantifiers": "For every $n\\ge0$ there is an integer $k$ with $a_n=1+6k$.",
+     "assumptions": "None.",
+     "conclusions": "$a_n\\in\\mathbb Z$ and $a_n\\equiv1\\pmod 6$ for all $n\\ge0$.",
+     "boundaries": "$n=0$ included ($a_0=1$).",
+     "nonvacuity": "No hypotheses; the statement is not trivial: $a_4=7$ (source), and the inner series is genuinely rational ($1/4$ at $x^4$).",
+     "why_useful": "Settles Paul D. Hanna's conjecture in OEIS A226838 (rev. 14, FORMULA) for all indices; modulus 6 is optimal since $a_4-1=6$.",
+     "prerequisites": "Lemma lem:transfer (c1) with $M=6$, $t=1$; Lemma lem:six (c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hanna's conjecture (A226838): $a_n\\equiv1\\pmod 6$",
+     "statement": "Let $\\exp\\!\\big(\\sum_{m\\ge1}x^{m^2}/m^m\\big)=\\sum_{n\\ge0}a_nx^n/n!$ in $\\mathbb Q[[x]]$ (formal exponential). Then for every $n\\ge0$ there is an integer $k$ with $a_n=1+6k$; i.e. $a_n\\in\\mathbb Z$ and $a_n\\equiv1\\pmod 6$.",
+     "motivation": "Although the inner series has rational coefficients (e.g. $1/4$ at $x^4$), the normalized coefficients are integers with a uniform residue, as conjectured in OEIS A226838. The modulus $6$ is optimal since $a_4=7$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; conjectured by Paul D. Hanna in OEIS A226838 (revision 14). The proof uses Carlitz's coefficient recurrence (1961).",
+     "contribution": "Apply the transfer criterion with $M=6$, $t=1$ to $b_{m^2}=(m^2)!/m^m$ and $b_j=0$ otherwise. The divisibility $6\\mid b_{m^2}$ for $m\\ge2$ is exactly the lemma $6m^m\\mid(m^2)!$, and $b_1=1$."
+    },
+    "zh": {
+     "title": "Hanna 猜想 (A226838):$a_n\\equiv1\\pmod 6$",
+     "statement": "设在 $\\mathbb Q[[x]]$ 中 $\\exp\\!\\big(\\sum_{m\\ge1}x^{m^2}/m^m\\big)=\\sum_{n\\ge0}a_nx^n/n!$(形式指数)。则对每个 $n\\ge0$,存在整数 $k$ 使 $a_n=1+6k$,即 $a_n\\in\\mathbb Z$ 且 $a_n\\equiv1\\pmod 6$。",
+     "motivation": "尽管内部级数系数为有理数(如 $x^4$ 处为 $1/4$),归一化系数却是具有统一余数的整数,这正是 OEIS A226838 中的猜想。模 $6$ 最优,因为 $a_4=7$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;由 Paul D. Hanna 在 OEIS A226838(第 14 版)中提出猜想。证明使用 Carlitz 系数递推(1961)。",
+     "contribution": "取 $M=6$、$t=1$,对 $b_{m^2}=(m^2)!/m^m$、其余 $b_j=0$ 应用转移判据。对 $m\\ge2$ 的 $6\\mid b_{m^2}$ 正是引理 $6m^m\\mid(m^2)!$,且 $b_1=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main result; its proof is short once the transfer criterion and divisibility lemma are in hand.",
+     "zh": "这是主结果;在转移判据与整除引理已知后,证明很短。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-935e9d11c2e0e9e06b3a283a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-73b02386b3e722129ca51e8d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`squareInner` has x^j-coefficient 1/m^m when j = m^2 with m ≥ 1 and 0 otherwise (the range m ≤ j does not cut anything off since m ≤ m^2), so it is ∑_{m≥1} x^{m^2}/m^m defined from the source, not from a value table; its constant term is 0, so `fexp` is the true exponential. `∃ k : ℤ, hannaA n = 1 + 6k` for every n : ℕ encodes both a_n ∈ ℤ and a_n ≡ 1 (mod 6), including n = 0, exactly as Theorem thm:square states."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "64d3b8e351a8689203d5ac0b2a751152560af8cf8e08bba53b95de0e411c8438",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "fe4cec9ac4c439cc503c038f3363716c9afef390419acbffd444d686ef3311b1",
+    "audit_sha256": "38e26c90eca2f11f10fc573f288e37227a45f1bd7a2e5f7cdaafac295e9fd378"
+   }
+  },
+  {
+   "id": "direct-6d41051df4695e42b128ecf4",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 5543..5638 sha256 a6f380f9a4866d85074fa840c24379bfd099c369f3d081d81e8fbf53822cc8ac; quote_2: bytes 6008..6069 sha256 b46382cd32fc8bf1f3617a92dc00ae291378d3d9ac028ee445b25920b12b29a3"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1): exp(H) = ∑_{k ≥ 0} H^k / k!, coefficientwise finite.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- The inner series ∑_{m ≥ 1} x^{T_m} / m! of (eq:triangular), T_m = m(m+1)/2;\n-- the condition 2 j = m (m+1) is exactly j = T_m.\nnoncomputable def triangularInner : PowerSeries ℚ :=\n  PowerSeries.mk fun j =>\n    ∑ m ∈ (Finset.range (j + 1)).filter (fun m => 1 ≤ m ∧ 2 * j = m * (m + 1)),\n      1 / (Nat.factorial m : ℚ)\n\n-- v_n = n! [x^n] B(x)  (OEIS A226839)\nnoncomputable def hannaV (n : ℕ) : ℚ :=\n  (Nat.factorial n : ℚ) * coeff n (fexp triangularInner)\n\n-- Corollary `cor:triangular`: v_n ∈ ℤ and v_n ≡ 1 (mod 3) for all n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, ∃ k : ℤ, hannaV n = 1 + 3 * (k : ℚ)\n",
+   "target_sha256": "db9153215fe73cc7f175221809351879c06037f78871a8c17aaeb6067f90d17d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "db9153215fe73cc7f175221809351879c06037f78871a8c17aaeb6067f90d17d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:25.587290300Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal exponential over $\\mathbb Q[[x]]$ as in c1. $T_m=m(m+1)/2$; $B(x)=\\exp(\\sum_{m\\ge1}x^{T_m}/m!)=\\sum_{n\\ge0}v_nx^n/n!$ (OEIS A226839).",
+     "domains": "$n\\in\\mathbb N$; $v_n\\in\\mathbb Q$ a priori.",
+     "quantifiers": "For every $n\\ge0$ there is an integer $k$ with $v_n=1+3k$.",
+     "assumptions": "None.",
+     "conclusions": "$v_n\\in\\mathbb Z$ and $v_n\\equiv1\\pmod3$ for every $n\\ge0$.",
+     "boundaries": "$n=0$ included.",
+     "nonvacuity": "No hypotheses; nontrivial since $v_3-1=3$ (source).",
+     "why_useful": "Proves Hanna's modulo-three conjecture in A226839 for all $n$; modulus 3 is optimal.",
+     "prerequisites": "Lemma lem:transfer (c1) with $M=3$, $t=1$; $3\\mid T_m!/m!$ for $m\\ge2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hanna's conjecture (A226839): $v_n\\equiv1\\pmod 3$",
+     "statement": "Let $T_m=m(m+1)/2$ and $\\exp\\!\\big(\\sum_{m\\ge1}x^{T_m}/m!\\big)=\\sum_{n\\ge0}v_nx^n/n!$ in $\\mathbb Q[[x]]$. Then for every $n\\ge0$ there is an integer $k$ with $v_n=1+3k$; i.e. $v_n\\in\\mathbb Z$ and $v_n\\equiv1\\pmod 3$.",
+     "motivation": "A triangular-number analogue of Hanna's square-exponent congruence, conjectured in OEIS A226839; the modulus $3$ is optimal (the source notes $v_3-1=3$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; conjectured by Paul D. Hanna in OEIS A226839. Uses Carlitz's recurrence (1961).",
+     "contribution": "Apply the transfer criterion with $M=3$, $t=1$ to $b_{T_m}=T_m!/m!$. The needed divisibility $3\\mid T_m!/m!$ for $m\\ge2$ is checked directly."
+    },
+    "zh": {
+     "title": "Hanna 猜想 (A226839):$v_n\\equiv1\\pmod 3$",
+     "statement": "设 $T_m=m(m+1)/2$,在 $\\mathbb Q[[x]]$ 中 $\\exp\\!\\big(\\sum_{m\\ge1}x^{T_m}/m!\\big)=\\sum_{n\\ge0}v_nx^n/n!$。则对每个 $n\\ge0$,存在整数 $k$ 使 $v_n=1+3k$,即 $v_n\\in\\mathbb Z$ 且 $v_n\\equiv1\\pmod 3$。",
+     "motivation": "这是 Hanna 平方指数同余的三角数类比,在 OEIS A226839 中被猜想;模 $3$ 最优(原文指出 $v_3-1=3$)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;由 Paul D. Hanna 在 OEIS A226839 中提出猜想。使用 Carlitz 递推(1961)。",
+     "contribution": "取 $M=3$、$t=1$,对 $b_{T_m}=T_m!/m!$ 应用转移判据。所需的 $m\\ge2$ 时 $3\\mid T_m!/m!$ 可直接验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Same method as c3 with a simpler divisibility check.",
+     "zh": "方法与 c3 相同,整除验证更简单。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-935e9d11c2e0e9e06b3a283a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`triangularInner` uses the condition 2j = m(m+1) with m ≥ 1, which is exactly j = T_m without ℕ division, and coefficient 1/m!; T_m ≥ m so the filter range is harmless and the constant term is 0. The conclusion ∀ n, ∃ k : ℤ, v_n = 1 + 3k captures integrality and the mod-3 congruence for all n ≥ 0, as in Corollary cor:triangular."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "1003f8fdfd1484f6d44c2a838eeddfda1aec7c567f0d2428fa9b5d811e48779f",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "da226bfc0f6e584205af29adf9b87ca336b2c77b0550835cd63ae447ad6e4d3d",
+    "audit_sha256": "7462c55efb49a10b80112079a141f5fe6786ea51167ea7e647808d532f7226ee"
+   }
+  },
+  {
+   "id": "direct-cf3f107dd9f9704ad4c30469",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 5662..5769 sha256 457928d4221b889bb61ae7593d6bc733c9ea265e95e47e6021a553d0eabbf41c; quote_2: bytes 6556..6620 sha256 a851e57da4190197a7b23b6669a399932a7cbdaa05c28a07bb297e63eae7184b"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1): exp(H) = ∑_{k ≥ 0} H^k / k!, coefficientwise finite.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- σ_m(m) = ∑_{d ∣ m, d > 0} d^m\ndef sigmaDiag (m : ℕ) : ℕ := ∑ d ∈ m.divisors, d ^ m\n\n-- The inner series ∑_{m ≥ 1} σ_m(m) x^{m^2} / m^m of (eq:weighted).\nnoncomputable def weightedInner : PowerSeries ℚ :=\n  PowerSeries.mk fun j =>\n    ∑ m ∈ (Finset.range (j + 1)).filter (fun m => 1 ≤ m ∧ m ^ 2 = j),\n      (sigmaDiag m : ℚ) / ((m : ℚ) ^ m)\n\n-- z_n = n! [x^n] C(x)  (OEIS A226890)\nnoncomputable def hannaZ (n : ℕ) : ℚ :=\n  (Nat.factorial n : ℚ) * coeff n (fexp weightedInner)\n\n-- Corollary `cor:weighted`: z_n ∈ ℤ and z_n ≡ 1 (mod 30) for all n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, ∃ k : ℤ, hannaZ n = 1 + 30 * (k : ℚ)\n",
+   "target_sha256": "418ddb184c41d9f1afc2114a47084dddacc2a617317a46994515323d034a8549",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "418ddb184c41d9f1afc2114a47084dddacc2a617317a46994515323d034a8549",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:34.502191512Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal exponential over $\\mathbb Q[[x]]$ as in c1. $\\sigma_m(m)=\\sum_{d\\mid m,d>0}d^m$; $C(x)=\\exp(\\sum_{m\\ge1}\\sigma_m(m)x^{m^2}/m^m)=\\sum_{n\\ge0}z_nx^n/n!$ (OEIS A226890).",
+     "domains": "$n\\in\\mathbb N$; $z_n\\in\\mathbb Q$ a priori.",
+     "quantifiers": "For every $n\\ge0$ there is an integer $k$ with $z_n=1+30k$.",
+     "assumptions": "None.",
+     "conclusions": "$z_n\\in\\mathbb Z$ and $z_n\\equiv1\\pmod{30}$ for every $n\\ge0$.",
+     "boundaries": "$n=0$ included.",
+     "nonvacuity": "No hypotheses; nontrivial since $z_4-1=30$ (source).",
+     "why_useful": "Proves Hanna's modulo-thirty conjecture in A226890 for all $n$; modulus 30 is optimal.",
+     "prerequisites": "Lemma lem:transfer (c1) with $M=30$; $30\\mid(m^2)!/m^m$ for $m\\ge3$ (multinomial argument for $m\\ge6$, valuations for $m=3,4,5$); $\\sigma_2(2)=5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hanna's conjecture (A226890): $z_n\\equiv1\\pmod{30}$",
+     "statement": "Let $\\sigma_m(m)=\\sum_{d\\mid m}d^m$ and $\\exp\\!\\big(\\sum_{m\\ge1}\\sigma_m(m)x^{m^2}/m^m\\big)=\\sum_{n\\ge0}z_nx^n/n!$ in $\\mathbb Q[[x]]$. Then for every $n\\ge0$ there is an integer $k$ with $z_n=1+30k$; i.e. $z_n\\in\\mathbb Z$ and $z_n\\equiv1\\pmod{30}$.",
+     "motivation": "A sharper companion to the mod-6 congruence with divisor-power weights, conjectured in OEIS A226890; the modulus $30$ is optimal (the source notes $z_4-1=30$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; conjectured by Paul D. Hanna in OEIS A226890. Uses Carlitz's recurrence (1961).",
+     "contribution": "Apply the transfer criterion with $M=30$, $t=1$. One needs $30\\mid\\sigma_m(m)(m^2)!/m^m$ for $m\\ge2$: for $m\\ge3$, $30\\mid(m^2)!/m^m$ (multinomial argument for $m\\ge6$, valuations for $m=3,4,5$), and for $m=2$ the factor $\\sigma_2(2)=5$ supplies the missing $5$."
+    },
+    "zh": {
+     "title": "Hanna 猜想 (A226890):$z_n\\equiv1\\pmod{30}$",
+     "statement": "设 $\\sigma_m(m)=\\sum_{d\\mid m}d^m$,在 $\\mathbb Q[[x]]$ 中 $\\exp\\!\\big(\\sum_{m\\ge1}\\sigma_m(m)x^{m^2}/m^m\\big)=\\sum_{n\\ge0}z_nx^n/n!$。则对每个 $n\\ge0$,存在整数 $k$ 使 $z_n=1+30k$,即 $z_n\\in\\mathbb Z$ 且 $z_n\\equiv1\\pmod{30}$。",
+     "motivation": "这是带除数幂权重的模 6 同余的加强版,在 OEIS A226890 中被猜想;模 $30$ 最优(原文指出 $z_4-1=30$)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;由 Paul D. Hanna 在 OEIS A226890 中提出猜想。使用 Carlitz 递推(1961)。",
+     "contribution": "取 $M=30$、$t=1$ 应用转移判据。需对 $m\\ge2$ 证 $30\\mid\\sigma_m(m)(m^2)!/m^m$:$m\\ge3$ 时 $30\\mid(m^2)!/m^m$(对 $m\\ge6$ 用多项式系数论证,$m=3,4,5$ 用赋值),$m=2$ 时 $\\sigma_2(2)=5$ 提供所缺因子 $5$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the finer mod-30 divisibility analysis with several small-case checks.",
+     "zh": "需要更细的模 30 整除分析及若干小情形验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-935e9d11c2e0e9e06b3a283a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-73b02386b3e722129ca51e8d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`sigmaDiag m = ∑ d ∈ m.divisors, d^m` is σ_m(m) as defined in the source, and `weightedInner` places σ_m(m)/m^m at x^{m^2} for m ≥ 1, giving C(x) faithfully. The conclusion ∀ n, ∃ k : ℤ, z_n = 1 + 30k is exactly integrality plus z_n ≡ 1 (mod 30) for all n ≥ 0."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "c655e74910225a67d2f9c8091399c0fe460cba45b488af037a0f90c1b8eac42b",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "6cd72ac274605b488e9236e14d99301a83964980b5996d1dfdf35663345adbff",
+    "audit_sha256": "7a16b247da1eef9905c47e134afea739a40bfaccdf9f13cdfa22645c765c5fd9"
+   }
+  },
+  {
+   "id": "direct-095f07334db95f02491e0f8e",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 7789..8030 sha256 d6cfda7e58f0a84449900e73093985df604b11916359561b755c068f3941f362"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1): exp(H) = ∑_{k ≥ 0} H^k / k!, coefficientwise finite.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- The series t x + ∑_{m ≥ 2} w_m x^{m^2} / m^m  (Corollary `cor:sharpweights`);\n-- only the values w m for m ≥ 2 are used.\nnoncomputable def weightedSquare (t : ℤ) (w : ℕ → ℤ) : PowerSeries ℚ :=\n  PowerSeries.mk fun j =>\n    (if j = 1 then (t : ℚ) else 0) +\n    ∑ m ∈ (Finset.range (j + 1)).filter (fun m => 2 ≤ m ∧ m ^ 2 = j),\n      (w m : ℚ) / ((m : ℚ) ^ m)\n\n-- u_n = n! [x^n] exp(t x + ∑_{m≥2} w_m x^{m^2}/m^m)\nnoncomputable def uW (t : ℤ) (w : ℕ → ℤ) (n : ℕ) : ℚ :=\n  (Nat.factorial n : ℚ) * coeff n (fexp (weightedSquare t w))\n\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℤ, ∀ w : ℕ → ℤ,\n    (∀ n : ℕ, ∃ z : ℤ, uW t w n = (z : ℚ) ∧ z ≡ t ^ n [ZMOD 6]) ∧\n    ((∀ n : ℕ, ∃ z : ℤ, uW t w n = (z : ℚ) ∧ z ≡ t ^ n [ZMOD 30]) ↔ (5 : ℤ) ∣ w 2)\n",
+   "target_sha256": "f0a247b9202d6b79df2b509940dd5b5696d4af1bf43b6116fd8bbd0a7f0c556a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f0a247b9202d6b79df2b509940dd5b5696d4af1bf43b6116fd8bbd0a7f0c556a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:43.438161001Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal exponential over $\\mathbb Q[[x]]$ as in c1. $u_n=n![x^n]\\exp(tx+\\sum_{m\\ge2}w_mx^{m^2}/m^m)$.",
+     "domains": "$t\\in\\mathbb Z$; $(w_m)_{m\\ge2}$ integers; $n\\in\\mathbb N$.",
+     "quantifiers": "For all $t$ and all integer weights $w$: (for all $n\\ge0$, $u_n\\in\\mathbb Z$ and $u_n\\equiv t^n\\pmod 6$) and ((for all $n\\ge0$, $u_n\\equiv t^n\\pmod{30}$) iff $5\\mid w_2$).",
+     "assumptions": "$t$ and all $w_m$ are integers.",
+     "conclusions": "$u_n\\in\\mathbb Z$ and $u_n\\equiv t^n\\pmod6$ for all $n$; and $u_n\\equiv t^n\\pmod{30}$ for all $n$ iff $5\\mid w_2$.",
+     "boundaries": "$n=0$ ($u_0=1=t^0$, including $t=0$); weights may vanish; $t=0$ allowed.",
+     "nonvacuity": "Any integers; $w_m=1$, $t=1$ gives A226838; $w_m=\\sigma_m(m)$, $t=1$ gives A226890 (with $w_2=5$). Necessity is visible in $u_4=t^4+6w_2$ (source).",
+     "why_useful": "A sharp, necessary-and-sufficient weighted extension of Hanna's congruences, showing exactly when modulus 30 is available.",
+     "prerequisites": "c1 (transfer criterion), c2 (Lemma lem:six), and $30\\mid(m^2)!/m^m$ for $m\\ge3$ from the proof of Corollary cor:weighted."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp weighted square-exponent congruences",
+     "statement": "For integers $t,w_2,w_3,\\dots$, let $u_n=n![x^n]\\exp\\!\\big(tx+\\sum_{m\\ge2}w_mx^{m^2}/m^m\\big)$. Then $u_n\\in\\mathbb Z$ and $u_n\\equiv t^n\\pmod 6$ for all $n\\ge0$. Moreover, $u_n\\equiv t^n\\pmod{30}$ for all $n\\ge0$ if and only if $5\\mid w_2$.",
+     "motivation": "It shows exactly which weights keep Hanna-type congruences, and explains why modulus $30$ requires $5\\mid w_2$ (as for $\\sigma_2(2)=5$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; this weighted statement is not posed in the OEIS sources.",
+     "contribution": "Apply the transfer criterion with $b_{m^2}=w_m(m^2)!/m^m$. Divisibility by $6$ follows from $6m^m\\mid(m^2)!$; by $30$ it holds for $m\\ge3$, and for $m=2$ it reduces to $5\\mid w_2$. Necessity comes from the converse direction of the criterion, visible in $u_4=t^4+6w_2$."
+    },
+    "zh": {
+     "title": "精确的加权平方指数同余",
+     "statement": "对整数 $t,w_2,w_3,\\dots$,令 $u_n=n![x^n]\\exp\\!\\big(tx+\\sum_{m\\ge2}w_mx^{m^2}/m^m\\big)$。则对所有 $n\\ge0$,$u_n\\in\\mathbb Z$ 且 $u_n\\equiv t^n\\pmod 6$。并且,对所有 $n\\ge0$ 有 $u_n\\equiv t^n\\pmod{30}$ 当且仅当 $5\\mid w_2$。",
+     "motivation": "它精确说明哪些权重保持 Hanna 型同余,并解释为何模 $30$ 需要 $5\\mid w_2$(如 $\\sigma_2(2)=5$)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;该加权命题未在 OEIS 来源中提出。",
+     "contribution": "取 $b_{m^2}=w_m(m^2)!/m^m$ 应用转移判据。模 $6$ 由 $6m^m\\mid(m^2)!$ 得出;模 $30$ 在 $m\\ge3$ 时成立,$m=2$ 时化为 $5\\mid w_2$。必要性来自判据的逆向部分,可见于 $u_4=t^4+6w_2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Generalizes c3 and c5 and includes a sharpness (iff) statement.",
+     "zh": "推广了 c3 与 c5,并含有精确性(当且仅当)命题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-935e9d11c2e0e9e06b3a283a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-73b02386b3e722129ca51e8d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`weightedSquare t w` has coefficient t at x^1 and w_m/m^m at x^{m^2} for m ≥ 2 (the two never collide since m^2 ≥ 4), so it is tx + ∑_{m≥2} w_m x^{m^2}/m^m with arbitrary integer t and weights. The statement gives, for all t and w, the mod-6 congruence with integrality for all n, and the equivalence (∀ n, u_n ≡ t^n mod 30) ↔ 5 ∣ w 2, exactly matching Corollary cor:sharpweights including n = 0 and t = 0."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "e02ad0e3e0cb30b77951747b3a8fc1e6fd757b4687768132a1a8dc729f05965a",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "34d589d64de7af2b82375f66720faa9d840c717ce2e6a257fdd8a4629dd2b08c",
+    "audit_sha256": "ed6f2488a1a1b6086193367b33726d1e4f81b0e4a85b00f22c77d29c18713844"
+   }
+  },
+  {
+   "id": "direct-d8013b8f2fec1038866a121d",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 9197..9414 sha256 0b87d8e92ca70f081f1931db92e9a9823563a6279f1984c72a700ffe16e1ba6e"
+   },
+   "lean": "import Mathlib\n\nopen ArithmeticFunction\n\n-- rad(n) = ∏_{p ∣ n} p, with rad(1) = 1 (empty product)\ndef radical (n : ℕ) : ℕ := ∏ p ∈ n.primeFactors, p\n\n-- Corollary `cor:radical` (Yanev's identity, all exponents r ≥ 1):\n-- σ_r(n) = σ(n^r rad(n)^{r-1}) / σ(rad(n)^{r-1}); quotient taken in ℚ.\ndef wishpool_target_prop : Prop :=\n  ∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    ((sigma r n : ℕ) : ℚ) =\n      ((sigma 1 (n ^ r * radical n ^ (r - 1)) : ℕ) : ℚ) /\n        ((sigma 1 (radical n ^ (r - 1)) : ℕ) : ℚ)\n",
+   "target_sha256": "b48cd999b05a63d635be84ec76bf740a907c7da9fbeac157d3180fce268af809",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b48cd999b05a63d635be84ec76bf740a907c7da9fbeac157d3180fce268af809",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:48:52.754574248Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\operatorname{rad}(n)=\\prod_{p\\mid n}p$ over primes, $\\operatorname{rad}(1)=1$; $\\sigma_r(n)=\\sum_{d\\mid n}d^r$; $\\sigma=\\sigma_1$.",
+     "domains": "$n,r\\in\\mathbb N$ with $n,r\\ge1$; the quotient is taken in $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge1$ and all $r\\ge1$.",
+     "assumptions": "$n\\ge1$, $r\\ge1$.",
+     "conclusions": "$\\sigma_r(n)=\\sigma(n^r\\operatorname{rad}(n)^{r-1})/\\sigma(\\operatorname{rad}(n)^{r-1})$.",
+     "boundaries": "$n=1$ included (both sides 1); $r=1$ included (exponent $r-1=0$, denominator $\\sigma(1)=1$).",
+     "nonvacuity": "Satisfiable by any positive $n,r$; e.g. $n=2,r=2$: $\\sigma_2(2)=5=\\sigma(8)/\\sigma(2)=15/3$.",
+     "why_useful": "Proves Velin Yanev's conjectured identity (OEIS A023887) for every positive exponent, extending Fried's Theorem 3 (the case $r=2$).",
+     "prerequisites": "Multiplicativity of divisor sums; geometric sums at prime powers."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Yanev's radical identity for $\\sigma_r(n)$",
+     "statement": "For all integers $n,r\\ge1$, with $\\operatorname{rad}(n)=\\prod_{p\\mid n}p$ ($\\operatorname{rad}(1)=1$), $\\sigma_r(n)=\\dfrac{\\sigma(n^r\\operatorname{rad}(n)^{r-1})}{\\sigma(\\operatorname{rad}(n)^{r-1})}$, where $\\sigma_r(n)=\\sum_{d\\mid n}d^r$ and $\\sigma=\\sigma_1$.",
+     "motivation": "It expresses higher divisor-power sums through the ordinary divisor sum; e.g. $\\sigma_2(2)=5=\\sigma(8)/\\sigma(2)=15/3$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; conjectured by Velin Yanev (OEIS A023887, 24 August 2017). The case $r=2$ is Sela Fried's Theorem 3 (2025), whose prime-power proof is extended.",
+     "contribution": "Both sides are multiplicative in $n$, so it suffices to treat prime powers $p^a$. There each side is a ratio of geometric sums, and the identity reduces to a direct computation, extending Fried's argument from $r=2$ to all $r\\ge1$."
+    },
+    "zh": {
+     "title": "Yanev 的根基恒等式(关于 $\\sigma_r(n)$)",
+     "statement": "对所有整数 $n,r\\ge1$,设 $\\operatorname{rad}(n)=\\prod_{p\\mid n}p$($\\operatorname{rad}(1)=1$),则 $\\sigma_r(n)=\\dfrac{\\sigma(n^r\\operatorname{rad}(n)^{r-1})}{\\sigma(\\operatorname{rad}(n)^{r-1})}$,其中 $\\sigma_r(n)=\\sum_{d\\mid n}d^r$,$\\sigma=\\sigma_1$。",
+     "motivation": "它用普通除数和表示高次除数幂和;例如 $\\sigma_2(2)=5=\\sigma(8)/\\sigma(2)=15/3$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明;由 Velin Yanev 在 OEIS A023887(2017 年 8 月 24 日)中提出猜想。$r=2$ 的情形是 Sela Fried 的定理 3(2025),本文推广了其素数幂证明。",
+     "contribution": "两边关于 $n$ 均为积性,故只需处理素数幂 $p^a$;此时两边都是等比和之比,恒等式化为直接计算,从而把 Fried 的 $r=2$ 论证推广到所有 $r\\ge1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary number theory, provable by multiplicativity and geometric sums.",
+     "zh": "自足的初等数论命题,可由积性与等比和证明。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`radical n = ∏ p ∈ n.primeFactors, p` gives rad(1) = 1, Mathlib's `sigma r n` is ∑_{d∣n} d^r and `sigma 1` is σ; with r ≥ 1 the ℕ subtraction r - 1 is exact. The identity is stated in ℚ for all n, r ≥ 1 with the quotient as in the source (denominator positive), so it is precisely Corollary cor:radical."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "7a7ea34aaeddd2e448fe5f7a086a2cbeb71daf3540443be73312df2ee20f000d",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "6a39ef57a431d96285387ce5bfa2c066c0e6bfdcef12e0c05f37786871c3a64f",
+    "audit_sha256": "f3eade0061172de4041b9d3ed75643c7c7cff98bb2f82929ca3011c8b3ab5fe2"
+   }
+  },
+  {
+   "id": "direct-810e75476645942edf7dcbb3",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 8878..8947 sha256 284eed6a78e9a4861b8e3a1e15da0bdcbc0c3e2c7c59cb4147021599f872cb5e; quote_2: bytes 9923..10443 sha256 70aa51ffe29b5c8d7f8341587a4673d70a3a735829bf33b8583f68a0f594645d"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries Filter\n\n-- s_n = σ_n(n) = ∑_{d ∣ n} d^n  (OEIS A023887; note.tex §4, n ≥ 1)\ndef sDiag (n : ℕ) : ℕ := ∑ d ∈ n.divisors, d ^ n\n\n-- Formal exponential of a power series over ℚ with vanishing x^0 coefficient\n-- (note.tex, §1): exp(H) = ∑_{k ≥ 0} H^k / k!, coefficientwise finite.\nnoncomputable def fexp (H : PowerSeries ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), coeff n (H ^ k) / (Nat.factorial k : ℚ)\n\n-- Generalized binomial coefficient (α choose k) = α(α-1)⋯(α-k+1)/k!.\nnoncomputable def gbinom (α : ℚ) (k : ℕ) : ℚ :=\n  (∏ i ∈ Finset.range k, (α - i)) / (Nat.factorial k : ℚ)\n\n-- Formal power (1 + u)^α = ∑_{k ≥ 0} (α choose k) u^k for u with vanishing x^0\n-- coefficient (coefficientwise finite: u^k has order ≥ k).\nnoncomputable def fpow (u : PowerSeries ℚ) (α : ℚ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n =>\n    ∑ k ∈ Finset.range (n + 1), gbinom α k * coeff n (u ^ k)\n\n-- The factor (1 - d^d x^d)^{-1/d}.\nnoncomputable def factorD (d : ℕ) : PowerSeries ℚ :=\n  fpow (-(C ((d : ℚ) ^ d) * X ^ d)) (-(1 / (d : ℚ)))\n\n-- ∑_{n ≥ 1} s_n x^n\nnoncomputable def sSeries : PowerSeries ℚ :=\n  PowerSeries.mk fun n => if n = 0 then 0 else (sDiag n : ℚ)\n\n-- D(x) = exp(∑_{n ≥ 1} s_n x^n / n)\nnoncomputable def Dser : PowerSeries ℚ :=\n  fexp (PowerSeries.mk fun n => if n = 0 then 0 else (sDiag n : ℚ) / (n : ℚ))\n\n-- Corollary `cor:divisors`, parts (1)-(3).\n-- Infinite sum / product over d ≥ 1 are taken x-adically: the d-th summand\n-- (dx)^d/(1-(dx)^d) has order ≥ d and the d-th factor is 1 + O(x^d), so the\n-- x^n-coefficient only involves d ≤ n.\ndef wishpool_target_prop : Prop :=\n  -- (1) product formula\n  (∀ n : ℕ, 1 ≤ n →\n    (sDiag n : ℚ) = ∏ p ∈ n.primeFactors,\n      (((p : ℚ) ^ (n * (n.factorization p + 1)) - 1) / ((p : ℚ) ^ n - 1))) ∧\n  -- (1) parity\n  (∀ n : ℕ, 1 ≤ n → (Odd (sDiag n) ↔ (IsSquare n ∨ ∃ k : ℕ, n = 2 * k ^ 2))) ∧\n  -- (2) ordinary generating function\n  (∀ n : ℕ, coeff n sSeries =\n    ∑ d ∈ Finset.Icc 1 n,\n      coeff n ((C (d : ℚ) * X) ^ d * (1 - (C (d : ℚ) * X) ^ d)⁻¹)) ∧\n  -- (2) product formula for D\n  (∀ n : ℕ, coeff n Dser = coeff n (∏ d ∈ Finset.Icc 1 n, factorD d)) ∧\n  -- (2) logarithmic derivative\n  (X * derivativeFun Dser * Dser⁻¹ = sSeries) ∧\n  -- (3) bounds, asymptotics, reciprocal series\n  (∀ n : ℕ, 1 ≤ n →\n    1 ≤ (sDiag n : ℝ) / (n : ℝ) ^ n ∧\n      (sDiag n : ℝ) / (n : ℝ) ^ n ≤ 1 + (n : ℝ) / 2 ^ n) ∧\n  Asymptotics.IsEquivalent atTop (fun n : ℕ => (sDiag n : ℝ)) (fun n : ℕ => (n : ℝ) ^ n) ∧\n  Summable (fun n : ℕ => 1 / (sDiag (n + 1) : ℝ))\n",
+   "target_sha256": "4d471867d930135ff4c6e86a5c120f05ab94066dc23d2784174b27c4b02f92af",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4d471867d930135ff4c6e86a5c120f05ab94066dc23d2784174b27c4b02f92af",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:49:01.615568347Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$s_n=\\sigma_n(n)=\\sum_{d\\mid n}d^n$ ($n\\ge1$). $p^a\\parallel n$ means $a=\\nu_p(n)\\ge1$. Formal exponential over $\\mathbb Q[[x]]$ as in c1. Infinite sums/products of formal power series are x-adic: the $d$-th summand $(dx)^d/(1-(dx)^d)$ has order $\\ge d$ and the $d$-th factor is $1+O(x^d)$. $(1+u)^\\alpha$ for $u$ with zero constant term is the binomial series $\\sum_k\\binom\\alpha k u^k$ with $\\binom\\alpha k=\\alpha(\\alpha-1)\\cdots(\\alpha-k+1)/k!$. $D(x)=\\exp(\\sum_{n\\ge1}s_nx^n/n)$.",
+     "domains": "$n\\ge1$ natural; primes $p\\mid n$; formal power series over $\\mathbb Q$; real numbers in part (3).",
+     "quantifiers": "(1) for all $n\\ge1$; (2) identities of formal power series (for every coefficient index); (3) for all $n\\ge1$ the bounds, plus the asymptotic equivalence and the convergence statement.",
+     "assumptions": "$n\\ge1$ where indexed; nothing else.",
+     "conclusions": "(1) $s_n=\\prod_{p^a\\parallel n}(p^{n(a+1)}-1)/(p^n-1)$; $s_n$ is odd iff $n$ is a square or twice a square. (2) $\\sum_{n\\ge1}s_nx^n=\\sum_{d\\ge1}(dx)^d/(1-(dx)^d)$; $D=\\prod_{d\\ge1}(1-d^dx^d)^{-1/d}$; $xD'/D=\\sum_{n\\ge1}s_nx^n$. (3) $1\\le s_n/n^n\\le1+n2^{-n}$; $s_n\\sim n^n$; $\\sum_{n\\ge1}1/s_n<\\infty$.",
+     "boundaries": "$n=1$: $s_1=1$ (a square, odd; empty product 1). $n=2=2\\cdot1^2$: $s_2=5$ odd.",
+     "nonvacuity": "Hypotheses $n\\ge1$ are satisfiable; e.g. $s_2=5=(2^4-1)/(2^2-1)$.",
+     "why_useful": "Gives complete written proofs of the established formulas recorded in OEIS A023887 (product, parity, ordinary g.f., the A023881 product/exponential formula and its logarithmic derivative, growth and reciprocal-sum convergence).",
+     "prerequisites": "Divisor-sum factorization (proof of Corollary cor:radical with $r=n$); formal logarithms and derivatives; elementary bounds."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Established formulas for $s_n=\\sigma_n(n)$ (A023887)",
+     "statement": "Let $s_n=\\sum_{d\\mid n}d^n$. (1) $s_n=\\prod_{p^a\\parallel n}(p^{n(a+1)}-1)/(p^n-1)$, and $s_n$ is odd iff $n$ is a square or twice a square. (2) As formal power series, $\\sum_{n\\ge1}s_nx^n=\\sum_{d\\ge1}(dx)^d/(1-(dx)^d)$; with $D(x)=\\exp(\\sum_{n\\ge1}s_nx^n/n)$ one has $D(x)=\\prod_{d\\ge1}(1-d^dx^d)^{-1/d}$ and $xD'(x)/D(x)=\\sum_{n\\ge1}s_nx^n$ (infinite sums and products are $x$-adic, powers are binomial series). (3) $1\\le s_n/n^n\\le1+n2^{-n}$, hence $s_n\\sim n^n$ and $\\sum_{n\\ge1}1/s_n$ converges.",
+     "motivation": "These are the elementary properties of the diagonal divisor power sums recorded in OEIS A023887; the note supplies complete written proofs.",
+     "credit": "Written proofs by Haobo Ma and Wenlin Zhang in this note of formulas recorded in A023887 (Olivier Gérard and contributors); the formula for $D(x)$ is the A023881 generating function (exponential formula by Michael Somos, product by Paul D. Hanna).",
+     "contribution": "The product formula is the prime-power factorization from the radical identity with $r=n$, and parity follows from it. The generating functions come from expanding geometric series and taking formal logarithms and derivatives. The bounds compare $s_n$ with its top term $n^n$."
+    },
+    "zh": {
+     "title": "已知的 $s_n=\\sigma_n(n)$ 公式 (A023887)",
+     "statement": "设 $s_n=\\sum_{d\\mid n}d^n$。(1) $s_n=\\prod_{p^a\\parallel n}(p^{n(a+1)}-1)/(p^n-1)$,且 $s_n$ 为奇数当且仅当 $n$ 为平方数或平方数的两倍。(2) 作为形式幂级数,$\\sum_{n\\ge1}s_nx^n=\\sum_{d\\ge1}(dx)^d/(1-(dx)^d)$;记 $D(x)=\\exp(\\sum_{n\\ge1}s_nx^n/n)$,则 $D(x)=\\prod_{d\\ge1}(1-d^dx^d)^{-1/d}$ 且 $xD'(x)/D(x)=\\sum_{n\\ge1}s_nx^n$(无穷和与无穷积按 $x$-进拓扑,幂为二项级数)。(3) $1\\le s_n/n^n\\le1+n2^{-n}$,故 $s_n\\sim n^n$ 且 $\\sum_{n\\ge1}1/s_n$ 收敛。",
+     "motivation": "这些是 OEIS A023887 中记录的对角除数幂和的初等性质,本文给出完整书面证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中给出书面证明,所涉公式见于 A023887(Olivier Gérard 等);$D(x)$ 的公式是 A023881 的生成函数(指数公式由 Michael Somos,乘积由 Paul D. Hanna 给出)。",
+     "contribution": "乘积公式是取 $r=n$ 的根基恒等式的素数幂分解,奇偶性由此得出。生成函数来自展开等比级数并取形式对数与导数。上下界通过把 $s_n$ 与首项 $n^n$ 比较得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A collection of routine but multi-part verifications that builds on the radical identity.",
+     "zh": "由若干常规但分多部分的验证组成,依赖根基恒等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-d8013b8f2fec1038866a121d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Each conjunct matches a part of Corollary cor:divisors: the product formula over primeFactors with a = factorization p (denominators p^n − 1 > 0 in ℚ), the parity criterion (IsSquare n ∨ n = 2k^2) for n ≥ 1, the ordinary g.f. coefficientwise (summands d > n have order > n so truncating to d ≤ n is the x-adic meaning, and the n = 0 case is 0 = 0), the infinite product for D coefficientwise via a generalized binomial series independent of exp/log, and xD'/D = ∑ s_n x^n using the genuine inverse (D has constant term 1). Part (3) states the two real bounds for n ≥ 1 with n2^{-n} = n/2^n, the asymptotic equivalence s_n ~ n^n at infinity, and summability of 1/s_{n+1}; all of these are faithful encodings, and none is vacuous."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "13e84c84f18594accc4047f4c9cf7c1faeefa81b24e4abd1199e93a4274c9f24",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "492423504b4c457d93deb55034034343c2291aab247023201c3d01762445eab0",
+    "audit_sha256": "10433ec0e09c54d57647cc71a14779d6268043bf56dfff1639570cf9ba0e844c"
+   }
+  },
+  {
+   "id": "direct-03f2320270ca253a75e27970",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6919da6428faa2e73e36b37bf5ae6acc5aaa3da58fcccc4a1819a05b81adfce7",
+    "bytes": 16942,
+    "locator": "quote_1: bytes 11896..12094 sha256 db3e0e8e36f20cd74eaa48a63ceb70fae6d94fec5da0f4075ddf9c4f817a0d37"
+   },
+   "lean": "import Mathlib\n\n-- s_n = σ_n(n) = ∑_{d ∣ n} d^n  (OEIS A023887)\ndef sDiag (n : ℕ) : ℕ := ∑ d ∈ n.divisors, d ^ n\n\n-- Primality conjecture recorded in A023887 (Rayhan Ahmed): s_2 = 5 is the\n-- only prime among the s_n, n ≥ 1.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → Nat.Prime (sDiag n) → n = 2\n",
+   "target_sha256": "5ebe0a44877a7c70787e34356beb38c034b57c171db3b20022e7a41e008d61bb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5ebe0a44877a7c70787e34356beb38c034b57c171db3b20022e7a41e008d61bb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:49:10.742652686Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$s_n=\\sigma_n(n)=\\sum_{d\\mid n}d^n$ for $n\\ge1$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$ and $s_n$ prime.",
+     "conclusions": "Open: is it true that for every $n\\ge1$, if $s_n$ is prime then $n=2$?",
+     "boundaries": "$n=1$: $s_1=1$, not prime. $n=2$: $s_2=5$, prime (the known instance).",
+     "nonvacuity": "The hypothesis that $s_n$ is prime is satisfied at $n=2$, so the implication is not vacuous.",
+     "why_useful": "A conjecture recorded in A023887 (Rayhan Ahmed) about primes among diagonal divisor power sums; the note states it is not settled by its methods.",
+     "prerequisites": "The factorization $s_n=\\prod_{p^a\\parallel n}(p^{n(a+1)}-1)/(p^n-1)$ (c8); Ahmed's MathOverflow question 512305 and Xiao's answer discuss the remaining cyclotomic cases."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Is $s_2=5$ the only prime value of $\\sigma_n(n)$?",
+     "statement": "Open question: with $s_n=\\sum_{d\\mid n}d^n$, is it true that for every $n\\ge1$, if $s_n$ is prime then $n=2$?",
+     "motivation": "Recorded as a conjecture in OEIS A023887; $s_1=1$ is not prime and $s_2=5$ is the known prime.",
+     "credit": "Conjecture by Rayhan Ahmed (OEIS A023887, 19 June 2026; also MathOverflow 512305), discussed in an answer by Stanley Yao Xiao. Not settled by Ma and Zhang.",
+     "contribution": "The product formula for $s_n$ (c8) gives a factorization of $s_n$ that is the natural starting point, but the note states the conjecture is not settled by its congruences or divisor identities. The remaining cyclotomic cases are open."
+    },
+    "zh": {
+     "title": "$s_2=5$ 是否为 $\\sigma_n(n)$ 唯一的素数值?",
+     "statement": "开放问题:设 $s_n=\\sum_{d\\mid n}d^n$,是否对每个 $n\\ge1$,若 $s_n$ 为素数则 $n=2$?",
+     "motivation": "该问题作为猜想记录于 OEIS A023887;$s_1=1$ 非素数,$s_2=5$ 是已知的素数。",
+     "credit": "由 Rayhan Ahmed 提出猜想(OEIS A023887,2026 年 6 月 19 日;亦见 MathOverflow 512305),Stanley Yao Xiao 在回答中讨论。Ma 与 Zhang 未解决该问题。",
+     "contribution": "$s_n$ 的乘积公式(c8)给出 $s_n$ 的分解,是自然的出发点,但本文指出其同余与除数恒等式不能解决该猜想。其余分圆情形仍然开放。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open conjecture that the paper's methods do not settle.",
+     "zh": "这是本文方法无法解决的开放猜想。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-810e75476645942edf7dcbb3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source records Ahmed's conjecture that s_2 = 5 is the only prime among the s_n and says explicitly that it is not settled by the note, so the role open_question is correct. Because s_2 = 5 is prime, `∀ n ≥ 1, Nat.Prime (sDiag n) → n = 2` is exactly 'the only prime', and the hypothesis can be satisfied (n = 2), so the proposition is not vacuous; the remaining cases Φ_{p^p}(p)-type cyclotomic values make it a real, non-trivial question."
+   },
+   "provenance": {
+    "whole_key": "4a0e0784a9557d40e3fbed4e114dd11619f8bc383ac138df2f3ab67075cfcd03",
+    "child_key": "45e2451f202adc628e4554a36d4adc94eab7224ea57662e1462220e8a4dcd396",
+    "whole_proposal_sha256": "a8318b1eb9e1a24c9eb60dfbeab6d0c50b1805290028caf27103061b994dc238",
+    "whole_audit_sha256": "90161de96dd61246bc8b8094fa11add2ce55387174598c6ba2c4254a70a54c7d",
+    "proposal_sha256": "2f5bcd341438231d470d73b7f77c5c4bdd9fb009f177acc70f2d87c23c9834c9",
+    "audit_sha256": "437c248a6528a0ff036702b83f406217e427b5cbda0029d545d623fdd7f2e8a1"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

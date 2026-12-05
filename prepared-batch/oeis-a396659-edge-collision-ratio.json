@@ -1,0 +1,430 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a396659-edge-collision-ratio",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23885974-proof-of-arkadeep-dutta-s-edge-collision-ratio-conjecture-oeis-a396659",
+  "revision": "4ec427dc48ef2b4775b4b27afd22286e0341dc49",
+  "tree": "dd5e21449352eaa4ddfda5943deeda653b3da456"
+ },
+ "archive_sha256": "d74e5e49909c55c1e46eb9639136c83beef7283b09d81537e79ec0c3b730e054",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23885974\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.23885975\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12767, \"sha256\": \"d74e5e49909c55c1e46eb9639136c83beef7283b09d81537e79ec0c3b730e054\", \"url\": \"/api/v1/collected-papers/oeis-a396659-edge-collision-ratio/files/source?version=4\"}, \"work\": \"oeis-a396659-edge-collision-ratio\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-6ea4e7a226624df229b40f2a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "f98c351ccc52e0d9c83f326882e871cfd2b560b8e1bf443d0967060cdbc0f418",
+    "bytes": 12700,
+    "locator": "quote_1: bytes 2394..2652 sha256 21d9af3c8c8681fd94d14b81a4637695a50b280452974bf741b4d7d025e55657; quote_2: bytes 1789..1935 sha256 9ed0a44ebc0b8abdbb1ed3b429d16c56c99ec5b5b60cf9c12232805633337812"
+   },
+   "lean": "import Mathlib\n\n/-- Edge `i` (for `1 ≤ i+1 ≤ k`) of a walk `(x_0,…,x_k)`: the ordered pair `(x_i, x_{i+1})`\n(source §1: \"its edges are $(x_{i-1},x_i)$ for $1\\leq i\\leq k$\"). -/\ndef a396659_edge {n k : ℕ} (x : Fin (k + 1) → Fin n) (i : Fin k) : Fin n × Fin n :=\n  (x i.castSucc, x i.succ)\n\n/-- Source §1: a length-`k` walk from `v` in the complete looped digraph on `n` labeled\nvertices is counted in `T(n,k)` when its first `k-1` edges are distinct, its last edge\nrepeats an earlier edge, and its vertices include all of `V`. -/\ndef a396659_isCollisionWalk (n k : ℕ) (v : Fin n) (x : Fin (k + 1) → Fin n) : Prop :=\n  x 0 = v ∧\n  (∀ i j : Fin k, i.val + 1 < k → j.val + 1 < k →\n      a396659_edge x i = a396659_edge x j → i = j) ∧\n  (∃ i j : Fin k, i.val < j.val ∧ j.val + 1 = k ∧ a396659_edge x i = a396659_edge x j) ∧\n  (∀ y : Fin n, ∃ m : Fin (k + 1), x m = y)\n\n/-- `T(n,k)` with start vertex `v` (source §1). -/\nnoncomputable def a396659_T (n k : ℕ) (v : Fin n) : ℕ :=\n  Nat.card {x : Fin (k + 1) → Fin n // a396659_isCollisionWalk n k v x}\n\n/-- `E_n(v)`: number of length-`n^2` walks from `v` using every edge exactly once\n(source §1). -/\nnoncomputable def a396659_E (n : ℕ) (v : Fin n) : ℕ :=\n  Nat.card {x : Fin (n ^ 2 + 1) → Fin n //\n    x 0 = v ∧ Function.Bijective (a396659_edge x)}\n\n/-- Theorem 1 (ratio part): for `n ≥ 2` and every start vertex `v`, `E_n(v) > 0`,\n`T(n,n^2+1) = n E_n(v)`, `T(n,n^2) = (2n-1) E_n(v)`, `T(n,n^2+1) > 0`, and\n`T(n,n^2)/T(n,n^2+1) = (2n-1)/n`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ v : Fin n,\n    0 < a396659_E n v ∧\n    a396659_T n (n ^ 2 + 1) v = n * a396659_E n v ∧\n    a396659_T n (n ^ 2) v = (2 * n - 1) * a396659_E n v ∧\n    0 < a396659_T n (n ^ 2 + 1) v ∧\n    ((a396659_T n (n ^ 2) v : ℚ) / (a396659_T n (n ^ 2 + 1) v : ℚ) =\n      (2 * (n : ℚ) - 1) / (n : ℚ))\n",
+   "target_sha256": "f40a1895b3e9b5876b95bbcd67361cdc56e763635cc9d2324a2c08cd54fa87d7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f40a1895b3e9b5876b95bbcd67361cdc56e763635cc9d2324a2c08cd54fa87d7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:12:28.804385816Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Vertex set $V$ with $n$ labeled vertices; the complete looped digraph has one directed edge $(a,b)$ for every ordered pair in $V^2$ (including loops). A length-$k$ walk from $v$ is a list $(x_0,\\dots,x_k)$ of vertices with $x_0=v$; its edges are $(x_{i-1},x_i)$, $1\\le i\\le k$. $T(n,k)$ is the number of such walks whose first $k-1$ edges are pairwise distinct, whose last ($k$-th) edge equals an earlier edge, and whose vertices include all of $V$ (no quotient by rotation/automorphism/reversal). $E_n(v)$ is the number of length-$n^2$ walks from $v$ using every edge exactly once.",
+     "domains": "$n\\in\\mathbb N$, $v\\in V$ (vertex set modelled as $\\{0,\\dots,n-1\\}$); counts are natural numbers; the ratio is a rational number.",
+     "quantifiers": "For all $n\\ge2$, for all $v\\in V$: (conjunction of conclusions).",
+     "assumptions": "$n\\ge2$; $v$ any vertex.",
+     "conclusions": "$E_n(v)>0$; $T(n,n^2+1)=nE_n(v)$; $T(n,n^2)=(2n-1)E_n(v)$; $T(n,n^2+1)>0$; and $T(n,n^2)/T(n,n^2+1)=(2n-1)/n$.",
+     "boundaries": "$n=1$ is excluded (the source states the ratio only for $n\\ge2$; for $n=1$ one has $T(1,1)=0$ while $(2n-1)/n=1$). $n=2$ included: $E_2=2$, $T(2,4)=6$, $T(2,5)=4$, ratio $3/2$.",
+     "nonvacuity": "Hypotheses $n\\ge2$ and $v\\in V$ are satisfiable, e.g. $n=2$; the source table gives $E_2(v)=2$, $T(2,4)=6$, $T(2,5)=4$, and $n=3$: $72,360,216$.",
+     "why_useful": "Resolves the third FORMULA conjecture of OEIS A396659 and expresses both last collision counts through the number of linear Eulerian circuits.",
+     "prerequisites": "Lemma 2 (omitted-edge classification, c4), the return-trail and marked-loop-insertion bijections ($(n-1)L_a=E_n(v)$), and positivity of $E_n(v)$ from the BEST-type count (c5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Edge-collision ratio $(2n-1)/n$ via Eulerian-circuit counts",
+     "statement": "Let $V$ be a set of $n$ labeled vertices and consider the complete looped digraph on $V$, with one directed edge $(a,b)$ for every ordered pair in $V^2$ (loops included). A length-$k$ walk from $v$ is a list $(x_0,\\dots,x_k)$ with $x_0=v$ and edges $(x_{i-1},x_i)$ for $1\\le i\\le k$. Let $T(n,k)$ be the number of such walks whose first $k-1$ edges are pairwise distinct, whose $k$-th edge equals an earlier edge, and whose vertices include all of $V$ (no quotient by rotation, automorphism or reversal). Let $E_n(v)$ be the number of length-$n^2$ walks from $v$ that use every edge exactly once. Then for every $n\\ge2$ and every $v\\in V$: $E_n(v)>0$, $T(n,n^2+1)=nE_n(v)$, $T(n,n^2)=(2n-1)E_n(v)$, $T(n,n^2+1)>0$, and consequently $T(n,n^2)/T(n,n^2+1)=(2n-1)/n$.",
+     "motivation": "The ratio $T(n,n^2)/T(n,n^2+1)=(2n-1)/n$ is the third FORMULA statement of OEIS A396659 (revision 16), stated there as a conjecture. It compares the last two nonzero entries of each row of the triangle counting walks that cover all vertices and first repeat an edge at step $k$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the conjecture is due to Arkadeep Dutta (OEIS A396659, rev. 16). Positivity uses the last-exit-tree construction of van Aardenne-Ehrenfest and de Bruijn (BEST theorem) and Prüfer enumeration.",
+     "contribution": "The proof expresses both counts through $E_n(v)$, the number of linear Eulerian circuits from $v$. A classification of the single omitted edge of a trail of length $n^2-1$ splits the prefixes counted by $T(n,n^2)$ into return trails and loop-missing trails. Return-trail and marked-loop-insertion bijections then give $T(n,n^2+1)=nE_n(v)$ and $T(n,n^2)=(2n-1)E_n(v)$. Positivity of $E_n(v)$ comes from the BEST-type count, so the ratio can be formed and simplifies to $(2n-1)/n$."
+    },
+    "zh": {
+     "title": "通过欧拉回路计数得到边碰撞比 $(2n-1)/n$",
+     "statement": "设 $V$ 为含 $n$ 个带标号顶点的集合，考虑 $V$ 上的完全带环有向图：对每个有序对 $(a,b)\\in V^2$（包括环）都有一条有向边 $(a,b)$。从 $v$ 出发的长度为 $k$ 的游走是列表 $(x_0,\\dots,x_k)$，其中 $x_0=v$，边为 $(x_{i-1},x_i)$（$1\\le i\\le k$）。令 $T(n,k)$ 为满足下列条件的游走个数：前 $k-1$ 条边两两不同，第 $k$ 条边与某条更早的边相同，且顶点包含 $V$ 中全部顶点（不按旋转、自同构或反转取商）。令 $E_n(v)$ 为从 $v$ 出发、长度为 $n^2$、恰好使用每条边一次的游走个数。则对每个 $n\\ge2$ 和每个 $v\\in V$：$E_n(v)>0$，$T(n,n^2+1)=nE_n(v)$，$T(n,n^2)=(2n-1)E_n(v)$，$T(n,n^2+1)>0$，从而 $T(n,n^2)/T(n,n^2+1)=(2n-1)/n$。",
+     "motivation": "比值 $T(n,n^2)/T(n,n^2+1)=(2n-1)/n$ 是 OEIS A396659（第 16 版）FORMULA 中的第三条陈述，在该条目中以猜想形式给出。它比较的是三角形每一行中最后两个非零项，这些项计数覆盖所有顶点、并在第 $k$ 步首次重复某条边的游走。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；该猜想由 Arkadeep Dutta 提出（OEIS A396659，第 16 版）。正性部分使用了 van Aardenne-Ehrenfest 与 de Bruijn 的最后离开树构造（BEST 定理）以及 Prüfer 序列计数。",
+     "contribution": "证明把两个计数都用 $E_n(v)$（从 $v$ 出发的线性欧拉回路个数）表示。对长度为 $n^2-1$ 的迹所缺少的唯一一条边进行分类，把 $T(n,n^2)$ 所计数的前缀分为回路型迹与缺环型迹。再借助回路迹双射和带标记的环插入双射，得到 $T(n,n^2+1)=nE_n(v)$ 与 $T(n,n^2)=(2n-1)E_n(v)$。$E_n(v)$ 的正性来自 BEST 型计数，因此比值有意义并化简为 $(2n-1)/n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the main result, but it needs the omitted-edge classification and the Eulerian-circuit count, so it is not the first target to attack.",
+     "zh": "这是主要结果，但依赖缺边分类和欧拉回路计数，因此不适合作为最先攻克的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-0655f211aa076388cdb4bb0c"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-cd3324dac4f2a3ed95279431"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow note.tex §1 directly: walks are `x : Fin (k+1) → Fin n` with `x 0 = v`, edge i is `(x i.castSucc, x i.succ)` = (x_i,x_{i+1}), the first k-1 edges are injective on indices with `i.val + 1 < k`, the last edge (index k-1, forced by `j.val + 1 = k`) equals an edge with a strictly smaller index, and `x` is surjective onto the vertices. `E_n(v)` is the number of walks of length n^2 from v whose edge map `Fin (n^2) → Fin n × Fin n` is bijective, which is exactly 'uses every edge exactly once'. The conclusion contains all five parts of Theorem 1 for n ≥ 2 and every v: E>0, T(n,n^2+1)=nE, T(n,n^2)=(2n-1)E, T(n,n^2+1)>0, and the ratio in ℚ. `2*n-1` in ℕ is exact because n≥2, and the ℚ side `(2*(n:ℚ)-1)/(n:ℚ)` is the honest rational. The hypotheses can be satisfied (n=2 gives E=2, T=6,4), and no assumption is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "87fbeb4af885f0c0ba7cb4a000a724ae11b166d2126735b2e1a8760d472ddc00",
+    "child_key": "26d241cc9d66dbe33fc04cf06fac84303106c0436babc941b97534b336c9ab35",
+    "whole_proposal_sha256": "79e23bb772e3ceb9362ed5560beaa81b03ffad1433a893b96fc92c4cd2e1e7b7",
+    "whole_audit_sha256": "05fdf2a3c6939b2c5cea889f20dc82635e126b9407789470d9e2319616729607",
+    "proposal_sha256": "fabed27bf1b68f839c719eb47e3d2ce2c131dc10a5b16e1c47f9a28feeefd7b7",
+    "audit_sha256": "818477a5bef8e99d286657d92f8c6f4ed6d51c7cacfa59ad9138286041c6cf07"
+   }
+  },
+  {
+   "id": "direct-08f777e56653f3b7744fc8d2",
+   "candidate": "c2",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "f98c351ccc52e0d9c83f326882e871cfd2b560b8e1bf443d0967060cdbc0f418",
+    "bytes": 12700,
+    "locator": "quote_1: bytes 2653..2774 sha256 3b06b4197f099232e58f9b85ee4ba01a52acbac568edc75b5233fa288ad9344f"
+   },
+   "lean": "import Mathlib\n\n/-- Edge `i` (for `1 ≤ i+1 ≤ k`) of a walk `(x_0,…,x_k)`: the ordered pair `(x_i, x_{i+1})`\n(source §1: \"its edges are $(x_{i-1},x_i)$ for $1\\leq i\\leq k$\"). -/\ndef a396659_edge {n k : ℕ} (x : Fin (k + 1) → Fin n) (i : Fin k) : Fin n × Fin n :=\n  (x i.castSucc, x i.succ)\n\n/-- Source §1: a length-`k` walk from `v` in the complete looped digraph on `n` labeled\nvertices is counted in `T(n,k)` when its first `k-1` edges are distinct, its last edge\nrepeats an earlier edge, and its vertices include all of `V`. -/\ndef a396659_isCollisionWalk (n k : ℕ) (v : Fin n) (x : Fin (k + 1) → Fin n) : Prop :=\n  x 0 = v ∧\n  (∀ i j : Fin k, i.val + 1 < k → j.val + 1 < k →\n      a396659_edge x i = a396659_edge x j → i = j) ∧\n  (∃ i j : Fin k, i.val < j.val ∧ j.val + 1 = k ∧ a396659_edge x i = a396659_edge x j) ∧\n  (∀ y : Fin n, ∃ m : Fin (k + 1), x m = y)\n\n/-- `T(n,k)` with start vertex `v` (source §1). -/\nnoncomputable def a396659_T (n k : ℕ) (v : Fin n) : ℕ :=\n  Nat.card {x : Fin (k + 1) → Fin n // a396659_isCollisionWalk n k v x}\n\n/-- Theorem 1, companion formula: `T(n,n+1) = n!` for every `n ≥ 1` and every start `v`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ v : Fin n, a396659_T n (n + 1) v = n.factorial\n",
+   "target_sha256": "1fe87f392b4bdc5808b367ad47c82c0c45f1666c2dbfaa0e169a754cdee122ed",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1fe87f392b4bdc5808b367ad47c82c0c45f1666c2dbfaa0e169a754cdee122ed",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:12:40.159695033Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in c1: number of length-$k$ walks $(x_0,\\dots,x_k)$ from the fixed vertex $v$ in the complete looped digraph on $n$ labeled vertices whose first $k-1$ edges are distinct, whose last edge repeats an earlier edge, and which visit every vertex.",
+     "domains": "$n\\in\\mathbb N$, $v\\in V=\\{0,\\dots,n-1\\}$.",
+     "quantifiers": "For all $n\\ge1$, for all $v\\in V$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$T(n,n+1)=n!$.",
+     "boundaries": "$n=1$ included: only the loop, walk $(v,v,v)$, $T(1,2)=1=1!$. $n=0$ excluded (no vertex).",
+     "nonvacuity": "Any $n\\ge1$ with a vertex $v$; e.g. $n=1$ gives $T(1,2)=1$ as the source notes ($E_1(v)=T(1,2)=1$).",
+     "why_useful": "Establishes the first companion FORMULA of OEIS A396659 (the first nonzero column of the triangle).",
+     "prerequisites": "Elementary: the prefix $(x_0,\\dots,x_n)$ covers all vertices with one repeated occurrence $x_n$, giving a permutation starting at $v$ and a free choice of $x_n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Companion formula $T(n,n+1)=n!$",
+     "statement": "With $T(n,k)$ as in the edge-collision ratio target (the number of length-$k$ walks $(x_0,\\dots,x_k)$ from the fixed vertex $v$ in the complete looped digraph on $n$ labeled vertices whose first $k-1$ edges are distinct, whose last edge repeats an earlier edge, and which visit every vertex): for every $n\\ge1$ and every vertex $v$, $T(n,n+1)=n!$.",
+     "motivation": "This is the first companion FORMULA of OEIS A396659 and gives the first nonzero column of the triangle.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the formula is stated in Arkadeep Dutta's OEIS A396659.",
+     "contribution": "The argument is elementary. The prefix $(x_0,\\dots,x_n)$ must cover all vertices with one repeated occurrence at $x_n$. This gives a permutation of the vertices starting at $v$, together with a free choice of the final vertex $x_n$. Counting these choices gives $n!$. The case $n=1$ is the single walk $(v,v,v)$."
+    },
+    "zh": {
+     "title": "伴随公式 $T(n,n+1)=n!$",
+     "statement": "设 $T(n,k)$ 同边碰撞比目标中的定义（在 $n$ 个带标号顶点的完全带环有向图中，从固定顶点 $v$ 出发、长度为 $k$ 的游走 $(x_0,\\dots,x_k)$ 的个数，要求前 $k-1$ 条边两两不同，最后一条边与某条更早的边相同，且访问每个顶点）。则对每个 $n\\ge1$ 和每个顶点 $v$，$T(n,n+1)=n!$。",
+     "motivation": "这是 OEIS A396659 的第一条伴随 FORMULA，给出三角形的第一个非零列。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；该公式在 Arkadeep Dutta 的 OEIS A396659 中给出。",
+     "contribution": "论证是初等的。前缀 $(x_0,\\dots,x_n)$ 必须覆盖所有顶点，且在 $x_n$ 处恰有一次重复出现。这对应于以 $v$ 开头的顶点排列，再加上末顶点 $x_n$ 的自由选择。对这些选择计数即得 $n!$。$n=1$ 的情形是唯一的游走 $(v,v,v)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and elementary, needing only a permutation count, so it is the best entry point.",
+     "zh": "它自成一体且是初等的，只需排列计数，是最佳入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "It uses the same faithful encoding of T as c1 and states `∀ n ≥ 1, ∀ v : Fin n, T(n, n+1) = n!`, which matches the source's 'Moreover, for every n≥1, T(n,n+1)=n!'. Fixing the start vertex v and quantifying over all of them is faithful, because the source fixes an arbitrary v and the count does not depend on which one. The n=1 boundary is included as the source requires (T(1,2)=1), and n=0 is correctly excluded."
+   },
+   "provenance": {
+    "whole_key": "87fbeb4af885f0c0ba7cb4a000a724ae11b166d2126735b2e1a8760d472ddc00",
+    "child_key": "a143ea0d3067f5c078fa21e5c569e84f34afeef9ff7fc0b2ad0dec1322f44595",
+    "whole_proposal_sha256": "79e23bb772e3ceb9362ed5560beaa81b03ffad1433a893b96fc92c4cd2e1e7b7",
+    "whole_audit_sha256": "05fdf2a3c6939b2c5cea889f20dc82635e126b9407789470d9e2319616729607",
+    "proposal_sha256": "09f097e1cd17689a565b176f86d1512e7c51cb38933a210d27c2d014b6fa9717",
+    "audit_sha256": "319208da8dd24189f129a6a104fc4d983bb0994e83897274f96a2f52e2add3bd"
+   }
+  },
+  {
+   "id": "direct-30001ce3c8da231d04bd0aab",
+   "candidate": "c3",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "f98c351ccc52e0d9c83f326882e871cfd2b560b8e1bf443d0967060cdbc0f418",
+    "bytes": 12700,
+    "locator": "quote_1: bytes 2653..2774 sha256 3b06b4197f099232e58f9b85ee4ba01a52acbac568edc75b5233fa288ad9344f"
+   },
+   "lean": "import Mathlib\n\n/-- Edge `i` (for `1 ≤ i+1 ≤ k`) of a walk `(x_0,…,x_k)`: the ordered pair `(x_i, x_{i+1})`\n(source §1: \"its edges are $(x_{i-1},x_i)$ for $1\\leq i\\leq k$\"). -/\ndef a396659_edge {n k : ℕ} (x : Fin (k + 1) → Fin n) (i : Fin k) : Fin n × Fin n :=\n  (x i.castSucc, x i.succ)\n\n/-- Source §1: a length-`k` walk from `v` in the complete looped digraph on `n` labeled\nvertices is counted in `T(n,k)` when its first `k-1` edges are distinct, its last edge\nrepeats an earlier edge, and its vertices include all of `V`. -/\ndef a396659_isCollisionWalk (n k : ℕ) (v : Fin n) (x : Fin (k + 1) → Fin n) : Prop :=\n  x 0 = v ∧\n  (∀ i j : Fin k, i.val + 1 < k → j.val + 1 < k →\n      a396659_edge x i = a396659_edge x j → i = j) ∧\n  (∃ i j : Fin k, i.val < j.val ∧ j.val + 1 = k ∧ a396659_edge x i = a396659_edge x j) ∧\n  (∀ y : Fin n, ∃ m : Fin (k + 1), x m = y)\n\n/-- `T(n,k)` with start vertex `v` (source §1). -/\nnoncomputable def a396659_T (n k : ℕ) (v : Fin n) : ℕ :=\n  Nat.card {x : Fin (k + 1) → Fin n // a396659_isCollisionWalk n k v x}\n\n/-- Theorem 1, companion formula: `T(n,n^2+1) = (n!)^n` for every `n ≥ 1` and every `v`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ v : Fin n, a396659_T n (n ^ 2 + 1) v = n.factorial ^ n\n",
+   "target_sha256": "def7a10739dbe7f1e0dea2f59cf4c4a72acb10bef75854944df0da1bbf8dc80e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "def7a10739dbe7f1e0dea2f59cf4c4a72acb10bef75854944df0da1bbf8dc80e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:12:51.364359153Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in c1.",
+     "domains": "$n\\in\\mathbb N$, $v\\in V=\\{0,\\dots,n-1\\}$.",
+     "quantifiers": "For all $n\\ge1$, for all $v\\in V$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$T(n,n^2+1)=(n!)^n$.",
+     "boundaries": "$n=1$ included ($T(1,2)=1$); $n=0$ excluded.",
+     "nonvacuity": "Source table: $T(2,5)=4=(2!)^2$, $T(3,10)=216=(3!)^3$, $T(4,17)=331776=(4!)^4$.",
+     "why_useful": "Second companion FORMULA of A396659: the last nonzero entry of each row, also the denominator of the ratio.",
+     "prerequisites": "$T(n,n^2+1)=nE_n(v)$ (c1) and $E_n(v)=n^{n-1}((n-1)!)^n$ (c5), the latter from the last-exit-tree (BEST) construction and Cayley/Prüfer count $n^{n-2}$; $n=1$ directly."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Companion formula $T(n,n^2+1)=(n!)^n$",
+     "statement": "With $T(n,k)$ as in the edge-collision ratio target (the number of length-$k$ walks from the fixed vertex $v$ in the complete looped digraph on $n$ labeled vertices whose first $k-1$ edges are distinct, whose last edge repeats an earlier edge, and which visit every vertex): for every $n\\ge1$ and every vertex $v$, $T(n,n^2+1)=(n!)^n$.",
+     "motivation": "This is the second companion FORMULA of OEIS A396659: the last nonzero entry of each row, and the denominator of the ratio conjecture. For example $T(2,5)=4$, $T(3,10)=216$ and $T(4,17)=331776$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the BEST theorem (van Aardenne-Ehrenfest–de Bruijn, §6) and Prüfer codes (Stanley); the formula is stated in OEIS A396659.",
+     "contribution": "For $n\\ge2$ the proof combines $T(n,n^2+1)=nE_n(v)$ with the count $E_n(v)=n^{n-1}((n-1)!)^n$ of linear Eulerian circuits. This gives $T(n,n^2+1)=n^n((n-1)!)^n=(n!)^n$. The count of $E_n(v)$ comes from the last-exit-tree construction and Cayley's formula $n^{n-2}$ via Prüfer codes. The case $n=1$ is checked directly."
+    },
+    "zh": {
+     "title": "伴随公式 $T(n,n^2+1)=(n!)^n$",
+     "statement": "设 $T(n,k)$ 同边碰撞比目标中的定义（在 $n$ 个带标号顶点的完全带环有向图中，从固定顶点 $v$ 出发、长度为 $k$ 的游走的个数，要求前 $k-1$ 条边两两不同，最后一条边与某条更早的边相同，且访问每个顶点）。则对每个 $n\\ge1$ 和每个顶点 $v$，$T(n,n^2+1)=(n!)^n$。",
+     "motivation": "这是 OEIS A396659 的第二条伴随 FORMULA：它是每一行的最后一个非零项，也是比值猜想的分母。例如 $T(2,5)=4$，$T(3,10)=216$，$T(4,17)=331776$。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，依托 BEST 定理（van Aardenne-Ehrenfest–de Bruijn，§6）与 Prüfer 编码（Stanley）；该公式在 OEIS A396659 中给出。",
+     "contribution": "对 $n\\ge2$，证明把 $T(n,n^2+1)=nE_n(v)$ 与线性欧拉回路计数 $E_n(v)=n^{n-1}((n-1)!)^n$ 结合，得到 $T(n,n^2+1)=n^n((n-1)!)^n=(n!)^n$。$E_n(v)$ 的计数来自最后离开树构造以及通过 Prüfer 编码得到的 Cayley 公式 $n^{n-2}$。$n=1$ 的情形直接验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows quickly once the Eulerian-circuit count and the relation $T(n,n^2+1)=nE_n(v)$ are available, so it is a mid-level target.",
+     "zh": "一旦有了欧拉回路计数和关系 $T(n,n^2+1)=nE_n(v)$，它很快可得，属于中等难度目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6ea4e7a226624df229b40f2a"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-cd3324dac4f2a3ed95279431"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "It uses the same encoding of T and states `T(n, n^2+1) = (n!)^n` for all n ≥ 1 and all v, exactly the second companion formula in Theorem 1, with n=1 included. The values in the source table (4, 216, 331776) agree with (n!)^n, and the statement is neither weakened nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "87fbeb4af885f0c0ba7cb4a000a724ae11b166d2126735b2e1a8760d472ddc00",
+    "child_key": "2c61bdb1b2a27979ee6ddcb600bc552741a33223088e1406ff0781a31eacc50e",
+    "whole_proposal_sha256": "79e23bb772e3ceb9362ed5560beaa81b03ffad1433a893b96fc92c4cd2e1e7b7",
+    "whole_audit_sha256": "05fdf2a3c6939b2c5cea889f20dc82635e126b9407789470d9e2319616729607",
+    "proposal_sha256": "234cc10e55f534395c73ef4947c9acf1ff118a376aa06bb027c39a3d2f108839",
+    "audit_sha256": "8b5b1b1392ee8d1014e91fadca65fd1e12f2ec866ba6af4c484e87dad03aa1f6"
+   }
+  },
+  {
+   "id": "direct-0655f211aa076388cdb4bb0c",
+   "candidate": "c4",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "f98c351ccc52e0d9c83f326882e871cfd2b560b8e1bf443d0967060cdbc0f418",
+    "bytes": 12700,
+    "locator": "quote_1: bytes 3852..4083 sha256 e75c6ab2ecfb88915b8135fb600be19e3e84b095784cc8211ff0d3f5f2105bc7; quote_2: bytes 3271..3357 sha256 d1702760b40ff8bfdcbe8d0e42f0fa34f00029ca3eba74699bf77201cb4a7f66"
+   },
+   "lean": "import Mathlib\n\n/-- Edge `i` (for `1 ≤ i+1 ≤ k`) of a walk `(x_0,…,x_k)`: the ordered pair `(x_i, x_{i+1})`\n(source §1: \"its edges are $(x_{i-1},x_i)$ for $1\\leq i\\leq k$\"). -/\ndef a396659_edge {n k : ℕ} (x : Fin (k + 1) → Fin n) (i : Fin k) : Fin n × Fin n :=\n  (x i.castSucc, x i.succ)\n\n/-- Lemma 2: for `n ≥ 2`, a length-`(n^2-1)` trail (walk with pairwise distinct edges)\nfrom `v` visits every vertex, and if `(a,b)` is a missing edge and `t` the endpoint then\nexactly one of (1) `b = v ∧ a = t`, (2) `a = b ∧ a ≠ v ∧ t = v` holds. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ v : Fin n, ∀ x : Fin (n ^ 2 - 1 + 1) → Fin n,\n    x 0 = v → Function.Injective (a396659_edge x) →\n    (∀ y : Fin n, ∃ m : Fin (n ^ 2 - 1 + 1), x m = y) ∧\n    ∀ a b : Fin n, (∀ i : Fin (n ^ 2 - 1), a396659_edge x i ≠ (a, b)) →\n      Xor' (b = v ∧ a = x (Fin.last (n ^ 2 - 1)))\n           (a = b ∧ a ≠ v ∧ x (Fin.last (n ^ 2 - 1)) = v)\n",
+   "target_sha256": "edb9a6c9bdd17ac6def027bb5d4cfc2e656b7b77192bbe97da52ec0517758e66",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "edb9a6c9bdd17ac6def027bb5d4cfc2e656b7b77192bbe97da52ec0517758e66",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:02.192110875Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A trail is a walk (in the complete looped digraph on $V$, $|V|=n$) with no repeated edge; a length-$m$ walk from $v$ is $(x_0,\\dots,x_m)$ with $x_0=v$ and edges $(x_{i-1},x_i)$. Its endpoint is $t=x_m$. A missing edge is an ordered pair $(a,b)$ not among its edges.",
+     "domains": "$n\\in\\mathbb N$, $v,a,b\\in V=\\{0,\\dots,n-1\\}$, walk $x:\\{0,\\dots,n^2-1\\}\\to V$.",
+     "quantifiers": "For all $n\\ge2$, all $v$, all length-$(n^2-1)$ trails $x$ from $v$: (every vertex occurs in $x$) and for all $a,b$, if $(a,b)$ is not an edge of $x$ then exactly one of the two cases holds.",
+     "assumptions": "$n\\ge2$ (section-wide assumption); $x_0=v$; edges of $x$ pairwise distinct; $(a,b)$ is not an edge of $x$.",
+     "conclusions": "Every vertex of $V$ occurs in $x$; and exactly one of: (1) $b=v$ and $a=t$; (2) $a=b$, $a\\ne v$ and $t=v$.",
+     "boundaries": "The case $a=b=v$ falls in case 1 (then $t=v$). Since the trail has $n^2-1$ distinct edges out of $n^2$, the missing edge is unique.",
+     "nonvacuity": "Such trails exist for every $n\\ge2$: deleting the last edge of an Eulerian circuit (which exist since $E_n(v)>0$, e.g. $E_2=2$) gives a return trail.",
+     "why_useful": "Partitions the prefixes counted by $T(n,n^2)$ into return trails (counted by $E_n(v)$) and loop-missing trails, which is the core of the ratio proof.",
+     "prerequisites": "Degree balance identity $d^+_P(x)-d^-_P(x)=\\mathbf1_{x=v}-\\mathbf1_{x=t}$ for trails."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Omitted-edge classification for trails of length $n^2-1$",
+     "statement": "Let $n\\ge2$ and $|V|=n$. A trail is a walk in the complete looped digraph on $V$ with no repeated edge. Let $x=(x_0,\\dots,x_{n^2-1})$ be a trail of length $n^2-1$ from $v$ (so $x_0=v$), with endpoint $t=x_{n^2-1}$, and let $(a,b)$ be an ordered pair that is not an edge of $x$. Then every vertex of $V$ occurs in $x$, and exactly one of the following holds: (1) $b=v$ and $a=t$; (2) $a=b\\ne v$ and $t=v$.",
+     "motivation": "The trail has $n^2-1$ distinct edges out of $n^2$, so exactly one edge is missing. Classifying that edge splits the prefixes counted by $T(n,n^2)$ into return trails and loop-missing trails, which is the core of the ratio proof.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof uses the degree-balance identity for trails, $d^+_P(x)-d^-_P(x)=\\mathbf 1_{x=v}-\\mathbf 1_{x=t}$, applied to the complement of the trail in the complete digraph. Since only one edge is missing, balance forces it to be either an edge from the endpoint back to the start or a loop at a vertex other than $v$ with $t=v$. The same counting shows that every vertex is visited."
+    },
+    "zh": {
+     "title": "长度为 $n^2-1$ 的迹的缺边分类",
+     "statement": "设 $n\\ge2$，$|V|=n$。迹是 $V$ 上完全带环有向图中不重复使用任何边的游走。设 $x=(x_0,\\dots,x_{n^2-1})$ 是从 $v$ 出发（$x_0=v$）、长度为 $n^2-1$ 的迹，终点为 $t=x_{n^2-1}$，且 $(a,b)$ 是不属于 $x$ 的边的有序对。则 $V$ 中每个顶点都在 $x$ 中出现，并且下列两种情形恰有一种成立：(1) $b=v$ 且 $a=t$；(2) $a=b\\ne v$ 且 $t=v$。",
+     "motivation": "该迹在 $n^2$ 条边中使用了 $n^2-1$ 条不同的边，因此恰缺一条边。对这条缺失边分类，可把 $T(n,n^2)$ 所计数的前缀分为回路型迹与缺环型迹，这是比值证明的核心。",
+     "credit": "Haobo Ma 和 Wenlin Zhang。",
+     "contribution": "证明使用迹的度平衡恒等式 $d^+_P(x)-d^-_P(x)=\\mathbf 1_{x=v}-\\mathbf 1_{x=t}$，并把它应用于迹在完全有向图中的补。由于只缺一条边，平衡条件迫使它要么是从终点回到起点的边，要么是 $v$ 之外某顶点上的环且 $t=v$。同样的计数也说明每个顶点都被访问到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a finite combinatorial statement about degree balance and is approachable, but it is more involved than the elementary companion formula.",
+     "zh": "这是关于度平衡的有限组合命题，较易着手，但比初等的伴随公式更复杂。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma 2 sits under the section-wide assumption n ≥ 2, and the Lean statement assumes `2 ≤ n`. A trail of length n^2-1 is `x : Fin (n^2-1+1) → Fin n` with `x 0 = v` and an injective edge map, and the truncated subtraction is exact because n ≥ 2. The conclusion asserts coverage (surjectivity) and, for every (a,b) that differs from all edges (a missing edge), `Xor'` of case 1 `b = v ∧ a = t` and case 2 `a = b ∧ a ≠ v ∧ t = v`, where t = `x (Fin.last _)`; this is exactly the source's 'exactly one of the following holds'. Missing edges exist because n^2-1 distinct edges cannot exhaust n^2, so the inner implication is not vacuous, and return trails exist because E_n(v) > 0."
+   },
+   "provenance": {
+    "whole_key": "87fbeb4af885f0c0ba7cb4a000a724ae11b166d2126735b2e1a8760d472ddc00",
+    "child_key": "42e7633e43c7065032f611058dc10dba1b1230169c3eb78b9d13a34de08b3d56",
+    "whole_proposal_sha256": "79e23bb772e3ceb9362ed5560beaa81b03ffad1433a893b96fc92c4cd2e1e7b7",
+    "whole_audit_sha256": "05fdf2a3c6939b2c5cea889f20dc82635e126b9407789470d9e2319616729607",
+    "proposal_sha256": "874ee7c430251c631de55a07f189115a54e653b8ce737a72815c63f769641c11",
+    "audit_sha256": "3eec559c07d2b8161c25e45f85944a44f48504c22cd13c2ea522b8236b18280a"
+   }
+  },
+  {
+   "id": "direct-cd3324dac4f2a3ed95279431",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/note.tex",
+    "sha256": "f98c351ccc52e0d9c83f326882e871cfd2b560b8e1bf443d0967060cdbc0f418",
+    "bytes": 12700,
+    "locator": "quote_1: bytes 9218..9298 sha256 a5e280285a44ad13af1c105574b4575266b3c6e30971ae7f0ca01b25ddd9ba7e; quote_2: bytes 2121..2212 sha256 9f1f86cad019e90fcacd5c8c6a157873d3b4b217c1adacc57b7eeec642594695"
+   },
+   "lean": "import Mathlib\n\n/-- Edge `i` (for `1 ≤ i+1 ≤ k`) of a walk `(x_0,…,x_k)`: the ordered pair `(x_i, x_{i+1})`\n(source §1: \"its edges are $(x_{i-1},x_i)$ for $1\\leq i\\leq k$\"). -/\ndef a396659_edge {n k : ℕ} (x : Fin (k + 1) → Fin n) (i : Fin k) : Fin n × Fin n :=\n  (x i.castSucc, x i.succ)\n\n/-- `E_n(v)`: number of length-`n^2` walks from `v` using every edge exactly once\n(source §1). -/\nnoncomputable def a396659_E (n : ℕ) (v : Fin n) : ℕ :=\n  Nat.card {x : Fin (n ^ 2 + 1) → Fin n //\n    x 0 = v ∧ Function.Bijective (a396659_edge x)}\n\n/-- Equation (eq:euler): for `n ≥ 2`,\n`E_n(v) = n^{n-2} n! ((n-1)!)^{n-1} = n^{n-1} ((n-1)!)^n`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ v : Fin n,\n    a396659_E n v = n ^ (n - 2) * n.factorial * (n - 1).factorial ^ (n - 1) ∧\n    a396659_E n v = n ^ (n - 1) * (n - 1).factorial ^ n\n",
+   "target_sha256": "1a0574213eba64316f0b425dad57ef4468a30bb4492813a88fd9706a18b57016",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1a0574213eba64316f0b425dad57ef4468a30bb4492813a88fd9706a18b57016",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:11.645160798Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E_n(v)$: number of length-$n^2$ walks $(x_0,\\dots,x_{n^2})$ with $x_0=v$ in the complete looped digraph on $n$ labeled vertices that use every one of the $n^2$ edges exactly once.",
+     "domains": "$n\\in\\mathbb N$, $v\\in V=\\{0,\\dots,n-1\\}$.",
+     "quantifiers": "For all $n\\ge2$, all $v$.",
+     "assumptions": "$n\\ge2$ (assumed in the section where the count is derived).",
+     "conclusions": "$E_n(v)=n^{n-2}\\,n!\\,((n-1)!)^{n-1}=n^{n-1}((n-1)!)^n$ (hence $>0$).",
+     "boundaries": "$n=2$: $E_2=1\\cdot2\\cdot1=2$. $n=1$ treated separately in the source ($E_1=1$), not included here.",
+     "nonvacuity": "Source table: $E_2=2$, $E_3=72$, $E_4=82944$.",
+     "why_useful": "Gives positivity of $E_n(v)$ needed to cancel in the ratio and, with $T(n,n^2+1)=nE_n(v)$, yields $T(n,n^2+1)=(n!)^n$.",
+     "prerequisites": "Last-exit-tree bijection of the BEST theorem; Cayley's formula $n^{n-2}$ via Prüfer codes."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Number of linear Eulerian circuits $E_n(v)=n^{n-1}((n-1)!)^n$",
+     "statement": "Let $E_n(v)$ be the number of length-$n^2$ walks $(x_0,\\dots,x_{n^2})$ with $x_0=v$ in the complete looped digraph on $n$ labeled vertices that use every one of the $n^2$ edges exactly once. Then for every $n\\ge2$ and every vertex $v$, $E_n(v)=n^{n-2}\\,n!\\,((n-1)!)^{n-1}=n^{n-1}((n-1)!)^n$, and in particular $E_n(v)>0$.",
+     "motivation": "Positivity of $E_n(v)$ is needed to form and cancel the ratio. Together with $T(n,n^2+1)=nE_n(v)$ it also yields the companion formula $T(n,n^2+1)=(n!)^n$. Examples: $E_2=2$, $E_3=72$, $E_4=82944$.",
+     "credit": "Written out by Haobo Ma and Wenlin Zhang for a fixed starting vertex; based on the BEST theorem (van Aardenne-Ehrenfest and de Bruijn 1951, §6) and Prüfer enumeration (Stanley).",
+     "contribution": "The proof follows the BEST-theorem argument. A circuit is determined by a last-exit tree together with an ordering of the out-edges at each vertex. The trees are counted by Cayley's formula $n^{n-2}$ via Prüfer codes, and the orderings of the out-edges contribute the factorial factors. The result is adapted to a fixed starting vertex, giving the linear count."
+    },
+    "zh": {
+     "title": "线性欧拉回路个数 $E_n(v)=n^{n-1}((n-1)!)^n$",
+     "statement": "设 $E_n(v)$ 为在 $n$ 个带标号顶点的完全带环有向图中，从 $x_0=v$ 出发、长度为 $n^2$、恰好使用 $n^2$ 条边各一次的游走 $(x_0,\\dots,x_{n^2})$ 的个数。则对每个 $n\\ge2$ 和每个顶点 $v$，$E_n(v)=n^{n-2}\\,n!\\,((n-1)!)^{n-1}=n^{n-1}((n-1)!)^n$，特别地 $E_n(v)>0$。",
+     "motivation": "$E_n(v)$ 的正性是构造并约去比值所必需的。结合 $T(n,n^2+1)=nE_n(v)$，它还给出伴随公式 $T(n,n^2+1)=(n!)^n$。例如 $E_2=2$，$E_3=72$，$E_4=82944$。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 针对固定起点写出；基于 BEST 定理（van Aardenne-Ehrenfest 与 de Bruijn 1951，§6）和 Prüfer 计数（Stanley）。",
+     "contribution": "证明沿用 BEST 定理的论证。一条回路由一棵最后离开树以及每个顶点处出边的排序确定。树的个数由 Cayley 公式 $n^{n-2}$ 通过 Prüfer 编码给出，出边排序贡献阶乘因子。结果被调整为固定起点的情形，从而得到线性回路的计数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It requires the full BEST-type bijection with last-exit trees and a Prüfer/Cayley count, which is the heaviest machinery in the paper.",
+     "zh": "它需要完整的 BEST 型双射（最后离开树）以及 Prüfer/Cayley 计数，是本文中最重的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The equation (eq:euler) in note.tex §5 states E_n(v)=n^{n-2} n! ((n-1)!)^{n-1} = n^{n-1}((n-1)!)^n for n≥2, and the Lean statement asserts both equalities with the same E as c1. The ℕ subtractions n-2 and n-1 are exact under `2 ≤ n`. This result is proved in the paper but is not a separate claim in claims.json, so an empty `claims` list and the role key_lemma are appropriate: it gives the positivity used in the ratio proof and the (n!)^n formula. The values E_2=2, E_3=72 and E_4=82944 agree with the formula."
+   },
+   "provenance": {
+    "whole_key": "87fbeb4af885f0c0ba7cb4a000a724ae11b166d2126735b2e1a8760d472ddc00",
+    "child_key": "192f069bb5bf08bee44709b776e3a50c4ffe424ee39f1da8b40ffe0318b03134",
+    "whole_proposal_sha256": "79e23bb772e3ceb9362ed5560beaa81b03ffad1433a893b96fc92c4cd2e1e7b7",
+    "whole_audit_sha256": "05fdf2a3c6939b2c5cea889f20dc82635e126b9407789470d9e2319616729607",
+    "proposal_sha256": "eceae932033418df879b4d479a4a1053588e6fceaa75b16130b3fce5d3370d62",
+    "audit_sha256": "f97fc0b4aacf8fb92cfec1a2effd100d8dc6a259b9922082483130ac5d279a5d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

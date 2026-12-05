@@ -1,0 +1,341 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "vega-coso-spectral-duality-uniqueness",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24582001-nonuniqueness-in-vega-coso-s-question-on-accidental-neutrality",
+  "revision": "85398b6b9e3a325ed6c76bf32c0b07c496cc3598",
+  "tree": "e74de8def15006b5d9ffebc5d6957247fa33833a"
+ },
+ "archive_sha256": "81df57abb650f9886d34642731703010fe3f67b7d84e130172e93d41b4740dbb",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24582001\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24582002\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 86612, \"sha256\": \"81df57abb650f9886d34642731703010fe3f67b7d84e130172e93d41b4740dbb\", \"url\": \"/api/v1/collected-papers/vega-coso-spectral-duality-uniqueness/files/source?version=3\"}, \"work\": \"vega-coso-spectral-duality-uniqueness\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-abba67044431f275282ae2dd",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "3ecf37e8fb4528c2c83c26bfb483e28d6155ccadf7d61e3c5151a5a5bb17ac7e",
+    "bytes": 15348,
+    "locator": "quote_1: bytes 3823..4071 sha256 731b642fdfa03a7a97a383a55beb8ee6b55970c84bc7a31f651cbb7ed254ad0a; quote_2: bytes 2610..2744 sha256 e0eccce8ae946818124a3efb9c10fde734cca9fef94afcdc7820ee91104a5bfb"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: u_z(γ) = ∑_ν f_ν(γ) A_{νz}\nnoncomputable def vcU {N m : ℕ} (f : Fin N → ℝ → ℝ) (A : Matrix (Fin N) (Fin m) ℝ)\n    (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * A ν z\n\n-- Source §1: s_z(γ) = ∑_ν f_ν(γ) ((1+β) A_{νz} + D_{νz})\nnoncomputable def vcS {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * ((1 + β) * A ν z + D ν z)\n\n-- Source §1: D admissible (H2) iff s_z(γ) > 0 for every z and every γ ∈ (0,1)\ndef vcAdmissible {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) : Prop :=\n  ∀ z : Fin m, ∀ γ ∈ Set.Ioo (0 : ℝ) 1, 0 < vcS f A D β z γ\n\n-- Source §1: C(q,γ) = (∑_z q_z u_z(γ)) / (∑_z q_z s_z(γ))\nnoncomputable def vcC {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (γ : ℝ) : ℝ :=\n  (∑ z, q z * vcU f A z γ) / (∑ z, q z * vcS f A D β z γ)\n\n-- Source §1: closed simplex {q ≥ 0, 1ᵀq = 1}\ndef vcSimplex {m : ℕ} (q : Fin m → ℝ) : Prop :=\n  (∀ z, 0 ≤ q z) ∧ ∑ z, q z = 1\n\n-- Source §1: q ∈ simplex is insensitive at level c iff C(q,γ) = c for all γ ∈ (0,1)\ndef vcInsensitiveAt {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (c : ℝ) : Prop :=\n  vcSimplex q ∧ ∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β q γ = c\n\n-- Source §1: (H1), linear independence of f_1,…,f_N as functions on (0,1)\ndef vcH1 {N : ℕ} (f : Fin N → ℝ → ℝ) : Prop :=\n  ∀ x : Fin N → ℝ, (∀ γ ∈ Set.Ioo (0 : ℝ) 1, ∑ ν, x ν * f ν γ = 0) → x = 0\n\n-- Lemma (lem:slice)\ndef wishpool_target_prop : Prop :=\n  ∀ (N m : ℕ) (A D : Matrix (Fin N) (Fin m) ℝ) (π : Fin m → ℝ) (β : ℝ)\n    (f : Fin N → ℝ → ℝ),\n    (∀ ν z, 0 < A ν z) → (∀ z, 0 < π z) → ∑ z, π z = 1 → 0 < β →\n    D *ᵥ π = 0 → vcH1 f → vcAdmissible f A D β →\n    let S : Set (Fin m → ℝ) := {q | vcInsensitiveAt f A D β q (1 / (1 + β))}\n    S = {q | D *ᵥ q = 0 ∧ vcSimplex q} ∧\n    Module.finrank ℝ (vectorSpan ℝ S) + D.rank + 1 = m ∧\n    ((∀ q ∈ S, q = π) ↔ D.rank + 1 = m)\n",
+   "target_sha256": "07c012a8115110e557c2742b0a6ea8122984017bbabcfe2d79d6ba3066f2a5cc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "07c012a8115110e557c2742b0a6ea8122984017bbabcfe2d79d6ba3066f2a5cc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:42:48.456128133Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A$ strictly positive $N\\times m$ real matrix, $\\pi\\in\\mathbb R^m$ with positive entries and $\\mathbf 1^T\\pi=1$, $\\beta>0$, $\\mathcal D=\\{D: D\\pi=0\\}$. For $f_1,\\dots,f_N:(0,1)\\to\\mathbb R$: $u_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)A_{\\nu z}$, $s_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)((1+\\beta)A_{\\nu z}+D_{\\nu z})$. Admissible (H2): $s_z(\\gamma)>0$ for all $z$ and $\\gamma\\in(0,1)$. (H1): $f_1,\\dots,f_N$ linearly independent as functions on $(0,1)$. Closed simplex $\\overline\\Delta=\\{q\\ge0,\\mathbf 1^Tq=1\\}$. $q\\in\\overline\\Delta$ is insensitive at level $c$ if $C(q,\\gamma)=\\sum_z q_zu_z(\\gamma)/\\sum_z q_zs_z(\\gamma)=c$ for all $\\gamma\\in(0,1)$. $c_0=1/(1+\\beta)$. Affine dimension of a set = dimension of its vector span (direction of affine hull).",
+     "domains": "$N,m\\in\\mathbb N$; $A,D\\in\\mathbb R^{N\\times m}$; $\\pi,q\\in\\mathbb R^m$; $\\beta\\in\\mathbb R$; $f_\\nu:(0,1)\\to\\mathbb R$ (encoded as $\\mathbb R\\to\\mathbb R$, only values on $(0,1)$ used).",
+     "quantifiers": "For all $N,m,A,D,\\pi,\\beta,f$ satisfying the hypotheses: the set $S$ of distributions insensitive at level $c_0$ equals $\\ker D\\cap\\overline\\Delta$, its affine dimension equals $m-\\operatorname{rank}D-1$, and ($\\forall q\\in S, q=\\pi$) iff $\\operatorname{rank}D=m-1$.",
+     "assumptions": "$A>0$ entrywise; $\\pi>0$ entrywise, $\\sum\\pi_z=1$; $\\beta>0$; $D\\pi=0$; (H1); admissibility (H2).",
+     "conclusions": "$\\{q\\in\\overline\\Delta: C(q,\\cdot)\\equiv c_0\\}=\\ker D\\cap\\overline\\Delta$; $\\dim\\operatorname{span}(S-S)=m-\\operatorname{rank}D-1$; $\\pi$ is the unique element iff $\\operatorname{rank}D=m-1$.",
+     "boundaries": "Dimension zero (rank $m-1$) gives the singleton $\\{\\pi\\}$; $D=0$ gives the whole simplex (dimension $m-1$). Since $D\\pi=0$, $\\operatorname{rank}D\\le m-1$, so the formula is written additively as finrank + rank + 1 = m.",
+     "nonvacuity": "The source example $N=2,m=3$, $A$ all ones, $D=\\frac14\\begin{pmatrix}1&0&-1\\\\0&1&-1\\end{pmatrix}$, $\\pi=\\frac13(1,1,1)$, $\\beta=1$, $f=(1,\\gamma)$ satisfies all hypotheses (B>0, f linearly independent).",
+     "why_useful": "Identifies the fixed-level insensitive set as a convex polytope slice and explains why failure of uniqueness across all levels need not contradict uniqueness at the original level; feeds case 1 of the strict-range theorem.",
+     "prerequisites": "The reduction of insensitivity to the pencil equation $([1-c(1+\\beta)]A-cD)q=0$ under (H1)/(H2); rank–nullity; $\\ker D=\\mathbb R\\pi\\oplus(\\ker D\\cap H)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fixed-level insensitive distributions form the slice ker D ∩ simplex",
+     "statement": "Fix a strictly positive $N\\times m$ matrix $A$, a vector $\\pi\\in\\mathbb R^m$ with positive entries and $\\mathbf 1^T\\pi=1$, and $\\beta>0$. Let $\\mathcal D=\\{D\\in\\mathbb R^{N\\times m}: D\\pi=0\\}$. For functions $f_1,\\dots,f_N:(0,1)\\to\\mathbb R$ put $u_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)A_{\\nu z}$ and $s_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)((1+\\beta)A_{\\nu z}+D_{\\nu z})$. $D$ is admissible if $s_z(\\gamma)>0$ for all $z$ and all $\\gamma\\in(0,1)$. For $q$ in the closed simplex $\\overline\\Delta=\\{q\\ge0,\\ \\mathbf 1^Tq=1\\}$ let $C(q,\\gamma)=\\sum_z q_zu_z(\\gamma)/\\sum_z q_zs_z(\\gamma)$; $q$ is insensitive at level $c$ if $C(q,\\gamma)=c$ for all $\\gamma\\in(0,1)$. Write $c_0=1/(1+\\beta)$. Assume $f_1,\\dots,f_N$ are linearly independent on $(0,1)$ (H1) and $D\\in\\mathcal D$ is admissible. Then the set $S$ of distributions insensitive at level $c_0$ equals $\\ker D\\cap\\overline\\Delta$; the dimension of the linear span of $S-S$ equals $m-\\operatorname{rank}D-1$ (formally $\\dim+\\operatorname{rank}D+1=m$); and $\\pi$ is the only element of $S$ if and only if $\\operatorname{rank}D=m-1$.",
+     "motivation": "Insensitivity at the original level $c_0$ reduces to a linear-algebra condition. This explains why failure of uniqueness over all levels need not contradict uniqueness at the original level, and it feeds the first case of the strict-range theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, in the setting and conventions of J. A. Vega Coso, arXiv:2610.16454v1 (Sections 2.2 and 4.6).",
+     "contribution": "Under (H1) and admissibility, insensitivity at level $c_0$ is equivalent to the pencil equation $([1-c_0(1+\\beta)]A-c_0D)q=0$, i.e. $Dq=0$. Hence the insensitive set is the polytope slice $\\ker D\\cap\\overline\\Delta$. Since $D\\pi=0$ with $\\pi$ interior, rank–nullity gives its dimension $m-\\operatorname{rank}D-1$, and it is the single point $\\pi$ exactly when $\\operatorname{rank}D=m-1$."
+    },
+    "zh": {
+     "title": "固定水平上的不敏感分布构成切片 ker D ∩ 单纯形",
+     "statement": "固定严格正的 $N\\times m$ 矩阵 $A$、各分量为正且 $\\mathbf 1^T\\pi=1$ 的向量 $\\pi\\in\\mathbb R^m$ 以及 $\\beta>0$。令 $\\mathcal D=\\{D\\in\\mathbb R^{N\\times m}: D\\pi=0\\}$。对函数 $f_1,\\dots,f_N:(0,1)\\to\\mathbb R$,记 $u_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)A_{\\nu z}$,$s_z(\\gamma)=\\sum_\\nu f_\\nu(\\gamma)((1+\\beta)A_{\\nu z}+D_{\\nu z})$。若对所有 $z$ 与 $\\gamma\\in(0,1)$ 都有 $s_z(\\gamma)>0$,则称 $D$ 可容许。对闭单纯形 $\\overline\\Delta=\\{q\\ge0,\\ \\mathbf 1^Tq=1\\}$ 中的 $q$,令 $C(q,\\gamma)=\\sum_z q_zu_z(\\gamma)/\\sum_z q_zs_z(\\gamma)$;若对所有 $\\gamma\\in(0,1)$ 有 $C(q,\\gamma)=c$,则称 $q$ 在水平 $c$ 上不敏感。记 $c_0=1/(1+\\beta)$。假设 $f_1,\\dots,f_N$ 在 $(0,1)$ 上线性无关 (H1),且 $D\\in\\mathcal D$ 可容许。则在水平 $c_0$ 上不敏感的分布集合 $S$ 等于 $\\ker D\\cap\\overline\\Delta$;$S-S$ 的线性张成的维数等于 $m-\\operatorname{rank}D-1$(形式上为 $\\dim+\\operatorname{rank}D+1=m$);并且 $\\pi$ 是 $S$ 的唯一元素当且仅当 $\\operatorname{rank}D=m-1$。",
+     "motivation": "在原水平 $c_0$ 上的不敏感性可化为线性代数条件。这说明跨所有水平的唯一性失效并不与原水平上的唯一性矛盾,同时也为严格范围定理的第一种情形提供输入。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,所用设定与约定来自 J. A. Vega Coso, arXiv:2610.16454v1(第 2.2 节与第 4.6 节)。",
+     "contribution": "在 (H1) 与可容许性下,水平 $c_0$ 上的不敏感性等价于束方程 $([1-c_0(1+\\beta)]A-c_0D)q=0$,即 $Dq=0$,因此不敏感集合就是多面体切片 $\\ker D\\cap\\overline\\Delta$。由于 $D\\pi=0$ 且 $\\pi$ 为内点,秩–零度定理给出其维数为 $m-\\operatorname{rank}D-1$;当且仅当 $\\operatorname{rank}D=m-1$ 时它是单点 $\\pi$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained linear-algebra reduction that fixes all definitions used by the other targets.",
+     "zh": "这是自成一体的线性代数化简,并确定了其他目标所用的全部定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The helper definitions vcU, vcS, vcAdmissible, vcC, vcSimplex, vcInsensitiveAt and vcH1 transcribe Section 1 exactly (u_z, s_z, (H2) over γ∈(0,1), the quotient C, the closed simplex, insensitivity at level c, linear independence of the f_ν on (0,1)). The conclusion S = {q | D *ᵥ q = 0 ∧ vcSimplex q} is the source's ker D ∩ simplex; it is correct because admissibility makes Σ q_z s_z > 0 on the simplex and (H1) gives the converse. The dimension claim 'm − rank D − 1' is written additively as finrank(vectorSpan S) + rank D + 1 = m, which avoids ℕ truncation and is equivalent since D π = 0 forces rank D ≤ m − 1 and m ≥ 1. Uniqueness of π is encoded as ∀ q ∈ S, q = π (π ∈ S always), iff rank D + 1 = m, matching 'rank D = m − 1'. All source hypotheses (A>0, π>0 with sum 1, β>0, Dπ=0, (H1), admissibility) are present and none is added; the hypotheses are satisfiable by the source's N=2, m=3 example."
+   },
+   "provenance": {
+    "whole_key": "85d53a9718ffd49777ae664fd4169ef92fbfe3b9c9be3647e7d67e259cae0006",
+    "child_key": "6b552e0258afaf82d1508680d627cce8e6a1747afab717ff79a633400095ff44",
+    "whole_proposal_sha256": "03ffc6164e83744a5596635607273a5be75435965c99f4e13580d9a6a90069fc",
+    "whole_audit_sha256": "e5329cf4af26652e54d48be43396adf5bc631a7471155f9cea2623153bd279d4",
+    "proposal_sha256": "da3b8bb40203d9d530917f0990f90805fdc570bc70df3373be04071bf0180e02",
+    "audit_sha256": "1b74fd7ee7de1520344a8305f1e914767fed5c844af6622a146545514718d01b"
+   }
+  },
+  {
+   "id": "direct-5c0f8c339d2a359fcb770e9a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "3ecf37e8fb4528c2c83c26bfb483e28d6155ccadf7d61e3c5151a5a5bb17ac7e",
+    "bytes": 15348,
+    "locator": "quote_1: bytes 4724..5438 sha256 251c6c3f205582985a202ac0a7611ffe692a42da68149a2e1e782c6e64b1039c"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: u_z(γ) = ∑_ν f_ν(γ) A_{νz}\nnoncomputable def vcU {N m : ℕ} (f : Fin N → ℝ → ℝ) (A : Matrix (Fin N) (Fin m) ℝ)\n    (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * A ν z\n\n-- Source §1: s_z(γ) = ∑_ν f_ν(γ) ((1+β) A_{νz} + D_{νz})\nnoncomputable def vcS {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * ((1 + β) * A ν z + D ν z)\n\n-- Source §1: D admissible (H2) iff s_z(γ) > 0 for every z and every γ ∈ (0,1)\ndef vcAdmissible {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) : Prop :=\n  ∀ z : Fin m, ∀ γ ∈ Set.Ioo (0 : ℝ) 1, 0 < vcS f A D β z γ\n\n-- Source §1: C(q,γ) = (∑_z q_z u_z(γ)) / (∑_z q_z s_z(γ))\nnoncomputable def vcC {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (γ : ℝ) : ℝ :=\n  (∑ z, q z * vcU f A z γ) / (∑ z, q z * vcS f A D β z γ)\n\n-- Source §1: closed simplex {q ≥ 0, 1ᵀq = 1}\ndef vcSimplex {m : ℕ} (q : Fin m → ℝ) : Prop :=\n  (∀ z, 0 ≤ q z) ∧ ∑ z, q z = 1\n\n-- Source §1: q ∈ simplex is insensitive at level c iff C(q,γ) = c for all γ ∈ (0,1)\ndef vcInsensitiveAt {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (c : ℝ) : Prop :=\n  vcSimplex q ∧ ∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β q γ = c\n\n-- interior distribution: all coordinates positive, sum one\ndef vcInterior {m : ℕ} (q : Fin m → ℝ) : Prop :=\n  (∀ z, 0 < q z) ∧ ∑ z, q z = 1\n\n-- Theorem (thm:strict); no (H1) is assumed, the f_ν are arbitrary functions\ndef wishpool_target_prop : Prop :=\n  ∀ (N m : ℕ) (A D : Matrix (Fin N) (Fin m) ℝ) (π : Fin m → ℝ) (β : ℝ)\n    (f : Fin N → ℝ → ℝ),\n    2 ≤ N → N < m →\n    (∀ ν z, 0 < A ν z) → (∀ z, 0 < π z) → ∑ z, π z = 1 → 0 < β →\n    D *ᵥ π = 0 → vcAdmissible f A D β →\n    -- main assertion: interior insensitive q ≠ π arbitrarily close to π\n    (∀ ε > (0 : ℝ), ∃ q : Fin m → ℝ, vcInterior q ∧ (∃ c, vcInsensitiveAt f A D β q c) ∧\n        q ≠ π ∧ ‖q - π‖ < ε) ∧\n    -- part 1\n    (D.rank ≤ m - 2 →\n      ∃ h : Fin m → ℝ, h ≠ 0 ∧ ∃ δ > (0 : ℝ), ∀ t ∈ Set.Ioo (-δ) δ,\n        vcInterior (π + t • h) ∧ vcInsensitiveAt f A D β (π + t • h) (1 / (1 + β))) ∧\n    -- part 2\n    (D.rank = m - 1 →\n      N = m - 1 ∧\n      ∃ δ > (0 : ℝ), ∃ q : ℝ → (Fin m → ℝ),\n        ContinuousOn q (Set.Ioo (-δ) δ) ∧ q 0 = π ∧\n        ∀ l ∈ Set.Ioo (-δ) δ,\n          vcInterior (q l) ∧ D *ᵥ q l = l • (A *ᵥ q l) ∧\n          (∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β (q l) γ = 1 / (1 + β + l)) ∧\n          (l ≠ 0 → q l ≠ π))\n",
+   "target_sha256": "063420bffdc1fbbb19594f12015db01f8485b869f64876b10102c358b2556eac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "063420bffdc1fbbb19594f12015db01f8485b869f64876b10102c358b2556eac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:42:58.038649902Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $u_z,s_z$, admissibility (H2), $C(q,\\gamma)$, closed simplex, insensitive at level $c$, $c_0=1/(1+\\beta)$, $\\mathcal D=\\{D\\pi=0\\}$. Interior distribution: all coordinates $>0$ and sum $1$. No (H1) assumed.",
+     "domains": "$N,m\\in\\mathbb N$; $A,D\\in\\mathbb R^{N\\times m}$; $\\pi\\in\\mathbb R^m$; $\\beta\\in\\mathbb R$; $f_\\nu:(0,1)\\to\\mathbb R$ arbitrary; $\\lambda,t\\in\\mathbb R$; closeness in sup norm on $\\mathbb R^m$.",
+     "quantifiers": "For all data with hypotheses: (i) $\\forall\\varepsilon>0\\ \\exists q$ interior insensitive, $q\\ne\\pi$, $\\|q-\\pi\\|<\\varepsilon$; (ii) if $\\operatorname{rank}D\\le m-2$ then $\\exists h\\ne0\\ \\exists\\delta>0\\ \\forall t\\in(-\\delta,\\delta)$, $\\pi+th$ interior and insensitive at $c_0$; (iii) if $\\operatorname{rank}D=m-1$ then $N=m-1$ and $\\exists\\delta>0\\ \\exists q:\\mathbb R\\to\\mathbb R^m$ continuous on $(-\\delta,\\delta)$ with $q(0)=\\pi$ and for all $\\lambda\\in(-\\delta,\\delta)$: $q(\\lambda)$ interior, $Dq(\\lambda)=\\lambda Aq(\\lambda)$, $C(q(\\lambda),\\gamma)=1/(1+\\beta+\\lambda)$ for all $\\gamma\\in(0,1)$, and $q(\\lambda)\\ne\\pi$ if $\\lambda\\ne0$.",
+     "assumptions": "$2\\le N<m$; $A>0$ entrywise; $\\pi>0$, $\\sum\\pi=1$; $\\beta>0$; $D\\pi=0$; $D$ admissible.",
+     "conclusions": "The three assertions in 'quantifiers'.",
+     "boundaries": "Rank cases $\\le m-2$ and $=m-1$ are exhaustive since $D\\pi=0$. $\\lambda=0$ included (gives $\\pi$). $N=1$ excluded by the source.",
+     "nonvacuity": "Source example: $N=2,m=3$, $A$ all ones, $D=\\frac14\\begin{pmatrix}1&0&-1\\\\0&1&-1\\end{pmatrix}$, $\\pi=\\frac13(1,1,1)$, $\\beta=1$, $f=(1,\\gamma)$; here $A,B>0$, rank $D=2=m-1$, and $q(\\lambda)=((1+4\\lambda)/3,(1+4\\lambda)/3,(1-8\\lambda)/3)$ for $-1/4<\\lambda<1/8$.",
+     "why_useful": "Answers Vega Coso's Section 9 question negatively in the whole strict range: the prescribed interior distribution is never isolated among insensitive distributions.",
+     "prerequisites": "Lemma (fixed-level slice, c1) dimension count; pencil equation; right inverse $T=D^T(DD^T)^{-1}$ (Strang) normalized as $R=T-\\pi\\mathbf 1^TT$; continuity of matrix inverse via adjugate; Friedland's invertible-block continuation idea."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict range 2 ≤ N < m: insensitive distributions accumulate at π",
+     "statement": "Use the setting of the previous target ($A>0$, $\\pi$ interior, $\\beta>0$, $D\\pi=0$, admissibility, $C$, insensitivity at level $c$, $c_0=1/(1+\\beta)$). Let $2\\le N<m$ and let $D\\in\\mathcal D$ be admissible; linear independence of the $f_\\nu$ is not assumed. Then for every $\\varepsilon>0$ there is an interior distribution $q\\neq\\pi$ (all entries positive, sum $1$), insensitive at some level, with $\\|q-\\pi\\|_\\infty<\\varepsilon$. More precisely: (1) if $\\operatorname{rank}D\\le m-2$, there are $h\\ne0$ and $\\delta>0$ such that $\\pi+th$ is interior and insensitive at level $c_0$ for all $|t|<\\delta$; (2) if $\\operatorname{rank}D=m-1$, then $N=m-1$ and there are $\\delta>0$ and a map $q:\\mathbb R\\to\\mathbb R^m$, continuous on $(-\\delta,\\delta)$, with $q(0)=\\pi$ and, for every $\\lambda\\in(-\\delta,\\delta)$: $q(\\lambda)$ interior, $Dq(\\lambda)=\\lambda Aq(\\lambda)$, $C(q(\\lambda),\\gamma)=1/(1+\\beta+\\lambda)$ for all $\\gamma\\in(0,1)$, and $q(\\lambda)\\ne\\pi$ if $\\lambda\\ne0$.",
+     "motivation": "Vega Coso proved generic global uniqueness of an insensitive distribution when $N>m$ and asked (Section 9, p. 18) whether it extends to $N\\le m$. This result answers the question negatively for $2\\le N<m$: the prescribed distribution is never isolated among insensitive distributions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the open question of J. A. Vega Coso, arXiv:2610.16454v1, Section 9, p. 18. The proof uses the right-inverse construction from G. Strang (MIT 18.06SC notes) and is inspired by S. Friedland, arXiv:1710.07402 (proof of Theorem 4.1).",
+     "contribution": "If $\\operatorname{rank}D\\le m-2$, the slice $\\ker D\\cap\\overline\\Delta$ of the fixed-level lemma has positive dimension and contains a segment of interior points through $\\pi$. If $\\operatorname{rank}D=m-1$, one uses the right inverse $T=D^T(DD^T)^{-1}$, normalised to $R=T-\\pi\\mathbf 1^TT$, to solve $Dq=\\lambda Aq$ by continuation from $\\lambda=0$, with continuity of the matrix inverse obtained via the adjugate. This gives a curve of interior solutions at levels $1/(1+\\beta+\\lambda)$."
+    },
+    "zh": {
+     "title": "严格范围 2 ≤ N < m:不敏感分布在 π 处聚点",
+     "statement": "沿用上一目标的设定($A>0$,$\\pi$ 为内点,$\\beta>0$,$D\\pi=0$,可容许性,$C$,水平 $c$ 上的不敏感性,$c_0=1/(1+\\beta)$)。设 $2\\le N<m$,$D\\in\\mathcal D$ 可容许;不假设 $f_\\nu$ 线性无关。则对任意 $\\varepsilon>0$,存在内部分布 $q\\neq\\pi$(各分量为正、和为 $1$),在某一水平上不敏感,且 $\\|q-\\pi\\|_\\infty<\\varepsilon$。更精确地:(1) 若 $\\operatorname{rank}D\\le m-2$,则存在 $h\\ne0$ 与 $\\delta>0$,使得对所有 $|t|<\\delta$,$\\pi+th$ 为内部分布且在水平 $c_0$ 上不敏感;(2) 若 $\\operatorname{rank}D=m-1$,则 $N=m-1$,并且存在 $\\delta>0$ 与在 $(-\\delta,\\delta)$ 上连续的映射 $q:\\mathbb R\\to\\mathbb R^m$,满足 $q(0)=\\pi$,且对每个 $\\lambda\\in(-\\delta,\\delta)$:$q(\\lambda)$ 为内部分布,$Dq(\\lambda)=\\lambda Aq(\\lambda)$,对所有 $\\gamma\\in(0,1)$ 有 $C(q(\\lambda),\\gamma)=1/(1+\\beta+\\lambda)$,且 $\\lambda\\ne0$ 时 $q(\\lambda)\\ne\\pi$。",
+     "motivation": "Vega Coso 证明了 $N>m$ 时不敏感分布的泛型全局唯一性,并在第 9 节(第 18 页)提出该结论能否推广到 $N\\le m$。本结果对 $2\\le N<m$ 给出否定回答:给定的分布在不敏感分布中永远不是孤立的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,回答了 J. A. Vega Coso, arXiv:2610.16454v1 第 9 节(第 18 页)的公开问题。证明使用了 G. Strang(MIT 18.06SC 讲义)的右逆构造,并受 S. Friedland, arXiv:1710.07402(定理 4.1 的证明)启发。",
+     "contribution": "若 $\\operatorname{rank}D\\le m-2$,固定水平引理中的切片 $\\ker D\\cap\\overline\\Delta$ 维数为正,并含有过 $\\pi$ 的内点线段。若 $\\operatorname{rank}D=m-1$,则取右逆 $T=D^T(DD^T)^{-1}$,归一化为 $R=T-\\pi\\mathbf 1^TT$,从 $\\lambda=0$ 出发通过延拓求解 $Dq=\\lambda Aq$,并借助伴随矩阵得到矩阵逆的连续性。由此得到水平为 $1/(1+\\beta+\\lambda)$ 的内部解曲线。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The paper's headline negative answer; it builds on the slice lemma and adds a continuation argument.",
+     "zh": "本文的主要否定结论;建立在切片引理之上,并增加了延拓论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-abba67044431f275282ae2dd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses 2 ≤ N < m, A>0, π interior, β>0, Dπ=0 and admissibility are exactly those of Theorem 2, and (H1) is correctly omitted: the source says the conclusion does not require (H1), and the proof uses only the direction from the matrix equation to the functional identity. The headline claim is encoded as: for every ε>0 there is an interior q ≠ π, insensitive at some level, with ‖q − π‖ < ε (sup norm). Part 1 asks for h ≠ 0 with π + t h interior and insensitive at c₀ = 1/(1+β) for all t in (−δ, δ), which is the source's 'nonconstant line segment through π'; m − 2 has no truncation problem because m ≥ 3. Part 2 gives N = m − 1 and a curve q, continuous on (−δ, δ), with q 0 = π, interior values, D q = λ A q, C(q λ, γ) = 1/(1+β+λ) on (0,1), and q λ ≠ π for λ ≠ 0, exactly as in the source. The two rank cases cover everything because rank D ≤ m − 1, and the source example (rank D = 2 = m − 1) shows the hypotheses can be met."
+   },
+   "provenance": {
+    "whole_key": "85d53a9718ffd49777ae664fd4169ef92fbfe3b9c9be3647e7d67e259cae0006",
+    "child_key": "7428c02df5b624b6af9c7f5d22dd36ca9ef091978bc72df85bd516bd598a63f7",
+    "whole_proposal_sha256": "03ffc6164e83744a5596635607273a5be75435965c99f4e13580d9a6a90069fc",
+    "whole_audit_sha256": "e5329cf4af26652e54d48be43396adf5bc631a7471155f9cea2623153bd279d4",
+    "proposal_sha256": "935f16a0789288461edd02aa6b315a3669ebbdb32f067b1c176e9467334f7623",
+    "audit_sha256": "4a5ce7b8dd044074c677503713fb652bf2902c80d9461a34eaa22d8a8b267986"
+   }
+  },
+  {
+   "id": "direct-1a85ccb037c407518d7706e0",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "3ecf37e8fb4528c2c83c26bfb483e28d6155ccadf7d61e3c5151a5a5bb17ac7e",
+    "bytes": 15348,
+    "locator": "quote_1: bytes 8327..8857 sha256 53112895c6a5f76d8bf9f37f4bcf6ba6b26f27adf44bfa55950d6916f4f90322"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: u_z(γ) = ∑_ν f_ν(γ) A_{νz}\nnoncomputable def vcU {N m : ℕ} (f : Fin N → ℝ → ℝ) (A : Matrix (Fin N) (Fin m) ℝ)\n    (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * A ν z\n\n-- Source §1: s_z(γ) = ∑_ν f_ν(γ) ((1+β) A_{νz} + D_{νz})\nnoncomputable def vcS {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * ((1 + β) * A ν z + D ν z)\n\n-- Source §1: D admissible (H2) iff s_z(γ) > 0 for every z and every γ ∈ (0,1)\ndef vcAdmissible {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) : Prop :=\n  ∀ z : Fin m, ∀ γ ∈ Set.Ioo (0 : ℝ) 1, 0 < vcS f A D β z γ\n\n-- Source §1: C(q,γ) = (∑_z q_z u_z(γ)) / (∑_z q_z s_z(γ))\nnoncomputable def vcC {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (γ : ℝ) : ℝ :=\n  (∑ z, q z * vcU f A z γ) / (∑ z, q z * vcS f A D β z γ)\n\n-- Source §1: closed simplex {q ≥ 0, 1ᵀq = 1}\ndef vcSimplex {m : ℕ} (q : Fin m → ℝ) : Prop :=\n  (∀ z, 0 ≤ q z) ∧ ∑ z, q z = 1\n\n-- Source §1: q ∈ simplex is insensitive at level c iff C(q,γ) = c for all γ ∈ (0,1)\ndef vcInsensitiveAt {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (c : ℝ) : Prop :=\n  vcSimplex q ∧ ∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β q γ = c\n\n-- Source §1: (H1), linear independence of f_1,…,f_N as functions on (0,1)\ndef vcH1 {N : ℕ} (f : Fin N → ℝ → ℝ) : Prop :=\n  ∀ x : Fin N → ℝ, (∀ γ ∈ Set.Ioo (0 : ℝ) 1, ∑ ν, x ν * f ν γ = 0) → x = 0\n\n-- Theorem (thm:square), N = m\ndef wishpool_target_prop : Prop :=\n  ∀ (m : ℕ) (A : Matrix (Fin m) (Fin m) ℝ) (π : Fin m → ℝ) (β : ℝ)\n    (f : Fin m → ℝ → ℝ),\n    2 ≤ m → (∀ ν z, 0 < A ν z) → IsUnit A.det →\n    (∀ z, 0 < π z) → ∑ z, π z = 1 → 0 < β →\n    vcH1 f →\n    (∀ ν, ∀ γ ∈ Set.Ioo (0 : ℝ) 1, 0 ≤ f ν γ) →\n    (∀ γ ∈ Set.Ioo (0 : ℝ) 1, ∃ ν, 0 < f ν γ) →\n    let 𝒟 : Set (Matrix (Fin m) (Fin m) ℝ) := {D | D *ᵥ π = 0}\n    ∀ k : ℕ, 1 ≤ k → k ≤ m → ∀ ε > (0 : ℝ),\n      ∃ U : Set (Matrix (Fin m) (Fin m) ℝ),\n        U.Nonempty ∧ U ⊆ 𝒟 ∧\n        (∃ V : Set (Matrix (Fin m) (Fin m) ℝ), IsOpen V ∧ U = V ∩ 𝒟) ∧\n        (∀ D ∈ U, ∀ i j, |D i j| < ε) ∧\n        ∀ D ∈ U,\n          (∀ i j, 0 < (β • A + D) i j) ∧\n          vcAdmissible f A D β ∧\n          (A⁻¹ * D).charpoly.roots.Nodup ∧\n          Multiset.card (A⁻¹ * D).charpoly.roots = m ∧\n          let S : Set (Fin m → ℝ) := {q | ∃ c, vcInsensitiveAt f A D β q c}\n          S.ncard = k ∧ S.Finite ∧\n          (∀ q ∈ S, ∀ z, 0 < q z) ∧\n          (∀ q₁ ∈ S, ∀ q₂ ∈ S, q₁ ≠ q₂ →\n            ∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β q₁ γ ≠ vcC f A D β q₂ γ)\n",
+   "target_sha256": "22ed6330b6dd9e377726313716247746b7132b4d471d175dcd2dcc5dcffcdfb9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "22ed6330b6dd9e377726313716247746b7132b4d471d175dcd2dcc5dcffcdfb9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:07.851010596Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; $B=\\beta A+D$; insensitive distribution = element of the closed simplex insensitive at some level $c$; $A^{-1}D$ has distinct real eigenvalues = its characteristic polynomial has $m$ real roots, all distinct.",
+     "domains": "$m\\in\\mathbb N$; $A,D\\in\\mathbb R^{m\\times m}$; $\\pi\\in\\mathbb R^m$; $\\beta\\in\\mathbb R$; $f_\\nu:(0,1)\\to\\mathbb R$; $k\\in\\mathbb N$; $\\varepsilon>0$; $U$ a set of matrices.",
+     "quantifiers": "For all data with hypotheses, for every $k\\in\\{1,\\dots,m\\}$ and every $\\varepsilon>0$ there is $U\\subseteq\\mathcal D$ nonempty, relatively open in $\\mathcal D$, with all entries of each $D\\in U$ of absolute value $<\\varepsilon$, such that every $D\\in U$ satisfies: $B>0$, $D$ admissible, $A^{-1}D$ has $m$ distinct real eigenvalues, the set of insensitive distributions has exactly $k$ elements, all interior, with pairwise distinct levels.",
+     "assumptions": "$m\\ge2$; $A>0$ entrywise and invertible; $\\pi>0$, $\\sum\\pi=1$; $\\beta>0$; (H1); $f_\\nu(\\gamma)\\ge0$ on $(0,1)$; for each $\\gamma\\in(0,1)$ some $f_\\nu(\\gamma)>0$.",
+     "conclusions": "As in 'quantifiers'. Admissibility is included as a conclusion; it follows from $B>0$ and the hypotheses on $f$ as noted in the proof and abstract ('admissible perturbations').",
+     "boundaries": "$k=1$ (only $\\pi$) and $k=m$ both included. $D=0$ itself is excluded from $U$ (there the whole simplex is insensitive), but $U$ may be taken inside any neighborhood of $0$.",
+     "nonvacuity": "Hypotheses satisfied e.g. by $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$ (invertible, positive), $\\pi=(1/2,1/2)$, $\\beta=1$, $f=(1,\\gamma)$ from the source's two-site proposition.",
+     "why_useful": "Shows at $N=m$ that neither uniqueness nor nonuniqueness is generic: there is no dense set of uniqueness perturbations and no dense set of nonuniqueness perturbations; the count is governed by nonnegative eigenlines of the pencil.",
+     "prerequisites": "Pencil reduction to $Mq=\\lambda q$ with $M=A^{-1}D$, level $1/(1+\\beta+\\lambda)$; continuity of simple real roots of polynomials (sign-change bracketing); adjugate-based continuous eigenvector choice."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Square case N = m: every count 1..m of insensitive distributions occurs on open sets near D = 0",
+     "statement": "Use the setting of the first target, with $B=\\beta A+D$. Let $N=m\\ge2$, $A$ strictly positive and invertible, and assume (H1), $f_\\nu(\\gamma)\\ge0$ on $(0,1)$, and that for each $\\gamma\\in(0,1)$ some $f_\\nu(\\gamma)>0$. An insensitive distribution is an element of $\\overline\\Delta$ that is insensitive at some level. Then for every $k\\in\\{1,\\dots,m\\}$ and every $\\varepsilon>0$ there is a nonempty relatively open subset $U\\subseteq\\mathcal D$, with all entries of each $D\\in U$ of absolute value $<\\varepsilon$, such that every $D\\in U$ satisfies: $B>0$ entrywise, $D$ is admissible, $A^{-1}D$ has $m$ distinct real eigenvalues (its characteristic polynomial has $m$ distinct real roots), and there are exactly $k$ insensitive distributions, all interior and with pairwise distinct levels.",
+     "motivation": "At $N=m$ the question of Vega Coso is delicate. This result shows that neither uniqueness nor nonuniqueness is generic there: every count from $1$ to $m$ is stable under small perturbation, so the count is governed by nonnegative eigenlines of the pencil rather than by genericity.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, in the setting of J. A. Vega Coso, arXiv:2610.16454v1, whose Section 9 question on $N\\le m$ it addresses.",
+     "contribution": "Insensitivity reduces to the eigenproblem $Mq=\\lambda q$ for $M=A^{-1}D$, with level $1/(1+\\beta+\\lambda)$, so insensitive distributions correspond to nonnegative eigenvectors. For small $D$ with simple real spectrum, simple real roots of the characteristic polynomial vary continuously (by sign-change bracketing) and eigenvectors can be chosen continuously via the adjugate. Choosing $D$ near $0$ so that exactly $k$ eigenvectors are positive gives each count $k$ on an open set."
+    },
+    "zh": {
+     "title": "方阵情形 N = m:在 D = 0 附近的开集上出现 1 到 m 的每一种个数",
+     "statement": "沿用第一个目标的设定,并记 $B=\\beta A+D$。设 $N=m\\ge2$,$A$ 严格正且可逆,并假设 (H1)、在 $(0,1)$ 上 $f_\\nu(\\gamma)\\ge0$,且对每个 $\\gamma\\in(0,1)$ 有某个 $f_\\nu(\\gamma)>0$。不敏感分布指 $\\overline\\Delta$ 中在某一水平上不敏感的元素。则对每个 $k\\in\\{1,\\dots,m\\}$ 与每个 $\\varepsilon>0$,存在 $\\mathcal D$ 的非空相对开子集 $U$,其中每个 $D\\in U$ 的所有元素绝对值 $<\\varepsilon$,且每个 $D\\in U$ 满足:$B$ 的元素全为正,$D$ 可容许,$A^{-1}D$ 有 $m$ 个互异实特征值(其特征多项式有 $m$ 个互异实根),恰有 $k$ 个不敏感分布,它们都是内部分布且水平两两不同。",
+     "motivation": "在 $N=m$ 时 Vega Coso 的问题较为微妙。该结果表明唯一性与非唯一性在此都不是泛型的:从 $1$ 到 $m$ 的每个个数在小扰动下都是稳定的,个数由束的非负特征线决定,而非由泛型性决定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,设定来自 J. A. Vega Coso, arXiv:2610.16454v1,其第 9 节关于 $N\\le m$ 的问题是本结果所针对的。",
+     "contribution": "不敏感性化为特征值问题 $Mq=\\lambda q$($M=A^{-1}D$),水平为 $1/(1+\\beta+\\lambda)$,故不敏感分布对应非负特征向量。对于谱为单实根的小 $D$,特征多项式的单实根连续变化(通过变号夹逼),特征向量可经伴随矩阵连续选取。把 $D$ 取在 $0$ 附近使恰有 $k$ 个特征向量为正,即在开集上得到每一种个数 $k$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs perturbation theory of simple real spectra and sign analysis of eigenvectors for every k.",
+     "zh": "需要简单实谱的扰动理论,以及对每个 k 的特征向量符号分析。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All hypotheses of Theorem 3 are present: m ≥ 2, A strictly positive with IsUnit A.det, π interior, β > 0, (H1), f_ν ≥ 0 on (0,1), and at each γ ∈ (0,1) some f_ν(γ) > 0. For each k with 1 ≤ k ≤ m and each ε > 0, the statement gives a nonempty U = V ∩ 𝒟 with V open, so U is relatively open in 𝒟, and every entry of every D ∈ U is below ε in absolute value; this captures 'arbitrarily close to D = 0'. On U it asserts: β•A + D > 0, admissibility, A⁻¹ D has m distinct real eigenvalues (the real roots of charpoly are Nodup and number m), the insensitive set in the closed simplex is finite with ncard exactly k, all its members are interior, and distinct members have different C-values, i.e. different levels since C is constant for each of them. This is exactly the source conclusion, including both boundary counts k = 1 and k = m. Admissibility is a harmless extra conclusion that the source derives from B > 0. The hypotheses can be met, for example by A = [[1,2],[2,1]], π = (1/2,1/2), β = 1, f = (1,γ)."
+   },
+   "provenance": {
+    "whole_key": "85d53a9718ffd49777ae664fd4169ef92fbfe3b9c9be3647e7d67e259cae0006",
+    "child_key": "542d6d76a639d5f61ba816186322e36fb6201e56ed3420fd612e12bc0b9fd468",
+    "whole_proposal_sha256": "03ffc6164e83744a5596635607273a5be75435965c99f4e13580d9a6a90069fc",
+    "whole_audit_sha256": "e5329cf4af26652e54d48be43396adf5bc631a7471155f9cea2623153bd279d4",
+    "proposal_sha256": "8dfd2bbe25e4287c796b1810bbfbd982ce93097429d40f51bdb3b9bb824ab264",
+    "audit_sha256": "695209f2bb4a8a355491649fd21728324ecc1987a0cbef6a28456a501d6c76fb"
+   }
+  },
+  {
+   "id": "direct-6bf08358eeec8745ac907d39",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "3ecf37e8fb4528c2c83c26bfb483e28d6155ccadf7d61e3c5151a5a5bb17ac7e",
+    "bytes": 15348,
+    "locator": "quote_1: bytes 11022..11397 sha256 93713e9f9e9e72e8a3aa494a8b1eaf06d2a07cf91af0a74e8da4e637a3bed006"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: u_z(γ) = ∑_ν f_ν(γ) A_{νz}\nnoncomputable def vcU {N m : ℕ} (f : Fin N → ℝ → ℝ) (A : Matrix (Fin N) (Fin m) ℝ)\n    (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * A ν z\n\n-- Source §1: s_z(γ) = ∑_ν f_ν(γ) ((1+β) A_{νz} + D_{νz})\nnoncomputable def vcS {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (z : Fin m) (γ : ℝ) : ℝ :=\n  ∑ ν, f ν γ * ((1 + β) * A ν z + D ν z)\n\n-- Source §1: D admissible (H2) iff s_z(γ) > 0 for every z and every γ ∈ (0,1)\ndef vcAdmissible {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) : Prop :=\n  ∀ z : Fin m, ∀ γ ∈ Set.Ioo (0 : ℝ) 1, 0 < vcS f A D β z γ\n\n-- Source §1: C(q,γ) = (∑_z q_z u_z(γ)) / (∑_z q_z s_z(γ))\nnoncomputable def vcC {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (γ : ℝ) : ℝ :=\n  (∑ z, q z * vcU f A z γ) / (∑ z, q z * vcS f A D β z γ)\n\n-- Source §1: closed simplex {q ≥ 0, 1ᵀq = 1}\ndef vcSimplex {m : ℕ} (q : Fin m → ℝ) : Prop :=\n  (∀ z, 0 ≤ q z) ∧ ∑ z, q z = 1\n\n-- Source §1: q ∈ simplex is insensitive at level c iff C(q,γ) = c for all γ ∈ (0,1)\ndef vcInsensitiveAt {N m : ℕ} (f : Fin N → ℝ → ℝ) (A D : Matrix (Fin N) (Fin m) ℝ)\n    (β : ℝ) (q : Fin m → ℝ) (c : ℝ) : Prop :=\n  vcSimplex q ∧ ∀ γ ∈ Set.Ioo (0 : ℝ) 1, vcC f A D β q γ = c\n\n-- Source §1: (H1), linear independence of f_1,…,f_N as functions on (0,1)\ndef vcH1 {N : ℕ} (f : Fin N → ℝ → ℝ) : Prop :=\n  ∀ x : Fin N → ℝ, (∀ γ ∈ Set.Ioo (0 : ℝ) 1, ∑ ν, x ν * f ν γ = 0) → x = 0\n\n-- Proposition (prop:two): existence of two-site data with an open family of\n-- admissible perturbations exhibiting global nonuniqueness.\ndef wishpool_target_prop : Prop :=\n  ∃ (A : Matrix (Fin 2) (Fin 2) ℝ) (π : Fin 2 → ℝ) (β : ℝ) (f : Fin 2 → ℝ → ℝ),\n    (∀ ν z, 0 < A ν z) ∧ (∀ z, 0 < π z) ∧ ∑ z, π z = 1 ∧ 0 < β ∧ vcH1 f ∧\n    let 𝒟 : Set (Matrix (Fin 2) (Fin 2) ℝ) := {D | D *ᵥ π = 0}\n    -- global nonuniqueness at D: an interior insensitive q ≠ π at a level ≠ c₀\n    let bad : Matrix (Fin 2) (Fin 2) ℝ → Prop := fun D =>\n      ∃ q : Fin 2 → ℝ, (∀ z, 0 < q z) ∧ q ≠ π ∧\n        ∃ c, c ≠ 1 / (1 + β) ∧ vcInsensitiveAt f A D β q c\n    ∃ U : Set (Matrix (Fin 2) (Fin 2) ℝ),\n      U.Nonempty ∧ U ⊆ 𝒟 ∧\n      (∃ V : Set (Matrix (Fin 2) (Fin 2) ℝ), IsOpen V ∧ U = V ∩ 𝒟) ∧\n      (∀ D ∈ U,\n        vcAdmissible f A D β ∧\n        (∀ i j, 0 < (β • A + D) i j) ∧\n        (∀ z w : Fin 2, ¬ ∃ r : ℝ, ∀ i, (β • A + D) i z = r * A i w) ∧\n        bad D) ∧\n      -- consequence: no subset of 𝒟 dense in 𝒟 consists of uniqueness points\n      (∀ T ⊆ 𝒟, 𝒟 ⊆ closure T → ∃ D ∈ T, bad D)\n",
+   "target_sha256": "61af9bdc58e1b037182822278ee8ad0ea3d7e75fa652fa00bd31b20faa9a9329",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "61af9bdc58e1b037182822278ee8ad0ea3d7e75fa652fa00bd31b20faa9a9329",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:43:17.330094104Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1. 'Fixed data' = $A$ strictly positive, $\\pi$ interior with sum 1, $\\beta>0$, spectral functions satisfying (H1). Global uniqueness at $D$ fails when some interior $q\\ne\\pi$ is insensitive at a level $c\\ne c_0$.",
+     "domains": "$A,D\\in\\mathbb R^{2\\times2}$, $\\pi,q\\in\\mathbb R^2$, $\\beta,c,r\\in\\mathbb R$, $f_\\nu:(0,1)\\to\\mathbb R$.",
+     "quantifiers": "There exist $A,\\pi,\\beta,f$ (with the data hypotheses) and $U\\subseteq\\mathcal D$ nonempty relatively open such that for all $D\\in U$: admissible, $B>0$, no column of $B$ proportional to a column of $A$, and $\\exists q$ interior, $q\\ne\\pi$, $\\exists c\\ne c_0$ with $q$ insensitive at $c$; moreover every $T\\subseteq\\mathcal D$ dense in $\\mathcal D$ contains such a $D$.",
+     "assumptions": "None (existential statement); the witnessed data must satisfy $A>0$, $\\pi>0$, $\\sum\\pi=1$, $\\beta>0$, (H1).",
+     "conclusions": "As in 'quantifiers'.",
+     "boundaries": "The source's $U$ excludes $a=b$ (where $q=\\pi$).",
+     "nonvacuity": "Source witness: $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$, $\\pi=(1/2,1/2)$, $\\beta=1$, $f=(1,\\gamma)$, $D=\\begin{pmatrix}a&-a\\\\b&-b\\end{pmatrix}$ with $0<a,b<1$, $a/2<b<2a$, $a\\ne b$; at $(a,b)=(1/2,3/4)$, $q=(4/5,1/5)$, $C=4/9$.",
+     "why_useful": "Gives the simplest explicit obstruction to generic global uniqueness at $N=m$, robust even when columns of $B$ and $A$ are non-proportional; formalized in the pinned Lean development.",
+     "prerequisites": "Pencil equation; elementary computations $Aq=\\frac3{a+b}(a,b)^T$, $Dq=(b-a)Aq$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit two-site open family with global nonuniqueness",
+     "statement": "Use the setting of the first target, with $B=\\beta A+D$. There exist data with $N=m=2$: a strictly positive $A$, an interior $\\pi$ with $\\mathbf 1^T\\pi=1$, $\\beta>0$, and $f_1,f_2$ linearly independent on $(0,1)$, together with a nonempty relatively open subset $U\\subseteq\\mathcal D=\\{D:D\\pi=0\\}$, such that every $D\\in U$ is admissible, $B>0$, no column of $B$ is proportional to a column of $A$, and there is an interior distribution $q\\ne\\pi$ insensitive at some level $c\\ne c_0=1/(1+\\beta)$. Consequently every subset of $\\mathcal D$ that is dense in $\\mathcal D$ contains a $D$ for which global uniqueness fails.",
+     "motivation": "It shows concretely that at $N=m$ uniqueness of the insensitive distribution cannot hold on a dense set of perturbations, even under non-degeneracy conditions such as non-proportional columns.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, in the setting of J. A. Vega Coso, arXiv:2610.16454v1. The note reports a pinned Lean proof of the negation of open-dense uniqueness via this family.",
+     "contribution": "Take $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$, $\\pi=(1/2,1/2)$, $\\beta=1$, $f=(1,\\gamma)$ and $D=\\begin{pmatrix}a&-a\\\\b&-b\\end{pmatrix}$ with $0<a,b<1$, $a/2<b<2a$, $a\\ne b$. A direct computation gives $Aq=\\frac3{a+b}(a,b)^T$ and $Dq=(b-a)Aq$, which yields an interior $q\\ne\\pi$ insensitive at a level different from $c_0$; e.g. at $(a,b)=(1/2,3/4)$, $q=(4/5,1/5)$ with $C=4/9$. The parameter set is open, so no dense set of perturbations has uniqueness."
+    },
+    "zh": {
+     "title": "显式的两位点开族:全局非唯一性",
+     "statement": "沿用第一个目标的设定,并记 $B=\\beta A+D$。存在 $N=m=2$ 的数据:严格正的 $A$、满足 $\\mathbf 1^T\\pi=1$ 的内部分布 $\\pi$、$\\beta>0$,以及在 $(0,1)$ 上线性无关的 $f_1,f_2$,和 $\\mathcal D=\\{D:D\\pi=0\\}$ 的非空相对开子集 $U$,使得每个 $D\\in U$ 都可容许,$B>0$,$B$ 的任一列都不与 $A$ 的任一列成比例,并且存在内部分布 $q\\ne\\pi$ 在某个水平 $c\\ne c_0=1/(1+\\beta)$ 上不敏感。因此 $\\mathcal D$ 中任何稠密子集都含有使全局唯一性失效的 $D$。",
+     "motivation": "它具体地表明,在 $N=m$ 时不敏感分布的唯一性不可能在扰动的稠密集上成立,即使满足列不成比例等非退化条件。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,设定来自 J. A. Vega Coso, arXiv:2610.16454v1。该文报告了借助此族对“开稠密唯一性”之否定的固定版本 Lean 证明。",
+     "contribution": "取 $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$,$\\pi=(1/2,1/2)$,$\\beta=1$,$f=(1,\\gamma)$,$D=\\begin{pmatrix}a&-a\\\\b&-b\\end{pmatrix}$,其中 $0<a,b<1$,$a/2<b<2a$,$a\\ne b$。直接计算得 $Aq=\\frac3{a+b}(a,b)^T$,$Dq=(b-a)Aq$,由此得到水平异于 $c_0$ 的内部不敏感分布 $q\\ne\\pi$;例如 $(a,b)=(1/2,3/4)$ 时 $q=(4/5,1/5)$,$C=4/9$。参数集合是开的,故没有稠密的扰动集具有唯一性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A fully explicit two-by-two computation that is easy to check by hand, though the closing density argument needs care.",
+     "zh": "完全显式的二阶计算,易于手算验证,但最后的稠密性论证需要细心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement is existential over A, π, β, f, but it also requires A > 0, π > 0 with Σπ = 1, β > 0 and (H1). This matches the source's 'fixed data' (the source witness f = (1,γ) satisfies H1) and rules out degenerate witnesses: admissibility makes the denominator of C positive on the simplex, so no division-by-zero accident is available. For every D in the nonempty, relatively open U ⊆ 𝒟, the statement asserts admissibility, B = β•A + D > 0, that no column of B equals r times a column of A (equivalent to non-proportionality, since both columns are positive), and the existence of an interior q ≠ π insensitive at a level c ≠ 1/(1+β). The 'consequently' clause is encoded as 'every T ⊆ 𝒟 dense in 𝒟 contains some D with global nonuniqueness', which is exactly the source's 'no dense subset of 𝒟 can have global uniqueness'. Role other_result fits an explicit illustrative proposition."
+   },
+   "provenance": {
+    "whole_key": "85d53a9718ffd49777ae664fd4169ef92fbfe3b9c9be3647e7d67e259cae0006",
+    "child_key": "16d86144c7f03eb0fcd2642f02f599258bf4bc1390011025428af6cf413de305",
+    "whole_proposal_sha256": "03ffc6164e83744a5596635607273a5be75435965c99f4e13580d9a6a90069fc",
+    "whole_audit_sha256": "e5329cf4af26652e54d48be43396adf5bc631a7471155f9cea2623153bd279d4",
+    "proposal_sha256": "ca8b6f4829e088040fb24bf32586db937cbdec89839e1b45e2f6da39e7df3633",
+    "audit_sha256": "866c8305a2189e3d9a1f6f36b33e7dbe27f5c5c9631e71cba8a34537736aa28d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

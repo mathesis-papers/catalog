@@ -1,0 +1,498 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "peled-teeni-carmi-cohen-2021-correlation-minor-norm-fnf",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23920609-refuting-peled-et-al-s-section-iv-conjectures-after-theorems-1-and-3-eqs-10",
+  "revision": "59e3b6f7d59e76ac058145ef70ecb9c9048d2dfd",
+  "tree": "8c67ac055a101f9bdde58a8bec4a415829b5d770"
+ },
+ "archive_sha256": "dca4210c50c30bdda34fbbea75eb8f4ce57a955439810f7ad04062eaa794437e",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23920609\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23920610\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 116166, \"sha256\": \"dca4210c50c30bdda34fbbea75eb8f4ce57a955439810f7ad04062eaa794437e\", \"url\": \"/api/v1/collected-papers/peled-teeni-carmi-cohen-2021-correlation-minor-norm-fnf/files/source?version=2\"}, \"work\": \"peled-teeni-carmi-cohen-2021-correlation-minor-norm-fnf\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-617536fb561e9500218b1ad8",
+   "candidate": "c1",
+   "claims": [
+    "s1",
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 5338..5526 sha256 4d022e129be0164822bbaace13c93620a507f5cc6f527ffb4dd85cd513ca845d; quote_2: bytes 8949..9154 sha256 11a5e45019d615a9804f242e64e1bbefbdb3bb82b88c1cfd0dc7c876885d8055; quote_3: bytes 5212..5289 sha256 ca904e740f9a090a6d2cf79a4c1b13a63c607b131fb54522a4e35b36b4e92de3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable state on `ℂ^dA ⊗ ℂ^dB`: a finite convex combination of product\ndensity matrices `∑ w_j α_j ⊗ β_j` (note.tex, proof of the sharp theorem). -/\ndef IsSepState (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ∃ (m : ℕ) (w : Fin m → ℝ) (α : Fin m → Matrix (Fin dA) (Fin dA) ℂ)\n    (β : Fin m → Matrix (Fin dB) (Fin dB) ℂ),\n    (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsDensity (α j)) ∧ (∀ j, IsDensity (β j)) ∧\n    ρ = ∑ j, (w j : ℂ) • Matrix.kroneckerMap (· * ·) (α j) (β j)\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- `h`-th compound matrix `C_h(C)`: increasing-order `h × h` minors. -/\nnoncomputable def compound {m n : ℕ} (h : ℕ) (C : Matrix (Fin m) (Fin n) ℝ) :\n    Matrix {S : Finset (Fin m) // S.card = h} {T : Finset (Fin n) // T.card = h} ℝ :=\n  Matrix.of fun S T =>\n    Matrix.det (Matrix.of fun i j : Fin h =>\n      C (S.1.orderEmbOfFin S.2 i) (T.1.orderEmbOfFin T.2 j))\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Correlation minor norm `𝓜_{h,p}(ρ) = ‖C_h(C)‖_p`. -/\nnoncomputable def CM (dA dB h : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) (p : ENNReal) : ℝ :=\n  schattenNorm (compound h (corrMatrix dA dB ρ A B)) p\n\n/-- Partial traces (reduced density matrices). -/\ndef ptraceA {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dA) (Fin dA) ℂ :=\n  Matrix.of fun i i' => ∑ b, ρ (i, b) (i', b)\n\ndef ptraceB {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dB) (Fin dB) ℂ :=\n  Matrix.of fun b b' => ∑ a, ρ (a, b) (a, b')\n\n/-- Filter normal form: both reduced density matrices are maximally mixed. -/\ndef IsFNF (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ptraceA ρ = ((dA : ℂ)⁻¹) • (1 : Matrix (Fin dA) (Fin dA) ℂ) ∧\n  ptraceB ρ = ((dB : ℂ)⁻¹) • (1 : Matrix (Fin dB) (Fin dB) ℂ)\n\n/-- Diagonal matrix unit `E_jj` on `ℂ^d` (zero if `j ≥ d`). -/\ndef Ediag (d j : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  Matrix.of fun a b => if a = b ∧ (a : ℕ) = j then 1 else 0\n\n/-- Qubit projectors `P_0, P_1, P_2` of Section 2. -/\nnoncomputable def Pq : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=\n  ![!![1, 0; 0, 0], (1 / 5 : ℂ) • !![1, 2; 2, 4], (1 / 5 : ℂ) • !![1, -2; -2, 4]]\n\n/-- `ρ_t = (1-t)/3 ∑_{j=0}^2 P_j ⊗ E_jj + (t/8) I_8`, Eq. (state). -/\nnoncomputable def rhoT (t : ℝ) : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ :=\n  ((1 - (t : ℂ)) / 3) • ∑ j : Fin 3, Matrix.kroneckerMap (· * ·) (Pq j) (Ediag 4 j) +\n    ((t : ℂ) / 8) • (1 : Matrix (Fin 2 × Fin 4) (Fin 2 × Fin 4) ℂ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℝ, 0 ≤ t → t ≤ 1 / 200 →\n    IsSepState 2 4 (rhoT t) ∧ (0 < t → (rhoT t).PosDef) ∧ ¬ IsFNF 2 4 (rhoT t) ∧\n    ∀ A B, IsHSONB 2 A → IsHSONB 4 B →\n      CM 2 4 3 (rhoT t) A B ⊤ > 3 / (64 * Real.sqrt 2) ∧\n      (∀ p : ENNReal, 1 ≤ p → CM 2 4 3 (rhoT t) A B p = CM 2 4 3 (rhoT t) A B ⊤) ∧\n      (∀ p : ENNReal, 1 ≤ p → CM 2 4 4 (rhoT t) A B p = 0)\n",
+   "target_sha256": "7c250a6c7c0ad9139981401bfec17873fae7c3982aa797c492576e54a06e88eb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7c250a6c7c0ad9139981401bfec17873fae7c3982aa797c492576e54a06e88eb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:19.465752106Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_0=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$, $P_1=\\frac15\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$, $P_2=\\frac15\\begin{pmatrix}1&-2\\\\-2&4\\end{pmatrix}$; $E_{jj}=|j\\rangle\\langle j|$ on $\\mathbb C^4$; $\\rho_t=\\frac{1-t}{3}\\sum_{j=0}^2P_j\\otimes E_{jj}+\\frac t8 I_8$. Correlation matrix $C_{ij}=\\mathrm{tr}(\\rho(A_i\\otimes B_j))$ for Hilbert–Schmidt orthonormal Hermitian bases $\\{A_i\\}$ ($4$ elements) and $\\{B_j\\}$ ($16$ elements). $C_h(C)$ is the matrix of increasing-order $h\\times h$ minors, $\\mathcal M_{h,p}(\\rho)=\\|C_h(C)\\|_p$ (Schatten norm; $p=\\infty$ is the operator norm). Separable: finite convex combination of products of density matrices. FNF: both reduced density matrices maximally mixed.",
+     "domains": "$t\\in\\mathbb R$; states are $8\\times8$ complex matrices on $\\mathbb C^2\\otimes\\mathbb C^4$; $p\\in[1,\\infty]$; bases are arbitrary HS-orthonormal Hermitian bases (the norms are basis-independent, as the source notes).",
+     "quantifiers": "For all $t$ with $0\\le t\\le 1/200$: $\\rho_t$ separable, positive definite if $t>0$, not FNF, and for all orthonormal Hermitian local bases: $\\mathcal M_{3,\\infty}(\\rho_t)>3/(64\\sqrt2)$, for all $p\\in[1,\\infty]$ $\\mathcal M_{3,p}(\\rho_t)=\\mathcal M_{3,\\infty}(\\rho_t)$, and for all $p\\in[1,\\infty]$ $\\mathcal M_{4,p}(\\rho_t)=0$.",
+     "assumptions": "$0\\le t\\le 1/200$; for positive definiteness additionally $t>0$.",
+     "conclusions": "$\\rho_t$ is separable; $\\mathcal M_{3,\\infty}(\\rho_t)>3/(64\\sqrt2)$ (the FNF-free extension of Peled et al. Theorem 3 at $d_A=2,d_B=4,h=3$ fails); for $t>0$, $\\rho_t\\succ0$; $\\rho_t$ is not in FNF; all Schatten norms $\\mathcal M_{3,p}(\\rho_t)$, $1\\le p\\le\\infty$, equal $\\mathcal M_{3,\\infty}(\\rho_t)$ (hence exceed $3/(64\\sqrt2)$); all fourth-order norms vanish.",
+     "boundaries": "Both endpoints $t=0$ and $t=1/200$ included; $t=0$ is not positive definite (positive definiteness only claimed for $t>0$). The inequality is strict.",
+     "nonvacuity": "The interval $[0,1/200]$ is nonempty; orthonormal Hermitian bases exist (e.g. $(I,Z,X,Y)/\\sqrt2$ and the matrix-unit basis used in the proof). The source's pinned witness is $t=1/1000$.",
+     "why_useful": "Refutes the conjecture of Peled et al. (Section IV, after Theorem 3, Eq. (12)) that FNF can be removed from their correlation-minor bound, with a robust, positive-definite family of separable counterexamples.",
+     "prerequisites": "Explicit computation of the correlation matrix $C=2^{-1/2}[B\\mid0]$, rank-one structure of $C_3(C)$, entry bound $|N_{uv}|\\le\\|N\\|_\\infty$, basis invariance of Schatten norms of compounds, scalar inequality $512(4-t)(1-t)^2>2025$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A separable 2×4 counterexample to the filter-normal-form-free third-order bound",
+     "statement": "Let $P_0=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$, $P_1=\\frac15\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$, $P_2=\\frac15\\begin{pmatrix}1&-2\\\\-2&4\\end{pmatrix}$, let $E_{jj}=|j\\rangle\\langle j|$ on $\\mathbb C^4$, and for $0\\le t\\le 1/200$ put $\\rho_t=\\frac{1-t}{3}\\sum_{j=0}^2P_j\\otimes E_{jj}+\\frac t8 I_8$ on $\\mathbb C^2\\otimes\\mathbb C^4$. The correlation matrix is $C_{ij}=\\mathrm{tr}(\\rho(A_i\\otimes B_j))$ for Hilbert–Schmidt orthonormal Hermitian bases $\\{A_i\\}$, $\\{B_j\\}$ of the local matrix spaces; $C_h(C)$ is the matrix of $h\\times h$ minors (increasing index order) and $\\mathcal M_{h,p}(\\rho)=\\|C_h(C)\\|_p$ is its Schatten $p$-norm ($p=\\infty$: operator norm). Claim: for every such $t$ and every choice of bases, $\\rho_t$ is separable, is not in filter normal form (both marginals maximally mixed), is positive definite when $t>0$, satisfies $\\mathcal M_{3,\\infty}(\\rho_t)>\\frac{3}{64\\sqrt2}$, satisfies $\\mathcal M_{3,p}(\\rho_t)=\\mathcal M_{3,\\infty}(\\rho_t)$ for all $1\\le p\\le\\infty$ (so all exceed $3/(64\\sqrt2)$), and $\\mathcal M_{4,p}(\\rho_t)=0$ for all $p$.",
+     "motivation": "Peled, Te'eni, Carmi and Cohen proved upper bounds on correlation-minor norms of separable states in filter normal form and conjectured (Section IV, after Theorem 3, Eq. (12)) that the normal-form hypothesis can be removed. This family tests that conjecture with an explicit, robust (positive-definite) separable family.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the conjecture of Peled, Te'eni, Carmi and Cohen (Sci. Rep. 11, 2849 (2021)) stated after their Theorem 3.",
+     "contribution": "The correlation matrix is computed explicitly and has the form $2^{-1/2}[B\\mid 0]$; the third compound has a rank-one structure, so all its Schatten norms coincide. An entry bound $|N_{uv}|\\le\\|N\\|_\\infty$ gives a lower bound on the operator norm, which reduces to the scalar inequality $512(4-t)(1-t)^2>2025$ on $[0,1/200]$. Basis invariance of the norms of compounds lets one fix convenient bases."
+    },
+    "zh": {
+     "title": "不带滤波标准形的三阶界的可分 2×4 反例",
+     "statement": "设 $P_0=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$，$P_1=\\frac15\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$，$P_2=\\frac15\\begin{pmatrix}1&-2\\\\-2&4\\end{pmatrix}$，$E_{jj}=|j\\rangle\\langle j|$（作用于 $\\mathbb C^4$）。对 $0\\le t\\le 1/200$，令 $\\rho_t=\\frac{1-t}{3}\\sum_{j=0}^2P_j\\otimes E_{jj}+\\frac t8 I_8$，它是 $\\mathbb C^2\\otimes\\mathbb C^4$ 上的态。关联矩阵为 $C_{ij}=\\mathrm{tr}(\\rho(A_i\\otimes B_j))$，其中 $\\{A_i\\}$、$\\{B_j\\}$ 是局部矩阵空间的 Hilbert–Schmidt 标准正交 Hermite 基；$C_h(C)$ 是 $h$ 阶子式（按递增指标排列）构成的矩阵，$\\mathcal M_{h,p}(\\rho)=\\|C_h(C)\\|_p$ 为其 Schatten $p$-范数（$p=\\infty$ 为算子范数）。命题：对每个这样的 $t$ 及任意基的选取，$\\rho_t$ 可分，不在滤波标准形中（两个约化态并非都是最大混合态），当 $t>0$ 时正定，满足 $\\mathcal M_{3,\\infty}(\\rho_t)>\\frac{3}{64\\sqrt2}$，对所有 $1\\le p\\le\\infty$ 有 $\\mathcal M_{3,p}(\\rho_t)=\\mathcal M_{3,\\infty}(\\rho_t)$（因而都大于 $3/(64\\sqrt2)$），且对所有 $p$ 有 $\\mathcal M_{4,p}(\\rho_t)=0$。",
+     "motivation": "Peled、Te'eni、Carmi 和 Cohen 证明了滤波标准形下可分态关联子式范数的上界，并猜想（第 IV 节，定理 3 之后，式 (12)）可以去掉标准形假设。该族给出了一个显式且稳健（正定）的可分态族来检验这一猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Peled、Te'eni、Carmi 和 Cohen（Sci. Rep. 11, 2849 (2021)）在其定理 3 之后提出的猜想。",
+     "contribution": "显式计算关联矩阵，其形式为 $2^{-1/2}[B\\mid 0]$；三阶复合矩阵具有秩一结构，因此所有 Schatten 范数相等。利用元素界 $|N_{uv}|\\le\\|N\\|_\\infty$ 得到算子范数的下界，进而化为 $[0,1/200]$ 上的标量不等式 $512(4-t)(1-t)^2>2025$。复合矩阵范数的基无关性允许选取方便的基。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a fully explicit, low-dimensional computation (an 8×8 state) that needs no prior results, so it is the most approachable entry point.",
+     "zh": "这是完全显式的低维计算（8×8 的态），不依赖其他结果，最适合作为入门切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`rhoT t` is exactly ρ_t = (1-t)/3 Σ_{j=0}^2 P_j⊗E_jj + (t/8)I_8, and `Pq` is the source's P_0, P_1, P_2. The range 0 ≤ t ≤ 1/200, separability, positive definiteness for t>0, non-FNF, the strict inequality 𝓜_{3,∞} > 3/(64√2), the equality of all Schatten norms for 1 ≤ p ≤ ∞, and the vanishing of the fourth-order norms are all present with matching endpoints. The definitions of the correlation matrix, compound (increasing-order minors via `orderEmbOfFin`), Schatten norm (singular values from eig(NᴴN), with ⊤ the largest one, which is the operator norm as the source stresses), separability and FNF are faithful. Extra zero singular values do not affect any p ≥ 1."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "a2c3c4734bbe25d22dd95bb368a6c0d18faf2f95240c0fbcb7b1f3ce53b946d7",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "c164b03fd9efcce4b237e67e50017c57076bda3514c20ac9dff0c8caebe7c3ae",
+    "audit_sha256": "aca416db7594df95190c6a5ebbebd6d63b283bd4e4a00b2160ccfdbd68fbf70f"
+   }
+  },
+  {
+   "id": "direct-7b90314c2fab3f2d0b0f5092",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 10158..10458 sha256 741573bce6153f64388cd230a34eee951b5d11382f2547e46505bcee4a116a2f; quote_2: bytes 10025..10117 sha256 272f0814b3db86f45e49104f78b2485f6813df366eff0acefcfdfc07a2e058fc"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable state on `ℂ^dA ⊗ ℂ^dB`: a finite convex combination of product\ndensity matrices `∑ w_j α_j ⊗ β_j` (note.tex, proof of the sharp theorem). -/\ndef IsSepState (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ∃ (m : ℕ) (w : Fin m → ℝ) (α : Fin m → Matrix (Fin dA) (Fin dA) ℂ)\n    (β : Fin m → Matrix (Fin dB) (Fin dB) ℂ),\n    (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsDensity (α j)) ∧ (∀ j, IsDensity (β j)) ∧\n    ρ = ∑ j, (w j : ℂ) • Matrix.kroneckerMap (· * ·) (α j) (β j)\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- `h`-th compound matrix `C_h(C)`: increasing-order `h × h` minors. -/\nnoncomputable def compound {m n : ℕ} (h : ℕ) (C : Matrix (Fin m) (Fin n) ℝ) :\n    Matrix {S : Finset (Fin m) // S.card = h} {T : Finset (Fin n) // T.card = h} ℝ :=\n  Matrix.of fun S T =>\n    Matrix.det (Matrix.of fun i j : Fin h =>\n      C (S.1.orderEmbOfFin S.2 i) (T.1.orderEmbOfFin T.2 j))\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Correlation minor norm `𝓜_{h,p}(ρ) = ‖C_h(C)‖_p`. -/\nnoncomputable def CM (dA dB h : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) (p : ENNReal) : ℝ :=\n  schattenNorm (compound h (corrMatrix dA dB ρ A B)) p\n\n/-- Partial traces (reduced density matrices). -/\ndef ptraceA {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dA) (Fin dA) ℂ :=\n  Matrix.of fun i i' => ∑ b, ρ (i, b) (i', b)\n\ndef ptraceB {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dB) (Fin dB) ℂ :=\n  Matrix.of fun b b' => ∑ a, ρ (a, b) (a, b')\n\n/-- Filter normal form: both reduced density matrices are maximally mixed. -/\ndef IsFNF (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ptraceA ρ = ((dA : ℂ)⁻¹) • (1 : Matrix (Fin dA) (Fin dA) ℂ) ∧\n  ptraceB ρ = ((dB : ℂ)⁻¹) • (1 : Matrix (Fin dB) (Fin dB) ℂ)\n\n/-- Right-hand side of Eq. (bound) (threshold of Peled et al., Theorem 3):\n`(Dd)^{-1/2} [ (D-1)/(D(h-1)) · (d-1)/(d(h-1)) ]^{(h-1)/2}`, `D = max`, `d = min`. -/\nnoncomputable def peledBound (dA dB h : ℕ) : ℝ :=\n  let D : ℝ := (max dA dB : ℕ)\n  let d : ℝ := (min dA dB : ℕ)\n  1 / Real.sqrt (D * d) *\n    ((D - 1) / (D * ((h : ℝ) - 1)) * ((d - 1) / (d * ((h : ℝ) - 1)))) ^ (((h : ℝ) - 1) / 2)\n\n/-- Diagonal matrix unit `E_jj` on `ℂ^d` (zero if `j ≥ d`). -/\ndef Ediag (d j : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  Matrix.of fun a b => if a = b ∧ (a : ℕ) = j then 1 else 0\n\n/-- Tetrahedral sign vectors; `v_j = s_j / √3`. -/\ndef tetSigns : Fin 4 → Fin 3 → ℂ :=\n  ![![1, 1, 1], ![1, -1, -1], ![-1, 1, -1], ![-1, -1, 1]]\n\n/-- Pauli matrices `σ = (X, Y, Z)`. -/\ndef pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- `Q_j = (I + v_j · σ)/2`. -/\nnoncomputable def Qt (j : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (1 / 2 : ℂ) • (1 + ((1 : ℂ) / (Real.sqrt 3 : ℂ)) • ∑ k : Fin 3, tetSigns j k • pauli k)\n\n/-- `ω_{D,t} = (1-t)/4 ∑_{j=0}^3 Q_j ⊗ E_jj + t/(2D) I_{2D}`. -/\nnoncomputable def omega (D : ℕ) (t : ℝ) : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ :=\n  ((1 - (t : ℂ)) / 4) • ∑ j : Fin 4, Matrix.kroneckerMap (· * ·) (Qt j) (Ediag D j) +\n    ((t : ℂ) / (2 * (D : ℂ))) • (1 : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ D : ℕ, 5 ≤ D → D ≤ 8 → ∀ t : ℝ, 0 ≤ t → t ≤ 1 / 1000 →\n    IsSepState 2 D (omega D t) ∧ (0 < t → (omega D t).PosDef) ∧ ¬ IsFNF 2 D (omega D t) ∧\n    ∀ A B, IsHSONB 2 A → IsHSONB D B →\n      ∀ p : ENNReal, 1 ≤ p → CM 2 D 4 (omega D t) A B p > peledBound 2 D 4\n",
+   "target_sha256": "688314ba762d8c8226a81374939071ed26fa108ee9de48ae16c0eb2c96af8a39",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "688314ba762d8c8226a81374939071ed26fa108ee9de48ae16c0eb2c96af8a39",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:28.318531142Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$v_0,\\dots,v_3$ = $(1,1,1)/\\sqrt3,(1,-1,-1)/\\sqrt3,(-1,1,-1)/\\sqrt3,(-1,-1,1)/\\sqrt3$; $Q_j=(I+v_j\\cdot\\sigma)/2$ with $\\sigma=(X,Y,Z)$; $\\omega_{D,t}=\\frac{1-t}4\\sum_{j=0}^3Q_j\\otimes E_{jj}+\\frac t{2D}I_{2D}$. Common fourth-order threshold (RHS of Eq. (bound) at $d=2,h=4$, also equal to the RHS $S_4(\\alpha,\\beta,\\beta,\\beta)$ of Peled Theorem 1): $b_D=\\frac1{\\sqrt{2D}}\\left[\\frac{D-1}{3D}\\cdot\\frac{1}{6}\\right]^{3/2}$, i.e. $b_D^2=(D-1)^3/(11664D^4)$. Correlation matrix, compound, Schatten norm, separability and FNF as in c1.",
+     "domains": "$D\\in\\mathbb N$, $t\\in\\mathbb R$, $p\\in[1,\\infty]$, states on $\\mathbb C^2\\otimes\\mathbb C^D$.",
+     "quantifiers": "For all integers $D$ with $5\\le D\\le8$, all $t\\in[0,1/1000]$: $\\omega_{D,t}$ separable, positive definite if $t>0$, not FNF, and for all orthonormal Hermitian local bases and all $p\\in[1,\\infty]$: $\\mathcal M_{4,p}(\\omega_{D,t})>b_D$.",
+     "assumptions": "$5\\le D\\le 8$, $0\\le t\\le 1/1000$; $t>0$ for positive definiteness.",
+     "conclusions": "Separability; positive definiteness for $t>0$; not FNF (Bob's marginal is nonuniform, as the proof notes, making it a genuine FNF-free test); and $\\mathcal M_{4,p}(\\omega_{D,t})>b_D$ for every $1\\le p\\le\\infty$, where $b_D$ is the common threshold of the FNF-free extensions of Peled et al. Theorems 1 and 3 at $h=4$.",
+     "boundaries": "$D=5$ and $D=8$ included, $t=0$ and $t=1/1000$ included; strict inequality.",
+     "nonvacuity": "The ranges are nonempty; verify.py checks the inequality for $D=5,\\dots,8$ at $t=0,1/1000$. Theorem 3's parameter range applies since $2D\\le16=h^2$; Theorem 1 applies since $D\\le d^3=8$.",
+     "why_useful": "Refutes the companion conjecture after Peled et al. Theorem 1, Eq. (10), and the Theorem 3 conjecture at order four, for every Schatten parameter.",
+     "prerequisites": "Tetrahedral identities $\\sum v_j=0$, $\\sum v_jv_j^T=\\frac43I_3$; diagonal correlation Gram matrix; product of singular values equals the sole singular value of $C_4(C)$; Bernoulli's inequality; monotonicity of $b_D^2$ in $D$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Tetrahedral 2×D states (5≤D≤8) violate the FNF-free order-four bounds",
+     "statement": "Let $v_0,\\dots,v_3$ be $(1,1,1)/\\sqrt3$, $(1,-1,-1)/\\sqrt3$, $(-1,1,-1)/\\sqrt3$, $(-1,-1,1)/\\sqrt3$, let $Q_j=(I+v_j\\cdot\\sigma)/2$ with $\\sigma=(X,Y,Z)$, and $E_{jj}=|j\\rangle\\langle j|$ on $\\mathbb C^D$. Define $\\omega_{D,t}=\\frac{1-t}{4}\\sum_{j=0}^3Q_j\\otimes E_{jj}+\\frac{t}{2D}I_{2D}$. Correlation matrices, compound minors $C_h$ and Schatten norms $\\mathcal M_{h,p}$ are as in c1. Set $b_D=\\frac{1}{\\sqrt{2D}}\\left[\\frac{D-1}{3D}\\cdot\\frac16\\right]^{3/2}$ (so $b_D^2=(D-1)^3/(11664D^4)$), which is the right-hand side of the conjectured FNF-free bound at $d=2$, $h=4$, and also the right-hand side of Peled et al.'s Theorem 1 there. Claim: for every integer $5\\le D\\le 8$, every $0\\le t\\le 1/1000$, every choice of orthonormal Hermitian bases and every $1\\le p\\le\\infty$, the state $\\omega_{D,t}$ is separable, is not in filter normal form, is positive definite when $t>0$, and $\\mathcal M_{4,p}(\\omega_{D,t})>b_D$.",
+     "motivation": "Peled et al. conjectured, after Theorem 1 (Eq. (10)) and Theorem 3 (Eq. (12)), that filter normal form is unnecessary for their correlation-minor bounds. This family shows the failure at order four for every Schatten parameter.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It refutes the conjectures of Peled, Te'eni, Carmi and Cohen (2021) following their Theorems 1 and 3.",
+     "contribution": "The tetrahedral identities $\\sum_j v_j=0$ and $\\sum_j v_jv_j^T=\\frac43 I_3$ make the correlation Gram matrix diagonal. The fourth compound then has a single singular value equal to the product of the singular values of $C$. Bernoulli's inequality and monotonicity of $b_D^2$ in $D$ show this exceeds $b_D$, with room for the perturbation $t\\le1/1000$. Bob's marginal is nonuniform, so the state is genuinely outside filter normal form."
+    },
+    "zh": {
+     "title": "四面体 2×D 态（5≤D≤8）违反不带 FNF 的四阶界",
+     "statement": "设 $v_0,\\dots,v_3$ 分别为 $(1,1,1)/\\sqrt3$、$(1,-1,-1)/\\sqrt3$、$(-1,1,-1)/\\sqrt3$、$(-1,-1,1)/\\sqrt3$，$Q_j=(I+v_j\\cdot\\sigma)/2$，其中 $\\sigma=(X,Y,Z)$，$E_{jj}=|j\\rangle\\langle j|$（作用于 $\\mathbb C^D$）。定义 $\\omega_{D,t}=\\frac{1-t}{4}\\sum_{j=0}^3Q_j\\otimes E_{jj}+\\frac{t}{2D}I_{2D}$。关联矩阵、复合子式 $C_h$ 与 Schatten 范数 $\\mathcal M_{h,p}$ 同 c1。令 $b_D=\\frac{1}{\\sqrt{2D}}\\left[\\frac{D-1}{3D}\\cdot\\frac16\\right]^{3/2}$（即 $b_D^2=(D-1)^3/(11664D^4)$），它是 $d=2$、$h=4$ 时猜想的无 FNF 界的右端，也等于 Peled 等人定理 1 在此处的右端。命题：对每个整数 $5\\le D\\le 8$、每个 $0\\le t\\le 1/1000$、任意标准正交 Hermite 基及每个 $1\\le p\\le\\infty$，态 $\\omega_{D,t}$ 可分，不在滤波标准形中，当 $t>0$ 时正定，且 $\\mathcal M_{4,p}(\\omega_{D,t})>b_D$。",
+     "motivation": "Peled 等人在定理 1（式 (10)）与定理 3（式 (12)）之后猜想，其关联子式界不需要滤波标准形。该族说明这一猜想在四阶对每个 Schatten 参数都不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它反驳了 Peled、Te'eni、Carmi 和 Cohen（2021）在其定理 1 与定理 3 之后提出的猜想。",
+     "contribution": "四面体恒等式 $\\sum_j v_j=0$ 与 $\\sum_j v_jv_j^T=\\frac43 I_3$ 使关联 Gram 矩阵为对角阵。于是四阶复合矩阵只有一个奇异值，等于 $C$ 的奇异值之积。利用 Bernoulli 不等式及 $b_D^2$ 关于 $D$ 的单调性，证明它大于 $b_D$，且对扰动 $t\\le1/1000$ 仍有余量。Bob 一侧的约化态不均匀，因此该态确实在滤波标准形之外。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Same technique as c1 but with a parameter family in D and a diagonal Gram computation; best attacked after c1.",
+     "zh": "方法与 c1 类似，但涉及随 D 变化的参数族和对角 Gram 矩阵的计算，宜在 c1 之后处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`omega D t` matches ω_{D,t} = (1-t)/4 Σ Q_j⊗E_jj + t/(2D) I_{2D}. `Qt j` = (I + v_j·σ)/2 uses the correct tetrahedral sign table, the 1/√3 normalisation and σ=(X,Y,Z). `peledBound 2 D 4` evaluates to b_D with b_D^2=(D-1)^3/(11664D^4), as in the source, with D=max and d=min handled by `max/min`. The ranges 5≤D≤8 and 0≤t≤1/1000 (both inclusive), the strict inequality for every p∈[1,∞], separability and positive definiteness for t>0 match the theorem exactly."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "baaab633a532d667825d2227de41b7436cfead6fabc3e1cfe511bb385f7d70d0",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "b0af6f7e6d9738a8943d588493381420d3006636550d114a346c8197f54988f0",
+    "audit_sha256": "81a7577d9b60f9a6b92b18ec56b32744b4fab748624d84c3a432a0356cafdb2b"
+   }
+  },
+  {
+   "id": "direct-63ec46ac8f4f94e128d0200b",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 12482..12751 sha256 3db4c801d2e117b4beafd8ea004e04ff2607d1cf66e001acddf5eac940d16448"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable state on `ℂ^dA ⊗ ℂ^dB`: a finite convex combination of product\ndensity matrices `∑ w_j α_j ⊗ β_j` (note.tex, proof of the sharp theorem). -/\ndef IsSepState (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ∃ (m : ℕ) (w : Fin m → ℝ) (α : Fin m → Matrix (Fin dA) (Fin dA) ℂ)\n    (β : Fin m → Matrix (Fin dB) (Fin dB) ℂ),\n    (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsDensity (α j)) ∧ (∀ j, IsDensity (β j)) ∧\n    ρ = ∑ j, (w j : ℂ) • Matrix.kroneckerMap (· * ·) (α j) (β j)\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- `h`-th compound matrix `C_h(C)`: increasing-order `h × h` minors. -/\nnoncomputable def compound {m n : ℕ} (h : ℕ) (C : Matrix (Fin m) (Fin n) ℝ) :\n    Matrix {S : Finset (Fin m) // S.card = h} {T : Finset (Fin n) // T.card = h} ℝ :=\n  Matrix.of fun S T =>\n    Matrix.det (Matrix.of fun i j : Fin h =>\n      C (S.1.orderEmbOfFin S.2 i) (T.1.orderEmbOfFin T.2 j))\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Correlation minor norm `𝓜_{h,p}(ρ) = ‖C_h(C)‖_p`. -/\nnoncomputable def CM (dA dB h : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) (p : ENNReal) : ℝ :=\n  schattenNorm (compound h (corrMatrix dA dB ρ A B)) p\n\n/-- Diagonal matrix unit `E_jj` on `ℂ^d` (zero if `j ≥ d`). -/\ndef Ediag (d j : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  Matrix.of fun a b => if a = b ∧ (a : ℕ) = j then 1 else 0\n\n/-- Tetrahedral sign vectors; `v_j = s_j / √3`. -/\ndef tetSigns : Fin 4 → Fin 3 → ℂ :=\n  ![![1, 1, 1], ![1, -1, -1], ![-1, 1, -1], ![-1, -1, 1]]\n\n/-- Pauli matrices `σ = (X, Y, Z)`. -/\ndef pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- `Q_j = (I + v_j · σ)/2`. -/\nnoncomputable def Qt (j : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (1 / 2 : ℂ) • (1 + ((1 : ℂ) / (Real.sqrt 3 : ℂ)) • ∑ k : Fin 3, tetSigns j k • pauli k)\n\n/-- `ω_{D,t} = (1-t)/4 ∑_{j=0}^3 Q_j ⊗ E_jj + t/(2D) I_{2D}`. -/\nnoncomputable def omega (D : ℕ) (t : ℝ) : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ :=\n  ((1 - (t : ℂ)) / 4) • ∑ j : Fin 4, Matrix.kroneckerMap (· * ·) (Qt j) (Ediag D j) +\n    ((t : ℂ) / (2 * (D : ℂ))) • (1 : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ D : ℕ, 2 ≤ D → ∀ ρ : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ, IsSepState 2 D ρ →\n    ∀ A B, IsHSONB 2 A → IsHSONB D B →\n      ∀ p : ENNReal, 1 ≤ p → CM 2 D 4 ρ A B p ≤ 1 / (192 * Real.sqrt 3)) ∧\n  (∀ D : ℕ, 4 ≤ D → IsSepState 2 D (omega D 0) ∧\n    ∀ A B, IsHSONB 2 A → IsHSONB D B →\n      ∀ p : ENNReal, 1 ≤ p → CM 2 D 4 (omega D 0) A B p = 1 / (192 * Real.sqrt 3))\n",
+   "target_sha256": "22b85320e6607ca8c73f315d644e008dfabb7db52227e00337df72f315f3d962",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "22b85320e6607ca8c73f315d644e008dfabb7db52227e00337df72f315f3d962",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:36.652983391Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Separable states, correlation matrix, compound $C_4$, Schatten norms as in c1; $\\omega_{D,0}=\\frac14\\sum_{j=0}^3Q_j\\otimes E_{jj}$ with tetrahedral qubit projectors $Q_j$ as in c2.",
+     "domains": "$D\\in\\mathbb N$, states $\\rho$ on $\\mathbb C^2\\otimes\\mathbb C^D$, $p\\in[1,\\infty]$.",
+     "quantifiers": "(i) For all $D\\ge2$, all separable $\\rho$, all orthonormal Hermitian local bases, all $p\\in[1,\\infty]$: $\\mathcal M_{4,p}(\\rho)\\le1/(192\\sqrt3)$. (ii) For all $D\\ge4$: $\\omega_{D,0}$ is separable and for all bases and all $p\\in[1,\\infty]$, $\\mathcal M_{4,p}(\\omega_{D,0})=1/(192\\sqrt3)$.",
+     "assumptions": "Separability of $\\rho$ and $D\\ge2$ for the bound; $D\\ge4$ for equality. No FNF assumption.",
+     "conclusions": "$\\mathcal M_{4,p}(\\rho)\\le 1/(192\\sqrt3)$ for all separable qubit–qudit states and all $p$, with equality at the separable state $\\omega_{D,0}$ for every $D\\ge4$.",
+     "boundaries": "Non-strict bound; rank-deficient $C$ gives value $0$. Equality only claimed for $D\\ge4$ ($D=2,3$ only the bound).",
+     "nonvacuity": "Separable states exist for every $D\\ge2$ (e.g. product states); $\\omega_{D,0}$ is an explicit separable equality case, Gram entries $1/8,1/24,1/24,1/24$ with product $1/110592=(192\\sqrt3)^{-2}$.",
+     "why_useful": "Gives the correct FNF-free replacement for the refuted conjectured fourth-order bound, sharp for all $D\\ge4$.",
+     "prerequisites": "Bloch representation $a_j=(1,r_j)/\\sqrt2$, $|r_j|\\le1$; nuclear-norm triangle inequality with weight $L=\\mathrm{diag}(1,\\sqrt3,\\sqrt3,\\sqrt3)$; AM–GM on singular values; $\\det(LCC^TL^T)=27\\det(CC^T)$; the fourth compound of a $4\\times D^2$ matrix has one row."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp fourth-order separable bound 1/(192√3) on C²⊗C^D without FNF",
+     "statement": "Correlation matrices, fourth compounds and Schatten norms $\\mathcal M_{4,p}$ are as in c1, and $\\omega_{D,0}=\\frac14\\sum_{j=0}^3Q_j\\otimes E_{jj}$ with the tetrahedral qubit projectors $Q_j$ of c2. (i) For every $D\\ge2$, every separable state $\\rho$ on $\\mathbb C^2\\otimes\\mathbb C^D$, all orthonormal Hermitian local bases and every $1\\le p\\le\\infty$: $\\mathcal M_{4,p}(\\rho)\\le\\frac{1}{192\\sqrt3}$. (ii) For every $D\\ge4$, $\\omega_{D,0}$ is separable and $\\mathcal M_{4,p}(\\omega_{D,0})=\\frac1{192\\sqrt3}$ for all $p\\in[1,\\infty]$ and all bases, so the bound is sharp. No filter normal form assumption is made.",
+     "motivation": "After refuting the FNF-free conjectures (c1, c2), one asks what the correct FNF-free fourth-order bound is for separable qubit–qudit states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It replaces the conjectured bound of Peled, Te'eni, Carmi and Cohen (2021) that is refuted in c2.",
+     "contribution": "Write the Bloch representation of the product pieces with $a_j=(1,r_j)/\\sqrt2$, $|r_j|\\le1$. A nuclear-norm triangle inequality with the weight $L=\\mathrm{diag}(1,\\sqrt3,\\sqrt3,\\sqrt3)$ and AM–GM on singular values bound the product of the four singular values, using $\\det(LCC^TL^T)=27\\det(CC^T)$. The fourth compound of a $4\\times D^2$ matrix has a single row, so every Schatten norm equals the same product. The tetrahedral state has Gram entries $1/8,1/24,1/24,1/24$ with product $(192\\sqrt3)^{-2}$, which attains equality."
+    },
+    "zh": {
+     "title": "C²⊗C^D 上不带 FNF 的四阶可分界的最优值 1/(192√3)",
+     "statement": "关联矩阵、四阶复合矩阵与 Schatten 范数 $\\mathcal M_{4,p}$ 同 c1，$\\omega_{D,0}=\\frac14\\sum_{j=0}^3Q_j\\otimes E_{jj}$，其中 $Q_j$ 为 c2 中的四面体量子比特投影。(i) 对每个 $D\\ge2$、$\\mathbb C^2\\otimes\\mathbb C^D$ 上每个可分态 $\\rho$、任意标准正交 Hermite 局部基及每个 $1\\le p\\le\\infty$：$\\mathcal M_{4,p}(\\rho)\\le\\frac{1}{192\\sqrt3}$。(ii) 对每个 $D\\ge4$，$\\omega_{D,0}$ 可分，且对所有 $p\\in[1,\\infty]$ 和所有基有 $\\mathcal M_{4,p}(\\omega_{D,0})=\\frac1{192\\sqrt3}$，故该界是最优的。不假设滤波标准形。",
+     "motivation": "在反驳了无 FNF 的猜想（c1、c2）之后，自然要问：可分的量子比特–量子 d 级系统态的正确的无 FNF 四阶界是什么。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它取代了 c2 中被反驳的 Peled、Te'eni、Carmi 和 Cohen（2021）的猜想界。",
+     "contribution": "用 Bloch 表示写出乘积项 $a_j=(1,r_j)/\\sqrt2$，$|r_j|\\le1$。借助权矩阵 $L=\\mathrm{diag}(1,\\sqrt3,\\sqrt3,\\sqrt3)$ 的核范数三角不等式与奇异值的 AM–GM 不等式，并利用 $\\det(LCC^TL^T)=27\\det(CC^T)$，控制四个奇异值之积。$4\\times D^2$ 矩阵的四阶复合矩阵只有一行，因此所有 Schatten 范数都等于同一个乘积。四面体态的 Gram 矩阵对角元为 $1/8,1/24,1/24,1/24$，乘积为 $(192\\sqrt3)^{-2}$，取到等号。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main positive theorem: a sharp upper bound over all separable states, requiring the nuclear-norm/AM–GM argument rather than a single explicit computation.",
+     "zh": "这是文中主要的正面定理：对所有可分态的最优上界，需要核范数与 AM–GM 的论证，而非单一的显式计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) states, for every D ≥ 2, every separable ρ on ℂ^2⊗ℂ^D, every pair of orthonormal Hermitian bases and every p ∈ [1,∞], that `CM 2 D 4 ρ A B p ≤ 1/(192*√3)`. This is exactly the theorem's bound, with no FNF hypothesis. Part (ii) states equality at `omega D 0` for every D ≥ 4 and also records that this state is separable, which the source's 'sharp bound' presupposes. Neither the domains nor the endpoints are altered."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "243249943376722e11c07f5faba58b6fe6961357618e394d3a34fa4d40382bb8",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "0276e6ff89c6a9b5ad73211eb60c46683dbed5bb93cfdf608cca994ed1da5562",
+    "audit_sha256": "57d648cdda8973c64667c3f39ac9f16d08277dc321e554218316695dc1d901c5"
+   }
+  },
+  {
+   "id": "direct-9801ebb71010b0562e32cb9c",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 13973..14232 sha256 e75b0421a29e1f47a6ea89b23a5c79f6e95bc111aab6a7be777d4e95ec4cc8a6; quote_2: bytes 14263..14421 sha256 a6e75f79b2dbaba53e22027553b3efd1dfd6e06ffc823d2e76e942cf9290df09"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable state on `ℂ^dA ⊗ ℂ^dB`: a finite convex combination of product\ndensity matrices `∑ w_j α_j ⊗ β_j` (note.tex, proof of the sharp theorem). -/\ndef IsSepState (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ∃ (m : ℕ) (w : Fin m → ℝ) (α : Fin m → Matrix (Fin dA) (Fin dA) ℂ)\n    (β : Fin m → Matrix (Fin dB) (Fin dB) ℂ),\n    (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsDensity (α j)) ∧ (∀ j, IsDensity (β j)) ∧\n    ρ = ∑ j, (w j : ℂ) • Matrix.kroneckerMap (· * ·) (α j) (β j)\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- `h`-th compound matrix `C_h(C)`: increasing-order `h × h` minors. -/\nnoncomputable def compound {m n : ℕ} (h : ℕ) (C : Matrix (Fin m) (Fin n) ℝ) :\n    Matrix {S : Finset (Fin m) // S.card = h} {T : Finset (Fin n) // T.card = h} ℝ :=\n  Matrix.of fun S T =>\n    Matrix.det (Matrix.of fun i j : Fin h =>\n      C (S.1.orderEmbOfFin S.2 i) (T.1.orderEmbOfFin T.2 j))\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Correlation minor norm `𝓜_{h,p}(ρ) = ‖C_h(C)‖_p`. -/\nnoncomputable def CM (dA dB h : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) (p : ENNReal) : ℝ :=\n  schattenNorm (compound h (corrMatrix dA dB ρ A B)) p\n\n/-- Diagonal matrix unit `E_jj` on `ℂ^d` (zero if `j ≥ d`). -/\ndef Ediag (d j : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  Matrix.of fun a b => if a = b ∧ (a : ℕ) = j then 1 else 0\n\n/-- Tetrahedral sign vectors; `v_j = s_j / √3`. -/\ndef tetSigns : Fin 4 → Fin 3 → ℂ :=\n  ![![1, 1, 1], ![1, -1, -1], ![-1, 1, -1], ![-1, -1, 1]]\n\n/-- Pauli matrices `σ = (X, Y, Z)`. -/\ndef pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- `Q_j = (I + v_j · σ)/2`. -/\nnoncomputable def Qt (j : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (1 / 2 : ℂ) • (1 + ((1 : ℂ) / (Real.sqrt 3 : ℂ)) • ∑ k : Fin 3, tetSigns j k • pauli k)\n\n/-- `ω_{D,t} = (1-t)/4 ∑_{j=0}^3 Q_j ⊗ E_jj + t/(2D) I_{2D}`. -/\nnoncomputable def omega (D : ℕ) (t : ℝ) : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ :=\n  ((1 - (t : ℂ)) / 4) • ∑ j : Fin 4, Matrix.kroneckerMap (· * ·) (Qt j) (Ediag D j) +\n    ((t : ℂ) / (2 * (D : ℂ))) • (1 : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ)\n\n/-- Pure (rank-one) projector: Hermitian, idempotent, trace one. -/\ndef IsPureProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P ∧ P.trace = 1\n\n/-- Regular, coherent, degree-1 pure design of size `v` in dimension `d`, as used in the\nproof of Corollary `cor:design`: a nonempty family of `v` pure projectors with a common\ndistinct-pair overlap `μ = tr(P_i P_j)` (regular) and `∑_j P_j = (v/d) I_d` (coherent,\ni.e. a projective 1-design). -/\ndef IsRegCohPureDesign (d v : ℕ) (P : Fin v → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  0 < v ∧ (∀ j, IsPureProj (P j)) ∧\n  (∃ μ : ℂ, ∀ i j, i ≠ j → (P i * P j).trace = μ) ∧\n  ∑ j, P j = ((v : ℂ) / (d : ℂ)) • (1 : Matrix (Fin d) (Fin d) ℂ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ D : ℕ, 5 ≤ D →\n    (∀ v : ℕ, ¬ ∃ (P : Fin v → Matrix (Fin 2) (Fin 2) ℂ) (R : Fin v → Matrix (Fin D) (Fin D) ℂ),\n        IsRegCohPureDesign 2 v P ∧ IsRegCohPureDesign D v R) ∧\n    IsSepState 2 D (omega D 0) ∧\n    ∀ A B, IsHSONB 2 A → IsHSONB D B → ∀ p : ENNReal, 1 ≤ p →\n      ∀ ρ : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ, IsSepState 2 D ρ →\n        CM 2 D 4 ρ A B p ≤ CM 2 D 4 (omega D 0) A B p\n",
+   "target_sha256": "1a4c87099ef07bc310129d6520041610a342c95c36c5e0c869ab6ef8e57abc15",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1a4c87099ef07bc310129d6520041610a342c95c36c5e0c869ab6ef8e57abc15",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:45.050502179Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Following the proof: a regular, coherent, degree-1 pure design of size $v\\ge1$ in dimension $d$ is a family $P_1,\\dots,P_v$ of rank-one (pure) projectors on $\\mathbb C^d$ with a common distinct-pair overlap $\\mathrm{tr}(P_iP_j)=\\mu$ ($i\\neq j$) (regular) and $\\sum_jP_j=(v/d)I_d$ (coherent / degree-1). A common-size pair consists of such designs of the same size $v$ in dimensions $2$ and $D$. Other notions as in c1–c3.",
+     "domains": "$D,v\\in\\mathbb N$; projectors are complex matrices; states on $\\mathbb C^2\\otimes\\mathbb C^D$; $p\\in[1,\\infty]$.",
+     "quantifiers": "For all $D\\ge5$: (i) for all $v$ there are no $P_1..P_v$ (qubit) and $R_1..R_v$ (dimension $D$) forming such designs; (ii) $\\omega_{D,0}$ is separable and for all bases, all $p\\in[1,\\infty]$ and all separable $\\rho$: $\\mathcal M_{4,p}(\\rho)\\le\\mathcal M_{4,p}(\\omega_{D,0})$.",
+     "assumptions": "$D\\ge5$.",
+     "conclusions": "Nonexistence of common-size pairs of regular coherent degree-1 pure designs in dimensions 2 and $D$; and $\\omega_{D,0}$ attains the maximum of $\\mathcal M_{4,p}$ over separable states for every $p$.",
+     "boundaries": "$D=5$ included; $D=4$ excluded (there the tetrahedral design and the flags form such a pair). Empty designs ($v=0$) are excluded by definition, matching the proof's case analysis $v=1$, $v\\ge2$.",
+     "nonvacuity": "Qubit designs exist (e.g. tetrahedral, $v=4$), and for $D\\le4$ coherent pairs exist, so the obstruction is a real dimension effect; part (ii) has the explicit separable state $\\omega_{D,0}$.",
+     "why_useful": "Shows that the design-maximization heuristic of Peled et al. cannot account for the optimum for $D\\ge5$, while the tetrahedral/flag state still attains it.",
+     "prerequisites": "Rank of Gram matrix $(1-\\mu)I_v+\\mu\\mathbf 1\\mathbf 1^T$; real dimension 4 of Hermitian qubit matrices; rank of $(v/D)I_D$; c3 (sharp bound) for the maximality part."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No coherent regular pure design pair in dimensions 2 and D≥5, yet the tetrahedral state is optimal",
+     "statement": "A regular, coherent, degree-1 pure design of size $v\\ge1$ in dimension $d$ is a family $P_1,\\dots,P_v$ of rank-one projectors on $\\mathbb C^d$ with a common overlap $\\mathrm{tr}(P_iP_j)=\\mu$ for all $i\\ne j$ and $\\sum_jP_j=(v/d)I_d$. A common-size pair consists of such designs of the same size $v$ in dimensions $2$ and $D$. Claim: for every $D\\ge5$, (i) no common-size pair of such designs exists in dimensions $2$ and $D$; and (ii) $\\omega_{D,0}$ (as in c3) is separable and, for all bases, all $p\\in[1,\\infty]$ and all separable $\\rho$ on $\\mathbb C^2\\otimes\\mathbb C^D$, $\\mathcal M_{4,p}(\\rho)\\le\\mathcal M_{4,p}(\\omega_{D,0})$.",
+     "motivation": "Peled et al. (Section IV) explain extremal separable states through such designs. This result shows that heuristic cannot account for the optimum when $D\\ge5$, although the tetrahedral/flag state still attains it.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, using the design terminology of Peled, Te'eni, Carmi and Cohen (2021), Section IV.",
+     "contribution": "For a qubit design, coherence and trace give $\\sum_jP_j=(v/2)I_2$ and $\\mu=(v-2)/(2(v-1))$. The Gram matrix $(1-\\mu)I_v+\\mu\\mathbf 1\\mathbf 1^T$ and the real dimension $4$ of Hermitian qubit matrices limit $v$, while the rank of $(v/D)I_D$ forces a rank condition on the dimension-$D$ side that fails for $D\\ge5$. Maximality of $\\omega_{D,0}$ is then the sharp bound of c3."
+    },
+    "zh": {
+     "title": "维数 2 与 D≥5 中不存在相干正则纯设计对，但四面体态仍为最优",
+     "statement": "维数 $d$ 中大小为 $v\\ge1$ 的正则、相干、一次纯设计，是 $\\mathbb C^d$ 上一族秩一投影 $P_1,\\dots,P_v$，满足对所有 $i\\ne j$ 有公共重叠 $\\mathrm{tr}(P_iP_j)=\\mu$，且 $\\sum_jP_j=(v/d)I_d$。等大小对指在维数 $2$ 与 $D$ 中各取一个大小同为 $v$ 的此类设计。命题：对每个 $D\\ge5$，(i) 维数 $2$ 与 $D$ 中不存在等大小的此类设计对；(ii) $\\omega_{D,0}$（同 c3）可分，且对所有基、所有 $p\\in[1,\\infty]$ 以及 $\\mathbb C^2\\otimes\\mathbb C^D$ 上所有可分态 $\\rho$，有 $\\mathcal M_{4,p}(\\rho)\\le\\mathcal M_{4,p}(\\omega_{D,0})$。",
+     "motivation": "Peled 等人（第 IV 节）借助此类设计解释极值可分态。该结果表明，当 $D\\ge5$ 时这一启发式无法解释最优值，但四面体/标志态仍取到最优。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，使用了 Peled、Te'eni、Carmi 和 Cohen（2021）第 IV 节的设计术语。",
+     "contribution": "对量子比特设计，相干性与迹给出 $\\sum_jP_j=(v/2)I_2$ 及 $\\mu=(v-2)/(2(v-1))$。Gram 矩阵 $(1-\\mu)I_v+\\mu\\mathbf 1\\mathbf 1^T$ 与量子比特 Hermite 矩阵的实维数 $4$ 限制了 $v$，而 $(v/D)I_D$ 的秩迫使 $D$ 维一侧满足一个秩条件，该条件在 $D\\ge5$ 时不成立。$\\omega_{D,0}$ 的最大性即 c3 的最优界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The nonexistence part is elementary linear algebra, but the maximality part relies on the sharp bound of c3.",
+     "zh": "不存在性部分是初等线性代数，但最大性部分依赖 c3 的最优界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-63ec46ac8f4f94e128d0200b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For D ≥ 5 the Lean statement asserts that no v admits a qubit design P and a dimension-D design R of the common size v, both regular, coherent and pure. This matches 'no common-size pair ... in dimensions 2 and D exists'. The maximality clause says `omega D 0` is separable and dominates 𝓜_{4,p} of every separable state in the same bases for every p ≥ 1. That is the 'unrestricted fourth-order separable maximum for every p'. The D ≥ 5 boundary and the v=0 exclusion agree with the proof's case analysis."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "207047da6836ad010c24b3f566dd839e0dd4c97a0abf09e5d49b7f1ec4844581",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "a00463fb0260d0c52b52c2740e777cdaee8bd0732e999e40c357a2e698ed3284",
+    "audit_sha256": "eee55677058ebf19b81ec30d0372b437c18e505af889f6df6b4471d820811312"
+   }
+  },
+  {
+   "id": "direct-75aa988a4a2eaa7c5e6b75eb",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 15291..15703 sha256 ddd5474e773f2872b54eff73f35df1f01d99b87508502678e07c459ac3f30efb; quote_2: bytes 16432..16567 sha256 3dccd4eb3d5c821eb360a6e76984099a0b933f0aaea3b8c867c4d5ab61d666ac"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable state on `ℂ^dA ⊗ ℂ^dB`: a finite convex combination of product\ndensity matrices `∑ w_j α_j ⊗ β_j` (note.tex, proof of the sharp theorem). -/\ndef IsSepState (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ∃ (m : ℕ) (w : Fin m → ℝ) (α : Fin m → Matrix (Fin dA) (Fin dA) ℂ)\n    (β : Fin m → Matrix (Fin dB) (Fin dB) ℂ),\n    (∀ j, 0 ≤ w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsDensity (α j)) ∧ (∀ j, IsDensity (β j)) ∧\n    ρ = ∑ j, (w j : ℂ) • Matrix.kroneckerMap (· * ·) (α j) (β j)\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Partial traces (reduced density matrices). -/\ndef ptraceA {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dA) (Fin dA) ℂ :=\n  Matrix.of fun i i' => ∑ b, ρ (i, b) (i', b)\n\ndef ptraceB {dA dB : ℕ} (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) :\n    Matrix (Fin dB) (Fin dB) ℂ :=\n  Matrix.of fun b b' => ∑ a, ρ (a, b) (a, b')\n\n/-- Filter normal form: both reduced density matrices are maximally mixed. -/\ndef IsFNF (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ) : Prop :=\n  ptraceA ρ = ((dA : ℂ)⁻¹) • (1 : Matrix (Fin dA) (Fin dA) ℂ) ∧\n  ptraceB ρ = ((dB : ℂ)⁻¹) • (1 : Matrix (Fin dB) (Fin dB) ℂ)\n\n/-- Tail sum `∑_{i ≥ 2} s_i` of the singular values of `C`\n(= nuclear norm minus operator norm). -/\nnoncomputable def tailSum {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (C : Matrix r c ℝ) : ℝ :=\n  schattenNorm C 1 - schattenNorm C ⊤\n\n/-- Diagonal matrix unit `E_jj` on `ℂ^d` (zero if `j ≥ d`). -/\ndef Ediag (d j : ℕ) : Matrix (Fin d) (Fin d) ℂ :=\n  Matrix.of fun a b => if a = b ∧ (a : ℕ) = j then 1 else 0\n\n/-- Tetrahedral sign vectors; `v_j = s_j / √3`. -/\ndef tetSigns : Fin 4 → Fin 3 → ℂ :=\n  ![![1, 1, 1], ![1, -1, -1], ![-1, 1, -1], ![-1, -1, 1]]\n\n/-- Pauli matrices `σ = (X, Y, Z)`. -/\ndef pauli : Fin 3 → Matrix (Fin 2) (Fin 2) ℂ :=\n  ![!![0, 1; 1, 0], !![0, -Complex.I; Complex.I, 0], !![1, 0; 0, -1]]\n\n/-- `Q_j = (I + v_j · σ)/2`. -/\nnoncomputable def Qt (j : Fin 4) : Matrix (Fin 2) (Fin 2) ℂ :=\n  (1 / 2 : ℂ) • (1 + ((1 : ℂ) / (Real.sqrt 3 : ℂ)) • ∑ k : Fin 3, tetSigns j k • pauli k)\n\n/-- `ω_{D,t} = (1-t)/4 ∑_{j=0}^3 Q_j ⊗ E_jj + t/(2D) I_{2D}`. -/\nnoncomputable def omega (D : ℕ) (t : ℝ) : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ :=\n  ((1 - (t : ℂ)) / 4) • ∑ j : Fin 4, Matrix.kroneckerMap (· * ·) (Qt j) (Ediag D j) +\n    ((t : ℂ) / (2 * (D : ℂ))) • (1 : Matrix (Fin 2 × Fin D) (Fin 2 × Fin D) ℂ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ dA dB : ℕ, ∀ ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ, IsSepState dA dB ρ →\n    ∀ A B, IsHSONB dA A → IsHSONB dB B →\n      tailSum (corrMatrix dA dB ρ A B) ≤\n          Real.sqrt ((1 - (ptraceA ρ * ptraceA ρ).trace.re) *\n            (1 - (ptraceB ρ * ptraceB ρ).trace.re)) ∧\n        Real.sqrt ((1 - (ptraceA ρ * ptraceA ρ).trace.re) *\n            (1 - (ptraceB ρ * ptraceB ρ).trace.re)) ≤\n          Real.sqrt ((((min dA dB : ℕ) : ℝ) - 1) / ((min dA dB : ℕ) : ℝ) *\n            ((((max dA dB : ℕ) : ℝ) - 1) / ((max dA dB : ℕ) : ℝ)))) ∧\n  (IsSepState 2 4 (omega 4 0) ∧ IsFNF 2 4 (omega 4 0) ∧\n    ∀ A B, IsHSONB 2 A → IsHSONB 4 B →\n      tailSum (corrMatrix 2 4 (omega 4 0) A B) > ((2 : ℝ) - 1) / 2 * (((4 : ℝ) - 1) / 4))\n",
+   "target_sha256": "52e3c853e293d353f017d6dce7b2ed4374c56c38a6856ce680a5caf18af3fec5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "52e3c853e293d353f017d6dce7b2ed4374c56c38a6856ce680a5caf18af3fec5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:53.843119381Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Correlation singular values $s_1\\ge\\dots$ of $C$ (HS-orthonormal Hermitian bases); tail sum $\\sum_{i\\ge2}s_i=\\|C\\|_1-\\|C\\|_\\infty$; $\\rho_A,\\rho_B$ reduced density matrices (partial traces); FNF; $\\omega_{4,0}$ as in c2 with $D=4,t=0$.",
+     "domains": "$d_A,d_B\\in\\mathbb N$; states on $\\mathbb C^{d_A}\\otimes\\mathbb C^{d_B}$; $d=\\min$, $D=\\max$.",
+     "quantifiers": "(i) For all $d_A,d_B$, all separable $\\rho$, all orthonormal Hermitian local bases: $\\sum_{i\\ge2}s_i\\le\\sqrt{(1-\\mathrm{tr}\\rho_A^2)(1-\\mathrm{tr}\\rho_B^2)}\\le\\sqrt{\\frac{d-1}d\\frac{D-1}D}$. (ii) $\\omega_{4,0}$ is separable, in FNF, and for all bases its tail sum exceeds $\\frac{d-1}{d}\\frac{D-1}{D}=3/8$, the bound printed in (D31).",
+     "assumptions": "Separability for (i); none for (ii) beyond the explicit state.",
+     "conclusions": "The corrected tail inequality (i), and the falsity of (D31) as printed, witnessed by the separable FNF state $\\omega_{4,0}$ with tail sum $\\sqrt{3/8}>3/8$.",
+     "boundaries": "Non-strict inequalities in (i), strict in (ii). Degenerate dimension 0 admits no states.",
+     "nonvacuity": "Separable states exist in every dimension $d_A,d_B\\ge1$; $\\omega_{4,0}$ saturates the corrected inequality, per the source.",
+     "why_useful": "Corrects the misprinted tail constraint used as supporting evidence for the FNF-free conjecture in arXiv:2005.12079v2, Appendix D.5.",
+     "prerequisites": "Separable covariance inequality (Zhang et al. Thm 1; Gittsovich et al. Prop. IV.2); nuclear-norm triangle inequality and Cauchy–Schwarz; singular-value interlacing / rank-one approximation; $\\mathrm{tr}\\rho_A^2\\ge1/d_A$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected tail-sum constraint for separable states and falsity of Eq. (D31)",
+     "statement": "For a state $\\rho$ on $\\mathbb C^{d_A}\\otimes\\mathbb C^{d_B}$ let $s_1\\ge\\dots\\ge s_{d^2}$ be the singular values of the correlation matrix (with $d=\\min(d_A,d_B)$, $D=\\max(d_A,d_B)$), so $\\sum_{i\\ge2}s_i=\\|C\\|_1-\\|C\\|_\\infty$, and let $\\rho_A,\\rho_B$ be the reduced states. (i) For every separable $\\rho$ and all orthonormal Hermitian bases, $\\sum_{i=2}^{d^2}s_i\\le\\sqrt{(1-\\mathrm{tr}\\rho_A^2)(1-\\mathrm{tr}\\rho_B^2)}\\le\\sqrt{\\frac{d-1}{d}\\cdot\\frac{D-1}{D}}$. (ii) The state $\\omega_{4,0}$ of c2 is separable and in filter normal form, and for all bases its tail sum is $\\sqrt{3/8}>3/8$, the bound printed in Eq. (D31) of arXiv:2005.12079v2 (which omits the square root).",
+     "motivation": "The tail-sum constraint in Appendix D.5 of arXiv:2005.12079v2 was used as supporting evidence for removing filter normal form. It is misprinted, and the correct version is needed.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The covariance estimate used is the known separable-state inequality of Zhang, Zhang, Zhang and Guo (PRA 77, 060301(R)) and Gittsovich, Gühne, Hyllus and Eisert (PRA 78, 052319). The correction concerns Eq. (D31) of Peled et al., arXiv v2.",
+     "contribution": "The separable covariance inequality gives a nuclear-norm bound on the correlation matrix after removing the product part. A triangle inequality, Cauchy–Schwarz, and the rank-one approximation (interlacing) of singular values turn this into the tail-sum bound. The second inequality uses $\\mathrm{tr}\\rho_A^2\\ge1/d_A$. The state $\\omega_{4,0}$ saturates the corrected bound and violates the printed one."
+    },
+    "zh": {
+     "title": "可分态的修正尾和约束及式 (D31) 的不成立",
+     "statement": "对 $\\mathbb C^{d_A}\\otimes\\mathbb C^{d_B}$ 上的态 $\\rho$，设 $s_1\\ge\\dots\\ge s_{d^2}$ 为关联矩阵的奇异值（$d=\\min(d_A,d_B)$，$D=\\max(d_A,d_B)$），故 $\\sum_{i\\ge2}s_i=\\|C\\|_1-\\|C\\|_\\infty$，$\\rho_A,\\rho_B$ 为约化态。(i) 对每个可分态 $\\rho$ 及所有标准正交 Hermite 基，$\\sum_{i=2}^{d^2}s_i\\le\\sqrt{(1-\\mathrm{tr}\\rho_A^2)(1-\\mathrm{tr}\\rho_B^2)}\\le\\sqrt{\\frac{d-1}{d}\\cdot\\frac{D-1}{D}}$。(ii) c2 中的态 $\\omega_{4,0}$ 可分且处于滤波标准形，对所有基其尾和为 $\\sqrt{3/8}>3/8$，而 3/8 正是 arXiv:2005.12079v2 中式 (D31) 所印的界（该式漏掉了平方根）。",
+     "motivation": "arXiv:2005.12079v2 附录 D.5 中的尾和约束被用作去掉滤波标准形的佐证。该式有印刷错误，需要给出正确形式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。所用协方差估计是 Zhang、Zhang、Zhang 和 Guo（PRA 77, 060301(R)）以及 Gittsovich、Gühne、Hyllus 和 Eisert（PRA 78, 052319）已知的可分态不等式。修正针对的是 Peled 等人 arXiv v2 的式 (D31)。",
+     "contribution": "可分态协方差不等式在去掉乘积部分后给出关联矩阵的核范数界；再由三角不等式、Cauchy–Schwarz 及奇异值的秩一逼近（交错）得到尾和界。第二个不等式用到 $\\mathrm{tr}\\rho_A^2\\ge1/d_A$。态 $\\omega_{4,0}$ 取到修正界的等号，而违反了原印出的界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained inequality, but it needs the known separable covariance inequality as an external input.",
+     "zh": "这是一个自成一体的不等式，但需要已知的可分态协方差不等式作为外部输入。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) gives both inequalities of the corollary for every separable state, in all dimensions, with tr ρ_A^2 encoded as `(ptraceA ρ * ptraceA ρ).trace.re` and d=min, D=max cast to ℝ. Dimension 0 is vacuous because separable states cannot exist there. Part (ii) encodes the refutation of (D31) 'even in FNF' with the source's own witness ω_{4,0}: it is separable, in FNF, and its tail sum exceeds 3/8 = (d-1)/d·(D-1)/D for every basis. The source computes this tail sum as √(3/8) > 3/8."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "4c073f7ea9882a11d06c82a5d1f1ab2ca9e463ccf93ea4ac7c98b0cdf9db0e88",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "b4271c1e093ba87b44ec8da23d5ce9c2d85d6d1e5ef25b08bbde1d110a63f3ee",
+    "audit_sha256": "379efddb23ac3e8353819e97e1fa54d96fc6277fa98acb3d71d0a068f97c7848"
+   }
+  },
+  {
+   "id": "direct-fb483019c5f41fce18f26433",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9c76188530e821aadd0080f0f976e0e332ff82e3b6e1c062e87643b27c0eafa2",
+    "bytes": 23325,
+    "locator": "quote_1: bytes 16849..17173 sha256 6b958be1630818ca80a0b7eba521ca6ac2bd5bcf15311bbb562dff8c050f1a56; quote_2: bytes 3729..3834 sha256 9d9bd133f0bc3a7c8155baa1fb9dc9bf091039d9a1cb7212fdddc81695b7c7bf"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Hilbert–Schmidt orthonormal Hermitian basis `{A_i}` of `d × d` matrices:\n`tr(A_i A_k) = δ_ik` (note.tex, Section 1). `d*d` orthonormal elements form a basis. -/\ndef IsHSONB (d : ℕ) (A : Fin (d * d) → Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (∀ i, (A i).IsHermitian) ∧ ∀ i k, (A i * A k).trace = if i = k then 1 else 0\n\n/-- Correlation matrix `C_ij = tr(ρ (A_i ⊗ B_j))` (real since all factors are Hermitian). -/\nnoncomputable def corrMatrix (dA dB : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin (dA * dA)) (Fin (dB * dB)) ℝ :=\n  Matrix.of fun i j => (ρ * Matrix.kroneckerMap (· * ·) (A i) (B j)).trace.re\n\n/-- `h`-th compound matrix `C_h(C)`: increasing-order `h × h` minors. -/\nnoncomputable def compound {m n : ℕ} (h : ℕ) (C : Matrix (Fin m) (Fin n) ℝ) :\n    Matrix {S : Finset (Fin m) // S.card = h} {T : Finset (Fin n) // T.card = h} ℝ :=\n  Matrix.of fun S T =>\n    Matrix.det (Matrix.of fun i j : Fin h =>\n      C (S.1.orderEmbOfFin S.2 i) (T.1.orderEmbOfFin T.2 j))\n\n/-- Schatten `p`-norm, `1 ≤ p ≤ ∞`, via singular values `√(eig(Nᴴ N))`;\n`p = ⊤` is the operator norm (largest singular value). -/\nnoncomputable def schattenNorm {r c : Type} [Fintype r] [Fintype c] [DecidableEq c]\n    (N : Matrix r c ℝ) (p : ENNReal) : ℝ :=\n  let σ : c → ℝ := fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self N).eigenvalues i)\n  if p = ⊤ then ⨆ i, σ i else (∑ i, σ i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Correlation minor norm `𝓜_{h,p}(ρ) = ‖C_h(C)‖_p`. -/\nnoncomputable def CM (dA dB h : ℕ) (ρ : Matrix (Fin dA × Fin dB) (Fin dA × Fin dB) ℂ)\n    (A : Fin (dA * dA) → Matrix (Fin dA) (Fin dA) ℂ)\n    (B : Fin (dB * dB) → Matrix (Fin dB) (Fin dB) ℂ) (p : ENNReal) : ℝ :=\n  schattenNorm (compound h (corrMatrix dA dB ρ A B)) p\n\n/-- Right-hand side of Eq. (bound) (threshold of Peled et al., Theorem 3):\n`(Dd)^{-1/2} [ (D-1)/(D(h-1)) · (d-1)/(d(h-1)) ]^{(h-1)/2}`, `D = max`, `d = min`. -/\nnoncomputable def peledBound (dA dB h : ℕ) : ℝ :=\n  let D : ℝ := (max dA dB : ℕ)\n  let d : ℝ := (min dA dB : ℕ)\n  1 / Real.sqrt (D * d) *\n    ((D - 1) / (D * ((h : ℝ) - 1)) * ((d - 1) / (d * ((h : ℝ) - 1)))) ^ (((h : ℝ) - 1) / 2)\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ h : ℕ, d ≤ h → h ≤ d * d →\n    ∀ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, IsDensity ρ →\n      ∀ A B, IsHSONB d A → IsHSONB d B →\n        schattenNorm (corrMatrix d d ρ A B) 1 ≤ 1 →\n          CM d d h ρ A B ⊤ ≤ peledBound d d h ∧\n          (h = d * d → ∀ p : ENNReal, 1 ≤ p → CM d d h ρ A B p ≤ peledBound d d h)\n",
+   "target_sha256": "9d17ae9a587ae68bdbd0355a871daf40546ad03fb9cd6120ca4af09425987237",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9d17ae9a587ae68bdbd0355a871daf40546ad03fb9cd6120ca4af09425987237",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:57:02.623540906Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Density matrix: PSD, trace one. Correlation singular values $s_i$ of $C$; CCNR inequality $\\sum_is_i=\\|C\\|_1\\le1$. Eq. (bound) with $D=d$: $\\mathcal M_{h,\\infty}(\\rho)\\le\\frac1d\\left[\\frac{d-1}{d(h-1)}\\right]^{h-1}$. Compound and Schatten norms as in c1.",
+     "domains": "$d,h\\in\\mathbb N$; density matrices on $\\mathbb C^d\\otimes\\mathbb C^d$; $p\\in[1,\\infty]$.",
+     "quantifiers": "For all $d\\ge2$, all $h$ with $d\\le h\\le d^2$, all density matrices $\\rho$, all orthonormal Hermitian local bases with $\\|C\\|_1\\le1$: $\\mathcal M_{h,\\infty}(\\rho)\\le$ RHS of (bound); and if $h=d^2$, then for all $p\\in[1,\\infty]$, $\\mathcal M_{h,p}(\\rho)\\le$ the same RHS.",
+     "assumptions": "$d_A=d_B=d\\ge2$, $d\\le h\\le d^2$, $\\rho$ a density matrix satisfying CCNR. No FNF, no separability.",
+     "conclusions": "Eq. (bound) holds for $\\rho$; at $h=d^2$ it holds for every Schatten norm. (The interpretive sentence that the operator bound cannot detect entanglement beyond CCNR is the contrapositive reading and is not separately encoded.)",
+     "boundaries": "$h=d$ and $h=d^2$ included; non-strict inequality.",
+     "nonvacuity": "Every separable state satisfies CCNR, e.g. the maximally mixed state; $d\\le d^2$ so the $h$ range is nonempty.",
+     "why_useful": "Shows that in equal dimensions the FNF-free operator bound is no stronger than the CCNR criterion in this range of $h$.",
+     "prerequisites": "$s_1\\ge C_{00}=1/d$ (Li–Poon–Sze Lemma 2.1); AM–GM; monotonicity of $x(1-x)^{h-1}$ on $[1/d,1]$ for $h\\ge d$; single singular value of $C_{d^2}(C)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "In equal dimensions the correlation-minor operator bound follows from CCNR without FNF",
+     "statement": "Let $d_A=d_B=d\\ge2$, $d\\le h\\le d^2$, and let $\\rho$ be any density matrix (positive semidefinite, trace one) on $\\mathbb C^d\\otimes\\mathbb C^d$ satisfying the CCNR inequality $\\sum_is_i=\\|C\\|_1\\le1$, with no FNF hypothesis. Then $\\mathcal M_{h,\\infty}(\\rho)\\le\\frac1d\\left[\\frac{d-1}{d(h-1)}\\right]^{h-1}$ (the case $D=d$ of the bound $\\mathcal M_{h,\\infty}(\\rho)\\le\\frac1{\\sqrt{Dd}}\\left[\\frac{D-1}{D(h-1)}\\frac{d-1}{d(h-1)}\\right]^{(h-1)/2}$). If $h=d^2$, the same bound holds for $\\mathcal M_{h,p}(\\rho)$ for every $1\\le p\\le\\infty$.",
+     "motivation": "It clarifies how strong the correlation-minor operator criterion of Peled et al. is: in this range it cannot detect entanglement beyond the CCNR (realignment) criterion.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, using Lemma 2.1 of Li, Poon and Sze (J. Phys. A 44, 315304 (2011)). The comparison at $p=1$ is their Theorem 2.4.",
+     "contribution": "Lemma 2.1 of Li–Poon–Sze gives $s_1\\ge C_{00}=1/d$. With $\\sum s_i\\le1$ and AM–GM, the product of the top $h$ singular values is at most $x(1-x)^{h-1}$-type expression in $s_1=x$. This is monotone on $[1/d,1]$ when $h\\ge d$, so it is maximized at $x=1/d$, giving the stated bound. At $h=d^2$ the compound has a single singular value, so every Schatten norm agrees."
+    },
+    "zh": {
+     "title": "等维情形下关联子式算子界可由 CCNR 推出，无需 FNF",
+     "statement": "设 $d_A=d_B=d\\ge2$，$d\\le h\\le d^2$，$\\rho$ 为 $\\mathbb C^d\\otimes\\mathbb C^d$ 上任意满足 CCNR 不等式 $\\sum_is_i=\\|C\\|_1\\le1$ 的密度矩阵（半正定、迹为一），不假设 FNF。则 $\\mathcal M_{h,\\infty}(\\rho)\\le\\frac1d\\left[\\frac{d-1}{d(h-1)}\\right]^{h-1}$（即界 $\\mathcal M_{h,\\infty}(\\rho)\\le\\frac1{\\sqrt{Dd}}\\left[\\frac{D-1}{D(h-1)}\\frac{d-1}{d(h-1)}\\right]^{(h-1)/2}$ 在 $D=d$ 时的情形）。若 $h=d^2$，则对每个 $1\\le p\\le\\infty$，同一界对 $\\mathcal M_{h,p}(\\rho)$ 也成立。",
+     "motivation": "它澄清了 Peled 等人的关联子式算子判据有多强：在此范围内，它探测纠缠的能力不超过 CCNR（重排）判据。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，使用了 Li、Poon 和 Sze（J. Phys. A 44, 315304 (2011)）的引理 2.1；$p=1$ 时的比较即他们的定理 2.4。",
+     "contribution": "Li–Poon–Sze 的引理 2.1 给出 $s_1\\ge C_{00}=1/d$。结合 $\\sum s_i\\le1$ 与 AM–GM，前 $h$ 个奇异值之积不超过关于 $s_1=x$ 的 $x(1-x)^{h-1}$ 型表达式。当 $h\\ge d$ 时它在 $[1/d,1]$ 上单调，故在 $x=1/d$ 处最大，得到所述界。当 $h=d^2$ 时复合矩阵只有一个奇异值，因此所有 Schatten 范数一致。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short argument (AM–GM plus monotonicity) built on one cited lemma; accessible after c1.",
+     "zh": "论证简短（AM–GM 加单调性），依赖一个引用的引理；在 c1 之后易于上手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For d ≥ 2 and d ≤ h ≤ d^2 (inclusive), the Lean statement says every density matrix ρ on ℂ^d⊗ℂ^d with ‖C‖_1 ≤ 1 satisfies `CM d d h ρ A B ⊤ ≤ peledBound d d h`, and at h = d*d the same holds for every p ≥ 1. `peledBound d d h` reduces to (1/d)[(d-1)/(d(h-1))]^{h-1}, exactly Eq. (bound) with D=d. It needs neither FNF nor separability, matching 'every density matrix satisfying the CCNR inequality ... without an FNF hypothesis'."
+   },
+   "provenance": {
+    "whole_key": "d07b368ef695819862a4f3d744108a40faafdd37d77a0a5267a62733c5dc5469",
+    "child_key": "151d75f2c48890b34ac36fe7c981521d79ac136c650ff78b645218d9214dd6b8",
+    "whole_proposal_sha256": "a848d89505aee4fc321ad5365c1088aa007f21b82c6048da5e6a0e899a26769f",
+    "whole_audit_sha256": "0555904c35534a0cc22e3e63eb3a2cc19a3f988b00e79902d63b562298ec1d48",
+    "proposal_sha256": "4066f512d909a1269de1913f4bd084a658d56a3062a357b7f232b7ccb92eb999",
+    "audit_sha256": "6c2ee1fff98ef2b6c7351a2317b9b23c4f98c7199186096cc3d9e18b8acc2ab4"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

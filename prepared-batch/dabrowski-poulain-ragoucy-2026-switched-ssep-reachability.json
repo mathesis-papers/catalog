@@ -1,0 +1,699 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "dabrowski-poulain-ragoucy-2026-switched-ssep-reachability",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488516-switching-reachability-in-twisted-exclusion-processes-extensions-of",
+  "revision": "41d96820a29bd094a6792a78183c74545dfaa06e",
+  "tree": "46a8547279600f34e9302080740f04b5522cc046"
+ },
+ "archive_sha256": "d4eaebae8df16f010e5196e699c12d0af8dee2fba49da46fabae5af8c08f1d66",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488516\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24488517\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17349, \"sha256\": \"d4eaebae8df16f010e5196e699c12d0af8dee2fba49da46fabae5af8c08f1d66\", \"url\": \"/api/v1/collected-papers/dabrowski-poulain-ragoucy-2026-switched-ssep-reachability/files/source?version=2\"}, \"work\": \"dabrowski-poulain-ragoucy-2026-switched-ssep-reachability\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-9c680282c5d739b650b2984a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 4967..5376 sha256 1a3fa71bb680fa758c7b25184a9576d410cf0b41e608a807eb221b2904d78017; quote_2: bytes 4738..4933 sha256 ec467f9d3b0f5dea9b64aa37d0a08bf8cd10e5ff31eb56358ef9a368334c9714; quote_3: bytes 3348..3587 sha256 44a0cce35ffd562818bdcfaf522a5ebbf2d18d948ee06166e6cfd8f7d8c1b8fe; quote_4: bytes 3624..3704 sha256 a54d54922ebb3bf54a08adc09f40c929f2dd2388ab6ae6585c9a7e9e3f33ff1f; quote_5: bytes 4354..4462 sha256 0138e875400deb94f7f388163663882ff20fb7a82ba41b2365b886374f872165; quote_6: bytes 4154..4183 sha256 5a842d4cca1869d5845b1c38685e5018ef475b9e50cd5e31a08bc762b7e25aa1"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- `T_s(A)`: the union of all `s`-sectors (components under the `s`-moves) meeting `A`\n(note, §2). -/\ndef ssepT {N L : ℕ} (s : Perm (Fin N)) (A : Set (Fin L → Fin N)) : Set (Fin L → Fin N) :=\n  {y | ∃ x ∈ A, Relation.ReflTransGen (ssepMove s) x y}\n\n/-- Support after `k` alternating equilibrated switches, starting from the\nstationary (uniform) law on the `s0`-sector of `x`; the switches use\n`s1, s0, s1, …`. By (eq:branch) [DPR, Prop. 5.2] the support after a switch is\nobtained by applying `T` (note, §2). -/\ndef ssepAltSupport {N L : ℕ} (s0 s1 : Perm (Fin N)) (x : Fin L → Fin N) :\n    ℕ → Set (Fin L → Fin N)\n  | 0 => {y | Relation.ReflTransGen (ssepMove s0) x y}\n  | k + 1 => ssepT (if k % 2 = 0 then s1 else s0) (ssepAltSupport s0 s1 x k)\n\n/-- Full switching reachability: from every sector of either model, alternating\nequilibrated switches give positive probability to every configuration after\nsome finite number of switches. -/\ndef FullSwitchingReach (N L : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ x : Fin L → Fin N,\n    (∃ n, ssepAltSupport f g x n = Set.univ) ∧ (∃ n, ssepAltSupport g f x n = Set.univ)\n\n/-- Connectivity of the graph `Γ` on `Ω = X^L` containing both sets of moves. -/\ndef GammaConnected (N L : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ x y : Fin L → Fin N,\n    Relation.ReflTransGen (fun u v => ssepMove f u v ∨ ssepMove g u v) x y\n\n/-- `H = ⟨f, g⟩ ≤ Sym(X)`. -/\ndef twistGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N)) :=\n  Subgroup.closure {f, g}\n\n/-- Transitivity of `D = [H, H]` on `X`. -/\ndef DerivedTransitive (N : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ a b : Fin N, ∃ d ∈ ⁅twistGroup f g, twistGroup f g⁆, d a = b\n\n/-- `K = ⟨(f, f⁻¹), (g, g⁻¹)⟩ ≤ H × H`. -/\ndef pairGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N) × Perm (Fin N)) :=\n  Subgroup.closure {(f, f⁻¹), (g, g⁻¹)}\n\n/-- Transitivity of `K` on `X^2` (coordinatewise action). -/\ndef PairTransitive (N : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ p q : Fin N × Fin N, ∃ k ∈ pairGroup f g, (k.1 p.1, k.2 p.2) = q\n\n/-- `H_a = {h ∈ H : h(a) = a}`. -/\ndef twistStab {N : ℕ} (f g : Perm (Fin N)) (a : Fin N) : Subgroup (Perm (Fin N)) :=\n  twistGroup f g ⊓ MulAction.stabilizer (Perm (Fin N)) a\n\n/-- Condition (eq:two): `|K| = N^2 |K ∩ (H_a × H_a)|`. -/\ndef TwoSiteCardCond (N : ℕ) (f g : Perm (Fin N)) (a : Fin N) : Prop :=\n  Nat.card (pairGroup f g) =\n    N ^ 2 * Nat.card ↥(pairGroup f g ⊓ (twistStab f g a).prod (twistStab f g a))\n\n/-- Theorem 1 (thm:main). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ f g : Perm (Fin N),\n    (FullSwitchingReach N L f g ↔ GammaConnected N L f g) ∧\n    (3 ≤ L → (FullSwitchingReach N L f g ↔ DerivedTransitive N f g)) ∧\n    (L = 2 →\n      (FullSwitchingReach N L f g ↔ PairTransitive N f g) ∧\n      (FullSwitchingReach N L f g ↔ ∃ a : Fin N, TwoSiteCardCond N f g a) ∧\n      (FullSwitchingReach N L f g ↔ ∀ a : Fin N, TwoSiteCardCond N f g a)) ∧\n    (FullSwitchingReach N L f g → DerivedTransitive N f g)\n",
+   "target_sha256": "50580da498c3f7fc8d9bf77e533aface1266196628320ffd7a1b6dad5d1cae90",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "50580da498c3f7fc8d9bf77e533aface1266196628320ffd7a1b6dad5d1cae90",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:37.380208058Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=\\{0,\\dots,N-1\\}$, $\\Omega=X^L$. For a twist $s\\in\\mathrm{Sym}(X)$ the elementary moves of the $s$-model are the exchanges of adjacent coordinates $i,i+1$ ($1\\le i<L$) and the boundary involution $\\mathcal B_s(x_1,\\dots,x_L)=(s^{-1}(x_L),x_2,\\dots,x_{L-1},s(x_1))$. $s$-sectors are the connected components under these moves. $\\Gamma$ is the graph on $\\Omega$ with both the $f$-moves and the $g$-moves. $T_s(A)$ is the union of $s$-sectors meeting $A$; by the branching formula $p(C,E)=|C\\cap E|/|C|$ [DPR, Prop. 5.2] the support after an equilibrated switch to twist $s$ is $T_s$ of the previous support (source §2). Full switching reachability: from every sector of either model, alternating equilibrated switches give positive probability to every configuration after finitely many switches. $H=\\langle f,g\\rangle$, $D=[H,H]$, $K=\\langle (f,f^{-1}),(g,g^{-1})\\rangle\\le H\\times H$ acting coordinatewise on $X^2$, $H_a=\\{h\\in H: h(a)=a\\}$.",
+     "domains": "$N\\ge1$ and $L\\ge2$ natural numbers; $f,g\\in\\mathrm{Sym}(X)$; $a\\in X$; configurations in $X^L$.",
+     "quantifiers": "For all $N\\ge1$, $L\\ge2$, all $f,g$: (i) reachability ⇔ Γ connected; (ii) if $L\\ge3$: reachability ⇔ $D$ transitive on $X$; (iii) if $L=2$: reachability ⇔ $K$ transitive on $X^2$ ⇔ ∃a with $|K|=N^2|K\\cap(H_a\\times H_a)|$ ⇔ ∀a the same; (iv) reachability ⇒ $D$ transitive.",
+     "assumptions": "$N\\ge1$, $L\\ge2$, arbitrary twists $f,g$. No further hypotheses.",
+     "conclusions": "The equivalences (i)–(iii) and the implication (iv).",
+     "boundaries": "$N=1$: single configuration, all criteria hold (source remark after cor:commuting). $L=2$ is a separate case; Example (ex:three) shows the $L\\ge3$ restriction of the derived-group criterion is sharp.",
+     "nonvacuity": "Example (ex:three): $X=\\{0,1,2\\}$, $f=(0\\,1)$, $g=(0\\,1\\,2)$ gives $H=S_3$, $D=\\langle g\\rangle$ transitive, so reachability holds for $L\\ge3$ but fails for $L=2$ ($|K|=6<9$); commuting twists with $N>1$ give failure. Both sides of each equivalence take both truth values.",
+     "why_useful": "Answers the switching question of DPR (Section 7) with a necessary and sufficient group-theoretic criterion, including the distinct two-site case.",
+     "prerequisites": "Branching formula [DPR, Prop. 5.2] and uniform stationary laws [DPR, Prop. 4.4]; Lemma lem:coordinate ($D^L\\le R$, target c2); conservation of the abelian charge $Q$; orbit–stabilizer for $L=2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Switching reachability criterion for two twisted exclusion processes",
+     "statement": "Let $X=\\{0,\\dots,N-1\\}$ with $N\\ge1$, $L\\ge2$, and $\\Omega=X^L$. For a twist $s\\in\\mathrm{Sym}(X)$, the elementary moves of the $s$-model exchange adjacent coordinates $i,i+1$ ($1\\le i<L$) and apply the boundary involution $\\mathcal B_s(x_1,\\dots,x_L)=(s^{-1}(x_L),x_2,\\dots,x_{L-1},s(x_1))$; the $s$-sectors are the connected components under these moves. Let $\\Gamma$ be the graph on $\\Omega$ carrying both the $f$-moves and the $g$-moves. Switching equilibrates uniformly on a sector, so by the branching formula the support after an equilibrated switch to twist $s$ is the union of the $s$-sectors meeting the previous support. Full switching reachability means: from every sector of either model, alternating equilibrated switches give positive probability to every configuration after finitely many switches. Put $H=\\langle f,g\\rangle$, $D=[H,H]$, $K=\\langle (f,f^{-1}),(g,g^{-1})\\rangle\\le H\\times H$ (acting coordinatewise on $X^2$), and $H_a=\\{h\\in H: h(a)=a\\}$. Then for all $N\\ge1$, $L\\ge2$ and all $f,g$: (i) full switching reachability holds iff $\\Gamma$ is connected; (ii) if $L\\ge3$, it holds iff $D$ is transitive on $X$; (iii) if $L=2$, it holds iff $K$ is transitive on $X^2$, iff $|K|=N^2\\,|K\\cap(H_a\\times H_a)|$ for some $a\\in X$, iff this holds for every $a\\in X$; (iv) for every $L\\ge2$, full switching reachability implies $D$ is transitive.",
+     "motivation": "Dabrowski, Poulain d'Andecy and Ragoucy asked (Section 7 of their paper) when alternating between twisted symmetric exclusion processes lets one reach every configuration. This result gives a necessary and sufficient group-theoretic criterion, including the separate two-site case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers the switching question of Dabrowski, Poulain d'Andecy and Ragoucy (arXiv:2602.18204, Section 7), and uses their branching formula (Proposition 5.2) and uniform stationary laws (Proposition 4.4).",
+     "contribution": "Reachability is reduced to connectivity of the union graph $\\Gamma$ via the support description of equilibrated switching. For $L\\ge3$, sufficiency comes from the coordinate commutator lemma $D^L\\le R$, which lets $D$ act independently on each coordinate; necessity comes from conservation of an abelian charge. For $L=2$ the same reduction reaches transitivity of $K$ on pairs, and the cardinality condition follows from orbit–stabilizer. Example $f=(0\\,1)$, $g=(0\\,1\\,2)$ shows the $L\\ge3$ criterion fails for $L=2$."
+    },
+    "zh": {
+     "title": "两个扭曲排除过程的切换可达性判据",
+     "statement": "设 $X=\\{0,\\dots,N-1\\}$，$N\\ge1$，$L\\ge2$，$\\Omega=X^L$。对扭曲 $s\\in\\mathrm{Sym}(X)$，$s$-模型的基本移动是交换相邻坐标 $i,i+1$（$1\\le i<L$）以及边界对合 $\\mathcal B_s(x_1,\\dots,x_L)=(s^{-1}(x_L),x_2,\\dots,x_{L-1},s(x_1))$；$s$-扇区是这些移动下的连通分支。令 $\\Gamma$ 为 $\\Omega$ 上同时含 $f$-移动与 $g$-移动的图。切换在扇区上作均匀平衡化，因此由分支公式，平衡化切换到扭曲 $s$ 之后的支撑集是与先前支撑集相交的所有 $s$-扇区之并。完全切换可达性指：从任一模型的任一扇区出发，交替的平衡化切换在有限次切换后对每个构型都给出正概率。记 $H=\\langle f,g\\rangle$，$D=[H,H]$，$K=\\langle (f,f^{-1}),(g,g^{-1})\\rangle\\le H\\times H$（按坐标作用于 $X^2$），$H_a=\\{h\\in H: h(a)=a\\}$。则对所有 $N\\ge1$、$L\\ge2$ 及所有 $f,g$：(i) 完全切换可达当且仅当 $\\Gamma$ 连通；(ii) 若 $L\\ge3$，则当且仅当 $D$ 在 $X$ 上传递；(iii) 若 $L=2$，则当且仅当 $K$ 在 $X^2$ 上传递，当且仅当对某个 $a\\in X$ 有 $|K|=N^2\\,|K\\cap(H_a\\times H_a)|$，当且仅当对每个 $a\\in X$ 都有此式；(iv) 对任意 $L\\ge2$，完全切换可达蕴含 $D$ 传递。",
+     "motivation": "Dabrowski、Poulain d'Andecy 与 Ragoucy 在其论文第 7 节提出：在扭曲对称排除过程之间交替切换，何时能到达每个构型？本结果给出了充分必要的群论判据，并单独处理了两点的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它回答了 Dabrowski、Poulain d'Andecy 与 Ragoucy（arXiv:2602.18204，第 7 节）的切换问题，并使用了他们的分支公式（命题 5.2）和均匀平稳律（命题 4.4）。",
+     "contribution": "借助平衡化切换的支撑集描述，将可达性化为并图 $\\Gamma$ 的连通性。对 $L\\ge3$，充分性来自坐标换位子引理 $D^L\\le R$，使 $D$ 可独立作用于每个坐标；必要性来自一个阿贝尔荷的守恒。对 $L=2$，同样的归约得到 $K$ 在有序对上的传递性，基数条件由轨道-稳定子定理得到。例子 $f=(0\\,1)$、$g=(0\\,1\\,2)$ 表明 $L\\ge3$ 的判据在 $L=2$ 时不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's headline criterion, but its proof relies on the coordinate lemma (c2), so read c2 first.",
+     "zh": "这是本文的核心判据，但其证明依赖坐标引理（c2），应先读 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-edeb97d35e55a78cc051409c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "ssepElemMap reproduces the note's moves exactly: for r+1<L it swaps sites r and r+1 (0-indexed), and for r=L-1 it is the boundary involution (s⁻¹ x_{L-1}, …, s x_0), which matches (eq:boundary) with both values read from the original x. For L=2 there is one exchange and one boundary map, as in §4. The note defines full switching reachability through supports given by (eq:branch). ssepAltSupport starts from the s0-sector and applies T alternately, so 'from every sector of either model' becomes the two orders f,g and g,f for every x. Since supports only grow, asking for support = univ at some n is the same as reaching every configuration. H, D=⁅H,H⁆, K=closure{(f,f⁻¹),(g,g⁻¹)}, H_a and (eq:two) are encoded literally, and 'for some, equivalently every, a' is split into the ∃ and ∀ equivalences. The hypotheses N≥1, L≥2 and arbitrary f,g are exactly the source's. All four parts of Theorem 1 are present and none is weakened."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "50f5e3f161d58c436f144fdd2ba55433c7dc7f0e1410b015fdbc306cc15762d9",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "386b7abbf52932afee472569146c1ce08b3a07940f9703290faceaaba098e39c",
+    "audit_sha256": "8b59bc61a031de9de92cf8c9f46cd63e8b2e3c89588739413b356f015ded74b4"
+   }
+  },
+  {
+   "id": "direct-edeb97d35e55a78cc051409c",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 7122..7152 sha256 075113fc36e1bf42f48c802288421ffed7f27c19249b6f1058c2308b63956555; quote_2: bytes 6663..6773 sha256 5a3b91fd86075442c086f149744a327d6cb64712e733c4b7cf19aaec0f90ab44; quote_3: bytes 6792..6854 sha256 ad9867c5eee373308f85579871bd80bce0066f288b08ba3d97d8e67c253541cb"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- `H = ⟨f, g⟩ ≤ Sym(X)` (note, §1). -/\ndef twistGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N)) :=\n  Subgroup.closure {f, g}\n\n/-- The coordinate operation `E_{ij}(s)` (note, §2): `x_i ↦ s(x_i)`,\n`x_j ↦ s⁻¹(x_j)`, other coordinates fixed; an element of `H^L = (Fin L → Sym X)`. -/\ndef coordOp {N L : ℕ} (i j : Fin L) (s : Perm (Fin N)) : Fin L → Perm (Fin N) :=\n  Function.update (Function.update (1 : Fin L → Perm (Fin N)) i s) j s⁻¹\n\n/-- `R ≤ H^L`: the subgroup generated by all `E_{ij}(s)`, `i ≠ j`, `s ∈ {f, g}`. -/\ndef coordGroup (N L : ℕ) (f g : Perm (Fin N)) : Subgroup (Fin L → Perm (Fin N)) :=\n  Subgroup.closure {e | ∃ i j : Fin L, i ≠ j ∧ (e = coordOp i j f ∨ e = coordOp i j g)}\n\n/-- Lemma 2 (lem:coordinate): if `L ≥ 3` then `D^L ≤ R`, where `D = [H, H]`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 3 ≤ L → ∀ f g : Perm (Fin N),\n    Subgroup.pi Set.univ (fun _ : Fin L => ⁅twistGroup f g, twistGroup f g⁆) ≤\n      coordGroup N L f g\n",
+   "target_sha256": "84140bbae895bb8d84db5d96e06b174f8b8de7d249615c4dbedf69cf94a7503a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "84140bbae895bb8d84db5d96e06b174f8b8de7d249615c4dbedf69cf94a7503a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:45.997628073Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $i\\ne j$ and $s\\in\\{f,g\\}$, $E_{ij}(s)\\in H^L$ acts by $s$ on coordinate $i$, by $s^{-1}$ on coordinate $j$, and trivially elsewhere. $R\\le H^L$ is the subgroup generated by all $E_{ij}(f),E_{ij}(g)$. $H=\\langle f,g\\rangle$, $D=[H,H]$, and $D^L\\le H^L$ the direct power.",
+     "domains": "$N,L\\in\\mathbb N$, $f,g\\in\\mathrm{Sym}(\\{0,\\dots,N-1\\})$; $H^L$ realised as functions from sites to permutations.",
+     "quantifiers": "For all $N$, all $L\\ge3$, all $f,g$: $D^L\\le R$.",
+     "assumptions": "$L\\ge3$.",
+     "conclusions": "Every $L$-tuple of elements of $D$ lies in $R$.",
+     "boundaries": "$L=2$ is excluded (the commutator argument needs two auxiliary coordinates; Example ex:three shows the corresponding reachability statement fails for $L=2$). Trivial $D$ is allowed.",
+     "nonvacuity": "Example (ex:three): $f=(0\\,1)$, $g=(0\\,1\\,2)$ has $D=\\langle g\\rangle\\ne1$, so $D^L$ is nontrivial.",
+     "why_useful": "Lets independent coordinates be moved by arbitrary elements of $D$; gives sufficiency of $D$-transitivity for $L\\ge3$ and the final step of the component classification.",
+     "prerequisites": "Surjectivity of the coordinate projections of the copy of $K$ on coordinates $i,j$ onto $H$; commutator calculation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coordinate commutator lemma",
+     "statement": "Let $f,g\\in\\mathrm{Sym}(X)$, $H=\\langle f,g\\rangle$, $D=[H,H]$. For $i\\ne j$ in $\\{1,\\dots,L\\}$ and $s\\in\\{f,g\\}$, let $E_{ij}(s)\\in H^L$ act by $s$ on coordinate $i$, by $s^{-1}$ on coordinate $j$, and trivially on all other coordinates. Let $R\\le H^L$ be the subgroup generated by all $E_{ij}(f)$ and $E_{ij}(g)$. If $L\\ge3$, then $D^L\\le R$; that is, every $L$-tuple of elements of $D$ lies in $R$.",
+     "motivation": "The pair operations $E_{ij}(s)$ are the group-level effect of moving a pair of coordinates in the switched dynamics. To show that $D$-transitivity suffices for reachability, one needs to move coordinates by arbitrary elements of $D$ independently.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "The proof uses a commutator calculation with two auxiliary coordinates, together with surjectivity onto $H$ of each coordinate projection of the copy of $K$ on coordinates $i,j$. This gives commutators of elements of $H$ placed in a single chosen coordinate. These generate all of $D^L$. The argument needs $L\\ge3$ because two auxiliary coordinates are needed."
+    },
+    "zh": {
+     "title": "坐标换位子引理",
+     "statement": "设 $f,g\\in\\mathrm{Sym}(X)$，$H=\\langle f,g\\rangle$，$D=[H,H]$。对 $\\{1,\\dots,L\\}$ 中的 $i\\ne j$ 以及 $s\\in\\{f,g\\}$，令 $E_{ij}(s)\\in H^L$ 在坐标 $i$ 上作用 $s$，在坐标 $j$ 上作用 $s^{-1}$，其余坐标作用平凡。令 $R\\le H^L$ 为由所有 $E_{ij}(f)$、$E_{ij}(g)$ 生成的子群。若 $L\\ge3$，则 $D^L\\le R$；即 $D$ 中元素构成的任意 $L$ 元组都属于 $R$。",
+     "motivation": "对操作 $E_{ij}(s)$ 是切换动力学中移动一对坐标在群层面的效果。要证明 $D$ 传递足以保证可达性，需要用 $D$ 的任意元素独立地移动各个坐标。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "证明使用带两个辅助坐标的换位子计算，并利用坐标 $i,j$ 上 $K$ 的拷贝在每个坐标投影到 $H$ 上的满射性，得到放置于单个选定坐标上的 $H$ 中元素的换位子，它们生成整个 $D^L$。论证需要 $L\\ge3$，因为要用到两个辅助坐标。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained finite-group statement with no probability, and it is the engine behind the other results.",
+     "zh": "这是不含概率的自足有限群命题，也是其他结果的核心工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "coordOp i j s = update (update 1 i s) j s⁻¹ is exactly E_ij(s) when i≠j. R is the closure of {E_ij(f), E_ij(g) : i≠j}, and that closure is the same subgroup whether it is taken in H^L or in the ambient Pi group. D^L is Subgroup.pi univ (fun _ => ⁅H,H⁆), so the statement '3 ≤ L → D^L ≤ R' is precisely Lemma 2, with no extra hypotheses."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "0b137afe3e9224877baab075e87a17a1e4e13ab705dd9b58f668d1721fb6454b",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "2670ff76e1c099b789df6617dc3d451c69d8d476cad0ff4c9694299a0faeb20e",
+    "audit_sha256": "689fdc869189ae1bc1bd3324203b1332ccd18ba2b03476a3dfcc6c6544297ae8"
+   }
+  },
+  {
+   "id": "direct-28ae96852ab4d61927ee520c",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 11156..11842 sha256 36ee51574aafd29aa406230c9560a72eafcb9194dc0e0c2a0562153c019035af; quote_2: bytes 4354..4462 sha256 0138e875400deb94f7f388163663882ff20fb7a82ba41b2365b886374f872165"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- Same component of the graph `Γ` (both sets of elementary moves). -/\ndef GammaRel {N L : ℕ} (f g : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ssepMove f u v ∨ ssepMove g u v) x y\n\n/-- `H = ⟨f, g⟩ ≤ Sym(X)`. -/\ndef twistGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N)) :=\n  Subgroup.closure {f, g}\n\n/-- `∑_{j : n_j > 0} B_j ≤ B = H/D` (written multiplicatively), where `B_j` is the\nimage of `H_{a_j}` in `B = H/[H,H]` (Mathlib's `Abelianization`). -/\ndef occupiedStabImage {N r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N) (n : Fin r → ℕ) :\n    Subgroup (Abelianization (twistGroup f g)) :=\n  ⨆ (j : Fin r) (_ : 0 < n j),\n    Subgroup.map (Abelianization.of) (MulAction.stabilizer (twistGroup f g) (a j))\n\n/-- `C_n = B / ∑_{j : n_j > 0} B_j`. -/\nabbrev ChargeGroup {N r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N) (n : Fin r → ℕ) :\n    Type :=\n  Abelianization (twistGroup f g) ⧸ occupiedStabImage f g a n\n\nopen Classical in\n/-- `χ_n(b)`: for `b = h(a_j) ∈ O_j` with `n_j > 0`, the image of `h` in `C_n`\n(an arbitrary such `j`, `h` is chosen; the source shows independence of the choice).\nOn unoccupied orbits (never used below) it is set to `1`. -/\nnoncomputable def chargeN {N r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) (b : Fin N) : ChargeGroup f g a n :=\n  if h : ∃ j : Fin r, 0 < n j ∧ ∃ h : twistGroup f g, h • a j = b then\n    QuotientGroup.mk (Abelianization.of (Classical.choose (Classical.choose_spec h).2))\n  else 1\n\n/-- `Q_n(x) = ∑_i χ_n(x_i)` (written multiplicatively in the abelian group `C_n`). -/\nnoncomputable def totalChargeN {N L r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) (x : Fin L → Fin N) : ChargeGroup f g a n :=\n  ∏ i, chargeN f g a n (x i)\n\n/-- `x` has profile `n`: exactly `n_j` entries in the orbit `O_j = H·a_j`. -/\ndef HasProfile {N L r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N) (n : Fin r → ℕ)\n    (x : Fin L → Fin N) : Prop :=\n  ∀ j : Fin r,\n    {i : Fin L | x i ∈ MulAction.orbit (twistGroup f g) (a j)}.ncard = n j\n\n/-- Theorem 4 (thm:profile). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 3 ≤ L → ∀ f g : Perm (Fin N),\n  ∀ (r : ℕ) (a : Fin r → Fin N),\n    (∀ b : Fin N, ∃! j : Fin r, b ∈ MulAction.orbit (twistGroup f g) (a j)) →\n  ∀ n : Fin r → ℕ, ∑ j, n j = L →\n    (∀ x y : Fin L → Fin N, HasProfile f g a n x → HasProfile f g a n y →\n      (GammaRel f g x y ↔ totalChargeN f g a n x = totalChargeN f g a n y)) ∧\n    ({S : Set (Fin L → Fin N) |\n        ∃ x, HasProfile f g a n x ∧ S = {y | GammaRel f g x y}}.ncard =\n      Nat.card (ChargeGroup f g a n)) ∧\n    (∀ x : Fin L → Fin N, HasProfile f g a n x →\n      (({y | GammaRel f g x y}.ncard : ℕ) : ℚ) =\n        (1 / (Nat.card (ChargeGroup f g a n) : ℚ)) *\n          ((L.factorial : ℚ) / ∏ j, ((n j).factorial : ℚ)) *\n          ∏ j, ((MulAction.orbit (twistGroup f g) (a j)).ncard : ℚ) ^ (n j))\n",
+   "target_sha256": "54408f5f6487886e282033096e07d7ee79a478ce455e24448c504d906f74e1cc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "54408f5f6487886e282033096e07d7ee79a478ce455e24448c504d906f74e1cc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:07:56.276800769Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Moves and $\\Gamma$ as in c1. $O_1,\\dots,O_r$ are the $H$-orbits on $X$, $a_j\\in O_j$. A profile $n=(n_j)$ with $\\sum n_j=L$; a configuration has profile $n$ if it has exactly $n_j$ entries in $O_j$. $B=H/D$ (abelianization of $H$), $B_j$ the image of $H_{a_j}$ in $B$, $C_n=B/\\sum_{j:n_j>0}B_j$. For $b=h(a_j)$ with $n_j>0$, $\\chi_n(b)$ is the image of $h$ in $C_n$; $Q_n(x)=\\sum_i\\chi_n(x_i)$.",
+     "domains": "$N\\ge1$, $L\\ge3$, $f,g\\in\\mathrm{Sym}(X)$, $r\\in\\mathbb N$, representatives $a_1,\\dots,a_r\\in X$ (one per $H$-orbit), profile $n\\in\\mathbb N^r$.",
+     "quantifiers": "For all $N,L,f,g$, every complete system of orbit representatives $a_1,\\dots,a_r$ and every profile $n$ with $\\sum n_j=L$: (i) for $x,y$ of profile $n$, $x,y$ lie in the same Γ-component ⇔ $Q_n(x)=Q_n(y)$; (ii) the number of Γ-components of profile-$n$ configurations is $|C_n|$; (iii) each has the stated cardinality.",
+     "assumptions": "$L\\ge3$; $a_j$ represent the distinct $H$-orbits; $\\sum_j n_j=L$. No transitivity assumption.",
+     "conclusions": "Within profile $n$ the components are the fibers of $Q_n$; there are $q_n=|C_n|$ of them, each of size $\\frac{1}{q_n}\\frac{L!}{\\prod_j n_j!}\\prod_j|O_j|^{n_j}$.",
+     "boundaries": "$n_j=0$ allowed (unoccupied orbits do not enter $C_n$). $L=2$ excluded. One orbit ($H$ transitive) gives Theorem thm:components.",
+     "nonvacuity": "Any twists qualify, e.g. Example (ex:three) ($H=S_3$ transitive, $D$ transitive, $q_n=1$) or powers of one cycle (Corollary cor:cyclic: $q_n=d_n>1$).",
+     "why_useful": "Full component classification for arbitrary (noncommuting, nontransitive) twist groups, extending DPR's single-twist classification (Props 4.9, 4.10, 4.14).",
+     "prerequisites": "Lemma lem:coordinate (c2); conservation of profile and charge; normality of $D$; pair operations $E_{iL}$ generating increments $(b,-b)$ in $B$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Orbit-profile and charge classification of all components for $L\\ge3$",
+     "statement": "Let $L\\ge3$, $f,g\\in\\mathrm{Sym}(X)$, $H=\\langle f,g\\rangle$, $D=[H,H]$, and let $\\Gamma$ be the graph on $X^L$ with the $f$-moves and $g$-moves of c1. Let $O_1,\\dots,O_r$ be the $H$-orbits on $X$, choose $a_j\\in O_j$, and fix a profile $n=(n_1,\\dots,n_r)$ with $n_j\\ge0$ and $\\sum_j n_j=L$. A configuration has profile $n$ if exactly $n_j$ of its entries lie in $O_j$. Put $B=H/D$, let $B_j$ be the image of the stabilizer $H_{a_j}$ in $B$, and define the finite abelian group $C_n=B/\\sum_{j:n_j>0}B_j$. For $b=h(a_j)\\in O_j$ with $n_j>0$, let $\\chi_n(b)$ be the image of $h$ in $C_n$, and put $Q_n(x)=\\sum_i\\chi_n(x_i)$. Then, among configurations of profile $n$, the connected components of $\\Gamma$ are exactly the fibers of $Q_n$. There are $q_n=|C_n|$ such components, each of cardinality $\\frac{1}{q_n}\\frac{L!}{\\prod_j n_j!}\\prod_j |O_j|^{n_j}$. No transitivity assumption is made, and $n_j=0$ is allowed.",
+     "motivation": "Dabrowski, Poulain d'Andecy and Ragoucy classified the sectors for a single twist. This gives the full component structure for arbitrary, possibly non-commuting and non-transitive, twist groups.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It extends the single-twist profile-and-charge classification of Dabrowski, Poulain d'Andecy and Ragoucy (Propositions 4.9, 4.10 and 4.14).",
+     "contribution": "The profile and the charge $Q_n$ are shown to be conserved by all moves, and the charge is independent of the choice of $h$. Conversely, the coordinate lemma (c2) together with normality of $D$ shows that pair operations generate increments $(b,-b)$ in $B$, so two configurations with the same profile and charge are connected. Counting fibers of $Q_n$ gives $|C_n|$ components of equal size."
+    },
+    "zh": {
+     "title": "$L\\ge3$ 时所有分支的轨道型与荷分类",
+     "statement": "设 $L\\ge3$，$f,g\\in\\mathrm{Sym}(X)$，$H=\\langle f,g\\rangle$，$D=[H,H]$，$\\Gamma$ 为 $X^L$ 上带有 c1 中 $f$-移动与 $g$-移动的图。设 $O_1,\\dots,O_r$ 为 $H$ 在 $X$ 上的轨道，取 $a_j\\in O_j$，固定型 $n=(n_1,\\dots,n_r)$，其中 $n_j\\ge0$，$\\sum_j n_j=L$。若构型恰有 $n_j$ 个分量落在 $O_j$ 中，则称其型为 $n$。令 $B=H/D$，$B_j$ 为稳定子 $H_{a_j}$ 在 $B$ 中的像，并定义有限阿贝尔群 $C_n=B/\\sum_{j:n_j>0}B_j$。对 $b=h(a_j)\\in O_j$ 且 $n_j>0$，令 $\\chi_n(b)$ 为 $h$ 在 $C_n$ 中的像，并令 $Q_n(x)=\\sum_i\\chi_n(x_i)$。则在型为 $n$ 的构型中，$\\Gamma$ 的连通分支恰为 $Q_n$ 的纤维。这样的分支共有 $q_n=|C_n|$ 个，每个的基数为 $\\frac{1}{q_n}\\frac{L!}{\\prod_j n_j!}\\prod_j |O_j|^{n_j}$。不假设传递性，且允许 $n_j=0$。",
+     "motivation": "Dabrowski、Poulain d'Andecy 与 Ragoucy 对单个扭曲的扇区作了分类。本结果给出任意（可能不交换、不传递的）扭曲群的完整分支结构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它推广了 Dabrowski、Poulain d'Andecy 与 Ragoucy 的单扭曲型与荷分类（命题 4.9、4.10、4.14）。",
+     "contribution": "证明所有移动都保持型和荷 $Q_n$，且荷与 $h$ 的选取无关。反之，坐标引理（c2）与 $D$ 的正规性表明，对操作在 $B$ 中生成增量 $(b,-b)$，因此型与荷都相同的两个构型相互连通。数 $Q_n$ 的纤维即得 $|C_n|$ 个等大的分支。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the abelianization quotients, a well-definedness check for the charge, and the coordinate lemma, so it is the most technical statement.",
+     "zh": "它涉及阿贝尔化商群、荷的良定义性验证以及坐标引理，是技术性最强的命题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-edeb97d35e55a78cc051409c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypothesis ∀ b, ∃! j, b ∈ orbit(a j) says the a_j form exactly one representative per H-orbit, which is the source's choice of a_j ∈ O_j. B is Abelianization H (= H/D). B_j is the image of the stabilizer. C_n is the quotient of B by the join over the occupied j, and χ_n and Q_n are the image of a chosen h with h•a_j=b, multiplied over sites. The source proves this choice-independent, and the value off occupied orbits is never used for profile-n configurations. The three conclusions match the theorem without loss: Γ-classes of profile-n configurations are the Q_n-fibers, there are |C_n| of them, and each has size (1/q_n)·L!/∏n_j!·∏|O_j|^{n_j}, stated in ℚ so no ℕ-division problem arises. L≥3 is kept, there is no transitivity assumption, and n_j=0 is allowed, all as in the source."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "a609a76517331eadd5246502679daf37690be990b37df09b75242b4c006e9df9",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "e3d959de224fb501ddc1776d3b2fd157b62f138d829e3d47344b0c6b06744ca3",
+    "audit_sha256": "5010b904753d67ab05436eafe5d60de466ba742b64ee5098f9452afbbb659214"
+   }
+  },
+  {
+   "id": "direct-5ab2d44d7555f59a8d29f925",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 13484..13864 sha256 9ecab7cc1e4b8ab60b2c0335e3563d663bbf92e7fcf824bffcc938e5d67db1c0"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- Same component of the graph `Γ` (both sets of elementary moves). -/\ndef GammaRel {N L : ℕ} (f g : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ssepMove f u v ∨ ssepMove g u v) x y\n\n/-- `H = ⟨f, g⟩ ≤ Sym(X)`. -/\ndef twistGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N)) :=\n  Subgroup.closure {f, g}\n\n/-- `x` has profile `n`: exactly `n_j` entries in the orbit `O_j = H·a_j`. -/\ndef HasProfile {N L r : ℕ} (f g : Perm (Fin N)) (a : Fin r → Fin N) (n : Fin r → ℕ)\n    (x : Fin L → Fin N) : Prop :=\n  ∀ j : Fin r, {i : Fin L | x i ∈ MulAction.orbit (twistGroup f g) (a j)}.ncard = n j\n\n/-- Corollary 5 (cor:cyclic). The orbits of `H` are `O_j = H·a_j` with lengths\n`c_j = |O_j|`; `d_n = gcd(c_j : n_j > 0)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 3 ≤ L → ∀ f g : Perm (Fin N),\n    (∃ (h : Perm (Fin N)) (i k : ℤ), f = h ^ i ∧ g = h ^ k) →\n    (∀ (r : ℕ) (a : Fin r → Fin N),\n      (∀ b : Fin N, ∃! j : Fin r, b ∈ MulAction.orbit (twistGroup f g) (a j)) →\n      ∀ n : Fin r → ℕ, ∑ j, n j = L →\n        ({S : Set (Fin L → Fin N) |\n            ∃ x, HasProfile f g a n x ∧ S = {y | GammaRel f g x y}}.ncard =\n          (Finset.univ.filter (fun j => 0 < n j)).gcd\n            (fun j => (MulAction.orbit (twistGroup f g) (a j)).ncard)) ∧\n        (∀ x : Fin L → Fin N, HasProfile f g a n x →\n          (({y | GammaRel f g x y}.ncard : ℕ) : ℚ) =\n            ((L.factorial : ℚ) / ∏ j, ((n j).factorial : ℚ)) *\n              (∏ j, ((MulAction.orbit (twistGroup f g) (a j)).ncard : ℚ) ^ (n j)) /\n              (((Finset.univ.filter (fun j => 0 < n j)).gcd\n                (fun j => (MulAction.orbit (twistGroup f g) (a j)).ncard) : ℕ) : ℚ))) ∧\n    ((∀ b c : Fin N, ∃ h ∈ twistGroup f g, h b = c) →\n      {S : Set (Fin L → Fin N) | ∃ x, S = {y | GammaRel f g x y}}.ncard = N ∧\n      ∀ x : Fin L → Fin N, {y | GammaRel f g x y}.ncard = N ^ (L - 1))\n",
+   "target_sha256": "9a424d8dd0dea73ae1d16ec397818f007e2c6806ea57313154d7ddf2fc330df7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a424d8dd0dea73ae1d16ec397818f007e2c6806ea57313154d7ddf2fc330df7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:08:05.105531171Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c3; $c_j=|O_j|$ are the orbit lengths of $H=\\langle f,g\\rangle$; $d_n=\\gcd(c_j:n_j>0)$.",
+     "domains": "$N\\ge1$, $L\\ge3$, $f,g\\in\\mathrm{Sym}(X)$ with $f=h^i$, $g=h^k$ for some permutation $h$ and integers $i,k$; orbit representatives and profiles as in c3.",
+     "quantifiers": "For all such $N,L,f,g$: for every orbit representative system and profile $n$ with $\\sum n_j=L$, the number of components with profile $n$ is $d_n$ and each has size $\\frac{L!}{\\prod n_j!}\\prod c_j^{n_j}/d_n$; and if $H$ is transitive there are $N$ components in total, each of size $N^{L-1}$.",
+     "assumptions": "$f,g$ are powers of a common permutation; $L\\ge3$.",
+     "conclusions": "Component counts and sizes as stated.",
+     "boundaries": "Unoccupied orbits are excluded from the gcd. Profiles concentrated on one orbit give $d_n=c_j$.",
+     "nonvacuity": "$f=g=h$ an $N$-cycle: $H$ transitive, $N$ components of size $N^{L-1}$ (the DPR Prop. 4.9 regime).",
+     "why_useful": "Reproves DPR's sector counts and sizes (Props 4.9, 4.10, 4.14) for the equivalent cyclic model with $L\\ge3$.",
+     "prerequisites": "Theorem thm:profile (c3); stabilizers in cyclic groups."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Component counts for cyclic twists",
+     "statement": "Let $L\\ge3$ and suppose $f=h^i$ and $g=h^k$ are powers of a common permutation $h$. Let $H=\\langle f,g\\rangle$ have orbits of lengths $c_1,\\dots,c_r$ on $X$, and for a profile $n$ (with $n_j\\ge 0$, $\\sum n_j=L$) put $d_n=\\gcd(c_j:n_j>0)$. Then the graph $\\Gamma$ of c1 has exactly $d_n$ components with profile $n$, each of size $\\frac{L!}{\\prod_j n_j!}\\prod_j c_j^{n_j}/d_n$. In particular, if $H$ is transitive on $X$, there are $N$ components in total, each of size $N^{L-1}$.",
+     "motivation": "The single-twist ring model of Dabrowski, Poulain d'Andecy and Ragoucy has explicit sector counts and sizes. This statement recovers those counts in the cyclic-twist setting.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, as a consequence of the profile classification (c3). It reproves formulas of Dabrowski, Poulain d'Andecy and Ragoucy (Propositions 4.9, 4.10 and 4.14) in this range of $L$.",
+     "contribution": "For a cyclic group $H$, $D$ is trivial, $B=H$, and each stabilizer is a subgroup of the cyclic group. Hence $C_n$ is cyclic of order equal to the gcd of the occupied orbit lengths. Substituting into c3 gives $|C_n|=d_n$ components of the stated size, and the transitive case follows with $d_n=N$."
+    },
+    "zh": {
+     "title": "循环扭曲的分支计数",
+     "statement": "设 $L\\ge3$，且 $f=h^i$、$g=h^k$ 为同一置换 $h$ 的幂。设 $H=\\langle f,g\\rangle$ 在 $X$ 上的轨道长度为 $c_1,\\dots,c_r$，对型 $n$（$n_j\\ge 0$，$\\sum n_j=L$）令 $d_n=\\gcd(c_j:n_j>0)$。则 c1 中的图 $\\Gamma$ 恰有 $d_n$ 个型为 $n$ 的分支，每个的大小为 $\\frac{L!}{\\prod_j n_j!}\\prod_j c_j^{n_j}/d_n$。特别地，若 $H$ 在 $X$ 上传递，则共有 $N$ 个分支，每个大小为 $N^{L-1}$。",
+     "motivation": "Dabrowski、Poulain d'Andecy 与 Ragoucy 的单扭曲环模型有显式的扇区个数与大小。本命题在循环扭曲情形下复现这些计数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，是型分类（c3）的推论。它在此 $L$ 范围内重新证明了 Dabrowski、Poulain d'Andecy 与 Ragoucy 的公式（命题 4.9、4.10、4.14）。",
+     "contribution": "对循环群 $H$，$D$ 平凡，$B=H$，每个稳定子都是循环群的子群，故 $C_n$ 是循环群，其阶等于被占据轨道长度的最大公约数。代入 c3 即得 $|C_n|=d_n$ 个指定大小的分支；传递情形对应 $d_n=N$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short corollary of c3 and a good check of that classification on a concrete case.",
+     "zh": "这是 c3 的简短推论，可作为在具体情形下检验该分类的好例子。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-28ae96852ab4d61927ee520c"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'f,g are powers of a permutation h' is encoded as ∃ h i k, f = h^i ∧ g = h^k, using ℤ-powers. In a finite group these give the same set as ℕ-powers. d_n is Finset.gcd of the orbit cardinalities over {j | 0 < n j}, the count of profile-n components is d_n, and the size formula is stated in ℚ, all as in Corollary 5. The 'in particular' clause becomes: if H is transitive, there are exactly N Γ-classes, each of size N^(L-1). The subtraction L-1 is harmless because L≥3."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "d20d21df20af55be7d45a57573922d84a4c018e5de006954323fd6c9281dec31",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "825c70b23a583f506041c2bb4d8d33b8e61a87eb67131b6f1d2667d8e80241b5",
+    "audit_sha256": "db84b53e685b0778131e75a1ffabef835b1003c29af2ee098447d394ea027906"
+   }
+  },
+  {
+   "id": "direct-e8ef1a14eb0c8e075205bda4",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 16014..16194 sha256 4421e5804c085b909fc6c50110df9e1d9ea9cdf1871d6a67acc89d56e01f8a55; quote_2: bytes 4738..4933 sha256 ec467f9d3b0f5dea9b64aa37d0a08bf8cd10e5ff31eb56358ef9a368334c9714"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- `T_s(A)`: the union of all `s`-sectors (components under the `s`-moves) meeting `A`\n(note, §2). -/\ndef ssepT {N L : ℕ} (s : Perm (Fin N)) (A : Set (Fin L → Fin N)) : Set (Fin L → Fin N) :=\n  {y | ∃ x ∈ A, Relation.ReflTransGen (ssepMove s) x y}\n\n/-- Support after `k` alternating equilibrated switches, starting from the\nstationary (uniform) law on the `s0`-sector of `x`; the switches use\n`s1, s0, s1, …`. By (eq:branch) [DPR, Prop. 5.2] the support after a switch is\nobtained by applying `T` (note, §2). -/\ndef ssepAltSupport {N L : ℕ} (s0 s1 : Perm (Fin N)) (x : Fin L → Fin N) :\n    ℕ → Set (Fin L → Fin N)\n  | 0 => {y | Relation.ReflTransGen (ssepMove s0) x y}\n  | k + 1 => ssepT (if k % 2 = 0 then s1 else s0) (ssepAltSupport s0 s1 x k)\n\n/-- Full switching reachability: from every sector of either model, alternating\nequilibrated switches give positive probability to every configuration after\nsome finite number of switches. -/\ndef FullSwitchingReach (N L : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ x : Fin L → Fin N,\n    (∃ n, ssepAltSupport f g x n = Set.univ) ∧ (∃ n, ssepAltSupport g f x n = Set.univ)\n\n/-- Corollary (cor:commuting): if `N > 1` and `f, g` commute, full switching\nreachability fails for every `L ≥ 2`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N : ℕ), 1 < N → ∀ f g : Perm (Fin N), f * g = g * f →\n    ∀ L : ℕ, 2 ≤ L → ¬ FullSwitchingReach N L f g\n",
+   "target_sha256": "d4107d8c3d1909487e86544ecedee7a52702231af8da88cb339c53a3e9283b3f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d4107d8c3d1909487e86544ecedee7a52702231af8da88cb339c53a3e9283b3f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:08:15.272833530Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Full switching reachability as in c1.",
+     "domains": "$N>1$, $L\\ge2$, $f,g\\in\\mathrm{Sym}(X)$.",
+     "quantifiers": "For all $N>1$, all commuting $f,g$, all $L\\ge2$: full switching reachability fails.",
+     "assumptions": "$N>1$, $fg=gf$.",
+     "conclusions": "Full switching reachability fails. The 'in particular' cases (one twist the identity; both powers of one permutation) are commuting pairs and are covered.",
+     "boundaries": "$N=1$ excluded (then everything holds trivially, as the source notes).",
+     "nonvacuity": "$f=\\mathrm{id}$, $g$ any permutation of $N\\ge2$ points (DPR Sections 5.3–5.4).",
+     "why_useful": "Distinguishes the spreading/splitting examples of DPR Sections 5.3–5.4 from unrestricted reachability.",
+     "prerequisites": "Necessity part of Theorem thm:main (c1): $D$ must be transitive, but here $D$ is trivial."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Commuting twists never give full switching reachability",
+     "statement": "Let $N>1$, $L\\ge2$, and let $f,g\\in\\mathrm{Sym}(X)$ commute. Then full switching reachability, as defined in c1 (from every sector of either model, alternating equilibrated switches between the $f$-model and the $g$-model give positive probability to every configuration after finitely many switches), fails. This covers the cases where one twist is the identity and where both are powers of one permutation.",
+     "motivation": "The spreading and splitting examples of Dabrowski, Poulain d'Andecy and Ragoucy (Sections 5.3–5.4) involve commuting twists. This result shows that such examples can never reach every configuration by switching.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It is stated in the context of the examples of Dabrowski, Poulain d'Andecy and Ragoucy, Sections 5.3–5.4.",
+     "contribution": "If $f$ and $g$ commute, then $H=\\langle f,g\\rangle$ is abelian, so $D=[H,H]$ is trivial. Since $N>1$, the trivial group is not transitive on $X$. By the necessity part of the main criterion (c1), full switching reachability must fail for every $L\\ge2$."
+    },
+    "zh": {
+     "title": "可交换的扭曲永不给出完全切换可达性",
+     "statement": "设 $N>1$，$L\\ge2$，$f,g\\in\\mathrm{Sym}(X)$ 可交换。则 c1 中定义的完全切换可达性（从任一模型的任一扇区出发，在 $f$-模型与 $g$-模型之间交替作平衡化切换，有限次切换后对每个构型都给出正概率）不成立。这涵盖了其中一个扭曲为恒等、或两者为同一置换的幂的情形。",
+     "motivation": "Dabrowski、Poulain d'Andecy 与 Ragoucy 的扩散与分裂例子（第 5.3–5.4 节）涉及可交换的扭曲。本结果表明这类例子通过切换永远无法到达所有构型。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。其背景是 Dabrowski、Poulain d'Andecy 与 Ragoucy 第 5.3–5.4 节的例子。",
+     "contribution": "若 $f,g$ 可交换，则 $H=\\langle f,g\\rangle$ 为阿贝尔群，故 $D=[H,H]$ 平凡。由于 $N>1$，平凡群在 $X$ 上不传递。由主判据（c1）的必要性部分，对每个 $L\\ge2$ 完全切换可达性都不成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a short, concrete statement that follows quickly from the main criterion and needs only basic group theory.",
+     "zh": "这是一个简短而具体的命题，由主判据很快得出，只需基本群论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9c680282c5d739b650b2984a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement is ∀ N>1, commuting f,g, ∀ L≥2, ¬FullSwitchingReach. It uses the same faithful reachability encoding as c1, and that is exactly the corollary. The 'in particular' cases (an identity twist, or powers of one permutation) are commuting pairs, so the general statement covers them."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "af55038144b9714900a631b12cf029068b29dbad794f6c65b17fc058f16943a7",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "e2eb837e1812c1cc634db06ea53bf0e91a7c12a0e287527d86a7727e30c2746e",
+    "audit_sha256": "c321bba25a8a6353c1e84ca3e7a1f1a204927a2c0a3f6acfd537cc662f79a2ad"
+   }
+  },
+  {
+   "id": "direct-2d3d257cceedd6027dd39fec",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 16617..16894 sha256 3a36171aa71fb2335ca28353e3b1853379b1eeed110831b75590db90e3fea432; quote_2: bytes 17058..17109 sha256 378e4dfb1453d0238ded001faf215fa1b185e0e931ff12d1f0100e6bed043dab; quote_3: bytes 6071..6344 sha256 df20f56ee03c7f9dd2f4622288dc8189a6abd7796bcc3187c7c650fa080c3659"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- `T_s(A)`: the union of all `s`-sectors meeting `A` (note, §2). -/\ndef ssepT {N L : ℕ} (s : Perm (Fin N)) (A : Set (Fin L → Fin N)) : Set (Fin L → Fin N) :=\n  {y | ∃ x ∈ A, Relation.ReflTransGen (ssepMove s) x y}\n\n/-- Support after `k` alternating equilibrated switches from the `s0`-sector of `x`\n(switches use `s1, s0, s1, …`; note, §2 and (eq:branch)). -/\ndef ssepAltSupport {N L : ℕ} (s0 s1 : Perm (Fin N)) (x : Fin L → Fin N) :\n    ℕ → Set (Fin L → Fin N)\n  | 0 => {y | Relation.ReflTransGen (ssepMove s0) x y}\n  | k + 1 => ssepT (if k % 2 = 0 then s1 else s0) (ssepAltSupport s0 s1 x k)\n\n/-- Equilibrated full switching reachability (note, §1). -/\ndef FullSwitchingReach (N L : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ x : Fin L → Fin N,\n    (∃ n, ssepAltSupport f g x n = Set.univ) ∧ (∃ n, ssepAltSupport g f x n = Set.univ)\n\n/-- Same component of the graph `Γ` (both sets of elementary moves). -/\ndef GammaRel {N L : ℕ} (f g : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ssepMove f u v ∨ ssepMove g u v) x y\n\n/-- `H = ⟨f, g⟩`. -/\ndef twistGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N)) :=\n  Subgroup.closure {f, g}\n\n/-- Transitivity of `D = [H, H]` on `X`. -/\ndef DerivedTransitive (N : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ a b : Fin N, ∃ d ∈ ⁅twistGroup f g, twistGroup f g⁆, d a = b\n\n/-- `K = ⟨(f, f⁻¹), (g, g⁻¹)⟩ ≤ H × H`. -/\ndef pairGroup {N : ℕ} (f g : Perm (Fin N)) : Subgroup (Perm (Fin N) × Perm (Fin N)) :=\n  Subgroup.closure {(f, f⁻¹), (g, g⁻¹)}\n\n/-- Transitivity of `K` on `X^2`. -/\ndef PairTransitive (N : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ p q : Fin N × Fin N, ∃ k ∈ pairGroup f g, (k.1 p.1, k.2 p.2) = q\n\n/-- `H_a = {h ∈ H : h(a) = a}`. -/\ndef twistStab {N : ℕ} (f g : Perm (Fin N)) (a : Fin N) : Subgroup (Perm (Fin N)) :=\n  twistGroup f g ⊓ MulAction.stabilizer (Perm (Fin N)) a\n\n/-- Condition (eq:two): `|K| = N^2 |K ∩ (H_a × H_a)|`. -/\ndef TwoSiteCardCond (N : ℕ) (f g : Perm (Fin N)) (a : Fin N) : Prop :=\n  Nat.card (pairGroup f g) =\n    N ^ 2 * Nat.card ↥(pairGroup f g ⊓ (twistStab f g a).prod (twistStab f g a))\n\n/-- Markov generator `M_s = ∑_{r=1}^{L} U_r - L I` (proof of cor:finite), with\n`U_r` the permutation matrix of the `r`-th elementary map; entry `(x, y)` is the\nrate from `x` to `y` (row convention). -/\nnoncomputable def ssepGenerator {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  (∑ r : Fin L, Matrix.of (fun x y => if y = ssepElemMap s r x then (1 : ℝ) else 0)) -\n    (L : ℝ) • (1 : Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ)\n\n/-- Distribution after `k` stages of evolution for strictly positive times `t 0, t 1, …`,\nthe stages using the twists `s1, s0, s1, …` alternately, starting from `μ0`\n(row vector; transition matrix of a stage is `exp(t M_s)`). -/\nnoncomputable def posTimeDist {N L : ℕ} (s0 s1 : Perm (Fin N)) (t : ℕ → ℝ)\n    (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (posTimeDist s0 s1 t μ0 k)\n      (NormedSpace.exp ((t k) • ssepGenerator (if k % 2 = 0 then s1 else s0)))\n\n/-- Alternating equilibrated support from an arbitrary initial support `A`\n(stages use `s1, s0, s1, …`). -/\ndef altSupportFrom {N L : ℕ} (s0 s1 : Perm (Fin N)) (A : Set (Fin L → Fin N)) :\n    ℕ → Set (Fin L → Fin N)\n  | 0 => A\n  | k + 1 => ssepT (if k % 2 = 0 then s1 else s0) (altSupportFrom s0 s1 A k)\n\nopen Classical in\n/-- Uniform (stationary) law on the `s`-sector of `x`. -/\nnoncomputable def sectorUniform {N L : ℕ} (s : Perm (Fin N)) (x : Fin L → Fin N) :\n    (Fin L → Fin N) → ℝ :=\n  fun y => if Relation.ReflTransGen (ssepMove s) x y then\n    1 / ({z | Relation.ReflTransGen (ssepMove s) x z}.ncard : ℝ) else 0\n\n/-- Full switching reachability with strictly positive dwell times: for every choice\nof positive times, from every sector of either model, some finite number of stages\ngives positive probability to every configuration. -/\ndef PosTimeFullReach (N L : ℕ) (f g : Perm (Fin N)) : Prop :=\n  ∀ t : ℕ → ℝ, (∀ k, 0 < t k) → ∀ x : Fin L → Fin N,\n    (∃ n, ∀ y, 0 < posTimeDist f g t (sectorUniform f x) n y) ∧\n    (∃ n, ∀ y, 0 < posTimeDist g f t (sectorUniform g x) n y)\n\n/-- Corollary (cor:finite). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ f g : Perm (Fin N),\n    -- the switching support is unchanged\n    (∀ t : ℕ → ℝ, (∀ k, 0 < t k) → ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) →\n      ∀ k, {y | 0 < posTimeDist f g t μ0 k y} = altSupportFrom f g {y | 0 < μ0 y} k) ∧\n    -- the criteria of Theorem 1 remain valid\n    (PosTimeFullReach N L f g ↔ FullSwitchingReach N L f g) ∧\n    (PosTimeFullReach N L f g ↔ ∀ x y : Fin L → Fin N, GammaRel f g x y) ∧\n    (3 ≤ L → (PosTimeFullReach N L f g ↔ DerivedTransitive N f g)) ∧\n    (L = 2 →\n      (PosTimeFullReach N L f g ↔ PairTransitive N f g) ∧\n      (PosTimeFullReach N L f g ↔ ∀ a : Fin N, TwoSiteCardCond N f g a)) ∧\n    (PosTimeFullReach N L f g → DerivedTransitive N f g) ∧\n    -- the bound `2(m-1)` for filling an initially occupied component of size `m`\n    (∀ t : ℕ → ℝ, (∀ k, 0 < t k) → ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) →\n      ∀ x, 0 < μ0 x →\n        {y | GammaRel f g x y} ⊆\n          {y | 0 < posTimeDist f g t μ0 (2 * ({z | GammaRel f g x z}.ncard - 1)) y})\n",
+   "target_sha256": "9aa6cdb8065891fe215c94cf81fbd1f1d9fdf981e6e982190675f2a7a378e2e2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9aa6cdb8065891fe215c94cf81fbd1f1d9fdf981e6e982190675f2a7a378e2e2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:08:25.478149101Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Generator $M_s=\\sum_{r=1}^L U_r-LI$ with $U_r$ the permutation matrices of the $L-1$ adjacent exchanges and the boundary involution for twist $s$; a stage of dwell time $t>0$ multiplies the row distribution by $e^{tM_s}$; stages alternate the twists. Supports, $T_s$, full reachability, $\\Gamma$, $D$, $K$, $H_a$ as in c1.",
+     "domains": "$N\\ge1$, $L\\ge2$, twists $f,g$, dwell times $t_k\\in(0,\\infty)$, nonnegative real initial vectors on $X^L$.",
+     "quantifiers": "For all $N,L,f,g$: (a) for every positive time sequence and nonnegative initial $\\mu_0$, at every stage $k$ the support equals the alternating $T$-support of $\\mathrm{supp}\\,\\mu_0$; (b) positive-time full reachability (for every positive time sequence, from every sector of either model) ⇔ equilibrated full reachability ⇔ Γ connected; for $L\\ge3$ ⇔ $D$ transitive; for $L=2$ ⇔ $K$ transitive ⇔ (eq:two) for every $a$; and it implies $D$ transitive; (c) for every positive time sequence and nonnegative $\\mu_0$, the Γ-component (size $m$) of any point with positive initial mass lies in the support after $2(m-1)$ stages.",
+     "assumptions": "Strictly positive dwell times at every stage; $N\\ge1$, $L\\ge2$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$m=1$: zero stages needed. Dwell time $0$ excluded.",
+     "nonvacuity": "Any twists and times, e.g. Example (ex:three) with $t_k=1$ and a point-mass initial law.",
+     "why_useful": "Shows the qualitative reachability results do not depend on full equilibration.",
+     "prerequisites": "Theorem thm:main (c1) and the support argument of §2; exponential series (eq:semigroup); Norris, Markov Chains, Theorem 3.2.1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Positive dwell times give the same criteria and a filling bound",
+     "statement": "Let the Markov generator of the $s$-model be $M_s=\\sum_{r=1}^{L}U_r-LI$, where $U_r$ are the permutation matrices of the $L-1$ adjacent exchanges and of the boundary involution. Replace equilibration by evolution for a strictly positive time $t_k>0$ at each alternating stage, that is, multiply the distribution by $e^{t_kM_s}$ with the twists alternating. Then, for all $N\\ge1$, $L\\ge2$ and all $f,g$: (a) for every positive time sequence and every nonnegative initial vector $\\mu_0$ on $X^L$, the support at each stage equals the alternating $T$-support of $\\operatorname{supp}\\mu_0$ (the support obtained by successively taking the union of the sectors meeting it); (b) full switching reachability for every positive time sequence is equivalent to the equilibrated version, to connectivity of $\\Gamma$, to transitivity of $D$ when $L\\ge3$, and to the $K$-criterion of c1 when $L=2$, and it implies $D$ transitive; (c) for every positive time sequence and nonnegative $\\mu_0$, if a point has positive initial mass and its $\\Gamma$-component has size $m$, then the whole component lies in the support after $2(m-1)$ stages.",
+     "motivation": "Exact equilibration at each stage is an idealization. This shows that the reachability results do not depend on it, and adds a quantitative bound on the number of switches needed.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The stagewise support statement specializes Norris's support theorem (Markov Chains, 1997, Theorem 3.2.1, p. 111).",
+     "contribution": "Because $e^{tM_s}$ has the same support pattern as the equilibration matrix for every $t>0$ (via the exponential series), each stage acts on supports exactly as in the equilibrated case. The criteria of c1 therefore carry over. Since supports increase and a simple path within a component of size $m$ has at most $m-1$ edges, at most $2(m-1)$ alternating switches fill the component."
+    },
+    "zh": {
+     "title": "正驻留时间给出相同判据及填满界",
+     "statement": "设 $s$-模型的马尔可夫生成元为 $M_s=\\sum_{r=1}^{L}U_r-LI$，其中 $U_r$ 是 $L-1$ 个相邻交换和边界对合的置换矩阵。把平衡化替换为每个交替阶段演化严格正的时间 $t_k>0$，即在交替扭曲的同时将分布乘以 $e^{t_kM_s}$。则对所有 $N\\ge1$、$L\\ge2$ 及所有 $f,g$：(a) 对任意正时间序列和 $X^L$ 上任意非负初始向量 $\\mu_0$，每个阶段的支撑集等于 $\\operatorname{supp}\\mu_0$ 的交替 $T$-支撑集（依次取与其相交的扇区之并）；(b) 对每个正时间序列的完全切换可达性，等价于平衡化版本、等价于 $\\Gamma$ 连通、$L\\ge3$ 时等价于 $D$ 传递、$L=2$ 时等价于 c1 中的 $K$-判据，并且蕴含 $D$ 传递；(c) 对任意正时间序列和非负 $\\mu_0$，若某点初始质量为正且其 $\\Gamma$-分支大小为 $m$，则整个分支在 $2(m-1)$ 个阶段之后包含于支撑集中。",
+     "motivation": "每个阶段的精确平衡化是一种理想化。本结果表明可达性结论不依赖于它，并给出所需切换次数的定量上界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。逐阶段的支撑集断言特化自 Norris 的支撑定理（Markov Chains，1997，定理 3.2.1，第 111 页）。",
+     "contribution": "由指数级数，对每个 $t>0$，$e^{tM_s}$ 与平衡化矩阵具有相同的支撑模式，因此每个阶段对支撑集的作用与平衡化情形完全一致，c1 的判据随之成立。由于支撑集递增，且大小为 $m$ 的分支内简单路径至多有 $m-1$ 条边，至多 $2(m-1)$ 次交替切换即可填满该分支。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It requires the main criterion plus matrix-exponential and support arguments, but no new group theory.",
+     "zh": "它需要主判据以及矩阵指数和支撑集论证，但不涉及新的群论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9c680282c5d739b650b2984a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The generator ∑_r [y = elemMap s r x] − L·I is the source's M_s = ∑U_r − LI in row convention. Each stage applies NormedSpace.exp(t_k • M_s) to a row vector, so this is evolution for a strictly positive time with alternating twists. Part (a) says the support equals the alternating T-support, the 'switching support remains valid' claim. Part (b) states the Theorem 1 criteria for positive-time reachability. Part (c) says the Γ-class of any initially charged point is in the support after 2(m−1) stages. That is the source's 2(m−1) bound, valid from any initial support because the twists alternate."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "f77e7019fd1113d0170d93dee29a0c305ce4a9f3d9cde528904e4b9e8f237cbf",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "051724f761c82a6f57cf7209bdc444e8b9fb93f74480780e8045d89476966ba3",
+    "audit_sha256": "2559d9a5f2b720dea2768cb89ae158626736edc7cf57a59e57ceb504e53ad811"
+   }
+  },
+  {
+   "id": "direct-543a7e1cbcb438c39c3148fe",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 18218..18717 sha256 62d52b4e406a1c64a8ceb081f025713749a3f365127cef76a54077faafd07ac4"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- `T_s(A)`: the union of all `s`-sectors meeting `A` (note, §2). -/\ndef ssepT {N L : ℕ} (s : Perm (Fin N)) (A : Set (Fin L → Fin N)) : Set (Fin L → Fin N) :=\n  {y | ∃ x ∈ A, Relation.ReflTransGen (ssepMove s) x y}\n\n/-- Same component of the union graph of all moves of the twists in `S`. -/\ndef FamRel {N L : ℕ} (S : Finset (Perm (Fin N))) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ∃ s ∈ S, ssepMove s u v) x y\n\n/-- Equilibrated support after `k` stages of the schedule `σ` (stage `k` uses\ntwist `σ k`), from the initial support `A`. -/\ndef schedSupport {N L : ℕ} (σ : ℕ → Perm (Fin N)) (A : Set (Fin L → Fin N)) :\n    ℕ → Set (Fin L → Fin N)\n  | 0 => A\n  | k + 1 => ssepT (σ k) (schedSupport σ A k)\n\n/-- Markov generator `M_s = ∑_r U_r - L I` (proof of cor:finite), row convention. -/\nnoncomputable def ssepGenerator {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  (∑ r : Fin L, Matrix.of (fun x y => if y = ssepElemMap s r x then (1 : ℝ) else 0)) -\n    (L : ℝ) • (1 : Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ)\n\n/-- Distribution after `k` stages with dwell times `t k > 0`, stage `k` using `σ k`. -/\nnoncomputable def schedDist {N L : ℕ} (σ : ℕ → Perm (Fin N)) (t : ℕ → ℝ)\n    (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (schedDist σ t μ0 k) (NormedSpace.exp ((t k) • ssepGenerator (σ k)))\n\nopen Classical in\n/-- Uniform (stationary) law on the `s`-sector of `x`. -/\nnoncomputable def sectorUniform {N L : ℕ} (s : Perm (Fin N)) (x : Fin L → Fin N) :\n    (Fin L → Fin N) → ℝ :=\n  fun y => if Relation.ReflTransGen (ssepMove s) x y then\n    1 / ({z | Relation.ReflTransGen (ssepMove s) x z}.ncard : ℝ) else 0\n\n/-- A schedule of twists from `S` in which every twist occurs infinitely often. -/\ndef FairSchedule {N : ℕ} (S : Finset (Perm (Fin N))) (σ : ℕ → Perm (Fin N)) : Prop :=\n  (∀ k, σ k ∈ S) ∧ ∀ s ∈ S, ∀ K : ℕ, ∃ k, K ≤ k ∧ σ k = s\n\n/-- Equilibrated full switching reachability along `σ`: from every sector of every\nmodel in `S`, some finite number of stages gives positive probability everywhere. -/\ndef FamFullReach (N L : ℕ) (S : Finset (Perm (Fin N))) (σ : ℕ → Perm (Fin N)) : Prop :=\n  ∀ s0 ∈ S, ∀ x : Fin L → Fin N,\n    ∃ n, schedSupport σ {y | Relation.ReflTransGen (ssepMove s0) x y} n = Set.univ\n\n/-- Positive-dwell-time full switching reachability along `σ` with times `t`. -/\ndef FamPosFullReach (N L : ℕ) (S : Finset (Perm (Fin N))) (σ : ℕ → Perm (Fin N))\n    (t : ℕ → ℝ) : Prop :=\n  ∀ s0 ∈ S, ∀ x : Fin L → Fin N, ∃ n, ∀ y, 0 < schedDist σ t (sectorUniform s0 x) n y\n\n/-- `[H, H]` is transitive on `X`. -/\ndef DerivedTransitive {N : ℕ} (H : Subgroup (Perm (Fin N))) : Prop :=\n  ∀ a b : Fin N, ∃ d ∈ ⁅H, H⁆, d a = b\n\n/-- `∑_{j : n_j > 0} B_j ≤ B = H/[H,H]` (written multiplicatively), `B_j` the image\nof the stabilizer `H_{a_j}` (thm:profile). -/\ndef occupiedStabImage {N r : ℕ} (H : Subgroup (Perm (Fin N))) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) : Subgroup (Abelianization H) :=\n  ⨆ (j : Fin r) (_ : 0 < n j), Subgroup.map (Abelianization.of) (MulAction.stabilizer H (a j))\n\n/-- `C_n = B / ∑_{j : n_j > 0} B_j`. -/\nabbrev ChargeGroup {N r : ℕ} (H : Subgroup (Perm (Fin N))) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) : Type :=\n  Abelianization H ⧸ occupiedStabImage H a n\n\nopen Classical in\n/-- `χ_n(b)` = image in `C_n` of some `h` with `b = h(a_j)`, `n_j > 0`\n(well defined by the source); `1` on unoccupied orbits (never used). -/\nnoncomputable def chargeN {N r : ℕ} (H : Subgroup (Perm (Fin N))) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) (b : Fin N) : ChargeGroup H a n :=\n  if h : ∃ j : Fin r, 0 < n j ∧ ∃ h : H, h • a j = b then\n    QuotientGroup.mk (Abelianization.of (Classical.choose (Classical.choose_spec h).2))\n  else 1\n\n/-- `Q_n(x) = ∑_i χ_n(x_i)` (multiplicatively). -/\nnoncomputable def totalChargeN {N L r : ℕ} (H : Subgroup (Perm (Fin N))) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) (x : Fin L → Fin N) : ChargeGroup H a n :=\n  ∏ i, chargeN H a n (x i)\n\n/-- `x` has `n_j` entries in the orbit `O_j = H·a_j`. -/\ndef HasProfile {N L r : ℕ} (H : Subgroup (Perm (Fin N))) (a : Fin r → Fin N)\n    (n : Fin r → ℕ) (x : Fin L → Fin N) : Prop :=\n  ∀ j : Fin r, {i : Fin L | x i ∈ MulAction.orbit H (a j)}.ncard = n j\n\n/-- Corollary (cor:family). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ S : Finset (Perm (Fin N)), S.Nonempty →\n    -- reachability criterion, equilibrated and positive dwell times\n    (3 ≤ L → ∀ σ : ℕ → Perm (Fin N), FairSchedule S σ →\n      (FamFullReach N L S σ ↔ DerivedTransitive (Subgroup.closure (S : Set (Perm (Fin N))))) ∧\n      (∀ t : ℕ → ℝ, (∀ k, 0 < t k) →\n        (FamPosFullReach N L S σ t ↔\n          DerivedTransitive (Subgroup.closure (S : Set (Perm (Fin N))))))) ∧\n    -- Theorem `thm:profile` classifies all components of the union graph\n    (3 ≤ L → ∀ (r : ℕ) (a : Fin r → Fin N),\n      (∀ b : Fin N, ∃! j : Fin r,\n        b ∈ MulAction.orbit (Subgroup.closure (S : Set (Perm (Fin N)))) (a j)) →\n      ∀ n : Fin r → ℕ, ∑ j, n j = L →\n        (∀ x y : Fin L → Fin N,\n          HasProfile (Subgroup.closure (S : Set (Perm (Fin N)))) a n x →\n          HasProfile (Subgroup.closure (S : Set (Perm (Fin N)))) a n y →\n          (FamRel S x y ↔\n            totalChargeN (Subgroup.closure (S : Set (Perm (Fin N)))) a n x =\n              totalChargeN (Subgroup.closure (S : Set (Perm (Fin N)))) a n y)) ∧\n        ({T : Set (Fin L → Fin N) |\n            ∃ x, HasProfile (Subgroup.closure (S : Set (Perm (Fin N)))) a n x ∧\n              T = {y | FamRel S x y}}.ncard =\n          Nat.card (ChargeGroup (Subgroup.closure (S : Set (Perm (Fin N)))) a n)) ∧\n        (∀ x : Fin L → Fin N, HasProfile (Subgroup.closure (S : Set (Perm (Fin N)))) a n x →\n          (({y | FamRel S x y}.ncard : ℕ) : ℚ) =\n            (1 / (Nat.card (ChargeGroup (Subgroup.closure (S : Set (Perm (Fin N)))) a n) : ℚ)) *\n              ((L.factorial : ℚ) / ∏ j, ((n j).factorial : ℚ)) *\n              ∏ j, ((MulAction.orbit (Subgroup.closure (S : Set (Perm (Fin N)))) (a j)).ncard\n                : ℚ) ^ (n j))) ∧\n    -- block bound `b(m-1)`\n    (∀ (σ : ℕ → Perm (Fin N)) (b : ℕ), (∀ k, σ k ∈ S) →\n      (∀ k, ∀ s ∈ S, ∃ i, i < b ∧ σ (k + i) = s) →\n      (∀ A : Set (Fin L → Fin N), ∀ x ∈ A,\n        {y | FamRel S x y} ⊆ schedSupport σ A (b * ({z | FamRel S x z}.ncard - 1))) ∧\n      (∀ t : ℕ → ℝ, (∀ k, 0 < t k) → ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) →\n        ∀ x, 0 < μ0 x →\n          {y | FamRel S x y} ⊆\n            {y | 0 < schedDist σ t μ0 (b * ({z | FamRel S x z}.ncard - 1)) y}))\n",
+   "target_sha256": "32f832abd7d2dbf60ad4353c8995d19325ff83e13fd29e535597d0c09d8e6662",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "32f832abd7d2dbf60ad4353c8995d19325ff83e13fd29e535597d0c09d8e6662",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:08:34.536982458Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S$ a nonempty finite set of twists, $H=\\langle S\\rangle$; union graph with the moves of every $s\\in S$; a schedule $\\sigma$ assigns a twist of $S$ to each stage; an equilibrated stage applies $T_{\\sigma_k}$ to the support, a positive-time stage multiplies by $e^{t_kM_{\\sigma_k}}$. Profile, $C_n$, $\\chi_n$, $Q_n$ as in c3 with this $H$.",
+     "domains": "$N\\ge1$, $L\\ge2$ ($L\\ge3$ for the criterion and the classification), schedules $\\sigma:\\mathbb N\\to S$, times $t_k>0$, $b\\in\\mathbb N$.",
+     "quantifiers": "For all $N,L$ and nonempty $S$: (i) if $L\\ge3$, for every schedule in which each twist occurs infinitely often: full reachability from every sector of every model in $S$ ⇔ $[H,H]$ transitive, for equilibration and for every positive time sequence; (ii) if $L\\ge3$, the profile classification of c3 holds for the union graph; (iii) for every schedule in $S$ in which every block of $b$ consecutive stages contains every twist, the component (size $m$) of each initially occupied point lies in the support after $b(m-1)$ stages, for equilibration and for positive times.",
+     "assumptions": "$S$ nonempty finite; fairness (every twist infinitely often) for (i); the block condition for (iii).",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$|S|=2$ with alternating schedule recovers c1/c3 ($b=2$). $m=1$ needs zero stages.",
+     "nonvacuity": "$S=\\{(0\\,1),(0\\,1\\,2)\\}$ with the alternating schedule ($b=2$), as in Example (ex:three).",
+     "why_useful": "Extends the criterion and the classification beyond two twists and to arbitrary fair schedules, with a quantitative filling bound.",
+     "prerequisites": "Lemma lem:coordinate and the charge proofs with generators $E_{ij}(s)$, $s\\in S$; Theorem thm:profile (c3); (eq:semigroup)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite families of twists and fair schedules",
+     "statement": "Let $S$ be a nonempty finite family of twists, $H=\\langle S\\rangle$, and let the union graph carry the moves of every $s\\in S$. A schedule assigns a twist of $S$ to each stage; each stage is either an equilibrated switch or an evolution by $e^{t_kM_{\\sigma_k}}$ with $t_k>0$. For all $N\\ge1$ and $L\\ge3$: (i) for every schedule in which each twist of $S$ occurs infinitely often, full reachability from every sector of every model in $S$ holds iff $[H,H]$ is transitive on $X$, with either equilibration or any positive time sequence; (ii) the profile-and-charge classification of c3 holds for the union graph, with this $H$; (iii) if every block of $b$ consecutive stages of the schedule contains every twist, then the component of size $m$ of any initially occupied point lies in the support after at most $b(m-1)$ stages, for equilibration and for positive times.",
+     "motivation": "The two-twist alternating setting of the original question is a special case. This extends the criterion, classification and filling bound to arbitrary finite twist families and to any schedule in which each twist recurs.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "The proofs of c2 and c3 only use the generators $E_{ij}(s)$, $s\\in S$, and the charge argument, so they go through with $H=\\langle S\\rangle$. Fairness of the schedule makes the support dynamics reach the union-graph component. The block condition gives the bound $b(m-1)$ by the same path-length argument as in c6; for $|S|=2$ alternating, $b=2$ recovers c1, c3 and c6."
+    },
+    "zh": {
+     "title": "有限扭曲族与公平调度",
+     "statement": "设 $S$ 为非空有限扭曲族，$H=\\langle S\\rangle$，并令并图带有所有 $s\\in S$ 的移动。调度为每个阶段指定 $S$ 中的一个扭曲；每个阶段为平衡化切换，或按 $e^{t_kM_{\\sigma_k}}$（$t_k>0$）演化。对所有 $N\\ge1$ 与 $L\\ge3$：(i) 对每个使 $S$ 中每个扭曲无穷次出现的调度，从 $S$ 中任一模型的任一扇区出发的完全可达性成立，当且仅当 $[H,H]$ 在 $X$ 上传递，对平衡化和任意正时间序列都如此；(ii) c3 的型与荷分类对并图成立，其中 $H$ 取上述群；(iii) 若调度中任意连续 $b$ 个阶段都包含每个扭曲，则任一初始占据点所在的大小为 $m$ 的分支在至多 $b(m-1)$ 个阶段后包含于支撑集中，对平衡化和正时间都成立。",
+     "motivation": "原问题中的两扭曲交替情形是特例。本结果把判据、分类和填满界推广到任意有限扭曲族以及每个扭曲都反复出现的任意调度。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "c2 与 c3 的证明只用到生成元 $E_{ij}(s)$（$s\\in S$）和荷的论证，因此对 $H=\\langle S\\rangle$ 同样成立。调度的公平性使支撑集动力学到达并图分支。区块条件通过与 c6 相同的路径长度论证给出界 $b(m-1)$；$|S|=2$ 交替时 $b=2$，复现 c1、c3 与 c6。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It generalizes several earlier results at once and needs the proofs of c2, c3 and c6 to be re-run with a general generating set.",
+     "zh": "它同时推广了多个先前结果，需要用一般生成集重新运行 c2、c3、c6 的证明。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-edeb97d35e55a78cc051409c"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-28ae96852ab4d61927ee520c"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-2d3d257cceedd6027dd39fec"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "S is a nonempty Finset, H = closure S, and the union graph uses all s ∈ S. 'Every twist occurs infinitely often' is encoded as FairSchedule. For L≥3, reachability from every sector of every model in S is equivalent to ⁅H,H⁆ being transitive, both with equilibration and for every positive time sequence. The c3 profile classification is restated for the family relation. The block condition ∀k ∀s∈S ∃ i<b, σ(k+i)=s gives the b(m−1) filling bound for both dynamics. Each conclusion of Corollary 7 has a matching component under the source's hypotheses, and none is strengthened."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "96c1cd27d2e752954c3ba1c38f91a3c3cfa6de5c8351d6ddd974ebe4ab539fc9",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "cc8b9355f9a3b8a43696ea07d5ef00eeb8549da748d64f67a7acbf34d8d4b58c",
+    "audit_sha256": "71dc90fd665581ff0c896aab3116a6dfb7d657bb24e254dbee80057baa735c55"
+   }
+  },
+  {
+   "id": "direct-cfe8b1a74de5536184bd5e10",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/switched-ssep-note-v2/note.tex",
+    "sha256": "f92427076971b8ec09acae079ef591534db0a8393847d40acf8ec2be063aae85",
+    "bytes": 25073,
+    "locator": "quote_1: bytes 19254..19562 sha256 47fc91cb195574a237bc008fd51a0639bef2455ccb95d6b1fbb7535171cfa0dc"
+   },
+   "lean": "import Mathlib\n\nopen Equiv\n\n/-- Elementary map number `r` of the `s`-twisted SSEP on the sites `0, …, L-1`\n(note, §1; sites are 0-indexed here, the source uses `1, …, L`).\nFor `r.val + 1 < L` it exchanges the adjacent sites `r, r+1`; for `r.val = L-1`\nit is the boundary involution (eq:boundary)\n`(x_1, …, x_L) ↦ (s⁻¹ x_L, x_2, …, x_{L-1}, s x_1)`. -/\ndef ssepElemMap {N L : ℕ} (s : Perm (Fin N)) (r : Fin L) (x : Fin L → Fin N) :\n    Fin L → Fin N :=\n  if r.val + 1 < L then\n    x ∘ Equiv.swap r ⟨(r.val + 1) % L, Nat.mod_lt _ r.pos⟩\n  else\n    Function.update\n      (Function.update x ⟨0, r.pos⟩ (s⁻¹ (x ⟨L - 1, Nat.sub_lt r.pos one_pos⟩)))\n      ⟨L - 1, Nat.sub_lt r.pos one_pos⟩ (s (x ⟨0, r.pos⟩))\n\n/-- `y` is obtained from `x` by one elementary move of the `s`-model. -/\ndef ssepMove {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  ∃ r : Fin L, y = ssepElemMap s r x\n\n/-- Same `s`-sector. -/\ndef SectorRel {N L : ℕ} (s : Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (ssepMove s) x y\n\n/-- Same component of the union graph of the moves of all twists in the list. -/\ndef UnionRel {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N)) (x y : Fin L → Fin N) : Prop :=\n  Relation.ReflTransGen (fun u v => ∃ i, ssepMove (ℓ i) u v) x y\n\nopen Classical in\n/-- Equilibration stage for twist `s`: the mass of each `s`-sector is spread uniformly\nover it (stationary laws are uniform on sectors, [DPR, Prop. 4.4]; (eq:branch)). -/\nnoncomputable def equilMatrix {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  Matrix.of fun x y =>\n    if SectorRel s x y then 1 / ({z | SectorRel s x z}.ncard : ℝ) else 0\n\n/-- Markov generator `M_s = ∑_r U_r - L I` (proof of cor:finite), row convention. -/\nnoncomputable def ssepGenerator {N L : ℕ} (s : Perm (Fin N)) :\n    Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ :=\n  (∑ r : Fin L, Matrix.of (fun x y => if y = ssepElemMap s r x then (1 : ℝ) else 0)) -\n    (L : ℝ) • (1 : Matrix (Fin L → Fin N) (Fin L → Fin N) ℝ)\n\n/-- Position in the period of stage `k`. -/\ndef periodIndex (p k : ℕ) : Fin (p + 1) := ⟨k % (p + 1), Nat.mod_lt _ (Nat.succ_pos p)⟩\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with equilibration at each stage. -/\nnoncomputable def equilDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (equilDist ℓ μ0 k) (equilMatrix (ℓ (periodIndex p k)))\n\n/-- Distribution after `k` stages, repeating the list `ℓ` with the fixed dwell time\n`τ i > 0` at position `i` of the period. -/\nnoncomputable def dwellDist {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (τ : Fin (p + 1) → ℝ) (μ0 : (Fin L → Fin N) → ℝ) : ℕ → (Fin L → Fin N) → ℝ\n  | 0 => μ0\n  | k + 1 => Matrix.vecMul (dwellDist ℓ τ μ0 k)\n      (NormedSpace.exp ((τ (periodIndex p k)) • ssepGenerator (ℓ (periodIndex p k))))\n\nopen Classical in\n/-- Mixture of uniform laws on the union-graph components weighted by the initial\nmasses: `y ↦ μ0(C(y)) / |C(y)|`. -/\nnoncomputable def limitLaw {N L p : ℕ} (ℓ : Fin (p + 1) → Perm (Fin N))\n    (μ0 : (Fin L → Fin N) → ℝ) (y : Fin L → Fin N) : ℝ :=\n  (∑ z ∈ Finset.univ.filter (fun z => UnionRel ℓ y z), μ0 z) /\n    ({z | UnionRel ℓ y z}.ncard : ℝ)\n\n/-- Corollary (cor:limit). The nonempty finite list is `ℓ 0, …, ℓ p`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (N L : ℕ), 1 ≤ N → 2 ≤ L → ∀ (p : ℕ) (ℓ : Fin (p + 1) → Perm (Fin N)),\n  ∀ μ0 : (Fin L → Fin N) → ℝ, (∀ y, 0 ≤ μ0 y) → ∑ y, μ0 y = 1 →\n    (∀ y, Filter.Tendsto (fun k => equilDist ℓ μ0 k y) Filter.atTop\n      (nhds (limitLaw ℓ μ0 y))) ∧\n    (∀ τ : Fin (p + 1) → ℝ, (∀ i, 0 < τ i) →\n      ∀ y, Filter.Tendsto (fun k => dwellDist ℓ τ μ0 k y) Filter.atTop\n        (nhds (limitLaw ℓ μ0 y)))\n",
+   "target_sha256": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1de063fbea5792e27d522805a7f01ce572ec55b5dedbea58c9cc099a0d51db85",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:08:44.394688464Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A nonempty list of twists $s_0,\\dots,s_p$ repeated periodically. Equilibration stage for twist $s$: each $s$-sector's mass is redistributed uniformly over it (uniform stationary laws, [DPR, Prop. 4.4]). Dwell stage: multiply by $e^{\\tau_i M_{s_i}}$ with fixed $\\tau_i>0$. Union graph: moves of all listed twists. Limit law $\\pi(y)=\\mu_0(C(y))/|C(y)|$, $C(y)$ the union-graph component of $y$.",
+     "domains": "$N\\ge1$, $L\\ge2$, list length $p+1\\ge1$, initial probability vector $\\mu_0$ on $X^L$, dwell times $\\tau_i>0$.",
+     "quantifiers": "For all $N,L$, lists and initial distributions: for every $y$, $\\mu_k(y)\\to\\pi(y)$ as the stage number $k\\to\\infty$, for equilibration and for every choice of positive dwell times.",
+     "assumptions": "Nonempty finite list; fixed positive dwell time per period position (dwell version); $\\mu_0$ a probability vector.",
+     "conclusions": "Convergence (entrywise, equivalently in total variation on this finite space) to the mixture of uniform laws on the union-graph components, weighted by initial masses.",
+     "boundaries": "Components of size 1 are fixed points. $L=2$ included.",
+     "nonvacuity": "Any list, e.g. $(f,g)$ of Example (ex:three) with a point-mass $\\mu_0$.",
+     "why_useful": "Identifies the long-time law of periodic switching, beyond support statements.",
+     "prerequisites": "Double stochasticity and positive diagonal of stage matrices; support identification (c6); contraction toward the uniform law."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Periodic switching converges to uniform laws on components",
+     "statement": "Fix $N\\ge1$, $L\\ge2$, a nonempty finite list of twists $s_0,\\dots,s_p$ repeated periodically, and an initial probability vector $\\mu_0$ on $X^L$. Each stage either equilibrates the current distribution uniformly on every $s$-sector, or evolves by $e^{\\tau_iM_{s_i}}$ with fixed dwell times $\\tau_i>0$ attached to the positions in the period. Let $\\mu_k$ be the distribution after $k$ stages and $C(y)$ the component of $y$ in the union graph of all listed twists. Then for every $y\\in X^L$, $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$ as $k\\to\\infty$, for equilibration and for every choice of positive dwell times. Thus $\\mu_k$ converges to the mixture of uniform laws on the union-graph components, with weights equal to their initial masses.",
+     "motivation": "The support statements say only which configurations can be reached. This identifies the long-time law of periodic switching.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the uniform stationary laws of Dabrowski, Poulain d'Andecy and Ragoucy (Proposition 4.4).",
+     "contribution": "Each stage matrix is doubly stochastic with positive diagonal, and its support identification matches c6. Such a product contracts toward the uniform law on each union-graph component, while the mass of every component is conserved. This yields convergence to the stated mixture."
+    },
+    "zh": {
+     "title": "周期切换收敛到各分支上的均匀分布",
+     "statement": "固定 $N\\ge1$、$L\\ge2$，一个非空有限扭曲列表 $s_0,\\dots,s_p$ 周期重复，以及 $X^L$ 上的初始概率向量 $\\mu_0$。每个阶段或者在每个 $s$-扇区上对当前分布作均匀平衡化，或者按 $e^{\\tau_iM_{s_i}}$ 演化，其中固定的驻留时间 $\\tau_i>0$ 对应周期内各位置。令 $\\mu_k$ 为 $k$ 个阶段后的分布，$C(y)$ 为 $y$ 在所有所列扭曲的并图中的分支。则对每个 $y\\in X^L$，当 $k\\to\\infty$ 时 $\\mu_k(y)\\to\\pi(y):=\\mu_0(C(y))/|C(y)|$，对平衡化和任意正驻留时间的选取都成立。即 $\\mu_k$ 收敛到并图各分支上均匀分布的混合，权重为各分支的初始质量。",
+     "motivation": "支撑集结论只说明哪些构型可到达。本结果刻画了周期切换的长时间极限分布。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它使用了 Dabrowski、Poulain d'Andecy 与 Ragoucy 的均匀平稳律（命题 4.4）。",
+     "contribution": "每个阶段矩阵都是双随机的且对角元为正，其支撑集刻画与 c6 一致。这类乘积在并图的每个分支上向均匀分布收缩，而每个分支的质量守恒，由此得到向所述混合分布的收敛。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is a convergence statement for products of stochastic matrices, which needs more analysis than the combinatorial results.",
+     "zh": "这是关于随机矩阵乘积的收敛命题，比组合类结果需要更多分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-2d3d257cceedd6027dd39fec"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The nonempty list is ℓ : Fin (p+1) → Perm, repeated through k mod (p+1). Equilibration spreads each sector's mass uniformly over it, matching (eq:branch) and DPR Prop 4.4. The dwell version uses a fixed τ_i>0 for each position in the period, as the source specifies. The limit law y ↦ μ0(C(y))/|C(y)| is exactly the mixture of uniform laws on union-graph components, weighted by initial mass. Convergence is entrywise along all stages. On a finite space that is the same as convergence of the distribution, and it covers all L≥2."
+   },
+   "provenance": {
+    "whole_key": "dd6ee80b6caf027b84809d07ca53f7e7e1362064f70515499736c917927362ed",
+    "child_key": "f438737d089931728e644cb8a9363f79bba937cc160ee18e26a28cbd83ed7f0c",
+    "whole_proposal_sha256": "0090674ddba7478c7cb843ef987af90a3adf81cb09093e3bc39c3082a93cf0e7",
+    "whole_audit_sha256": "7f53feb7e6a4bc7f073503b89760101bd2082bf28c116feabf7dcaaefb2eb527",
+    "proposal_sha256": "90704942aa5515315cc5859198e97cf870c075722fa49af8515247ae0cef9a8c",
+    "audit_sha256": "814cbdff46c630b6b783e17c5e3d9d856a10bc98600d7fa9f3f5b05c6c6ab364"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Components for transitive H are the fibers of Q; q = |H/(DH_a)| components of size N^L/q",
+   "reason": "trivial_specialization_of:c3 (the note states that Theorem thm:components is the one-orbit case of Theorem thm:profile: with r=1, n=(L), C_n = H/(DH_a) and Q_n = Q)."
+  }
+ ]
+}

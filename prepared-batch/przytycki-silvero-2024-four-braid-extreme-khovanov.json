@@ -1,0 +1,110 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "przytycki-silvero-2024-four-braid-extreme-khovanov",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24796667-sharp-bounds-for-a-tabulated-counterexample-to-the-przytycki-silvero-four",
+  "revision": "f585bc30a3d35a82e76b9dad4599f43837890542",
+  "tree": "5f6f2db58c841de3899bda763d6123970960a8b2"
+ },
+ "archive_sha256": "2538ea979a3a8cf62282f5afd38c80cc4fcb6f42e1e7144ceba0d849ea1876cd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24796667\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24796668\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 10740, \"sha256\": \"2538ea979a3a8cf62282f5afd38c80cc4fcb6f42e1e7144ceba0d849ea1876cd\", \"url\": \"/api/v1/collected-papers/przytycki-silvero-2024-four-braid-extreme-khovanov/files/source?version=2\"}, \"work\": \"przytycki-silvero-2024-four-braid-extreme-khovanov\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-40608f6b2b151cb91dcf1f79",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "2b4f433370b7aadf768be6dc7dbee2baec62324f98b15386bc6f7fef03a84d09",
+    "bytes": 12715,
+    "locator": "quote_1: bytes 2654..3001 sha256 3981876f01d30e9fd3aff9823f31460217536d1c0468df276b7ad982daf014fe; quote_2: bytes 1984..2133 sha256 cf1ed6bb6507715ebc4fea8aacfe60217282ff409c885cd02646acb57588be7c; quote_3: bytes 3742..3794 sha256 3a2c8e6f66a0fcda3fdd0c91dc22f85d93ec781611193faeb516e96506a3bdfa"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-! Unreduced integral Khovanov homology of the closure of a braid word, defined by the\nsigned cube exactly as in §2 (\"The signed cube and integral cancellation\") of the note:\nseam vertices `(level, lane)`, smoothings at each crossing, circles = connected components,\nlabels `1`/`X` on circles, Frobenius algebra `ℤ[X]/(X^2)`, edge sign `(-1)^b` with `b` the\nnumber of ones before the changed bit, oriented gradings `I = s - n₋`,\n`J = s + n₊ - 2 n₋ + c - 2a`. -/\n\n/-- Seam vertices: `(level, lane)`; the crossing at level `ℓ` joins seam row `ℓ` to row `ℓ+1`\n(cyclically: the last bottom row is identified with the first top row). -/\nabbrev KhV (word : List ℤ) (n : ℕ) := Fin word.length × Fin n\n\n/-- Edges contributed by the crossing at level `ℓ` in the resolution `mask` (bits set to `1`).\nAt a positive generator the `0`-smoothing is vertical and the `1`-smoothing is a cup and a cap\njoining the two adjacent lanes `left, left+1`; at a negative generator `0` and `1` are\ninterchanged. All other lanes are vertical. -/\ndef khLevelAdj (word : List ℤ) (n : ℕ) (mask : Finset (Fin word.length))\n    (ℓ : Fin word.length) (a b : KhV word n) : Prop :=\n  let g := word.get ℓ\n  let left : ℕ := g.natAbs - 1\n  let cupcap : Prop := (ℓ ∈ mask ↔ 0 < g)\n  (¬ (cupcap ∧ (a.2.val = left ∨ a.2.val = left + 1)) ∧\n      a.1 = ℓ ∧ b.1 = finRotate word.length ℓ ∧ a.2 = b.2) ∨\n  (cupcap ∧ ((a.1 = ℓ ∧ b.1 = ℓ) ∨\n      (a.1 = finRotate word.length ℓ ∧ b.1 = finRotate word.length ℓ)) ∧\n      a.2.val = left ∧ b.2.val = left + 1)\n\n/-- Seam-graph adjacency of the resolution `mask`. -/\ndef khAdj (word : List ℤ) (n : ℕ) (mask : Finset (Fin word.length)) (a b : KhV word n) : Prop :=\n  ∃ ℓ, khLevelAdj word n mask ℓ a b\n\n/-- Resolution circles = connected components of the seam graph. -/\nabbrev KhCirc (word : List ℤ) (n : ℕ) (mask : Finset (Fin word.length)) :=\n  Quot (khAdj word n mask)\n\n/-- Enhanced states: a resolution together with a label on each circle (`true` = `X`). -/\nabbrev KhSt (word : List ℤ) (n : ℕ) :=\n  Σ m : Finset (Fin word.length), (KhCirc word n m → Bool)\n\n/-- number of negative crossings -/\ndef khNNeg (word : List ℤ) : ℕ := word.countP (fun g => decide (g < 0))\n/-- number of positive crossings -/\ndef khNPos (word : List ℤ) : ℕ := word.countP (fun g => decide (0 < g))\n/-- writhe -/\ndef khWrithe (word : List ℤ) : ℤ := (khNPos word : ℤ) - khNNeg word\n\n/-- normalized oriented cohomological grading `I = s - n₋` -/\ndef khIgr (word : List ℤ) (n : ℕ) (σ : KhSt word n) : ℤ := (σ.1.card : ℤ) - khNNeg word\n\n/-- normalized oriented quantum grading `J = s + n₊ - 2 n₋ + c - 2a` -/\nnoncomputable def khJgr (word : List ℤ) (n : ℕ) (σ : KhSt word n) : ℤ :=\n  (σ.1.card : ℤ) + khNPos word - 2 * khNNeg word + Nat.card (KhCirc word n σ.1)\n    - 2 * Nat.card {c : KhCirc word n σ.1 // σ.2 c = true}\n\n/-- Label of the circle through vertex `v` in state `σ`. -/\ndef khLab (word : List ℤ) (n : ℕ) (σ : KhSt word n) (v : KhV word n) : Bool :=\n  σ.2 (Quot.mk _ v)\n\n/-- Matrix coefficient of the Khovanov differential from `σ` to `τ`: nonzero only if `τ` is\nobtained by changing one bit `k` from `0` to `1`; then it is `(-1)^b` (`b` = ones before `k`)\nwhen the labels agree on all circles not touched by the change and the quantum grading is\npreserved. (For `ℤ[X]/(X^2)` with `m(1⊗1)=1, m(1⊗X)=m(X⊗1)=X, m(X⊗X)=0,\nΔ(1)=1⊗X+X⊗1, Δ(X)=X⊗X` these are exactly the nonzero coefficients, all equal to `1`.) -/\nnoncomputable def khCoeff (word : List ℤ) (n : ℕ) (σ τ : KhSt word n) : ℤ :=\n  ∑ k ∈ Finset.univ.filter (fun k => k ∉ σ.1 ∧ τ.1 = insert k σ.1),\n    if khJgr word n σ = khJgr word n τ ∧\n        (∀ v : KhV word n,\n          {u | Relation.EqvGen (khAdj word n σ.1) v u} =\n            {u | Relation.EqvGen (khAdj word n τ.1) v u} →\n          khLab word n σ v = khLab word n τ v)\n    then (-1 : ℤ) ^ (σ.1.filter (fun j => j < k)).card else 0\n\n/-- Chain group in bidegree `(I, J)`: free abelian group on enhanced states of that bidegree. -/\nabbrev KhC (word : List ℤ) (n : ℕ) (I J : ℤ) :=\n  {σ : KhSt word n // khIgr word n σ = I ∧ khJgr word n σ = J} →₀ ℤ\n\n/-- The differential `C^{I,J} → C^{I',J}` (used with `I' = I + 1`). -/\nnoncomputable def khD (word : List ℤ) (n : ℕ) (I I' J : ℤ) :\n    KhC word n I J →ₗ[ℤ] KhC word n I' J :=\n  Finsupp.linearCombination ℤ (fun σ =>\n    Finsupp.ofSupportFinite (fun τ => khCoeff word n σ.1 τ.1) (Set.toFinite _))\n\n/-- Unreduced integral Khovanov homology `H^{I,J}` of the closed braid diagram. -/\nabbrev KhH (word : List ℤ) (n : ℕ) (I J : ℤ) :=\n  LinearMap.ker (khD word n I (I + 1) J) ⧸\n    (LinearMap.range (khD word n (I - 1) I J)).comap\n      (LinearMap.ker (khD word n I (I + 1) J)).subtype\n\n/-- The braid word `(1,2,1,1,-3,2,2,-3,2,1,2)` on four strands. -/\ndef theWord : List ℤ := [1, 2, 1, 1, -3, 2, 2, -3, 2, 1, 2]\n\n/-- Graded list of Corollary 1.6 of Przytycki–Silvero, as rank functions on framed\nhomological degrees: `0`, `ℤ` in one degree, or `ℤ[k] ⊕ ℤ^r[i]` with `k ≥ i`, `1 ≤ r ≤ 3`. -/\ndef allowedPattern (a : ℤ → ℕ) : Prop :=\n  (∀ e, a e = 0) ∨\n  (∃ k, ∀ e, a e = if e = k then 1 else 0) ∨\n  (∃ k i r : ℤ, i ≤ k ∧ 1 ≤ r ∧ r ≤ 3 ∧\n    ∀ e, (a e : ℤ) = (if e = k then 1 else 0) + (if e = i then r else 0))\n\n/-- Framed gradings (Przytycki–Silvero, Remark 2.1): `i = w - 2I`, `j = 3w - 2J`. -/\ndef wishpool_target_prop : Prop :=\n  let w := khWrithe theWord\n  -- framed rows below `-13` vanish\n  (∀ I J : ℤ, 3 * w - 2 * J < -13 → Subsingleton (KhH theWord 4 I J)) ∧\n  -- the framed row `j = -13` is `ℤ^2[-3] ⊕ ℤ[-5]`\n  (∀ I J : ℤ, 3 * w - 2 * J = -13 →\n      (w - 2 * I = -3 → Nonempty (KhH theWord 4 I J ≃ₗ[ℤ] (Fin 2 → ℤ))) ∧\n      (w - 2 * I = -5 → Nonempty (KhH theWord 4 I J ≃ₗ[ℤ] ℤ)) ∧\n      (w - 2 * I ≠ -3 → w - 2 * I ≠ -5 → Subsingleton (KhH theWord 4 I J))) ∧\n  -- hence the first nonzero row violates the graded list of Corollary 1.6\n  (∀ J : ℤ, 3 * w - 2 * J = -13 →\n      ¬ ∃ a : ℤ → ℕ, allowedPattern a ∧\n        ∀ e : ℤ, (∀ I : ℤ, w - 2 * I = e →\n            Nonempty (KhH theWord 4 I J ≃ₗ[ℤ] (Fin (a e) → ℤ))) ∧\n          ((∀ I : ℤ, w - 2 * I ≠ e) → a e = 0))\n",
+   "target_sha256": "01a4c0e064587fc7179e508e99ae01cdb26107b24de666c5b757f4e68db437f0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01a4c0e064587fc7179e508e99ae01cdb26107b24de666c5b757f4e68db437f0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:54:32.287282816Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D$ is the closure of the 4-strand braid word $(1,2,1,1,-3,2,2,-3,2,1,2)$ ($\\pm k$ = $\\sigma_k^{\\pm1}$), with $n_+=9$, $n_-=2$, writhe $w=7$. Unreduced integral Khovanov homology of $D$ is the cohomology of the Khovanov cube (Khovanov, Bar-Natan) as described in §2 of the note: at each of the 11 cyclic levels take 4 seam vertices; at a positive generator the 0-smoothing is vertical and the 1-smoothing joins the two adjacent lanes by a cup and a cap, at a negative generator 0 and 1 are interchanged; other lanes vertical; the last bottom seam row is identified with the first top row; resolution circles are the connected components. An enhanced state is a resolution (set of 1-bits, $s$ = number of them) plus a label 1 or $X$ on each circle ($c$ circles, $a$ labelled $X$). Oriented gradings $I=s-n_-$, $J=s+n_+-2n_-+c-2a$ $(=s+5+c-2a)$. The differential changes one bit $0\\to1$ with sign $(-1)^b$, $b$ = number of ones before the changed bit, acting by multiplication $m$ of $\\mathbb Z[X]/(X^2)$ on merges and $\\Delta(1)=1\\otimes X+X\\otimes1$, $\\Delta(X)=X\\otimes X$ on splits, other labels fixed. Framed gradings (Przytycki–Silvero Remark 2.1): $i=w-2I$, $j=3w-2J$. The graded list of PS Corollary 1.6 for a row: $0$; $\\mathbb Z$ in one degree; or $\\mathbb Z[k]\\oplus\\mathbb Z^r[i]$ with $k\\ge i$, $1\\le r\\le 3$.",
+     "domains": "Gradings $I,J,i,j\\in\\mathbb Z$; homology groups are $\\mathbb Z$-modules.",
+     "quantifiers": "For all framed quantum degrees $j<-13$ and all homological degrees, $\\mathrm{Kh}_{*,j}(D)=0$; for $j=-13$: degree $-3$ is $\\mathbb Z^2$, degree $-5$ is $\\mathbb Z$, all other degrees $0$; and there is no allowed pattern from the graded list matching this row.",
+     "assumptions": "None beyond the specific braid word and the standard definitions above.",
+     "conclusions": "$\\mathrm{Kh}_{*,j}(D)=0$ for $j<-13$ and $\\mathrm{Kh}_{*,-13}(D)\\cong\\mathbb Z^2[-3]\\oplus\\mathbb Z[-5]$ (equivalently, in oriented gradings, $H^{I,J}=0$ for $J>17$, $H^{5,17}\\cong\\mathbb Z^2$, $H^{6,17}\\cong\\mathbb Z$, other $H^{I,17}=0$). Hence the row $j=-13$ (the first nonzero framed row) is not of the form allowed by PS Corollary 1.6; the braid index of the closure is at most 4 because it is a 4-braid.",
+     "boundaries": "The row $j=-13$ itself is included in the second statement; strict inequality $j<-13$ in the vanishing statement. The case $k=i$ of the allowed list is included (it would be $\\mathbb Z^{r+1}$ in one degree), and still does not match two occupied degrees.",
+     "nonvacuity": "Concrete statement about one explicit diagram; the chain groups are nonzero (the note's table: at $J=17$, $n_s=9,122,277,243,88,10$ for $s=6,\\dots,11$), and the homology claimed is nonzero.",
+     "why_useful": "Gives a counterexample to the graded braid-index question of Przytycki–Silvero (§9.1): a link of braid index at most (indeed exactly) four whose first nonzero Khovanov row lies outside the graded list of Corollary 1.6.",
+     "prerequisites": "Definition of Khovanov homology (Khovanov 2000, Bar-Natan 2002); framing conversion of PS Remark 2.1; integral Gaussian-elimination (unit cancellation) argument of §2, checked by verify.py; PS Corollary 1.6 for the graded list."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The extreme Khovanov row of a closed four-braid that falls outside the Przytycki–Silvero list",
+     "statement": "Let $D$ be the closure of the 4-strand braid with signed generators $(1,2,1,1,-3,2,2,-3,2,1,2)$, where $\\pm k$ means $\\sigma_k^{\\pm1}$; it has $n_+=9$ positive and $n_-=2$ negative crossings, so the writhe is $w=7$. Khovanov homology is taken over $\\mathbb Z$, unreduced, from the signed Khovanov cube of this diagram. Its enhanced states are resolutions with each circle labelled $1$ or $X$. The differential uses the multiplication and comultiplication of $\\mathbb Z[X]/(X^2)$, with $\\Delta(1)=1\\otimes X+X\\otimes 1$ and $\\Delta(X)=X\\otimes X$. The oriented gradings are $I=s-n_-$ and $J=s+n_+-2n_-+c-2a$, where $s$ is the number of 1-bits, $c$ the number of circles and $a$ the number of circles labelled $X$. The framed gradings are $i=w-2I$ and $j=3w-2J$ (Przytycki–Silvero, Remark 2.1). The claim is that $\\mathrm{Kh}_{*,j}(D)=0$ for all $j<-13$, and that $\\mathrm{Kh}_{*,-13}(D)\\cong \\mathbb Z^2[-3]\\oplus\\mathbb Z[-5]$. That is, the group is $\\mathbb Z^2$ in framed degree $-3$, $\\mathbb Z$ in framed degree $-5$, and $0$ in every other degree. In oriented gradings this reads $H^{I,J}=0$ for $J>17$, $H^{5,17}\\cong\\mathbb Z^2$, $H^{6,17}\\cong\\mathbb Z$, and $H^{I,17}=0$ otherwise. Consequently this first nonzero row is not of any form allowed by Przytycki–Silvero Corollary 1.6. The allowed forms are $0$; $\\mathbb Z$ in one degree; or $\\mathbb Z[k]\\oplus\\mathbb Z^r[i]$ with $k\\ge i$ and $1\\le r\\le 3$.",
+     "motivation": "Przytycki and Silvero (2024, Corollary 1.6 and §9.1) list the possible graded groups in the lowest nonzero row of the Khovanov homology of a closed four-braid. They ask whether a link whose first nonzero row falls outside that list must have braid index greater than four. A single explicit braid whose closure has such a row answers this question negatively.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The braid is tabulated by Livingston and Moore (LinkInfo, L11n294), and the integral groups appear in the Knot Atlas. The graded list (Corollary 1.6) and the braid-index question (§9.1) are due to Przytycki and Silvero (2024).",
+     "contribution": "The proof performs integral Gaussian elimination, cancelling unit entries, in the signed Khovanov cube of the closure at the lowest quantum level. The note's table records the chain-group ranks at $J=17$. The elimination leaves $\\mathbb Z^2$ in one homological degree and $\\mathbb Z$ in the next, and nothing at lower quantum degree. The note's script verify.py checks this computation. Since the diagram is a 4-braid, the braid index is at most four, so the Przytycki–Silvero graded-list conjecture fails."
+    },
+    "zh": {
+     "title": "闭四辫子的极端 Khovanov 行落在 Przytycki–Silvero 列表之外",
+     "statement": "设 $D$ 为带符号生成元 $(1,2,1,1,-3,2,2,-3,2,1,2)$ 的 4 股辫子的闭包，其中 $\\pm k$ 表示 $\\sigma_k^{\\pm1}$；它有 $n_+=9$ 个正交叉点和 $n_-=2$ 个负交叉点，故扭绞数（writhe）为 $w=7$。Khovanov 同调取整系数、非约化，由该图的带符号 Khovanov 立方体定义。其增强状态是在每个圈上标记 $1$ 或 $X$ 的分解。微分使用 $\\mathbb Z[X]/(X^2)$ 的乘法与余乘法，其中 $\\Delta(1)=1\\otimes X+X\\otimes 1$，$\\Delta(X)=X\\otimes X$。定向分次为 $I=s-n_-$，$J=s+n_+-2n_-+c-2a$，其中 $s$ 为取值为 1 的比特数，$c$ 为圈数，$a$ 为标记为 $X$ 的圈数。framed 分次为 $i=w-2I$，$j=3w-2J$（Przytycki–Silvero，Remark 2.1）。命题是：对所有 $j<-13$ 有 $\\mathrm{Kh}_{*,j}(D)=0$，且 $\\mathrm{Kh}_{*,-13}(D)\\cong \\mathbb Z^2[-3]\\oplus\\mathbb Z[-5]$。即该群在 framed 次数 $-3$ 处为 $\\mathbb Z^2$，在 framed 次数 $-5$ 处为 $\\mathbb Z$，其余次数为 $0$。用定向分次表示即：$J>17$ 时 $H^{I,J}=0$，$H^{5,17}\\cong\\mathbb Z^2$，$H^{6,17}\\cong\\mathbb Z$，且 $H^{I,17}$ 在其余 $I$ 处为 $0$。因此这个第一个非零行不属于 Przytycki–Silvero 推论 1.6 允许的任何形式。允许的形式为：$0$；某一个次数上的 $\\mathbb Z$；或 $\\mathbb Z[k]\\oplus\\mathbb Z^r[i]$，其中 $k\\ge i$，$1\\le r\\le 3$。",
+     "motivation": "Przytycki 与 Silvero（2024，推论 1.6 及 §9.1）列出了闭四辫子的 Khovanov 同调最低非零行可能出现的分次群。他们问：若一个链环的第一个非零行落在该列表之外，其辫指数是否必大于四。一个闭包具有这种行的显式辫子，就给出了该问题的否定回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。该辫子由 Livingston 与 Moore 列表给出（LinkInfo，L11n294），整系数同调群见于 Knot Atlas。分次列表（推论 1.6）与辫指数问题（§9.1）来自 Przytycki 与 Silvero（2024）。",
+     "contribution": "证明在最低量子分次层上对闭包的带符号 Khovanov 立方体做整系数高斯消元，即消去单位元素。文中的表格给出了 $J=17$ 处链群的秩。消元后在一个同调次数上剩下 $\\mathbb Z^2$，在下一个次数上剩下 $\\mathbb Z$，更低的量子次数上没有任何剩余。文中脚本 verify.py 验证了该计算。该图是 4-辫子，故辫指数至多为四，Przytycki–Silvero 的分次列表猜想不成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the paper's only formalized target and a concrete statement about one explicit diagram, so it is self-contained.",
+     "zh": "这是本文唯一的形式化目标，是关于一个显式图的具体命题，自成一体。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean file builds the signed Khovanov cube from scratch exactly as §2 of the note and verify.py describe: seam vertices (level, lane), cyclic identification via `finRotate`, cup-cap at level ℓ iff `(ℓ ∈ mask ↔ 0 < g)` on lanes |g|-1, |g| with other lanes vertical, circles as connected components (`Quot` of the adjacency), gradings `I = s - n₋` and `J = s + n₊ - 2n₋ + c - 2a` (= s+5+c-2a here), and sign `(-1)^{#ones before k}`. The coefficient rule 'labels agree on unchanged circles and J is preserved' reproduces precisely m(1⊗1)=1, m(1⊗X)=m(X⊗1)=X, m(X⊗X)=0, Δ(1)=1⊗X+X⊗1, Δ(X)=X⊗X, since every edge of a planar annular closure is a merge or a split; homology is ker d_I / (range d_{I-1} ∩ ker), with the incoming map correctly typed as `khD (I-1) I J`. With w = 7, `3w - 2J < -13` is J > 17 (vanishing for all I), `3w - 2J = -13` is J = 17, and i = -3, -5 are I = 5, 6, giving ℤ^2, ℤ and zero elsewhere, which is exactly Kh_{*,-13} ≅ ℤ^2[-3] ⊕ ℤ[-5]; `allowedPattern` encodes 0, ℤ in one degree, or ℤ[k] ⊕ ℤ^r[i] with i ≤ k, 1 ≤ r ≤ 3 as stated in §1, and the third conjunct correctly says the row matches no allowed rank function. The statement is a concrete, nonvacuous claim about one explicit diagram, and the main_result role is correct."
+   },
+   "provenance": {
+    "whole_key": "15a4cdecc7abd950138e3cc2941714d8f91e063f1b7e56e0cf0c082a338c76aa",
+    "child_key": "cc4c891bcc1f19f101a24b498cf5477ebe2485e4bc37bec99d79928706efc5c5",
+    "whole_proposal_sha256": "80ab106ddfac22ffc9bc78e6d7e3dd1cd37d8415d8a45f9082cadb06adb4b825",
+    "whole_audit_sha256": "b8b91fc3515f2b3621ce8240afd0af9322c397c7aaef0c43f0f8f6c885b56ecc",
+    "proposal_sha256": "2d1782336a1873cdb37e15a098c8dec7de140b183c60fe2b87e3542fe44dc823",
+    "audit_sha256": "ab4026ffcba047510c952319945e6cca412725a8bb6fd6eddd393d3402309669"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Braid index 4, crossing number 11, and every 11-crossing diagram has 4 Seifert circles and writhe 7",
+   "reason": "not_formalizable_now: the statement quantifies over all diagrams/braid representatives of an oriented link up to isotopy (braid index, crossing number, all minimal diagrams with their Seifert circles and writhe). Mathlib has no notion of links in S^3, link isotopy, link diagrams, Reidemeister/Markov equivalence, Seifert circles or the HOMFLY polynomial (used via Morton's bounds), so a faithful closed statement cannot be expressed without building that whole theory; replacing isotopy by an ad hoc combinatorial equivalence would be an unfaithful simplification."
+  }
+ ]
+}

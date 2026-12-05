@@ -1,0 +1,1016 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "das-mohanty-singular-squared-distance-laplacian",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23965055-resolving-das-mohanty-s-concluding-conjecture-ela-40-2024-p-488-on-the",
+  "revision": "d267057fb9d2a10ee4ff62ce7d31dc8a1fdc84e8",
+  "tree": "0dfdf63ef3dacc4589e8dccf238284f55fb36bd4"
+ },
+ "archive_sha256": "3d48172d292c85820257cb69fba86130bfc1005bd1a5984c46b0740e68ae2a80",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23965055\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23965056\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21673, \"sha256\": \"3d48172d292c85820257cb69fba86130bfc1005bd1a5984c46b0740e68ae2a80\", \"url\": \"/api/v1/collected-papers/das-mohanty-singular-squared-distance-laplacian/files/source?version=2\"}, \"work\": \"das-mohanty-singular-squared-distance-laplacian\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-63a4c11ad97e5c0af23d00a8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 3563..3752 sha256 b748c4dd9444c8a41096d774d8d8e9b4a383f67acf23403c5fad09b5abdcf0e5; quote_2: bytes 3274..3491 sha256 f1365b75ce1dd705ed198913b4875ae0d780a27f5baf07e445e64c7b74896a84"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §1: cof Δ = sum of all cofactors = sum of all entries of adj Δ.\nnoncomputable def dmCof (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ x, ∑ y, (dmDelta t n).adjugate x y\n\n-- Source §1: N = ∑ n_i, s = card {i : n_i ≥ 2}, h = card {i : n_i = 1}.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\ndef dmS (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => 2 ≤ n i)).card\n\ndef dmH (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => n i = 1)).card\n\n-- Inertia (positive, zero, negative), counted with algebraic multiplicity\n-- as roots of the characteristic polynomial.\nnoncomputable def posIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => 0 < x)).card\n\nnoncomputable def zeroIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  M.charpoly.roots.count 0\n\nnoncomputable def negIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => x < 0)).card\n\n-- Theorem 1 (Das–Mohanty's concluding conjecture).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    (dmDelta t n).det = 0 →\n      dmCof t n ≠ 0 ∧\n      (dmL t n).charpoly.roots.filter (fun x => 0 < x)\n        = Multiset.replicate (dmN t n - t) (1/4 : ℝ)\n          + Multiset.replicate (dmH t n - 1) (1 : ℝ) ∧\n      posIdx (dmL t n) + dmS t n + 1 = dmN t n ∧\n      zeroIdx (dmL t n) = 1 ∧\n      negIdx (dmL t n) = dmS t n\n",
+   "target_sha256": "011fea22de1ce2a05e32e55275ddc4a8ac25c934265bbdaf617a0f6e062f16df",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "011fea22de1ce2a05e32e55275ddc4a8ac25c934265bbdaf617a0f6e062f16df",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:52.169981179Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G=K_{n_1,\\dots,n_t}$, vertex set the disjoint union of parts $V_i$ with $|V_i|=n_i$. $N=\\sum n_i$, $s=\\#\\{i:n_i\\ge2\\}$, $h=\\#\\{i:n_i=1\\}$. $\\Delta$: squared-distance matrix, entries 0 on the diagonal, 4 between distinct vertices of the same part, 1 between different parts. $\\cof\\Delta$: sum of all cofactors of $\\Delta$ (= sum of all entries of $\\operatorname{adj}\\Delta$). $d_i=3n_i-4$; for $S\\subseteq\\{1..t\\}$, $\\Phi_S=\\prod_{i\\in S}d_i$, $\\Psi_S=\\sum_{i\\in S}n_i\\prod_{j\\in S\\setminus\\{i\\}}d_j$, $\\Theta_S=\\Phi_S+\\Psi_S$; subscript $-i$ / $-i,-j$ means the list with those parts omitted, unsubscripted means full list. $L$ is defined entrywise: $L_{uu}=((n_i-1)\\Theta_{-i}+2(n_i-3)\\Psi_{-i})/(4\\Psi)$ for $u\\in V_i$; $L_{uv}=-(\\Theta_{-i}+2\\Psi_{-i})/(4\\Psi)$ for $u\\ne v$ in $V_i$; $L_{uv}=\\Phi_{-i,-j}/\\Psi$ for $u\\in V_i,v\\in V_j,i\\ne j$. Inertia $\\In=$ (number of positive, zero, negative eigenvalues) with algebraic multiplicity.",
+     "domains": "$t\\in\\mathbb{N}$, $n:\\{1..t\\}\\to\\mathbb{N}$; matrices real, indexed by vertices.",
+     "quantifiers": "For all $t$ and all part-size vectors $n$ (with $t\\ge2$, $n_i\\ge1$): if $\\det\\Delta=0$ then the conclusions hold.",
+     "assumptions": "$t\\ge2$; every $n_i\\ge1$; $\\det\\Delta=0$.",
+     "conclusions": "$\\cof\\Delta\\ne0$; the multiset of positive eigenvalues of $L$ is $(1/4)$ with multiplicity $N-t$ together with $1$ with multiplicity $h-1$; $\\In(L)=(N-s-1,1,s)$.",
+     "boundaries": "The singular case forces $h\\ge2$ and $s\\ge1$ (shown in the proof), so $h-1\\ge1$; $N-t=0$ is possible only if all parts were singletons, which is excluded, so $N-t\\ge1$.",
+     "nonvacuity": "The paper's verify.py reports 11 singular cases among part-size lists with entries ≤8 and $N\\le24$; singular means $R=-1$, i.e. $\\sum_{n_i\\ge2}n_i/(3n_i-4)=h-1$, e.g. $n=(1,1,2)$: $2/2=1=h-1$.",
+     "why_useful": "Settles both clauses of the concluding conjecture of Das–Mohanty, ELA 40 (2024), p. 488.",
+     "prerequisites": "Lemma 2 (rank-one representation, $R=-1$ in the singular case), Theorem 3 (inertia for $R\\ne0$), determinant/cofactor formulas (eq:det), spectral theorem for real symmetric matrices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Das–Mohanty conjecture: spectrum and inertia of L when Δ is singular",
+     "statement": "Let $G=K_{n_1,\\dots,n_t}$ ($t\\ge2$, all $n_i\\ge1$), $N=\\sum n_i$, $s=\\#\\{i:n_i\\ge2\\}$, $h=\\#\\{i:n_i=1\\}$. $\\Delta$ is the squared-distance matrix (0 on the diagonal, 4 between distinct vertices of the same part, 1 between different parts), $\\operatorname{cof}\\Delta$ is the sum of all cofactors of $\\Delta$, and $L$ is the Das–Mohanty matrix of eq. (3.7), defined from $d_i=3n_i-4$ via $\\Phi,\\Psi,\\Theta$. Inertia $\\operatorname{In}$ = (numbers of positive, zero, negative eigenvalues, with multiplicity). If $\\det\\Delta=0$, then $\\operatorname{cof}\\Delta\\ne0$ (so $L$ is defined), the positive eigenvalues of $L$ are exactly $1/4$ with multiplicity $N-t$ and $1$ with multiplicity $h-1$, and $\\operatorname{In}(L)=(N-s-1,1,s)$.",
+     "motivation": "Das and Mohanty defined a Laplacian-like matrix $L$ for the squared-distance matrix of a complete multipartite graph. When $\\Delta$ is singular it cannot be inverted, and the spectrum and inertia of $L$ were left as a conjecture.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; conjectured by J. Das and S. Mohanty (ELA 40 (2024), p. 488), using their matrix (3.7).",
+     "contribution": "The proof writes $L=A+zz^T/R$ with $A=-B^{-1}$, which avoids inverting $\\Delta$; in the singular case $R=-1$, so $L=A-zz^T$. A congruence argument (Sylvester's law of inertia) gives the inertia, and the decomposition into partwise-zero-sum and partwise-constant vectors gives the eigenvalues $1/4$ and $1$ with their multiplicities."
+    },
+    "zh": {
+     "title": "Das–Mohanty 猜想：Δ 奇异时 L 的谱与惯性指数",
+     "statement": "设 $G=K_{n_1,\\dots,n_t}$（$t\\ge2$，所有 $n_i\\ge1$），$N=\\sum n_i$，$s=\\#\\{i:n_i\\ge2\\}$，$h=\\#\\{i:n_i=1\\}$。$\\Delta$ 为平方距离矩阵（对角线为0，同一部分内不同顶点之间为4，不同部分之间为1），$\\operatorname{cof}\\Delta$ 为 $\\Delta$ 所有代数余子式之和，$L$ 为 Das–Mohanty 论文式 (3.7) 中的矩阵，由 $d_i=3n_i-4$ 通过 $\\Phi,\\Psi,\\Theta$ 定义。惯性指数 $\\operatorname{In}$ = （正、零、负特征值个数，计重数）。若 $\\det\\Delta=0$，则 $\\operatorname{cof}\\Delta\\ne0$（故 $L$ 有定义），$L$ 的正特征值恰为 $1/4$（重数 $N-t$）与 $1$（重数 $h-1$），且 $\\operatorname{In}(L)=(N-s-1,1,s)$。",
+     "motivation": "Das 与 Mohanty 为完全多部图的平方距离矩阵定义了类 Laplace 矩阵 $L$。当 $\\Delta$ 奇异时无法求逆，$L$ 的谱与惯性指数曾作为猜想留下。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；该猜想由 J. Das 和 S. Mohanty 提出（ELA 40 (2024)，第488页），使用其矩阵 (3.7)。",
+     "contribution": "证明将 $L$ 写成 $L=A+zz^T/R$，其中 $A=-B^{-1}$，从而无需对 $\\Delta$ 求逆；奇异情形下 $R=-1$，故 $L=A-zz^T$。通过合同变换（Sylvester 惯性定律）得到惯性指数，并利用按部分和为零的向量与按部分取常数的向量的分解得到特征值 $1/4$ 和 $1$ 及其重数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result of the note, but its proof rests on c2 and c3.",
+     "zh": "本文的核心结果，但其证明依赖 c2 与 c3。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-430ef470bd84be241d46c2d1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "dmDelta (0 on diagonal, 4 within a part, 1 across parts), dmd = 3n_i-4, dmPhi/dmPsi/dmTheta over Finsets with Finset.univ.erase for the omitted-list subscripts, and the three cases of dmL reproduce eq. (source) literally: ((n_i-1)Θ_{-i}+2(n_i-3)Ψ_{-i})/(4Ψ), -(Θ_{-i}+2Ψ_{-i})/(4Ψ), Φ_{-i,-j}/Ψ. The hypotheses 2 ≤ t, n_i ≥ 1, det Δ = 0 match Theorem 1. The conclusion contains cof Δ ≠ 0 (so Ψ = ΦR ≠ 0 and L is the literal matrix), the positive part of charpoly.roots equals replicate (N-t) (1/4) + replicate (h-1) 1, and In(L) = (N-s-1,1,s) written additively. Since L is real symmetric its charpoly splits over ℝ, so root counts are the algebraic multiplicities. The ℕ subtractions N-t and h-1 are not truncated, because N ≥ t and h ≥ 2 in the singular case. The closing 'in particular' sentence is a remark and adds no further content."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "80b828a7e7d29c581fd09ec8b94288f0f98faf1b72f857cc3e8845e6d93db9ec",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "1a99c9e733736b5031bfb203d3002f20489bbcc2d0bb4a720c6f90d85a3baaad",
+    "audit_sha256": "07ccb57bfcdbed98ad55c336b172f94ced52bc9a33c39eca8e864975603fb685"
+   }
+  },
+  {
+   "id": "direct-3070a49f86ea69b3b99adc9a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 5908..6152 sha256 f3aad184abc2615a319f1cf0b463acf205d424c85c8d4f90e3e703d9d48ce5fa; quote_2: bytes 4816..4928 sha256 345ccc5c9e2df5466127b85e572e8e45cde9084a6c034edcec9142f86fad8b10"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §1: cof Δ = sum of all cofactors = sum of all entries of adj Δ.\nnoncomputable def dmCof (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ x, ∑ y, (dmDelta t n).adjugate x y\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §2: B = diag(3 J_{n_i} - 4 I_{n_i}) (block diagonal over the parts).\ndef dmB (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then -1 else if x.1 = y.1 then 3 else 0\n\n-- Source §2: A = -B⁻¹.\nnoncomputable def dmA (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  -(dmB t n)⁻¹\n\n-- Source §2: z = B⁻¹ 𝟙.\nnoncomputable def dmz (t : ℕ) (n : Fin t → ℕ) : (Σ i : Fin t, Fin (n i)) → ℝ :=\n  Matrix.mulVec (dmB t n)⁻¹ (fun _ => 1)\n\n-- Lemma 2 (rank-one representation).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    (dmCof t n ≠ 0 ↔ dmR t n ≠ 0) ∧\n    (dmR t n ≠ 0 →\n      dmL t n = dmA t n + (1 / dmR t n) • Matrix.vecMulVec (dmz t n) (dmz t n)) ∧\n    ((dmDelta t n).det = 0 →\n      dmR t n = -1 ∧\n      dmPsi t n Finset.univ = -dmPhi t n Finset.univ ∧\n      dmPhi t n Finset.univ ≠ 0 ∧\n      dmL t n = dmA t n - Matrix.vecMulVec (dmz t n) (dmz t n))\n",
+   "target_sha256": "8f9bbb33f49a2b9805421e75325b74afa9f51086c866914620c8a2e17e7bf656",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8f9bbb33f49a2b9805421e75325b74afa9f51086c866914620c8a2e17e7bf656",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:00.662555461Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 ($\\Delta$, $L$, $\\Phi,\\Psi,\\Theta$, $d_i=3n_i-4$, $\\cof$). $J_m=\\mathbf 1\\mathbf 1^T$; $B=\\operatorname{diag}(3J_{n_i}-4I_{n_i})$ block diagonal (entries $-1$ on diagonal, $3$ within a part, $0$ across parts); $A=-B^{-1}$; $z=B^{-1}\\mathbf1$; $R=\\sum_i n_i/d_i$.",
+     "domains": "$t,n_i\\in\\mathbb N$; real matrices indexed by vertices.",
+     "quantifiers": "For all $t\\ge2$ and $n$ with all $n_i\\ge1$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$; first part: $R\\ne0$ (equivalently $\\cof\\Delta\\ne0$); second part: $\\det\\Delta=0$.",
+     "conclusions": "$\\cof\\Delta\\ne0\\iff R\\ne0$; if $R\\ne0$ then $L=A+zz^T/R$; if $\\det\\Delta=0$ then $R=-1$, $\\Psi=-\\Phi$, $\\Phi\\ne0$, and $L=A-zz^T$.",
+     "boundaries": "$R=0$ (zero cofactor sum) is excluded from the representation; $L$'s literal formula divides by $\\Psi=\\Phi R$.",
+     "nonvacuity": "Any $K_{n_1,\\dots,n_t}$ with $R\\ne0$, e.g. $K_{1,1,3,3}$ ($R=-4/5$, given in the source); singular case e.g. $n=(1,1,2)$.",
+     "why_useful": "Gives $L$ without inverting the (possibly singular) $\\Delta$; the basis of all inertia and spectral results in the note.",
+     "prerequisites": "Identities $\\Psi=\\Phi R$, $\\Phi_{-i}=\\Phi/d_i$, $\\Psi_{-i}=(\\Phi/d_i)(R-n_i/d_i)$, $\\Phi_{-i,-j}=\\Phi/(d_id_j)$; eq. (eq:block) and (eq:det): $\\det\\Delta=\\det B(1+R)$, $\\cof\\Delta=\\det B\\,R$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank-one representation L = A + zz^T/R",
+     "statement": "With $K_{n_1,\\dots,n_t}$, $\\Delta$, $\\operatorname{cof}\\Delta$, $L$, $d_i=3n_i-4$ as in c1 ($t\\ge2$, all $n_i\\ge1$), let $B=\\operatorname{diag}(3J_{n_i}-4I_{n_i})$ (block diagonal, $J$ the all-ones matrix), $A=-B^{-1}$, $z=B^{-1}\\mathbf1$, $R=\\sum_i n_i/d_i$. Then $\\operatorname{cof}\\Delta\\ne0\\iff R\\ne0$, and if $R\\ne0$ then $L=A+zz^T/R$. If $\\det\\Delta=0$, then $R=-1$, $\\Psi=-\\Phi\\ne0$ and $L=A-zz^T$.",
+     "motivation": "It describes $L$ without inverting the possibly singular $\\Delta$, and is the basis of all inertia and spectral results in the note.",
+     "credit": "Haobo Ma and Wenlin Zhang; the matrix $L$ and the shortened-list convention are from Das–Mohanty (ELA 40 (2024), Lemma 3.1(d), eq. (3.7)).",
+     "contribution": "One verifies the identities $\\Psi=\\Phi R$, $\\Phi_{-i}=\\Phi/d_i$, $\\Psi_{-i}=(\\Phi/d_i)(R-n_i/d_i)$, $\\Phi_{-i,-j}=\\Phi/(d_id_j)$ and compares the entries of $L$ with those of $A+zz^T/R$ block by block. The formulas $\\det\\Delta=\\det B\\,(1+R)$ and $\\operatorname{cof}\\Delta=\\det B\\,R$ identify the singular case with $R=-1$."
+    },
+    "zh": {
+     "title": "秩一表示 L = A + zz^T/R",
+     "statement": "沿用 c1 中的 $K_{n_1,\\dots,n_t}$、$\\Delta$、$\\operatorname{cof}\\Delta$、$L$、$d_i=3n_i-4$（$t\\ge2$，所有 $n_i\\ge1$），令 $B=\\operatorname{diag}(3J_{n_i}-4I_{n_i})$（分块对角，$J$ 为全1矩阵），$A=-B^{-1}$，$z=B^{-1}\\mathbf1$，$R=\\sum_i n_i/d_i$。则 $\\operatorname{cof}\\Delta\\ne0\\iff R\\ne0$，且当 $R\\ne0$ 时 $L=A+zz^T/R$。若 $\\det\\Delta=0$，则 $R=-1$，$\\Psi=-\\Phi\\ne0$，且 $L=A-zz^T$。",
+     "motivation": "它在不对可能奇异的 $\\Delta$ 求逆的情况下刻画 $L$，是本文所有惯性与谱结果的基础。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；矩阵 $L$ 及缩短列表的记号来自 Das–Mohanty（ELA 40 (2024)，引理 3.1(d)，式 (3.7)）。",
+     "contribution": "验证恒等式 $\\Psi=\\Phi R$、$\\Phi_{-i}=\\Phi/d_i$、$\\Psi_{-i}=(\\Phi/d_i)(R-n_i/d_i)$、$\\Phi_{-i,-j}=\\Phi/(d_id_j)$，并逐块比较 $L$ 与 $A+zz^T/R$ 的元素。公式 $\\det\\Delta=\\det B\\,(1+R)$ 与 $\\operatorname{cof}\\Delta=\\det B\\,R$ 说明奇异情形即 $R=-1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A technical lemma that every later result uses; short to state but needs the matrix definitions.",
+     "zh": "一个技术引理，后续结果均要用到；陈述简短但需要先理解矩阵定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "dmB is the literal block matrix 3J-4I (-1 on the diagonal, 3 within a part, 0 across parts). Every d_i is nonzero for integer n_i, so B is invertible and Mathlib's ⁻¹ is the true inverse. A = -B⁻¹, z = B⁻¹𝟙 and R = Σ n_i/d_i match the source. The statement includes the equivalence cof Δ ≠ 0 ↔ R ≠ 0, the representation L = A + (1/R)•zzᵀ under R ≠ 0, and, under det Δ = 0, the facts R = -1, Ψ = -Φ, Φ ≠ 0 and L = A - zzᵀ. That is exactly the content of Lemma 2. Under R ≠ 0 we have Ψ = ΦR ≠ 0, so the Lean junk value for division by zero never applies."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "c476ab4219051ba04c233a803d12adce9a3fa998a0366d89986fb9a33627b82d",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "57515b28d034bfd245055545ddec96230c04dd412ed771ef45f3d5c73a4cc0a0",
+    "audit_sha256": "796a3c2152c8642e979f26d4d39d8cd4244e8f6a923d77ba5743c9a0b8861381"
+   }
+  },
+  {
+   "id": "direct-430ef470bd84be241d46c2d1",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 6938..7182 sha256 b05d80c10b965f33aafc618a9aa898dd2a287b544ed3e0b0849acecd6d65be30"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i, s = card {i : n_i ≥ 2}.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\ndef dmS (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => 2 ≤ n i)).card\n\n-- Inertia (positive, zero, negative), counted with algebraic multiplicity\n-- as roots of the characteristic polynomial.\nnoncomputable def posIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => 0 < x)).card\n\nnoncomputable def zeroIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  M.charpoly.roots.count 0\n\nnoncomputable def negIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => x < 0)).card\n\n-- Theorem 3 (inertia of L on the whole nonzero-cofactor domain R ≠ 0).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) → dmR t n ≠ 0 →\n    (dmR t n < 0 →\n      posIdx (dmL t n) + dmS t n + 1 = dmN t n ∧\n      zeroIdx (dmL t n) = 1 ∧\n      negIdx (dmL t n) = dmS t n) ∧\n    (0 < dmR t n →\n      posIdx (dmL t n) + dmS t n = dmN t n ∧\n      zeroIdx (dmL t n) = 1 ∧\n      negIdx (dmL t n) + 1 = dmS t n) ∧\n    (∀ v : (Σ i : Fin t, Fin (n i)) → ℝ,\n      Matrix.mulVec (dmL t n) v = 0 ↔ ∃ c : ℝ, v = fun _ => c) ∧\n    (dmL t n).rank + 1 = dmN t n\n",
+   "target_sha256": "0330e8ac9725e9bb6e87dedf2fd51c618894d7b1bd899b6970d593c5e840e346",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0330e8ac9725e9bb6e87dedf2fd51c618894d7b1bd899b6970d593c5e840e346",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:09.336354591Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 and c2: $L$ (source eq. (3.7)), $R=\\sum n_i/(3n_i-4)$, $N,s$, inertia with algebraic multiplicity.",
+     "domains": "$t,n_i\\in\\mathbb N$; vectors in $\\mathbb R^N$ indexed by vertices.",
+     "quantifiers": "For all $t\\ge2$, all $n$ with $n_i\\ge1$, with $R\\ne0$.",
+     "assumptions": "$t\\ge2$ (standing assumption of the note), $n_i\\ge1$, $R\\ne0$.",
+     "conclusions": "If $R<0$: $\\In(L)=(N-s-1,1,s)$. If $R>0$: $\\In(L)=(N-s,1,s-1)$. In both cases $\\ker L=\\mathbb R\\mathbf 1$ and $\\operatorname{rank}L=N-1$.",
+     "boundaries": "$R=0$ excluded ($L$ undefined). $R>0$ forces $s\\ge1$ (all-singleton gives $R=-t<0$), so $s-1\\ge0$. The singular locus $R=-1$ lies in the $R<0$ branch.",
+     "nonvacuity": "$K_{1,1,3,3}$: $R=-4/5<0$, $\\In(L)=(5,1,2)$ (source); $R>0$ e.g. $n=(2,2)$: $R=2>0$.",
+     "why_useful": "Gives the inertia of $L$ on its whole domain; corrects Das–Mohanty Theorem 4.4(ii), eq. (4.14) (the boundary is $S=h$, not $S=h-1$; counterexample $K_{1,1,3,3}$).",
+     "prerequisites": "Lemma 2 (c2); $\\In(A)=(N-s,0,s)$; bordered-matrix congruence (Sylvester's law of inertia)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inertia, kernel and rank of L whenever cof Δ ≠ 0",
+     "statement": "With $N,s,L,R=\\sum n_i/(3n_i-4)$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$) and $R\\ne0$: if $R<0$ then $\\operatorname{In}(L)=(N-s-1,1,s)$; if $R>0$ then $\\operatorname{In}(L)=(N-s,1,s-1)$. In both cases $\\ker L=\\mathbb R\\mathbf1$ and $\\operatorname{rank}L=N-1$.",
+     "motivation": "The inertia of $L$ was only known on part of its domain; this gives it on the entire domain $R\\ne0$ and corrects an error in the earlier literature.",
+     "credit": "Haobo Ma and Wenlin Zhang; corrects Theorem 4.4(ii) of Das–Mohanty (ELA 40 (2024)) (the boundary is $S=h$, not $S=h-1$; counterexample $K_{1,1,3,3}$).",
+     "contribution": "Using $L=A+zz^T/R$ and $\\operatorname{In}(A)=(N-s,0,s)$, a bordered-matrix congruence together with Sylvester's law of inertia gives the inertia of $L$ in each sign case of $R$. The kernel is spanned by $\\mathbf1$, hence the rank is $N-1$."
+    },
+    "zh": {
+     "title": "cof Δ ≠ 0 时 L 的惯性指数、核与秩",
+     "statement": "沿用 c1–c2 中的 $N,s,L,R=\\sum n_i/(3n_i-4)$（$t\\ge2$，所有 $n_i\\ge1$），并设 $R\\ne0$：若 $R<0$，则 $\\operatorname{In}(L)=(N-s-1,1,s)$；若 $R>0$，则 $\\operatorname{In}(L)=(N-s,1,s-1)$。两种情形下均有 $\\ker L=\\mathbb R\\mathbf1$ 且 $\\operatorname{rank}L=N-1$。",
+     "motivation": "$L$ 的惯性指数此前仅在部分范围内已知；本结果给出整个 $R\\ne0$ 范围内的惯性指数，并纠正了已有文献中的错误。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；纠正 Das–Mohanty（ELA 40 (2024)）定理 4.4(ii)（边界应为 $S=h$ 而非 $S=h-1$；反例 $K_{1,1,3,3}$）。",
+     "contribution": "利用 $L=A+zz^T/R$ 与 $\\operatorname{In}(A)=(N-s,0,s)$，通过镶边矩阵的合同变换和 Sylvester 惯性定律，按 $R$ 的符号得到 $L$ 的惯性指数。核由 $\\mathbf1$ 张成，故秩为 $N-1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The general inertia theorem behind c1; needs c2 and a congruence argument.",
+     "zh": "c1 背后的一般惯性定理；需要 c2 和合同变换论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Under R ≠ 0, the two branches encode (N-s-1,1,s) for R < 0 and (N-s,1,s-1) for R > 0, written additively to avoid ℕ truncation (negIdx + 1 = s). The kernel is stated as 'L v = 0 iff v is constant', which is ker L = ℝ𝟙, and rank L + 1 = N gives rank L = N-1. Definitions are shared with c1. The domain 'all positive integer part sizes' with the standing assumption t ≥ 2 is reproduced, and no hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "04f761157c28d3a7c4222182cc530975e7c5eabf79c9288c15ac5af98147bc7b",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "abab9f3563f2fe8139c057d7054e92b5368cf46768c3c9f4021a66e0c76522d2",
+    "audit_sha256": "ddacd568ffd15a6154db287442bcac9eddbc23d1bdb9b8399a9a254fdb879803"
+   }
+  },
+  {
+   "id": "direct-29b7e23ba12762965c4bd3f2",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 10099..10202 sha256 abda10b0a073bdf38eb91953efdb9050069a0391d06b9b6e5feb69c84266e8bd"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §1: cof Δ = sum of all cofactors = sum of all entries of adj Δ.\nnoncomputable def dmCof (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ x, ∑ y, (dmDelta t n).adjugate x y\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\n-- Corollary 4: every cofactor of L (= every entry of adj L) is (-1)^(N-1) / cof Δ.\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) → dmR t n ≠ 0 →\n    ∀ x y : (Σ i : Fin t, Fin (n i)),\n      (dmL t n).adjugate x y = (-1 : ℝ) ^ (dmN t n - 1) / dmCof t n\n",
+   "target_sha256": "ace5494397d69fdea1ca0e10a82a84c2c3e3bf90dc1fc9df22de0b78d9b26953",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ace5494397d69fdea1ca0e10a82a84c2c3e3bf90dc1fc9df22de0b78d9b26953",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:26.462646515Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $L$, $\\Delta$, $\\cof\\Delta$ = sum of all cofactors of $\\Delta$, $R$, $N$. Cofactor $(u,v)$ of $L$ is $(-1)^{u+v}$ times the minor; the matrix of cofactors is the transpose of $\\operatorname{adj}L$.",
+     "domains": "$t,n_i\\in\\mathbb N$; vertices $u,v$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$ and $R\\ne0$, for all vertices $u,v$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$, $R\\ne0$.",
+     "conclusions": "Every cofactor of $L$ (every entry of $\\operatorname{adj}L$) equals $(-1)^{N-1}/\\cof\\Delta$.",
+     "boundaries": "Includes singular $\\Delta$ ($R=-1$). $R=0$ excluded.",
+     "nonvacuity": "Any $R\\ne0$ instance, e.g. $K_{1,1,3,3}$ with $\\cof\\Delta=-5120$ (source).",
+     "why_useful": "Extends Das–Mohanty Theorem 4.1's cofactor formula to singular $\\Delta$.",
+     "prerequisites": "Theorem 3 proof objects $A,v,\\alpha$; rank-one determinant formula; eq. (eq:det); continuity of the adjugate."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "All cofactors of L equal (−1)^{N−1}/cof Δ",
+     "statement": "With $L$, $\\Delta$, $\\operatorname{cof}\\Delta$, $R$, $N$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$) and $R\\ne0$: every cofactor of $L$ (equivalently every entry of $\\operatorname{adj}L$) equals $(-1)^{N-1}/\\operatorname{cof}\\Delta$, including when $\\Delta$ is singular.",
+     "motivation": "It extends the cofactor formula of Das–Mohanty's Theorem 4.1 to the singular case, where $\\Delta^{-1}$ is unavailable.",
+     "credit": "Haobo Ma and Wenlin Zhang; extends Theorem 4.1 of Das–Mohanty (ELA 40 (2024)).",
+     "contribution": "Since $\\ker L=\\mathbb R\\mathbf1$ and $L$ is symmetric of rank $N-1$, $\\operatorname{adj}L$ is a constant multiple of $\\mathbf1\\mathbf1^T$. The constant is found from the rank-one determinant formula and $\\operatorname{cof}\\Delta=\\det B\\,R$, with continuity of the adjugate used in the argument."
+    },
+    "zh": {
+     "title": "L 的所有代数余子式均等于 (−1)^{N−1}/cof Δ",
+     "statement": "沿用 c1–c2 中的 $L$、$\\Delta$、$\\operatorname{cof}\\Delta$、$R$、$N$（$t\\ge2$，所有 $n_i\\ge1$），设 $R\\ne0$：$L$ 的每个代数余子式（即 $\\operatorname{adj}L$ 的每个元素）都等于 $(-1)^{N-1}/\\operatorname{cof}\\Delta$，包括 $\\Delta$ 奇异的情形。",
+     "motivation": "它把 Das–Mohanty 定理 4.1 的余子式公式推广到无法使用 $\\Delta^{-1}$ 的奇异情形。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；推广 Das–Mohanty（ELA 40 (2024)）定理 4.1。",
+     "contribution": "由于 $\\ker L=\\mathbb R\\mathbf1$ 且 $L$ 为秩 $N-1$ 的对称矩阵，$\\operatorname{adj}L$ 是 $\\mathbf1\\mathbf1^T$ 的常数倍。该常数由秩一行列式公式和 $\\operatorname{cof}\\Delta=\\det B\\,R$ 确定，论证中用到伴随矩阵的连续性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A computational corollary of the rank-one structure; follows c3.",
+     "zh": "秩一结构的计算性推论；紧随 c3。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-430ef470bd84be241d46c2d1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For R ≠ 0, every entry of adjugate(L) equals (-1)^(N-1)/cof Δ. The adjugate is the transposed cofactor matrix, so 'every cofactor equals c' is the same as 'every adjugate entry equals c'. N-1 is not truncated since N ≥ t ≥ 2. The singular case R = -1 is included because the only hypothesis is R ≠ 0, as in the source."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "cb42ce93316976a5d4555a4005538f5c4da2328e140df045fbb162a0103f62bc",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "bccee7b4a2d455f05f61409b43892957191fa4cb72a7bdc48b687e943e63f370",
+    "audit_sha256": "bd3fd0a177001201e51679a39841551f618ce5d74722a8549a6ee185cf5bad18"
+   }
+  },
+  {
+   "id": "direct-4c12efe26013aacf1faf02fb",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 10823..10941 sha256 6e7c93e3169801a1db027d86064b16c7dda492aafe10f16e55e23c890c35c156"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i, h = card {i : n_i = 1}.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\ndef dmH (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => n i = 1)).card\n\n-- Corollary 5: multiplicities of the eigenvalues 1/4 and 1 for every R ≠ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) → dmR t n ≠ 0 →\n    (dmL t n).charpoly.rootMultiplicity (1/4 : ℝ) = dmN t n - t ∧\n    (dmL t n).charpoly.rootMultiplicity (1 : ℝ) =\n      (if 1 ≤ dmH t n then dmH t n - 1 else 0)\n",
+   "target_sha256": "4965fd2f6a569da0da0cec2099d166f6a144120739cd933b469873bb2810f132",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4965fd2f6a569da0da0cec2099d166f6a144120739cd933b469873bb2810f132",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:36.237799794Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $L$, $R$, $N$, $h$. Multiplicity = algebraic multiplicity as root of $\\det(xI-L)$.",
+     "domains": "$t,n_i\\in\\mathbb N$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$ and $R\\ne0$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$, $R\\ne0$.",
+     "conclusions": "$\\operatorname{mult}_L(1/4)=N-t$; $\\operatorname{mult}_L(1)=h-1$ if $h\\ge1$, $0$ if $h=0$.",
+     "boundaries": "$h=0$ handled separately (multiplicity of $1$ is $0$). When all parts are singletons ($N=t$) the multiplicity of $1/4$ is $0$, which is included.",
+     "nonvacuity": "$K_{1,1,3,3}$: char. poly. $x(x-1)(x-1/4)^4(x+1/5)(x+2)$, $N-t=4$, $h-1=1$ (source).",
+     "why_useful": "Proves Das–Mohanty Proposition 4.2 / Corollary 4.5 multiplicities on the whole domain $R\\ne0$.",
+     "prerequisites": "Lemma 2; decomposition into $W$ (partwise zero-sum) and partwise-constant vectors; rank-one determinant formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Multiplicities of the eigenvalues 1/4 and 1 of L",
+     "statement": "With $L$, $R$, $N$, $h$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$) and $R\\ne0$: the eigenvalue $1/4$ of $L$ has (algebraic) multiplicity $N-t$, and the eigenvalue $1$ has multiplicity $h-1$ if $h\\ge1$ and $0$ if $h=0$.",
+     "motivation": "These are the multiplicities appearing in the conjectured spectrum; here they are shown on the whole domain where $L$ is defined.",
+     "credit": "Haobo Ma and Wenlin Zhang; recovers and extends Das–Mohanty (ELA 40 (2024)) Proposition 4.2 and Corollary 4.5.",
+     "contribution": "Split $\\mathbb R^N$ into the subspace $W$ of partwise-zero-sum vectors and the partwise-constant vectors. The rank-one determinant formula and Lemma 2 (c2) give the multiplicities. For $K_{1,1,3,3}$ the characteristic polynomial is $x(x-1)(x-1/4)^4(x+1/5)(x+2)$."
+    },
+    "zh": {
+     "title": "L 的特征值 1/4 与 1 的重数",
+     "statement": "沿用 c1–c2 中的 $L$、$R$、$N$、$h$（$t\\ge2$，所有 $n_i\\ge1$），设 $R\\ne0$：$L$ 的特征值 $1/4$ 的（代数）重数为 $N-t$；特征值 $1$ 的重数在 $h\\ge1$ 时为 $h-1$，在 $h=0$ 时为 $0$。",
+     "motivation": "这些重数出现在猜想的谱中；这里在 $L$ 有定义的整个范围内给出。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；恢复并推广 Das–Mohanty（ELA 40 (2024)）命题 4.2 与推论 4.5。",
+     "contribution": "将 $\\mathbb R^N$ 分解为按部分和为零的向量子空间 $W$ 与按部分取常数的向量，利用秩一行列式公式和引理 2（c2）得到重数。例如 $K_{1,1,3,3}$ 的特征多项式为 $x(x-1)(x-1/4)^4(x+1/5)(x+2)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete eigenvalue multiplicities; a good follow-up once c2 is understood.",
+     "zh": "具体的特征值重数；理解 c2 后的良好后续目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both multiplicities use rootMultiplicity in charpoly(L), which is algebraic multiplicity, as in the source. The statement is mult(1/4) = N-t and mult(1) = (if h ≥ 1 then h-1 else 0), under R ≠ 0, t ≥ 2 and n_i ≥ 1. This is exactly Corollary 5, including the h = 0 case and the case N = t, where N-t = 0."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "689eeb62c6401a71b3b6cc2081da997e8ded9eb5d2824dd03c2a1f9af18eba68",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "8ffe18a3c761b012253d100d516842ad5ae8137be625f104d9576881916f27d5",
+    "audit_sha256": "ec2a900f69998a7139c7855dbee2b38a861ae93e0c4d2675884893e24a06bc8b"
+   }
+  },
+  {
+   "id": "direct-c05be6b903d8eada195df9fd",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 11999..12141 sha256 76f80e63f6eb7c9517811aff7433a197fae0232f2dcab0d29e12c6ed0414dacd"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i, h = card {i : n_i = 1}.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\ndef dmH (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => n i = 1)).card\n\n-- Corollary 6: for every R < 0, h ≥ 1 and the positive spectrum of L (with\n-- algebraic multiplicities) is {(1/4)^[N-t], 1^[h-1]}.\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) → dmR t n < 0 →\n    1 ≤ dmH t n ∧\n    (dmL t n).charpoly.roots.filter (fun x => 0 < x)\n      = Multiset.replicate (dmN t n - t) (1/4 : ℝ)\n        + Multiset.replicate (dmH t n - 1) (1 : ℝ)\n",
+   "target_sha256": "a6a7f71c028aab838a82be52f663449139a865c118ffbf1da695a70b2a70be8b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a6a7f71c028aab838a82be52f663449139a865c118ffbf1da695a70b2a70be8b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:45.066338940Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1.",
+     "domains": "$t,n_i\\in\\mathbb N$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$ and $R<0$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$, $R<0$.",
+     "conclusions": "$h\\ge1$, and the multiset of positive eigenvalues of $L$ equals $\\{(1/4)^{[N-t]},1^{[h-1]}\\}$.",
+     "boundaries": "Multiplicity $0$ entries are omitted (an empty replicate). Includes $R=-1$ (singular case of c1).",
+     "nonvacuity": "$K_{1,1,3,3}$ with $R=-4/5$ (source).",
+     "why_useful": "Extends the spectral clause of the conjecture from $R=-1$ to all $R<0$.",
+     "prerequisites": "Theorem 3 (c3), Corollary 5 (c5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Positive spectrum of L for every R < 0",
+     "statement": "With $L$, $R$, $N$, $h$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$) and $R<0$: $h\\ge1$, and the multiset of positive eigenvalues of $L$ is $\\{(1/4)^{[N-t]},1^{[h-1]}\\}$ (zero multiplicities omitted).",
+     "motivation": "It extends the spectral clause of the Das–Mohanty conjecture from the singular case $R=-1$ to all $R<0$.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "It combines the inertia theorem (c3) with the multiplicities of $1/4$ and $1$ (c5): for $R<0$ these eigenvalues account for all positive eigenvalues of $L$, so no other positive eigenvalue occurs."
+    },
+    "zh": {
+     "title": "R < 0 时 L 的正谱",
+     "statement": "沿用 c1–c2 中的 $L$、$R$、$N$、$h$（$t\\ge2$，所有 $n_i\\ge1$），设 $R<0$：则 $h\\ge1$，且 $L$ 的正特征值多重集为 $\\{(1/4)^{[N-t]},1^{[h-1]}\\}$（重数为零者省略）。",
+     "motivation": "它把 Das–Mohanty 猜想中关于谱的部分从奇异情形 $R=-1$ 推广到所有 $R<0$。",
+     "credit": "Haobo Ma 和 Wenlin Zhang。",
+     "contribution": "结合惯性定理（c3）与 $1/4$、$1$ 的重数（c5）：当 $R<0$ 时这些特征值已涵盖 $L$ 的全部正特征值，故不存在其他正特征值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Combines c3 and c5; a short consequence.",
+     "zh": "综合 c3 与 c5 的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-430ef470bd84be241d46c2d1"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-4c12efe26013aacf1faf02fb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Under R < 0 the statement concludes h ≥ 1 and that the positive roots of charpoly(L), with multiplicity, equal replicate (N-t) (1/4) + replicate (h-1) 1. Replicates of length zero vanish automatically, which matches 'zero multiplicities omitted'. h-1 is not truncated because h ≥ 1 is proved in the same conclusion."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "75729c64f76d69925a611b7bab953b24c7041f60da5bb7e7196baadc7483f5a8",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "641126195e892e48b8b2f760e74055438b4565eb357624f10145876ab381a210",
+    "audit_sha256": "431d59804193bde74eade5cdcd6c4e62c37984a442054a53f16e482550d945ad"
+   }
+  },
+  {
+   "id": "direct-5f6c545848b3a0d0d9080ae5",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 12653..13042 sha256 5baae145adf6b1d7dd6a4ac3a4e24f1d6d0539c85cd93f162bc5b4957a102790"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §2: B = diag(3 J_{n_i} - 4 I_{n_i}) (block diagonal over the parts).\ndef dmB (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then -1 else if x.1 = y.1 then 3 else 0\n\n-- Source §2: z = B⁻¹ 𝟙.\nnoncomputable def dmz (t : ℕ) (n : Fin t → ℕ) : (Σ i : Fin t, Fin (n i)) → ℝ :=\n  Matrix.mulVec (dmB t n)⁻¹ (fun _ => 1)\n\n-- Corollary 7 (inverse and singular nullspace).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    -- R ≠ -1 (including R = 0): Δ is invertible with the displayed inverse.\n    (dmR t n ≠ -1 →\n      (dmDelta t n).det ≠ 0 ∧\n      (dmDelta t n)⁻¹ = (dmB t n)⁻¹\n        - (1 / (1 + dmR t n)) • Matrix.vecMulVec (dmz t n) (dmz t n)) ∧\n    -- R = -1: ker Δ = ℝ z and adj Δ = -det B · z zᵀ.\n    (dmR t n = -1 →\n      (∀ v : (Σ i : Fin t, Fin (n i)) → ℝ,\n        Matrix.mulVec (dmDelta t n) v = 0 ↔ ∃ c : ℝ, v = c • dmz t n) ∧\n      (dmDelta t n).adjugate = -((dmB t n).det • Matrix.vecMulVec (dmz t n) (dmz t n))) ∧\n    -- R ≠ 0: ν = z / R, lam = (1 + R) / R.\n    (dmR t n ≠ 0 →\n      (∑ x, (1 / dmR t n) * dmz t n x) = 1 ∧\n      Matrix.mulVec (dmDelta t n) ((1 / dmR t n) • dmz t n)\n        = (fun _ => (1 + dmR t n) / dmR t n) ∧\n      dmL t n * dmDelta t n + 1\n        = Matrix.vecMulVec ((1 / dmR t n) • dmz t n) (fun _ => 1) ∧\n      (dmR t n ≠ -1 →\n        (dmDelta t n)⁻¹ = -dmL t n\n          + (1 / ((1 + dmR t n) / dmR t n)) •\n              Matrix.vecMulVec ((1 / dmR t n) • dmz t n) ((1 / dmR t n) • dmz t n)))\n",
+   "target_sha256": "e72b8b74049956f766c4b7b319a73aa90c1480490896e45c0e3f66830c68ec08",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e72b8b74049956f766c4b7b319a73aa90c1480490896e45c0e3f66830c68ec08",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:54.173317803Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1–c2: $\\Delta$, $L$, $B$, $z=B^{-1}\\mathbf1$, $R$.",
+     "domains": "$t,n_i\\in\\mathbb N$; vectors in $\\mathbb R^N$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$; the three blocks have hypotheses $R\\ne-1$, $R=-1$, $R\\ne0$ (and $R\\ne-1$) respectively.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$, plus the case hypothesis on $R$.",
+     "conclusions": "(a) $R\\ne-1$: $\\Delta$ invertible and $\\Delta^{-1}=B^{-1}-zz^T/(1+R)$. (b) $R=-1$: $\\ker\\Delta=\\mathbb Rz$ and $\\operatorname{adj}\\Delta=-\\det B\\,zz^T$. (c) $R\\ne0$, $\\nu=z/R$, $\\lambda=(1+R)/R$: $\\mathbf1^T\\nu=1$, $\\Delta\\nu=\\lambda\\mathbf1$, $L\\Delta+I=\\nu\\mathbf1^T$; if also $R\\ne-1$, $\\Delta^{-1}=-L+\\nu\\nu^T/\\lambda$.",
+     "boundaries": "(a) includes $R=0$. $R=-1$ is exactly the singular case.",
+     "nonvacuity": "$K_{1,1,3,3}$ ($R=-4/5$, $\\det\\Delta=1280$); $R=-1$ e.g. $n=(1,1,2)$; $R=0$ e.g. $n=(1,2)$.",
+     "why_useful": "Recovers Das–Mohanty Theorems 3.4–3.5 and Lemmas 3.2–3.3 without requiring $\\Delta$ invertible, and describes the singular nullspace.",
+     "prerequisites": "eq. (eq:block), (eq:det); Lemma 2 (c2); rank-one adjugate formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inverse and nullspace of the squared-distance matrix",
+     "statement": "With $\\Delta$, $L$, $B$, $R$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$) and $z=B^{-1}\\mathbf1$: (a) if $R\\ne-1$, $\\Delta$ is invertible and $\\Delta^{-1}=B^{-1}-zz^T/(1+R)$ (this includes $R=0$). (b) If $R=-1$, then $\\ker\\Delta=\\mathbb Rz$ and $\\operatorname{adj}\\Delta=-\\det B\\,zz^T$. (c) If $R\\ne0$, put $\\nu=z/R$ and $\\lambda=(1+R)/R$; then $\\mathbf1^T\\nu=1$, $\\Delta\\nu=\\lambda\\mathbf1$ and $L\\Delta+I=\\nu\\mathbf1^T$; if also $R\\ne-1$, then $\\Delta^{-1}=-L+\\nu\\nu^T/\\lambda$.",
+     "motivation": "It gives $\\Delta^{-1}$ in closed form and describes the nullspace when $\\Delta$ is singular, without assuming invertibility.",
+     "credit": "Haobo Ma and Wenlin Zhang; recovers Lemmas 3.2–3.3 and Theorems 3.4–3.5 of Das–Mohanty (ELA 40 (2024)).",
+     "contribution": "Using the block description of $\\Delta$ in terms of $B$, one gets $\\det\\Delta=\\det B\\,(1+R)$ and the rank-one inverse and adjugate formulas, which give (a) and (b). Part (c) follows from the representation $L=A+zz^T/R$ of c2."
+    },
+    "zh": {
+     "title": "平方距离矩阵的逆与零空间",
+     "statement": "沿用 c1–c2 中的 $\\Delta$、$L$、$B$、$R$（$t\\ge2$，所有 $n_i\\ge1$），令 $z=B^{-1}\\mathbf1$：(a) 若 $R\\ne-1$，则 $\\Delta$ 可逆且 $\\Delta^{-1}=B^{-1}-zz^T/(1+R)$（包含 $R=0$）。(b) 若 $R=-1$，则 $\\ker\\Delta=\\mathbb Rz$，$\\operatorname{adj}\\Delta=-\\det B\\,zz^T$。(c) 若 $R\\ne0$，令 $\\nu=z/R$，$\\lambda=(1+R)/R$；则 $\\mathbf1^T\\nu=1$，$\\Delta\\nu=\\lambda\\mathbf1$，$L\\Delta+I=\\nu\\mathbf1^T$；若还有 $R\\ne-1$，则 $\\Delta^{-1}=-L+\\nu\\nu^T/\\lambda$。",
+     "motivation": "它给出 $\\Delta^{-1}$ 的闭式，并在不假设可逆的前提下刻画 $\\Delta$ 奇异时的零空间。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；恢复 Das–Mohanty（ELA 40 (2024)）引理 3.2–3.3 与定理 3.4–3.5。",
+     "contribution": "利用 $\\Delta$ 关于 $B$ 的分块表示，得到 $\\det\\Delta=\\det B\\,(1+R)$ 以及秩一逆矩阵与伴随矩阵公式，由此得 (a)(b)。(c) 由 c2 中的表示 $L=A+zz^T/R$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Gives the inverse and singular nullspace of Δ; uses c2 and standard matrix identities.",
+     "zh": "给出 Δ 的逆与奇异时的零空间；使用 c2 和标准矩阵恒等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All four parts of Corollary 7 are encoded:\n(a) For R ≠ -1: det Δ ≠ 0 and Δ⁻¹ = B⁻¹ - zzᵀ/(1+R). Requiring det Δ ≠ 0 makes Mathlib's inverse the true inverse, and this case includes R = 0.\n(b) For R = -1: ker Δ = ℝz, stated as Δv = 0 ↔ ∃c, v = c•z, and adj Δ = -det B · zzᵀ.\n(c) For R ≠ 0, with ν = z/R and λ = (1+R)/R inlined: 𝟙ᵀν = 1, Δν = λ𝟙, and LΔ + I = vecMulVec ν 𝟙 = ν𝟙ᵀ.\n(d) If also R ≠ -1: Δ⁻¹ = -L + ννᵀ/λ.\nI sanity-checked the identity LΔ + I = ν𝟙ᵀ by multiplying it by ν on the right and by 𝟙ᵀ on the left; both sides agree."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "23a29df3c3c0e34e2dc338b9962afc7636f1e30e2abaa84cb884818340c6a10b",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "4c11c063981eb1dde9b3eb568fc86c5708545c0c5dcd2896752a08649633030e",
+    "audit_sha256": "20d8f7725c8f8b9af6b00d7d5f7bbce8ae3c3cd9e3d9189bf17ee487a1258b72"
+   }
+  },
+  {
+   "id": "direct-9e98bbdc290fbcb3019db3e3",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 14047..14224 sha256 0afca9f15cc2b4b0641cf31fe8ba030fc15e5faa508281cc1ff4b5e41fc6050c"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: cof Δ = sum of all cofactors = sum of all entries of adj Δ.\nnoncomputable def dmCof (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ x, ∑ y, (dmDelta t n).adjugate x y\n\n-- Source §1: h = card {i : n_i = 1}.\ndef dmH (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => n i = 1)).card\n\n-- Corollary 8 (parameter bounds and upper equality cases).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    ((dmDelta t n).det = 0 →\n      ((t : ℝ) + 3) / 4 < (dmH t n : ℝ) ∧\n      (dmH t n : ℝ) ≤ ((t : ℝ) + 1) / 2 ∧\n      ((dmH t n : ℝ) = ((t : ℝ) + 1) / 2 → ∀ i, 2 ≤ n i → n i = 2)) ∧\n    (dmCof t n = 0 →\n      (t : ℝ) / 4 < (dmH t n : ℝ) ∧\n      (dmH t n : ℝ) ≤ (t : ℝ) / 2 ∧\n      ((dmH t n : ℝ) = (t : ℝ) / 2 → ∀ i, 2 ≤ n i → n i = 2))\n",
+   "target_sha256": "fda40b379b39daef600b4b261ff67f1150015e75a4e396814e86b486b9015f90",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fda40b379b39daef600b4b261ff67f1150015e75a4e396814e86b486b9015f90",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:03.335488136Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Delta$, $\\cof\\Delta$, $h$ as in c1.",
+     "domains": "$t,n_i,h\\in\\mathbb N$; inequalities in $\\mathbb R$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$; either $\\det\\Delta=0$ or $\\cof\\Delta=0$.",
+     "conclusions": "Singular: $(t+3)/4<h\\le(t+1)/2$, and if $h=(t+1)/2$ then every $n_i\\ge2$ equals $2$. Zero cofactor: $t/4<h\\le t/2$, and if $h=t/2$ then every $n_i\\ge2$ equals 2.",
+     "boundaries": "Lower bounds strict, upper bounds non-strict with equality characterized (only the forward direction is claimed).",
+     "nonvacuity": "Singular: $n=(1,1,2)$, $t=3$, $h=2=(t+1)/2$; zero cofactor: $n=(1,2)$, $t=2$, $h=1=t/2$.",
+     "why_useful": "Gives the bounds of Das–Mohanty Theorem 2.6 with equality cases.",
+     "prerequisites": "eq. (eq:det): singular iff $R=-1$, $\\cof\\Delta=0$ iff $R=0$; $1/3<n/(3n-4)\\le1$ for $n\\ge2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bounds on the number of singleton parts when Δ is singular or cof Δ = 0",
+     "statement": "For $K_{n_1,\\dots,n_t}$ ($t\\ge2$, all $n_i\\ge1$) with $h$ singleton parts: if $\\det\\Delta=0$ then $(t+3)/4<h\\le(t+1)/2$, and if $h=(t+1)/2$ every part of size $\\ge2$ has size exactly $2$. If $\\operatorname{cof}\\Delta=0$ then $t/4<h\\le t/2$, and if $h=t/2$ every part of size $\\ge2$ has size exactly $2$.",
+     "motivation": "It bounds how many singleton parts a complete multipartite graph with degenerate squared-distance matrix can have.",
+     "credit": "Haobo Ma and Wenlin Zhang; also proves the bounds in Theorem 2.6 of Das–Mohanty (ELA 40 (2024)), with the equality cases.",
+     "contribution": "Singularity means $R=-1$ and $\\operatorname{cof}\\Delta=0$ means $R=0$, where $R=\\sum n_i/(3n_i-4)$. For $n\\ge2$ one has $1/3<n/(3n-4)\\le1$, with equality only at $n=2$; counting over the nonsingleton parts yields the bounds and the equality characterization."
+    },
+    "zh": {
+     "title": "Δ 奇异或 cof Δ = 0 时单点部分个数的界",
+     "statement": "对 $K_{n_1,\\dots,n_t}$（$t\\ge2$，所有 $n_i\\ge1$），设单点部分个数为 $h$：若 $\\det\\Delta=0$，则 $(t+3)/4<h\\le(t+1)/2$，且当 $h=(t+1)/2$ 时每个大小 $\\ge2$ 的部分的大小恰为 $2$。若 $\\operatorname{cof}\\Delta=0$，则 $t/4<h\\le t/2$，且当 $h=t/2$ 时每个大小 $\\ge2$ 的部分的大小恰为 $2$。",
+     "motivation": "它限制了平方距离矩阵退化的完全多部图最多能有多少个单点部分。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；同时给出 Das–Mohanty（ELA 40 (2024)）定理 2.6 中的界及取等情形。",
+     "contribution": "奇异即 $R=-1$，$\\operatorname{cof}\\Delta=0$ 即 $R=0$，其中 $R=\\sum n_i/(3n_i-4)$。当 $n\\ge2$ 时 $1/3<n/(3n-4)\\le1$，仅 $n=2$ 取等；对非单点部分计数即得这些界及取等刻画。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary counting inequalities needing only the determinant formula; accessible after reading the definitions.",
+     "zh": "仅需行列式公式的初等计数不等式；读懂定义后即可上手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The inequalities are stated in ℝ with casts, so (t+3)/4, (t+1)/2, t/4 and t/2 are real divisions, as in the source. The lower bounds are strict and the upper bounds non-strict. Each upper-equality case implies ∀ i, n_i ≥ 2 → n_i = 2, which is 'every nonsingleton part has size two'; the source claims only this direction. The singular case is det Δ = 0 and the second case is cof Δ = 0 with the literal cofactor sum, matching the source."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "370d9f2672311e17faa810165cafb65c0264c9ad64394cc66c2a312aa153e28a",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "62e14a352423ba63fb98b1edb0c7e096c3b21a0318fe2e146315ec7b37e3e1af",
+    "audit_sha256": "e456010e6e50eec44da996b514711577207b47debacd815a004c727c5da4067d"
+   }
+  },
+  {
+   "id": "direct-a48a122d11bd3116b8559f06",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 14590..15214 sha256 9cf70e6c8535ab02c49690c762fcb7210dcc2760cbbff2d02278fa7197c1de74"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i, s = card {i : n_i ≥ 2}, h = card {i : n_i = 1}.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\ndef dmS (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => 2 ≤ n i)).card\n\ndef dmH (t : ℕ) (n : Fin t → ℕ) : ℕ := (Finset.univ.filter (fun i => n i = 1)).card\n\n-- Inertia (positive, zero, negative), counted with algebraic multiplicity\n-- as roots of the characteristic polynomial.\nnoncomputable def posIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => 0 < x)).card\n\nnoncomputable def zeroIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  M.charpoly.roots.count 0\n\nnoncomputable def negIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => x < 0)).card\n\n-- Squared-distance energy E_Δ = ∑_{μ ∈ spec Δ} |μ| (eigenvalues with multiplicity).\nnoncomputable def dmEnergy (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ((dmDelta t n).charpoly.roots.map (fun x => |x|)).sum\n\n-- Matrix of the restriction of Δ to the Δ-invariant subspace C spanned by the\n-- part indicator vectors 𝟙_{V_j}, in that basis:\n-- (Δ 𝟙_{V_j}) on V_i equals n_j for i ≠ j and 4 (n_i - 1) for i = j.\n-- Its eigenvalues are the eigenvalues of the restriction Δ|C.\nnoncomputable def dmQuot (t : ℕ) (n : Fin t → ℕ) : Matrix (Fin t) (Fin t) ℝ :=\n  fun i j => if i = j then 4 * ((n i : ℝ) - 1) else (n j : ℝ)\n\n-- Corollary 9 (squared-distance inertia and energy).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    -- inertia of Δ\n    (dmR t n < -1 →\n      posIdx (dmDelta t n) = dmS t n + 1 ∧ zeroIdx (dmDelta t n) = 0 ∧\n      negIdx (dmDelta t n) + dmS t n + 1 = dmN t n) ∧\n    (dmR t n = -1 →\n      posIdx (dmDelta t n) = dmS t n ∧ zeroIdx (dmDelta t n) = 1 ∧\n      negIdx (dmDelta t n) + dmS t n + 1 = dmN t n) ∧\n    (-1 < dmR t n →\n      posIdx (dmDelta t n) = dmS t n ∧ zeroIdx (dmDelta t n) = 0 ∧\n      negIdx (dmDelta t n) + dmS t n = dmN t n) ∧\n    -- energy, h = 0\n    (dmH t n = 0 → dmEnergy t n = 8 * ((dmN t n : ℝ) - t)) ∧\n    -- energy, h ≥ 1 and s > 0: μ_* is the unique eigenvalue of the\n    -- restriction Δ|C strictly between -1 and min_{n_i ≥ 2} d_i\n    (1 ≤ dmH t n → 0 < dmS t n →\n      (∃! μ : ℝ, -1 < μ ∧ (∀ i, 2 ≤ n i → μ < dmd t n i) ∧\n          (dmQuot t n).charpoly.IsRoot μ) ∧\n      (∀ μ : ℝ, -1 < μ → (∀ i, 2 ≤ n i → μ < dmd t n i) →\n          (dmQuot t n).charpoly.IsRoot μ →\n        dmEnergy t n = 8 * ((dmN t n : ℝ) - t) + 2 * ((dmH t n : ℝ) - 1) - 2 * min μ 0 ∧\n        (dmR t n < -1 → 0 < μ) ∧ (dmR t n = -1 → μ = 0) ∧ (-1 < dmR t n → μ < 0))) ∧\n    -- energy, h ≥ 1 and s = 0: μ_* = t - 1\n    (1 ≤ dmH t n → dmS t n = 0 →\n      dmEnergy t n = 8 * ((dmN t n : ℝ) - t) + 2 * ((dmH t n : ℝ) - 1)\n          - 2 * min ((t : ℝ) - 1) 0 ∧\n      (dmR t n < -1 → 0 < (t : ℝ) - 1) ∧ (dmR t n = -1 → (t : ℝ) - 1 = 0) ∧\n      (-1 < dmR t n → (t : ℝ) - 1 < 0)) ∧\n    -- singular case\n    ((dmDelta t n).det = 0 →\n      dmEnergy t n = 8 * ((dmN t n : ℝ) - t) + 2 * ((dmH t n : ℝ) - 1))\n",
+   "target_sha256": "7d662b5a003ae40b21ef14bce7b67bc379e95c01121677c067c5303651714f24",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7d662b5a003ae40b21ef14bce7b67bc379e95c01121677c067c5303651714f24",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:11.935433631Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Delta,R,N,s,h,d_i$ as in c1–c2. $E_\\Delta=\\sum_{\\mu}|\\mu|$ over eigenvalues with multiplicity. Partwise-constant restriction: $\\Delta$ restricted to the invariant subspace $C$ of vectors constant on each part; in the basis $\\mathbf1_{V_j}$ its matrix is $Q_{ij}=n_j$ ($i\\ne j$), $Q_{ii}=4(n_i-1)$. $\\mu_*$: for $h\\ge1,s>0$, the unique eigenvalue of $Q$ in the open interval $(-1,\\min_{n_i\\ge2}d_i)$; for $s=0$, $\\mu_*=t-1$.",
+     "domains": "$t,n_i\\in\\mathbb N$; $\\mu\\in\\mathbb R$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$; case hypotheses on $R$, $h$, $s$.",
+     "conclusions": "Inertia of $\\Delta$ by sign of $R+1$ as displayed; $h=0\\Rightarrow E_\\Delta=8(N-t)$; $h\\ge1$: $\\mu_*$ exists uniquely (when $s>0$), $E_\\Delta=8(N-t)+2(h-1)-2\\min(\\mu_*,0)$ and $\\operatorname{sign}\\mu_*$ is $+,0,-$ according as $R<-1,=-1,>-1$; singular case $E_\\Delta=8(N-t)+2(h-1)$.",
+     "boundaries": "'Between' is read as the open interval (the eigenvalue $-1$ of $Q$ itself, of multiplicity $h-1$, is excluded). $s=0$ (complete graph) handled by $\\mu_*=t-1>0$.",
+     "nonvacuity": "$K_{1,1,3,3}$ ($R=-4/5>-1$, $h=2,s=2$); $n=(2,2)$ for $h=0$; $n=(1,1,2)$ singular.",
+     "why_useful": "Recovers Das–Mohanty (Indian J. Pure Appl. Math. 55 (2024)) Theorems 4.1 and 4.5 with a uniform proof.",
+     "prerequisites": "Bordered-matrix congruence, $\\In(B)=(s,0,N-s)$, secular equation $1-\\sum n_i/(x-d_i)$, $\\operatorname{tr}\\Delta=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inertia and energy of the squared-distance matrix Δ",
+     "statement": "With $\\Delta$, $N$, $s$, $h$, $R$, $d_i=3n_i-4$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$): $\\operatorname{In}(\\Delta)=(s+1,0,N-s-1)$ if $R<-1$; $(s,1,N-s-1)$ if $R=-1$; $(s,0,N-s)$ if $R>-1$. If $h=0$, the energy $E_\\Delta=\\sum_{\\mu\\in\\operatorname{spec}\\Delta}|\\mu|$ equals $8(N-t)$. If $h\\ge1$, let $\\mu_*$ be, when $s>0$, the unique eigenvalue in the open interval $(-1,\\min_{n_i\\ge2}d_i)$ of the restriction of $\\Delta$ to partwise-constant vectors (matrix $Q_{ij}=n_j$ for $i\\ne j$, $Q_{ii}=4(n_i-1)$ in the basis of part indicators), and $\\mu_*=t-1$ when $s=0$. Then $E_\\Delta=8(N-t)+2(h-1)-2\\min(\\mu_*,0)$, and $\\mu_*$ is positive, zero or negative according as $R<-1$, $R=-1$, $R>-1$. In particular $E_\\Delta=8(N-t)+2(h-1)$ in the singular case.",
+     "motivation": "The inertia and energy of $\\Delta$ are natural spectral invariants of the graph.",
+     "credit": "Haobo Ma and Wenlin Zhang; recovers Theorems 4.1 and 4.5 of Das–Mohanty, On squared distance matrix of complete multipartite graphs (Indian J. Pure Appl. Math. 55 (2024)).",
+     "contribution": "A bordered-matrix congruence with $\\operatorname{In}(B)=(s,0,N-s)$ gives the inertia. For the energy, the partwise-constant restriction is analyzed through the secular equation $1-\\sum n_i/(x-d_i)=0$, and $\\operatorname{tr}\\Delta=0$ turns the sign information into the energy formula."
+    },
+    "zh": {
+     "title": "平方距离矩阵 Δ 的惯性指数与能量",
+     "statement": "沿用 c1–c2 中的 $\\Delta$、$N$、$s$、$h$、$R$、$d_i=3n_i-4$（$t\\ge2$，所有 $n_i\\ge1$）：$R<-1$ 时 $\\operatorname{In}(\\Delta)=(s+1,0,N-s-1)$；$R=-1$ 时为 $(s,1,N-s-1)$；$R>-1$ 时为 $(s,0,N-s)$。若 $h=0$，能量 $E_\\Delta=\\sum_{\\mu\\in\\operatorname{spec}\\Delta}|\\mu|$ 等于 $8(N-t)$。若 $h\\ge1$，当 $s>0$ 时令 $\\mu_*$ 为 $\\Delta$ 限制在按部分取常数的向量上（在部分指示向量基下矩阵为 $Q_{ij}=n_j$（$i\\ne j$），$Q_{ii}=4(n_i-1)$）的、位于开区间 $(-1,\\min_{n_i\\ge2}d_i)$ 内的唯一特征值；当 $s=0$ 时令 $\\mu_*=t-1$。则 $E_\\Delta=8(N-t)+2(h-1)-2\\min(\\mu_*,0)$，且 $\\mu_*$ 在 $R<-1$、$R=-1$、$R>-1$ 时分别为正、零、负。特别地，奇异情形下 $E_\\Delta=8(N-t)+2(h-1)$。",
+     "motivation": "$\\Delta$ 的惯性指数与能量是图的自然谱不变量。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；恢复 Das–Mohanty《On squared distance matrix of complete multipartite graphs》（Indian J. Pure Appl. Math. 55 (2024)）的定理 4.1 与 4.5。",
+     "contribution": "利用镶边矩阵合同变换及 $\\operatorname{In}(B)=(s,0,N-s)$ 得到惯性指数。能量方面，通过久期方程 $1-\\sum n_i/(x-d_i)=0$ 分析按部分取常数的限制，再由 $\\operatorname{tr}\\Delta=0$ 将符号信息转化为能量公式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the secular-equation analysis for the energy together with the inertia argument.",
+     "zh": "能量部分需要久期方程分析并结合惯性论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The three inertia branches of Δ by the sign of R+1 are encoded additively and correctly, including (s,0,N-s) for R > -1. The energy is the sum of |μ| over charpoly roots with multiplicity, and Δ is symmetric so all N eigenvalues are real. The partwise-constant restriction is represented by its matrix dmQuot in the part-indicator basis: diagonal 4(n_i-1) = d_i + n_i, off-diagonal n_j. This basis is not orthonormal, but the matrix is similar to the source's diag(d_i) + rrᵀ, so the eigenvalues are the same. μ_* is the unique root strictly between -1 and min_{n_i≥2} d_i. The open interval is the right reading, since -1 and d_min can themselves be eigenvalues. Uniqueness is stated with ∃!, and the energy and sign claims are stated for every such μ. The cases h = 0, (h ≥ 1, s = 0) with μ_* = t-1, and the singular case are all present."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "00f125d9135f9369fbce287d397f78d127c786d9e0eb12b4a7f6f7d06c66a0b3",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "257e1cf12c8ac08235054f5d9e2735594339373894107cde0d69177e3c45a796",
+    "audit_sha256": "eee488e8ee58fcad482a3faba6a9cf325e5b848e499f7b5082350e04a43d0c2a"
+   }
+  },
+  {
+   "id": "direct-42d9c81f59726dbccfc44cb6",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 16552..17085 sha256 756dc103a985d327ffdee017731eb543c7c9402f15736a6fac94440ae32ecd0e"
+   },
+   "lean": "import Mathlib\n\n-- Vertices of K_{n_1,...,n_t} are pairs ⟨i, a⟩ : Σ i : Fin t, Fin (n i) (part i, index a).\n\n-- Source §1: squared-distance matrix Δ, entries 0 on the diagonal,\n-- 4 between distinct vertices of the same part, 1 between different parts.\ndef dmDelta (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y => if x = y then 0 else if x.1 = y.1 then 4 else 1\n\n-- Source §1: d_i = 3 n_i - 4 (real numbers).\nnoncomputable def dmd (t : ℕ) (n : Fin t → ℕ) (i : Fin t) : ℝ := 3 * (n i : ℝ) - 4\n\n-- Source §1: Φ_S = ∏_{i∈S} d_i (empty product 1).\nnoncomputable def dmPhi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∏ i ∈ S, dmd t n i\n\n-- Source §1: Ψ_S = ∑_{i∈S} n_i ∏_{j∈S∖{i}} d_j (empty sum 0).\nnoncomputable def dmPsi (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  ∑ i ∈ S, (n i : ℝ) * ∏ j ∈ S.erase i, dmd t n j\n\n-- Source §1: Θ_S = Φ_S + Ψ_S.\nnoncomputable def dmTheta (t : ℕ) (n : Fin t → ℕ) (S : Finset (Fin t)) : ℝ :=\n  dmPhi t n S + dmPsi t n S\n\n-- Source eq. (eq:source) = Das–Mohanty (3.7): the Laplacian-like matrix L.\n-- Subscript -i means the list with part i omitted, -i,-j with i and j omitted.\nnoncomputable def dmL (t : ℕ) (n : Fin t → ℕ) :\n    Matrix (Σ i : Fin t, Fin (n i)) (Σ i : Fin t, Fin (n i)) ℝ :=\n  fun x y =>\n    if x = y then\n      (((n x.1 : ℝ) - 1) * dmTheta t n (Finset.univ.erase x.1)\n        + 2 * ((n x.1 : ℝ) - 3) * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else if x.1 = y.1 then\n      -(dmTheta t n (Finset.univ.erase x.1) + 2 * dmPsi t n (Finset.univ.erase x.1))\n        / (4 * dmPsi t n Finset.univ)\n    else\n      dmPhi t n ((Finset.univ.erase x.1).erase y.1) / dmPsi t n Finset.univ\n\n-- Source §2: R = ∑_i n_i / d_i.\nnoncomputable def dmR (t : ℕ) (n : Fin t → ℕ) : ℝ :=\n  ∑ i, (n i : ℝ) / dmd t n i\n\n-- Source §1: N = ∑ n_i.\ndef dmN (t : ℕ) (n : Fin t → ℕ) : ℕ := ∑ i, n i\n\n-- Distinct nonsingleton part sizes m_1 < ... < m_g.\ndef dmSizes (t : ℕ) (n : Fin t → ℕ) : Finset ℕ :=\n  (Finset.univ.filter (fun i => 2 ≤ n i)).image n\n\n-- a(m) = -1 / (3 m - 4).\nnoncomputable def dmA (m : ℕ) : ℝ := -1 / (3 * (m : ℝ) - 4)\n\n-- Corollary 10 (characteristic polynomial and negative spectrum).\ndef wishpool_target_prop : Prop :=\n  ∀ (t : ℕ) (n : Fin t → ℕ), 2 ≤ t → (∀ i, 1 ≤ n i) →\n    -- the characteristic polynomial, poles cleared by multiplying through ∏ (x + 1/d_i)\n    (dmR t n ≠ 0 →\n      (dmL t n).charpoly =\n        (Polynomial.X - Polynomial.C (1/4 : ℝ)) ^ (dmN t n - t) *\n          ((∏ i, (Polynomial.X + Polynomial.C (1 / dmd t n i)))\n            - Polynomial.C (1 / dmR t n) *\n              ∑ i, Polynomial.C ((n i : ℝ) / (dmd t n i) ^ 2) *\n                ∏ k ∈ Finset.univ.erase i, (Polynomial.X + Polynomial.C (1 / dmd t n k)))) ∧\n    -- negative spectrum in the singular case\n    ((dmDelta t n).det = 0 →\n      -- a_j has multiplicity k_j - 1\n      (∀ m ∈ dmSizes t n,\n        (dmL t n).charpoly.roots.count (dmA m)\n          = (Finset.univ.filter (fun i => n i = m)).card - 1) ∧\n      -- exactly one eigenvalue (with multiplicity) in (-∞, a_1)\n      (∀ m ∈ dmSizes t n, (∀ m' ∈ dmSizes t n, m ≤ m') →\n        ((dmL t n).charpoly.roots.filter (fun x => x < dmA m)).card = 1) ∧\n      -- exactly one eigenvalue (with multiplicity) in each (a_j, a_{j+1})\n      (∀ m ∈ dmSizes t n, ∀ m' ∈ dmSizes t n, m < m' →\n        (∀ m'' ∈ dmSizes t n, ¬ (m < m'' ∧ m'' < m')) →\n        ((dmL t n).charpoly.roots.filter (fun x => dmA m < x ∧ x < dmA m')).card = 1) ∧\n      -- no further negative eigenvalue: none in (a_g, 0)\n      (∀ m ∈ dmSizes t n, (∀ m' ∈ dmSizes t n, m' ≤ m) →\n        ((dmL t n).charpoly.roots.filter (fun x => dmA m < x ∧ x < 0)).card = 0))\n",
+   "target_sha256": "8cb3fc3c25e15b077cfe924061c88feecb15085dd68bb107a0f2a8d1ba27b51d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8cb3fc3c25e15b077cfe924061c88feecb15085dd68bb107a0f2a8d1ba27b51d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:20.617537754Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $L$, $R$, $d_i$, $N$. $m_1<\\dots<m_g$ distinct part sizes $\\ge2$, $k_j=\\#\\{i:n_i=m_j\\}$, $a_j=-1/(3m_j-4)$ (increasing in $j$).",
+     "domains": "$t,n_i\\in\\mathbb N$; polynomials over $\\mathbb R$.",
+     "quantifiers": "For all $t\\ge2$, $n$ with $n_i\\ge1$; first part under $R\\ne0$, second under $\\det\\Delta=0$.",
+     "assumptions": "$t\\ge2$, $n_i\\ge1$; $R\\ne0$ resp. $\\det\\Delta=0$.",
+     "conclusions": "(a) $\\det(xI-L)=(x-1/4)^{N-t}\\left[\\prod_i(x+1/d_i)-\\frac1R\\sum_i\\frac{n_i}{d_i^2}\\prod_{k\\ne i}(x+1/d_k)\\right]$ as polynomials. (b) Singular case: each $a_j$ has multiplicity $k_j-1$; exactly one eigenvalue (counted with multiplicity) in $(-\\infty,a_1)$; exactly one in each $(a_j,a_{j+1})$; and no other negative eigenvalue (none in $(a_g,0)$).",
+     "boundaries": "$k_j=1$ gives multiplicity $0$ at $a_j$. Intervals open.",
+     "nonvacuity": "(a) $K_{1,1,3,3}$; (b) the 11 singular cases checked by verify.py, e.g. $n=(1,1,2)$ ($g=1$).",
+     "why_useful": "Completes the singular spectrum of $L$ beyond the conjectured positive part.",
+     "prerequisites": "Corollary 5's restriction $T$; rank-one determinant formula; secular function monotonicity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Characteristic polynomial of L and its negative spectrum when Δ is singular",
+     "statement": "With $L$, $R$, $N$, $d_i=3n_i-4$ as in c1–c2 ($t\\ge2$, all $n_i\\ge1$): (a) if $R\\ne0$, then $\\det(xI-L)=(x-1/4)^{N-t}\\prod_i(x+1/d_i)\\bigl(1-\\frac1R\\sum_i\\frac{n_i}{d_i^2(x+1/d_i)}\\bigr)$ as a polynomial identity after clearing the poles. (b) If $\\det\\Delta=0$, let $m_1<\\dots<m_g$ be the distinct part sizes $\\ge2$, $k_j$ the number of parts of size $m_j$, and $a_j=-1/(3m_j-4)$. Then each $a_j$ is an eigenvalue of multiplicity $k_j-1$, there is exactly one simple eigenvalue in $(-\\infty,a_1)$, exactly one in each $(a_j,a_{j+1})$ for $1\\le j<g$, and no other negative eigenvalue.",
+     "motivation": "It completes the description of the singular spectrum of $L$ beyond the conjectured positive part.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "Restricting to the partwise-constant subspace (as in c5), the rank-one determinant formula gives the characteristic polynomial in secular form. In the singular case, monotonicity of the secular function between consecutive poles locates exactly one root in each interval, while repeated poles contribute the multiplicities $k_j-1$."
+    },
+    "zh": {
+     "title": "Δ 奇异时 L 的特征多项式与负谱",
+     "statement": "沿用 c1–c2 中的 $L$、$R$、$N$、$d_i=3n_i-4$（$t\\ge2$，所有 $n_i\\ge1$）：(a) 若 $R\\ne0$，则作为消去极点后的多项式恒等式，$\\det(xI-L)=(x-1/4)^{N-t}\\prod_i(x+1/d_i)\\bigl(1-\\frac1R\\sum_i\\frac{n_i}{d_i^2(x+1/d_i)}\\bigr)$。(b) 若 $\\det\\Delta=0$，令 $m_1<\\dots<m_g$ 为大小 $\\ge2$ 的互异部分大小，$k_j$ 为大小为 $m_j$ 的部分个数，$a_j=-1/(3m_j-4)$。则每个 $a_j$ 是重数为 $k_j-1$ 的特征值，$(-\\infty,a_1)$ 内恰有一个单特征值，每个 $(a_j,a_{j+1})$（$1\\le j<g$）内恰有一个，且无其他负特征值。",
+     "motivation": "它在猜想的正谱之外，补全了 $L$ 在奇异情形下的谱。",
+     "credit": "Haobo Ma 和 Wenlin Zhang。",
+     "contribution": "限制到按部分取常数的子空间（如 c5），秩一行列式公式给出久期形式的特征多项式。奇异情形下，久期函数在相邻极点之间的单调性使每个区间恰有一个根，重复的极点贡献重数 $k_j-1$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires the full secular-function analysis and interlacing of eigenvalues.",
+     "zh": "需要完整的久期函数分析与特征值交错性。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3070a49f86ea69b3b99adc9a"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-4c12efe26013aacf1faf02fb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The pole-cleared identity distributes ∏(x+1/d_i) into the bracket, giving ∏_i(X+1/d_i) - (1/R)Σ_i (n_i/d_i²)∏_{k≠i}(X+1/d_k). This is exactly the source formula as a polynomial equality with charpoly L = det(XI-L). I checked it on K_{1,1,3,3}: it reproduces x(x-1)(x-1/4)^4(x+1/5)(x+2). In the singular case, the distinct nonsingleton sizes are the image of n over {n_i ≥ 2}. Since a(m) = -1/(3m-4) increases with m, a_1 belongs to the minimal size and a_g to the maximal size. The statement gives:\n- count(a_m) = k_m - 1;\n- exactly one root, with multiplicity, below a_1, so it is simple;\n- exactly one root in each (a_j, a_{j+1}) for consecutive sizes;\n- no root in (a_g, 0).\nTogether these describe the whole negative spectrum, as the source's 'consists of' requires."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "da03ef58d8b2fa99991e57b789c6beb8453ee331760f969282c7b23ffcf65fa6",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "2ad32b33163e99826f53f1c21df29a9b765c43496285cf06fb24cd0fcffaa0f6",
+    "audit_sha256": "c406b3c4ce87d8a7a89b0a68d233c68e9f3f4cbd9634c362c07936a825602cbe"
+   }
+  },
+  {
+   "id": "direct-14ab61b98fa212b8ff1e8fa5",
+   "candidate": "c11",
+   "claims": [
+    "s11"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 18467..18719 sha256 a7a0c66be679923ec6f345a660e0f8ec44ae720d4e347f9a2a32d74e8c7bd4fc"
+   },
+   "lean": "import Mathlib\n\n-- Inertia (positive, zero, negative), counted with algebraic multiplicity\n-- as roots of the characteristic polynomial.\nnoncomputable def posIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => 0 < x)).card\n\nnoncomputable def zeroIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  M.charpoly.roots.count 0\n\nnoncomputable def negIdx {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℝ) : ℕ :=\n  (M.charpoly.roots.filter (fun x => x < 0)).card\n\n-- Corollary 11 (structured downdate K = H - (Hu)(Hu)ᵀ / p, p = uᵀ H u ≠ 0).\ndef wishpool_target_prop : Prop :=\n  ∀ (k : ℕ) (H : Matrix (Fin k) (Fin k) ℝ) (u : Fin k → ℝ),\n    H.IsSymm →\n    dotProduct u (H.mulVec u) ≠ 0 →\n    (0 < dotProduct u (H.mulVec u) →\n      posIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) + 1 = posIdx H ∧\n      zeroIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) = zeroIdx H + 1 ∧\n      negIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) = negIdx H) ∧\n    (dotProduct u (H.mulVec u) < 0 →\n      posIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) = posIdx H ∧\n      zeroIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) = zeroIdx H + 1 ∧\n      negIdx (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)) + 1 = negIdx H) ∧\n    -- ker K = ker H ⊕ ℝ u (internal direct sum)\n    LinearMap.ker (Matrix.mulVecLin (H - (1 / dotProduct u (H.mulVec u)) •\n          Matrix.vecMulVec (H.mulVec u) (H.mulVec u)))\n      = LinearMap.ker (Matrix.mulVecLin H) ⊔ Submodule.span ℝ {u} ∧\n    Disjoint (LinearMap.ker (Matrix.mulVecLin H)) (Submodule.span ℝ {u})\n",
+   "target_sha256": "b8cd2422ea0ed04d6b9f8ac75328ec39cefadf1b778626da6a74845eba346c5c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b8cd2422ea0ed04d6b9f8ac75328ec39cefadf1b778626da6a74845eba346c5c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:28.904639685Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Inertia $\\In=$ (positive, zero, negative eigenvalue counts with multiplicity). $\\oplus$: internal direct sum of subspaces.",
+     "domains": "$k\\in\\mathbb N$, $H\\in\\mathbb R^{k\\times k}$, $u\\in\\mathbb R^k$.",
+     "quantifiers": "For all $k$, all real symmetric $H$, all $u$ with $p=u^THu\\ne0$.",
+     "assumptions": "$H$ real symmetric (possibly singular), $p\\ne0$.",
+     "conclusions": "$p>0$: $\\In(K)=(b_+-1,b_0+1,b_-)$; $p<0$: $\\In(K)=(b_+,b_0+1,b_--1)$; $\\ker K=\\ker H+\\mathbb Ru$ with $\\ker H\\cap\\mathbb Ru=0$.",
+     "boundaries": "Singular $H$ allowed; $p=0$ excluded.",
+     "nonvacuity": "$H=\\operatorname{diag}(1,0)$, $u=(1,0)$: $p=1$. The paper's finite check covers diagonal $H$ in dimension 1–3.",
+     "why_useful": "Settles the inertia statement of MathOverflow question 513954 (rev. 2) for arbitrary symmetric, possibly singular, inputs; the mechanism behind Theorem 3.",
+     "prerequisites": "Bordered-matrix congruence and Sylvester's law of inertia."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inertia and kernel of a structured rank-one downdate",
+     "statement": "Let $H$ be a real symmetric $k\\times k$ matrix (possibly singular) with $\\operatorname{In}(H)=(b_+,b_0,b_-)$ (numbers of positive, zero, negative eigenvalues with multiplicity), $u\\in\\mathbb R^k$ with $p=u^THu\\ne0$, and $K=H-(Hu)(Hu)^T/p$. If $p>0$ then $\\operatorname{In}(K)=(b_+-1,b_0+1,b_-)$; if $p<0$ then $\\operatorname{In}(K)=(b_+,b_0+1,b_--1)$. In both cases $\\ker K=\\ker H\\oplus\\mathbb Ru$ (internal direct sum).",
+     "motivation": "It answers the inertia question of MathOverflow question 513954 for arbitrary, possibly singular, symmetric $H$, and is the mechanism behind the inertia result for $L$.",
+     "credit": "Haobo Ma and Wenlin Zhang; the question and the congruence mechanism are from Lucid, MathOverflow question 513954, revision 2.",
+     "contribution": "A bordered matrix built from $H$ and $u$ is congruent to two different block forms, one involving $H$ and one involving $K$, and Sylvester's law of inertia compares them to give the inertia shift. The kernel statement follows since $Ku=0$ and $u\\notin\\ker H$ because $p\\ne0$."
+    },
+    "zh": {
+     "title": "结构化秩一下修正的惯性指数与核",
+     "statement": "设 $H$ 为实对称 $k\\times k$ 矩阵（可奇异），$\\operatorname{In}(H)=(b_+,b_0,b_-)$（正、零、负特征值个数，计重数），$u\\in\\mathbb R^k$ 满足 $p=u^THu\\ne0$，$K=H-(Hu)(Hu)^T/p$。若 $p>0$，则 $\\operatorname{In}(K)=(b_+-1,b_0+1,b_-)$；若 $p<0$，则 $\\operatorname{In}(K)=(b_+,b_0+1,b_--1)$。两种情形下均有 $\\ker K=\\ker H\\oplus\\mathbb Ru$（内直和）。",
+     "motivation": "它对任意（可能奇异的）对称 $H$ 回答了 MathOverflow 问题 513954 中的惯性问题，也是 $L$ 的惯性结果背后的机制。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；问题与合同变换机制来自 Lucid，MathOverflow 问题 513954，第2版。",
+     "contribution": "由 $H$ 与 $u$ 构造的镶边矩阵合同于两种不同的分块形式（一种含 $H$，一种含 $K$），再由 Sylvester 惯性定律比较得到惯性指数的变化。核的结论来自 $Ku=0$，且因 $p\\ne0$ 有 $u\\notin\\ker H$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained linear algebra statement about any symmetric matrix; no graph background needed.",
+     "zh": "关于任意对称矩阵的线性代数命题，自成一体，无需图论背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement covers every real symmetric H : Matrix (Fin k) (Fin k) ℝ and every u with p = uᵀHu ≠ 0, and singular H is allowed, as in the source. K is written out as H - (1/p)•(Hu)(Hu)ᵀ. The inertia shifts for p > 0 and p < 0 are encoded additively and match (b_+-1, b_0+1, b_-) and (b_+, b_0+1, b_--1). ker K = ker H ⊕ ℝu is encoded as equality with ker H ⊔ span{u} together with Disjoint, which is the internal direct sum."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "da1489da037514e9b23ba1b573c7ef18c25faf5c79f0a7db73211dd508149e1e",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "8b75f8b6b0dd9597a39f9c24c67e81997edff6f2a0eeb975db173eb6854673b6",
+    "audit_sha256": "2087f0c0bd918edd459b0b1888b849fc5bf5251465525c42fb6ed07fea9ee931"
+   }
+  },
+  {
+   "id": "direct-d386048e6d42072783acdf74",
+   "candidate": "c12",
+   "claims": [
+    "s12"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "9d30b7c57471f07fabfa375b66da7d27b784219f28957718ffbfdf72636ee2f3",
+    "bytes": 27731,
+    "locator": "quote_1: bytes 19287..19847 sha256 c346cb8709c2ccf15bd887d98169407514b4674001c768749cd71eac7fbfc343"
+   },
+   "lean": "import Mathlib\n\n-- Corollary 12 (connected families and a fixed negative coordinate).\n-- D(y) = diag(e(y)), p(y) = u(y)ᵀ D(y) u(y),\n-- K(y) = D(y) - (D(y)u(y))(D(y)u(y))ᵀ / p(y).\ndef wishpool_target_prop : Prop :=\n  (∀ (k : ℕ) (Y : Type) [TopologicalSpace Y], ConnectedSpace Y →\n    ∀ (e u : Y → Fin k → ℝ), Continuous e → Continuous u →\n    (∀ y, dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y)) ≠ 0) →\n    (∀ y, (Matrix.diagonal (e y)\n        - (1 / dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y))) •\n          Matrix.vecMulVec ((Matrix.diagonal (e y)).mulVec (u y))\n            ((Matrix.diagonal (e y)).mulVec (u y))).PosSemidef) →\n      -- p has the same sign at every point of Y\n      ((∀ y, 0 < dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y))) ∨\n        (∀ y, dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y)) < 0)) ∧\n      -- negative case: a unique fixed negative coordinate\n      ((∀ y, dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y)) < 0) →\n        ∃! j : Fin k, (∀ y, e y j < 0) ∧ ∀ i, i ≠ j → ∀ y, 0 ≤ e y i) ∧\n      -- positive case: D(y) is positive semidefinite\n      ((∀ y, 0 < dotProduct (u y) ((Matrix.diagonal (e y)).mulVec (u y))) →\n        ∀ y, (Matrix.diagonal (e y)).PosSemidef)) ∧\n  -- the punctured open (k-1)-simplex, k ≥ 3, is a nonempty connected domain\n  (∀ (k : ℕ), 3 ≤ k → ∀ F : Finset (Fin k → ℝ),\n    IsConnected ({x : Fin k → ℝ | (∀ i, 0 < x i) ∧ ∑ i, x i = 1} \\ (F : Set (Fin k → ℝ))))\n",
+   "target_sha256": "15095de0ebb7ae4ed68622886343c1419e9dd3e9f67fd539674db3613fc6af6b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "15095de0ebb7ae4ed68622886343c1419e9dd3e9f67fd539674db3613fc6af6b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:11:38.730048666Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Positive semidefinite = symmetric with nonnegative quadratic form. Open $(n-1)$-simplex $=\\{x\\in\\mathbb R^n: x_i>0,\\sum x_i=1\\}$.",
+     "domains": "$n\\in\\mathbb N$; $Y$ a topological space; $e,u:Y\\to\\mathbb R^n$.",
+     "quantifiers": "For all $n$, all nonempty connected $Y$, all continuous $e,u$ with $p(y)\\ne0$ and $K(y)\\succeq0$ for every $y$.",
+     "assumptions": "$Y$ nonempty, connected; $e,u$ continuous; $p(y)\\ne0$ and $K(y)$ PSD for all $y$.",
+     "conclusions": "$p>0$ everywhere or $p<0$ everywhere; if $p<0$, there is a unique $j$ with $e_j(y)<0$ for all $y$ and $e_i(y)\\ge0$ for all $i\\ne j$, all $y$; if $p>0$, $D(y)\\succeq0$ for all $y$. Moreover, for $n\\ge3$ and any finite $F$, the open $(n-1)$-simplex minus $F$ is nonempty and connected (so the result applies to it and to any homeomorphic space).",
+     "boundaries": "Finite punctures only; $n\\ge3$ for the simplex application.",
+     "nonvacuity": "$Y$ a point, $n=1$, $e=-1$, $u=1$: $p=-1$, $K=0\\succeq0$.",
+     "why_useful": "Answers the continuous-family clause of MathOverflow question 513954, rev. 2, on arbitrary connected parameter spaces.",
+     "prerequisites": "Corollary 11 (c11); clopen-set argument; path-connectedness of punctured open simplices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Connected families of diagonal downdates have a fixed negative coordinate",
+     "statement": "Let $Y$ be a nonempty connected topological space, $e,u:Y\\to\\mathbb R^n$ continuous, $D(y)=\\operatorname{diag}(e_1(y),\\dots,e_n(y))$, $p(y)=u(y)^TD(y)u(y)\\ne0$ for all $y$, and suppose $K(y)=D(y)-(D(y)u(y))(D(y)u(y))^T/p(y)$ is positive semidefinite for all $y$. Then $p$ has constant sign. If $p<0$, there is a unique index $j$ with $e_j(y)<0$ for all $y$, and $e_i(y)\\ge0$ for all $i\\ne j$ and all $y$. If $p>0$, $D(y)$ is positive semidefinite for all $y$. Moreover, for $n\\ge3$ and any finite set $F$, the open $(n-1)$-simplex $\\{x\\in\\mathbb R^n:x_i>0,\\sum x_i=1\\}$ minus $F$ is nonempty and connected, so the result applies to it and to every homeomorphic space.",
+     "motivation": "It answers the continuous-family clause of MathOverflow question 513954 on arbitrary connected parameter spaces.",
+     "credit": "Haobo Ma and Wenlin Zhang; the question is from Lucid, MathOverflow question 513954, revision 2.",
+     "contribution": "By c11, positive semidefiniteness of $K(y)$ pins down the sign of $p(y)$ and the inertia of $D(y)$ (one negative entry if $p<0$, none if $p>0$). Continuity and connectedness then make the sign of $p$ and the index of the negative entry locally constant, hence constant, by a clopen-set argument. Path-connectedness of the punctured simplex gives the application."
+    },
+    "zh": {
+     "title": "对角下修正的连通族具有固定的负坐标",
+     "statement": "设 $Y$ 为非空连通拓扑空间，$e,u:Y\\to\\mathbb R^n$ 连续，$D(y)=\\operatorname{diag}(e_1(y),\\dots,e_n(y))$，对所有 $y$ 有 $p(y)=u(y)^TD(y)u(y)\\ne0$，且 $K(y)=D(y)-(D(y)u(y))(D(y)u(y))^T/p(y)$ 对所有 $y$ 半正定。则 $p$ 的符号恒定。若 $p<0$，则存在唯一指标 $j$ 使得对所有 $y$ 有 $e_j(y)<0$，且对所有 $i\\ne j$ 和所有 $y$ 有 $e_i(y)\\ge0$。若 $p>0$，则对所有 $y$，$D(y)$ 半正定。此外，当 $n\\ge3$ 且 $F$ 为任意有限集时，开 $(n-1)$-单纯形 $\\{x\\in\\mathbb R^n:x_i>0,\\sum x_i=1\\}$ 去掉 $F$ 后非空且连通，因此该结果适用于它及所有与之同胚的空间。",
+     "motivation": "它在任意连通参数空间上回答了 MathOverflow 问题 513954 中关于连续族的部分。",
+     "credit": "Haobo Ma 和 Wenlin Zhang；问题来自 Lucid，MathOverflow 问题 513954，第2版。",
+     "contribution": "由 c11，$K(y)$ 半正定确定了 $p(y)$ 的符号与 $D(y)$ 的惯性（$p<0$ 时恰有一个负元，$p>0$ 时没有）。连续性与连通性使 $p$ 的符号及负元的指标局部常数，从而由开闭集论证知其为常数。去点单纯形的道路连通性给出应用。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Topological corollary of c11; moderate once c11 is clear.",
+     "zh": "c11 的拓扑推论；理解 c11 后难度适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c11",
+      "target_identity": "direct-14ab61b98fa212b8ff1e8fa5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement covers every connected space Y, where ConnectedSpace includes Nonempty. Continuity of e and u is equivalent to continuity of D(y) = diagonal(e y) and u(y). The hypotheses are that p ≠ 0 pointwise and K(y) is positive semidefinite. The conclusions are:\n- p has constant sign;\n- if p < 0, there is a unique j with e_j < 0 everywhere and all other e_i ≥ 0;\n- if p > 0, every D(y) is positive semidefinite.\nThe simplex clause, for k ≥ 3, says that the open (k-1)-simplex minus any finite set is IsConnected, which includes nonempty. This faithfully encodes Corollary 12."
+   },
+   "provenance": {
+    "whole_key": "0be18c8812feb7e4064028ab3a67b004639e6b69f1a57cb8a2d73d028f03d11c",
+    "child_key": "53e026c62f18e352537c093fa16bc0c5a5e14f098462f16f3e2887faa4d90393",
+    "whole_proposal_sha256": "a47018a728090fa2604a07ce667e635c91d7ea106bfb4c61eacba0fb57884085",
+    "whole_audit_sha256": "06e2902d2b6d25ad8ce533bf9f4c3e916837f474e1baf633e259db7d4bcd4e05",
+    "proposal_sha256": "bd1084ac103cff397859d864336cba36f2d3649d648d08821b24b8ca1005a900",
+    "audit_sha256": "3fadfc96922223cbc8ad3c7132abcfc8bc611417921b9400d3ee5f1fdc3ad0df"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

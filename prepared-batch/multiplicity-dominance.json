@@ -1,0 +1,961 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "multiplicity-dominance",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24407821-exact-support-for-petrov-scott-8-5-conjecture-8-22-and-problem-8-23-an",
+  "revision": "b28b50e9ec0f1145a3536b92263ce05c65684255",
+  "tree": "497db01582862c058209500002a086169a835030"
+ },
+ "archive_sha256": "5fb7ed3d9144bfaf555d5332094869f22600aa1f5493fd7aabf78a87ba59e8e2",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24407821\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24407822\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 116353, \"sha256\": \"5fb7ed3d9144bfaf555d5332094869f22600aa1f5493fd7aabf78a87ba59e8e2\", \"url\": \"/api/v1/collected-papers/multiplicity-dominance/files/source?version=3\"}, \"work\": \"multiplicity-dominance\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-5ad7243b1447fb6075919979",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 3606..3819 sha256 07d6b9ff4f55f5d56d5794f1689b6c03b984a6403b7a4071b573e499b9f5c443; quote_2: bytes 3304..3357 sha256 eb29c7402837c7a41f3f4b983968ee51d9e0d3ee9fd2ad6ba9f8f6fc9aa70f25"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Right side of (2): ∏_{i=1}^{m-1} binom(κ_i + κ_{i+1} - 1, κ_{i+1}) (empty product = 1).\ndef MD.prodFormula (κ : List ℕ) : ℕ :=\n  ((κ.zip κ.tail).map (fun x => (x.1 + x.2 - 1).choose x.2)).prod\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ κ : Composition n,\n    MD.Mult n κ.blocks = MD.prodFormula κ.blocks ∧ 0 < MD.Mult n κ.blocks\n",
+   "target_sha256": "bba831a36dd27018c15cdd8e11c96eb5ecdcb6c51cd3080b9b516029612a2d31",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bba831a36dd27018c15cdd8e11c96eb5ecdcb6c51cd3080b9b516029612a2d31",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:42:43.371200813Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "NC(n): noncrossing set partitions of {1,...,n} (no a<b<c<d with a,c in one block and b,d in another). Arcs join successive elements of each block; an arc (a,b) is active before vertex i when a<i<=b; H_i = number of active arcs before i. $\\ell_j=\\#\\{i: H_i=j\\}$; $g_j$ = number of vertices i that have a predecessor (an arc (a,i)) whose left endpoint a has rank j among the left endpoints of the arcs active before i (ranks start at one, increasing order). With $p=\\max_i H_i$, $z(\\pi)=(\\ell_0,g_1,\\ell_1-g_1,\\ldots,g_p,\\ell_p-g_p)$ with the last coordinate deleted exactly when it is zero (Petrov–Scott Def. 8.16 as rewritten in (1)). $N(\\kappa)=\\#\\{\\pi\\in NC(n): z(\\pi)=\\kappa\\}$. Comp(n): positive compositions $\\kappa=(\\kappa_1,\\ldots,\\kappa_m)$ of n.",
+     "domains": "n a natural number (n>=1); kappa a positive composition of n with m parts; pi ranges over set partitions of {1,...,n}.",
+     "quantifiers": "For all n >= 1, for all kappa in Comp(n): N(kappa) = prod_{i=1}^{m-1} binom(kappa_i+kappa_{i+1}-1, kappa_{i+1}) and N(kappa) > 0.",
+     "assumptions": "None beyond kappa being a positive composition of n.",
+     "conclusions": "$N(\\kappa)=\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}$ (empty product 1 when m=1), and in particular $N(\\kappa)>0$.",
+     "boundaries": "m=1 (kappa=(n)): empty product, N((n))=1 (only the all-singletons partition has all H_i=0). n=0 is excluded (the source works with partitions of {1,...,n}, n positive).",
+     "nonvacuity": "Every n>=1 has compositions; e.g. kappa=(1,1,1,1,1) gives multiplicity one, matching the (221,122) entry of Figure 8 as stated in the source.",
+     "why_useful": "Answers the first part of Petrov–Scott Problem 8.23 (composition multiplicities) and is the enumerative input for the matrix entries, support and positivity results; it identifies the source's partition-fiber counts with Flajolet's tree-profile/Stieltjes–Rogers coefficients.",
+     "prerequisites": "Bijection NC(n) -> Motzkin-type paths -> Dyck paths of semilength n (steps UU, DD, DU, UD), contour bijection to rooted ordered trees, and counting weak compositions of children over vertices at each depth. Classical: Flajolet (1980) Prop. 3B / Prop. 10(i)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Product formula for noncrossing-partition multiplicities",
+     "statement": "For a noncrossing partition $\\pi$ of $\\{1,\\dots,n\\}$, join successive elements of each block by arcs; an arc $(a,b)$ is active before vertex $i$ if $a<i\\le b$. Let $H_i$ be the number of active arcs before $i$, $\\ell_j=\\#\\{i:H_i=j\\}$, and let $g_j$ be the number of vertices $i$ having a predecessor $a$ (arc $(a,i)$) whose left endpoint has rank $j$ among the left endpoints of the arcs active before $i$ (ranks start at 1, in increasing order). With $p=\\max_i H_i$, put $z(\\pi)=(\\ell_0,g_1,\\ell_1-g_1,\\dots,g_p,\\ell_p-g_p)$, deleting the last coordinate exactly when it is $0$. Let $N(\\kappa)=\\#\\{\\pi: z(\\pi)=\\kappa\\}$. Then for every $n\\ge1$ and every composition $\\kappa=(\\kappa_1,\\dots,\\kappa_m)$ of $n$, $N(\\kappa)=\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}$ (empty product $=1$); in particular $N(\\kappa)>0$.",
+     "motivation": "Petrov and Scott's matrix entries are built from the fibre sizes of the statistic $z$ on noncrossing partitions, and Problem 8.23 asks for these multiplicities. The formula gives them in closed form and is the enumerative input for all support and positivity results.",
+     "credit": "Proved (self-contained argument) by Haobo Ma and Wenlin Zhang. The coefficient formula is Flajolet (1980, Proposition 3B; Proposition 10(i)), with an independent derivation attributed through Flajolet to R. C. Read (1979), and also proved by D. Grinberg on MathOverflow (2015). The statistic $z$ and $N(\\kappa)$ come from Petrov–Scott, Definition 8.16, Corollary 8.20 and Problem 8.23.",
+     "contribution": "The proof maps noncrossing partitions bijectively to Motzkin-type paths and then to Dyck paths of semilength $n$, and passes to rooted ordered trees by the contour bijection. Under this the statistic $z$ becomes the level profile of the tree, and counting weak compositions of children over the vertices at each depth gives the binomial factors."
+    },
+    "zh": {
+     "title": "非交叉划分重数的乘积公式",
+     "statement": "对 $\\{1,\\dots,n\\}$ 的非交叉划分 $\\pi$，把每个块中相邻元素用弧连接；弧 $(a,b)$ 在顶点 $i$ 之前为活跃的，当且仅当 $a<i\\le b$。令 $H_i$ 为 $i$ 之前活跃弧的条数，$\\ell_j=\\#\\{i:H_i=j\\}$；$g_j$ 为这样的顶点 $i$ 的个数：$i$ 有前驱 $a$（弧 $(a,i)$），且其左端点在 $i$ 之前活跃弧的左端点中（按递增次序，秩从 1 起）的秩为 $j$。记 $p=\\max_i H_i$，$z(\\pi)=(\\ell_0,g_1,\\ell_1-g_1,\\dots,g_p,\\ell_p-g_p)$，且当最后一个坐标恰为 $0$ 时将其删去。令 $N(\\kappa)=\\#\\{\\pi: z(\\pi)=\\kappa\\}$。则对每个 $n\\ge1$ 及 $n$ 的每个组合 $\\kappa=(\\kappa_1,\\dots,\\kappa_m)$，有 $N(\\kappa)=\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}$（空积为 $1$）；特别地 $N(\\kappa)>0$。",
+     "motivation": "Petrov–Scott 的矩阵元素由统计量 $z$ 在非交叉划分上的纤维大小构成，其问题 8.23 正是询问这些重数。该公式给出封闭表达式，是后续支撑集与正性结果的计数基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出自足证明。该系数公式即 Flajolet (1980, Proposition 3B；Proposition 10(i))，并经 Flajolet 归于 R. C. Read (1979) 的独立推导，D. Grinberg 在 MathOverflow (2015) 上也给出过证明。统计量 $z$ 与 $N(\\kappa)$ 来自 Petrov–Scott 的定义 8.16、推论 8.20 与问题 8.23。",
+     "contribution": "证明先把非交叉划分双射到 Motzkin 型路径，再双射到半长为 $n$ 的 Dyck 路径，并通过轮廓双射化为有根有序树。在此对应下统计量 $z$ 成为树的层剖面，对每一层顶点的孩子数作弱组合计数即得二项式因子。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained combinatorial statement with a short closed formula; the other results build on it.",
+     "zh": "这是一个自足的组合命题，公式简短，其余结果都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "MD.IsNoncrossing is the standard four-point condition, MD.IsArc joins successive block elements, MD.H counts arcs with a < i ≤ b, and MD.rank counts active arcs whose left endpoint is ≤ a, so it is the 1-based rank among active left endpoints. Together these give exactly the source's ℓ_j, g_j and p = max H_i. MD.z builds (ℓ_0, g_1, ℓ_1−g_1, …, g_p, ℓ_p−g_p) and drops the last entry exactly when it is 0, as in (1). The ℕ subtraction is exact because a vertex with a predecessor has that predecessor at rank H_i, so g_j ≤ ℓ_j. MD.prodFormula zips κ with κ.tail and gives ∏ binom(κ_i+κ_{i+1}−1, κ_{i+1}), with the empty product 1. Since κ_i ≥ 1, the term κ_i+κ_{i+1}−1 is never truncated. The statement quantifies over all Composition n with n ≥ 1 and asserts both the formula and positivity, which is exactly Theorem 1."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "37d016c842ca5bba4645a01f4f851e160b866a8edb73733705869a8455b6e9d2",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "0ee710a5466881f0ba728bbd547740213cc519a428ac7ad6679dd250dad1796a",
+    "audit_sha256": "73f4bc395e809f6320ceda4daccdc4aa5888df2148efb8dbe00e552739e88fb7"
+   }
+  },
+  {
+   "id": "direct-ae22fd360007a38edbc38630",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 8845..9016 sha256 61494897daaff338dd19c6c467a3d65156a3ccf5627287cd9d9d7145ae70250f; quote_2: bytes 8419..8583 sha256 036b129b6d4d053d7b3ac9ebcf5b427c8d9c5af733c7ba04b1fee8d76a96b581"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source §2: u ⪰ v iff for every common prefix length q, the sum of the first q letters\n-- of u is at least that of v.\ndef MD.Dom (u v : List ℕ) : Prop :=\n  ∀ q : ℕ, q ≤ min u.length v.length → (v.take q).sum ≤ (u.take q).sum\n\n-- Source §2: N*_{u,v} = N(κ) when (u,v) = (Fib(A(κ)), Fib(B*(κ))) for κ ∈ Comp(n), and 0\n-- otherwise. Since σ and Fib are mutually inverse bijections between words and Fibonacci\n-- compositions, (u,v) = (Fib A κ, Fib B* κ) iff σ u = A κ and σ v = B* κ. Summing over all such\n-- κ agrees with the source definition (at most one κ exists) and is well defined.\nnoncomputable def MD.NStar (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Theorem 2: nonzero entries have equal hike and u ⪰ v; upper triangularity in descending\n-- lexicographic order means every nonzero entry has u ≥ v lexicographically.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ u ∈ MD.fibWords n, ∀ v ∈ MD.fibWords n,\n    MD.NStar n u v ≠ 0 →\n      MD.hike u = MD.hike v ∧ MD.Dom u v ∧ (v < u ∨ v = u)\n",
+   "target_sha256": "bfd2b414a596da22583bcc0f318cc9e72e370af5fbac89d2692b448cde081076",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bfd2b414a596da22583bcc0f318cc9e72e370af5fbac89d2692b448cde081076",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:42:52.457873746Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Fibonacci word: word over {1,2}; weight = sum of letters; hike h(w) = number of twos. For w=1^{r_0}21^{r_1}2...21^{r_p} with p>=1, $\\sigma(w)=(r_0+1,r_1+2,\\ldots,r_{p-1}+2,r_p+1)$; $\\sigma(1^n)=(n)$; Fib is its inverse. For kappa in Comp(n) with m>=2, p=floor(m/2), kappa_{2p+1}=0 if m=2p: $A(\\kappa)=(\\kappa_1,\\kappa_2+\\kappa_3,\\ldots,\\kappa_{2p}+\\kappa_{2p+1})$, $B^*(\\kappa)=(1-p+\\sum_{j=0}^p\\kappa_{2j+1},1+\\kappa_2,\\ldots,1+\\kappa_{2p-2},\\kappa_{2p})$; for m=1, A=B*=kappa. $N^*_{u,v}=N(\\kappa)$ if $(u,v)=(Fib(A(\\kappa)),Fib(B^*(\\kappa)))$ for some kappa in Comp(n), else 0, with N(kappa) the noncrossing-partition multiplicity (see c1). $u\\succeq v$: for every common prefix length q, the sum of the first q letters of u is >= that of v.",
+     "domains": "n>=1; u, v Fibonacci words of weight n.",
+     "quantifiers": "For all n>=1 and all words u, v of weight n: if N*_{u,v} != 0 then h(u)=h(v), u dominates v, and u >= v in lexicographic order.",
+     "assumptions": "N*_{u,v} != 0.",
+     "conclusions": "h(u)=h(v); u ⪰ v; and N*_n is upper triangular in descending lexicographic order, i.e. every nonzero entry (u,v) has u lexicographically >= v.",
+     "boundaries": "Diagonal entries (u=v) are allowed (equality case of lex order). Hike 0: u=v=1^n.",
+     "nonvacuity": "Nonzero entries exist for every n>=1, e.g. the (221,122) entry of Figure 8 equals 1 (kappa=(1,1,1,1,1)), and all diagonal entries are positive (Corollary 7).",
+     "why_useful": "Proves Petrov–Scott Conjecture 8.22 for the weight-preserving (corrected) splitting, which reproduces the source's Figure 8.",
+     "prerequisites": "Equation (8): a_i - b_i = kappa_{2i-1} - 1 >= 0 (2<=i<=p), a_{p+1}-b_{p+1} = kappa_{2p+1} >= 0, plus equal total weight; position of the j-th two in Fib(a) is sum_{i<=j} a_i - j + 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equal hike, prefix dominance and triangularity of the corrected matrix",
+     "statement": "A Fibonacci word is a word over $\\{1,2\\}$; its weight is the sum of letters and its hike $h(w)$ is the number of 2s. For $w=1^{r_0}21^{r_1}2\\cdots21^{r_p}$ ($p\\ge1$) set $\\sigma(w)=(r_0+1,r_1+2,\\dots,r_{p-1}+2,r_p+1)$, and $\\sigma(1^n)=(n)$; Fib is the inverse. For $\\kappa\\in\\mathrm{Comp}(n)$ with $m\\ge2$ parts, $p=\\lfloor m/2\\rfloor$ and $\\kappa_{2p+1}=0$ if $m=2p$: $A(\\kappa)=(\\kappa_1,\\kappa_2+\\kappa_3,\\dots,\\kappa_{2p}+\\kappa_{2p+1})$ and $B^*(\\kappa)=(1-p+\\sum_{j=0}^p\\kappa_{2j+1},\\,1+\\kappa_2,\\dots,1+\\kappa_{2p-2},\\,\\kappa_{2p})$; for $m=1$, $A=B^*=\\kappa$. Define $N^*_{u,v}=N(\\kappa)$ if $(u,v)=(\\mathrm{Fib}(A(\\kappa)),\\mathrm{Fib}(B^*(\\kappa)))$ for some $\\kappa\\in\\mathrm{Comp}(n)$, and $0$ otherwise. Then for all words $u,v$ of weight $n\\ge1$: if $N^*_{u,v}\\ne0$ then $h(u)=h(v)$, $u\\succeq v$ (for every $q$, the first $q$ letters of $u$ sum to at least those of $v$), and $u\\ge v$ lexicographically; so $N^*_n$ is upper triangular with rows and columns in descending lexicographic order.",
+     "motivation": "This is Petrov–Scott's Conjecture 8.22 for the weight-preserving splitting, which reproduces their Figure 8; triangularity underlies invertibility of the matrix.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture and the matrix $N_n$ with splittings $A,B$ are from Petrov–Scott, Definitions 8.12, 8.21 and Conjecture 8.22; the corrected splitting $B^*$ is introduced in this note.",
+     "contribution": "The proof compares the coordinates of $a=\\sigma(u)=A(\\kappa)$ and $b=\\sigma(v)=B^*(\\kappa)$: one gets $a_i-b_i=\\kappa_{2i-1}-1\\ge0$ for $2\\le i\\le p$ and $a_{p+1}-b_{p+1}=\\kappa_{2p+1}\\ge0$, with equal total weight. Since the position of the $j$-th 2 in $\\mathrm{Fib}(a)$ is $\\sum_{i\\le j}a_i-j+1$, these inequalities give prefix dominance, equal hike and the lexicographic order."
+    },
+    "zh": {
+     "title": "修正矩阵的等升度、前缀控制与上三角性",
+     "statement": "Fibonacci 词是 $\\{1,2\\}$ 上的词；其权重为各字母之和，升度 $h(w)$ 为 2 的个数。对 $w=1^{r_0}21^{r_1}2\\cdots21^{r_p}$（$p\\ge1$）令 $\\sigma(w)=(r_0+1,r_1+2,\\dots,r_{p-1}+2,r_p+1)$，$\\sigma(1^n)=(n)$；Fib 为其逆。对有 $m\\ge2$ 个部分的 $\\kappa\\in\\mathrm{Comp}(n)$，取 $p=\\lfloor m/2\\rfloor$，当 $m=2p$ 时令 $\\kappa_{2p+1}=0$：$A(\\kappa)=(\\kappa_1,\\kappa_2+\\kappa_3,\\dots,\\kappa_{2p}+\\kappa_{2p+1})$，$B^*(\\kappa)=(1-p+\\sum_{j=0}^p\\kappa_{2j+1},\\,1+\\kappa_2,\\dots,1+\\kappa_{2p-2},\\,\\kappa_{2p})$；$m=1$ 时 $A=B^*=\\kappa$。若存在 $\\kappa\\in\\mathrm{Comp}(n)$ 使 $(u,v)=(\\mathrm{Fib}(A(\\kappa)),\\mathrm{Fib}(B^*(\\kappa)))$，则令 $N^*_{u,v}=N(\\kappa)$，否则为 $0$。则对所有权重为 $n\\ge1$ 的词 $u,v$：若 $N^*_{u,v}\\ne0$，则 $h(u)=h(v)$，$u\\succeq v$（对每个 $q$，$u$ 的前 $q$ 个字母之和不小于 $v$ 的），且 $u$ 在字典序上 $\\ge v$；因此行列按字典序降序排列时 $N^*_n$ 为上三角矩阵。",
+     "motivation": "这是 Petrov–Scott 猜想 8.22 在保持权重的分裂下的版本，可复现其图 8；三角性是矩阵可逆性的基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。猜想及带分裂 $A,B$ 的矩阵 $N_n$ 出自 Petrov–Scott 的定义 8.12、8.21 与猜想 8.22；修正的分裂 $B^*$ 由本文引入。",
+     "contribution": "证明比较 $a=\\sigma(u)=A(\\kappa)$ 与 $b=\\sigma(v)=B^*(\\kappa)$ 的坐标：当 $2\\le i\\le p$ 时 $a_i-b_i=\\kappa_{2i-1}-1\\ge0$，且 $a_{p+1}-b_{p+1}=\\kappa_{2p+1}\\ge0$，总权重相等。由于 $\\mathrm{Fib}(a)$ 中第 $j$ 个 2 的位置为 $\\sum_{i\\le j}a_i-j+1$，这些不等式给出前缀控制、等升度与字典序。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary but notation-heavy verification once the splitting maps are set up.",
+     "zh": "在建立分裂映射后，这是初等但记号较繁的验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "MD.sigma uses splitOn 2 run lengths to give (r_0+1, r_1+2, …, r_p+1), and (n) for 1^n. For example, 221 gives (1,2,2). MD.A and MD.Bstar follow (6) exactly: kk returns 0 past the end, which implements κ_{2p+1}=0, and the first coordinate S+1−p is exact because S ≥ p. σ is injective on {1,2}-words, and A(κ), B*(κ) are always Fibonacci compositions. So the condition 'σ u = A κ ∧ σ v = B* κ' is equivalent to (u,v) = (Fib A κ, Fib B* κ), and NStar equals the source's N*. The conclusion has three parts: equal hike (count of 2s); Dom, which is prefix-sum dominance over all common prefix lengths; and 'v < u ∨ v = u' in List lexicographic order. Same-weight words cannot be proper prefixes of each other, so this last part is exactly upper triangularity when rows and columns are listed in descending lex order."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "10788b373b06b9256e91b393cf905c96530d4612f6d1a041504bd62cf1ec26a3",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "1abd5f7c7a2e543eb580fc2230794703dfa1c694047ec557aa115ccfb2f5596f",
+    "audit_sha256": "01e5791bc4062e2f5d99e16502a49de44f0763f7cc62ed1f7af034977597bee2"
+   }
+  },
+  {
+   "id": "direct-6028667ca14e29b642173570",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 9927..10102 sha256 4a3aeeb2d06de221eb7ddaac091a7b45240eba7f35d8168c45df703ed8b0b5c5; quote_2: bytes 7550..7667 sha256 04b9fa595f94c27b3a1eb1e44f3fdb862c0de7b321bfbdf22d45fc7b0ac1935f"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Source §2: the printed B of Petrov–Scott Definition 8.12: it agrees with B* except for\n-- odd m = 2p+1 ≥ 5, where its first coordinate 1 - p + Σ_{j=0}^{p-1} κ_{2j+1} sums only the\n-- first p odd parts.\ndef MD.Blit (κ : List ℕ) : List ℕ :=\n  if κ.length % 2 = 1 ∧ 5 ≤ κ.length then\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range p, MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n  else MD.Bstar κ\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source §2: u ⪰ v iff for every common prefix length q, the sum of the first q letters\n-- of u is at least that of v.\ndef MD.Dom (u v : List ℕ) : Prop :=\n  ∀ q : ℕ, q ≤ min u.length v.length → (v.take q).sum ≤ (u.take q).sum\n\n-- Source Corollary 2: the literal fixed-weight matrix: entry N(κ) when\n-- (u,v) = (Fib(A(κ)), Fib(B(κ))) with the printed B, both u and v of weight n, else 0.\n-- (u,v) = (Fib A κ, Fib B κ) iff σ u = A κ and σ v = B κ (σ, Fib mutually inverse).\nnoncomputable def MD.NLit (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Blit κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Corollary 2: same hike, dominance and (descending-lex) upper triangularity conclusions\n-- for the literal fixed-weight matrix.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ u ∈ MD.fibWords n, ∀ v ∈ MD.fibWords n,\n    MD.NLit n u v ≠ 0 →\n      MD.hike u = MD.hike v ∧ MD.Dom u v ∧ (v < u ∨ v = u)\n",
+   "target_sha256": "2f68e9f9c63a5db813538fccb95184a03143298bd50a0e5d6ad32334432bf1b9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2f68e9f9c63a5db813538fccb95184a03143298bd50a0e5d6ad32334432bf1b9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:01.947365102Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c2, plus the printed splitting B of Petrov–Scott Definition 8.12: B(kappa)=B*(kappa) unless m=2p+1>=5 is odd, in which case the first coordinate is $1-p+\\sum_{j=0}^{p-1}\\kappa_{2j+1}$ (first p odd parts only), other coordinates as in B*. Literal fixed-weight matrix: $N_{u,v}=N(\\kappa)$ when $(u,v)=(Fib(A(\\kappa)),Fib(B(\\kappa)))$ for some kappa in Comp(n), with both u and v of weight n; zero otherwise.",
+     "domains": "n>=1; u, v Fibonacci words of weight n.",
+     "quantifiers": "For all n>=1 and all words u,v of weight n: N_{u,v} != 0 implies h(u)=h(v), u ⪰ v, and u >=_lex v.",
+     "assumptions": "N_{u,v} != 0 (literal matrix).",
+     "conclusions": "h(u)=h(v), u ⪰ v, and upper triangularity in descending lexicographic order.",
+     "boundaries": "Compositions of odd length >=5 contribute nothing since B then has weight n - kappa_{2p+1} < n (equation (7)).",
+     "nonvacuity": "Diagonal entries are positive for the literal matrix too (Corollary 7: the diagonal composition has even length or length 1, where B=B*).",
+     "why_useful": "Settles Conjecture 8.22 for the matrix as literally printed in Petrov–Scott, not only for the corrected splitting.",
+     "prerequisites": "Theorem 2 (c2) and equation (7): for remaining compositions B=B*, so the literal support is a subset of the corrected support with the same entries."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dominance, hike and triangularity for the literal fixed-weight matrix",
+     "statement": "Let $B$ be the splitting printed in Petrov–Scott Definition 8.12: $B(\\kappa)=B^*(\\kappa)$ except when $m=2p+1\\ge5$ is odd, where the first coordinate is $1-p+\\sum_{j=0}^{p-1}\\kappa_{2j+1}$ (only the first $p$ odd parts), other coordinates as in $B^*$. The literal fixed-weight matrix is $N_{u,v}=N(\\kappa)$ when $(u,v)=(\\mathrm{Fib}(A(\\kappa)),\\mathrm{Fib}(B(\\kappa)))$ for some $\\kappa\\in\\mathrm{Comp}(n)$ with both $u,v$ of weight $n$, and $0$ otherwise. Then for all words $u,v$ of weight $n\\ge1$: $N_{u,v}\\ne0$ implies $h(u)=h(v)$, $u\\succeq v$, and $u\\ge v$ lexicographically, i.e. the matrix is upper triangular in descending lexicographic order.",
+     "motivation": "The printed odd-length splitting omits its final odd part and so loses weight; one should check that Conjecture 8.22 also holds for the matrix exactly as printed.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The printed splitting and the conjecture are from Petrov–Scott, Definition 8.12 and Conjecture 8.22.",
+     "contribution": "For odd length $\\ge5$ the printed $B$ has weight below $n$, so those compositions contribute nothing under the fixed-weight requirement. For all remaining compositions $B=B^*$, so the support of the literal matrix is a subset of that of $N^*$ with the same entries, and the result follows from the corrected case."
+    },
+    "zh": {
+     "title": "字面固定权重矩阵的控制、升度与三角性",
+     "statement": "设 $B$ 为 Petrov–Scott 定义 8.12 中印刷的分裂：除 $m=2p+1\\ge5$ 为奇数的情形外 $B(\\kappa)=B^*(\\kappa)$；该情形下首坐标为 $1-p+\\sum_{j=0}^{p-1}\\kappa_{2j+1}$（只取前 $p$ 个奇数位部分），其余坐标同 $B^*$。字面固定权重矩阵定义为：若存在 $\\kappa\\in\\mathrm{Comp}(n)$ 使 $(u,v)=(\\mathrm{Fib}(A(\\kappa)),\\mathrm{Fib}(B(\\kappa)))$ 且 $u,v$ 权重均为 $n$，则 $N_{u,v}=N(\\kappa)$，否则为 $0$。则对所有权重为 $n\\ge1$ 的词 $u,v$：$N_{u,v}\\ne0$ 蕴含 $h(u)=h(v)$、$u\\succeq v$ 以及字典序 $u\\ge v$，即该矩阵在字典序降序下为上三角。",
+     "motivation": "印刷的奇数长度分裂漏掉了最后一个奇数位部分而丢失权重；需要验证猜想 8.22 对按原样印刷的矩阵同样成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。印刷的分裂与猜想出自 Petrov–Scott 的定义 8.12 与猜想 8.22。",
+     "contribution": "对长度为奇数且 $\\ge5$ 的组合，印刷的 $B$ 权重小于 $n$，因此在固定权重要求下不产生贡献。其余组合有 $B=B^*$，故字面矩阵的支撑是 $N^*$ 支撑的子集且元素相同，结论由修正情形推出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short reduction to the corrected case.",
+     "zh": "可简短地归约到修正情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ae22fd360007a38edbc38630"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "MD.Blit differs from Bstar only for odd length ≥ 5, where it uses the first coordinate (Σ_{j<p} κ_{2j+1}) + 1 − p, i.e. only the first p odd parts. That is the printed B as the source describes it. The source states that (6) agrees with the printed definition for m ≤ 3 and for even m. Both indices u and v are required to lie in fibWords n. Because σ preserves weight, compositions whose printed B has weight below n never match, so the 'requiring both indices to have weight n' clause is captured. The conclusion is the same hike/dominance/lex-triangularity triple as c2, which is exactly what the corollary asserts."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "7177b8e37e73d40e97c73ef8a718bfa857eae9879aa8dd51c1f577cde7cef480",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "73bb5424eb1f03e6839700fa9df98451543d646c87f459a77b62e2b3d21d8058",
+    "audit_sha256": "42cc2d050bfceb12e3e707e5fe0a8f5c6f9a8fe3660e7329620821a0604f6faa"
+   }
+  },
+  {
+   "id": "direct-ecce858b4a8fbc27216c7124",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 10430..11047 sha256 b20f442238c02da76d299889d3acf196e31300468fb38cd6cc3f6ebf83f6bb8e"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Right side of (2): ∏_{i=1}^{m-1} binom(κ_i + κ_{i+1} - 1, κ_{i+1}) (empty product = 1).\ndef MD.prodFormula (κ : List ℕ) : ℕ :=\n  ((κ.zip κ.tail).map (fun x => (x.1 + x.2 - 1).choose x.2)).prod\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source §2: N*_{u,v} = N(κ) when (u,v) = (Fib(A(κ)), Fib(B*(κ))) for κ ∈ Comp(n), and 0\n-- otherwise. Since σ and Fib are mutually inverse bijections between words and Fibonacci\n-- compositions, (u,v) = (Fib A κ, Fib B* κ) iff σ u = A κ and σ v = B* κ. Summing over all such\n-- κ agrees with the source definition (at most one κ exists) and is well defined.\nnoncomputable def MD.NStar (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Source (10): for a = σ(u), b = σ(v) of length p+1 (1-indexed a_i = a.getD (i-1) 0):\n-- κ_1 = a_1, κ_{2j} = b_{j+1} - 1, κ_{2j+1} = a_{j+1} - b_{j+1} + 1 (1 ≤ j < p),\n-- κ_{2p} = b_{p+1}, followed by κ_{2p+1} = a_{p+1} - b_{p+1} exactly when it is positive.\ndef MD.recon (a b : List ℕ) (p : ℕ) : List ℕ :=\n  [a.getD 0 0] ++\n    (List.range (p - 1)).flatMap\n      (fun j => [b.getD (j + 1) 0 - 1, a.getD (j + 1) 0 - b.getD (j + 1) 0 + 1]) ++\n    [b.getD p 0] ++\n    (if b.getD p 0 < a.getD p 0 then [a.getD p 0 - b.getD p 0] else [])\n\n-- Theorem 3 (exact support and inverse composition).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ u ∈ MD.fibWords n, ∀ v ∈ MD.fibWords n,\n    (MD.hike u ≠ MD.hike v → MD.NStar n u v = 0) ∧\n    (MD.hike u = 0 → MD.hike v = 0 →\n      u = List.replicate n 1 ∧ v = List.replicate n 1 ∧ MD.NStar n u v = 1) ∧\n    (∀ p : ℕ, 1 ≤ p → MD.hike u = p → MD.hike v = p →\n      ((0 < MD.NStar n u v ↔\n          ∀ i : ℕ, 2 ≤ i → i ≤ p + 1 →\n            (MD.sigma v).getD (i - 1) 0 ≤ (MD.sigma u).getD (i - 1) 0) ∧\n       (0 < MD.NStar n u v →\n          (∀ κ : Composition n,\n            (MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks) ↔\n              κ.blocks = MD.recon (MD.sigma u) (MD.sigma v) p) ∧\n          MD.NStar n u v = MD.prodFormula (MD.recon (MD.sigma u) (MD.sigma v) p))))\n",
+   "target_sha256": "512e7951da769311348c463058bb392eeb9a15a4d90cd2de916a4f346091cb2d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "512e7951da769311348c463058bb392eeb9a15a4d90cd2de916a4f346091cb2d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:11.143662710Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c2 (sigma, A, B*, N*, hike) and c1 (N(kappa), product formula (2)). a_i, b_i denote the 1-indexed coordinates of sigma(u), sigma(v).",
+     "domains": "n>=1; u, v Fibonacci words of weight n; p natural number >= 1; kappa ranges over Comp(n).",
+     "quantifiers": "For all n>=1, all words u,v of weight n: (i) h(u)!=h(v) implies N*_{u,v}=0; (ii) h(u)=h(v)=0 implies u=v=1^n and N*_{u,v}=1; (iii) for every p>=1 with h(u)=h(v)=p: N*_{u,v}>0 iff a_i>=b_i for all 2<=i<=p+1, and if N*_{u,v}>0 then for every kappa in Comp(n), (u,v) is the splitting of kappa iff kappa equals the composition (10), and N*_{u,v} equals the product (2) of that composition.",
+     "assumptions": "u, v of weight n >= 1; the case hypotheses on hikes as listed.",
+     "conclusions": "Exact support criterion (9); existence and uniqueness of the splitting composition, given explicitly by (10) with the optional last part kappa_{2p+1}=a_{p+1}-b_{p+1} present iff positive; entry value given by (2).",
+     "boundaries": "a_{p+1}=b_{p+1} gives an even-length composition (no last part); a_{p+1}>b_{p+1} gives odd length 2p+1. Hike 0 is handled separately (entry 1).",
+     "nonvacuity": "Supported pairs exist, e.g. u=221 (a=(1,2,2)), v=122 (b=(2,2,1)), p=2: (10) gives kappa=(1,1,1,1,1), entry 1 (source example and Figure 8). Unsupported equal-hike pairs exist too: (221,212) (Corollary 9).",
+     "why_useful": "Answers Problem 8.23 (individual entries and exact vanishing conditions) and gives injectivity of the splitting (part of Lemma 8.14 of Petrov–Scott).",
+     "prerequisites": "Equation (8) (necessity), the product formula (2) of c1 for positivity and the entry value, and equality of total weights to recover b_1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact support of the corrected matrix and explicit inverse compositions",
+     "statement": "Let $u,v$ be Fibonacci words of weight $n\\ge1$ with $a=\\sigma(u)$, $b=\\sigma(v)$ (as in the corrected-matrix target). If $h(u)\\ne h(v)$ then $N^*_{u,v}=0$. If $h(u)=h(v)=0$ then $u=v=1^n$ and $N^*_{u,v}=1$. If the common hike is $p\\ge1$, then $N^*_{u,v}>0$ iff $a_i\\ge b_i$ for $2\\le i\\le p+1$. In that case the unique $\\kappa\\in\\mathrm{Comp}(n)$ having $(u,v)$ as its splitting is $\\kappa_1=a_1$, $\\kappa_{2j}=b_{j+1}-1$, $\\kappa_{2j+1}=a_{j+1}-b_{j+1}+1$ ($1\\le j<p$), $\\kappa_{2p}=b_{p+1}$, followed by $\\kappa_{2p+1}=a_{p+1}-b_{p+1}$ exactly when this is positive; and $N^*_{u,v}$ equals the product formula $\\prod_i\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}$ for that $\\kappa$.",
+     "motivation": "This answers Problem 8.23 of Petrov–Scott on individual matrix entries and their exact vanishing pattern, and shows the splitting is injective.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the matrix and question are from Petrov–Scott, Problem 8.23; the entry value uses Flajolet's formula.",
+     "contribution": "Necessity comes from the coordinate relations between $\\sigma(u)=A(\\kappa)$ and $\\sigma(v)=B^*(\\kappa)$ (as in the triangularity proof). Conversely the displayed $\\kappa$ is checked to be a composition of $n$ with the given splitting, using equality of total weights to recover $b_1$; uniqueness is by solving the coordinate equations, and the entry follows from the product formula."
+    },
+    "zh": {
+     "title": "修正矩阵的精确支撑与显式逆组合",
+     "statement": "设 $u,v$ 为权重 $n\\ge1$ 的 Fibonacci 词，$a=\\sigma(u)$，$b=\\sigma(v)$（记号同修正矩阵目标）。若 $h(u)\\ne h(v)$，则 $N^*_{u,v}=0$。若 $h(u)=h(v)=0$，则 $u=v=1^n$ 且 $N^*_{u,v}=1$。若共同升度为 $p\\ge1$，则 $N^*_{u,v}>0$ 当且仅当对 $2\\le i\\le p+1$ 有 $a_i\\ge b_i$。此时以 $(u,v)$ 为分裂的 $\\kappa\\in\\mathrm{Comp}(n)$ 唯一：$\\kappa_1=a_1$，$\\kappa_{2j}=b_{j+1}-1$，$\\kappa_{2j+1}=a_{j+1}-b_{j+1}+1$（$1\\le j<p$），$\\kappa_{2p}=b_{p+1}$，且仅当 $a_{p+1}-b_{p+1}>0$ 时再添上 $\\kappa_{2p+1}=a_{p+1}-b_{p+1}$；$N^*_{u,v}$ 等于该 $\\kappa$ 的乘积公式 $\\prod_i\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}$。",
+     "motivation": "这回答了 Petrov–Scott 问题 8.23 中关于单个矩阵元素及其精确为零模式的问题，并说明该分裂是单射。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；矩阵与问题出自 Petrov–Scott 问题 8.23；元素值使用 Flajolet 公式。",
+     "contribution": "必要性来自 $\\sigma(u)=A(\\kappa)$ 与 $\\sigma(v)=B^*(\\kappa)$ 坐标间的关系（同三角性证明）。反之，验证所给 $\\kappa$ 是 $n$ 的组合且分裂为 $(u,v)$，利用总权重相等恢复 $b_1$；唯一性由解坐标方程得到，元素值由乘积公式给出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Explicit but requires the splitting formalism; uses the product formula.",
+     "zh": "结论明确，但需要分裂的形式化，并用到乘积公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5ad7243b1447fb6075919979"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All three cases of Theorem 4 are encoded. Different hikes give 0. Hike zero gives u = v = replicate n 1 and entry 1. For hike p ≥ 1, the support criterion compares the 1-indexed coordinates b_i ≤ a_i for 2 ≤ i ≤ p+1 via getD (i−1). MD.recon reproduces (10) correctly. After the head a_1, Lean's j' = 0..p−2 yields b_{j'+2}−1 and a_{j'+2}−b_{j'+2}+1, i.e. the source's j = 1..p−1. These are followed by b_{p+1} and then by a_{p+1}−b_{p+1} exactly when it is positive. Under the support condition the ℕ subtractions are exact. The clause '∀ κ, splitting ↔ κ.blocks = recon' encodes both existence and uniqueness of the composition, and NStar = prodFormula(recon) encodes 'its entry is given by (2)'."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "3bd9795bf9a3f768c9d8219380cb0ddb4fb98c2fd5d6753915bfd8f2fd00aece",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "2669c0e48e57fb49f5365b7d80c38921ae7409f71585f55c05af5b64da7e99e3",
+    "audit_sha256": "edfc820b669e33ac757bc482e55805a575d45a3568a84a46b77c19af03659797"
+   }
+  },
+  {
+   "id": "direct-1cfd7a04d8e0780b19bc49c6",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 11860..12014 sha256 153b25c5d04aa0b8fe4f3d5c6c69f4909905a6b795ede9d92581c37146dabba1"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: N*_{u,v} = N(κ) when (u,v) = (Fib(A(κ)), Fib(B*(κ))) for κ ∈ Comp(n), and 0\n-- otherwise. Since σ and Fib are mutually inverse bijections between words and Fibonacci\n-- compositions, (u,v) = (Fib A κ, Fib B* κ) iff σ u = A κ and σ v = B* κ. Summing over all such\n-- κ agrees with the source definition (at most one κ exists) and is well defined.\nnoncomputable def MD.NStar (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Corollary 4: the corrected matrix has 2^{n-1} nonzero entries and\n-- Σ_κ N(κ) = Σ_{u,v} N*_{u,v} = binom(2n, n)/(n+1).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    ((MD.fibWords n ×ˢ MD.fibWords n).filter (fun uv => MD.NStar n uv.1 uv.2 ≠ 0)).card\n        = 2 ^ (n - 1) ∧\n    (∑ κ : Composition n, MD.Mult n κ.blocks)\n        = ∑ uv ∈ MD.fibWords n ×ˢ MD.fibWords n, MD.NStar n uv.1 uv.2 ∧\n    ((∑ κ : Composition n, MD.Mult n κ.blocks : ℕ) : ℚ)\n        = 1 / ((n : ℚ) + 1) * ((Nat.choose (2 * n) n : ℕ) : ℚ)\n",
+   "target_sha256": "d7d7cf5ff074750e1101100a24c39e9ba114655fb718532a2ca4d61524fda518",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d7d7cf5ff074750e1101100a24c39e9ba114655fb718532a2ca4d61524fda518",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:20.324336157Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "N(kappa), N*_{u,v} as in c1, c2; the sum over u,v runs over all pairs of Fibonacci words of weight n.",
+     "domains": "n >= 1.",
+     "quantifiers": "For all n>=1.",
+     "assumptions": "None.",
+     "conclusions": "The number of pairs (u,v) of weight-n words with N*_{u,v} != 0 is 2^{n-1}; $\\sum_{\\kappa\\in Comp(n)}N(\\kappa)=\\sum_{u,v}N^*_{u,v}=\\frac{1}{n+1}\\binom{2n}{n}$.",
+     "boundaries": "n=1: one nonzero entry, total 1.",
+     "nonvacuity": "Statement about every n>=1; e.g. n=5 gives 16 nonzero entries of Figure 8 and total 42.",
+     "why_useful": "Shows the corrected splitting is an injection from compositions onto the support and that the matrix entries partition the Catalan number of noncrossing partitions.",
+     "prerequisites": "Theorem 3 (injectivity of the splitting, c4), Theorem 1 (positivity, c1), Dyck path count via the reflection principle."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Support size $2^{n-1}$ and Catalan total",
+     "statement": "For every $n\\ge1$, the corrected matrix $N^*_n$ (indexed by Fibonacci words of weight $n$) has exactly $2^{n-1}$ nonzero entries, and $\\sum_{\\kappa\\in\\mathrm{Comp}(n)}N(\\kappa)=\\sum_{u,v}N^*_{u,v}=\\frac1{n+1}\\binom{2n}{n}$.",
+     "motivation": "It shows the corrected splitting is a bijection from compositions of $n$ onto the support, so the matrix entries partition the Catalan number of noncrossing partitions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the Catalan count of Dyck paths is classical.",
+     "contribution": "Injectivity of the splitting (exact support theorem) gives a bijection between the $2^{n-1}$ compositions and the nonzero entries, and positivity of $N(\\kappa)$ shows each composition is realized. The sum equals the number of noncrossing partitions, i.e. Dyck paths, counted by the reflection principle."
+    },
+    "zh": {
+     "title": "支撑大小 $2^{n-1}$ 与 Catalan 总和",
+     "statement": "对每个 $n\\ge1$，修正矩阵 $N^*_n$（以权重为 $n$ 的 Fibonacci 词为指标）恰有 $2^{n-1}$ 个非零元素，且 $\\sum_{\\kappa\\in\\mathrm{Comp}(n)}N(\\kappa)=\\sum_{u,v}N^*_{u,v}=\\frac1{n+1}\\binom{2n}{n}$。",
+     "motivation": "这说明修正的分裂是从 $n$ 的组合到支撑集的双射，矩阵元素把非交叉划分的 Catalan 数加以划分。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；Dyck 路径的 Catalan 计数是经典结果。",
+     "contribution": "分裂的单射性（精确支撑定理）给出 $2^{n-1}$ 个组合与非零元素之间的双射，$N(\\kappa)$ 的正性说明每个组合都被实现。总和等于非交叉划分即 Dyck 路径的个数，由反射原理计数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Counting corollary of the support theorem.",
+     "zh": "是支撑定理的计数推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5ad7243b1447fb6075919979"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ecce858b4a8fbc27216c7124"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The support size is the cardinality of the filter of fibWords n × fibWords n by NStar ≠ 0, equated to 2^(n−1) with n ≥ 1, so the ℕ subtraction is harmless. Both equalities of (11) are present: Σ_κ N(κ) = Σ_{u,v} N*_{u,v}, and the Catalan value, which is stated over ℚ as 1/(n+1)·binom(2n,n) to avoid ℕ division. This is exactly the corollary."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "469d9375667d18c1e49702d54d7cf0448d463e04cf55566f95dfaac2350e45e5",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "5b5df0432d15a31e6472639df56a0392702b01c4fea5b1512d7ce5b184c34f64",
+    "audit_sha256": "1938e09509a8eaaed56e46a15e68e06aaf24dcdf87b9ab7e9e89d2ba1bede6b2"
+   }
+  },
+  {
+   "id": "direct-707381b07bda56e98d3c386f",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 12752..13146 sha256 6f1a2d1ec754a5d4a717fb3157cd1cd1890aeaf7293455cfd43b220896e112e4; quote_2: bytes 12541..12683 sha256 579fd1479191d68f5572c5774a12f2a3f0e56a57dc351ffb435f1aaacd33ded3"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Source §4: for a Fibonacci composition b of length p+1,\n-- dep(b) = (b_2 - 1, …, b_p - 1, b_{p+1}); for p = 0 the empty list.\ndef MD.dep (b : List ℕ) : List ℕ :=\n  if b.length ≤ 1 then [] else (b.tail.dropLast).map (· - 1) ++ [b.getLastD 0]\n\n-- Corollary 5: ℓ(π) = (ℓ_0,…,ℓ_p) = A(κ) and g(π) = (g_1,…,g_p) = (κ_2, κ_4, …, κ_{2p})\n-- = dep(B*(κ)) for κ = z(π); and z : NC(n) → Comp(n) is surjective.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (∀ π : Finpartition (Finset.univ : Finset (Fin n)), MD.IsNoncrossing π →\n      (List.range (MD.peak π + 1)).map (MD.ell π) = MD.A (MD.z π) ∧\n      (List.range (MD.peak π)).map (fun j => MD.g π (j + 1))\n        = (List.range ((MD.z π).length / 2)).map (fun j => MD.kk (MD.z π) (2 * j + 2)) ∧\n      (List.range ((MD.z π).length / 2)).map (fun j => MD.kk (MD.z π) (2 * j + 2))\n        = MD.dep (MD.Bstar (MD.z π))) ∧\n    (∀ κ : Composition n, ∃ π : Finpartition (Finset.univ : Finset (Fin n)),\n      MD.IsNoncrossing π ∧ MD.z π = κ.blocks)\n",
+   "target_sha256": "37a1e34e0fd8c39da59cac839454fe1a2b8344c2cdaf4efdb7d14229a07503ac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "37a1e34e0fd8c39da59cac839454fe1a2b8344c2cdaf4efdb7d14229a07503ac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:29.809051382Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Statistics ell_j, g_j, z as in c1; $\\ell(\\pi)=(\\ell_0,\\ldots,\\ell_p)$, $g(\\pi)=(g_1,\\ldots,g_p)$ with p=max_i H_i. A, B* as in c2. dep(b)=(b_2-1,...,b_p-1,b_{p+1}) for b of length p+1; empty for p=0.",
+     "domains": "n>=1; pi a noncrossing partition of {1,...,n}; kappa in Comp(n), with m parts and p = floor(m/2).",
+     "quantifiers": "For all n>=1: for every pi in NC(n), with kappa=z(pi): ell(pi)=A(kappa) and g(pi)=(kappa_2,...,kappa_{2p})=dep(B*(kappa)); and for every kappa in Comp(n) there is pi in NC(n) with z(pi)=kappa.",
+     "assumptions": "pi noncrossing.",
+     "conclusions": "The two statistic identities and surjectivity of z. (The explicit section is a construction; its existence is encoded as surjectivity.)",
+     "boundaries": "p=0 (kappa=(n)): ell(pi)=(n), g(pi) and dep are empty.",
+     "nonvacuity": "NC(n) is nonempty for every n (e.g. the all-singletons partition, z=(n)).",
+     "why_useful": "Reproves Petrov–Scott Lemma 8.17 and Proposition 8.18 (statistics and surjectivity) and supplies the exponents used in the moment formula (c7).",
+     "prerequisites": "Formula (1) for z and definition (6); the Dyck/tree bijection of Theorem 1 for the section."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Statistics of a noncrossing partition via the splitting, and surjectivity of $z$",
+     "statement": "With $\\ell_j,g_j,z$ as in the product-formula target, put $\\ell(\\pi)=(\\ell_0,\\dots,\\ell_p)$ and $g(\\pi)=(g_1,\\dots,g_p)$ with $p=\\max_iH_i$, and for a Fibonacci composition $b$ of length $p+1$ let $\\mathrm{dep}(b)=(b_2-1,\\dots,b_p-1,b_{p+1})$ (empty for $p=0$). For every noncrossing partition $\\pi$ of $\\{1,\\dots,n\\}$ with $\\kappa=z(\\pi)$: $\\ell(\\pi)=A(\\kappa)$ and $g(\\pi)=(\\kappa_2,\\kappa_4,\\dots,\\kappa_{2p})=\\mathrm{dep}(B^*(\\kappa))$. Moreover $z:\\mathrm{NC}(n)\\to\\mathrm{Comp}(n)$ is surjective.",
+     "motivation": "These identities connect the partition statistics with the splitting maps $A,B^*$ and supply the exponents in the moment formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, reproving Petrov–Scott Lemma 8.17 and Proposition 8.18; the explicit lift is an alternative to Petrov–Scott Remark 8.19.",
+     "contribution": "The identities follow from formula (1) for $z$ and the definitions of $A,B^*$. For surjectivity, an explicit section is built in the tree picture: at every depth all vertices of the next depth are given to the first vertex of the current depth, then the contour and paired-step inverses from the product-formula proof give a partition."
+    },
+    "zh": {
+     "title": "非交叉划分的统计量与分裂的关系，以及 $z$ 的满射性",
+     "statement": "沿用乘积公式目标中的 $\\ell_j,g_j,z$，记 $\\ell(\\pi)=(\\ell_0,\\dots,\\ell_p)$，$g(\\pi)=(g_1,\\dots,g_p)$，$p=\\max_iH_i$；对长度为 $p+1$ 的 Fibonacci 组合 $b$，令 $\\mathrm{dep}(b)=(b_2-1,\\dots,b_p-1,b_{p+1})$（$p=0$ 时为空）。对 $\\{1,\\dots,n\\}$ 的每个非交叉划分 $\\pi$，设 $\\kappa=z(\\pi)$，则 $\\ell(\\pi)=A(\\kappa)$，且 $g(\\pi)=(\\kappa_2,\\kappa_4,\\dots,\\kappa_{2p})=\\mathrm{dep}(B^*(\\kappa))$。此外 $z:\\mathrm{NC}(n)\\to\\mathrm{Comp}(n)$ 是满射。",
+     "motivation": "这些恒等式把划分的统计量与分裂映射 $A,B^*$ 联系起来，并给出矩公式中的指数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，重新证明了 Petrov–Scott 的引理 8.17 与命题 8.18；显式提升是 Petrov–Scott 注 8.19 的替代做法。",
+     "contribution": "恒等式由 $z$ 的公式 (1) 及 $A,B^*$ 的定义得出。满射性通过树的图像构造显式截面：在每一层把下一层的全部顶点交给当前层的第一个顶点，再用乘积公式证明中的轮廓与成对步逆映射得到划分。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Supporting lemma linking statistics and splittings.",
+     "zh": "是联系统计量与分裂的辅助引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5ad7243b1447fb6075919979"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "ℓ(π) is (ℓ_0,…,ℓ_p) with p = peak, and it is equated to A(z π). Since z has length 2p or 2p+1, ⌊m/2⌋ = p and the lengths agree; the boundary p = 0 gives [n] = A([n]). g(π) = (g_1,…,g_p) is equated to (κ_2,…,κ_{2p}) and then to dep(B*(κ)). MD.dep takes tail.dropLast, subtracts 1, and appends the last entry, which matches (b_2−1,…,b_p−1,b_{p+1}). Surjectivity of z onto Comp(n) is stated directly. The only part not encoded is the explicitness of the section."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "d8367388c1ac9c39d5fb40e78208fa27f29131b0b6af9f20b72762f416195bdb",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "ab1dbb84ef3e9263c8c06979079d9c9d16cdfa87726b58dce3a890d7b26f8787",
+    "audit_sha256": "cc793d721fd131fa1516f54d17d4c0b8633851d951ebfe3cc5b72bffe5f952a0"
+   }
+  },
+  {
+   "id": "direct-352c9a7afefefb662c6e3b76",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 13763..14114 sha256 bc534bbd0045ab7f62dd76cc01c9ecc39ecec5b85665bdad10e87bfb25446f12"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Right side of (2): ∏_{i=1}^{m-1} binom(κ_i + κ_{i+1} - 1, κ_{i+1}) (empty product = 1).\ndef MD.prodFormula (κ : List ℕ) : ℕ :=\n  ((κ.zip κ.tail).map (fun x => (x.1 + x.2 - 1).choose x.2)).prod\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Commuting indeterminates: c_j = X (inl j), t_j = X (inr j), integer coefficients.\nnoncomputable def MD.c (j : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ := MvPolynomial.X (Sum.inl j)\nnoncomputable def MD.t (j : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ := MvPolynomial.X (Sum.inr j)\n\n-- Corollary 6: M_n = Σ_{π ∈ NC(n)} ∏_{j≥0} c_{j+1}^{ℓ_j(π)} ∏_{j≥1} t_j^{g_j(π)}\n-- (factors with j > p(π) have exponent 0, so the products stop at p(π)).\nopen Classical in\nnoncomputable def MD.M (n : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ :=\n  ∑ π ∈ (Finset.univ : Finset (Finpartition (Finset.univ : Finset (Fin n)))).filter\n      MD.IsNoncrossing,\n    (∏ j ∈ Finset.range (MD.peak π + 1), MD.c (j + 1) ^ MD.ell π j) *\n      ∏ j ∈ Finset.range (MD.peak π), MD.t (j + 1) ^ MD.g π (j + 1)\n\n-- Right side of (12), with p = ⌊m/2⌋ and κ_{2p+1} = 0 when m = 2p.\nnoncomputable def MD.rhs12 (n : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ :=\n  ∑ κ : Composition n,\n    ((MD.prodFormula κ.blocks : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ) *\n      (MD.c 1 ^ MD.kk κ.blocks 1 *\n        ∏ j ∈ Finset.Icc 1 (κ.blocks.length / 2),\n          MD.c (j + 1) ^ (MD.kk κ.blocks (2 * j) + MD.kk κ.blocks (2 * j + 1)) *\n            MD.t j ^ MD.kk κ.blocks (2 * j))\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → MD.M n = MD.rhs12 n\n",
+   "target_sha256": "a0d16814213187c358e4fe61ce365deef9b37327d446bebd7d7015ecad7b41d0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a0d16814213187c358e4fe61ce365deef9b37327d446bebd7d7015ecad7b41d0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:40.109765185Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "ell_j, g_j as in c1; $M_n=\\sum_{\\pi\\in NC(n)}\\prod_{j\\ge0}c_{j+1}^{\\ell_j(\\pi)}\\prod_{j\\ge1}t_j^{g_j(\\pi)}$ in the polynomial ring over ℤ in commuting indeterminates c_j, t_j (j>=1). In (12), p=floor(m/2) and kappa_{2p+1}=0 when m=2p (section convention).",
+     "domains": "n>=1; polynomials in countably many commuting indeterminates with integer coefficients.",
+     "quantifiers": "For all n>=1.",
+     "assumptions": "None.",
+     "conclusions": "Polynomial identity (12): $M_n=\\sum_{\\kappa\\in Comp(n)}(\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}})c_1^{\\kappa_1}\\prod_{j=1}^p c_{j+1}^{\\kappa_{2j}+\\kappa_{2j+1}}t_j^{\\kappa_{2j}}$. The further sentence (under Petrov–Scott's totally positive specialization M_n is the n-th Stieltjes moment) combines this with the cited Petrov–Scott Proposition 8.8/Corollary 8.20 and is not part of the encoded target.",
+     "boundaries": "kappa=(n): term c_1^n with coefficient 1.",
+     "nonvacuity": "Identity of explicit polynomials for each n>=1; both sides are nonzero (e.g. the term c_1^n).",
+     "why_useful": "Makes the coefficients of Petrov–Scott's moment expansion (Corollary 8.20) explicit.",
+     "prerequisites": "Corollary 5 (c6) for the exponents and Theorem 1 (c1) for fiber sizes."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit coefficients of the noncrossing-partition moment polynomial",
+     "statement": "In the polynomial ring over $\\mathbb Z$ with commuting indeterminates $c_j,t_j$ ($j\\ge1$), define $M_n=\\sum_{\\pi\\in\\mathrm{NC}(n)}\\prod_{j\\ge0}c_{j+1}^{\\ell_j(\\pi)}\\prod_{j\\ge1}t_j^{g_j(\\pi)}$. Then for every $n\\ge1$, $M_n=\\sum_{\\kappa\\in\\mathrm{Comp}(n)}\\Big(\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}\\Big)c_1^{\\kappa_1}\\prod_{j=1}^{p}c_{j+1}^{\\kappa_{2j}+\\kappa_{2j+1}}t_j^{\\kappa_{2j}}$, where $m$ is the number of parts, $p=\\lfloor m/2\\rfloor$ and $\\kappa_{2p+1}=0$ if $m=2p$.",
+     "motivation": "It makes explicit the coefficients of the moment expansion in Petrov–Scott Corollary 8.20.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the moment expansion is from Petrov–Scott Corollary 8.20 and the coefficient formula is Flajolet (1980, Proposition 3B).",
+     "contribution": "Group the partitions by $z(\\pi)=\\kappa$. By the statistic identities $\\ell(\\pi)=A(\\kappa)$ and $g(\\pi)=(\\kappa_2,\\dots,\\kappa_{2p})$ the monomial depends only on $\\kappa$, and the number of partitions in each fibre is given by the product formula."
+    },
+    "zh": {
+     "title": "非交叉划分矩多项式的显式系数",
+     "statement": "在 $\\mathbb Z$ 上以可交换未定元 $c_j,t_j$（$j\\ge1$）的多项式环中，定义 $M_n=\\sum_{\\pi\\in\\mathrm{NC}(n)}\\prod_{j\\ge0}c_{j+1}^{\\ell_j(\\pi)}\\prod_{j\\ge1}t_j^{g_j(\\pi)}$。则对每个 $n\\ge1$，$M_n=\\sum_{\\kappa\\in\\mathrm{Comp}(n)}\\Big(\\prod_{i=1}^{m-1}\\binom{\\kappa_i+\\kappa_{i+1}-1}{\\kappa_{i+1}}\\Big)c_1^{\\kappa_1}\\prod_{j=1}^{p}c_{j+1}^{\\kappa_{2j}+\\kappa_{2j+1}}t_j^{\\kappa_{2j}}$，其中 $m$ 为部分个数，$p=\\lfloor m/2\\rfloor$，当 $m=2p$ 时 $\\kappa_{2p+1}=0$。",
+     "motivation": "它使 Petrov–Scott 推论 8.20 中矩展开的系数变得显式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；矩展开出自 Petrov–Scott 推论 8.20，系数公式为 Flajolet (1980, Proposition 3B)。",
+     "contribution": "按 $z(\\pi)=\\kappa$ 对划分分组。由统计量恒等式 $\\ell(\\pi)=A(\\kappa)$ 与 $g(\\pi)=(\\kappa_2,\\dots,\\kappa_{2p})$，单项式只依赖于 $\\kappa$，而每个纤维中划分的个数由乘积公式给出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Direct corollary of the product formula and the statistic identities.",
+     "zh": "是乘积公式与统计量恒等式的直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5ad7243b1447fb6075919979"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-707381b07bda56e98d3c386f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "M_n sums over noncrossing Finpartitions of ∏_{j=0}^{p} c_{j+1}^{ℓ_j} · ∏_{j=1}^{p} t_j^{g_j}. Truncating at p = peak is exact: ℓ_j = 0 for j > max H, and g_j = 0 for j > max H because a predecessor's rank is at most H_i. rhs12 is (12) term by term: prodFormula times c_1^{κ_1} ∏_{j=1}^{⌊m/2⌋} c_{j+1}^{κ_{2j}+κ_{2j+1}} t_j^{κ_{2j}}, with κ_{2p+1} = 0 via kk. The polynomial identity, over ℤ in commuting indeterminates, is exactly the main assertion."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "0a619826e0521da0e8c419b206d0f6b002f618d5a8c44ccea6f145d55849a86f",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "4311b2a698838fb0120ed56d600a07255ee99f740994a200cf05da524e6d8ade",
+    "audit_sha256": "8a1bb2e56c17d7bf2f733824afd05a277a8e7d7a8cf5fbacd409cc5800748b7e"
+   }
+  },
+  {
+   "id": "direct-922b3674237b0c4d91cb3a09",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 14635..15070 sha256 3810a937f3d8229fe95c84ce792a5e42ff25c599fae5e4553c786be6e227ae24"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Source §2: the printed B of Petrov–Scott Definition 8.12: it agrees with B* except for\n-- odd m = 2p+1 ≥ 5, where its first coordinate 1 - p + Σ_{j=0}^{p-1} κ_{2j+1} sums only the\n-- first p odd parts.\ndef MD.Blit (κ : List ℕ) : List ℕ :=\n  if κ.length % 2 = 1 ∧ 5 ≤ κ.length then\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range p, MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n  else MD.Bstar κ\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source §2: N*_{u,v} = N(κ) when (u,v) = (Fib(A(κ)), Fib(B*(κ))) for κ ∈ Comp(n), and 0\n-- otherwise. Since σ and Fib are mutually inverse bijections between words and Fibonacci\n-- compositions, (u,v) = (Fib A κ, Fib B* κ) iff σ u = A κ and σ v = B* κ. Summing over all such\n-- κ agrees with the source definition (at most one κ exists) and is well defined.\nnoncomputable def MD.NStar (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Source Corollary 2: the literal fixed-weight matrix (printed B, both indices of weight n).\nnoncomputable def MD.NLit (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Blit κ.blocks),\n    MD.Mult n κ.blocks\n\n-- The two matrices over ℚ, rows and columns indexed by the Fibonacci words of weight n.\nnoncomputable def MD.matStar (n : ℕ) : Matrix (MD.fibWords n) (MD.fibWords n) ℚ :=\n  Matrix.of fun u v => ((MD.NStar n u.1 v.1 : ℕ) : ℚ)\n\nnoncomputable def MD.matLit (n : ℕ) : Matrix (MD.fibWords n) (MD.fibWords n) ℚ :=\n  Matrix.of fun u v => ((MD.NLit n u.1 v.1 : ℕ) : ℚ)\n\n-- Corollary 7 (diagonal, hike blocks and support counts).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    -- positive diagonal entries of both matrices\n    (∀ w ∈ MD.fibWords n, 0 < MD.NStar n w w ∧ 0 < MD.NLit n w w) ∧\n    -- nonempty rows and columns\n    (∀ u ∈ MD.fibWords n, ∃ v ∈ MD.fibWords n, MD.NStar n u v ≠ 0) ∧\n    (∀ v ∈ MD.fibWords n, ∃ u ∈ MD.fibWords n, MD.NStar n u v ≠ 0) ∧\n    (∀ u ∈ MD.fibWords n, ∃ v ∈ MD.fibWords n, MD.NLit n u v ≠ 0) ∧\n    (∀ v ∈ MD.fibWords n, ∃ u ∈ MD.fibWords n, MD.NLit n u v ≠ 0) ∧\n    -- invertible over ℚ\n    IsUnit (MD.matStar n).det ∧ IsUnit (MD.matLit n).det ∧\n    -- zero entries between distinct hikes\n    (∀ u ∈ MD.fibWords n, ∀ v ∈ MD.fibWords n, MD.hike u ≠ MD.hike v →\n      MD.NStar n u v = 0 ∧ MD.NLit n u v = 0) ∧\n    -- corrected hike-p block has binom(n, 2p) nonzero entries (p ≥ 1)\n    (∀ p : ℕ, 1 ≤ p →\n      ((MD.fibWords n ×ˢ MD.fibWords n).filter\n        (fun uv => MD.hike uv.1 = p ∧ MD.hike uv.2 = p ∧ MD.NStar n uv.1 uv.2 ≠ 0)).card\n        = Nat.choose n (2 * p)) ∧\n    -- the hike-zero block has one entry\n    ((MD.fibWords n ×ˢ MD.fibWords n).filter\n        (fun uv => MD.hike uv.1 = 0 ∧ MD.hike uv.2 = 0)).card = 1 ∧\n    -- literal matrix support size\n    (2 ≤ n →\n      ((MD.fibWords n ×ˢ MD.fibWords n).filter (fun uv => MD.NLit n uv.1 uv.2 ≠ 0)).card\n        = 2 ^ (n - 2) + 1 + Nat.choose (n - 1) 2) ∧\n    (n = 1 →\n      ((MD.fibWords n ×ˢ MD.fibWords n).filter (fun uv => MD.NLit n uv.1 uv.2 ≠ 0)).card = 1)\n",
+   "target_sha256": "acadb90a11b636a52215ec7a971d8a6d55889c00e0fb159f049a78b61bc3eba6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "acadb90a11b636a52215ec7a971d8a6d55889c00e0fb159f049a78b61bc3eba6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:49.265796735Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "N* (corrected) and N (literal fixed-weight) matrices as in c2, c3, indexed by the Fibonacci words of weight n, with rational entries for invertibility. Hike-p block: entries (u,v) with h(u)=h(v)=p.",
+     "domains": "n>=1; words of weight n; p natural.",
+     "quantifiers": "For all n>=1: statements for all words w, u, v of weight n and all p>=1.",
+     "assumptions": "As listed per clause (p>=1 for block counts; n>=2 resp. n=1 for literal counts).",
+     "conclusions": "N*_{w,w}>0 and N_{w,w}>0; every row and column of both matrices has a nonzero entry; both determinants are units in ℚ (nonzero); entries vanish between distinct hikes; the corrected hike-p block has binom(n,2p) nonzero entries (p>=1; zero when 2p>n); the hike-zero block has exactly one entry; the literal matrix has 2^{n-2}+1+binom(n-1,2) nonzero entries for n>=2 and one for n=1.",
+     "boundaries": "binom(n,r)=0 for r>n (Mathlib convention agrees). n=2: literal count 1+1+0=2.",
+     "nonvacuity": "Every n>=1 has words; e.g. n=5 corrected hike-2 block has binom(5,4)=5 nonzero entries consistent with Figure 8.",
+     "why_useful": "Gives invertibility of Petrov–Scott's matrices, both projections' surjectivity (Lemma 8.14), and refined support counts.",
+     "prerequisites": "Theorem 3 (c4), Theorem 1 (c1), triangularity (c2, c3), counts of compositions by length binom(n-1,m-1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Positive diagonals, invertibility and support counts by hike",
+     "statement": "Let $N^*_n$ (corrected) and $N_n$ (literal fixed-weight) be the matrices indexed by Fibonacci words of weight $n\\ge1$. Every diagonal entry of both is positive; every row and column of both has a nonzero entry; both are invertible over $\\mathbb Q$; entries between distinct hikes vanish. For $p\\ge1$ the hike-$p$ block of $N^*_n$ has exactly $\\binom n{2p}$ nonzero entries (zero if $2p>n$), and the hike-zero block has one entry. The literal matrix has $2^{n-2}+1+\\binom{n-1}{2}$ nonzero entries for $n\\ge2$, and one for $n=1$.",
+     "motivation": "These give invertibility of Petrov–Scott's matrices, surjectivity of both projections (their Lemma 8.14), and refined support counts.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the surjectivity of Lemma 8.14 is reproved from Petrov–Scott.",
+     "contribution": "Diagonal entries come from an explicit diagonal composition (even length or length 1, where $B=B^*$), positive by the product formula. Triangularity with positive diagonal gives invertibility. Counts follow from the exact support theorem by counting compositions of $n$ by length, $\\binom{n-1}{m-1}$, with the literal matrix losing the odd lengths $\\ge5$."
+    },
+    "zh": {
+     "title": "对角元为正、可逆性与按升度的支撑计数",
+     "statement": "设 $N^*_n$（修正）与 $N_n$（字面固定权重）为以权重 $n\\ge1$ 的 Fibonacci 词为指标的矩阵。二者的对角元均为正；每行每列都有非零元素；二者在 $\\mathbb Q$ 上可逆；不同升度之间的元素为零。对 $p\\ge1$，$N^*_n$ 的升度 $p$ 块恰有 $\\binom n{2p}$ 个非零元素（$2p>n$ 时为零），升度零块只有一个元素。字面矩阵在 $n\\ge2$ 时有 $2^{n-2}+1+\\binom{n-1}{2}$ 个非零元素，$n=1$ 时有一个。",
+     "motivation": "这些结果给出 Petrov–Scott 矩阵的可逆性、两个投影的满射性（其引理 8.14）以及更精细的支撑计数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；引理 8.14 的满射性据 Petrov–Scott 重新证明。",
+     "contribution": "对角元来自显式的对角组合（长度为偶数或 1，此时 $B=B^*$），由乘积公式为正。三角性加对角元为正给出可逆性。计数由精确支撑定理及按长度统计 $n$ 的组合（$\\binom{n-1}{m-1}$ 个）得到，字面矩阵则丢失长度为奇数且 $\\ge5$ 的组合。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the support theorem, triangularity for both matrices and several counts.",
+     "zh": "综合了支撑定理、两个矩阵的三角性以及多项计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-5ad7243b1447fb6075919979"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ae22fd360007a38edbc38630"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-6028667ca14e29b642173570"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ecce858b4a8fbc27216c7124"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every clause of the corollary appears, for both NStar and NLit: positive diagonal; nonempty rows and columns; IsUnit det over ℚ for the matrices indexed by fibWords n; and zero entries between distinct hikes. The counts are also stated: the corrected hike-p block has choose n (2p) nonzero entries for p ≥ 1 (Nat.choose is 0 for r > n, as in the source convention); the literal support is 2^(n−2)+1+choose (n−1) 2 for n ≥ 2 and 1 for n = 1. The literal count checks out at n = 2 (two entries)."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "57a04eb4ce8907460c3fc1cfce1f6cfb66fe34d53aa41ad2ab0ae79b5b105e97",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "14d82037336a1b31064f530d8ccedd035c2a3b2d5cafb3707425109ff2a048e5",
+    "audit_sha256": "70daa5e62a74c5b89cd94432a61faa261ac60e57f5648f75270fc5df330c4243"
+   }
+  },
+  {
+   "id": "direct-0b6663963ad4886603546129",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 16091..16288 sha256 144d8e69b9c599b23bf5098a1ba8821cdddecc92460b4d7cab259f7447265d5a"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Right side of (2): ∏_{i=1}^{m-1} binom(κ_i + κ_{i+1} - 1, κ_{i+1}) (empty product = 1).\ndef MD.prodFormula (κ : List ℕ) : ℕ :=\n  ((κ.zip κ.tail).map (fun x => (x.1 + x.2 - 1).choose x.2)).prod\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Commuting indeterminates: c_j = X (inl j), t_j = X (inr j), integer coefficients.\nnoncomputable def MD.c (j : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ := MvPolynomial.X (Sum.inl j)\nnoncomputable def MD.t (j : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ := MvPolynomial.X (Sum.inr j)\n\n-- The polynomial (12):\n-- Σ_{κ ∈ Comp(n)} (∏ binom) c_1^{κ_1} ∏_{j=1}^{p} c_{j+1}^{κ_{2j}+κ_{2j+1}} t_j^{κ_{2j}},\n-- with p = ⌊m/2⌋ and κ_{2p+1} = 0 when m = 2p.\nnoncomputable def MD.rhs12 (n : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ :=\n  ∑ κ : Composition n,\n    ((MD.prodFormula κ.blocks : ℕ) : MvPolynomial (ℕ ⊕ ℕ) ℤ) *\n      (MD.c 1 ^ MD.kk κ.blocks 1 *\n        ∏ j ∈ Finset.Icc 1 (κ.blocks.length / 2),\n          MD.c (j + 1) ^ (MD.kk κ.blocks (2 * j) + MD.kk κ.blocks (2 * j + 1)) *\n            MD.t j ^ MD.kk κ.blocks (2 * j))\n\n-- Setting all c_j = 1 (keeping t_j as variables X j).\nnoncomputable def MD.specC (n : ℕ) : MvPolynomial ℕ ℤ :=\n  MvPolynomial.aeval (Sum.elim (fun _ => (1 : MvPolynomial ℕ ℤ)) MvPolynomial.X) (MD.rhs12 n)\n\n-- Setting all t_j = 1 (keeping c_j as variables X j).\nnoncomputable def MD.specT (n : ℕ) : MvPolynomial ℕ ℤ :=\n  MvPolynomial.aeval (Sum.elim MvPolynomial.X (fun _ => (1 : MvPolynomial ℕ ℤ))) (MD.rhs12 n)\n\n-- YF_n: the Fibonacci words of weight n (words over {1,2} with letter sum n), i.e. exactly\n-- the compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Corollary 8: each specialization has exactly |YF_n| distinct monomials, each with a\n-- positive integer coefficient.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (MD.specC n).support.card = (MD.fibWords n).card ∧\n    (∀ m ∈ (MD.specC n).support, 0 < (MD.specC n).coeff m) ∧\n    (MD.specT n).support.card = (MD.fibWords n).card ∧\n    (∀ m ∈ (MD.specT n).support, 0 < (MD.specT n).coeff m)\n",
+   "target_sha256": "f70222672e78347f6d8b7b394a544c6b77b487eb2435aab4746578de08c60d11",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f70222672e78347f6d8b7b394a544c6b77b487eb2435aab4746578de08c60d11",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:43:59.268325847Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The polynomial (12) as in c7 (right-hand side). YF_n: the Fibonacci words of weight n (level n of the Young–Fibonacci lattice). Specializations: substitute c_j=1 for all j (keeping t_j), or t_j=1 for all j (keeping c_j).",
+     "domains": "n>=1; polynomials over ℤ.",
+     "quantifiers": "For all n>=1, for each of the two specializations.",
+     "assumptions": "None.",
+     "conclusions": "Each specialized polynomial has exactly |YF_n| monomials in its support, and every coefficient on the support is a positive integer.",
+     "boundaries": "n=1: single monomial c_1 (resp. 1), |YF_1|=1.",
+     "nonvacuity": "Explicit polynomials for each n; e.g. n=2 gives 1+t_1 and c_1^2+c_1c_2, two monomials each, and |YF_2|=2.",
+     "why_useful": "Reproves the counting observation in the opening paragraph of Petrov–Scott §8.5.",
+     "prerequisites": "(12) (c7), diagonal construction of Corollary 7 (c8), Theorem 3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "One-alphabet specializations have Fibonacci-many monomials",
+     "statement": "Setting all $c_j=1$, or all $t_j=1$, in the right-hand side of the moment formula for $M_n$ leaves exactly $\\#\\mathrm{YF}_n$ distinct monomials, each with positive integer coefficient, where $\\mathrm{YF}_n$ is the set of Fibonacci words of weight $n$ (level $n$ of the Young–Fibonacci lattice).",
+     "motivation": "It reproves the counting observation in the opening paragraph of Petrov–Scott §8.5.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the observation is from Petrov–Scott §8.5, opening paragraph.",
+     "contribution": "After specialization, the monomial attached to $\\kappa$ determines $A(\\kappa)$ or $B^*(\\kappa)$, i.e. one of the two words of the splitting. The diagonal construction and the support theorem then show that these monomials are in bijection with words of weight $n$, and coefficients are sums of positive multiplicities."
+    },
+    "zh": {
+     "title": "单字母特化的单项式个数为 Fibonacci 数量",
+     "statement": "在 $M_n$ 的矩公式右端令所有 $c_j=1$，或令所有 $t_j=1$，恰剩下 $\\#\\mathrm{YF}_n$ 个互不相同的单项式，且每个系数都是正整数，其中 $\\mathrm{YF}_n$ 为权重为 $n$ 的 Fibonacci 词之集（Young–Fibonacci 格的第 $n$ 层）。",
+     "motivation": "这重新证明了 Petrov–Scott §8.5 开头一段中的计数观察。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该观察出自 Petrov–Scott §8.5 开头一段。",
+     "contribution": "特化后，对应于 $\\kappa$ 的单项式决定 $A(\\kappa)$ 或 $B^*(\\kappa)$，即分裂中的某一个词。由对角构造与支撑定理，这些单项式与权重为 $n$ 的词一一对应，系数是正重数之和。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the moment formula together with the diagonal and support results.",
+     "zh": "需要同时用到矩公式、对角构造与支撑结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ecce858b4a8fbc27216c7124"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-352c9a7afefefb662c6e3b76"
+     },
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-922b3674237b0c4d91cb3a09"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The specializations are applied to the right-hand side of (12) as the source says ('in (12)'). aeval with Sum.elim sends every c_j (respectively every t_j) to 1 and the other family to fresh variables. 'Exactly #YF_n distinct monomials' becomes support.card = card(fibWords n), and 'positive integer coefficient' becomes 0 < coeff on the support, both for each specialization. This is exactly the corollary."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "3d820c4f4849a09b48d8e3550a0578ee99f63e76a520b77fdf893126f4c6be3b",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "b7e5f908fa46e14c9a2d717f9a6aafdac7404894934996cd0eeb0af3350898fb",
+    "audit_sha256": "b423f96db8da23434763ed54d61fd71de748ccf840af0118c35f44e41bdc4e5b"
+   }
+  },
+  {
+   "id": "direct-dfc2dc045f0a96df2d2aa1dd",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 16731..16888 sha256 803dcf87939a9206c78a189305f240726f886847d02c92d8090232b2182baf6e"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Source §2: the printed B of Petrov–Scott Definition 8.12: it agrees with B* except for\n-- odd m = 2p+1 ≥ 5, where its first coordinate 1 - p + Σ_{j=0}^{p-1} κ_{2j+1} sums only the\n-- first p odd parts.\ndef MD.Blit (κ : List ℕ) : List ℕ :=\n  if κ.length % 2 = 1 ∧ 5 ≤ κ.length then\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range p, MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n  else MD.Bstar κ\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source §2: u ⪰ v iff for every common prefix length q, the sum of the first q letters\n-- of u is at least that of v.\ndef MD.Dom (u v : List ℕ) : Prop :=\n  ∀ q : ℕ, q ≤ min u.length v.length → (v.take q).sum ≤ (u.take q).sum\n\n-- Source §2: N*_{u,v} = N(κ) when (u,v) = (Fib(A(κ)), Fib(B*(κ))) for κ ∈ Comp(n), and 0\n-- otherwise; (u,v) = (Fib A κ, Fib B* κ) iff σ u = A κ and σ v = B* κ.\nnoncomputable def MD.NStar (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Bstar κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Source Corollary 2: the literal fixed-weight matrix (printed B, both indices of weight n).\nnoncomputable def MD.NLit (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Blit κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Corollary 9: u = 221 dominates v = 212, both have hike two, but N*_{221,212} = N_{221,212} = 0\n-- (weight n = 5).\ndef wishpool_target_prop : Prop :=\n  MD.Dom [2, 2, 1] [2, 1, 2] ∧ MD.hike [2, 2, 1] = 2 ∧ MD.hike [2, 1, 2] = 2 ∧\n    MD.NStar 5 [2, 2, 1] [2, 1, 2] = 0 ∧ MD.NLit 5 [2, 2, 1] [2, 1, 2] = 0\n",
+   "target_sha256": "cd0cb87a9fd9a2802116c04cb6d632a4e5fc8227a114012832b8d08a7163f97a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cd0cb87a9fd9a2802116c04cb6d632a4e5fc8227a114012832b8d08a7163f97a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:44:08.374144446Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Dominance, hike, N* and literal N as in c2, c3 (weight n=5).",
+     "domains": "The specific words u=221, v=212 of weight 5.",
+     "quantifiers": "None (closed instance).",
+     "assumptions": "None.",
+     "conclusions": "221 ⪰ 212, h(221)=h(212)=2, and N*_{221,212}=N_{221,212}=0; hence 'equal hike and dominance imply a nonzero entry' is false.",
+     "boundaries": "Not applicable.",
+     "nonvacuity": "Concrete instance; prefix sums (2,4,5) vs (2,3,5).",
+     "why_useful": "Shows the support of the matrices is strictly smaller than the dominance/equal-hike region, so Conjecture 8.22's conditions are not sufficient.",
+     "prerequisites": "Support criterion (9) (c4) and its literal analogue."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dominance does not characterize the support: the pair (221, 212)",
+     "statement": "For $u=221$ and $v=212$ (weight 5): $u\\succeq v$ (prefix sums $2,4,5$ versus $2,3,5$), $h(u)=h(v)=2$, but $N^*_{221,212}=N_{221,212}=0$. Hence equal hike and prefix dominance do not imply a nonzero entry.",
+     "motivation": "Conjecture 8.22 asserts only the forward implication; this shows its converse fails, so the support is strictly smaller than the dominance region.",
+     "credit": "Haobo Ma and Wenlin Zhang. The note observes that the converse is not asserted in Petrov–Scott.",
+     "contribution": "Here $a=\\sigma(221)=(1,2,2)$ and $b=\\sigma(212)=(1,3,1)$, so $a_2<b_2$ and the support criterion fails. The literal matrix has a smaller support, so its entry vanishes too."
+    },
+    "zh": {
+     "title": "控制关系并不刻画支撑：(221, 212) 的反例",
+     "statement": "取 $u=221$，$v=212$（权重 5）：$u\\succeq v$（前缀和 $2,4,5$ 对 $2,3,5$），$h(u)=h(v)=2$，但 $N^*_{221,212}=N_{221,212}=0$。因此等升度与前缀控制并不蕴含元素非零。",
+     "motivation": "猜想 8.22 只断言了正向蕴含；此例说明其逆命题不成立，即支撑严格小于控制区域。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。本文指出 Petrov–Scott 并未断言该逆命题。",
+     "contribution": "此处 $a=\\sigma(221)=(1,2,2)$，$b=\\sigma(212)=(1,3,1)$，故 $a_2<b_2$，支撑判别条件不满足；字面矩阵的支撑更小，因此该元素同样为零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete finite check, but understanding it needs the support criterion.",
+     "zh": "是具体的有限验证，但理解它需要支撑判别条件。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ecce858b4a8fbc27216c7124"
+     },
+     {
+      "entry_id": "c11",
+      "target_identity": "direct-812f624bd5a03a7677c8e172"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The closed proposition states Dom [2,2,1] [2,1,2] (prefix sums (2,4,5) vs (2,3,5)), that both words have hike 2, and that NStar 5 and NLit 5 vanish at this pair. These are exactly the witnesses in the converse-failure corollary. σ gives (1,2,2) and (1,3,1), so (9) fails at the second coordinate and the zero entries are the genuine content, not an encoding accident."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "6deecc5d3c7017f798c8e9dd590ab4380f863e30dd85be7f5094ffa24b3f89ee",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "f8caa7ffce9338b9a9e8c7992366054f7d75a2af553020c2c93fe5136f4e8134",
+    "audit_sha256": "bd3aeec59feef9eda83cec43197d835508b83c1327447b30c0db32e167e615b1"
+   }
+  },
+  {
+   "id": "direct-812f624bd5a03a7677c8e172",
+   "candidate": "c11",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "9800c0be1d8b0cd79cf89f20b595690a4fcd159d2a4fbadb943407764ca8b37f",
+    "bytes": 21900,
+    "locator": "quote_1: bytes 11637..11840 sha256 6bd75c8f6dba063003ba6599c86db4542266ea5dd99745b57d3304ec81c73147"
+   },
+   "lean": "import Mathlib\n\nopen Finset\n\n-- Source §1: noncrossing set partitions of {1,…,n}; vertices are encoded by `Fin n`\n-- (order-isomorphic to {1,…,n}). Standard definition: no a<b<c<d with a,c in one block\n-- and b,d in a different block.\ndef MD.IsNoncrossing {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : Prop :=\n  ∀ B ∈ π.parts, ∀ C ∈ π.parts, B ≠ C →\n    ∀ a ∈ B, ∀ c ∈ B, ∀ b ∈ C, ∀ d ∈ C, ¬ (a < b ∧ b < c ∧ c < d)\n\n-- Source §1: \"Draw an arc between successive elements of each block.\"\ndef MD.IsArc {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (a b : Fin n) : Prop :=\n  a < b ∧ ∃ B ∈ π.parts, a ∈ B ∧ b ∈ B ∧ ∀ x ∈ B, ¬ (a < x ∧ x < b)\n\n-- Source §1: H_i = number of arcs (a,b) active before vertex i, i.e. with a < i ≤ b.\nopen Classical in\nnoncomputable def MD.H {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (i : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2)).card\n\n-- Source §1: ℓ_j = number of vertices i with H_i = j.\nopen Classical in\nnoncomputable def MD.ell {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter (fun i => MD.H π i = j)).card\n\n-- Source §1: rank (starting at one, increasing order of left endpoints) of the left endpoint\n-- `a` among the left endpoints of arcs active before vertex `i`.\nopen Classical in\nnoncomputable def MD.rank {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n)))\n    (i a : Fin n) : ℕ :=\n  ((Finset.univ : Finset (Fin n × Fin n)).filter\n    (fun ab => MD.IsArc π ab.1 ab.2 ∧ ab.1 < i ∧ i ≤ ab.2 ∧ ab.1 ≤ a)).card\n\n-- Source §1: g_j = number of vertices i having a predecessor of rank j among active\n-- left endpoints.\nopen Classical in\nnoncomputable def MD.g {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) (j : ℕ) : ℕ :=\n  ((Finset.univ : Finset (Fin n)).filter\n    (fun i => ∃ a : Fin n, MD.IsArc π a i ∧ MD.rank π i a = j)).card\n\n-- Source §1: p = max_i H_i.\nnoncomputable def MD.peak {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : ℕ :=\n  (Finset.univ : Finset (Fin n)).sup (MD.H π)\n\n-- Source (1): z(π) = (ℓ_0, g_1, ℓ_1 - g_1, …, g_p, ℓ_p - g_p), last coordinate deleted\n-- precisely when it is zero.\nnoncomputable def MD.z {n : ℕ} (π : Finpartition (Finset.univ : Finset (Fin n))) : List ℕ :=\n  let L := MD.ell π 0 :: (List.range (MD.peak π)).flatMap\n    (fun j => [MD.g π (j + 1), MD.ell π (j + 1) - MD.g π (j + 1)])\n  if L.getLast? = some 0 then L.dropLast else L\n\n-- Source §1: N(κ) = number of π ∈ NC(n) with z(π) = κ.\nnoncomputable def MD.Mult (n : ℕ) (κ : List ℕ) : ℕ :=\n  Nat.card {π : Finpartition (Finset.univ : Finset (Fin n)) // MD.IsNoncrossing π ∧ MD.z π = κ}\n\n-- Source (5): for a word w = 1^{r_0} 2 1^{r_1} 2 ⋯ 2 1^{r_p} with p ≥ 1 twos,\n-- σ(w) = (r_0+1, r_1+2, …, r_{p-1}+2, r_p+1); for w = 1^n, σ(w) = (n).\n-- `r` is the list of lengths of the maximal runs of ones between the twos.\ndef MD.sigma (w : List ℕ) : List ℕ :=\n  let r := (w.splitOn 2).map List.length\n  if r.length ≤ 1 then [w.sum]\n  else (r.headD 0 + 1) :: ((r.tail.dropLast).map (· + 2) ++ [r.getLastD 0 + 1])\n\n-- 1-indexed coordinate κ_i of a composition, with κ_i = 0 beyond its length\n-- (source convention κ_{2p+1} = 0 when m = 2p).\ndef MD.kk (κ : List ℕ) (i : ℕ) : ℕ := κ.getD (i - 1) 0\n\n-- Source (6): for m ≥ 2, p = ⌊m/2⌋,\n-- A(κ) = (κ_1, κ_2+κ_3, …, κ_{2p-2}+κ_{2p-1}, κ_{2p}+κ_{2p+1}); for m = 1, A(κ) = κ.\ndef MD.A (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else MD.kk κ 1 :: (List.range (κ.length / 2)).map\n    (fun j => MD.kk κ (2 * j + 2) + MD.kk κ (2 * j + 3))\n\n-- Source (6): B*(κ) = (1 - p + Σ_{j=0}^{p} κ_{2j+1}, 1+κ_2, …, 1+κ_{2p-2}, κ_{2p});\n-- for m = 1, B*(κ) = κ. (The first coordinate is written S + 1 - p with S ≥ p for\n-- positive compositions, so no truncation of natural subtraction occurs.)\ndef MD.Bstar (κ : List ℕ) : List ℕ :=\n  if κ.length = 1 then κ\n  else\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range (p + 1), MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n\n-- Source §2: the printed B of Petrov–Scott Definition 8.12: it agrees with B* except for\n-- odd m = 2p+1 ≥ 5, where its first coordinate 1 - p + Σ_{j=0}^{p-1} κ_{2j+1} sums only the\n-- first p odd parts.\ndef MD.Blit (κ : List ℕ) : List ℕ :=\n  if κ.length % 2 = 1 ∧ 5 ≤ κ.length then\n    let p := κ.length / 2\n    ((∑ j ∈ Finset.range p, MD.kk κ (2 * j + 1)) + 1 - p) ::\n      ((List.range (p - 1)).map (fun j => 1 + MD.kk κ (2 * j + 2)) ++ [MD.kk κ (2 * p)])\n  else MD.Bstar κ\n\n-- Fibonacci words of weight n: words over {1,2} with letter sum n, i.e. exactly the\n-- compositions of n all of whose parts are at most 2.\ndef MD.fibWords (n : ℕ) : Finset (List ℕ) :=\n  ((Finset.univ : Finset (Composition n)).filter (fun c => ∀ x ∈ c.blocks, x ≤ 2)).image\n    (fun c => c.blocks)\n\n-- Source §2: the hike of a word is its number of twos.\ndef MD.hike (w : List ℕ) : ℕ := w.count 2\n\n-- Source Corollary 2: the literal fixed-weight matrix: entry N(κ) when\n-- (u,v) = (Fib(A(κ)), Fib(B(κ))) with the printed B, both u and v of weight n, else 0.\n-- (u,v) = (Fib A κ, Fib B κ) iff σ u = A κ and σ v = B κ (σ, Fib mutually inverse).\nnoncomputable def MD.NLit (n : ℕ) (u v : List ℕ) : ℕ :=\n  ∑ κ ∈ (Finset.univ : Finset (Composition n)).filter\n      (fun κ => MD.sigma u = MD.A κ.blocks ∧ MD.sigma v = MD.Blit κ.blocks),\n    MD.Mult n κ.blocks\n\n-- Literal-matrix vanishing criterion (§3, after Theorem 3): for common hike p ≥ 1, with\n-- a = σ(u), b = σ(v), the literal entry is nonzero iff a_i ≥ b_i for 2 ≤ i ≤ p+1 and, when\n-- p ≥ 2, additionally a_{p+1} = b_{p+1}.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ u ∈ MD.fibWords n, ∀ v ∈ MD.fibWords n,\n    ∀ p : ℕ, 1 ≤ p → MD.hike u = p → MD.hike v = p →\n      (0 < MD.NLit n u v ↔\n        (∀ i : ℕ, 2 ≤ i → i ≤ p + 1 →\n            (MD.sigma v).getD (i - 1) 0 ≤ (MD.sigma u).getD (i - 1) 0) ∧\n        (2 ≤ p → (MD.sigma u).getD p 0 = (MD.sigma v).getD p 0))\n",
+   "target_sha256": "380f40dad33fb9d7f872e9ecdf67c2f1c1276218e12572ae4518387c796624d0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "380f40dad33fb9d7f872e9ecdf67c2f1c1276218e12572ae4518387c796624d0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:44:18.190782916Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Literal matrix N as in c3; sigma, hike as in c2; a=sigma(u), b=sigma(v) with 1-indexed coordinates.",
+     "domains": "n>=1; u, v words of weight n; p>=1.",
+     "quantifiers": "For all n>=1, all words u, v of weight n, all p>=1 with h(u)=h(v)=p.",
+     "assumptions": "Common hike p>=1.",
+     "conclusions": "N_{u,v}>0 iff (a_i>=b_i for 2<=i<=p+1) and (if p>=2 then a_{p+1}=b_{p+1}).",
+     "boundaries": "p=1: same criterion as (9).",
+     "nonvacuity": "Example: (221,122) has a=(1,2,2), b=(2,2,1), a_3>b_3, so it is supported in N* but not in the literal matrix (the source's five-part example, where the literal v has weight 4).",
+     "why_useful": "Answers Problem 8.23's vanishing question for the matrix exactly as printed.",
+     "prerequisites": "Theorem 3 (c4) and equation (7): odd lengths >= 5 (exactly a_{p+1}>b_{p+1} with p>=2) are lost in the literal matrix."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact vanishing criterion for the literal fixed-weight matrix",
+     "statement": "Let $u,v$ be words of weight $n\\ge1$ with common hike $p\\ge1$, $a=\\sigma(u)$, $b=\\sigma(v)$. Then $N_{u,v}>0$ (literal matrix) iff $a_i\\ge b_i$ for $2\\le i\\le p+1$ and, when $p\\ge2$, also $a_{p+1}=b_{p+1}$; for $p=1$ no condition beyond $a_i\\ge b_i$ is needed.",
+     "motivation": "It answers the vanishing question of Problem 8.23 for the matrix exactly as printed in Petrov–Scott.",
+     "credit": "Haobo Ma and Wenlin Zhang; stated after the exact support theorem and following from it.",
+     "contribution": "By the support theorem the corrected matrix is supported where $a_i\\ge b_i$. The printed $B$ differs from $B^*$ only for odd length $\\ge5$, which corresponds exactly to $a_{p+1}>b_{p+1}$ with $p\\ge2$; those entries are lost, as the printed $B$ has weight below $n$."
+    },
+    "zh": {
+     "title": "字面固定权重矩阵的精确为零判别",
+     "statement": "设 $u,v$ 为权重 $n\\ge1$、共同升度 $p\\ge1$ 的词，$a=\\sigma(u)$，$b=\\sigma(v)$。则（字面矩阵）$N_{u,v}>0$ 当且仅当对 $2\\le i\\le p+1$ 有 $a_i\\ge b_i$，且当 $p\\ge2$ 时还有 $a_{p+1}=b_{p+1}$；$p=1$ 时除 $a_i\\ge b_i$ 外无需额外条件。",
+     "motivation": "它回答了问题 8.23 中关于按 Petrov–Scott 原样印刷的矩阵的为零问题。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；陈述于精确支撑定理之后，并由其推出。",
+     "contribution": "由支撑定理，修正矩阵的支撑为 $a_i\\ge b_i$ 之处。印刷的 $B$ 仅在长度为奇数且 $\\ge5$ 时不同于 $B^*$，这恰对应 $p\\ge2$ 且 $a_{p+1}>b_{p+1}$；这些元素因印刷的 $B$ 权重小于 $n$ 而丢失。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequence of the support theorem and the printed-splitting defect.",
+     "zh": "是支撑定理与印刷分裂缺陷的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-6028667ca14e29b642173570"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ecce858b4a8fbc27216c7124"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The remark after Theorem 4 says the literal support is (9) plus a_{p+1} = b_{p+1} when p ≥ 2, with no extra condition when p = 1. The Lean statement encodes exactly this for common hike p ≥ 1, using getD p for the (p+1)st coordinate. This reflects that the literal matrix loses exactly the odd lengths 2p+1 ≥ 5, i.e. the pairs with a_{p+1} > b_{p+1} and p ≥ 2. The role other_result with claims [] is appropriate, because this is an unnumbered but proved statement of the paper."
+   },
+   "provenance": {
+    "whole_key": "7b12541c973d455ee6fa37fbd58fa64e1c69a7cf868029203ff500eda9b7b747",
+    "child_key": "5c791dfdbb3b703dcf7a34a2f3ab536776eb5b535317a3c0e8465166e85be345",
+    "whole_proposal_sha256": "d6b57e969d86240fdb9dc29dec4857ce752de417ccdb3954bbcacbefee5e109c",
+    "whole_audit_sha256": "74e07373b84a82a44c5bc2e6d6c25dfd0e7d059a5e54134db623688fc51697fe",
+    "proposal_sha256": "dc45614615862e5d7e398dd083b5891055f6d01d18358089ad071d245c431b7c",
+    "audit_sha256": "f5920ce149c7b1fc217a836626b9cbba0bf3ff140f104ad71fe23f4a9c610028"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

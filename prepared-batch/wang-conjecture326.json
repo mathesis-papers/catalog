@@ -1,0 +1,355 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "wang-conjecture326",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23884900-counterexamples-to-wang-s-conjectures-3-26-and-5-3-on-semigroup-algebras",
+  "revision": "ad739af054f59b51654d5f6d7515bbb6066bf56c",
+  "tree": "9cb0e2af8fc3d19ebdc460a5498d6ff22ba16fa6"
+ },
+ "archive_sha256": "28de06013c852de15802885af7e42d7a3e729b8f7617449758071b262b5a2fb6",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23884900\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23884901\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 9953, \"sha256\": \"28de06013c852de15802885af7e42d7a3e729b8f7617449758071b262b5a2fb6\", \"url\": \"/api/v1/collected-papers/wang-conjecture326/files/source?version=2\"}, \"work\": \"wang-conjecture326\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-05fbbf62a6b19e24ed3fcf0f",
+   "candidate": "c1",
+   "claims": [
+    "s1",
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3e1e575a0199a7c221e7e2f5820623da99a9e7acc7fcdf343590c7ca17979edc",
+    "bytes": 11911,
+    "locator": "quote_1: bytes 3866..3937 sha256 d9c1284d1ebe42c679da962b27fa827a0ed64e3d6390a1bf12ddaf4931ad8c8a; quote_2: bytes 4021..4442 sha256 4ced22abb6422b86e54e029f11820c467c8ed16cb02099d377fff3e62e396ac3; quote_3: bytes 6627..6694 sha256 33692ad4190d6ebc67684a432ef67af2d48be39553876f8a96a8ffb8baa51095"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, eq. (model)): $S_U=\\Pf(U)\\times\\{0,1,2\\}$ with\n-- $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$; identity $(\\varnothing,0)$.\n-- An element $(A,k)$ is `⟨A, k⟩` with `A : Finset U` (finite subset of U), `k : Fin 3`.\nstructure WangSU (U : Type) where\n  supp : Finset U\n  lvl : Fin 3\n\ndef WangSU.add {U : Type} [DecidableEq U] (x y : WangSU U) : WangSU U :=\n  ⟨x.supp ∪ y.supp, ⟨min 2 (x.lvl.val + y.lvl.val), by omega⟩⟩\n\ninstance WangSU.instAdd (U : Type) [DecidableEq U] : Add (WangSU U) := ⟨WangSU.add⟩\n\ninstance WangSU.instZero (U : Type) : Zero (WangSU U) := ⟨⟨∅, 0⟩⟩\n\ninstance WangSU.instAddCommMonoid (U : Type) [DecidableEq U] : AddCommMonoid (WangSU U) where\n  nsmul := nsmulRec\n  add_assoc x y z := by\n    show WangSU.add (WangSU.add x y) z = WangSU.add x (WangSU.add y z)\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_assoc, true_and]\n    apply Fin.ext\n    simp only\n    omega\n  zero_add x := by\n    show WangSU.add ⟨∅, 0⟩ x = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.empty_union, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_zero x := by\n    show WangSU.add x ⟨∅, 0⟩ = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.union_empty, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_comm x y := by\n    show WangSU.add x y = WangSU.add y x\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_comm, true_and]\n    apply Fin.ext\n    simp only\n    omega\n\n-- Source: \"The cyclic semigroup $\\langle s\\rangle=\\{ns:n\\geq1\\}$ has a unique idempotent $e(s)$.\"\nnoncomputable def wangIdem {S : Type} [AddMonoid S] (s : S) : S :=\n  Classical.epsilon (fun e : S => (∃ n : ℕ, 1 ≤ n ∧ n • s = e) ∧ e + e = e)\n\n-- Source: $F_T(c_1,\\ldots,c_\\ell)=\\prod_{i}(X^{s_i}-c_iX^{e(s_i)})$ in the ordinary semigroup\n-- algebra $R[S]$; a sequence is \"good\" when $F_T(c)\\neq0$ for every choice of nonzero $c_i$.\ndef wangGoodSeq {S : Type} [AddMonoid S] (R : Type) [CommRing R] (T : List S) : Prop :=\n  ∀ c : Fin T.length → R, (∀ i, c i ≠ 0) →\n    (List.ofFn (fun i : Fin T.length =>\n      (AddMonoidAlgebra.single (T.get i) (1 : R) -\n        AddMonoidAlgebra.single (wangIdem (T.get i)) (c i) : AddMonoidAlgebra R S))).prod ≠ 0\n\n-- Source: $d(S,R)$ is the supremum of the lengths of such sequences.\nnoncomputable def wangD (S : Type) [AddMonoid S] (R : Type) [CommRing R] : ℕ∞ :=\n  ⨆ (T : List S) (_ : wangGoodSeq (S := S) R T), (T.length : ℕ∞)\n\n-- Source: $D_a(S)$ is the supremum of lengths of sequences with sum $a$ having no proper\n-- subsequence with the same sum (empty subsequence allowed, sum $0_S$).\nnoncomputable def wangRelD {S : Type} [AddCommMonoid S] (a : S) : ℕ∞ :=\n  ⨆ (T : Multiset S) (_ : T.sum = a ∧ ∀ T' : Multiset S, T' < T → T'.sum ≠ a), (T.card : ℕ∞)\n\n-- Source: $(a)=\\{a\\}\\cup(a+S)$.\ndef wangPrincipal {S : Type} [AddCommMonoid S] (a : S) : Set S :=\n  {a} ∪ {x | ∃ s : S, x = a + s}\n\n-- Source: $a\\HH b$ when $(a)=(b)$.\ndef wangH {S : Type} [AddCommMonoid S] (a b : S) : Prop :=\n  wangPrincipal a = wangPrincipal b\n\n-- The positive cyclic semigroup $\\langle s\\rangle=\\{ns:n\\geq1\\}$ is a group: it has an\n-- identity element and inverses inside $\\langle s\\rangle$.\ndef wangCyclicIsGroup {S : Type} [AddMonoid S] (s : S) : Prop :=\n  ∃ e : S, (∃ n : ℕ, 1 ≤ n ∧ n • s = e) ∧\n    (∀ m : ℕ, 1 ≤ m → e + m • s = m • s) ∧\n    (∀ m : ℕ, 1 ≤ m → ∃ k : ℕ, 1 ≤ k ∧ m • s + k • s = e)\n\n-- Periodic: every positive cyclic semigroup is finite.\ndef wangPeriodic (S : Type) [AddMonoid S] : Prop :=\n  ∀ s : S, Set.Finite {x : S | ∃ n : ℕ, 1 ≤ n ∧ n • s = x}\n\n-- Schützenberger group of $H_a$ trivial: every element $s$ of the stabilizer\n-- $\\{s : s + H_a \\subseteq H_a\\}$ induces the identity permutation $x\\mapsto s+x$ of $H_a$.\ndef wangSchutzTrivial (S : Type) [AddCommMonoid S] : Prop :=\n  ∀ a s : S, (∀ x, wangH x a → wangH (s + x) a) → ∀ x, wangH x a → s + x = x\n\ndef wishpool_target_prop : Prop :=\n  ∀ (U : Type) [DecidableEq U] (R : Type) [CommRing R] [Nontrivial R],\n    wangPeriodic (WangSU U) ∧\n    wangD (WangSU U) R = 1 ∧\n    (∀ a b : WangSU U, wangH a b ↔ a = b) ∧\n    (∀ (A : Finset U) (k : Fin 3), wangRelD (WangSU.mk A k) = ((A.card + k.val : ℕ) : ℕ∞)) ∧\n    (∀ (A : Finset U) (k : Fin 3), ¬ wangCyclicIsGroup (WangSU.mk A k) ↔ k.val = 1) ∧\n    wangSchutzTrivial (WangSU U)\n",
+   "target_sha256": "d3432c6629036f349391974c1c21dbcad78a8029156425040d3ce9ceca89411c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d3432c6629036f349391974c1c21dbcad78a8029156425040d3ce9ceca89411c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:49:22.105514660Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_U=\\mathcal P_{\\rm fin}(U)\\times\\{0,1,2\\}$ with $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$, identity $(\\varnothing,0)$. For $s\\in S$, $\\langle s\\rangle=\\{ns:n\\ge1\\}$ and $e(s)$ is its unique idempotent. The ordinary semigroup algebra $R[S]$ is free over $R$ on basis $X^s$, $X^sX^t=X^{s+t}$. For a sequence $T=(s_1,\\dots,s_\\ell)$, $F_T(c)=\\prod_i(X^{s_i}-c_iX^{e(s_i)})$; $d(S,R)$ is the supremum of lengths of sequences with $F_T(c)\\ne0$ for every choice of nonzero $c_1,\\dots,c_\\ell\\in R$. $D_a(S)$ is the supremum of lengths of sequences with sum $a$ having no proper subsequence (empty allowed, sum $0_S$) with sum $a$. $(a)=\\{a\\}\\cup(a+S)$, $a\\mathcal H b$ iff $(a)=(b)$; $\\mathcal H=\\Delta$ means $\\mathcal H$ is equality. Periodic: every $\\langle s\\rangle$ finite. The Schützenberger group of $H_a$ consists of the permutations $x\\mapsto s+x$ of $H_a$ induced by $s$ in the stabilizer $\\{s: s+H_a\\subseteq H_a\\}$; trivial means each is the identity.",
+     "domains": "$U$ an arbitrary set (Lean: `U : Type` with decidable equality); $R$ a nonzero commutative ring with identity; $A$ a finite subset of $U$; $k\\in\\{0,1,2\\}$; elements $a,b,s,x\\in S_U$.",
+     "quantifiers": "For all $U$ and all nonzero commutative unitary rings $R$: (i) $S_U$ periodic; (ii) $d(S_U,R)=1$; (iii) for all $a,b\\in S_U$, $a\\mathcal H b\\iff a=b$; (iv) for all $A$, $k$: $D_{(A,k)}(S_U)=|A|+k$; (v) for all $A$, $k$: $\\langle(A,k)\\rangle$ is not a group iff $k=1$; (vi) for all $a$ and all $s$ in the stabilizer of $H_a$, $s+x=x$ for all $x\\in H_a$.",
+     "assumptions": "$R$ is a nonzero commutative ring with identity. No further hypotheses.",
+     "conclusions": "$S_U$ is a commutative periodic monoid; $d(S_U,R)=1$; $\\mathcal H=\\Delta_{S_U}$; $D_{(A,k)}(S_U)=|A|+k$ for $0\\le k\\le 2$; $\\langle (A,k)\\rangle$ is not a group exactly when $k=1$; every Schützenberger group of $S_U$ is trivial. (Consequence: in $S_{\\mathbb N}$, $a_m=(\\{1,\\dots,m\\},1)$ are nongroup elements with $D_{\\bar a_m}(S_{\\mathbb N}/\\mathcal H)=m+1$ unbounded while $d=1$, refuting Conjecture 3.26.)",
+     "boundaries": "$U=\\varnothing$ allowed ($S_\\varnothing$ has three elements). $A=\\varnothing,k=0$: $D_{(\\varnothing,0)}=0$, attained by the empty sequence. $k$ ranges over all of $\\{0,1,2\\}$. The supremum is in $\\mathbb N\\cup\\{\\infty\\}$; the claim is that it is finite and equals the stated value.",
+     "nonvacuity": "Every set $U$ and any nonzero ring (e.g. $\\mathbb Q$, the trureturing source's case) satisfy the hypotheses; the source exhibits the witness sequence $(\\varnothing,1)$ for $d\\ge1$ and the irreducible sequences of $k$ copies of $(\\varnothing,1)$ plus singletons $(\\{a\\},0)$ for the lower bound on $D$.",
+     "why_useful": "Gives a single explicit commutative periodic monoid with $d(S,R)=1$ but unbounded nongroup relative Davenport constants, refuting Wang's Conjecture 3.26, and shows the discrepancy occurs with trivial Schützenberger groups.",
+     "prerequisites": "Lemma lem:algebra (zero products of $X^{(A,1)}-X^{(A,2)}$, giving $d=1$), Lemma lem:green (principal ideals, $\\mathcal H$ equality), Lemma lem:relative ($D_{(A,k)}=|A|+k$); Wang's definitions of $d(S,R)$ and $D_a(S)$ (arXiv:2509.18724v1, Def. 2.1, Def. D)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact invariants of the capped-union monoid $S_U$",
+     "statement": "Let $S_U=\\mathcal P_{\\rm fin}(U)\\times\\{0,1,2\\}$ with $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$ (identity $(\\varnothing,0)$). For $s\\in S$ let $\\langle s\\rangle=\\{ns:n\\ge1\\}$ and let $e(s)$ be its unique idempotent. For a sequence $T=(s_1,\\dots,s_\\ell)$ and nonzero $c_i\\in R$ put $F_T(c)=\\prod_i(X^{s_i}-c_iX^{e(s_i)})$ in the semigroup algebra $R[S]$ (basis $X^s$, $X^sX^t=X^{s+t}$); $d(S,R)$ is the supremum of lengths of sequences with $F_T(c)\\ne0$ for all nonzero choices of $c$. $D_a(S)$ is the supremum of lengths of sequences with sum $a$ having no proper subsequence (the empty one allowed) with sum $a$. Write $(a)=\\{a\\}\\cup(a+S)$; $a\\mathcal H b$ iff $(a)=(b)$. Theorem: for every set $U$ and every nonzero commutative ring $R$ with identity, $S_U$ is a commutative periodic monoid, $d(S_U,R)=1$, $\\mathcal H$ is equality, $D_{(A,k)}(S_U)=|A|+k$ for every finite $A\\subseteq U$ and $k\\in\\{0,1,2\\}$, $\\langle(A,k)\\rangle$ is not a group exactly when $k=1$, and every Schützenberger group of $S_U$ is trivial (every $s$ with $s+H_a\\subseteq H_a$ acts as the identity on $H_a$).",
+     "motivation": "Wang conjectured (Conjecture 3.26) that finiteness of the algebraic Davenport constant of a commutative periodic semigroup bounds the relative Davenport constants at elements whose positive cyclic semigroups are not groups. This single explicit monoid tests that conjecture.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The definitions and Conjecture 3.26 are from G. Wang, arXiv:2509.18724v1; taking $U=\\mathbb N$ refutes Conjecture 3.26.",
+     "contribution": "The proof combines three computations: products of the differences $X^{(A,1)}-X^{(A,2)}$ vanish (giving $d=1$), principal ideals are explicit (so $\\mathcal H$ is trivial), and the relative constants equal $|A|+k$ via irreducible sequences made of $k$ copies of $(\\varnothing,1)$ and singletons $(\\{a\\},0)$. With $U=\\mathbb N$ the non-group elements $(\\{1,\\dots,m\\},1)$ have relative constants $m+1$, unbounded, although $d=1$."
+    },
+    "zh": {
+     "title": "“封顶并集”幺半群 $S_U$ 的精确不变量",
+     "statement": "设 $S_U=\\mathcal P_{\\rm fin}(U)\\times\\{0,1,2\\}$,运算 $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$(单位元 $(\\varnothing,0)$)。对 $s\\in S$,记 $\\langle s\\rangle=\\{ns:n\\ge1\\}$,$e(s)$ 为其唯一幂等元。对序列 $T=(s_1,\\dots,s_\\ell)$ 与非零 $c_i\\in R$,令 $F_T(c)=\\prod_i(X^{s_i}-c_iX^{e(s_i)})$,取值于半群代数 $R[S]$(基 $X^s$,$X^sX^t=X^{s+t}$);$d(S,R)$ 为满足“对所有非零 $c$ 都有 $F_T(c)\\ne0$”的序列长度的上确界。$D_a(S)$ 为和为 $a$ 且没有和为 $a$ 的真子序列(允许空序列)的序列长度的上确界。记 $(a)=\\{a\\}\\cup(a+S)$;$a\\mathcal H b$ 当且仅当 $(a)=(b)$。定理:对任意集合 $U$ 与任意非零有单位元的交换环 $R$,$S_U$ 是交换周期幺半群,$d(S_U,R)=1$,$\\mathcal H$ 为相等关系,对任意有限 $A\\subseteq U$ 与 $k\\in\\{0,1,2\\}$ 有 $D_{(A,k)}(S_U)=|A|+k$,$\\langle(A,k)\\rangle$ 不是群当且仅当 $k=1$,且 $S_U$ 的每个 Schützenberger 群都平凡(满足 $s+H_a\\subseteq H_a$ 的每个 $s$ 在 $H_a$ 上作用为恒等)。",
+     "motivation": "Wang 猜想(猜想 3.26):交换周期半群的代数 Davenport 常数有限,则正循环半群不是群的元素处的相对 Davenport 常数有界。这个显式幺半群检验了该猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。定义与猜想 3.26 来自 G. Wang, arXiv:2509.18724v1;取 $U=\\mathbb N$ 即否定猜想 3.26。",
+     "contribution": "证明结合三个计算:差 $X^{(A,1)}-X^{(A,2)}$ 的乘积为零(得 $d=1$);主理想可显式描述(故 $\\mathcal H$ 平凡);相对常数 $|A|+k$ 由 $k$ 个 $(\\varnothing,1)$ 与单点元素 $(\\{a\\},0)$ 构成的不可约序列算得。取 $U=\\mathbb N$ 时,非群元 $(\\{1,\\dots,m\\},1)$ 的相对常数为 $m+1$,无界,而 $d=1$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The full theorem bundles all invariants and rests on the two lemmas; the relative-constant computation is the hardest part.",
+     "zh": "该定理汇集所有不变量并依赖另外两个引理;相对常数的计算最难。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1e38acef6351e2a299f85cd0"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-04a60811d339687ec5aef986"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The structure `WangSU U` with `supp : Finset U`, `lvl : Fin 3`, union and `min 2 (i+j)`, zero `⟨∅,0⟩` is exactly eq. (model). `wangD` (sup over lists of lengths with `∏(X^{s_i} - c_i X^{e(s_i)}) ≠ 0` for every nonzero coefficient vector, in `AddMonoidAlgebra R S`), `wangRelD` (sup of cards of multisets with sum a and no proper sub-multiset `T' < T`, including empty, summing to a), `wangPrincipal`, `wangH`, periodicity, the group test for ⟨s⟩ and the Schützenberger triviality (stabilizer elements act as identity on H_a) all faithfully render the note's definitions; `e(s)` via `Classical.epsilon` is the unique idempotent since S_U is periodic. The conjunction covers every assertion of Theorem 1 and Lemma 4 (`D_{(A,k)} = |A|+k` for all k : Fin 3) with the hypothesis 'nonzero commutative unitary ring' as `[CommRing R] [Nontrivial R]`, nothing added or dropped."
+   },
+   "provenance": {
+    "whole_key": "c6f88ecaaac934ca3e81bc190433bd9fbb8d9f2e0a19dce14547f9f4e3282a87",
+    "child_key": "8810dfccb7bbc7c4d143e9cfb9afb41f0dc2f347f04bc8b1da6891fd5da6e513",
+    "whole_proposal_sha256": "16def9f126f170c3eb808b160b9987287ae6c74d29473aa09e14c9f143da46f1",
+    "whole_audit_sha256": "f33f09c57d43b32cc28dc1880d5a4e4a9372f5f6b825ef28e41db587512c5d27",
+    "proposal_sha256": "bc1c12228371685570e42a914bf2754653618f4f3a1ad1a885aeba065af99067",
+    "audit_sha256": "3707b6d2a1ceb9241b2b8ecf0732cfcc021f4e2ea7783b7059ef96273d4aa392"
+   }
+  },
+  {
+   "id": "direct-1e38acef6351e2a299f85cd0",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3e1e575a0199a7c221e7e2f5820623da99a9e7acc7fcdf343590c7ca17979edc",
+    "bytes": 11911,
+    "locator": "quote_1: bytes 5119..5220 sha256 577c4feafe7551cdd1662e373d8484c8fa5418f7bafeafb2b41fd3d6d2902971"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, eq. (model)): $S_U=\\Pf(U)\\times\\{0,1,2\\}$ with\n-- $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$; identity $(\\varnothing,0)$.\n-- An element $(A,k)$ is `⟨A, k⟩` with `A : Finset U` (finite subset of U), `k : Fin 3`.\nstructure WangSU (U : Type) where\n  supp : Finset U\n  lvl : Fin 3\n\ndef WangSU.add {U : Type} [DecidableEq U] (x y : WangSU U) : WangSU U :=\n  ⟨x.supp ∪ y.supp, ⟨min 2 (x.lvl.val + y.lvl.val), by omega⟩⟩\n\ninstance WangSU.instAdd (U : Type) [DecidableEq U] : Add (WangSU U) := ⟨WangSU.add⟩\n\ninstance WangSU.instZero (U : Type) : Zero (WangSU U) := ⟨⟨∅, 0⟩⟩\n\ninstance WangSU.instAddCommMonoid (U : Type) [DecidableEq U] : AddCommMonoid (WangSU U) where\n  nsmul := nsmulRec\n  add_assoc x y z := by\n    show WangSU.add (WangSU.add x y) z = WangSU.add x (WangSU.add y z)\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_assoc, true_and]\n    apply Fin.ext\n    simp only\n    omega\n  zero_add x := by\n    show WangSU.add ⟨∅, 0⟩ x = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.empty_union, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_zero x := by\n    show WangSU.add x ⟨∅, 0⟩ = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.union_empty, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_comm x y := by\n    show WangSU.add x y = WangSU.add y x\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_comm, true_and]\n    apply Fin.ext\n    simp only\n    omega\n\n-- Source: \"The cyclic semigroup $\\langle s\\rangle=\\{ns:n\\geq1\\}$ has a unique idempotent $e(s)$.\"\nnoncomputable def wangIdem {S : Type} [AddMonoid S] (s : S) : S :=\n  Classical.epsilon (fun e : S => (∃ n : ℕ, 1 ≤ n ∧ n • s = e) ∧ e + e = e)\n\n-- Source: $F_T(c_1,\\ldots,c_\\ell)=\\prod_{i}(X^{s_i}-c_iX^{e(s_i)})$ in the ordinary semigroup\n-- algebra $R[S]$; a sequence is \"good\" when $F_T(c)\\neq0$ for every choice of nonzero $c_i$.\ndef wangGoodSeq {S : Type} [AddMonoid S] (R : Type) [CommRing R] (T : List S) : Prop :=\n  ∀ c : Fin T.length → R, (∀ i, c i ≠ 0) →\n    (List.ofFn (fun i : Fin T.length =>\n      (AddMonoidAlgebra.single (T.get i) (1 : R) -\n        AddMonoidAlgebra.single (wangIdem (T.get i)) (c i) : AddMonoidAlgebra R S))).prod ≠ 0\n\n-- Source: $d(S,R)$ is the supremum of the lengths of such sequences.\nnoncomputable def wangD (S : Type) [AddMonoid S] (R : Type) [CommRing R] : ℕ∞ :=\n  ⨆ (T : List S) (_ : wangGoodSeq (S := S) R T), (T.length : ℕ∞)\n\n-- Lemma (lem:algebra): in the ordinary semigroup algebra $R[S_U]$ (basis $X^s$,\n-- $X^sX^t=X^{s+t}$, here `AddMonoidAlgebra.single s 1`),\n-- $(X^{(A,1)}-X^{(A,2)})(X^{(B,1)}-X^{(B,2)})=0$, and $d(S_U,R)=1$.\ndef wishpool_target_prop : Prop :=\n  ∀ (U : Type) [DecidableEq U] (R : Type) [CommRing R] [Nontrivial R],\n    (∀ A B : Finset U,\n      ((AddMonoidAlgebra.single (WangSU.mk A 1) (1 : R) -\n          AddMonoidAlgebra.single (WangSU.mk A 2) (1 : R) : AddMonoidAlgebra R (WangSU U)) *\n        (AddMonoidAlgebra.single (WangSU.mk B 1) (1 : R) -\n          AddMonoidAlgebra.single (WangSU.mk B 2) (1 : R)) = 0)) ∧\n    wangD (WangSU U) R = 1\n",
+   "target_sha256": "0c7db789078430b278812461c75d663889dca52b2b7c11592ffc3ea75669064e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0c7db789078430b278812461c75d663889dca52b2b7c11592ffc3ea75669064e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:49:30.748085074Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_U$, the ordinary semigroup algebra $R[S_U]$ with basis $X^s$ and $X^sX^t=X^{s+t}$, and $d(S,R)$ exactly as in c1 (Wang's Definition 2.1 as recalled in the note).",
+     "domains": "$U$ any set; $R$ a nonzero commutative unitary ring; $A,B$ finite subsets of $U$.",
+     "quantifiers": "For all $U$, all nonzero commutative unitary $R$: (for all $A,B$, the product identity holds) and $d(S_U,R)=1$.",
+     "assumptions": "$R$ nonzero commutative ring with identity (the standing assumption of the section).",
+     "conclusions": "$(X^{(A,1)}-X^{(A,2)})(X^{(B,1)}-X^{(B,2)})=0$ in $R[S_U]$ for all $A,B$, and $d(S_U,R)=1$.",
+     "boundaries": "$A=B$ and $A=\\varnothing$ or $B=\\varnothing$ are included. The value $d=1$ is attained by the length-one sequence $((\\varnothing,1))$.",
+     "nonvacuity": "Any set $U$ and $R=\\mathbb Q$; the factors $X^{(A,1)}-X^{(A,2)}$ are nonzero since the labels differ.",
+     "why_useful": "The mechanism of the counterexample: differences between transient elements and their cyclic idempotents multiply to zero, so no sequence of length two is universally nonvanishing.",
+     "prerequisites": "Computation in $S_U$: $(A,1)+(B,1)=(A,1)+(B,2)=(A,2)+(B,2)=(A\\cup B,2)$; $e((A,1))=(A,2)$, levels 0 and 2 idempotent."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Zero products of transient differences in $R[S_U]$, and $d(S_U,R)=1$",
+     "statement": "With $S_U$ as in the capped-union monoid (union of supports, levels added and capped at 2) and $R$ a nonzero commutative ring with identity, in the semigroup algebra $R[S_U]$ one has $(X^{(A,1)}-X^{(A,2)})(X^{(B,1)}-X^{(B,2)})=0$ for all finite $A,B\\subseteq U$. Moreover $d(S_U,R)=1$, where $d(S,R)$ is the supremum of lengths $\\ell$ of sequences $(s_1,\\dots,s_\\ell)$ in $S$ such that $\\prod_i(X^{s_i}-c_iX^{e(s_i)})\\ne0$ for all nonzero $c_1,\\dots,c_\\ell\\in R$, and $e(s)$ is the unique idempotent of $\\langle s\\rangle=\\{ns:n\\ge1\\}$.",
+     "motivation": "This is the mechanism of the counterexample: differences between level-one elements and their cyclic idempotents multiply to zero, so long sequences cannot be universally nonvanishing.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the definition of $d(S,R)$ is Wang's (arXiv:2509.18724v1, Def. 2.1).",
+     "contribution": "Uses $(A,1)+(B,1)=(A,1)+(B,2)=(A,2)+(B,2)=(A\\cup B,2)$, so the four terms of the product cancel. Together with $e((A,1))=(A,2)$ and the idempotence of levels 0 and 2, this yields $d\\le1$; the length-one sequence $((\\varnothing,1))$ gives $d\\ge1$."
+    },
+    "zh": {
+     "title": "$R[S_U]$ 中过渡差的零乘积与 $d(S_U,R)=1$",
+     "statement": "设 $S_U$ 为封顶并集幺半群(支撑集取并,层级相加并封顶于 2),$R$ 为非零有单位元的交换环。在半群代数 $R[S_U]$ 中,对所有有限 $A,B\\subseteq U$ 有 $(X^{(A,1)}-X^{(A,2)})(X^{(B,1)}-X^{(B,2)})=0$。并且 $d(S_U,R)=1$,其中 $d(S,R)$ 是满足“对所有非零 $c_1,\\dots,c_\\ell\\in R$ 有 $\\prod_i(X^{s_i}-c_iX^{e(s_i)})\\ne0$”的序列 $(s_1,\\dots,s_\\ell)$ 长度 $\\ell$ 的上确界,$e(s)$ 为 $\\langle s\\rangle=\\{ns:n\\ge1\\}$ 的唯一幂等元。",
+     "motivation": "这是反例的机制:一层元素与其循环幂等元之差相乘为零,因此较长的序列不可能对所有系数都保持乘积非零。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;$d(S,R)$ 的定义来自 Wang(arXiv:2509.18724v1,定义 2.1)。",
+     "contribution": "利用 $(A,1)+(B,1)=(A,1)+(B,2)=(A,2)+(B,2)=(A\\cup B,2)$,乘积的四项相互抵消。结合 $e((A,1))=(A,2)$ 以及 0、2 层为幂等元,得 $d\\le1$;长度为一的序列 $((\\varnothing,1))$ 给出 $d\\ge1$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short, self-contained algebraic computation with a four-term cancellation; the best entry point.",
+     "zh": "这是一个简短、自包含的四项抵消代数计算,最适合作为入手点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The product `(single (mk A 1) 1 - single (mk A 2) 1) * (single (mk B 1) 1 - single (mk B 2) 1) = 0` in `AddMonoidAlgebra R (WangSU U)` is literally the displayed identity for all finite A, B, where the Fin 3 numerals 1, 2 are levels one and two. The second conjunct `wangD (WangSU U) R = 1` uses the same faithful definition of d as c1, under the section's standing hypothesis of a nonzero commutative unitary ring."
+   },
+   "provenance": {
+    "whole_key": "c6f88ecaaac934ca3e81bc190433bd9fbb8d9f2e0a19dce14547f9f4e3282a87",
+    "child_key": "fcd82c2d42caaac70442ec23c64151e7619cbd28ca3ae0054fb1b38339c02cc2",
+    "whole_proposal_sha256": "16def9f126f170c3eb808b160b9987287ae6c74d29473aa09e14c9f143da46f1",
+    "whole_audit_sha256": "f33f09c57d43b32cc28dc1880d5a4e4a9372f5f6b825ef28e41db587512c5d27",
+    "proposal_sha256": "99658732bc88651ad7040cceb1fb22aad3c339046f6b972294c6014a99372365",
+    "audit_sha256": "154571e48fdbb6d42b7a2fb8e0f8cfc66d984519f1e20bc7db029a0014b3dec3"
+   }
+  },
+  {
+   "id": "direct-04a60811d339687ec5aef986",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3e1e575a0199a7c221e7e2f5820623da99a9e7acc7fcdf343590c7ca17979edc",
+    "bytes": 11911,
+    "locator": "quote_1: bytes 5907..6064 sha256 f6953d552884cd7e1ed74f56b0d3c0ec9321bfcf82cc086cffc8363ffae84e00"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, eq. (model)): $S_U=\\Pf(U)\\times\\{0,1,2\\}$ with\n-- $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$; identity $(\\varnothing,0)$.\n-- An element $(A,k)$ is `⟨A, k⟩` with `A : Finset U` (finite subset of U), `k : Fin 3`.\nstructure WangSU (U : Type) where\n  supp : Finset U\n  lvl : Fin 3\n\ndef WangSU.add {U : Type} [DecidableEq U] (x y : WangSU U) : WangSU U :=\n  ⟨x.supp ∪ y.supp, ⟨min 2 (x.lvl.val + y.lvl.val), by omega⟩⟩\n\ninstance WangSU.instAdd (U : Type) [DecidableEq U] : Add (WangSU U) := ⟨WangSU.add⟩\n\ninstance WangSU.instZero (U : Type) : Zero (WangSU U) := ⟨⟨∅, 0⟩⟩\n\ninstance WangSU.instAddCommMonoid (U : Type) [DecidableEq U] : AddCommMonoid (WangSU U) where\n  nsmul := nsmulRec\n  add_assoc x y z := by\n    show WangSU.add (WangSU.add x y) z = WangSU.add x (WangSU.add y z)\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_assoc, true_and]\n    apply Fin.ext\n    simp only\n    omega\n  zero_add x := by\n    show WangSU.add ⟨∅, 0⟩ x = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.empty_union, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_zero x := by\n    show WangSU.add x ⟨∅, 0⟩ = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.union_empty, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_comm x y := by\n    show WangSU.add x y = WangSU.add y x\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_comm, true_and]\n    apply Fin.ext\n    simp only\n    omega\n\n-- Source: $(a)=\\{a\\}\\cup(a+S)$.\ndef wangPrincipal {S : Type} [AddCommMonoid S] (a : S) : Set S :=\n  {a} ∪ {x | ∃ s : S, x = a + s}\n\n-- Source: $a\\HH b$ when $(a)=(b)$.\ndef wangH {S : Type} [AddCommMonoid S] (a b : S) : Prop :=\n  wangPrincipal a = wangPrincipal b\n\n-- Schützenberger group of $H_a$ trivial: every element $s$ of the stabilizer\n-- $\\{s : s + H_a \\subseteq H_a\\}$ induces the identity permutation $x\\mapsto s+x$ of $H_a$.\ndef wangSchutzTrivial (S : Type) [AddCommMonoid S] : Prop :=\n  ∀ a s : S, (∀ x, wangH x a → wangH (s + x) a) → ∀ x, wangH x a → s + x = x\n\n-- Lemma (lem:green).\ndef wishpool_target_prop : Prop :=\n  ∀ (U : Type) [DecidableEq U],\n    (∀ (A : Finset U) (k : Fin 3),\n      wangPrincipal (WangSU.mk A k) = {x : WangSU U | A ⊆ x.supp ∧ k ≤ x.lvl}) ∧\n    (∀ a b : WangSU U, wangH a b ↔ a = b) ∧\n    wangSchutzTrivial (WangSU U)\n",
+   "target_sha256": "46089235e9ff72f87fe7c79ae0305000e632b62dafe4856688ff0bb9ad0fe1e5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "46089235e9ff72f87fe7c79ae0305000e632b62dafe4856688ff0bb9ad0fe1e5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:49:40.285542519Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_U$ as in c1; $(a)=\\{a\\}\\cup(a+S)$; $a\\mathcal H b$ iff $(a)=(b)$; Schützenberger group of $H_a$: permutations $x\\mapsto s+x$ of $H_a$ induced by $s$ with $s+H_a\\subseteq H_a$; trivial = all such permutations are the identity.",
+     "domains": "$U$ any set; $A$ finite subset of $U$; $k,j\\in\\{0,1,2\\}$; $a,b,s,x\\in S_U$.",
+     "quantifiers": "For all $U$: (for all $A,k$: $((A,k))=\\{(B,j): A\\subseteq B, k\\le j\\}$) and (for all $a,b$: $a\\mathcal H b\\iff a=b$) and (for all $a,s$ with $s$ stabilizing $H_a$, for all $x\\in H_a$: $s+x=x$).",
+     "assumptions": "None beyond $U$ being a set.",
+     "conclusions": "The principal ideal description, $\\mathcal H$ is equality, and every Schützenberger group is trivial.",
+     "boundaries": "$j\\le2$ automatic; $A=\\varnothing$, $k=0$ gives $(a)=S_U$; $k=2$ gives only level-two elements.",
+     "nonvacuity": "Holds for every set $U$; e.g. $U=\\{1\\}$, $a=(\\{1\\},1)$ has $(a)=\\{(\\{1\\},1),(\\{1\\},2)\\}$.",
+     "why_useful": "Identifies $S_U/\\mathcal H$ with $S_U$ and shows the Schützenberger groups contribute $d(\\Gamma(H_a),K)=0$, which is needed to evaluate the right side of Conjecture 5.3 and the Green-quotient constants in Conjecture 3.26.",
+     "prerequisites": "Addition in $S_U$ only enlarges support and raises level; $(A,k)+(B,j-k)=(B,j)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Principal ideals of $S_U$: Green's $\\mathcal H$ is equality and Schützenberger groups are trivial",
+     "statement": "For $a=(A,k)\\in S_U$, the principal ideal $(a)=\\{a\\}\\cup(a+S_U)$ equals $\\{(B,j):A\\subseteq B\\in\\mathcal P_{\\rm fin}(U),\\ k\\le j\\le2\\}$. Consequently $a\\mathcal H b$ (that is, $(a)=(b)$) holds iff $a=b$, and every Schützenberger group is trivial: if $s+H_a\\subseteq H_a$ then $s+x=x$ for all $x\\in H_a$.",
+     "motivation": "It identifies $S_U/\\mathcal H$ with $S_U$ and shows the Schützenberger groups contribute nothing, which is needed to evaluate the Green-quotient constants in Conjecture 3.26 and the right side of Conjecture 5.3.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; Green's relation and Schützenberger groups are used as in Wang's paper (arXiv:2509.18724v1).",
+     "contribution": "Addition only enlarges the support and raises the level, and $(A,k)+(B,j-k)=(B,j)$ whenever $A\\subseteq B$ and $k\\le j$, which gives the description of $(a)$. Equal principal ideals then force equal support and level, so $H_a=\\{a\\}$ and the stabilizer acts trivially."
+    },
+    "zh": {
+     "title": "$S_U$ 的主理想:Green 关系 $\\mathcal H$ 为相等,Schützenberger 群平凡",
+     "statement": "对 $a=(A,k)\\in S_U$,主理想 $(a)=\\{a\\}\\cup(a+S_U)$ 等于 $\\{(B,j):A\\subseteq B\\in\\mathcal P_{\\rm fin}(U),\\ k\\le j\\le2\\}$。因此 $a\\mathcal H b$(即 $(a)=(b)$)当且仅当 $a=b$,且每个 Schützenberger 群平凡:若 $s+H_a\\subseteq H_a$,则对所有 $x\\in H_a$ 有 $s+x=x$。",
+     "motivation": "它把 $S_U/\\mathcal H$ 与 $S_U$ 等同,并说明 Schützenberger 群无贡献,这是计算猜想 3.26 中 Green 商常数以及猜想 5.3 右端所必需的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;Green 关系与 Schützenberger 群的用法沿用 Wang 的论文(arXiv:2509.18724v1)。",
+     "contribution": "加法只会扩大支撑集并提高层级,且当 $A\\subseteq B$、$k\\le j$ 时 $(A,k)+(B,j-k)=(B,j)$,由此得到 $(a)$ 的描述。主理想相等迫使支撑集与层级都相等,故 $H_a=\\{a\\}$,稳定子作用平凡。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An elementary order-theoretic computation, but one must first absorb Green's relations and the Schützenberger group.",
+     "zh": "是初等的序结构计算,但需要先熟悉 Green 关系与 Schützenberger 群。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`wangPrincipal (mk A k) = {x | A ⊆ x.supp ∧ k ≤ x.lvl}` is exactly $(a)=\\{(B,j):A\\subseteq B,\\ k\\le j\\le 2\\}$, the bound j ≤ 2 being built into `Fin 3`, with (a) defined as {a} ∪ (a+S) as in the note. The conjuncts `wangH a b ↔ a = b` and `wangSchutzTrivial` encode '$\\HH$ is equality' and 'every Schützenberger group is trivial' (each induced permutation x ↦ s+x of H_a for s in the stabilizer is the identity); no hypotheses are needed or added."
+   },
+   "provenance": {
+    "whole_key": "c6f88ecaaac934ca3e81bc190433bd9fbb8d9f2e0a19dce14547f9f4e3282a87",
+    "child_key": "8285d380486e12c8cc6707023cba75ea9f0913b188f909ca6668cfdc709ba46a",
+    "whole_proposal_sha256": "16def9f126f170c3eb808b160b9987287ae6c74d29473aa09e14c9f143da46f1",
+    "whole_audit_sha256": "f33f09c57d43b32cc28dc1880d5a4e4a9372f5f6b825ef28e41db587512c5d27",
+    "proposal_sha256": "c011f131dafa3ef8d0d90e69ea3e19dad62cc1a829e5a438eaf3cb2b4dcad9e7",
+    "audit_sha256": "17e7f78672fa16fe415e3bc4ee0cf24dc4d0b07f19160cef6b96ad65beadc881"
+   }
+  },
+  {
+   "id": "direct-479dc07f32bc8229dbfb7ed6",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3e1e575a0199a7c221e7e2f5820623da99a9e7acc7fcdf343590c7ca17979edc",
+    "bytes": 11911,
+    "locator": "quote_1: bytes 8674..8921 sha256 5a4b307658c67784e15fe1495d873b8966394ca246c5941efe8c58ab882c18bf; quote_2: bytes 8498..8570 sha256 75f1dcfa3613d6f0bad1c1475d068ff394ea7867fc326060f8486e64a6c13286"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, eq. (model)): $S_U=\\Pf(U)\\times\\{0,1,2\\}$ with\n-- $(A,i)+(B,j)=(A\\cup B,\\min\\{2,i+j\\})$; identity $(\\varnothing,0)$.\n-- An element $(A,k)$ is `⟨A, k⟩` with `A : Finset U` (finite subset of U), `k : Fin 3`.\nstructure WangSU (U : Type) where\n  supp : Finset U\n  lvl : Fin 3\n\ndef WangSU.add {U : Type} [DecidableEq U] (x y : WangSU U) : WangSU U :=\n  ⟨x.supp ∪ y.supp, ⟨min 2 (x.lvl.val + y.lvl.val), by omega⟩⟩\n\ninstance WangSU.instAdd (U : Type) [DecidableEq U] : Add (WangSU U) := ⟨WangSU.add⟩\n\ninstance WangSU.instZero (U : Type) : Zero (WangSU U) := ⟨⟨∅, 0⟩⟩\n\ninstance WangSU.instAddCommMonoid (U : Type) [DecidableEq U] : AddCommMonoid (WangSU U) where\n  nsmul := nsmulRec\n  add_assoc x y z := by\n    show WangSU.add (WangSU.add x y) z = WangSU.add x (WangSU.add y z)\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_assoc, true_and]\n    apply Fin.ext\n    simp only\n    omega\n  zero_add x := by\n    show WangSU.add ⟨∅, 0⟩ x = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.empty_union, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_zero x := by\n    show WangSU.add x ⟨∅, 0⟩ = x\n    cases x with\n    | mk A k =>\n      simp only [WangSU.add, WangSU.mk.injEq, Finset.union_empty, true_and]\n      apply Fin.ext\n      have := k.isLt\n      simp only [Fin.val_zero]\n      omega\n  add_comm x y := by\n    show WangSU.add x y = WangSU.add y x\n    simp only [WangSU.add, WangSU.mk.injEq, Finset.union_comm, true_and]\n    apply Fin.ext\n    simp only\n    omega\n\n-- Source: \"The cyclic semigroup $\\langle s\\rangle=\\{ns:n\\geq1\\}$ has a unique idempotent $e(s)$.\"\nnoncomputable def wangIdem {S : Type} [AddMonoid S] (s : S) : S :=\n  Classical.epsilon (fun e : S => (∃ n : ℕ, 1 ≤ n ∧ n • s = e) ∧ e + e = e)\n\n-- Source: $F_T(c_1,\\ldots,c_\\ell)=\\prod_{i}(X^{s_i}-c_iX^{e(s_i)})$ in the ordinary semigroup\n-- algebra $R[S]$; a sequence is \"good\" when $F_T(c)\\neq0$ for every choice of nonzero $c_i$.\ndef wangGoodSeq {S : Type} [AddMonoid S] (R : Type) [CommRing R] (T : List S) : Prop :=\n  ∀ c : Fin T.length → R, (∀ i, c i ≠ 0) →\n    (List.ofFn (fun i : Fin T.length =>\n      (AddMonoidAlgebra.single (T.get i) (1 : R) -\n        AddMonoidAlgebra.single (wangIdem (T.get i)) (c i) : AddMonoidAlgebra R S))).prod ≠ 0\n\n-- Source: $d(S,R)$ is the supremum of the lengths of such sequences.\nnoncomputable def wangD (S : Type) [AddMonoid S] (R : Type) [CommRing R] : ℕ∞ :=\n  ⨆ (T : List S) (_ : wangGoodSeq (S := S) R T), (T.length : ℕ∞)\n\n-- Source: $D_a(S)$ is the supremum of lengths of sequences with sum $a$ having no proper\n-- subsequence with the same sum (empty subsequence allowed, sum $0_S$).\nnoncomputable def wangRelD {S : Type} [AddCommMonoid S] (a : S) : ℕ∞ :=\n  ⨆ (T : Multiset S) (_ : T.sum = a ∧ ∀ T' : Multiset S, T' < T → T'.sum ≠ a), (T.card : ℕ∞)\n\n-- Source: $(a)=\\{a\\}\\cup(a+S)$.\ndef wangPrincipal {S : Type} [AddCommMonoid S] (a : S) : Set S :=\n  {a} ∪ {x | ∃ s : S, x = a + s}\n\n-- Source: $a\\HH b$ when $(a)=(b)$.\ndef wangH {S : Type} [AddCommMonoid S] (a b : S) : Prop :=\n  wangPrincipal a = wangPrincipal b\n\n-- The positive cyclic semigroup $\\langle s\\rangle=\\{ns:n\\geq1\\}$ is a group: it has an\n-- identity element and inverses inside $\\langle s\\rangle$.\ndef wangCyclicIsGroup {S : Type} [AddMonoid S] (s : S) : Prop :=\n  ∃ e : S, (∃ n : ℕ, 1 ≤ n ∧ n • s = e) ∧\n    (∀ m : ℕ, 1 ≤ m → e + m • s = m • s) ∧\n    (∀ m : ℕ, 1 ≤ m → ∃ k : ℕ, 1 ≤ k ∧ m • s + k • s = e)\n\n-- In a commutative monoid, $\\HH$ is a congruence; $S/\\HH$ is the quotient by it and\n-- $\\bar a$ is the image of $a$.\ndef wangHCon (S : Type) [AddCommMonoid S] : AddCon S where\n  r := wangH\n  iseqv := ⟨fun _ => rfl, fun h => h.symm, fun h1 h2 => h1.trans h2⟩\n  add' := by\n    intro a b c d h1 h2\n    have key : ∀ x : S, wangPrincipal x = {y | ∃ s : S, y = x + s} := by\n      intro x\n      ext y\n      simp only [wangPrincipal, Set.mem_union, Set.mem_singleton_iff, Set.mem_setOf_eq]\n      constructor\n      · rintro (rfl | h)\n        · exact ⟨0, (add_zero _).symm⟩\n        · exact h\n      · intro h\n        exact Or.inr h\n    have mem : ∀ x y : S, wangPrincipal x = wangPrincipal y → ∃ t : S, x = y + t := by\n      intro x y h\n      have hx : x ∈ wangPrincipal y := by\n        rw [← h]\n        exact Or.inl rfl\n      rw [key] at hx\n      exact hx\n    have back : ∀ x y : S, (∃ t : S, x = y + t) → (∃ t : S, y = x + t) →\n        wangPrincipal x = wangPrincipal y := by\n      rintro x y ⟨t, ht⟩ ⟨t', ht'⟩\n      rw [key, key]\n      ext z\n      simp only [Set.mem_setOf_eq]\n      constructor\n      · rintro ⟨s, rfl⟩\n        exact ⟨t + s, by rw [ht, add_assoc]⟩\n      · rintro ⟨s, rfl⟩\n        exact ⟨t' + s, by rw [ht', add_assoc]⟩\n    obtain ⟨t1, ht1⟩ := mem a b h1\n    obtain ⟨t2, ht2⟩ := mem b a h1.symm\n    obtain ⟨u1, hu1⟩ := mem c d h2\n    obtain ⟨u2, hu2⟩ := mem d c h2.symm\n    apply back\n    · exact ⟨t1 + u1, by rw [ht1, hu1]; abel⟩\n    · exact ⟨t2 + u2, by rw [ht2, hu2]; abel⟩\n\n-- The $\\HH$-class $H_a$.\ndef WangHClass {S : Type} [AddCommMonoid S] (a : S) : Type := {x : S // wangH x a}\n\n-- Schützenberger group $\\Gamma(H_a)$: the permutations $x\\mapsto s+x$ of $H_a$ induced by\n-- elements $s$ of the stabilizer $\\{s : s+H_a\\subseteq H_a\\}$ (which contains $0_S$),\n-- under composition.\ndef wangSchutz {S : Type} [AddCommMonoid S] (a : S) : Submonoid (Function.End (WangHClass a)) where\n  carrier := {f | ∃ s : S, (∀ x : S, wangH x a → wangH (s + x) a) ∧\n    ∀ x : WangHClass a, (f x).val = s + x.val}\n  one_mem' := ⟨0, fun x hx => by rw [zero_add]; exact hx, fun x => (zero_add _).symm⟩\n  mul_mem' := by\n    rintro f g ⟨s, hs, hf⟩ ⟨t, ht, hg⟩\n    refine ⟨s + t, fun x hx => ?_, fun x => ?_⟩\n    · rw [add_assoc]\n      exact hs _ (ht x hx)\n    · show (f (g x)).val = s + t + x.val\n      rw [hf, hg, add_assoc]\n\n-- Source: right side of the conjectured equation (eq:conjectured):\n-- $\\max_{a\\in S}\\{\\epsilon_aD_{\\bar a}(S/\\HH)+d(\\Gamma(H_a),K)\\}$, with $\\epsilon_a=1$ iff\n-- $\\langle a\\rangle$ is not a group (and $\\epsilon_a=0$ otherwise).\nnoncomputable def wangConjRHS (S : Type) [AddCommMonoid S] (K : Type) [Field K] : ℕ∞ :=\n  ⨆ a : S, ((haveI := Classical.propDecidable (wangCyclicIsGroup a)\n    if wangCyclicIsGroup a then (0 : ℕ∞)\n      else wangRelD ((a : (wangHCon S).Quotient))) +\n    wangD (Additive (wangSchutz a)) K)\n\n-- Period of $\\langle s\\rangle$: least $p\\ge1$ with $(n+p)s=ns$ for some $n\\ge1$.\nnoncomputable def wangPeriod {S : Type} [AddMonoid S] (s : S) : ℕ :=\n  sInf {p : ℕ | 1 ≤ p ∧ ∃ n : ℕ, 1 ≤ n ∧ (n + p) • s = n • s}\n\n-- $\\exp(S)$: least common multiple of all cyclic periods (least positive common multiple).\nnoncomputable def wangExp (S : Type) [AddMonoid S] : ℕ :=\n  sInf {N : ℕ | 1 ≤ N ∧ ∀ s : S, wangPeriod s ∣ N}\n\n-- $S_m=S_{\\{1,\\ldots,m\\}}$.\nabbrev WangSm (m : ℕ) : Type := WangSU {x : ℕ // x ∈ Finset.Icc 1 m}\n\n-- Corollary (cor:finite).\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 1 ≤ m → ∀ (K : Type) [Field K],\n    Nat.card (WangSm m) = 3 * 2 ^ m ∧\n    wangExp (WangSm m) = 1 ∧\n    wangD (WangSm m) K = 1 ∧\n    wangConjRHS (WangSm m) K = ((m + 1 : ℕ) : ℕ∞)\n",
+   "target_sha256": "0bb676f3ee788fb5350dcba603b4365e3fc35ad87b4ca5a9038229ef9ba80d3b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0bb676f3ee788fb5350dcba603b4365e3fc35ad87b4ca5a9038229ef9ba80d3b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:49:49.212737560Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_m=S_{\\{1,\\dots,m\\}}$ with $S_U$ as in c1. $\\exp(S)$: the exponent, the least common multiple of the periods of the cyclic semigroups $\\langle s\\rangle$ (period of $\\langle s\\rangle$ = least $p\\ge1$ with $(n+p)s=ns$ for some $n\\ge1$); the source uses 'Every cyclic period is one, so $\\exp(S_m)=1$'. $\\epsilon_a=1$ if $\\langle a\\rangle$ is not a group, else 0. $S/\\mathcal H$ the quotient by Green's $\\mathcal H$, $\\bar a$ the image of $a$, $D_{\\bar a}$ the relative Davenport constant there. $\\Gamma(H_a)$ the Schützenberger group of $H_a$ (permutations of $H_a$ induced by its stabilizer). $d(\\cdot,K)$ the algebraic Davenport constant as in c1. RHS $=\\max_{a\\in S}\\{\\epsilon_aD_{\\bar a}(S/\\mathcal H)+d(\\Gamma(H_a),K)\\}$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge1$; $K$ any field.",
+     "quantifiers": "For all $m\\ge1$ and all fields $K$: $|S_m|=3\\cdot2^m$, $\\exp(S_m)=1$, $d(S_m,K)=1$, and RHS$(S_m,K)=m+1$.",
+     "assumptions": "$m\\ge1$; $K$ a field. (The source notes every field is a splitting field for $S_m$ since $\\exp(S_m)=1$, so Conjecture 5.3's hypotheses apply.)",
+     "conclusions": "$|S_m|=3\\cdot2^m$, $\\exp(S_m)=1$, $d(S_m,K)=1$, and the right side of the conjectured formula equals $m+1$; hence $d(S_m,K)\\neq$ RHS and Conjecture 5.3 is false (for $m=1$: $1\\neq2$, six-element monoid).",
+     "boundaries": "$m=0$ is excluded (then RHS would be 1 and no contradiction). $m=1$ gives the six-element counterexample.",
+     "nonvacuity": "$m=1$, $K=\\mathbb Q$: $S_1$ has six elements; the source computes $d=1$ and RHS $=2$ (attained at $(\\{1\\},1)$).",
+     "why_useful": "Refutes Wang's Conjecture 5.3 with explicit finite monoids, and shows the gap between $d$ and the conjectured expression is unbounded within a family of constant $d$.",
+     "prerequisites": "Theorem thm:main (c1), Lemma lem:green (c3), Lemma lem:relative; $d$ of the trivial group is 0; Wang's definition of splitting field (arXiv:2509.18724v1, p. 9)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite counterexamples $S_m$ to Wang's Conjecture 5.3",
+     "statement": "Let $m\\ge1$, $S_m=S_{\\{1,\\dots,m\\}}$ and $K$ any field. Then $|S_m|=3\\cdot2^m$, $\\exp(S_m)=1$ (every cyclic period is one), and $d(S_m,K)=1$, whereas the right side of Wang's formula, $\\max_{a\\in S}\\{\\epsilon_aD_{\\bar a}(S/\\mathcal H)+d(\\Gamma(H_a),K)\\}$, equals $m+1$. Here $\\epsilon_a=1$ if $\\langle a\\rangle$ is not a group and $0$ otherwise, $\\bar a$ is the image of $a$ in $S/\\mathcal H$, $D_{\\bar a}$ is the relative Davenport constant, and $\\Gamma(H_a)$ is the Schützenberger group of $H_a$ (the permutations $x\\mapsto s+x$ of $H_a$ for $s$ stabilizing $H_a$). So the formula fails for every $m\\ge1$; for $m=1$ the monoid has six elements and $1\\ne2$.",
+     "motivation": "Conjecture 5.3 asserts an exact formula for $d(S,K)$ for finite $S$ over a splitting field $K$. Explicit finite counterexamples settle it negatively and show the discrepancy is unbounded.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Conjecture 5.3 and the definitions are from G. Wang, arXiv:2509.18724v1.",
+     "contribution": "Since $\\exp(S_m)=1$ every field is a splitting field, so the conjecture applies. The value $d(S_m,K)=1$ is the main theorem for $U=\\{1,\\dots,m\\}$. Because $\\mathcal H$ is trivial, every $\\Gamma(H_a)$ is trivial with $d=0$, and the maximum is attained at $a=(\\{1,\\dots,m\\},1)$ with $D=m+1$, so the right side is $m+1$."
+    },
+    "zh": {
+     "title": "Wang 猜想 5.3 的有限反例 $S_m$",
+     "statement": "设 $m\\ge1$,$S_m=S_{\\{1,\\dots,m\\}}$,$K$ 为任意域。则 $|S_m|=3\\cdot2^m$,$\\exp(S_m)=1$(每个循环周期为 1),$d(S_m,K)=1$;而 Wang 公式右端 $\\max_{a\\in S}\\{\\epsilon_aD_{\\bar a}(S/\\mathcal H)+d(\\Gamma(H_a),K)\\}$ 等于 $m+1$。其中当 $\\langle a\\rangle$ 不是群时 $\\epsilon_a=1$,否则为 $0$;$\\bar a$ 是 $a$ 在 $S/\\mathcal H$ 中的像,$D_{\\bar a}$ 为相对 Davenport 常数,$\\Gamma(H_a)$ 为 $H_a$ 的 Schützenberger 群(稳定 $H_a$ 的 $s$ 所诱导的 $H_a$ 上的置换 $x\\mapsto s+x$)。因此公式对每个 $m\\ge1$ 都不成立;$m=1$ 时幺半群有六个元素,$1\\ne2$。",
+     "motivation": "猜想 5.3 断言:对分裂域 $K$ 上的有限半群 $S$,$d(S,K)$ 有精确公式。显式有限反例给出否定回答,并表明差距可以无界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。猜想 5.3 与相关定义来自 G. Wang, arXiv:2509.18724v1。",
+     "contribution": "由于 $\\exp(S_m)=1$,每个域都是分裂域,故猜想适用。$d(S_m,K)=1$ 即主定理在 $U=\\{1,\\dots,m\\}$ 时的情形。因 $\\mathcal H$ 平凡,每个 $\\Gamma(H_a)$ 平凡且 $d=0$,最大值在 $a=(\\{1,\\dots,m\\},1)$ 处取得,$D=m+1$,故右端为 $m+1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of the main theorem and the Green's-relation lemma; read after those.",
+     "zh": "是主定理与 Green 关系引理的直接推论,宜在二者之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05fbbf62a6b19e24ed3fcf0f"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-04a60811d339687ec5aef986"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "S_m is `WangSU {x : ℕ // x ∈ Finset.Icc 1 m}`, i.e. U = {1,…,m}, with m ≥ 1 and K an arbitrary field as in the corollary. The RHS `⨆ a, (if ⟨a⟩ is a group then 0 else D_{ā}(S/H)) + d(Γ(H_a),K)` uses a genuine quotient by the H congruence (`AddCon`), the relative constant of the image, and d of the Schützenberger group of permutations of H_a induced by its stabilizer, which matches eq. (conjectured) exactly (the if-encoding equals ε_a·D since ε_a ∈ {0,1}). Cardinality `3 * 2 ^ m`, exp = 1, d = 1 and RHS = m+1 are the four stated values, and the statement is nonvacuous (m = 1, K = ℚ)."
+   },
+   "provenance": {
+    "whole_key": "c6f88ecaaac934ca3e81bc190433bd9fbb8d9f2e0a19dce14547f9f4e3282a87",
+    "child_key": "79f9d8a427be0369af362b741fc4a45ddc87c6984ed1965b5e574a6350e228da",
+    "whole_proposal_sha256": "16def9f126f170c3eb808b160b9987287ae6c74d29473aa09e14c9f143da46f1",
+    "whole_audit_sha256": "f33f09c57d43b32cc28dc1880d5a4e4a9372f5f6b825ef28e41db587512c5d27",
+    "proposal_sha256": "58459e1cbc338ec334269723aba6496e73ea113f23faeaa1493f0242e51865b1",
+    "audit_sha256": "709192bc97f1d1fb722dd8fc17b265cc7749bfa282218b66657a37cc2eede2d5"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,525 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bunth-pitrik-titkos-virosztek-2025-cost-cone-monotonicity",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24768015-generator-counts-for-bunth-pitrik-titkos-and-virosztek-s-cost-cone",
+  "revision": "099284f5408e8df0a3995b361b8b305ff106d037",
+  "tree": "964c2d9b907048fa869010d874e3487270c3da6e"
+ },
+ "archive_sha256": "89d9b5faafaaa38fc403eeba7a494d07d974e2aacbe24e185a4041be6456d1a6",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": null, \"current_version\": 3, \"doi\": null, \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8560, \"sha256\": \"89d9b5faafaaa38fc403eeba7a494d07d974e2aacbe24e185a4041be6456d1a6\", \"url\": \"/api/v1/collected-papers/bunth-pitrik-titkos-virosztek-2025-cost-cone-monotonicity/files/source?version=3\"}, \"work\": \"bunth-pitrik-titkos-virosztek-2025-cost-cone-monotonicity\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-98c85ca8ad46155883cb7267",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 3511..3759 sha256 2cafac02c50741e1ab4a4ded86baea07a6eb0c13971d1edfc3246d59af636328; quote_2: bytes 2215..2277 sha256 13e315db6b6cadf346295cec39b8670864177127b187726cbbe62bf9042cac9d; quote_3: bytes 2530..2615 sha256 8436f3e98b3b7a72a6032cbab055ac3129e2f6cabbe006492e73b4203eaaca1e"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\n\n-- Source (Section 1): spectral data of a bounded selfadjoint finite-spectrum observable\n-- A = ∑ λ_i P_i: the P_i are orthogonal projections, pairwise orthogonal, summing to I.\ndef IsSpectralFamily {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    {n : ℕ} (P : Fin n → (H →L[ℂ] H)) : Prop :=\n  (∀ i, P i * P i = P i ∧ IsSelfAdjoint (P i)) ∧ (∀ i j, i ≠ j → P i * P j = 0) ∧\n    (∑ i, P i) = 1\n\n-- Source (Section 1): G_p(A) = ∑_{i,j} |λ_i - λ_j|^p P_i ⊗ P_j^T, recorded as the algebraic\n-- tensor ∑ |λ_i-λ_j|^p P_i ⊗ P_j; the injective linear map X ⊗ Y ↦ X ⊗ Y^T (Section 5)\n-- carries it to the operator on H ⊗ H^*.\nnoncomputable def costTensor {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]\n    [CompleteSpace H] {n : ℕ} (p : ℝ) (lam : Fin n → ℝ) (P : Fin n → (H →L[ℂ] H)) :\n    (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H) :=\n  ∑ i, ∑ j, ((|lam i - lam j| ^ p : ℝ) : ℂ) • (P i ⊗ₜ[ℂ] P j)\n\n-- `HasCost p B G`: B is a bounded selfadjoint observable with finite spectrum, with distinct\n-- spectral values lam_i and nonzero spectral projections P_i, and G = G_p(B).\ndef HasCost {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    (p : ℝ) (B : H →L[ℂ] H) (G : (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)) : Prop :=\n  ∃ (n : ℕ) (lam : Fin n → ℝ) (P : Fin n → (H →L[ℂ] H)),\n    IsSpectralFamily P ∧ Function.Injective lam ∧ (∀ i, P i ≠ 0) ∧\n      B = ∑ i, ((lam i : ℂ) • P i) ∧ G = costTensor p lam P\n\n-- Source (Section 1): the cone C_p(H) of finite sums (including zero) of finite-spectrum costs.\ndef costCone (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    (p : ℝ) : Set ((H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)) :=\n  {G | ∃ (k : ℕ) (Bs : Fin k → (H →L[ℂ] H)) (Gs : Fin k → (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)),\n      (∀ t, HasCost p (Bs t) (Gs t)) ∧ G = ∑ t, Gs t}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H],\n    (∀ p q : ℝ, 0 < p → p ≤ q → costCone H p ⊆ costCone H q) ∧\n    (∀ p q : ℝ, 0 < p → p < q →\n      ∀ (n : ℕ) (lam : Fin n → ℝ) (P : Fin n → (H →L[ℂ] H)),\n        IsSpectralFamily P → Function.Injective lam → (∀ i, P i ≠ 0) →\n          ∃ m ≤ n.choose 2, ∃ (v : Fin m → Fin n → ℝ)\n            (Gs : Fin m → (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)),\n            (∀ l, HasCost q (∑ i, ((v l i : ℂ) • P i)) (Gs l)) ∧\n              costTensor p lam P = ∑ l, Gs l)\n",
+   "target_sha256": "68d6a53ea7eba4a9770ca1f32cbb3ae31f8a10b3d4a940bb9a1350df2dfb9959",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "68d6a53ea7eba4a9770ca1f32cbb3ae31f8a10b3d4a940bb9a1350df2dfb9959",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:32.644926490Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A finite-spectrum observable is a bounded selfadjoint $A=\\sum_{i=1}^n\\lambda_iP_i$ with distinct real $\\lambda_i$ and spectral projections $P_i$ (nonzero, pairwise orthogonal orthogonal projections summing to $I$). Its cost is $G_p(A)=\\sum_{i,j=1}^n|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$ on $H\\otimes H^*$. $\\mathcal C_p(H)$ is the set of finite sums (including the empty sum $0$) of costs $G_p(A)$ of finite-spectrum observables. A real function of $A$ is $B=\\sum_i v_iP_i$ with $v_i\\in\\mathbb R$.",
+     "domains": "$H$ a complex Hilbert space; $p,q\\in\\mathbb R$; $n,m\\in\\mathbb N$; $\\lambda_i,v_{\\ell i}\\in\\mathbb R$.",
+     "quantifiers": "For all $H$: (i) for all $0<p\\le q$, $\\mathcal C_p(H)\\subseteq\\mathcal C_q(H)$; (ii) for all $0<p<q$ and every finite-spectrum $A$ with $n$ spectral values there exist $m\\le\\binom n2$ and real arrays $(v_{\\ell i})$ such that $G_p(A)=\\sum_{\\ell=1}^mG_q(B_\\ell)$ with $B_\\ell=\\sum_iv_{\\ell i}P_i$.",
+     "assumptions": "$H$ complex Hilbert space (no separability or dimension restriction); $0<p\\le q<\\infty$ for the inclusion, $p<q$ for the count bound; $A$ bounded selfadjoint with finite spectrum of size $n$.",
+     "conclusions": "$\\mathcal C_p(H)\\subseteq\\mathcal C_q(H)$; and every single cost $G_p(A)$ equals $\\sum_{\\ell=1}^mG_q(B_\\ell)$ with $m\\le\\binom n2$ and each $B_\\ell$ a real function of $A$.",
+     "boundaries": "$p=q$ included in the inclusion (trivial). $n\\le1$: $G_p(A)=0$ and $m=0$ (empty sum). Values $v_{\\ell i}$ may coincide (then $B_\\ell$ has fewer spectral values; the cost formula still holds).",
+     "nonvacuity": "Any $H$ of dimension $\\ge2$ with a nontrivial projection $P$ gives the finite-spectrum observable $A=P$; e.g. the paper's corollary instances $\\mathcal C_2(\\mathbb C^3)\\subsetneq\\mathcal C_3(\\mathbb C^3)$ and $\\mathcal C_p(\\mathbb C^4)\\subseteq\\mathcal C_q(\\mathbb C^4)$.",
+     "why_useful": "Settles Conjecture 9, eq. (48) of Bunth--Pitrik--Titkos--Virosztek (finite-exponent monotonicity of cost cones) with an explicit bound $\\binom n2$ on the number of replacement observables, all functions of the original observable.",
+     "prerequisites": "Scalar exponent transfer (candidate c2): the identity $|\\lambda_i-\\lambda_j|^p=\\sum_\\ell|v_{\\ell i}-v_{\\ell j}|^q$, proved via the sine-integral identity (eq. fourier) and Bayer--Teichmann's conic moment theorem [BT, Corollary 2]."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cost cones grow with the exponent, with at most C(n,2) replacement observables",
+     "statement": "Let $H$ be a complex Hilbert space. A finite-spectrum observable is a bounded selfadjoint $A=\\sum_{i=1}^n\\lambda_iP_i$ with distinct real $\\lambda_i$ and nonzero, pairwise orthogonal projections $P_i$ summing to $I$. Its cost at exponent $p$ is $G_p(A)=\\sum_{i,j=1}^n|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$ on $H\\otimes H^*$. The cone $\\mathcal C_p(H)$ is the set of finite sums (including the empty sum $0$) of such costs. A real function of $A$ is $B=\\sum_i v_iP_i$ with $v_i\\in\\mathbb R$. Claim: (i) for all $0<p\\le q<\\infty$, $\\mathcal C_p(H)\\subseteq\\mathcal C_q(H)$; (ii) for $0<p<q$ and every finite-spectrum $A$ with $n$ spectral values, there are $m\\le\\binom n2$ and real functions $B_1,\\dots,B_m$ of $A$ with $G_p(A)=\\sum_{\\ell=1}^m G_q(B_\\ell)$.",
+     "motivation": "Bunth, Pitrik, Titkos and Virosztek conjectured (Conjecture 9, eq. (48), Section 4 of arXiv:2501.08066v3) that the cones of quantum transport costs increase with the exponent. This gives the finite-exponent hierarchy of the cones, and the explicit bound on the number of replacement observables, all functions of the original one, feeds the minimum-generator question.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The finite-order inclusion and the count bound also appear in the anonymous manuscript [overlap, Theorem 2.1]; the Fourier representation follows [overlap, Lemma 3.1], with background in Bretagnolle–Dacunha-Castelle–Krivine and Mendel–Naor; the finite reduction uses Bayer–Teichmann. The conjecture is from Bunth, Pitrik, Titkos and Virosztek (arXiv:2501.08066v3).",
+     "contribution": "The proof reduces the operator identity to a scalar one: it finds real arrays $v_{\\ell i}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_\\ell|v_{\\ell i}-v_{\\ell j}|^q$ (candidate c2), obtained from a phase-averaged sine integral and Bayer–Teichmann's conic moment theorem. Setting $B_\\ell=\\sum_i v_{\\ell i}P_i$ turns this into $G_p(A)=\\sum_\\ell G_q(B_\\ell)$. Summing over the costs in a finite sum gives the inclusion of cones."
+    },
+    "zh": {
+     "title": "代价锥随指数递增，且至多需要 C(n,2) 个替代可观测量",
+     "statement": "设 $H$ 为复 Hilbert 空间。有限谱可观测量是有界自伴算子 $A=\\sum_{i=1}^n\\lambda_iP_i$，其中 $\\lambda_i$ 为互异实数，$P_i$ 为非零、两两正交且和为 $I$ 的投影。其指数 $p$ 下的代价为 $H\\otimes H^*$ 上的 $G_p(A)=\\sum_{i,j=1}^n|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$。锥 $\\mathcal C_p(H)$ 是这类代价的有限和（含空和 $0$）全体。$A$ 的实函数指 $B=\\sum_i v_iP_i$（$v_i\\in\\mathbb R$）。断言：(i) 对所有 $0<p\\le q<\\infty$，$\\mathcal C_p(H)\\subseteq\\mathcal C_q(H)$；(ii) 对 $0<p<q$ 及具有 $n$ 个谱值的有限谱 $A$，存在 $m\\le\\binom n2$ 以及 $A$ 的实函数 $B_1,\\dots,B_m$，使 $G_p(A)=\\sum_{\\ell=1}^m G_q(B_\\ell)$。",
+     "motivation": "Bunth、Pitrik、Titkos 与 Virosztek 猜想（arXiv:2501.08066v3 第 4 节猜想 9，式 (48)）量子传输代价锥随指数递增。该结果给出代价锥的有限指数层级，并且替代可观测量个数的显式上界（均为原可观测量的函数）与最少生成元问题相关。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。有限阶包含与个数上界也出现于匿名手稿 [overlap, Theorem 2.1]；Fourier 表示沿用 [overlap, Lemma 3.1]，背景见 Bretagnolle–Dacunha-Castelle–Krivine 与 Mendel–Naor；有限化约化使用 Bayer–Teichmann。该猜想出自 Bunth、Pitrik、Titkos 与 Virosztek（arXiv:2501.08066v3）。",
+     "contribution": "证明把算子等式化为标量等式：求实数组 $v_{\\ell i}$ 使 $|\\lambda_i-\\lambda_j|^p=\\sum_\\ell|v_{\\ell i}-v_{\\ell j}|^q$（候选 c2），其来源于相位平均的正弦积分与 Bayer–Teichmann 锥矩定理。令 $B_\\ell=\\sum_i v_{\\ell i}P_i$ 即得 $G_p(A)=\\sum_\\ell G_q(B_\\ell)$。对有限和逐项求和便得锥的包含。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the main theorem; it is best approached after seeing the scalar transfer lemma c2 on which it rests.",
+     "zh": "这是主定理；宜先了解其所依赖的标量转移引理 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-521e9c718b382aa4949e8717"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`HasCost p B G` asks for a spectral family with distinct real values and nonzero orthogonal projections summing to 1, with B = ∑ λ_i P_i and G = ∑_{i,j} |λ_i−λ_j|^p P_i⊗P_j. Because the spectral decomposition is unique, this is exactly 'B is a finite-spectrum observable and G = G_p(B)', and `costCone` is the set of finite sums including the empty sum, as in Section 1. Part (i) states C_p ⊆ C_q for 0<p≤q. Part (ii) states that for p<q every such A has m ≤ n.choose 2 and real arrays v with G_p(A) = ∑_ℓ G_q(∑_i v_{ℓi}P_i). Coalescing values are handled correctly because `HasCost` existentially re-decomposes B_ℓ. Both parts reproduce Theorem 1 exactly, with no added or dropped hypotheses."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "9168363c18d0d7c28b81620b3834711ed42c552302143559b0b8a19f34739f6a",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "99f23d6962e47a07c907b3cc10b9b0cf1845f0ccafd5aed91975b5edff47a7db",
+    "audit_sha256": "1ba8e7c33703f777c02293bd31e5f2d5ea9325ac4709cea1e77bc909a22783b0"
+   }
+  },
+  {
+   "id": "direct-521e9c718b382aa4949e8717",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 3819..4035 sha256 f10d20b40ae2c5b7e851c67c356c4e4637decafe813ea3e16d82f5610cd3910d"
+   },
+   "lean": "import Mathlib\n\n-- Scalar exponent transfer, equation (eq:dist) in the proof of Theorem 1 / Section 2:\n-- for n distinct reals and 0 < p < q < ∞ there are m ≤ C(n,2) real arrays v_ℓ with\n-- |λ_i - λ_j|^p = ∑_ℓ |v_{ℓ i} - v_{ℓ j}|^q for all i, j.\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (lam : Fin n → ℝ), Function.Injective lam →\n    ∀ p q : ℝ, 0 < p → p < q →\n      ∃ m ≤ n.choose 2, ∃ v : Fin m → Fin n → ℝ,\n        ∀ i j, |lam i - lam j| ^ p = ∑ l, |v l i - v l j| ^ q\n",
+   "target_sha256": "1de5f3c11553aafcb32ca78e554ade34cebc480f70d24c11fe7ca2d8724da742",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1de5f3c11553aafcb32ca78e554ade34cebc480f70d24c11fe7ca2d8724da742",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:43.042552896Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond real absolute value and real powers $|x|^p$ ($p>0$).",
+     "domains": "$n,m\\in\\mathbb N$; $\\lambda_1,\\dots,\\lambda_n\\in\\mathbb R$ distinct; $p,q\\in\\mathbb R$; $v_{\\ell i}\\in\\mathbb R$ for $1\\le\\ell\\le m$, $1\\le i\\le n$.",
+     "quantifiers": "For all $n$, all distinct $\\lambda\\in\\mathbb R^n$, all $0<p<q$, there exist $m\\le\\binom n2$ and $v\\in\\mathbb R^{m\\times n}$ such that for all $i,j$: $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|v_{\\ell i}-v_{\\ell j}|^q$.",
+     "assumptions": "$0<p<q<\\infty$; $\\lambda_i$ distinct real numbers (spectral values of $A$).",
+     "conclusions": "Existence of $m\\le\\binom n2$ real arrays realizing the $p$-th powers of all pairwise distances as sums of $q$-th powers of coordinate differences.",
+     "boundaries": "$n\\le1$: $m=0$ works (empty sum, both sides $0$). Diagonal $i=j$: both sides $0$. $q<1$ allowed.",
+     "nonvacuity": "Any $n\\ge2$ distinct reals with e.g. $p=1,q=2$; the paper's three-level construction gives explicit two-coordinate solutions.",
+     "why_useful": "This is the scalar core of Theorem 1: putting $B_\\ell=\\sum_iv_{\\ell i}P_i$ converts it into the operator identity $G_p(A)=\\sum_\\ell G_q(B_\\ell)$.",
+     "prerequisites": "Sine-integral identity $\\int_0^\\infty\\int_0^{2\\pi}|\\sin(tx+\\theta)-\\sin(ty+\\theta)|^qd\\theta\\,t^{-1-p}dt=K_{p,q}|x-y|^p$ with $K_{p,q}=2^{q-p}C_qM_{p,q}>0$; Bayer--Teichmann conic moment theorem [BT, Corollary 2]."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Scalar exponent transfer: a p-th power distance as a sum of at most C(n,2) q-th power coordinate differences",
+     "statement": "For all $n$, all distinct reals $\\lambda_1,\\dots,\\lambda_n$ and all $0<p<q<\\infty$, there exist $m\\le\\binom n2$ and real numbers $v_{\\ell i}$ ($1\\le\\ell\\le m$, $1\\le i\\le n$) such that $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|v_{\\ell i}-v_{\\ell j}|^q$ for all $i,j$. (For $n\\le1$, $m=0$ works.)",
+     "motivation": "This is the scalar core of the exponent-monotonicity theorem: with $B_\\ell=\\sum_i v_{\\ell i}P_i$ it becomes the operator identity $G_p(A)=\\sum_\\ell G_q(B_\\ell)$.",
+     "credit": "Haobo Ma and Wenlin Zhang. The Fourier representation is as in [overlap, Lemma 3.1] (background Bretagnolle–Dacunha-Castelle–Krivine, Mendel–Naor Remark 5.10); the finite reduction is by Bayer and Teichmann's proof of Tchakaloff's theorem.",
+     "contribution": "A sine-integral identity $\\int_0^\\infty\\int_0^{2\\pi}|\\sin(tx+\\theta)-\\sin(ty+\\theta)|^q\\,d\\theta\\,t^{-1-p}dt=K_{p,q}|x-y|^p$ with $K_{p,q}>0$ writes $|x-y|^p$ as a positive mixture of $q$-th power differences of the functions $x\\mapsto\\sin(tx+\\theta)$. Applying Bayer–Teichmann's conic moment theorem to the finitely many pairs $(i,j)$ replaces the mixture by a finite positive combination with at most $\\binom n2$ terms. Absorbing the weights into the coordinates gives the arrays $v_{\\ell i}$."
+    },
+    "zh": {
+     "title": "标量指数转移：p 次幂距离写成至多 C(n,2) 个坐标差 q 次幂之和",
+     "statement": "对任意 $n$、任意互异实数 $\\lambda_1,\\dots,\\lambda_n$ 及 $0<p<q<\\infty$，存在 $m\\le\\binom n2$ 和实数 $v_{\\ell i}$（$1\\le\\ell\\le m$，$1\\le i\\le n$），使得对所有 $i,j$ 有 $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|v_{\\ell i}-v_{\\ell j}|^q$。（$n\\le1$ 时取 $m=0$。）",
+     "motivation": "这是指数单调性定理的标量核心：取 $B_\\ell=\\sum_i v_{\\ell i}P_i$，即化为算子等式 $G_p(A)=\\sum_\\ell G_q(B_\\ell)$。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。Fourier 表示同 [overlap, Lemma 3.1]（背景：Bretagnolle–Dacunha-Castelle–Krivine，Mendel–Naor 注 5.10）；有限化来自 Bayer 与 Teichmann 对 Tchakaloff 定理的证明。",
+     "contribution": "正弦积分恒等式 $\\int_0^\\infty\\int_0^{2\\pi}|\\sin(tx+\\theta)-\\sin(ty+\\theta)|^q\\,d\\theta\\,t^{-1-p}dt=K_{p,q}|x-y|^p$（$K_{p,q}>0$）把 $|x-y|^p$ 写成函数 $x\\mapsto\\sin(tx+\\theta)$ 的 $q$ 次幂差的正混合。对有限多个对 $(i,j)$ 应用 Bayer–Teichmann 锥矩定理，把混合换成至多 $\\binom n2$ 项的有限正组合。将权重吸收进坐标即得数组 $v_{\\ell i}$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained statement about real numbers with no operator theory, and it carries the core idea of the paper.",
+     "zh": "它是只涉及实数的自足命题，不需要算子理论，并承载本文的核心思想。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement asserts that for n distinct reals and real 0<p<q there are m ≤ n.choose 2 arrays v : Fin m → Fin n → ℝ with |λ_i−λ_j|^p = ∑_ℓ |v_{ℓi}−v_{ℓj}|^q for all ordered pairs. This is exactly equation (eq:dist) in the proof of Theorem 1, which the source extends from i<j to all pairs. rpow behaves correctly at zero because p,q>0, so 0^p = 0. The edge case n ≤ 1 holds with m = 0, as the source notes. Requiring injectivity of λ is harmless because the source applies the lemma to distinct spectral values. Labelling it key_lemma is appropriate."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "fe538d511aec10e2d987db4c4f415bf58281f484a93f26a849b8c2c7a8c13018",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "592000f37a7c264dc7ffc07677ea37b68af12ee5f8c2d95a970185f778b278cb",
+    "audit_sha256": "02db834ac675e0b98e414fee660e6ab70230c936e56a46ea089132b2092f6f12"
+   }
+  },
+  {
+   "id": "direct-e73c10b2fddbdf934fe27f0e",
+   "candidate": "c3",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 6637..6870 sha256 befb4719c95e34cd9fb567399afb9cded5256d6ef81a3abb11987379b98727fd; quote_2: bytes 7701..7802 sha256 f3a714140ec2895bcfdfff1689bbaa33e5f28aa35e97eff10743a99ab5bbda91"
+   },
+   "lean": "import Mathlib\n\n-- Proposition (quartic lower bound), scalar form obtained after the kernel argument:\n-- if n ≥ 2 distinct reals satisfy |λ_i - λ_j|^p = ∑_{ℓ<m} |b_{ℓ i} - b_{ℓ j}|^4 with\n-- 0 < p < 2, then m ≥ n - 1.\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 2 ≤ n → ∀ (lam : Fin n → ℝ), Function.Injective lam →\n    ∀ p : ℝ, 0 < p → p < 2 →\n      ∀ (m : ℕ) (b : Fin m → Fin n → ℝ),\n        (∀ i j, |lam i - lam j| ^ p = ∑ l, |b l i - b l j| ^ (4 : ℕ)) →\n          n ≤ m + 1\n",
+   "target_sha256": "e8d3f119e8f0fd0402cd73c001cdde1e33305a4c606ec265c8c2a2161b5dcc43",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e8d3f119e8f0fd0402cd73c001cdde1e33305a4c606ec265c8c2a2161b5dcc43",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:54.627050265Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond real powers; the statement is the scalar form to which the source's kernel argument reduces Proposition part (1): each $B_\\ell$ is forced to be $\\sum_ib_{\\ell i}P_i$ and the representation becomes $|\\lambda_i-\\lambda_j|^p=\\sum_\\ell|b_{\\ell i}-b_{\\ell j}|^4$.",
+     "domains": "$n\\ge2$, $m\\in\\mathbb N$; $\\lambda\\in\\mathbb R^n$ distinct; $p\\in\\mathbb R$; $b\\in\\mathbb R^{m\\times n}$.",
+     "quantifiers": "For all $n\\ge2$, distinct $\\lambda$, $0<p<2$, all $m$ and all $b$: if $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|b_{\\ell i}-b_{\\ell j}|^4$ for all $i,j$ then $m\\ge n-1$.",
+     "assumptions": "$n\\ge2$ distinct reals; $0<p<2$; a quartic representation of the $p$-snowflaked distances with $m$ coordinates.",
+     "conclusions": "$m\\ge n-1$.",
+     "boundaries": "$p=2$ excluded (there the bound is via rank at $q=2$, a different statement); $n=2$ gives $m\\ge1$.",
+     "nonvacuity": "Representations exist by Theorem 1 (with $m\\le\\binom n2$), e.g. for $n=3$ two coordinates (Proposition part 2), so the hypothesis is satisfiable.",
+     "why_useful": "Partial answer to the minimum-generator question [overlap, Section 11, problem (3)]: quartic replacement needs at least $n-1$ observables; it implies the compact diagonal operator's cost is not a finite sum of quartic costs.",
+     "prerequisites": "Schoenberg's strict negative-type inequality $z^TDz<0$ for $D_{ij}=|\\lambda_i-\\lambda_j|^p$, $\\sum z_i=0$, $z\\ne0$ [Schoenberg; overlap Prop. 10.1]; the quartic identity $\\sum_{i,j}z_iz_j(b_i-b_j)^4=6(\\sum_iz_ib_i^2)^2$ for $\\sum z_i=0$, $\\sum z_ib_i=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quartic lower bound: at least n−1 coordinates for 0<p<2 (scalar form)",
+     "statement": "Let $n\\ge2$, let $\\lambda_1,\\dots,\\lambda_n$ be distinct reals and $0<p<2$. If there are $m$ and reals $b_{\\ell i}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|b_{\\ell i}-b_{\\ell j}|^4$ for all $i,j$, then $m\\ge n-1$. This is the scalar form of the operator statement that $G_p(A)=\\sum_{\\ell=1}^mG_4(B_\\ell)$ with bounded selfadjoint $B_\\ell$ forces $m\\ge n-1$.",
+     "motivation": "It gives a partial answer to the minimum-generator question of the anonymous manuscript [overlap, Section 11, problem (3)]: quartic replacement needs at least $n-1$ observables. It also implies that the cost of a compact diagonal operator is not a finite sum of quartic costs.",
+     "credit": "Haobo Ma and Wenlin Zhang. The kernel argument follows [BPTV, Lemma 7, Remark 8] and [overlap, Lemma 4.2]; negative type is due to Schoenberg (1938), see [overlap, Proposition 10.1].",
+     "contribution": "Using Schoenberg's strict negative-type inequality, $z^TDz<0$ for $D_{ij}=|\\lambda_i-\\lambda_j|^p$ and nonzero $z$ with $\\sum z_i=0$, together with the quartic identity $\\sum_{i,j}z_iz_j(b_i-b_j)^4=6(\\sum_iz_ib_i^2)^2$ for $\\sum z_i=0=\\sum z_ib_i$, the argument shows that the $m$ coordinate vectors cannot leave a nonzero $z$ annihilated by all constraints unless $m\\ge n-1$. A dimension count on the constraints $\\sum z_i=0$, $\\sum z_ib_{\\ell i}=0$ then gives the bound."
+    },
+    "zh": {
+     "title": "四次下界：0<p<2 时至少需要 n−1 个坐标（标量形式）",
+     "statement": "设 $n\\ge2$，$\\lambda_1,\\dots,\\lambda_n$ 为互异实数，$0<p<2$。若存在 $m$ 与实数 $b_{\\ell i}$，使对所有 $i,j$ 有 $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^m|b_{\\ell i}-b_{\\ell j}|^4$，则 $m\\ge n-1$。这是算子命题“$G_p(A)=\\sum_{\\ell=1}^mG_4(B_\\ell)$（$B_\\ell$ 为有界自伴）蕴含 $m\\ge n-1$”的标量形式。",
+     "motivation": "这是对匿名手稿 [overlap, Section 11, problem (3)] 最少生成元问题的部分回答：四次替代至少需要 $n-1$ 个可观测量。它还蕴含紧对角算子的代价不是有限个四次代价之和。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。核论证沿用 [BPTV, Lemma 7, Remark 8] 与 [overlap, Lemma 4.2]；负型性来自 Schoenberg (1938)，见 [overlap, Proposition 10.1]。",
+     "contribution": "利用 Schoenberg 严格负型不等式（对 $D_{ij}=|\\lambda_i-\\lambda_j|^p$ 及 $\\sum z_i=0$ 的非零 $z$ 有 $z^TDz<0$），以及当 $\\sum z_i=0=\\sum z_ib_i$ 时的四次恒等式 $\\sum_{i,j}z_iz_j(b_i-b_j)^4=6(\\sum_iz_ib_i^2)^2$，证明若 $m<n-1$ 则存在非零 $z$ 满足全部约束而导致矛盾。对约束 $\\sum z_i=0$、$\\sum z_ib_{\\ell i}=0$ 作维数计数即得该下界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary linear algebra once Schoenberg's inequality is accepted, but it needs a little more background than c2 or c4.",
+     "zh": "接受 Schoenberg 不等式后只需初等线性代数，但比 c2、c4 需要多一些背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses n ≥ 2, injective λ and 0<p<2 match the proposition. The quartic power is the natural power 4 of |·|, which equals the source's |b_{ℓi}−b_{ℓj}|^4. The conclusion `n ≤ m + 1` is m ≥ n−1 and avoids truncated subtraction. The hypothesis is satisfiable: Theorem 1 gives representations with q = 4, and for n = 3 there are two-coordinate ones. So the implication is not vacuous, and it is the exact scalar core of Proposition (1)."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "1f93fbcebb09f907d94bef82e3a2aa1cc937275fc39c03dc40f47f3bd18d3b46",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "b889d5f0a92d2a4a8e4c16117906e498ead49b78287b5970e6efe46185d645b2",
+    "audit_sha256": "6c6fd664f1594a464f3e08665cbfb0a635711d715d4e4accf95e67c53c90d07e"
+   }
+  },
+  {
+   "id": "direct-5f4034818cfe02dfc1cf93fb",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 6871..6929 sha256 8ea46be24783b27986d77650d39e92b6d6fba81ae09e8fa97ac5ab11faa20684; quote_2: bytes 8940..9076 sha256 73cda5b9fcd56ea7b00057005c6465c3b90b231bdb2d3d0e185cfb0a75bd8259"
+   },
+   "lean": "import Mathlib\n\n-- Proposition part (2), scalar form: for three distinct reals and finite 0 < p < q the minimum\n-- number of real coordinates v_ℓ with |λ_i - λ_j|^p = ∑_ℓ |v_{ℓ i} - v_{ℓ j}|^q is two.\ndef wishpool_target_prop : Prop :=\n  ∀ (lam : Fin 3 → ℝ), Function.Injective lam →\n    ∀ p q : ℝ, 0 < p → p < q →\n      (∃ v : Fin 2 → Fin 3 → ℝ, ∀ i j, |lam i - lam j| ^ p = ∑ l, |v l i - v l j| ^ q) ∧\n      (∀ m : ℕ, m < 2 →\n        ¬ ∃ v : Fin m → Fin 3 → ℝ, ∀ i j, |lam i - lam j| ^ p = ∑ l, |v l i - v l j| ^ q)\n",
+   "target_sha256": "1cc90210489d9c75ba13a2f395e02766ec259d92426ae18b9ed107bb48c2fd48",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1cc90210489d9c75ba13a2f395e02766ec259d92426ae18b9ed107bb48c2fd48",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:40:03.457975063Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond real powers; scalar form of Proposition part (2) after the kernel reduction.",
+     "domains": "$\\lambda\\in\\mathbb R^3$ distinct; $p,q\\in\\mathbb R$; $v\\in\\mathbb R^{m\\times3}$, $m\\in\\mathbb N$.",
+     "quantifiers": "For all distinct $\\lambda_1,\\lambda_2,\\lambda_3$ and all $0<p<q$: there exists $v\\in\\mathbb R^{2\\times3}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^2|v_{\\ell i}-v_{\\ell j}|^q$ for all $i,j$; and for every $m<2$ no $v\\in\\mathbb R^{m\\times3}$ does so.",
+     "assumptions": "Three distinct reals; $0<p<q<\\infty$.",
+     "conclusions": "The minimum number of coordinates is exactly two.",
+     "boundaries": "$p=q$ excluded (then one coordinate suffices). $m=0$ impossible since distances are positive.",
+     "nonvacuity": "Any three distinct reals, e.g. $0,1,2$ with $p=1,q=2$; the source constructs points $(r,0),(0,0),(u,(s^q-|u|^q)^{1/q})$.",
+     "why_useful": "Exact minimum-generator count for three levels at every finite $0<p<q$; shows the $n-1$ quartic bound is attained for $n=3$.",
+     "prerequisites": "Strict subadditivity of $x\\mapsto x^{p/q}$; intermediate value theorem; Theorem 1 construction to lift to operators."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exactly two coordinates suffice, and are needed, for three spectral values (scalar form)",
+     "statement": "For all distinct reals $\\lambda_1,\\lambda_2,\\lambda_3$ and all $0<p<q<\\infty$: there is $v\\in\\mathbb R^{2\\times3}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^2|v_{\\ell i}-v_{\\ell j}|^q$ for all $i,j$; and for every $m<2$ no $v\\in\\mathbb R^{m\\times3}$ does so. So the minimum number of coordinates is exactly two.",
+     "motivation": "It gives the exact minimum number of generators for three levels at every finite $0<p<q$, and shows that the $n-1$ quartic lower bound is attained for $n=3$.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "One coordinate is impossible because among three real points the largest distance is the sum of the other two, which is incompatible with strict subadditivity of $x\\mapsto x^{p/q}$; zero coordinates is impossible since distances are positive. For existence, the source constructs points $(r,0)$, $(0,0)$, $(u,(s^q-|u|^q)^{1/q})$ in the plane with the $\\ell^q$ distances prescribed, using strict subadditivity of $x^{p/q}$ and the intermediate value theorem. The two coordinates are the coordinates of these points."
+    },
+    "zh": {
+     "title": "三个谱值时恰需两个坐标（标量形式）",
+     "statement": "对任意互异实数 $\\lambda_1,\\lambda_2,\\lambda_3$ 及 $0<p<q<\\infty$：存在 $v\\in\\mathbb R^{2\\times3}$，使对所有 $i,j$ 有 $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^2|v_{\\ell i}-v_{\\ell j}|^q$；且对每个 $m<2$，不存在 $v\\in\\mathbb R^{m\\times3}$ 满足该式。因此所需坐标数的最小值恰为二。",
+     "motivation": "它给出三能级情形对每个有限 $0<p<q$ 的最少生成元个数的精确值，并说明 $n=3$ 时 $n-1$ 的四次下界可以取到。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "一个坐标不可能：三个实点中最大距离等于另两个距离之和，这与 $x\\mapsto x^{p/q}$ 的严格次可加性矛盾；零个坐标不可能，因为距离为正。存在性方面，原文在平面中构造点 $(r,0)$、$(0,0)$、$(u,(s^q-|u|^q)^{1/q})$，使其 $\\ell^q$ 距离取到规定值，用到 $x^{p/q}$ 的严格次可加性与介值定理。两个坐标即这些点的坐标。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a concrete, elementary statement about three real numbers that can be attacked directly with calculus.",
+     "zh": "这是关于三个实数的具体初等命题，可直接用微积分处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For three distinct reals and 0<p<q, the Lean statement asserts that a representation with `Fin 2` coordinates exists and that none exists for any m < 2. Together these say 'the minimum is two', because extra coordinates can be padded with zeros. The m = 0 case is excluded correctly, since the empty sum is 0 while |λ_i−λ_j|^p > 0. The m = 1 case is excluded by the source's argument about three collinear points. The boundary p = q is correctly omitted, since there one coordinate suffices."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "5f105b2685727e5525a8d3941cb29540adc1dd07c8bc3022aaddc6e06c11d229",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "be23687228bc7112ad40546144be517ef9eaad362593df0070d7693973e57aa0",
+    "audit_sha256": "e2ec8b0c6049041510ef6294fa5e0f48541c0a40b22abb619e424f69fcaef309"
+   }
+  },
+  {
+   "id": "direct-e7a82aaf51396a6f46112469",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 11312..11523 sha256 34ecfcaf7931e4c09e32919ea4299a33c8395703ff92ea843ea22a7f037e9b41"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\n\n-- Source (Section 1): spectral data of a bounded selfadjoint finite-spectrum observable\n-- A = ∑ λ_i P_i: the P_i are orthogonal projections, pairwise orthogonal, summing to I.\ndef IsSpectralFamily {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    {n : ℕ} (P : Fin n → (H →L[ℂ] H)) : Prop :=\n  (∀ i, P i * P i = P i ∧ IsSelfAdjoint (P i)) ∧ (∀ i j, i ≠ j → P i * P j = 0) ∧\n    (∑ i, P i) = 1\n\n-- Source (Section 1): G_p(A) = ∑_{i,j} |λ_i - λ_j|^p P_i ⊗ P_j^T, recorded as the algebraic\n-- tensor ∑ |λ_i-λ_j|^p P_i ⊗ P_j; the injective linear map X ⊗ Y ↦ X ⊗ Y^T (Section 5)\n-- carries it to the operator on H ⊗ H^*.\nnoncomputable def costTensor {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H]\n    [CompleteSpace H] {n : ℕ} (p : ℝ) (lam : Fin n → ℝ) (P : Fin n → (H →L[ℂ] H)) :\n    (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H) :=\n  ∑ i, ∑ j, ((|lam i - lam j| ^ p : ℝ) : ℂ) • (P i ⊗ₜ[ℂ] P j)\n\n-- `HasCost p B G`: B is a bounded selfadjoint observable with finite spectrum, with distinct\n-- spectral values lam_i and nonzero spectral projections P_i, and G = G_p(B).\ndef HasCost {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    (p : ℝ) (B : H →L[ℂ] H) (G : (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)) : Prop :=\n  ∃ (n : ℕ) (lam : Fin n → ℝ) (P : Fin n → (H →L[ℂ] H)),\n    IsSpectralFamily P ∧ Function.Injective lam ∧ (∀ i, P i ≠ 0) ∧\n      B = ∑ i, ((lam i : ℂ) • P i) ∧ G = costTensor p lam P\n\n-- Source (Section 1): the cone C_p(H) of finite sums (including zero) of finite-spectrum costs.\ndef costCone (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n    (p : ℝ) : Set ((H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)) :=\n  {G | ∃ (k : ℕ) (Bs : Fin k → (H →L[ℂ] H)) (Gs : Fin k → (H →L[ℂ] H) ⊗[ℂ] (H →L[ℂ] H)),\n      (∀ t, HasCost p (Bs t) (Gs t)) ∧ G = ∑ t, Gs t}\n\n-- Corollary (hierarchy), finite-exponent parts.\ndef wishpool_target_prop : Prop :=\n  (∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H],\n    ∀ p q : ℝ, 0 < p → p ≤ 1 → 0 < q → q ≤ 1 → costCone H p = costCone H q) ∧\n  (∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]\n      [TopologicalSpace.SeparableSpace H],\n    3 ≤ Module.rank ℂ H →\n      ∀ p q : ℝ, 0 < p → p < q → 1 < q → costCone H p ⊂ costCone H q) ∧\n  (∀ (H : Type) [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H],\n    Module.rank ℂ H ≤ 2 → ∀ p q : ℝ, 0 < p → 0 < q → costCone H p = costCone H q)\n",
+   "target_sha256": "1cc585e69bca1319370b0f3ed19507c890323d594d768c5bbcd45fe0a9eb09bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1cc585e69bca1319370b0f3ed19507c890323d594d768c5bbcd45fe0a9eb09bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:40:12.429355202Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal C_p(H)$ as in c1: finite sums (including $0$) of costs $G_p(A)=\\sum_{i,j}|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$ of finite-spectrum bounded selfadjoint observables.",
+     "domains": "$H$ complex Hilbert space; $p,q\\in\\mathbb R_{>0}$.",
+     "quantifiers": "(a) For all $H$ and all $p,q\\in(0,1]$: $\\mathcal C_p(H)=\\mathcal C_q(H)$. (b) For all separable $H$ with $\\dim H\\ge3$ and all $0<p<q$ with $q>1$: $\\mathcal C_p(H)\\subsetneq\\mathcal C_q(H)$. (c) For all $H$ with $\\dim H\\le2$ and all $p,q>0$: $\\mathcal C_p(H)=\\mathcal C_q(H)$.",
+     "assumptions": "(a) none beyond $0<p,q\\le1$; (b) $H$ separable, dimension at least three, $0<p<q<\\infty$, $q>1$; (c) dimension at most two.",
+     "conclusions": "Equalities (a),(c) and strict inclusion (b).",
+     "boundaries": "$p=1$ included in (a); $q=1$ excluded in (b); dimension $0,1,2$ in (c); infinite separable dimension included in (b).",
+     "nonvacuity": "Source instance: $\\mathcal C_2(\\mathbb C^3)\\subsetneq\\mathcal C_3(\\mathbb C^3)$ and $\\mathcal C_p(\\mathbb C^4)\\subseteq\\mathcal C_q(\\mathbb C^4)$ for $0<p\\le1$.",
+     "why_useful": "Gives the equality in BPTV eq. (49) and the full finite-exponent hierarchy of cost cones.",
+     "prerequisites": "Theorem 1 (c1); projection cost decomposition as in [BPTV, Proposition 4]; strictness from [BPTV, Proposition 13]; also [overlap, Corollary 4.3]."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite-exponent hierarchy of cost cones",
+     "statement": "With $\\mathcal C_p(H)$ the cone of finite sums (including $0$) of costs $G_p(A)=\\sum_{i,j}|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$ of finite-spectrum bounded selfadjoint observables on a complex Hilbert space $H$: (a) for all $H$ and $p,q\\in(0,1]$, $\\mathcal C_p(H)=\\mathcal C_q(H)$; (b) for separable $H$ with $\\dim H\\ge3$ and $0<p<q<\\infty$ with $q>1$, $\\mathcal C_p(H)\\subsetneq\\mathcal C_q(H)$; (c) if $\\dim H\\le2$, then $\\mathcal C_p(H)=\\mathcal C_q(H)$ for all $p,q>0$.",
+     "motivation": "It completes the picture of how the cost cones depend on the exponent, giving the equality in BPTV eq. (49) and the full finite-exponent hierarchy.",
+     "credit": "Haobo Ma and Wenlin Zhang, combining their exponent-monotonicity theorem with Propositions 4 and 13 of Bunth–Pitrik–Titkos–Virosztek; the hierarchy also appears in the anonymous manuscript [overlap, Corollary 4.3].",
+     "contribution": "Monotonicity (c1) gives all the inclusions $\\mathcal C_p\\subseteq\\mathcal C_q$. The reverse inclusions for $p,q\\le1$ and in dimension at most two follow from the projection cost decomposition of [BPTV, Proposition 4]. Strictness for $q>1$ in dimension at least three is taken from [BPTV, Proposition 13]."
+    },
+    "zh": {
+     "title": "代价锥的有限指数层级",
+     "statement": "设 $\\mathcal C_p(H)$ 为复 Hilbert 空间 $H$ 上有限谱有界自伴可观测量的代价 $G_p(A)=\\sum_{i,j}|\\lambda_i-\\lambda_j|^pP_i\\otimes P_j^T$ 的有限和（含 $0$）全体。则：(a) 对所有 $H$ 及 $p,q\\in(0,1]$，$\\mathcal C_p(H)=\\mathcal C_q(H)$；(b) 若 $H$ 可分且 $\\dim H\\ge3$，$0<p<q<\\infty$ 且 $q>1$，则 $\\mathcal C_p(H)\\subsetneq\\mathcal C_q(H)$；(c) 若 $\\dim H\\le2$，则对所有 $p,q>0$ 有 $\\mathcal C_p(H)=\\mathcal C_q(H)$。",
+     "motivation": "它补全了代价锥对指数依赖关系的图景，给出 BPTV 式 (49) 中的等式及完整的有限指数层级。",
+     "credit": "Haobo Ma 与 Wenlin Zhang，结合其指数单调性定理与 Bunth–Pitrik–Titkos–Virosztek 的命题 4 和 13；该层级也出现于匿名手稿 [overlap, Corollary 4.3]。",
+     "contribution": "单调性（c1）给出所有包含 $\\mathcal C_p\\subseteq\\mathcal C_q$。$p,q\\le1$ 及维数至多为二时的反向包含来自 [BPTV, Proposition 4] 的投影代价分解。维数至少为三且 $q>1$ 时的严格性取自 [BPTV, Proposition 13]。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a corollary of c1 combined with cited results, so it should be read after c1.",
+     "zh": "它是 c1 与所引结果的推论，应在 c1 之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-98c85ca8ad46155883cb7267"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (a) says C_p = C_q for all p,q ∈ (0,1]. This matches 'the cones at finite exponents coincide for 0<p≤1', since the proof shows each such cone equals C_1. Part (b) says C_p ⊂ C_q, a strict inclusion, for separable H with dimension ≥ 3 and 0<p<q with q>1, exactly as the source states. Part (c) says all finite-order cones coincide in dimension ≤ 2. Strictness and equality transfer through the injective algebraic-tensor embedding used in c1, so the finite-exponent content of the corollary is encoded faithfully."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "0ca75c704cbc0746a874f4d9c28eca74f5032ee7bc7955127faa1a73ad0fa28a",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "5f69da721fdab9fcce219103e5045eee39224bf99e46b0a3607c5bd4530aa03d",
+    "audit_sha256": "a10840dc55eaefa85081f6594f16215b2829c5065f03b95c0ce541bd363819d2"
+   }
+  },
+  {
+   "id": "direct-4830b083f1d1c318cd38e964",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "79b106aedbb3699bdf1ba7fed59459c83583349be2429ac05f6f7730b3cb4d35",
+    "bytes": 16707,
+    "locator": "quote_1: bytes 9933..10123 sha256 a8e3664f09020f7e77e91fd47f90410493aa376e9f37cc5e76a5fd1cef5f0a43"
+   },
+   "lean": "import Mathlib\n\n-- Open (Section 3, after Proposition): at target exponent q = 4 and 0 < p < 2, is the lower\n-- bound n - 1 attained for every n ≥ 4, i.e. does every n-point spectrum have a quartic\n-- representation with exactly n - 1 coordinates?\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ), 4 ≤ n → ∀ (lam : Fin n → ℝ), Function.Injective lam →\n    ∀ p : ℝ, 0 < p → p < 2 →\n      ∃ b : Fin (n - 1) → Fin n → ℝ,\n        ∀ i j, |lam i - lam j| ^ p = ∑ l, |b l i - b l j| ^ (4 : ℕ)\n",
+   "target_sha256": "7b9ecbf0195c8b90fbab6ce1c9c72d05b9e049220df65eb51b041e560a8ac81c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7b9ecbf0195c8b90fbab6ce1c9c72d05b9e049220df65eb51b041e560a8ac81c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:40:22.994907322Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "None beyond real powers; a quartic representation with $m$ coordinates of an $n$-point spectrum is $b\\in\\mathbb R^{m\\times n}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_\\ell(b_{\\ell i}-b_{\\ell j})^4$ (equivalently, by the source's reduction, $G_p(A)=\\sum_\\ell G_4(B_\\ell)$).",
+     "domains": "$n\\ge4$; $\\lambda\\in\\mathbb R^n$ distinct; $p\\in(0,2)$; $b\\in\\mathbb R^{(n-1)\\times n}$.",
+     "quantifiers": "For all $n\\ge4$, all distinct $\\lambda\\in\\mathbb R^n$, all $0<p<2$, there exists $b\\in\\mathbb R^{(n-1)\\times n}$ with the quartic representation.",
+     "assumptions": "$n\\ge4$, distinct reals, $0<p<2$.",
+     "conclusions": "Open: does every $n$-point spectrum ($n\\ge4$) have a quartic representation with exactly $n-1$ coordinates, i.e. is the lower bound of Proposition (1) always attained?",
+     "boundaries": "$n=2,3$ known (scaling; Proposition (2)); $p=2$ excluded.",
+     "nonvacuity": "Hypotheses satisfied by e.g. $\\lambda=(1,2,3,4)$, $p=1$; Theorem 1 gives a representation with $\\binom n2$ coordinates, and $m\\ge n-1$ is necessary.",
+     "why_useful": "Would settle the quartic case of the minimum-generator question [overlap, Section 11, problem (3)].",
+     "prerequisites": "Lower bound c3; existence with $\\binom n2$ coordinates c2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: is the quartic lower bound n−1 attained for every n ≥ 4?",
+     "statement": "Open question. For every $n\\ge4$, all distinct reals $\\lambda_1,\\dots,\\lambda_n$ and all $0<p<2$, does there exist $b\\in\\mathbb R^{(n-1)\\times n}$ with $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^{n-1}(b_{\\ell i}-b_{\\ell j})^4$ for all $i,j$? Equivalently, by the source's reduction, does $G_p(A)=\\sum_{\\ell=1}^{n-1}G_4(B_\\ell)$ hold for some bounded selfadjoint $B_\\ell$?",
+     "motivation": "A positive answer would settle the quartic case of the minimum-generator question [overlap, Section 11, problem (3)].",
+     "credit": "The question is left open by Haobo Ma and Wenlin Zhang, refining the minimum-generator problem of the anonymous manuscript [overlap, Section 11, problem (3)].",
+     "contribution": "Known: $n-1$ coordinates are necessary for $0<p<2$ (c3); attainment holds for two levels by scaling and for three levels by the $n=3$ construction (c4); $\\binom n2$ coordinates always suffice (c2). For general $n\\ge4$ the paper states that attainment is not determined, so it is open whether the bound can be improved from $\\binom n2$ down to $n-1$."
+    },
+    "zh": {
+     "title": "未解决：四次下界 n−1 对每个 n ≥ 4 都能取到吗？",
+     "statement": "开放问题。对每个 $n\\ge4$、任意互异实数 $\\lambda_1,\\dots,\\lambda_n$ 及任意 $0<p<2$，是否存在 $b\\in\\mathbb R^{(n-1)\\times n}$，使对所有 $i,j$ 有 $|\\lambda_i-\\lambda_j|^p=\\sum_{\\ell=1}^{n-1}(b_{\\ell i}-b_{\\ell j})^4$？按原文的约化，这等价于是否存在有界自伴 $B_\\ell$ 使 $G_p(A)=\\sum_{\\ell=1}^{n-1}G_4(B_\\ell)$。",
+     "motivation": "肯定的回答将解决最少生成元问题 [overlap, Section 11, problem (3)] 的四次情形。",
+     "credit": "该问题由 Haobo Ma 与 Wenlin Zhang 留作未决，细化了匿名手稿 [overlap, Section 11, problem (3)] 的最少生成元问题。",
+     "contribution": "已知：$0<p<2$ 时必需 $n-1$ 个坐标（c3）；两能级由缩放、三能级由 $n=3$ 的构造均可取到（c4）；$\\binom n2$ 个坐标总是足够（c2）。对一般 $n\\ge4$，原文指出能否取到尚未确定，即能否把 $\\binom n2$ 改进到 $n-1$ 仍是开放的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is an open problem; the known bounds leave a gap between $n-1$ and $\\binom n2$.",
+     "zh": "这是开放问题；已知界在 $n-1$ 与 $\\binom n2$ 之间留有空隙。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-521e9c718b382aa4949e8717"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-e73c10b2fddbdf934fe27f0e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says explicitly that 'Attainment for general n≥4 is not determined here', so labelling this open_question is correct. The Lean statement asks, for all n ≥ 4, injective λ and 0<p<2, for n−1 quartic coordinates b : Fin (n-1) → Fin n → ℝ realizing |λ_i−λ_j|^p. Writing `Fin (n - 1)` is safe because n ≥ 4. The proposition is neither trivially true nor trivially false: there are (n−1)^2 effective unknowns against C(n,2) equations, and Theorem 1 only guarantees C(n,2) coordinates."
+   },
+   "provenance": {
+    "whole_key": "8fc6916e5fb5b8188fc2e66591251b145840b345e7b33ec6dd95e2da9d6ed791",
+    "child_key": "86a4f028aa361e56d0718b277d080b0b1b2a35baa8df4b55ddf2f1a4d993860e",
+    "whole_proposal_sha256": "9377fca54c8a78d3d11add354c10e65f499d89ba6cc1ae52bcc325f109e97254",
+    "whole_audit_sha256": "ab35b9df957fdc9b9b9a7f73d21b820afea6a8340e7bd06c438a8c2a802eac93",
+    "proposal_sha256": "012e7ed37d1fa6bed32b6f240f892c938ece89d57e47e292ce964afbea8634f8",
+    "audit_sha256": "05120f21f1807446f74d65c455f3cb9f60911f82b2d376cb3aa11033403d5680"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Minimum generator counts (operator-level Proposition)",
+   "reason": "not_formalizable_now: the proposition quantifies over arbitrary bounded selfadjoint $B_\\ell$ with costs $G_q(B)=|B\\otimes I-I\\otimes B^T|^q$ on the Hilbert tensor product $H\\otimes H^*$ via continuous functional calculus; Mathlib has no Hilbert-space tensor product, so the operator-level statement cannot be expressed faithfully. Its mathematical content after the source's kernel reduction is captured by the scalar targets c3 (part 1) and c4 (part 2)."
+  },
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Compact diagonal operator cost in the closure of C_4 but not a finite quartic sum",
+   "reason": "not_formalizable_now: requires the operator $|A\\otimes I-I\\otimes A^T|^p$ on the Hilbert tensor product $\\ell^2\\otimes(\\ell^2)^*$, operator-norm closure of $\\mathcal C_4$ there, and finite sums of costs of arbitrary bounded selfadjoint observables; Mathlib lacks the Hilbert tensor product. The non-representability part is essentially a consequence of c3."
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Nonnegativity of the centered cost for 0<p≤2",
+   "reason": "source_incomplete: the centered cost is defined only by reference to equation (25)/(26) of BPTV (quantum couplings via channels), not reproduced in the manuscript; the proof is a direct combination of Theorem 1 with the cited De Palma--Trevisan theorem."
+  }
+ ]
+}

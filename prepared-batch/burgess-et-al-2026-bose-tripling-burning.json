@@ -1,0 +1,185 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "burgess-et-al-2026-bose-tripling-burning",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24660012-a-negative-answer-to-burgess-et-al-on-burning-under-doubling-and-tripling",
+  "revision": "38eeb7ce75026fcd810ad52bc6c7576b26c4a6ce",
+  "tree": "af58dc5747553d5b9134c1b49e69852d4f827f0b"
+ },
+ "archive_sha256": "99be50890e8aeba2d7ae1255b995d1efc5a96898cd3352f91f1e37c474922375",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24660012\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24660013\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8477, \"sha256\": \"99be50890e8aeba2d7ae1255b995d1efc5a96898cd3352f91f1e37c474922375\", \"url\": \"/api/v1/collected-papers/burgess-et-al-2026-bose-tripling-burning/files/source?version=3\"}, \"work\": \"burgess-et-al-2026-bose-tripling-burning\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-8fb01a2941f3332c348f3d19",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "7ea450be9601e087fdad24a15523ab4aa0204fa01285f347a42b2b9020066ceb",
+    "bytes": 11833,
+    "locator": "quote_1: bytes 5093..5299 sha256 b9c515e2a7e166a85b48a1a5b4f08f773cc9579017fbc6924f4bfc12a151de64; quote_2: bytes 9597..9742 sha256 a81d9a3c16834651f071b909539e382aab7bf7547b691363aa279fc90522e8a0"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: a Steiner triple system on the point type `α`: a set of\n3-element blocks such that every pair of distinct points lies in exactly one block. -/\ndef btIsSTS {α : Type*} (B : Set (Finset α)) : Prop :=\n  (∀ b ∈ B, b.card = 3) ∧ ∀ x y : α, x ≠ y → ∃! b, b ∈ B ∧ x ∈ b ∧ y ∈ b\n\n/-- Source §1: `P(S) = {x*y : x,y ∈ S, x ≠ y}`, where `x*y` is the third point\nof the block containing `x ≠ y`. -/\ndef btSpread {α : Type*} (B : Set (Finset α)) (S : Set α) : Set α :=\n  {z | ∃ x ∈ S, ∃ y ∈ S, x ≠ y ∧ ∃ b ∈ B, x ∈ b ∧ y ∈ b ∧ z ∈ b ∧ z ≠ x ∧ z ≠ y}\n\n/-- Source §1, ordinary burning: `S_0 = ∅`, `S_r = S_{r-1} ∪ P(S_{r-1}) ∪ {u_r}`.\nHere `u r` is the source `u_{r+1}` of round `r+1`. -/\ndef btBurned {α : Type*} (B : Set (Finset α)) (u : ℕ → α) : ℕ → Set α\n  | 0 => ∅\n  | r + 1 => btBurned B u r ∪ btSpread B (btBurned B u r) ∪ {u r}\n\n/-- Source §1: each source `u_r` (r ≤ n) is chosen outside `S_{r-1}`. -/\ndef btValid {α : Type*} (B : Set (Finset α)) (u : ℕ → α) (n : ℕ) : Prop :=\n  ∀ r < n, u r ∉ btBurned B u r\n\n/-- Every point is burned after `n` legal rounds. -/\ndef btBurnsIn {α : Type*} (B : Set (Finset α)) (n : ℕ) : Prop :=\n  ∃ u : ℕ → α, btValid B u n ∧ btBurned B u n = Set.univ\n\n/-- Source §1: the burning number `b` is the least number of rounds needed to\nburn every point. -/\ndef btHasBurningNumber {α : Type*} (B : Set (Finset α)) (n : ℕ) : Prop :=\n  btBurnsIn B n ∧ ∀ m < n, ¬ btBurnsIn B m\n\n/-- Source §4: the translates of `{0,2,24}`, `{0,7,21}`, `{0,5,17}`, `{0,6,15}` in `ℤ_25`. -/\ndef btC25 : Set (Finset (ZMod 25)) :=\n  {b | ∃ t : ZMod 25, b = {t, t + 2, t + 24} ∨ b = {t, t + 7, t + 21} ∨\n        b = {t, t + 5, t + 17} ∨ b = {t, t + 6, t + 15}}\n\ndef wishpool_target_prop : Prop :=\n  (∀ (α : Type) [Fintype α] [DecidableEq α] (B : Set (Finset α)), btIsSTS B →\n      (∀ u : ℕ → α, btValid B u 4 → (btBurned B u 4).ncard ≤ 8) ∧\n      (∀ u : ℕ → α, btValid B u 5 → (btBurned B u 5).ncard ≤ 25)) ∧\n  (btIsSTS btC25 ∧\n    (∃ u : ℕ → ZMod 25, btValid btC25 u 5 ∧ (btBurned btC25 u 5).ncard = 25) ∧\n    btHasBurningNumber btC25 5)\n",
+   "target_sha256": "2ab4f184dff1e347d2022b4141e5806e8e50182b0b69b17765c6fd43b48c14a9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2ab4f184dff1e347d2022b4141e5806e8e50182b0b69b17765c6fd43b48c14a9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:05.016710716Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "STS on a finite point set: a family of 3-element blocks such that each pair of distinct points lies in exactly one block; $x*y$ is the third point of the block through $x\\ne y$. $P(S)=\\{x*y: x,y\\in S, x\\ne y\\}$. Ordinary burning: $S_0=\\varnothing$, round $r$ chooses a source $u_r\\notin S_{r-1}$ and sets $S_r=S_{r-1}\\cup P(S_{r-1})\\cup\\{u_r\\}$. The burning number $b$ is the least number of rounds after which every point is burned. The cyclic STS(25) $C_{25}$: all translates in $\\mathbb Z_{25}$ of $\\{0,2,24\\},\\{0,7,21\\},\\{0,5,17\\},\\{0,6,15\\}$.",
+     "domains": "Point set: any finite type $\\alpha$; blocks: a set of finite subsets of $\\alpha$; source schedule: a sequence $u:\\mathbb N\\to\\alpha$ ($u(r)$ is the source of round $r+1$). For the sharpness part, points are $\\mathbb Z_{25}$.",
+     "quantifiers": "For every finite $\\alpha$ and every STS $B$ on $\\alpha$: for every legal schedule of 4 rounds, $|S_4|\\le 8$; for every legal schedule of 5 rounds, $|S_5|\\le 25$. And: $C_{25}$ is an STS, there exists a legal 5-round schedule with $|S_5|=25$, and $b(C_{25})=5$.",
+     "assumptions": "$B$ is an STS on a finite set; the sources are legal ($u_r\\notin S_{r-1}$).",
+     "conclusions": "$|S_4|\\le 8$, $|S_5|\\le 25$ in any STS; the cyclic STS(25) given in Section 4 is an STS, attains $|S_5|=25$ for some schedule (sources $0,24,20,5,19$), and has ordinary burning number exactly 5.",
+     "boundaries": "Systems that finish before round 4 or 5 trivially satisfy the bounds (small order). Equality $|S_5|=25$ means the whole order-25 system is burned; $b(C_{25})\\ge5$ follows from $|S_4|\\le8<25$.",
+     "nonvacuity": "STSs exist (e.g. $C_{25}$, the cyclic STS(13) of the paper); the explicit schedule $0,24,20,5,19$ is legal with sizes $1,2,4,8,25$ (verification.txt).",
+     "why_useful": "This counting bound is what forces every STS of order >25 (in particular every doubling or tripling of an STS(13)) to have burning number at least 6, and the order-25 example shows the bound is tight.",
+     "prerequisites": "Jones's thesis Theorem 3.2.2/Table 3.1 and Burgess et al. Lemma 2.2/Table 2.1 for the bounds (reproved in the note by an involution counting argument); a finite check for the order-25 schedule."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Five-round burning bounds in Steiner triple systems, sharp at a cyclic STS(25)",
+     "statement": "A Steiner triple system (STS) on a finite point set is a family of 3-element blocks such that every pair of distinct points lies in exactly one block; $x*y$ denotes the third point of the block through $x\\ne y$, and $P(S)=\\{x*y: x,y\\in S,\\ x\\ne y\\}$. In ordinary burning, $S_0=\\varnothing$ and in round $r$ one chooses a source $u_r\\notin S_{r-1}$ and sets $S_r=S_{r-1}\\cup P(S_{r-1})\\cup\\{u_r\\}$; the burning number $b$ is the least number of rounds after which every point is burned. Claim: in every STS on a finite set and for every legal schedule, $|S_4|\\le 8$ and $|S_5|\\le 25$. Moreover the cyclic system $C_{25}$ on $\\mathbb Z_{25}$ (all translates of $\\{0,2,24\\},\\{0,7,21\\},\\{0,5,17\\},\\{0,6,15\\}$) is an STS, some legal 5-round schedule (sources $0,24,20,5,19$) has $|S_5|=25$, and $b(C_{25})=5$.",
+     "motivation": "These counting bounds limit how fast burning can spread in any triple system. They force every STS of order larger than 25, in particular every doubling or tripling of an STS(13), to need at least 6 rounds, and the order-25 example shows the bound cannot be improved.",
+     "credit": "The bounds $|S_4|\\le 8$ and $|S_5|\\le 25$ are due to C. Jones (thesis, Theorem 3.2.2) and Burgess, Danziger, Jones, Marbach and Pike (Lemma 2.2); the note of Haobo Ma and Wenlin Zhang reproves them. The sharpness example at order 25 is by Ma and Zhang.",
+     "contribution": "The note reproves the bounds by an involution counting argument on the sets $S_r$. For sharpness it exhibits the explicit cyclic STS(25) and a legal schedule whose burned sets have sizes $1,2,4,8,25$, verified by finite check. Since $|S_4|\\le 8<25$, four rounds cannot suffice, so $b(C_{25})=5$."
+    },
+    "zh": {
+     "title": "Steiner 三元系中的五轮燃烧上界及循环 STS(25) 处的紧性",
+     "statement": "有限点集上的 Steiner 三元系(STS)是由 3 元块组成的族,使得任意两个不同点恰好属于一个块;$x*y$ 表示过 $x\\ne y$ 的块中的第三个点,$P(S)=\\{x*y: x,y\\in S,\\ x\\ne y\\}$。普通燃烧中,$S_0=\\varnothing$,第 $r$ 轮选取源点 $u_r\\notin S_{r-1}$,并令 $S_r=S_{r-1}\\cup P(S_{r-1})\\cup\\{u_r\\}$;燃烧数 $b$ 是使所有点都被燃烧所需的最少轮数。命题:在任意有限 STS 中,对任意合法的选源方案,$|S_4|\\le 8$ 且 $|S_5|\\le 25$。此外,$\\mathbb Z_{25}$ 上的循环系统 $C_{25}$($\\{0,2,24\\},\\{0,7,21\\},\\{0,5,17\\},\\{0,6,15\\}$ 的所有平移)是 STS,存在合法的 5 轮方案(源点 $0,24,20,5,19$)使 $|S_5|=25$,且 $b(C_{25})=5$。",
+     "motivation": "这些计数上界限制了燃烧在任意三元系中的扩散速度。它们迫使任何阶大于 25 的 STS(特别是 STS(13) 的任意加倍或三倍系统)至少需要 6 轮,而 25 阶的例子说明该上界不能改进。",
+     "credit": "上界 $|S_4|\\le 8$、$|S_5|\\le 25$ 归功于 C. Jones(学位论文,定理 3.2.2)以及 Burgess、Danziger、Jones、Marbach 和 Pike(引理 2.2);Haobo Ma 与 Wenlin Zhang 的笔记重新证明了它们。25 阶的紧性例子由 Ma 与 Zhang 给出。",
+     "contribution": "笔记通过对集合 $S_r$ 的对合计数论证重新证明了上界。紧性方面,给出了显式的循环 STS(25) 以及一个合法方案,其燃烧集大小依次为 $1,2,4,8,25$,并通过有限验证确认。由于 $|S_4|\\le 8<25$,四轮不够,故 $b(C_{25})=5$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained finite counting statement plus an explicit finite check; it is the engine for the main result.",
+     "zh": "这是自包含的有限计数命题加显式有限验证,也是主结果的核心引擎。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`btIsSTS`, `btSpread` and `btBurned` match the source's definitions: a pair of distinct points lies in exactly one block, P(S) is the set of third points, and S_r = S_{r-1} ∪ P(S_{r-1}) ∪ {u_r} with S_0 = ∅. `btValid` imposes the source's legality condition u_r ∉ S_{r-1}, with the index shifted correctly (u r is the source of round r+1). The universal bounds |S_4| ≤ 8 and |S_5| ≤ 25 are stated for every legal schedule in every finite STS, which is exactly the proposition. Systems too small for a legal 4- or 5-round schedule satisfy the bounds vacuously, which is consistent with the source's remark that a system that finishes early keeps its burned set. The sharpness part states that btC25 is an STS, that some legal 5-round schedule burns 25 points, and that the minimal number of rounds is exactly 5. This matches the source, and nonvacuity is witnessed by the schedule 0,24,20,5,19."
+   },
+   "provenance": {
+    "whole_key": "15db41e450fa13dd71e72ba3fc016b1121b3d64c63eaecdaf0aa019f2c0698cb",
+    "child_key": "f05bedc06f43829371793b5e797fb52686fe68a9ef6c3f8e30cacf8eb6aca74c",
+    "whole_proposal_sha256": "d97ef287eb72dd823a92973d03ecb09d6a92b204aa44aeb7ecb8a467338ae25c",
+    "whole_audit_sha256": "0bde8f5910dc19134787b33c3e0199716b4db89fa14e62a4a287b84415634fc3",
+    "proposal_sha256": "f5e87a0e406e68a58b53791c7bcd81a5b6addf9aa6b1e0c2e19846c6af3b390f",
+    "audit_sha256": "35ff1524d859a588e01e73a771cb073bf6ab4988b75deba228da2702b66fdd9c"
+   }
+  },
+  {
+   "id": "direct-e5fa269931e5f321894ba62b",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "7ea450be9601e087fdad24a15523ab4aa0204fa01285f347a42b2b9020066ceb",
+    "bytes": 11833,
+    "locator": "quote_1: bytes 6375..6791 sha256 0c6349ed6ccfc17aeae6c0e358fd7843b2675d7a878b60f653810578e46dfa72; quote_2: bytes 3998..4159 sha256 4ddb6f0d245ef84e3f35ed036d9cf6e916cd686abb9c31a3f304e30f04afadb5; quote_3: bytes 4488..4727 sha256 5d93c8ae3b4e768ad727de1dcf90abe4c8becb1c082af494c7c7957fa2bfc501; quote_4: bytes 3048..3098 sha256 40212d633d5f48eb582b3411956a96774b5114e131772ab7561501b7c8dfdc02; quote_5: bytes 3752..3869 sha256 15f19fc5253c47e4e58d27f1dc117268c65a67575a6cde195b848f82c639e41b; quote_6: bytes 2552..2691 sha256 a1ec7b51e2edd2e7caad15c398c26d2f36ea5bfea59851ff7d01576126c51c24"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: a Steiner triple system on the point type `α`: a set of\n3-element blocks such that every pair of distinct points lies in exactly one block. -/\ndef btIsSTS {α : Type*} (B : Set (Finset α)) : Prop :=\n  (∀ b ∈ B, b.card = 3) ∧ ∀ x y : α, x ≠ y → ∃! b, b ∈ B ∧ x ∈ b ∧ y ∈ b\n\n/-- Source §1: `P(S) = {x*y : x,y ∈ S, x ≠ y}`, where `x*y` is the third point\nof the block containing `x ≠ y`. -/\ndef btSpread {α : Type*} (B : Set (Finset α)) (S : Set α) : Set α :=\n  {z | ∃ x ∈ S, ∃ y ∈ S, x ≠ y ∧ ∃ b ∈ B, x ∈ b ∧ y ∈ b ∧ z ∈ b ∧ z ≠ x ∧ z ≠ y}\n\n/-- Source §1, ordinary burning: `S_0 = ∅`, `S_r = S_{r-1} ∪ P(S_{r-1}) ∪ {u_r}`.\nHere `u r` is the source `u_{r+1}` of round `r+1`. -/\ndef btBurned {α : Type*} (B : Set (Finset α)) (u : ℕ → α) : ℕ → Set α\n  | 0 => ∅\n  | r + 1 => btBurned B u r ∪ btSpread B (btBurned B u r) ∪ {u r}\n\n/-- Source §1: each source `u_r` (r ≤ n) is chosen outside `S_{r-1}`. -/\ndef btValid {α : Type*} (B : Set (Finset α)) (u : ℕ → α) (n : ℕ) : Prop :=\n  ∀ r < n, u r ∉ btBurned B u r\n\n/-- Every point is burned after `n` legal rounds. -/\ndef btBurnsIn {α : Type*} (B : Set (Finset α)) (n : ℕ) : Prop :=\n  ∃ u : ℕ → α, btValid B u n ∧ btBurned B u n = Set.univ\n\n/-- Source §1: the (ordinary) burning number `b` is the least number of rounds\nneeded to burn every point. -/\ndef btHasBurningNumber {α : Type*} (B : Set (Finset α)) (n : ℕ) : Prop :=\n  btBurnsIn B n ∧ ∀ m < n, ¬ btBurnsIn B m\n\n/-- Source §1, lazy burning: iterate `S ↦ S ∪ P(S)` from the seed set. -/\ndef btLazyStep {α : Type*} (B : Set (Finset α)) (S : Set α) : Set α :=\n  S ∪ btSpread B S\n\n/-- The seed set (inside `K`) generates `K` under lazy burning. -/\ndef btGenerates {α : Type*} (B : Set (Finset α)) (seed : Finset α) (K : Set α) : Prop :=\n  (↑seed : Set α) ⊆ K ∧ ∃ k : ℕ, (btLazyStep B)^[k] ↑seed = K\n\n/-- Source §1: the lazy burning number of the (sub)system on `K` is the minimum\nsize of a generating seed set. -/\ndef btHasLazyNumberOn {α : Type*} (B : Set (Finset α)) (K : Set α) (n : ℕ) : Prop :=\n  (∃ seed : Finset α, seed.card = n ∧ btGenerates B seed K) ∧\n  ∀ seed : Finset α, btGenerates B seed K → n ≤ seed.card\n\n/-- A subsystem: a point set closed under `x,y ↦ x*y`. -/\ndef btIsSubsystem {α : Type*} (B : Set (Finset α)) (K : Set α) : Prop :=\n  btSpread B K ⊆ K\n\n/-- Source §1 (after Burgess et al., Def. 3.6): nondegenerate means every\ninclusion-maximal proper nonempty subsystem has lazy burning number exactly one\nless than the whole system. -/\ndef btNondegenerate {α : Type*} (B : Set (Finset α)) : Prop :=\n  ∃ n : ℕ, btHasLazyNumberOn B Set.univ n ∧\n    ∀ K : Set α, btIsSubsystem B K → K.Nonempty → K ≠ Set.univ →\n      (∀ K' : Set α, btIsSubsystem B K' → K ⊆ K' → K' ≠ Set.univ → K' = K) →\n      ∃ m : ℕ, btHasLazyNumberOn B K m ∧ m + 1 = n\n\n/-- Binary projective STS `PG(d,2)`: nonzero vectors of `𝔽_2^{d+1}`, blocks\n`{x, y, x+y}` (equivalently distinct triples summing to zero). -/\ndef btPGBlocks (d : ℕ) : Set (Finset {v : Fin (d + 1) → ZMod 2 // v ≠ 0}) :=\n  {b | ∃ x y z : {v : Fin (d + 1) → ZMod 2 // v ≠ 0}, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧\n        x.1 + y.1 + z.1 = 0 ∧ b = {x, y, z}}\n\n/-- Ternary affine STS `AG(e,3)`: points of `𝔽_3^e`, blocks the lines\n`{x, y, -x-y}` (distinct triples summing to zero). -/\ndef btAGBlocks (e : ℕ) : Set (Finset (Fin e → ZMod 3)) :=\n  {b | ∃ x y z : Fin e → ZMod 3, x ≠ y ∧ x ≠ z ∧ y ≠ z ∧ x + y + z = 0 ∧ b = {x, y, z}}\n\n/-- Isomorphism of block systems. -/\ndef btIsomorphic {α β : Type*} (B : Set (Finset α)) (C : Set (Finset β)) : Prop :=\n  ∃ e : α ≃ β, ∀ b : Finset α, b ∈ B ↔ b.map e.toEmbedding ∈ C\n\n/-- Source Thm 2: the translates of `{0,1,4}` and `{0,2,7}` in `ℤ_13`. -/\ndef btH : Set (Finset (ZMod 13)) :=\n  {b | ∃ t : ZMod 13, b = {t, t + 1, t + 4} ∨ b = {t, t + 2, t + 7}}\n\n/-- Source §1, first doubling `D_1`: points `none = ∞`, `some (inl x) = x`,\n`some (inr x) = x̄`; base blocks, `{k, ∞, k̄}` and `{k, \\overline{k-d}, \\overline{k+d}}`, `1 ≤ d ≤ 6`. -/\ndef btD1 : Set (Finset (Option (ZMod 13 ⊕ ZMod 13))) :=\n  {b | (∃ x y z : ZMod 13, ({x, y, z} : Finset (ZMod 13)) ∈ btH ∧\n          b = {some (Sum.inl x), some (Sum.inl y), some (Sum.inl z)}) ∨\n       (∃ k : ZMod 13, b = {some (Sum.inl k), none, some (Sum.inr k)}) ∨\n       (∃ k : ZMod 13, ∃ d : ℕ, 1 ≤ d ∧ d ≤ 6 ∧\n          b = {some (Sum.inl k), some (Sum.inr (k - (d : ZMod 13))),\n               some (Sum.inr (k + (d : ZMod 13)))})}\n\n/-- Source §1, second doubling `D_2`: base blocks, `{x, x̄, ∞}`, and for each\nbase block `{x,y,z}` the blocks `{x, ȳ, z̄}`, `{x̄, y, z̄}`, `{x̄, ȳ, z}`\n(all three arise from the first form by permuting `x,y,z`). -/\ndef btD2 : Set (Finset (Option (ZMod 13 ⊕ ZMod 13))) :=\n  {b | (∃ x y z : ZMod 13, ({x, y, z} : Finset (ZMod 13)) ∈ btH ∧\n          b = {some (Sum.inl x), some (Sum.inl y), some (Sum.inl z)}) ∨\n       (∃ x : ZMod 13, b = {some (Sum.inl x), some (Sum.inr x), none}) ∨\n       (∃ x y z : ZMod 13, ({x, y, z} : Finset (ZMod 13)) ∈ btH ∧\n          b = {some (Sum.inl x), some (Sum.inr y), some (Sum.inr z)})}\n\n/-- Source §1, Bose tripling on `X × ℤ_3`: vertical blocks and, for `x ≠ y`,\n`{(x,i),(y,i),(x*y,i+1)}`. -/\ndef btBose : Set (Finset (ZMod 13 × ZMod 3)) :=\n  {b | (∃ x : ZMod 13, b = {(x, 0), (x, 1), (x, 2)}) ∨\n       (∃ x y z : ZMod 13, ∃ i : ZMod 3, x ≠ y ∧ ({x, y, z} : Finset (ZMod 13)) ∈ btH ∧\n          b = {(x, i), (y, i), (z, i + 1)})}\n\n/-- Source §1, coordinatewise product `H × ℤ_3`: vertical blocks and the nine\ntriples `{(x,i),(y,j),(z,-i-j)}` above each base block `{x,y,z}`. -/\ndef btProd : Set (Finset (ZMod 13 × ZMod 3)) :=\n  {b | (∃ x : ZMod 13, b = {(x, 0), (x, 1), (x, 2)}) ∨\n       (∃ x y z : ZMod 13, ∃ i j : ZMod 3, ({x, y, z} : Finset (ZMod 13)) ∈ btH ∧\n          b = {(x, i), (y, j), (z, -i - j)})}\n\ndef wishpool_target_prop : Prop :=\n  -- `H` is a nondegenerate STS, neither projective nor affine\n  btIsSTS btH ∧ btNondegenerate btH ∧\n  (∀ d : ℕ, ¬ btIsomorphic btH (btPGBlocks d)) ∧\n  (∀ e : ℕ, ¬ btIsomorphic btH (btAGBlocks e)) ∧\n  -- every doubling (order 27) and every tripling (order 39) needs at least 6 rounds\n  (∀ B : Set (Finset (Fin 27)), btIsSTS B → ∀ n : ℕ, btBurnsIn B n → 6 ≤ n) ∧\n  (∀ B : Set (Finset (Fin 39)), btIsSTS B → ∀ n : ℕ, btBurnsIn B n → 6 ≤ n) ∧\n  -- the displayed constructions are STSs with the stated burning numbers\n  btIsSTS btD1 ∧ btIsSTS btD2 ∧ btIsSTS btBose ∧ btIsSTS btProd ∧\n  btHasBurningNumber btH 5 ∧\n  btHasBurningNumber btD1 6 ∧ btHasBurningNumber btD2 6 ∧\n  btHasBurningNumber btBose 6 ∧ btHasBurningNumber btProd 6 ∧\n  -- lazy burning numbers\n  btHasLazyNumberOn btH Set.univ 3 ∧\n  btHasLazyNumberOn btBose Set.univ 3 ∧\n  btHasLazyNumberOn btProd Set.univ 3\n",
+   "target_sha256": "ed8d3c12c899d6599e363c1e6b30ca426b94f218249dcd7fa14a1aa16e472dc7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ed8d3c12c899d6599e363c1e6b30ca426b94f218249dcd7fa14a1aa16e472dc7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:14.504337108Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "STS, $P(S)$, ordinary burning and $b$ as in c1. Lazy burning: seeds chosen at the outset, iterate $S\\mapsto S\\cup P(S)$; $b_L$ is the minimum size of a seed set whose iteration reaches all points. A subsystem is a point set $K$ closed under $*$ (with the blocks inside it); its lazy burning number uses seeds in $K$ generating $K$. Nondegenerate: every inclusion-maximal proper nonempty subsystem has lazy burning number exactly one less than that of the whole system. Projective STS: $PG(d,2)$ (nonzero vectors of $\\mathbb F_2^{d+1}$, blocks $\\{x,y,x+y\\}$); affine STS: $AG(e,3)$ (points $\\mathbb F_3^e$, lines $\\{x,y,-x-y\\}$). $H$: translates of $\\{0,1,4\\},\\{0,2,7\\}$ in $\\mathbb Z_{13}$. $D_1$: points $\\mathbb Z_{13}\\cup\\{\\bar x\\}\\cup\\{\\infty\\}$, base blocks plus $\\{k,\\infty,\\bar k\\}$, $\\{k,\\overline{k-d},\\overline{k+d}\\}$ ($1\\le d\\le6$). $D_2$: base blocks plus $\\{x,\\bar x,\\infty\\}$ and $\\{x,\\bar y,\\bar z\\},\\{\\bar x,y,\\bar z\\},\\{\\bar x,\\bar y,z\\}$ for each base block. $\\operatorname{Bose}(H)$ on $\\mathbb Z_{13}\\times\\mathbb Z_3$: vertical blocks and $\\{(x,i),(y,i),(x*y,i+1)\\}$. $H\\times\\mathbb Z_3$: vertical blocks and $\\{(x,i),(y,j),(z,-i-j)\\}$ over base blocks. A doubling has order $27$, a tripling order $39$.",
+     "domains": "$H$ on $\\mathbb Z_{13}$; $D_1,D_2$ on $\\mathbb Z_{13}\\sqcup\\mathbb Z_{13}\\sqcup\\{\\infty\\}$; triplings on $\\mathbb Z_{13}\\times\\mathbb Z_3$; generic doublings/triplings are STSs on 27 resp. 39 points; $d,e\\in\\mathbb N$ for the geometries.",
+     "quantifiers": "Single closed conjunction: $H$ is an STS; $H$ nondegenerate; for all $d$, $H\\not\\cong PG(d,2)$; for all $e$, $H\\not\\cong AG(e,3)$; for every STS on 27 points and every STS on 39 points and every $n$, burning in $n$ rounds implies $n\\ge6$; $D_1,D_2,\\operatorname{Bose}(H),H\\times\\mathbb Z_3$ are STSs with $b=6$; $b(H)=5$; $b_L=3$ for $H$, Bose$(H)$, $H\\times\\mathbb Z_3$.",
+     "assumptions": "None beyond the explicit constructions.",
+     "conclusions": "$H$ is a nondegenerate STS, not isomorphic to any $PG(d,2)$ or $AG(e,3)$; every STS of order 27 or 39 (hence every doubling and every tripling of $H$) has ordinary burning number $\\ge 6$; $b(H)=5$, $b(D_1)=b(D_2)=b(\\operatorname{Bose}(H))=b(H\\times\\mathbb Z_3)=6$; $b_L(H)=b_L(\\operatorname{Bose}(H))=b_L(H\\times\\mathbb Z_3)=3$.",
+     "boundaries": "Maximal proper subsystems of $H$ are exactly its blocks (lazy number 2), singletons are not maximal. Geometries of every dimension (including degenerate small $d,e$) are excluded since $13$ is neither $2^{d+1}-1$ nor $3^e$.",
+     "nonvacuity": "All objects are explicit; schedules: $H$: $0,1,2,3,6$; $D_1$: $12,25,14,1,10,20$; $D_2$: $3,20,25,22,7,11$; Bose: $0,1,3,6,4,7$; product: $20,9,27,3,2,10$ (verification.txt). STSs of orders 27 and 39 exist (the constructions themselves).",
+     "why_useful": "Gives a negative answer to the ordinary-burning question of Burgess et al. (Section 5): doubling and tripling of a nondegenerate non-geometric STS can strictly increase the burning number.",
+     "prerequisites": "c1 (the bound $|S_5|\\le25$); Jones's computed value $b(H)=5$ (Table 3.2); the subsystem order bound $13\\ge 2k+1$ and STS admissibility; finite schedule certificates."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A nondegenerate non-geometric STS(13) whose doublings and triplings need more burning rounds",
+     "statement": "Let $H$ be the STS on $\\mathbb Z_{13}$ whose blocks are the translates of $\\{0,1,4\\}$ and $\\{0,2,7\\}$. Burning, $b$ and $P(S)$ are as in the previous target. Lazy burning chooses seeds at the outset and iterates $S\\mapsto S\\cup P(S)$; $b_L$ is the least size of a seed set reaching all points. A subsystem is a point set closed under $*$; an STS is nondegenerate if every inclusion-maximal proper nonempty subsystem has lazy burning number exactly one less than the whole system's. Then: (i) $H$ is a nondegenerate STS, not isomorphic to any projective system $PG(d,2)$ (blocks $\\{x,y,x+y\\}$ on nonzero vectors of $\\mathbb F_2^{d+1}$) nor any affine system $AG(e,3)$ (lines $\\{x,y,-x-y\\}$ in $\\mathbb F_3^e$); (ii) every STS on 27 points and every STS on 39 points (hence every doubling and tripling of $H$) has $b\\ge 6$; (iii) $b(H)=5$ and $b(D_1)=b(D_2)=b(\\mathrm{Bose}(H))=b(H\\times\\mathbb Z_3)=6$, where $D_1,D_2$ are two explicit doublings on $\\mathbb Z_{13}\\sqcup\\overline{\\mathbb Z_{13}}\\sqcup\\{\\infty\\}$, $\\mathrm{Bose}(H)$ on $\\mathbb Z_{13}\\times\\mathbb Z_3$ has the vertical blocks and $\\{(x,i),(y,i),(x*y,i+1)\\}$, and $H\\times\\mathbb Z_3$ has the vertical blocks and $\\{(x,i),(y,j),(z,-i-j)\\}$ over each block $\\{x,y,z\\}$ of $H$; these are STSs; (iv) $b_L=3$ for $H$, $\\mathrm{Bose}(H)$ and $H\\times\\mathbb Z_3$.",
+     "motivation": "Burgess, Danziger, Jones, Marbach and Pike asked (Section 5) whether doubling or tripling a nondegenerate STS that is neither projective nor affine can fail to increase the ordinary burning number. This target settles that question.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers the ordinary-burning question of Burgess, Danziger, Jones, Marbach and Pike (Section 5), and uses Jones's bounds and order-13 values (Theorem 3.2.2, Table 3.2), Burgess et al. Lemma 2.2, and the doubling and tripling constructions of the Handbook of Combinatorial Designs (Constructions 2.15, 2.17) and Burgess's 2023 slides.",
+     "contribution": "The negative answer follows from the cyclic STS(13) $H$ with $b(H)=5$, combined with the universal bound $|S_5|\\le 25$ from the previous target: any STS of order 27 or 39 cannot be burned in five rounds, so every doubling and tripling needs at least 6. Explicit six-round schedules for $D_1$, $D_2$, the Bose tripling and the direct product show 6 is attained. Nondegeneracy follows since the maximal proper subsystems of $H$ are its blocks (lazy number 2) while $b_L(H)=3$, and $H$ is neither projective nor affine because 13 is neither $2^{d+1}-1$ nor $3^e$."
+    },
+    "zh": {
+     "title": "一个非退化、非几何的 STS(13):其加倍与三倍系统需要更多燃烧轮数",
+     "statement": "设 $H$ 为 $\\mathbb Z_{13}$ 上的 STS,其块为 $\\{0,1,4\\}$ 与 $\\{0,2,7\\}$ 的所有平移。燃烧、$b$ 与 $P(S)$ 的定义同上一目标。懒惰燃烧先一次性选定种子,然后迭代 $S\\mapsto S\\cup P(S)$;$b_L$ 是能到达所有点的种子集的最小大小。子系统是在 $*$ 下封闭的点集;若每个包含意义下极大的真非空子系统的懒惰燃烧数恰比整个系统的小 1,则称该 STS 非退化。则:(i) $H$ 是非退化 STS,且不同构于任何射影系统 $PG(d,2)$(在 $\\mathbb F_2^{d+1}$ 的非零向量上,块为 $\\{x,y,x+y\\}$),也不同构于任何仿射系统 $AG(e,3)$($\\mathbb F_3^e$ 中的直线 $\\{x,y,-x-y\\}$);(ii) 每个 27 点 STS 与每个 39 点 STS(因而 $H$ 的每个加倍与三倍系统)都有 $b\\ge 6$;(iii) $b(H)=5$,且 $b(D_1)=b(D_2)=b(\\mathrm{Bose}(H))=b(H\\times\\mathbb Z_3)=6$,其中 $D_1,D_2$ 是 $\\mathbb Z_{13}\\sqcup\\overline{\\mathbb Z_{13}}\\sqcup\\{\\infty\\}$ 上两个显式的加倍系统,$\\mathrm{Bose}(H)$ 在 $\\mathbb Z_{13}\\times\\mathbb Z_3$ 上,块为垂直块及 $\\{(x,i),(y,i),(x*y,i+1)\\}$,$H\\times\\mathbb Z_3$ 的块为垂直块及对 $H$ 的每个块 $\\{x,y,z\\}$ 的 $\\{(x,i),(y,j),(z,-i-j)\\}$;它们都是 STS;(iv) $H$、$\\mathrm{Bose}(H)$、$H\\times\\mathbb Z_3$ 的 $b_L$ 均为 3。",
+     "motivation": "Burgess、Danziger、Jones、Marbach 和 Pike 在第 5 节提出:对非退化且既非射影也非仿射的 STS 做加倍或三倍,是否可能不增加普通燃烧数。本目标对此给出解答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Burgess、Danziger、Jones、Marbach 和 Pike(第 5 节)关于普通燃烧的问题,并使用了 Jones 的上界与 13 阶数值(定理 3.2.2、表 3.2)、Burgess 等人的引理 2.2,以及《组合设计手册》(构造 2.15、2.17)和 Burgess 2023 年幻灯片中的加倍与三倍构造。",
+     "contribution": "否定回答来自循环 STS(13) $H$(满足 $b(H)=5$),并结合上一目标的普适上界 $|S_5|\\le 25$:任何 27 阶或 39 阶 STS 都无法在五轮内烧完,因此每个加倍与三倍系统至少需要 6 轮。对 $D_1$、$D_2$、Bose 三倍系统与直积给出显式六轮方案,说明 6 可达。非退化性成立,因为 $H$ 的极大真子系统恰为其块(懒惰数 2),而 $b_L(H)=3$;$H$ 既非射影也非仿射,因为 13 既不是 $2^{d+1}-1$ 也不是 $3^e$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main result; it needs the five-round bound and many finite certificates, so it is better attacked after the first target.",
+     "zh": "这是主结果,依赖五轮上界和大量有限验证,宜在第一个目标之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-8fb01a2941f3332c348f3d19"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The objects are defined from the source's constructions, not from the claimed values. btH is the set of translates of {0,1,4} and {0,2,7}. btD1 consists of the base blocks, {k,∞,k̄} and {k, \\overline{k-d}, \\overline{k+d}} for 1 ≤ d ≤ 6. btD2 consists of the base blocks, {x,x̄,∞} and {x,ȳ,z̄} over all orderings of each base block. Because Finset literals are unordered, the orderings yield exactly the three barred block types. btBose consists of the vertical blocks and {(x,i),(y,i),(x*y,i+1)}; membership of {x,y,z} in H forces z = x*y. btProd consists of the vertical blocks and {(x,i),(y,j),(z,-i-j)}; that set is permutation-invariant, so it gives exactly nine triples per base block. All of this agrees with verify.py. btNondegenerate encodes the source's definition: every inclusion-maximal proper nonempty subsystem (a set closed under *) has lazy number m with m+1 = b_L(whole), and btHasLazyNumberOn is the minimum size of a generating seed set. The conclusion lists every part of the theorem: H is a nondegenerate STS that is neither projective nor affine, every order-27 or order-39 STS has b ≥ 6, b(H) = 5, b(D1) = b(D2) = b(Bose(H)) = b(H×Z_3) = 6, and the lazy number is 3 for H and both triplings. It also states the STS property of each construction, which the source asserts in Section 1. Nothing is dropped or added that changes the meaning. All hypotheses are explicit concrete objects, so nonvacuity is not a concern."
+   },
+   "provenance": {
+    "whole_key": "15db41e450fa13dd71e72ba3fc016b1121b3d64c63eaecdaf0aa019f2c0698cb",
+    "child_key": "d05d7344dba2d8ac8aa3891f30a1d1e35a0920d95952b003280e6fcb2848dd5b",
+    "whole_proposal_sha256": "d97ef287eb72dd823a92973d03ecb09d6a92b204aa44aeb7ecb8a467338ae25c",
+    "whole_audit_sha256": "0bde8f5910dc19134787b33c3e0199716b4db89fa14e62a4a287b84415634fc3",
+    "proposal_sha256": "908b15de13b3a7a7a2640fce1881c563e265819fa24be33df8c436bea26ebd3b",
+    "audit_sha256": "cf73d11c4843e8593220748df01685a940239b137a10c5cd2e1049e477668a46"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

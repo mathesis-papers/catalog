@@ -1,0 +1,344 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kurkov-a340991-convolution-row-recursion",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24410092-kurkov-s-convolution-row-conjectures-over-arbitrary-semirings",
+  "revision": "ad6e25334c883e0c97c384644f0ce25ad29c632b",
+  "tree": "8b77e5a7a8258695f9d3280b5e3fb1a478015fda"
+ },
+ "archive_sha256": "fc4200a3573dc9bdb31717509a0668db16cea8f5592deb9ce031e18cb7d3e693",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24410092\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24410093\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21870, \"sha256\": \"fc4200a3573dc9bdb31717509a0668db16cea8f5592deb9ce031e18cb7d3e693\", \"url\": \"/api/v1/collected-papers/kurkov-a340991-convolution-row-recursion/files/source?version=2\"}, \"work\": \"kurkov-a340991-convolution-row-recursion\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d20cc45183146ff93ca0851f",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3afcef8690b0bee2aa37219b54655b8de993525a0aec586276ae25d677c863cd",
+    "bytes": 18368,
+    "locator": "quote_1: bytes 3407..3720 sha256 7d56695f7a9e87503c2d36383d739e4c907e36d05afec937b9b0f6c17da44183; quote_2: bytes 2248..2341 sha256 8aac8b761d63f31c88e320545d946c853cf8984624113d9766f225da2239e0fe; quote_3: bytes 2881..2942 sha256 e6bc9ce41a861654f8bbbf654771240c75a637a3550724154434511bd76fcdc5"
+   },
+   "lean": "import Mathlib\n\n-- note.tex eq. (rows): A(z) = ∑_{j≥1} a_j z^j (the value `a 0` is never used).\nnoncomputable def kurkovA {K : Type} [Semiring K] (a : ℕ → K) : PowerSeries K :=\n  PowerSeries.mk fun j => if j = 0 then 0 else a j\n\n-- note.tex eq. (tailformula): B_k(z) = ∑_{j≥0} a_{k+j} z^j.\nnoncomputable def kurkovB {K : Type} [Semiring K] (a : ℕ → K) (k : ℕ) : PowerSeries K :=\n  PowerSeries.mk fun j => a (k + j)\n\n-- note.tex eq. (rows): T(n,r) = [z^n] A(z)^r.\nnoncomputable def kurkovT {K : Type} [Semiring K] (a : ℕ → K) (n r : ℕ) : K :=\n  PowerSeries.coeff n (kurkovA a ^ r)\n\n-- note.tex eq. (rows): P_n(x) = ∑_{r=0}^n T(n,r) x^r.\nnoncomputable def kurkovP {K : Type} [Semiring K] (a : ℕ → K) (n : ℕ) : Polynomial K :=\n  ∑ r ∈ Finset.range (n + 1), Polynomial.C (kurkovT a n r) * Polynomial.X ^ r\n\n-- note.tex eq. (recursion): R(1,k) = a_k, R(n,k) = R(n-1,k+1) + x R(n-1,1) a_k (n>1).\n-- Only n ≥ 1 is meaningful; the value at n = 0 is an unused junk value.\nnoncomputable def kurkovR {K : Type} [Semiring K] (a : ℕ → K) : ℕ → ℕ → Polynomial K\n  | 0, _ => 0\n  | 1, k => Polynomial.C (a k)\n  | (n + 2), k =>\n      kurkovR a (n + 1) (k + 1) + Polynomial.X * kurkovR a (n + 1) 1 * Polynomial.C (a k)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (K : Type) [Semiring K] (a : ℕ → K),\n    (∀ n k : ℕ, 1 ≤ n → 1 ≤ k →\n      kurkovR a n k =\n        ∑ r ∈ Finset.range n,\n          Polynomial.X ^ r *\n            Polynomial.C (PowerSeries.coeff (n - 1) (kurkovA a ^ r * kurkovB a k))) ∧\n    (∀ n : ℕ, 1 ≤ n → kurkovP a n = Polynomial.X * kurkovR a n 1)\n",
+   "target_sha256": "9a77e49ac203303df73eb6e13f06dbb6ccf3e2848dab5dbacaff6f40942738d9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a77e49ac203303df73eb6e13f06dbb6ccf3e2848dab5dbacaff6f40942738d9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:46:10.249482075Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$K$ is a unital semiring (multiplication possibly noncommutative); $x$ and $z$ are central indeterminates. For $a_1,a_2,\\ldots\\in K$: $A(z)=\\sum_{j\\ge1}a_jz^j\\in K[[z]]$, $T(n,r)=[z^n]A(z)^r$ (with $A^0=1$), $P_n(x)=\\sum_{r=0}^nT(n,r)x^r\\in K[x]$. The shifted tail $B_k(z)=\\sum_{j\\ge0}a_{k+j}z^j$. The array $R(n,k)\\in K[x]$ for $n,k\\ge1$: $R(1,k)=a_k$, $R(n,k)=R(n-1,k+1)+xR(n-1,1)a_k$ for $n>1$ (factor $a_k$ on the right).",
+     "domains": "$K$ any unital semiring; $a:\\mathbb{N}_{\\ge1}\\to K$; $n,k\\in\\mathbb{N}$ with $n,k\\ge1$; $r\\in\\{0,\\dots,n-1\\}$.",
+     "quantifiers": "For all semirings $K$, for all sequences $a$: (i) for all $n\\ge1$, $k\\ge1$, the tail formula; (ii) for all $n\\ge1$, $P_n(x)=xR(n,1)$.",
+     "assumptions": "None beyond $K$ being a unital semiring and $n,k\\ge1$.",
+     "conclusions": "(i) $R(n,k)=\\sum_{r=0}^{n-1}x^r[z^{n-1}]A(z)^rB_k(z)$ for all $n,k\\ge1$. (ii) $P_n(x)=xR(n,1)$ for all $n\\ge1$.",
+     "boundaries": "$n=1$: $R(1,k)=a_k=[z^0]B_k$ (only $r=0$ term). Row $n=0$ ($P_0=1$) is explicitly excluded from (ii). $k=0$ is not covered.",
+     "nonvacuity": "Any semiring and sequence qualify; e.g. primes $a=2,3,5,7$ over $\\mathbb Z$ give $P_4=7x+29x^2+36x^3+16x^4$ (note.tex example), and noncommutative matrices are covered.",
+     "why_useful": "Proves Kurkov's conjectures in A340991 (primes) and A357583 (Bell) and his 'any other sequence' proposal, in noncommutative generality; the tail formula determines every array column.",
+     "prerequisites": "Formal power series identities $B_k=a_k+zB_{k+1}$, $A=zB_1$, $S=1+xSA$ with $S=\\sum_r x^rA^r$; induction on $n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's shifted-array recursion for convolution-triangle rows over any unital semiring",
+     "statement": "Let $K$ be a unital semiring (multiplication possibly noncommutative), $x,z$ central indeterminates, and $a_1,a_2,\\ldots\\in K$. Put $A(z)=\\sum_{j\\ge1}a_jz^j$, $T(n,r)=[z^n]A(z)^r$ (with $A^0=1$), $P_n(x)=\\sum_{r=0}^nT(n,r)x^r$, and $B_k(z)=\\sum_{j\\ge0}a_{k+j}z^j$. Define $R(n,k)\\in K[x]$ for $n,k\\ge1$ by $R(1,k)=a_k$ and $R(n,k)=R(n-1,k+1)+xR(n-1,1)a_k$ for $n>1$ (the factor $a_k$ on the right). Then for all $n,k\\ge1$: (i) $R(n,k)=\\sum_{r=0}^{n-1}x^r[z^{n-1}]A(z)^rB_k(z)$; (ii) $P_n(x)=xR(n,1)$.",
+     "motivation": "The row polynomials of the convolution triangle of a sequence (primes in OEIS A340991, Bell numbers in A357583) were conjectured by Kurkov to satisfy a simple shifted-array recursion, and he proposed the same for any other sequence.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statement is the conjecture of Mikhail Kurkov in OEIS A340991 (revision 24) and A357583 (revision 10), dated 5 April 2025, including his proposal for arbitrary sequences.",
+     "contribution": "The proof establishes the explicit column formula (i) by induction on $n$, using the series identities $B_k=a_k+zB_{k+1}$ and $A=zB_1$ and the series $S=\\sum_r x^rA^r$ satisfying $S=1+xSA$. Taking $k=1$ gives (ii). All steps respect the order of multiplication, so the result holds over noncommutative unital semirings."
+    },
+    "zh": {
+     "title": "Kurkov 关于任意幺半环上卷积三角形行的移位数组递推",
+     "statement": "设 $K$ 为含幺半环(乘法可不交换),$x,z$ 为中心不定元,$a_1,a_2,\\ldots\\in K$。令 $A(z)=\\sum_{j\\ge1}a_jz^j$,$T(n,r)=[z^n]A(z)^r$(其中 $A^0=1$),$P_n(x)=\\sum_{r=0}^nT(n,r)x^r$,$B_k(z)=\\sum_{j\\ge0}a_{k+j}z^j$。对 $n,k\\ge1$ 定义 $R(n,k)\\in K[x]$:$R(1,k)=a_k$,当 $n>1$ 时 $R(n,k)=R(n-1,k+1)+xR(n-1,1)a_k$(因子 $a_k$ 在右侧)。则对所有 $n,k\\ge1$:(i) $R(n,k)=\\sum_{r=0}^{n-1}x^r[z^{n-1}]A(z)^rB_k(z)$;(ii) $P_n(x)=xR(n,1)$。",
+     "motivation": "Kurkov 猜想序列的卷积三角形(OEIS A340991 为素数,A357583 为 Bell 数)的行多项式满足一个简单的移位数组递推,并提出对任意其他序列同样成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该命题即 Mikhail Kurkov 于 2025 年 4 月 5 日在 OEIS A340991(第 24 版)与 A357583(第 10 版)中提出的猜想,包括其对任意序列的推广设想。",
+     "contribution": "证明通过对 $n$ 归纳建立显式的列公式 (i),用到级数恒等式 $B_k=a_k+zB_{k+1}$、$A=zB_1$,以及满足 $S=1+xSA$ 的级数 $S=\\sum_r x^rA^r$。取 $k=1$ 即得 (ii)。所有步骤都保持乘法顺序,因此结果在非交换含幺半环上成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The main result and the most self-contained target; it is a direct induction on formal power series.",
+     "zh": "这是主要结果,也是最自成体系的目标,可由形式幂级数上的直接归纳得到。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kurkovR` follows the source recursion eq. (recursion) exactly: `| 1, k => C (a k)` and `| (n+2), k => R (n+1) (k+1) + X * R (n+1) 1 * C (a k)`, which keeps the factor a_k on the right as the noncommutative statement requires. The junk value at n=0 is never used because of the guard `1 ≤ n`. `kurkovA` drops index 0, `kurkovB a k = mk (fun j => a (k+j))` is B_k, and the tail formula sums `r ∈ range n` (r = 0..n-1) of `X^r * C(coeff (n-1) (A^r * B_k))` with the order A^r B_k as in the source. The second conjunct is P_n = x R(n,1) for n ≥ 1, which leaves out P_0 just as the source does. Mathlib's `Semiring` is unital, associative and not necessarily commutative, and `Polynomial.X` is central, so the statement matches the source's setting."
+   },
+   "provenance": {
+    "whole_key": "66ceed57c79117d2705bd61870f675b8231c9fcae26bf9418a8ad6b5c12f3f30",
+    "child_key": "96677e2e7f3cd99fce6d7d64b05e87b8fbbd1cc30fd95cf3347ca8878f06ebab",
+    "whole_proposal_sha256": "f40ef68a4bde6212a5fcd77ea52365e3aab05c299f489a3449b17b0835f0c33a",
+    "whole_audit_sha256": "d6264cd70bdcb735b5800cbf74e1c303b626622757d5b426239ded83d4be16a7",
+    "proposal_sha256": "9e1c0d8e62c675009d7f86b73c59f37ce139c0072597fadb36cbe7ff40078f5b",
+    "audit_sha256": "1170df907eb758a09d551a3222993f0b03cbbeb63a3b59982730f2788fa60f41"
+   }
+  },
+  {
+   "id": "direct-159e9006dd5b7df1c3adb51c",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3afcef8690b0bee2aa37219b54655b8de993525a0aec586276ae25d677c863cd",
+    "bytes": 18368,
+    "locator": "quote_1: bytes 5768..6216 sha256 b6f192a5f1d67f7be91c885b00bb9b74118c6c9abf1b612cd1b76a47452176bc; quote_2: bytes 5628..5732 sha256 061ae2d819266d6f9ca4e216ac5951e1d5b09a0f9523a177b8097eea1b91e9d3"
+   },
+   "lean": "import Mathlib\n\n-- note.tex eq. (rows): A(z) = ∑_{j≥1} a_j z^j (the value `a 0` is never used).\nnoncomputable def kurkovA {K : Type} [Semiring K] (a : ℕ → K) : PowerSeries K :=\n  PowerSeries.mk fun j => if j = 0 then 0 else a j\n\n-- note.tex eq. (rows): T(n,r) = [z^n] A(z)^r.\nnoncomputable def kurkovT {K : Type} [Semiring K] (a : ℕ → K) (n r : ℕ) : K :=\n  PowerSeries.coeff n (kurkovA a ^ r)\n\n-- note.tex eq. (rows): P_n(x) = ∑_{r=0}^n T(n,r) x^r.\nnoncomputable def kurkovP {K : Type} [Semiring K] (a : ℕ → K) (n : ℕ) : Polynomial K :=\n  ∑ r ∈ Finset.range (n + 1), Polynomial.C (kurkovT a n r) * Polynomial.X ^ r\n\ndef wishpool_target_prop : Prop :=\n  -- Part 1 (K a commutative ring): row sums, alternating sums, weighted sums.\n  -- 1/(1-A), 1/(1+A), 1/(1-A)^2 are the formal inverses (degree-zero coefficient 1).\n  (∀ (K : Type) [CommRing K] (a : ℕ → K) (n : ℕ),\n    (kurkovP a n).eval 1 = PowerSeries.coeff n (PowerSeries.invOfUnit (1 - kurkovA a) 1) ∧\n    (kurkovP a n).eval (-1) = PowerSeries.coeff n (PowerSeries.invOfUnit (1 + kurkovA a) 1) ∧\n    ∑ r ∈ Finset.range (n + 1), (r : K) * kurkovT a n r =\n      PowerSeries.coeff n (kurkovA a * PowerSeries.invOfUnit ((1 - kurkovA a) ^ 2) 1)) ∧\n  -- Part 2 (K any unital semiring): diagonal, two-sided row recurrences, finite support.\n  (∀ (K : Type) [Semiring K] (a : ℕ → K),\n    (∀ n : ℕ, kurkovT a n n = a 1 ^ n) ∧\n    (∀ n : ℕ, 1 ≤ n →\n      kurkovP a n = Polynomial.X *\n          ∑ j ∈ Finset.Icc 1 n, kurkovP a (n - j) * Polynomial.C (a j) ∧\n      kurkovP a n = Polynomial.X *\n          ∑ j ∈ Finset.Icc 1 n, Polynomial.C (a j) * kurkovP a (n - j)) ∧\n    (∀ d : ℕ, (∀ j : ℕ, d < j → a j = 0) → ∀ n : ℕ, 1 ≤ n →\n      kurkovP a n = Polynomial.X *\n          ∑ j ∈ Finset.Icc 1 (min n d), kurkovP a (n - j) * Polynomial.C (a j) ∧\n      kurkovP a n = Polynomial.X *\n          ∑ j ∈ Finset.Icc 1 (min n d), Polynomial.C (a j) * kurkovP a (n - j)))\n",
+   "target_sha256": "aa3c3b5fba8f43eef3fea3b62f5b35ba152bbc796fb46f2b7b32d3cb8b99e293",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aa3c3b5fba8f43eef3fea3b62f5b35ba152bbc796fb46f2b7b32d3cb8b99e293",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:46:19.421150191Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A,T,P_n$ as in c1 (eq. (rows)). $1/(1-A)$, $1/(1+A)$, $1/(1-A)^2$ are formal power series inverses (degree-zero coefficient 1).",
+     "domains": "Sums part: $K$ a commutative ring; trailing part: $K$ any unital semiring. $a_j\\in K$ ($j\\ge1$), $n,d\\in\\mathbb N$.",
+     "quantifiers": "Sums: for all commutative rings $K$, all $a$, all $n\\ge0$. Semiring part: for all semirings $K$, all $a$: for all $n\\ge0$ $T(n,n)=a_1^n$; for all $n\\ge1$ both recurrences; for all $d$, if $a_j=0$ for all $j>d$ then for all $n\\ge1$ the truncated recurrences.",
+     "assumptions": "$K$ commutative ring for the three sum identities; any unital semiring otherwise; finite support $a_j=0$ ($j>d$) for the last statement.",
+     "conclusions": "$P_n(1)=[z^n](1-A)^{-1}$, $P_n(-1)=[z^n](1+A)^{-1}$, $\\sum_{r=0}^n rT(n,r)=[z^n]A(1-A)^{-2}$; $T(n,n)=a_1^n$; $P_n=x\\sum_{j=1}^nP_{n-j}a_j=x\\sum_{j=1}^na_jP_{n-j}$ ($n\\ge1$); with support in $[1,d]$ the sums run over $1\\le j\\le\\min(n,d)$.",
+     "boundaries": "$n=0$ included in sum identities and diagonal ($T(0,0)=1$). Recurrences for $n\\ge1$ only. $d=0$ gives empty sums so $P_n=0$ for $n\\ge1$ (consistent, since then $A=0$).",
+     "nonvacuity": "Prime input over $\\mathbb Z$ (A030017, A030018, A030281 row sums, note.tex); diagonal $2^n$ for primes.",
+     "why_useful": "Reproves OEIS row-sum identities A030017, A030018, A030281 (INVERT transform), the diagonal A000079 and gives finite-support row recurrences (A357368 programs) valid in noncommutative semirings.",
+     "prerequisites": "$S=\\sum_r x^rA^r=1+xSA=1+xAS$ (proof of c1); formal differentiation in $x$; INVERT transform (Bernstein–Sloane)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row, alternating and weighted sums; diagonal; two-sided row recurrences",
+     "statement": "With $A,T,P_n$ as above. Over a commutative ring $K$, for all $n\\ge0$: $P_n(1)=[z^n]\\frac1{1-A(z)}$, $P_n(-1)=[z^n]\\frac1{1+A(z)}$, and $\\sum_{r=0}^n rT(n,r)=[z^n]\\frac{A(z)}{(1-A(z))^2}$. Over any unital semiring: $T(n,n)=a_1^n$ for all $n\\ge0$, and for $n\\ge1$, $P_n(x)=x\\sum_{j=1}^nP_{n-j}(x)a_j=x\\sum_{j=1}^na_jP_{n-j}(x)$. If $a_j=0$ for all $j>d$, both sums run only over $1\\le j\\le\\min(n,d)$.",
+     "motivation": "These identities recover known OEIS row-sum formulas and give finite-support row recurrences (as used in A357368 programs), valid even without commutativity.",
+     "credit": "Proved by Ma and Zhang. Prior identities appear in OEIS A030017, A030281 and, via Heinz's 2021 formula, A030018; the sums rely on the INVERT transform of Bernstein and Sloane.",
+     "contribution": "All follow from $S=\\sum_r x^rA^r=1+xSA=1+xAS$. Evaluating at $x=\\pm1$ gives the sums, differentiating in $x$ gives the weighted sum, comparing coefficients gives the two-sided recurrences, and the diagonal is the lowest-order term of $A^n$."
+    },
+    "zh": {
+     "title": "行和、交错和、加权和、对角线与双侧行递推",
+     "statement": "沿用上述 $A,T,P_n$。在交换环 $K$ 上,对所有 $n\\ge0$:$P_n(1)=[z^n]\\frac1{1-A(z)}$,$P_n(-1)=[z^n]\\frac1{1+A(z)}$,$\\sum_{r=0}^n rT(n,r)=[z^n]\\frac{A(z)}{(1-A(z))^2}$。在任意含幺半环上:对所有 $n\\ge0$ 有 $T(n,n)=a_1^n$,且对 $n\\ge1$,$P_n(x)=x\\sum_{j=1}^nP_{n-j}(x)a_j=x\\sum_{j=1}^na_jP_{n-j}(x)$。若对所有 $j>d$ 有 $a_j=0$,则两个和只需对 $1\\le j\\le\\min(n,d)$ 求和。",
+     "motivation": "这些恒等式重现了已知的 OEIS 行和公式,并给出有限支撑的行递推(用于 A357368 程序),在非交换情形同样成立。",
+     "credit": "由 Ma 与 Zhang 证明。已有恒等式见于 OEIS A030017、A030281,以及经 Heinz 2021 年公式得到的 A030018;求和部分依赖 Bernstein 与 Sloane 的 INVERT 变换。",
+     "contribution": "全部由 $S=\\sum_r x^rA^r=1+xSA=1+xAS$ 推出。取 $x=\\pm1$ 得到各和,对 $x$ 求导得加权和,比较系数得双侧递推,对角线则是 $A^n$ 的最低次项。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary consequences of the same series identity as c1, with several short parts.",
+     "zh": "这些是与 c1 相同级数恒等式的初等推论,包含若干较短的部分。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source limits the three sum identities to commutative rings ('In the following display only, assume K is a commutative ring'), and the Lean statement uses `[CommRing K]` for that part only. `invOfUnit φ 1` is the genuine formal inverse because 1-A, 1+A and (1-A)^2 all have constant coefficient 1. `eval 1`/`eval (-1)` of P_n and `∑ r ∈ range (n+1), (r:K) * T n r` match eq. (sums) and eq. (weighted) for every n ≥ 0. The semiring part states T(n,n)=a_1^n for all n (including T(0,0)=1) and gives both recurrences with the source's left/right factor placement (`P (n-j) * C (a j)` and `C (a j) * P (n-j)`) for n ≥ 1, where n-j is safe because j ∈ Icc 1 n. The finite-support version uses the hypothesis `∀ j, d < j → a j = 0` and sums over `Icc 1 (min n d)`, exactly as stated."
+   },
+   "provenance": {
+    "whole_key": "66ceed57c79117d2705bd61870f675b8231c9fcae26bf9418a8ad6b5c12f3f30",
+    "child_key": "add96530cc20930bb9e601c9888422533d4fc3b71b93bdb8f4c3ff93aac63714",
+    "whole_proposal_sha256": "f40ef68a4bde6212a5fcd77ea52365e3aab05c299f489a3449b17b0835f0c33a",
+    "whole_audit_sha256": "d6264cd70bdcb735b5800cbf74e1c303b626622757d5b426239ded83d4be16a7",
+    "proposal_sha256": "c9e6b18d868ac4367d86bb1e151c04f35f88772772986a3152f3e446084b9edd",
+    "audit_sha256": "f0d0e8f2d75e5ac3711acf8c440b4e988ec41582374745a6d915dbfdd9a372af"
+   }
+  },
+  {
+   "id": "direct-e23a8ac5f456e8a43515bf95",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3afcef8690b0bee2aa37219b54655b8de993525a0aec586276ae25d677c863cd",
+    "bytes": 18368,
+    "locator": "quote_1: bytes 7965..8393 sha256 01cd4724eae8b66cf9fedfa980d14736b8061413937e92ec7186bc3f9506f888; quote_2: bytes 9510..9636 sha256 57b54eb7734bc728d5d31ec3afdcba9f1f26e7866f1f0435156ef27303158c6a"
+   },
+   "lean": "import Mathlib\n\n-- note.tex Corollary (factorial): a_j = j! for j ≥ 1, A(z) = ∑_{j≥1} j! z^j = F(z) - 1,\n-- taken with coefficients in ℤ[x] (degree-zero polynomials via C).\nnoncomputable def factA : PowerSeries (Polynomial ℤ) :=\n  PowerSeries.mk fun j => if j = 0 then 0 else Polynomial.C ((Nat.factorial j : ℕ) : ℤ)\n\n-- F(z) = ∑_{j≥0} j! z^j.\nnoncomputable def factF : PowerSeries (Polynomial ℤ) :=\n  PowerSeries.mk fun j => Polynomial.C ((Nat.factorial j : ℕ) : ℤ)\n\n-- note.tex eq. (rows): P_n(x) = ∑_{r=0}^n T(n,r) x^r with T(n,r) = [z^n] A(z)^r.\nnoncomputable def factP (n : ℕ) : Polynomial ℤ :=\n  ∑ r ∈ Finset.range (n + 1), PowerSeries.coeff n (factA ^ r) * Polynomial.X ^ r\n\n-- G(z,x) = ∑_{n≥0} P_n(x) z^n, a power series in z over ℤ[x].\nnoncomputable def factG : PowerSeries (Polynomial ℤ) := PowerSeries.mk factP\n\n-- Partial numerators of H(z) = z/(1 - 2z/(1 - 2z/(1 - 3z/(1 - 3z/ ...)))):\n-- c_1 = 1, c_2 = c_3 = 2, c_4 = c_5 = 3, ..., i.e. c_i = ⌊i/2⌋ + 1 (ℕ floor division).\ndef cfNum (i : ℕ) : ℕ := i / 2 + 1\n\n-- Finite truncation of depth m starting at partial numerator index i:\n-- cfTail i 0 = 0, cfTail i (m+1) = c_i z / (1 - cfTail (i+1) m).\n-- Every denominator has degree-zero coefficient 1, so `invOfUnit _ 1` is its formal inverse.\nnoncomputable def cfTail : ℕ → ℕ → PowerSeries (Polynomial ℤ)\n  | _, 0 => 0\n  | i, (m + 1) =>\n      PowerSeries.C ((cfNum i : ℕ) : Polynomial ℤ) * PowerSeries.X *\n        PowerSeries.invOfUnit (1 - cfTail (i + 1) m) 1\n\n-- The depth-m truncation H_m of H(z).\nnoncomputable def truncH (m : ℕ) : PowerSeries (Polynomial ℤ) := cfTail 1 m\n\n-- Right side of note.tex eq. (balacf) with H replaced by a series h:\n-- 1 - x + x / (1 - z / (1 - x z - h)).\nnoncomputable def balaCF (h : PowerSeries (Polynomial ℤ)) : PowerSeries (Polynomial ℤ) :=\n  1 - PowerSeries.C Polynomial.X +\n    PowerSeries.C Polynomial.X *\n      PowerSeries.invOfUnit\n        (1 - PowerSeries.X *\n          PowerSeries.invOfUnit (1 - PowerSeries.C Polynomial.X * PowerSeries.X - h) 1) 1\n\ndef wishpool_target_prop : Prop :=\n  -- eq. (bala): G(z,x) = 1/(1 + x - x F(z)), stated as G * (1 + x - x F) = 1.\n  factG * (1 + PowerSeries.C Polynomial.X - PowerSeries.C Polynomial.X * factF) = 1 ∧\n  -- eq. (balacf): the infinite continued fraction is the coefficientwise limit of its\n  -- truncations; every coefficient of G equals the eventual value of the coefficient of\n  -- the truncated expression.\n  (∀ n : ℕ, ∃ M : ℕ, ∀ m : ℕ, M ≤ m →\n    PowerSeries.coeff n factG = PowerSeries.coeff n (balaCF (truncH m)))\n",
+   "target_sha256": "b0a5d1be034f17c123cb8724786d558813169c9b9c3df038903cf3dbf2a54c63",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b0a5d1be034f17c123cb8724786d558813169c9b9c3df038903cf3dbf2a54c63",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:46:28.584735235Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_j=j!$ ($j\\ge1$), $A=\\sum_{j\\ge1}j!z^j$, $F=\\sum_{j\\ge0}j!z^j=1+A$, $P_n(x)=\\sum_{r=0}^n[z^n]A^r x^r\\in\\mathbb Z[x]$, $G(z,x)=\\sum_nP_n(x)z^n\\in\\mathbb Z[x][[z]]$. $H(z)$ is the Stieltjes continued fraction with partial numerators $z,2z,2z,3z,3z,\\ldots$ (i.e. $c_iz$ with $c_i=\\lfloor i/2\\rfloor+1$), interpreted as the coefficientwise limit of its finite truncations.",
+     "domains": "Integer coefficients; power series in $z$ over $\\mathbb Z[x]$; truncation depth $m\\in\\mathbb N$, coefficient index $n\\in\\mathbb N$.",
+     "quantifiers": "(i) identity of series. (ii) for every $n$ there is $M$ such that for all $m\\ge M$, $[z^n]G=[z^n](1-x+x/(1-z/(1-xz-H_m)))$.",
+     "assumptions": "None (specific sequence).",
+     "conclusions": "$G\\cdot(1+x-xF)=1$, i.e. $G=1/(1+x-xF)$; and $G=1-x+x/(1-z/(1-xz-H))$ with $H$ the limit of truncations $H_m$.",
+     "boundaries": "$n=0$: $P_0=1$; both sides have degree-zero coefficient 1. All formal denominators have degree-zero coefficient 1.",
+     "nonvacuity": "Concrete statement; e.g. $P_1=x$, $P_2=2x+x^2$ (A090238 rows), checked through degree 12 in verify.py.",
+     "why_useful": "Confirms Bala's 2017 generating function and continued fraction conjecture in A090238 (FORMULA).",
+     "prerequisites": "Geometric series $S=(1-xA)^{-1}$ (INVERT, Bernstein–Sloane); Euler's factorial continued fraction $F=1/(1-z/(1-H))$ (Flajolet 1980, Thm 3B)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bala's factorial generating function and continued fraction for A090238",
+     "statement": "Let $a_j=j!$ for $j\\ge1$, $F(z)=\\sum_{j\\ge0}j!z^j=1+A(z)$, and $G(z,x)=\\sum_{n\\ge0}P_n(x)z^n\\in\\mathbb Z[x][[z]]$. Then $G(z,x)=\\dfrac1{1+x-xF(z)}$. Moreover, let $H(z)$ be the continued fraction $z/(1-2z/(1-2z/(1-3z/(1-3z/\\cdots))))$ with partial numerators $c_iz$, $c_i=\\lfloor i/2\\rfloor+1$, understood as the coefficientwise limit of its finite truncations. Then $G(z,x)=1-x+\\dfrac{x}{1-\\dfrac{z}{1-xz-H(z)}}$.",
+     "motivation": "The row polynomials of OEIS A090238 (factorial input) were conjectured by Bala to have this generating function and continued fraction.",
+     "credit": "Peter Bala proposed both formulas in OEIS A090238 (27 May 2017). Ma and Zhang deduce them from the INVERT identity (Bernstein–Sloane, 1995) and Euler's factorial continued fraction as proved by Flajolet (1980).",
+     "contribution": "The generating function is the geometric series $\\sum_n x^nA^n=(1-xA)^{-1}$ rewritten with $A=F-1$. The continued fraction follows by substituting Euler's expansion $F=1/(1-z/(1-H))$, with convergence meant coefficientwise."
+    },
+    "zh": {
+     "title": "Bala 的阶乘生成函数与 A090238 的连分数",
+     "statement": "令 $a_j=j!$($j\\ge1$),$F(z)=\\sum_{j\\ge0}j!z^j=1+A(z)$,$G(z,x)=\\sum_{n\\ge0}P_n(x)z^n\\in\\mathbb Z[x][[z]]$。则 $G(z,x)=\\dfrac1{1+x-xF(z)}$。此外,令 $H(z)$ 为连分数 $z/(1-2z/(1-2z/(1-3z/(1-3z/\\cdots))))$,其部分分子为 $c_iz$,$c_i=\\lfloor i/2\\rfloor+1$,理解为有限截断的逐系数极限,则 $G(z,x)=1-x+\\dfrac{x}{1-\\dfrac{z}{1-xz-H(z)}}$。",
+     "motivation": "OEIS A090238(阶乘输入)的行多项式被 Bala 猜想具有该生成函数与连分数。",
+     "credit": "Peter Bala 于 2017 年 5 月 27 日在 OEIS A090238 中提出这两个公式。Ma 与 Zhang 由 INVERT 恒等式(Bernstein–Sloane,1995)和 Flajolet(1980)证明的 Euler 阶乘连分数推出。",
+     "contribution": "生成函数即几何级数 $\\sum_n x^nA^n=(1-xA)^{-1}$ 代入 $A=F-1$。连分数则由代入 Euler 展开 $F=1/(1-z/(1-H))$ 得到,收敛按逐系数理解。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires the INVERT identity plus Euler's factorial continued fraction and careful handling of limits of truncations in the formalization.",
+     "zh": "需要 INVERT 恒等式、Euler 阶乘连分数,并在形式化中仔细处理截断极限。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first conjunct `factG * (1 + C X - C X * factF) = 1` is equivalent to G = 1/(1+x-xF), because the denominator has constant coefficient 1 and is therefore a unit. Here factA is ∑_{j≥1} j! z^j over ℤ[x] and P_n = ∑_{r≤n} [z^n]A^r x^r, as in eq. (rows). The partial numerators `cfNum i = i/2 + 1` (ℕ floor division) give 1,2,2,3,3,… for i = 1,2,…, which matches H = z/(1-2z/(1-2z/(1-3z/(1-3z/…)))) and agrees with Euler's fraction F = 1/(1-z/(1-H)) used in the proof. Every inverse in `cfTail` and `balaCF` is applied to a series with constant coefficient 1, and `balaCF h` is exactly 1-x+x/(1-z/(1-xz-h)). The source says 'Continued fractions mean coefficientwise limits of their finite truncations', and the eventually-constant coefficient condition (∀ n ∃ M ∀ m ≥ M) encodes exactly that convention."
+   },
+   "provenance": {
+    "whole_key": "66ceed57c79117d2705bd61870f675b8231c9fcae26bf9418a8ad6b5c12f3f30",
+    "child_key": "7ea024c9c00574024d4e4c676c38e4ac58c0d03d4fdd238ca5121f18a6acd4d5",
+    "whole_proposal_sha256": "f40ef68a4bde6212a5fcd77ea52365e3aab05c299f489a3449b17b0835f0c33a",
+    "whole_audit_sha256": "d6264cd70bdcb735b5800cbf74e1c303b626622757d5b426239ded83d4be16a7",
+    "proposal_sha256": "6f1c2417d898e997905df8f310393557d14e2551824d79fbdd39826a094f0c06",
+    "audit_sha256": "bfffce60f1fb1789c4fd3196e3c3908ab072a0e8c95e2697732bacb1c531dc59"
+   }
+  },
+  {
+   "id": "direct-85d4ae91788fb4aaae6af829",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "3afcef8690b0bee2aa37219b54655b8de993525a0aec586276ae25d677c863cd",
+    "bytes": 18368,
+    "locator": "quote_1: bytes 10249..10777 sha256 c58616bed77e6b5e5d41d55ec61eb2536939043d7ad02a54f8bc8e43e04952b6; quote_2: bytes 9765..9790 sha256 5d74a97f0011d24924d4aca82fe250b88de30414494f878a07cce04a805b3332"
+   },
+   "lean": "import Mathlib\n\n-- note.tex eq. (rows): A(z) = ∑_{j≥1} a_j z^j (the value `a 0` is never used).\nnoncomputable def kurkovA {K : Type} [Semiring K] (a : ℕ → K) : PowerSeries K :=\n  PowerSeries.mk fun j => if j = 0 then 0 else a j\n\n-- note.tex eq. (rows): T(n,r) = [z^n] A(z)^r.\nnoncomputable def kurkovT {K : Type} [Semiring K] (a : ℕ → K) (n r : ℕ) : K :=\n  PowerSeries.coeff n (kurkovA a ^ r)\n\n-- note.tex Corollary (variants): D(z) = z(1 + A(z)), T_D(n,r) = [z^n] D(z)^r.\nnoncomputable def kurkovTD {K : Type} [Semiring K] (a : ℕ → K) (n r : ℕ) : K :=\n  PowerSeries.coeff n ((PowerSeries.X * (1 + kurkovA a)) ^ r)\n\ndef wishpool_target_prop : Prop :=\n  -- eq. (shift), over any unital semiring.\n  (∀ (K : Type) [Semiring K] (a : ℕ → K) (n m : ℕ),\n    kurkovTD a (n + m) m =\n      ∑ r ∈ Finset.range (n + 1), ((m.choose r : ℕ) : K) * kurkovT a n r) ∧\n  -- eq. (factrec), factorial input a_j = j! over ℤ, n, r ≥ 1.\n  (∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    (r : ℤ) * kurkovT (fun j => ((Nat.factorial j : ℕ) : ℤ)) n r =\n      (r : ℤ) * kurkovT (fun j => ((Nat.factorial j : ℕ) : ℤ)) (n - 1) (r - 1) +\n      ((n : ℤ) + r - 1) * kurkovT (fun j => ((Nat.factorial j : ℕ) : ℤ)) (n - 1) r) ∧\n  -- eq. (catrec), Catalan input a_j = C_j over ℤ, n, r ≥ 1.\n  (∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    kurkovT (fun j => ((catalan j : ℕ) : ℤ)) n r =\n      kurkovT (fun j => ((catalan j : ℕ) : ℤ)) (n - 1) (r - 1) +\n      2 * kurkovT (fun j => ((catalan j : ℕ) : ℤ)) (n - 1) r +\n      kurkovT (fun j => ((catalan j : ℕ) : ℤ)) (n - 1) (r + 1))\n",
+   "target_sha256": "6bf51d03822544585faef8b7710850ede778af5bf4d6036be1be528e721a0111",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6bf51d03822544585faef8b7710850ede778af5bf4d6036be1be528e721a0111",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:46:37.215527789Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A,T$ as in c1; $D(z)=z(1+A(z))$, $T_D(n,r)=[z^n]D^r$. Factorial input $a_j=j!$; Catalan input $a_j=C_j=\\binom{2j}{j}/(j+1)$ (Mathlib `catalan`), $j\\ge1$.",
+     "domains": "Shift identity: any unital semiring $K$, $n,m\\in\\mathbb N$. Recurrences: integers, $n,r\\in\\mathbb N$ with $n,r\\ge1$.",
+     "quantifiers": "For all $K$, $a$, $n,m\\ge0$: shift identity. For all $n,r\\ge1$: factorial recurrence; for all $n,r\\ge1$: Catalan recurrence.",
+     "assumptions": "$n,r\\ge1$ for the two recurrences; none for the shift identity.",
+     "conclusions": "$T_D(n+m,m)=\\sum_{r=0}^n\\binom mrT(n,r)$; $rT(n,r)=rT(n-1,r-1)+(n+r-1)T(n-1,r)$ for $a_j=j!$; $T(n,r)=T(n-1,r-1)+2T(n-1,r)+T(n-1,r+1)$ for $a_j=C_j$.",
+     "boundaries": "$m=0$ and $n=0$ included in the shift identity; recurrences use $T(0,0)=1$, $T(0,r)=0$ ($r>0$) at the boundary $n=1$.",
+     "nonvacuity": "All instances are nonempty; e.g. Catalan $n=r=1$: $T(1,1)=1=T(0,0)+2T(0,1)+T(0,2)$.",
+     "why_useful": "Proves the A090238–A084938 binomial identity and recovers the recurrences recorded in A090238 and A128899.",
+     "prerequisites": "Binomial theorem for commuting $1$ and $A$; $z^2A'=(1-z)A-z$ for factorial input; $A=z(1+A)^2$ for Catalan input."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binomial shift identity and factorial/Catalan triangle recurrences",
+     "statement": "Over any unital semiring, let $D(z)=z(1+A(z))$ and $T_D(n,r)=[z^n]D(z)^r$. Then $T_D(n+m,m)=\\sum_{r=0}^n\\binom mr T(n,r)$ for all $n,m\\ge0$. For integer factorial input $a_j=j!$ and $n,r\\ge1$: $rT(n,r)=rT(n-1,r-1)+(n+r-1)T(n-1,r)$. For Catalan input $a_j=C_j=\\binom{2j}{j}/(j+1)$ and $n,r\\ge1$: $T(n,r)=T(n-1,r-1)+2T(n-1,r)+T(n-1,r+1)$.",
+     "motivation": "These give the binomial relation between OEIS A090238 and A084938 and the recurrences recorded for the factorial and Catalan triangles.",
+     "credit": "Proved by Ma and Zhang; the recurrences were previously recorded in OEIS A090238 and A128899.",
+     "contribution": "The shift identity is the binomial theorem for $D^m=z^m(1+A)^m$. The factorial recurrence uses $z^2A'=(1-z)A-z$ and the Catalan recurrence uses $A=z(1+A)^2$, each compared coefficientwise."
+    },
+    "zh": {
+     "title": "二项移位恒等式与阶乘/Catalan 三角形递推",
+     "statement": "在任意含幺半环上,令 $D(z)=z(1+A(z))$,$T_D(n,r)=[z^n]D(z)^r$。则对所有 $n,m\\ge0$,$T_D(n+m,m)=\\sum_{r=0}^n\\binom mr T(n,r)$。对整数阶乘输入 $a_j=j!$ 与 $n,r\\ge1$:$rT(n,r)=rT(n-1,r-1)+(n+r-1)T(n-1,r)$。对 Catalan 输入 $a_j=C_j=\\binom{2j}{j}/(j+1)$ 与 $n,r\\ge1$:$T(n,r)=T(n-1,r-1)+2T(n-1,r)+T(n-1,r+1)$。",
+     "motivation": "这些给出 OEIS A090238 与 A084938 之间的二项关系,以及阶乘与 Catalan 三角形的递推。",
+     "credit": "由 Ma 与 Zhang 证明;这些递推此前已记录于 OEIS A090238 与 A128899。",
+     "contribution": "移位恒等式是对 $D^m=z^m(1+A)^m$ 用二项式定理。阶乘递推用到 $z^2A'=(1-z)A-z$,Catalan 递推用到 $A=z(1+A)^2$,均逐系数比较。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained computations with power series, a bit more involved than c2.",
+     "zh": "这是自成体系的幂级数计算,比 c2 稍复杂。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kurkovTD a (n+m) m = coeff (n+m) ((X*(1+A))^m)` is compared with `∑ r ∈ range (n+1), (m.choose r : K) * T n r` over any semiring and all n,m ≥ 0, which is exactly eq. (shift). The factorial recurrence is stated in ℤ with a_j = j!, where the value at j=0 is ignored by `kurkovA`. It uses `(n:ℤ)+r-1` to avoid truncated subtraction, and the indices n-1 and r-1 are safe because 1 ≤ n and 1 ≤ r. The Catalan recurrence uses Mathlib `catalan j`, which equals binom(2j,j)/(j+1), and has the same coefficients 1,2,1 and the same hypotheses n,r ≥ 1 as eq. (catrec). Boundary cases such as T(0,r) come from A^0=1, as in the source."
+   },
+   "provenance": {
+    "whole_key": "66ceed57c79117d2705bd61870f675b8231c9fcae26bf9418a8ad6b5c12f3f30",
+    "child_key": "c22462f7a2254cda3f06aa756afced47d85f4cb3f77842a8a86df36f092c2ff1",
+    "whole_proposal_sha256": "f40ef68a4bde6212a5fcd77ea52365e3aab05c299f489a3449b17b0835f0c33a",
+    "whole_audit_sha256": "d6264cd70bdcb735b5800cbf74e1c303b626622757d5b426239ded83d4be16a7",
+    "proposal_sha256": "649ff3479c2c86f9cf5fbe1d38848cb63f8206941ae9656342f6e4b93d4bc599",
+    "audit_sha256": "e3a68c5a8263a8f7bcf4ccf09c86adc127877f0d5b3d574db8a4defcb04da2d5"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Bell specialization (A357583), Bell row sums and central terms",
+   "reason": "trivial_specialization_of:c1 — substituting a_j = Bell(j) into c1 gives Kurkov's Bell conjecture; row-sum recurrence and generating function are the x=1 case of c2; central terms [z^{2n}]B^n are T(2n,n) by definition (source: 'they are not additional conjectures')."
+  }
+ ]
+}

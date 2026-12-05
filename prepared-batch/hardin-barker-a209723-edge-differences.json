@@ -1,0 +1,276 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin-barker-a209723-edge-differences",
+ "version": 6,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23903300-zeros-and-ones-of-a309019-a002487-proof-of-beck-s-conjectures",
+  "revision": "4fdfa49e28359dacd34ee80183f2c8bf43dd2290",
+  "tree": "83b10780267868cb92340bed8b254f3358a5b15a"
+ },
+ "archive_sha256": "f14a6f8fa5eb647cf21685296d5b35866b279938444416d02f3621ad7db1648b",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23903300\", \"current_version\": 6, \"doi\": \"10.5281/zenodo.24692908\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 41094, \"sha256\": \"f14a6f8fa5eb647cf21685296d5b35866b279938444416d02f3621ad7db1648b\", \"url\": \"/api/v1/collected-papers/hardin-barker-a209723-edge-differences/files/source?version=6\"}, \"work\": \"hardin-barker-a209723-edge-differences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-9bcdd7338920b30b9af473dc",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "7ccf7ef3499b17e405f4dfbee6c416df05f592337dd9f55345009981728dd42e",
+    "bytes": 15783,
+    "locator": "quote_1: bytes 1805..2067 sha256 c3977e7921d05f811bd6779b3d13d33b5fa719e9ac059d0e78cf71056e36b624; quote_2: bytes 2363..2405 sha256 8f08b83ae77e942f712b1cc7d45dcc855de3e72207a750501054eac948e1df42; quote_3: bytes 2507..2594 sha256 25ce835881a6c52c3f3662f365e1e62efa01b26c25deebbb7c8256170c9bc19c; quote_4: bytes 2643..2702 sha256 e5fa30c63351f27e2483bcf81c348d3e42c5045ef26c5f4eea87a1a8a44f462f; quote_5: bytes 2718..2774 sha256 41102eaf50805e6ef71ec27de1b31e183a16d69466be75fb6a96a0e77e70fa01"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): a subblock [[a,b],[c,d]] is valid when the four signed\n-- integer differences b-a, d-b, c-d, a-c are pairwise distinct.\ndef goodBlock (a b c d : Fin 3) : Prop :=\n  [((b.val : ℤ) - a.val), ((d.val : ℤ) - b.val), ((c.val : ℤ) - d.val),\n    ((a.val : ℤ) - c.val)].Nodup\n\n-- Source (Section 1): an (n+1)×(k+1) array with entries in {0,1,2} all of whose\n-- consecutive 2×2 subblocks are valid. Row index first, column index second.\ndef validArray (n k : ℕ) (A : Fin (n + 1) → Fin (k + 1) → Fin 3) : Prop :=\n  ∀ (r : Fin n) (i : Fin k),\n    goodBlock (A r.castSucc i.castSucc) (A r.castSucc i.succ)\n      (A r.succ i.castSucc) (A r.succ i.succ)\n\n-- Source: N(n,k), the number of labelled valid arrays.\nnoncomputable def N (n k : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin (k + 1) → Fin 3 // validArray n k A}\n\n-- Source: T(n,k) = N(n,k)/4 (Hardin's normalization).\nnoncomputable def T (n k : ℕ) : ℚ := (N n k : ℚ) / 4\n\n-- Source eq. (b): b(2m+1) = 2^(m+1), b(2m+2) = 3·2^m (m ≥ 0); b(0) is unused.\ndef b : ℕ → ℕ\n  | 0 => 0\n  | n + 1 => if n % 2 = 0 then 2 ^ (n / 2 + 1) else 3 * 2 ^ (n / 2)\n\ndef wishpool_target_prop : Prop :=\n  (∀ n k : ℕ, 1 ≤ n → 1 ≤ k → T n k = (b n : ℚ) + (b k : ℚ) - 2) ∧\n  (∀ m : ℕ, T (2 * m + 1) 4 = (2 : ℚ) ^ (m + 1) + 4 ∧\n            T (2 * m + 2) 4 = 3 * (2 : ℚ) ^ m + 4) ∧\n  (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else T n 4) *\n      ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X ^ 2)) =\n    PowerSeries.X * (6 + PowerSeries.X - 11 * PowerSeries.X ^ 2))\n",
+   "target_sha256": "592c62a17f3e9e53cf835aebab607c0c597ad133741a7cae1b4df48286e6b201",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "592c62a17f3e9e53cf835aebab607c0c597ad133741a7cae1b4df48286e6b201",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:51:10.552947391Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n,k\\ge1$, $N(n,k)$ is the number of labelled $(n+1)\\times(k+1)$ arrays with entries in $\\{0,1,2\\}$ such that every consecutive $2\\times2$ subblock $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ has four pairwise distinct signed integer differences $b-a,\\ d-b,\\ c-d,\\ a-c$. No quotient by symmetries. $T(n,k)=N(n,k)/4$. $b(2m+1)=2^{m+1}$, $b(2m+2)=3\\cdot2^m$ for $m\\ge0$. $a(n)=T(n,4)$ is A209723.",
+     "domains": "$n,k,m$ natural numbers; array entries in $\\{0,1,2\\}$; differences in $\\mathbb Z$; $T$ rational-valued (it is an integer by the theorem); generating function a formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge1$ and all $k\\ge1$: $T(n,k)=b(n)+b(k)-2$. For all $m\\ge0$: $a(2m+1)=2^{m+1}+4$ and $a(2m+2)=3\\cdot2^m+4$. The series $\\sum_{n\\ge1}a(n)x^n$ equals $x(6+x-11x^2)/((1-x)(1-2x^2))$.",
+     "assumptions": "$n\\ge1$, $k\\ge1$ (array has at least two rows and two columns).",
+     "conclusions": "$T(n,k)=b(n)+b(k)-2$; the parity formulas for $a(n)=T(n,4)$; the rational generating function of $a$, stated as the formal power series identity $\\bigl(\\sum_{n\\ge1}a(n)x^n\\bigr)(1-x)(1-2x^2)=x(6+x-11x^2)$.",
+     "boundaries": "$n=0$ or $k=0$ excluded; the source says the enumeration is not extended to $n=0$ and the series has zero constant term. Smallest case $n=k=1$: $T(1,1)=2$.",
+     "nonvacuity": "The hypotheses are $n,k\\ge1$, so they hold for every positive size; e.g. A209723 begins $6,7,8,10,12,16$ (source), and $T(1,4)=b(1)+b(4)-2=2+6-2=6$.",
+     "why_useful": "Proves Barker's July 12, 2018 conjectures in A209723 and gives a closed form for every column of A209727. The companion formulas and recurrences for A209721-A209726 follow from it.",
+     "prerequisites": "Lemma 1 (decomposition of $H_k$ into two $K_{1,2}$ and $2b(k)-4$ copies of $K_2$, candidate c2), the classification of the eight valid tiles, and counting walks in $K_{1,2}$ and $K_2$ (transfer-matrix method, Stanley EC1 §4.7)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed formula for ternary arrays with distinct clockwise edge differences",
+     "statement": "For $n,k\\ge1$, let $N(n,k)$ be the number of $(n+1)\\times(k+1)$ arrays with entries in $\\{0,1,2\\}$ (no symmetry quotient) such that every consecutive $2\\times2$ subblock $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ has four pairwise distinct integer differences $b-a,\\ d-b,\\ c-d,\\ a-c$. Put $T(n,k)=N(n,k)/4$, and $b(2m+1)=2^{m+1}$, $b(2m+2)=3\\cdot2^m$ for $m\\ge0$. Then $T(n,k)=b(n)+b(k)-2$ for all $n,k\\ge1$. In particular $a(n)=T(n,4)$ (A209723) satisfies $a(2m+1)=2^{m+1}+4$ and $a(2m+2)=3\\cdot2^m+4$ for $m\\ge0$, and as formal power series $\\bigl(\\sum_{n\\ge1}a(n)x^n\\bigr)(1-x)(1-2x^2)=x(6+x-11x^2)$.",
+     "motivation": "Hardin's OEIS sequence A209723 counts five-column arrays of this kind, and Barker conjectured parity formulas and a generating function for it. A closed form for every rectangular size settles these conjectures, the related sequences A209721–A209726, and the columns of A209727.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The array counts are Hardin's (OEIS A209723/A209727) and the conjectured formulas are Barker's (July 12, 2018). Andrew's 2024 Math Stack Exchange answer gave an earlier tile-based outline for the four-column case. The paper says its Lean file covers only the case $k=4$.",
+     "contribution": "The proof classifies the eight valid tiles and builds the row-compatibility graph $H_k$ on rows of length $k+1$, which decomposes into two stars $K_{1,2}$ and $2b(k)-4$ isolated edges (see the lemma). Counting walks of length $n$ in $K_{1,2}$ and $K_2$ by the transfer-matrix method gives $N(n,k)=4b(n)+2(2b(k)-4)$, hence the formula. The parity formulas and the generating function for $k=4$ follow by direct algebra."
+    },
+    "zh": {
+     "title": "具有互异顺时针边差的三元数组的闭式公式",
+     "statement": "对 $n,k\\ge1$,设 $N(n,k)$ 为元素取自 $\\{0,1,2\\}$ 的 $(n+1)\\times(k+1)$ 数组的个数(不按对称性取商),要求每个相邻 $2\\times2$ 子块 $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ 的四个整数差 $b-a,\\ d-b,\\ c-d,\\ a-c$ 两两不同。令 $T(n,k)=N(n,k)/4$,并对 $m\\ge0$ 令 $b(2m+1)=2^{m+1}$,$b(2m+2)=3\\cdot2^m$。则对所有 $n,k\\ge1$ 有 $T(n,k)=b(n)+b(k)-2$。特别地,$a(n)=T(n,4)$(A209723)对 $m\\ge0$ 满足 $a(2m+1)=2^{m+1}+4$,$a(2m+2)=3\\cdot2^m+4$,并且作为形式幂级数 $\\bigl(\\sum_{n\\ge1}a(n)x^n\\bigr)(1-x)(1-2x^2)=x(6+x-11x^2)$。",
+     "motivation": "Hardin 的 OEIS 序列 A209723 计数此类五列数组,Barker 曾猜想其奇偶公式与生成函数。对所有矩形尺寸给出闭式,即解决了这些猜想,以及相关序列 A209721–A209726 和 A209727 的各列。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。数组计数来自 Hardin(OEIS A209723/A209727),猜想公式由 Barker 提出(2018 年 7 月 12 日)。Andrew 2024 年在 Math Stack Exchange 上的回答给出了四列情形的早期瓦片式思路。论文指出其 Lean 文件仅涵盖 $k=4$ 的情形。",
+     "contribution": "证明先对八种合法瓦片分类,并构造长度为 $k+1$ 的行的相容图 $H_k$,它分解为两个星图 $K_{1,2}$ 与 $2b(k)-4$ 条孤立边(见引理)。用转移矩阵法数 $K_{1,2}$ 和 $K_2$ 中长为 $n$ 的游走,得 $N(n,k)=4b(n)+2(2b(k)-4)$,从而得到公式。$k=4$ 时的奇偶公式与生成函数由直接代数计算得出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem needs the full tile classification and the graph decomposition of the lemma.",
+     "zh": "主定理需要完整的瓦片分类以及引理中的图分解。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-997bb7066e031fa22ff9f4e4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The array model `Fin (n+1) → Fin (k+1) → Fin 3` with the block a=A r i, b=A r (i+1), c=A (r+1) i, d=A (r+1) (i+1) and `List.Nodup` of the ℤ-valued differences [b-a, d-b, c-d, a-c] is exactly the source condition on every consecutive subblock [[a,b],[c,d]] of an (n+1)×(k+1) labelled ternary array. N is the plain cardinality with no symmetry quotient, and T = N/4 in ℚ, so there is no truncated division. `b` reproduces eq. (b): for j=2m it gives 2^(m+1)=b(2m+1), and for j=2m+1 it gives 3·2^m=b(2m+2). b 0 is never used because of the hypotheses 1 ≤ n, 1 ≤ k. The three conjuncts are the all-size formula for n,k ≥ 1, the parity formulas for a(n)=T(n,4) for all m ≥ 0 (k=4 means five columns, i.e. A209723), and the generating function. The source states the generating function as a quotient with the coefficient at 0 equal to zero (the source explicitly says it assigns a zero constant term). Here it is multiplied out against (1-x)(1-2x^2), which is equivalent in ℚ[[x]] because that denominator is a unit. Sanity check: T(1,1)=8/4=2=b(1)+b(1)-2 and T(1,4)=6. The statement is faithful and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "3a6f401419022cdc49be1b5e80cd0ac5aafd0ba264140665f060be3a12c8299a",
+    "child_key": "b171c5ca77236d21499d849574d9a68e1f771290ed23f3047aa7bdd381d146ce",
+    "whole_proposal_sha256": "e247693c689378d7af79b824ac74ea2a426abe4290eaa322f37a78dfb2ef7049",
+    "whole_audit_sha256": "d273035788b4df782d30d488d07d7f1d7c8b7b9a1bd2b8841b6112e4258b381e",
+    "proposal_sha256": "67f350d2d6b99029ade670efaba53601b1e6104781de4a206395a14b42d417d9",
+    "audit_sha256": "f7370c926ea14f257857827e18fc92b362399386d2a8eca44d8f6d75535a9c97"
+   }
+  },
+  {
+   "id": "direct-997bb7066e031fa22ff9f4e4",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "7ccf7ef3499b17e405f4dfbee6c416df05f592337dd9f55345009981728dd42e",
+    "bytes": 15783,
+    "locator": "quote_1: bytes 3366..3560 sha256 d3a6ea7796068f8c321a90a44ca313a037efef3b9e5384ef86f7f10a2fef7c43; quote_2: bytes 5035..5151 sha256 cffe136212243afb566cf946aa756f19467717b8dee20f1194849be085b9d86c"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): a subblock [[a,b],[c,d]] is valid when the four signed\n-- integer differences b-a, d-b, c-d, a-c are pairwise distinct.\ndef goodBlock (a b c d : Fin 3) : Prop :=\n  [((b.val : ℤ) - a.val), ((d.val : ℤ) - b.val), ((c.val : ℤ) - d.val),\n    ((a.val : ℤ) - c.val)].Nodup\n\n-- Source (Section 2): words s,t ∈ {0,1,2}^{k+1} are compatible when using s as\n-- the upper row and t as the lower row gives valid subblocks in all k positions.\ndef compat (k : ℕ) (s t : Fin (k + 1) → Fin 3) : Prop :=\n  ∀ i : Fin k, goodBlock (s i.castSucc) (s i.succ) (t i.castSucc) (t i.succ)\n\n-- Source (Section 2): the graph H_k on words of length k+1.\n-- (`fromRel` symmetrizes and removes loops; the source notes the relation is\n-- already symmetric and loopless.)\ndef H (k : ℕ) : SimpleGraph (Fin (k + 1) → Fin 3) := SimpleGraph.fromRel (compat k)\n\n-- Source eq. (b): b(2m+1) = 2^(m+1), b(2m+2) = 3·2^m (m ≥ 0); b(0) is unused.\ndef b : ℕ → ℕ\n  | 0 => 0\n  | n + 1 => if n % 2 = 0 then 2 ^ (n / 2 + 1) else 3 * 2 ^ (n / 2)\n\n-- Disjoint union of two copies of the star K_{1,2} (vertices (i, j), centre j = 0)\n-- and m copies of K_2 (vertices (i, j), j ∈ Fin 2).\n-- (The relation below is already symmetric and irreflexive, so `fromRel`\n-- does not change it.)\ndef starsAndEdges (m : ℕ) : SimpleGraph ((Fin 2 × Fin 3) ⊕ (Fin m × Fin 2)) :=\n  SimpleGraph.fromRel fun x y =>\n    match x, y with\n    | Sum.inl p, Sum.inl q => p.1 = q.1 ∧ ((p.2 = 0 ∧ q.2 ≠ 0) ∨ (q.2 = 0 ∧ p.2 ≠ 0))\n    | Sum.inr p, Sum.inr q => p.1 = q.1 ∧ p.2 ≠ q.2\n    | _, _ => False\n\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 1 ≤ k →\n    Nonempty ((H k).induce {s | ∃ t, (H k).Adj s t} ≃g starsAndEdges (2 * b k - 4))\n",
+   "target_sha256": "2e640d006e60811508b7412036b93ad30e4ca9a0488ac49700a4691a656b05ae",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2e640d006e60811508b7412036b93ad30e4ca9a0488ac49700a4691a656b05ae",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:51:19.310017790Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A $2\\times2$ subblock $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ with entries in $\\{0,1,2\\}$ is valid if $b-a,d-b,c-d,a-c$ are pairwise distinct integers. $H_k$ is the simple graph on $\\{0,1,2\\}^{k+1}$ in which $s,t$ are adjacent when the two-row array with rows $s,t$ has all $k$ consecutive subblocks valid (the relation is symmetric and loopless, as the source notes). The nonisolated part is the subgraph induced on the vertices of positive degree. $K_{1,2}$ is the star with one centre and two leaves; $K_2$ is a single edge. $b(2m+1)=2^{m+1}$, $b(2m+2)=3\\cdot2^m$.",
+     "domains": "$k$ a natural number; vertices are functions $\\{0,\\dots,k\\}\\to\\{0,1,2\\}$.",
+     "quantifiers": "For every $k\\ge1$, the nonisolated part of $H_k$ is isomorphic to the disjoint union $2K_{1,2}\\sqcup(2b(k)-4)K_2$.",
+     "assumptions": "$k\\ge1$.",
+     "conclusions": "There is a graph isomorphism between the subgraph of $H_k$ induced on the nonisolated vertices and the disjoint union of two copies of $K_{1,2}$ and $2b(k)-4$ copies of $K_2$.",
+     "boundaries": "$k=1$: $b(1)=2$, so there are zero copies of $K_2$ and $H_1$'s nonisolated part is exactly the two stars of eq. (stars). $k=0$ is excluded.",
+     "nonvacuity": "Every $k\\ge1$ is allowed. For $k=1$ the source lists the stars $02\\leftrightarrow\\{10,21\\}$ and $20\\leftrightarrow\\{01,12\\}$ explicitly. $2b(k)-4\\ge0$ because $b(k)\\ge2$.",
+     "why_useful": "This structural decomposition is the core of the proof of the main formula (c1): the number of walks of length $n$ follows immediately, giving $N(n,k)=4b(n)+2(2b(k)-4)$.",
+     "prerequisites": "The classification of the eight valid tiles (eq. tiles), the structure of $H_1$ (eq. stars), and the row/column double counting of directed edges of $H_k$ as walks of length $k$ in $H_1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row-compatibility graph is two stars plus isolated edges",
+     "statement": "Call a $2\\times2$ block $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ over $\\{0,1,2\\}$ valid if $b-a,\\ d-b,\\ c-d,\\ a-c$ are pairwise distinct integers. For $k\\ge1$ let $H_k$ be the simple graph on words in $\\{0,1,2\\}^{k+1}$ where $s,t$ are adjacent when the two-row array with rows $s,t$ has all $k$ consecutive subblocks valid. Then the subgraph of $H_k$ induced on its non-isolated vertices is isomorphic to the disjoint union of two copies of $K_{1,2}$ and $2b(k)-4$ copies of $K_2$, where $b(2m+1)=2^{m+1}$, $b(2m+2)=3\\cdot2^m$.",
+     "motivation": "This structural description is the core of the counting argument: arrays with $n+1$ rows are walks of length $n$ in $H_k$, so knowing the components gives the count in closed form.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The walk counting uses the standard transfer-matrix method (Stanley, EC1 §4.7).",
+     "contribution": "The proof classifies the eight valid tiles and determines $H_1$, which consists of the two stars $02\\leftrightarrow\\{10,21\\}$ and $20\\leftrightarrow\\{01,12\\}$. Row/column double counting of directed edges of $H_k$ as walks of length $k$ in $H_1$ then yields the component structure of $H_k$."
+    },
+    "zh": {
+     "title": "行相容图是两个星图加若干孤立边",
+     "statement": "称元素取自 $\\{0,1,2\\}$ 的 $2\\times2$ 块 $\\begin{smallmatrix}a&b\\\\c&d\\end{smallmatrix}$ 为合法,若 $b-a,\\ d-b,\\ c-d,\\ a-c$ 是两两不同的整数。对 $k\\ge1$,令 $H_k$ 为顶点集是 $\\{0,1,2\\}^{k+1}$ 中字的简单图,当以 $s,t$ 为上下两行的两行数组的全部 $k$ 个相邻子块均合法时,$s,t$ 相邻。则 $H_k$ 在非孤立顶点上的诱导子图同构于两个 $K_{1,2}$ 与 $2b(k)-4$ 个 $K_2$ 的不交并,其中 $b(2m+1)=2^{m+1}$,$b(2m+2)=3\\cdot2^m$。",
+     "motivation": "这一结构描述是计数论证的核心:$n+1$ 行的数组即 $H_k$ 中长为 $n$ 的游走,知道各连通分支便可得到闭式计数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。游走计数使用标准的转移矩阵法(Stanley,EC1 §4.7)。",
+     "contribution": "证明先对八种合法瓦片分类并确定 $H_1$,它由两个星图 $02\\leftrightarrow\\{10,21\\}$ 与 $20\\leftrightarrow\\{01,12\\}$ 构成。随后将 $H_k$ 的有向边按行/列双重计数,视为 $H_1$ 中长为 $k$ 的游走,从而得到 $H_k$ 的分支结构。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite, concrete combinatorial lemma about a graph on ternary words; it is the key step but still elementary.",
+     "zh": "这是关于三元字上图的有限具体组合引理,是关键步骤,但仍较初等。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`compat k s t` requires every one of the k consecutive subblocks with top row s and bottom row t to be valid, which is the source's adjacency. `SimpleGraph.fromRel` only symmetrizes and removes loops. The source proves the relation is already symmetric (swapping the rows negates the set of differences) and loopless, so H k is the source graph H_k. The nonisolated part is correctly the subgraph induced on vertices with a neighbour. `starsAndEdges m` is exactly two disjoint K_{1,2} (centre (i,0) joined to (i,1),(i,2), with the leaves not adjacent to each other) plus m disjoint K_2. The natural-number subtraction `2 * b k - 4` is exact because b k ≥ 2 for k ≥ 1. The conclusion asserts that a graph isomorphism exists, which is precisely 'consists of two copies of K_{1,2} and 2b(k)-4 copies of K_2'. At k=1 the count is 0 edges, matching eq. (stars)."
+   },
+   "provenance": {
+    "whole_key": "3a6f401419022cdc49be1b5e80cd0ac5aafd0ba264140665f060be3a12c8299a",
+    "child_key": "7a922ff750901df52e7bfe70b2459a34371ee1a7c1d9004a47b2b12144a37aba",
+    "whole_proposal_sha256": "e247693c689378d7af79b824ac74ea2a426abe4290eaa322f37a78dfb2ef7049",
+    "whole_audit_sha256": "d273035788b4df782d30d488d07d7f1d7c8b7b9a1bd2b8841b6112e4258b381e",
+    "proposal_sha256": "a3084c7d711ac0f1c0efa91deb6840b547b6e3bebe2f7fc13245eb756081fc75",
+    "audit_sha256": "fc35ba18a8d850d39290a882ef34746e5bb1c3b8b1d8113c572a8f859a864050"
+   }
+  },
+  {
+   "id": "direct-0437fd71ea16b3c79e472700",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "7ccf7ef3499b17e405f4dfbee6c416df05f592337dd9f55345009981728dd42e",
+    "bytes": 15783,
+    "locator": "quote_1: bytes 9023..9257 sha256 0439f4e3e2b0c203c0e7a3285434c1f4b1293004bbf903529cf2bb715ef64b5b; quote_2: bytes 9667..9798 sha256 23a9e1d9ca1e3b7441f4f2f31e2a26e12a6c8f5a88badac1c4bc49080de3a0f0"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): a subblock [[a,b],[c,d]] is valid when the four signed\n-- integer differences b-a, d-b, c-d, a-c are pairwise distinct.\ndef goodBlock (a b c d : Fin 3) : Prop :=\n  [((b.val : ℤ) - a.val), ((d.val : ℤ) - b.val), ((c.val : ℤ) - d.val),\n    ((a.val : ℤ) - c.val)].Nodup\n\n-- Source (Section 1): an (n+1)×(k+1) array with entries in {0,1,2} all of whose\n-- consecutive 2×2 subblocks are valid. Row index first, column index second.\ndef validArray (n k : ℕ) (A : Fin (n + 1) → Fin (k + 1) → Fin 3) : Prop :=\n  ∀ (r : Fin n) (i : Fin k),\n    goodBlock (A r.castSucc i.castSucc) (A r.castSucc i.succ)\n      (A r.succ i.castSucc) (A r.succ i.succ)\n\n-- Source: N(n,k), the number of labelled valid arrays.\nnoncomputable def N (n k : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin (k + 1) → Fin 3 // validArray n k A}\n\n-- Source: T(n,k) = N(n,k)/4.\nnoncomputable def T (n k : ℕ) : ℚ := (N n k : ℚ) / 4\n\n-- OEIS A029744 (offset 1): the increasing enumeration of the numbers of the\n-- form 2^j or 3·2^j. `Nat.nth` is 0-indexed, so A029744(i) = Nat.nth _ (i-1).\nnoncomputable def A029744 (i : ℕ) : ℕ :=\n  Nat.nth (fun x => ∃ j : ℕ, x = 2 ^ j ∨ x = 3 * 2 ^ j) (i - 1)\n\n-- Number of integers c such that A, B, c are the side lengths of a\n-- (nondegenerate) triangle: c > 0, c < A + B, A < B + c, B < A + c.\ndef triangleCount (A B : ℕ) : ℕ :=\n  ((Finset.range (A + B)).filter (fun c => 0 < c ∧ A < B + c ∧ B < A + c)).card\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → T n 2 = (A029744 (n + 1) : ℚ) + 1) ∧\n  (∀ n : ℕ, 3 ≤ n → T n 2 = 2 * T (n - 2) 2 - 1) ∧\n  (∀ n : ℕ, 3 ≤ n → ∃ A B : ℕ, (A : ℚ) = T (n - 1) 2 ∧ (B : ℚ) = T (n - 2) 2 ∧\n      (triangleCount A B : ℚ) = T n 2)\n",
+   "target_sha256": "6d67dce52af7ced0596c75b841963e39d9add6db012eae51e1bf24cca8488dc8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6d67dce52af7ced0596c75b841963e39d9add6db012eae51e1bf24cca8488dc8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:51:28.688083213Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in c1 (one quarter of the number of $(n+1)\\times(k+1)$ ternary arrays with pairwise distinct clockwise edge differences in every $2\\times2$ subblock); $a(n)=T(n,2)$ is A209721. A029744 (offset 1) is the increasing sequence of numbers of the form $2^j$ or $3\\cdot2^j$: $1,2,3,4,6,8,12,\\dots$. The integer triangles with two specified sides $A,B$ are counted by the number of positive integers $c$ for which $A,B,c$ satisfy the strict triangle inequalities. By the source's proof these are the integers from $A-B+1$ to $A+B-1$ when $A>B$.",
+     "domains": "$n$ natural; $T$ rational-valued; $A,B,c$ natural numbers.",
+     "quantifiers": "(i) For all $n\\ge1$: $a(n)=\\mathrm{A029744}(n+1)+1$. (ii) For all $n\\ge3$: $a(n)=2a(n-2)-1$. (iii) For all $n\\ge3$: $a(n)$ equals the number of integers $c$ forming a triangle with sides $a(n-1),a(n-2),c$.",
+     "assumptions": "$n\\ge1$ for (i), $n\\ge3$ for (ii) and (iii).",
+     "conclusions": "The three identities above.",
+     "boundaries": "$n=1,2$ are excluded from (ii) and (iii) because $a(0)$ is not defined. In (iii), degenerate triangles ($c=A-B$ or $c=A+B$) are excluded, matching the source range $A-B+1..A+B-1$.",
+     "nonvacuity": "All $n\\ge1$ (resp. $\\ge3$) qualify. Example: $a(1)=b(1)+1=3=\\mathrm{A029744}(2)+1$, $a(3)=5$, $a(4)=7$, $a(5)=9=2a(3)-1$, and with $A=7,B=5$ the third side ranges over $3..11$, giving $9$ choices.",
+     "why_useful": "Proves Beck's first March 26, 2022 conjecture and Peterson's April 26, 2020 empirical recurrence for A209721, together with Peterson's triangle interpretation.",
+     "prerequisites": "Main theorem c1 with $b(2)=3$; the identification $b(n)=\\mathrm{A029744}(n+1)$; monotonicity of $a$ from the parity formulas."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A209721: Beck's conjecture, Peterson's recurrence and triangle interpretation",
+     "statement": "Let $a(n)=T(n,2)$ (A209721), with $T$ as in the main formula. Let A029744 (offset 1) be the increasing sequence of numbers of the form $2^j$ or $3\\cdot2^j$: $1,2,3,4,6,8,12,\\dots$. Then (i) $a(n)=\\mathrm{A029744}(n+1)+1$ for $n\\ge1$; (ii) $a(n)=2a(n-2)-1$ for $n\\ge3$; (iii) for $n\\ge3$, $a(n)$ equals the number of positive integers $c$ such that $a(n-1),a(n-2),c$ satisfy the strict triangle inequalities.",
+     "motivation": "These are empirical observations recorded in OEIS A209721; the closed formula explains all of them at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The first identity is Beck's conjecture (March 26, 2022); the recurrence and the triangle interpretation are Peterson's (April 26, 2020), both in OEIS A209721 (Hardin).",
+     "contribution": "Taking $k=2$ in the main formula with $b(2)=3$ gives $a(n)=b(n)+1$, and $b(n)=\\mathrm{A029744}(n+1)$. The recurrence follows from $b(n)=2b(n-2)$. For the triangle count, with $A=a(n-1)$ and $B=a(n-2)$ the third side ranges over $A-B+1,\\dots,A+B-1$, giving $2B-1=a(n)$ choices."
+    },
+    "zh": {
+     "title": "A209721:Beck 猜想、Peterson 递推与三角形解释",
+     "statement": "设 $a(n)=T(n,2)$(A209721),$T$ 同主公式。设 A029744(起始下标 1)为形如 $2^j$ 或 $3\\cdot2^j$ 的数按递增排列的序列:$1,2,3,4,6,8,12,\\dots$。则 (i) 对 $n\\ge1$,$a(n)=\\mathrm{A029744}(n+1)+1$;(ii) 对 $n\\ge3$,$a(n)=2a(n-2)-1$;(iii) 对 $n\\ge3$,$a(n)$ 等于使 $a(n-1),a(n-2),c$ 满足严格三角不等式的正整数 $c$ 的个数。",
+     "motivation": "这些是 OEIS A209721 中记录的经验观察,闭式公式一并解释了它们。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。第一个等式是 Beck 的猜想(2022 年 3 月 26 日);递推与三角形解释由 Peterson 提出(2020 年 4 月 26 日),均载于 OEIS A209721(Hardin)。",
+     "contribution": "在主公式中取 $k=2$ 且 $b(2)=3$,得 $a(n)=b(n)+1$,而 $b(n)=\\mathrm{A029744}(n+1)$。递推由 $b(n)=2b(n-2)$ 得出。对三角形计数,令 $A=a(n-1)$,$B=a(n-2)$,第三边取遍 $A-B+1,\\dots,A+B-1$,共 $2B-1=a(n)$ 种。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short corollary of the closed formula at $k=2$, needing only elementary arithmetic and a triangle count; a good first target.",
+     "zh": "这是闭式公式在 $k=2$ 时的简短推论,只需初等算术与三角形计数,适合作为入门目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9bcdd7338920b30b9af473dc"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "T is defined exactly as in c1, and a(n)=T(n,2) is the three-column sequence A209721. The OEIS sequence A029744 is defined from its own definition (numbers of the form 2^j or 3·2^j, listed in increasing order) via `Nat.nth` with the offset-1 shift i-1. So A029744(n+1) = nth n, giving 2,3,4,6,... = b(1),b(2),..., consistent with the source identification b(n)=A029744(n+1). The recurrence uses n-2 in ℕ only for n ≥ 3, so it is exact. `triangleCount A B` counts the positive integers c that satisfy all three strict triangle inequalities. This is exactly the source's count of third sides from A-B+1 to A+B-1 inclusive (nondegenerate triangles). The existential over naturals A, B equal to T(n-1,2), T(n-2,2) is forced, and it is not vacuous because these values are integers. The quantifier ranges n ≥ 1 and n ≥ 3 match the corollary."
+   },
+   "provenance": {
+    "whole_key": "3a6f401419022cdc49be1b5e80cd0ac5aafd0ba264140665f060be3a12c8299a",
+    "child_key": "733661e595127f0acd8109d1cbed52b2189402a77264aed95b8d8d66f618e0a0",
+    "whole_proposal_sha256": "e247693c689378d7af79b824ac74ea2a426abe4290eaa322f37a78dfb2ef7049",
+    "whole_audit_sha256": "d273035788b4df782d30d488d07d7f1d7c8b7b9a1bd2b8841b6112e4258b381e",
+    "proposal_sha256": "3f514bb2664b04d0ad2651105fbb64886fa1422ca73baa0872d6a26b7e600bfb",
+    "audit_sha256": "6fd86ac0cba89b2ae0a1d91f4820df0329baf8a580b27b680305926c0ef0dd7f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Diagonal of A209727: T(n,n)=2b(n)-2=A027383(n)",
+   "reason": "trivial_specialization_of:c1 — set k=n in T(n,k)=b(n)+b(k)-2; the identification with A027383 is the source's definitional parity formulas a(2m)=3·2^m-2, a(2m+1)=2^{m+2}-2."
+  }
+ ]
+}

@@ -1,0 +1,607 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "chiral-event-parity-minimality",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23934999-the-2-9-conjecture-of-lester-haddadin-and-gripaios-arxiv-2008-05206v6-three",
+  "revision": "113ea768afbf33e2e6eb705a04509c16c222b4aa",
+  "tree": "c10fedf3623a1bdfbba777394b8811317f734916"
+ },
+ "archive_sha256": "fe419ff0377c5d68996af0f957f3e5015754571831ca6b1a8ce9e99089ccd1a0",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23934999\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23935000\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13900, \"sha256\": \"fe419ff0377c5d68996af0f957f3e5015754571831ca6b1a8ce9e99089ccd1a0\", \"url\": \"/api/v1/collected-papers/chiral-event-parity-minimality/files/source?version=2\"}, \"work\": \"chiral-event-parity-minimality\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-e516798c9faf391230a84ed6",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 3621..3850 sha256 5bbb8de7ec9711780bd2223a5e9ce6dafae049fdcd215bcbc413deacafdfd003; quote_2: bytes 3325..3541 sha256 271635d152505d39f74535f0190ffb53fef977fc7ab978d792e7b31061f7c2b9"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³, x² = x·x.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0} (zero vector included).\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\n-- Minkowski metric diag(1,-1,-1,-1).\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3): Lorentz matrices (Λᵀ η Λ = η) with det 1 and Λ⁰₀ > 0 (orthochronous).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\n-- Parity applied to each momentum of an event.\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\n-- Action of (Λ, σ): a common Lorentz transformation and a relabelling of slots.\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- Source §1: e is chiral if g e ≠ 𝒫 e for every g in SO⁺(1,3) × (allowed permutations).\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- Source §1: admissible = continuous on Ω (subspace topology), G-invariant, parity odd.\ndef admissibleWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (Ω : Set (Fin m → Fin 4 → ℝ))\n    (f : (Fin m → Fin 4 → ℝ) → ℝ) : Prop :=\n  ContinuousOn f Ω ∧\n  (∀ e ∈ Ω, ∀ Λ ∈ SOplus, ∀ σ ∈ H, f (act Λ σ e) = f e) ∧\n  (∀ e ∈ Ω, f (parityEv e) = -f e)\n\n-- S₂(pq) × S₂(ab): permutations of the slots (p,q,a,b) = (0,1,2,3) preserving {p,q}.\ndef pairPerms : Set (Equiv.Perm (Fin 4)) :=\n  {σ | ∀ i : Fin 4, ((σ i : ℕ) < 2 ↔ (i : ℕ) < 2)}\n\n-- Source §1: Ω_all = V₊⁴.\ndef allEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | ∀ i, Vplus (e i)}\n\n-- Source §1: Ω_coll = {(p,q,a,b) ∈ Ω_all : p² q² < (p·q)²}.\ndef collEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | e ∈ allEvents ∧ mdot (e 0) (e 0) * mdot (e 1) (e 1) < (mdot (e 0) (e 1)) ^ 2}\n\n-- Any family of at most two admissible variables has a common zero at a chiral event of Ω.\ndef lowerBound (Ω : Set (Fin 4 → Fin 4 → ℝ)) : Prop :=\n  ∀ k : ℕ, k ≤ 2 → ∀ f : Fin k → (Fin 4 → Fin 4 → ℝ) → ℝ,\n    (∀ j, admissibleWrt pairPerms Ω (f j)) →\n    ∃ e ∈ Ω, chiralWrt pairPerms e ∧ ∀ j, f j e = 0\n\ndef wishpool_target_prop : Prop :=\n  lowerBound allEvents ∧ lowerBound collEvents\n",
+   "target_sha256": "683ad87ff6830f7cb617c7efeb04d3f9883e2e0fcd321852136690a3c1849900",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "683ad87ff6830f7cb617c7efeb04d3f9883e2e0fcd321852136690a3c1849900",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:17.256428384Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Minkowski product $x\\cdot y=x^0y^0-x^1y^1-x^2y^2-x^3y^3$, $x^2=x\\cdot x$. $V_+=\\{x\\in\\mathbb R^4: x^0\\ge0, x^2\\ge0\\}$ (zero vector included). An event is an ordered quadruple $e=(p,q,a,b)$ of vectors in $\\mathbb R^4$. $\\Omega_{all}=V_+^4$, $\\Omega_{coll}=\\{(p,q,a,b)\\in\\Omega_{all}: p^2q^2<(p\\cdot q)^2\\}$. $G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$ acts by a common proper orthochronous Lorentz transformation and independent exchanges within each pair. Parity $\\mathcal P x=(x^0,-x^1,-x^2,-x^3)$ applied to each momentum. $e$ is chiral iff $ge\\ne\\mathcal Pe$ for all $g\\in G$. $f:\\Omega\\to\\mathbb R$ is admissible iff continuous in the subspace topology, $G$-invariant and $f(\\mathcal Pe)=-f(e)$. A set of variables is sufficient iff they have no common zero on a chiral event.",
+     "domains": "$\\Omega\\in\\{\\Omega_{all},\\Omega_{coll}\\}\\subseteq(\\mathbb R^4)^4$; $f_1,f_2:\\Omega\\to\\mathbb R$; $e\\in\\Omega$.",
+     "quantifiers": "For each of the two domains $\\Omega$: for all admissible $f_1,f_2$ there exists $e\\in\\Omega$ chiral with $f_1(e)=f_2(e)=0$. Consequence: for every $k\\le2$ and every family of $k$ admissible variables there exists a chiral $e\\in\\Omega$ where all vanish.",
+     "assumptions": "$f_1,f_2$ admissible on $\\Omega$ (continuous on $\\Omega$, $G$-invariant, parity odd). No other hypothesis.",
+     "conclusions": "There is a chiral event $e\\in\\Omega$ with $f_1(e)=f_2(e)=0$; hence any sufficient admissible set on $\\Omega$ has at least three variables. (Together with the sufficient triples $S,\\hat S$ of LHG §5.1, cited, these are minimal.)",
+     "boundaries": "Fewer than two variables ($k=0,1$) is included (take $f_2=0$; for $k=0$ the statement asserts existence of a chiral event in $\\Omega$). Zero momenta are allowed in $\\Omega_{all}$ via $V_+$.",
+     "nonvacuity": "Admissible variables exist (e.g. $f=0$, or the LHG triple components); the conclusion is non-trivial since chiral events exist (the family $e_v$, Lemma 2) and achiral events exist where every admissible $f$ vanishes, so the content is that the common zero can be chosen chiral.",
+     "why_useful": "Settles the §2.9 conjecture of Lester–Haddadin–Gripaios: with the cited sufficient triples, three is the minimum number of continuous invariant parity-odd variables for these event classes; the bound applies to every admissible choice, not just subsets of the displayed triples.",
+     "prerequisites": "Lemma 2 (chirality of the family $e_v$), the antipodal identity $e_{-v}=R(ab)\\mathcal Pe_v$, the collision identities (eq:collision), and the Borsuk–Ulam theorem for odd maps $S^2\\to\\mathbb R^2$ [Borsuk 1933]. Minimality of $S,\\hat S$ uses the sufficient triples of LHG §5.1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two continuous invariant parity-odd variables always share a chiral zero",
+     "statement": "Use the Minkowski product $x\\cdot y=x^0y^0-x^1y^1-x^2y^2-x^3y^3$, $x^2=x\\cdot x$, $V_+=\\{x\\in\\mathbb R^4:x^0\\ge0,\\,x^2\\ge0\\}$ (zero vector included). An event is $e=(p,q,a,b)\\in V_+^4$. Let $\\Omega_{all}=V_+^4$ and $\\Omega_{coll}=\\{e\\in\\Omega_{all}:p^2q^2<(p\\cdot q)^2\\}$. The group $G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$ acts by a common proper orthochronous Lorentz transformation and independent exchanges within $\\{p,q\\}$ and within $\\{a,b\\}$. Parity $\\mathcal P$ flips the spatial components of every momentum. An event $e$ is chiral if $ge\\ne\\mathcal Pe$ for all $g\\in G$. A function $f:\\Omega\\to\\mathbb R$ is admissible if it is continuous, $G$-invariant and $f(\\mathcal Pe)=-f(e)$. Claim: for $\\Omega=\\Omega_{all}$ and for $\\Omega=\\Omega_{coll}$, any two admissible $f_1,f_2$ have a chiral event $e\\in\\Omega$ with $f_1(e)=f_2(e)=0$. Hence any family of at most two admissible variables has a common zero at a chiral event, and a set of admissible variables with no common zero on chiral events (a sufficient set) has at least three members.",
+     "motivation": "Lester, Haddadin and Gripaios built three-variable parity-odd sets $S$ and $\\hat S$ that detect chirality of four-momentum events with two interchangeable pairs. They conjectured in §2.9 that fewer variables cannot do this. The result shows three is the true minimum for any continuous invariant parity-odd choice, not just subsets of their triples.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It settles the conjecture of Lester, Haddadin and Gripaios (arXiv:2008.05206v6, §2.9). The proof uses the Borsuk–Ulam theorem (Borsuk 1933). Minimality of $S,\\hat S$ also uses their sufficiency of those triples (LHG §5.1), which is cited rather than reproved.",
+     "contribution": "The proof takes the explicit two-sphere of chiral collision events $e_v$ (see the sphere target). On it, parity acts antipodally up to the symmetry group: $e_{-v}=R(ab)\\mathcal Pe_v$. Then $v\\mapsto(f_1(e_v),f_2(e_v))$ is an odd continuous map $S^2\\to\\mathbb R^2$, so Borsuk–Ulam gives a common zero. Since the sphere lies in both domains and consists of chiral events, the zero is chiral."
+    },
+    "zh": {
+     "title": "两个连续不变奇宇称变量必在手性事件上有公共零点",
+     "statement": "采用闵可夫斯基积 $x\\cdot y=x^0y^0-x^1y^1-x^2y^2-x^3y^3$，$x^2=x\\cdot x$，$V_+=\\{x\\in\\mathbb R^4:x^0\\ge0,\\,x^2\\ge0\\}$（含零向量）。事件为 $e=(p,q,a,b)\\in V_+^4$。令 $\\Omega_{all}=V_+^4$，$\\Omega_{coll}=\\{e\\in\\Omega_{all}:p^2q^2<(p\\cdot q)^2\\}$。群 $G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$ 通过公共的固有保时向洛伦兹变换以及在 $\\{p,q\\}$ 内与 $\\{a,b\\}$ 内各自独立的交换作用。宇称 $\\mathcal P$ 将每个动量的空间分量反号。若对所有 $g\\in G$ 都有 $ge\\ne\\mathcal Pe$，则称事件 $e$ 为手性的。函数 $f:\\Omega\\to\\mathbb R$ 称为可容许的，若它连续、$G$-不变且 $f(\\mathcal Pe)=-f(e)$。命题：对 $\\Omega=\\Omega_{all}$ 与 $\\Omega=\\Omega_{coll}$，任意两个可容许函数 $f_1,f_2$ 都存在手性事件 $e\\in\\Omega$ 使 $f_1(e)=f_2(e)=0$。因此至多两个可容许变量的任何族在某个手性事件上有公共零点；在手性事件上无公共零点的可容许变量集（充分集）至少含三个变量。",
+     "motivation": "Lester、Haddadin 与 Gripaios 构造了三变量奇宇称集合 $S$ 与 $\\hat S$，用以检测含两对可交换动量的四动量事件的手性，并在 §2.9 猜想变量数不能再少。本结果表明，对任何连续不变奇宇称的选择（不仅是其三元组的子集），三个都是最小数目。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，解决了 Lester、Haddadin 与 Gripaios（arXiv:2008.05206v6，§2.9）的猜想。证明使用 Borsuk–Ulam 定理（Borsuk 1933）。$S,\\hat S$ 的极小性还用到他们关于这些三元组充分性的结果（LHG §5.1），该结果为引用而非重新证明。",
+     "contribution": "证明利用由手性碰撞事件 $e_v$ 构成的显式二维球面（见球面目标），其上宇称在群作用意义下为对径映射：$e_{-v}=R(ab)\\mathcal Pe_v$。于是 $v\\mapsto(f_1(e_v),f_2(e_v))$ 是 $S^2\\to\\mathbb R^2$ 的连续奇映射，由 Borsuk–Ulam 定理有公共零点。球面同时落在两个定义域内且全由手性事件组成，故该零点是手性的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main theorem; its proof is a short Borsuk–Ulam argument once the chiral sphere is available.",
+     "zh": "主定理；一旦有了手性球面，其证明只是简短的 Borsuk–Ulam 论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1f4b86d1e74e418c1d624528"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match §1 exactly. `mdot` is the Minkowski product with signature (+,-,-,-). `Vplus` is $x^0\\ge0, x^2\\ge0$ and includes the zero vector. `collEvents` adds $p^2q^2<(p\\cdot q)^2$ on slots 0 and 1. `SOplus` is $\\Lambda^T\\eta\\Lambda=\\eta$, det 1, $\\Lambda_{00}>0$. `pairPerms` is exactly $\\{\\mathrm{id},(01),(23),(01)(23)\\}$. `chiralWrt` is $\\forall g\\in G, ge\\ne\\mathcal Pe$. Admissibility is ContinuousOn, invariance and oddness for $e\\in\\Omega$; because both domains are preserved by $G$ and by parity, this is equivalent to the subspace-topology formulation. `lowerBound` quantifies over every family `Fin k → _` with k ≤ 2. This gives the two-variable statement (k = 2) and the 'at least three variables' consequence (k = 0, 1), with the conclusion '∃ e ∈ Ω, chiral ∧ all vanish'. That is exactly the source's claim on both domains."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "34d6566ccd5f3a1c1f69d27d060febf317da34c3ced4a7bc4440e942c4e818a4",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "a777b75c491fe2c8a8688d2b86d5f0c369abbe720d83e7c49ac83038ec694031",
+    "audit_sha256": "c20b4cabece4a86f2c76515d1d397cda2cd3d891a308c5bcf208f42f02e1d554"
+   }
+  },
+  {
+   "id": "direct-1f4b86d1e74e418c1d624528",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 4718..4767 sha256 09aaaf2c1bfae162fc119ae8643b8325e31b2bb9476de2c30e46b2e27924e0fd; quote_2: bytes 4011..4103 sha256 6184aa818c30a1d5efc296279d7c5f4ad0fbeb40dc28e813eb2eb7a67af83a86; quote_3: bytes 4155..4253 sha256 f1bf6af1c02c6ce0bb4b1920b6a152dd0068b9d371a13866922ba0ec172c19c6"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Minkowski metric diag(1,-1,-1,-1).\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3): Lorentz matrices (Λᵀ η Λ = η) with det 1 and Λ⁰₀ > 0 (orthochronous).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\n-- Action of (Λ, σ): a common Lorentz transformation and a relabelling of slots.\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- Source §1: e is chiral if g e ≠ 𝒫 e for every g in SO⁺(1,3) × (allowed permutations).\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- S₂(pq) × S₂(ab): permutations of the slots (p,q,a,b) = (0,1,2,3) preserving {p,q}.\ndef pairPerms : Set (Equiv.Perm (Fin 4)) :=\n  {σ | ∀ i : Fin 4, ((σ i : ℕ) < 2 ↔ (i : ℕ) < 2)}\n\n-- Source (eq:family): p=(30,0,0,1), q=(20,0,0,-1), a_v=(10+s,A,0,d), b_v=(10-s,0,B,-d),\n-- A = √(4+t), B = √(4-t).\nnoncomputable def family (s t d : ℝ) : Fin 4 → Fin 4 → ℝ :=\n  ![![30, 0, 0, 1],\n    ![20, 0, 0, -1],\n    ![10 + s, Real.sqrt (4 + t), 0, d],\n    ![10 - s, 0, Real.sqrt (4 - t), -d]]\n\ndef wishpool_target_prop : Prop :=\n  ∀ s t d : ℝ, s ^ 2 + t ^ 2 + d ^ 2 = 1 → chiralWrt pairPerms (family s t d)\n",
+   "target_sha256": "871ffe53df2c0392215c14c8b02120f6fc14a7f6f36943063ea87957dd634fb7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "871ffe53df2c0392215c14c8b02120f6fc14a7f6f36943063ea87957dd634fb7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:27.211970616Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $v=(s,t,d)$ with $s^2+t^2+d^2=1$: $A=\\sqrt{4+t}$, $B=\\sqrt{4-t}$, $p=(30,0,0,1)$, $q=(20,0,0,-1)$, $a_v=(10+s,A,0,d)$, $b_v=(10-s,0,B,-d)$, $e_v=(p,q,a_v,b_v)$. Chirality with respect to $G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$ and parity $\\mathcal P$ as in §1: $ge\\ne\\mathcal Pe$ for all $g\\in G$.",
+     "domains": "$s,t,d\\in\\mathbb R$ with $s^2+t^2+d^2=1$.",
+     "quantifiers": "For all $(s,t,d)\\in S^2$, for all $\\Lambda\\in SO^+(1,3)$ and all allowed exchanges $\\sigma$: $(\\Lambda,\\sigma)e_v\\ne\\mathcal Pe_v$.",
+     "assumptions": "$s^2+t^2+d^2=1$.",
+     "conclusions": "$e_v$ is chiral.",
+     "boundaries": "All points of the sphere included, including $t=\\pm1$ where $A$ or $B$ equals $\\sqrt3$ and the poles $s=\\pm1$, $d=\\pm1$.",
+     "nonvacuity": "The sphere is nonempty, e.g. $v=(1,0,0)$ gives $p=(30,0,0,1),q=(20,0,0,-1),a=(11,2,0,0),b=(9,0,2,0)$.",
+     "why_useful": "Supplies the sphere of chiral events on which the Borsuk–Ulam argument of the main theorem runs; also reused for the many-momentum and permutation-group corollaries.",
+     "prerequisites": "Elementary Lorentz linear algebra: preservation of squared norms, structure of Minkowski isometries fixing the time–longitudinal plane (restriction to the transverse plane lies in O(2))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "An explicit two-sphere of chiral collision events",
+     "statement": "Take $G$, parity $\\mathcal P$ and chirality as in the main theorem ($G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$; $e$ is chiral iff $ge\\ne\\mathcal Pe$ for all $g\\in G$). For $v=(s,t,d)\\in\\mathbb R^3$ with $s^2+t^2+d^2=1$, put $A=\\sqrt{4+t}$, $B=\\sqrt{4-t}$ and $p=(30,0,0,1)$, $q=(20,0,0,-1)$, $a_v=(10+s,A,0,d)$, $b_v=(10-s,0,B,-d)$, $e_v=(p,q,a_v,b_v)$. Claim: for every such $v$, every $\\Lambda\\in SO^+(1,3)$ and every allowed exchange $\\sigma$, $(\\Lambda,\\sigma)e_v\\ne\\mathcal Pe_v$; that is, $e_v$ is chiral.",
+     "motivation": "The Borsuk–Ulam argument needs a whole 2-sphere of events that are all chiral, so that any common zero found on it is a chiral zero. This family supplies it and is reused in the later extensions.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof uses only elementary Lorentz linear algebra. Fixed squared masses of $p$ and $q$ and the structure of Minkowski isometries fixing the time–longitudinal plane limit what a symmetry that matches $e_v$ with $\\mathcal Pe_v$ could do. Such a map would restrict to an element of $O(2)$ on the transverse plane, and checking the resulting constraints on $a_v,b_v$ shows none exists, including at the points $t=\\pm1$ and the poles."
+    },
+    "zh": {
+     "title": "手性碰撞事件构成的显式二维球面",
+     "statement": "$G$、宇称 $\\mathcal P$ 与手性的定义同主定理（$G=SO^+(1,3)\\times S_2(pq)\\times S_2(ab)$；$e$ 为手性当且仅当对所有 $g\\in G$ 有 $ge\\ne\\mathcal Pe$）。对满足 $s^2+t^2+d^2=1$ 的 $v=(s,t,d)\\in\\mathbb R^3$，令 $A=\\sqrt{4+t}$，$B=\\sqrt{4-t}$，$p=(30,0,0,1)$，$q=(20,0,0,-1)$，$a_v=(10+s,A,0,d)$，$b_v=(10-s,0,B,-d)$，$e_v=(p,q,a_v,b_v)$。命题：对每个这样的 $v$、每个 $\\Lambda\\in SO^+(1,3)$ 及每个允许的交换 $\\sigma$，都有 $(\\Lambda,\\sigma)e_v\\ne\\mathcal Pe_v$，即 $e_v$ 是手性的。",
+     "motivation": "Borsuk–Ulam 论证需要一整个由手性事件构成的二维球面，使其上找到的任何公共零点都是手性零点。该族提供了这样的球面，并在后续推广中被复用。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "证明只用初等的洛伦兹线性代数。$p,q$ 的固定质量平方，以及固定时间–纵向平面的闵可夫斯基等距的结构，限制了把 $e_v$ 变为 $\\mathcal Pe_v$ 的对称所能做的事。这样的映射在横向平面上限制为 $O(2)$ 的元素，检验它对 $a_v,b_v$ 的约束即知不存在，包括 $t=\\pm1$ 与各极点处。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A concrete, self-contained computation with elementary linear algebra; everything else rests on it.",
+     "zh": "具体且自包含的计算，只需初等线性代数；其余结果都依赖它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`family s t d` reproduces eq. (family) row by row: p=(30,0,0,1), q=(20,0,0,-1), a=(10+s,√(4+t),0,d), b=(10−s,0,√(4−t),−d). On the sphere |t|≤1, so `Real.sqrt` is the honest square root. The statement '∀ s t d, s²+t²+d²=1 → chiralWrt pairPerms (family s t d)' is exactly Lemma 2 under the §1 definition of chirality with respect to SO⁺(1,3)×S₂(pq)×S₂(ab). It has no extra or missing hypotheses, and the sphere is nonempty."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "9bc83ba0411a1eefaa2b856a8cf40f05d6ec96621a23296f9fc126b267b7e48b",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "4842fa27addd957e8055a11ca1c87b6da748bd0edaef94ba23b443ef487a8590",
+    "audit_sha256": "a17da652399dc77b3a4f8dc4382ac5bfbdcc69015efb2c79f6f6a2c697f70056"
+   }
+  },
+  {
+   "id": "direct-e69ed0750062f6345cdfd782",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 8691..8920 sha256 4f6488ca763001253650e3dfebd0a08584028d7e32a17d30bd3f31f0cc490927; quote_2: bytes 9025..9088 sha256 09ae58421562ec24a404eca59386f874860cac5462a04642475abed670c8d467"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0}.\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\n-- Strictly future timelike: x⁰ > 0 and x² > 0.\ndef strictFT (x : Fin 4 → ℝ) : Prop :=\n  0 < x 0 ∧ 0 < mdot x x\n\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- Source §1: chirality.\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- Source §1: admissible variables (continuous on Ω, invariant, parity odd).\ndef admissibleWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (Ω : Set (Fin m → Fin 4 → ℝ))\n    (f : (Fin m → Fin 4 → ℝ) → ℝ) : Prop :=\n  ContinuousOn f Ω ∧\n  (∀ e ∈ Ω, ∀ Λ ∈ SOplus, ∀ σ ∈ H, f (act Λ σ e) = f e) ∧\n  (∀ e ∈ Ω, f (parityEv e) = -f e)\n\n-- S₂(pq) × S₂(ab) on slots (p,q,a,b) = (0,1,2,3).\ndef pairPerms : Set (Equiv.Perm (Fin 4)) :=\n  {σ | ∀ i : Fin 4, ((σ i : ℕ) < 2 ↔ (i : ℕ) < 2)}\n\ndef allEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | ∀ i, Vplus (e i)}\n\n-- Ω_coll.\ndef collEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | e ∈ allEvents ∧ mdot (e 0) (e 0) * mdot (e 1) (e 1) < (mdot (e 0) (e 1)) ^ 2}\n\n-- Strictly future-timelike collision events.\ndef strictCollEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | e ∈ collEvents ∧ ∀ i, strictFT (e i)}\n\n-- ... additionally requiring a future-timelike unobserved momentum k = p + q - a - b.\ndef completedCollEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | e ∈ strictCollEvents ∧ strictFT (e 0 + e 1 - e 2 - e 3)}\n\ndef twoVarObstruction (Ω : Set (Fin 4 → Fin 4 → ℝ)) : Prop :=\n  ∀ f₁ f₂ : (Fin 4 → Fin 4 → ℝ) → ℝ,\n    admissibleWrt pairPerms Ω f₁ → admissibleWrt pairPerms Ω f₂ →\n    ∃ e ∈ Ω, chiralWrt pairPerms e ∧ f₁ e = 0 ∧ f₂ e = 0\n\ndef wishpool_target_prop : Prop :=\n  twoVarObstruction strictCollEvents ∧ twoVarObstruction completedCollEvents\n",
+   "target_sha256": "7f59e784f9ee6fa9599135dcc700d4e06223708170991059ef4f437cce94eca0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7f59e784f9ee6fa9599135dcc700d4e06223708170991059ef4f437cce94eca0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:37.686260237Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (Minkowski product, $V_+$, $\\Omega_{coll}$, $G$, parity, chirality, admissibility on a domain). Strictly future timelike: $x^0>0$, $x^2>0$. $\\Omega_{strict}=\\{e\\in\\Omega_{coll}: p,q,a,b$ strictly future timelike$\\}$. $\\Omega_{comp}=\\{e\\in\\Omega_{strict}: k=p+q-a-b$ strictly future timelike$\\}$ (the unobserved momentum completing $p+q=a+b+k$).",
+     "domains": "$\\Omega\\in\\{\\Omega_{strict},\\Omega_{comp}\\}\\subseteq(\\mathbb R^4)^4$; $f_1,f_2:\\Omega\\to\\mathbb R$.",
+     "quantifiers": "For each such $\\Omega$, for all admissible $f_1,f_2$ on $\\Omega$, there exists a chiral $e\\in\\Omega$ with $f_1(e)=f_2(e)=0$.",
+     "assumptions": "$f_1,f_2$ continuous on $\\Omega$, $G$-invariant on $\\Omega$, parity odd on $\\Omega$.",
+     "conclusions": "Common zero at a chiral event of $\\Omega$.",
+     "boundaries": "Domains are open-type conditions (strict inequalities); no boundary events included.",
+     "nonvacuity": "The family $e_v$ lies in both domains: all momenta strictly future timelike and $k_v=(30,-A,-B,0)$ with $k_v^2=892>0$ (source proof).",
+     "why_useful": "Shows the lower bound is not an artefact of allowing lightlike/zero momenta or events without a physical completion; applies to physically realistic collision events.",
+     "prerequisites": "c2 (chiral sphere), antipodal identity, Borsuk–Ulam; computation of $k_v$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The obstruction persists for strictly timelike and momentum-completable collisions",
+     "statement": "Call $x$ strictly future timelike if $x^0>0$ and $x^2>0$. Let $\\Omega_{strict}$ be the set of $e=(p,q,a,b)\\in\\Omega_{coll}$ with all four momenta strictly future timelike, and $\\Omega_{comp}$ the subset where also $k=p+q-a-b$ is strictly future timelike (an unobserved momentum completing $p+q=a+b+k$). With $G$, parity, chirality and admissibility (continuous, $G$-invariant, parity-odd) as in the main theorem, for each $\\Omega\\in\\{\\Omega_{strict},\\Omega_{comp}\\}$ and all admissible $f_1,f_2:\\Omega\\to\\mathbb R$, there is a chiral $e\\in\\Omega$ with $f_1(e)=f_2(e)=0$.",
+     "motivation": "It shows the lower bound is not an artefact of allowing lightlike or zero momenta, or events with no physical completion. It applies to realistic collision events.",
+     "credit": "Haobo Ma and Wenlin Zhang. It uses Borsuk–Ulam and the chiral sphere of the paper.",
+     "contribution": "The same sphere $e_v$ works. All momenta are strictly future timelike, and $k_v=p+q-a_v-b_v=(30,-A,-B,0)$ has $k_v^2=900-(4+t)-(4-t)=892>0$, so $e_v$ lies in both domains. Both domains are invariant under $G$ and parity, so the odd map $v\\mapsto(f_1(e_v),f_2(e_v))$ has a zero by Borsuk–Ulam."
+    },
+    "zh": {
+     "title": "障碍在严格类时与可动量补全的碰撞事件上依然成立",
+     "statement": "若 $x^0>0$ 且 $x^2>0$，称 $x$ 为严格未来类时。令 $\\Omega_{strict}$ 为 $\\Omega_{coll}$ 中四个动量均严格未来类时的事件 $e=(p,q,a,b)$ 之集，$\\Omega_{comp}$ 为其中 $k=p+q-a-b$ 也严格未来类时（补全 $p+q=a+b+k$ 的未观测动量）的子集。$G$、宇称、手性与可容许性（连续、$G$-不变、奇宇称）同主定理。则对每个 $\\Omega\\in\\{\\Omega_{strict},\\Omega_{comp}\\}$ 及所有可容许的 $f_1,f_2:\\Omega\\to\\mathbb R$，存在手性事件 $e\\in\\Omega$ 使 $f_1(e)=f_2(e)=0$。",
+     "motivation": "这表明下界并非由允许光类或零动量、或没有物理补全的事件所造成，而是适用于现实的碰撞事件。",
+     "credit": "Haobo Ma 与 Wenlin Zhang，使用 Borsuk–Ulam 定理及本文的手性球面。",
+     "contribution": "同一球面 $e_v$ 即可。所有动量严格未来类时，且 $k_v=p+q-a_v-b_v=(30,-A,-B,0)$ 满足 $k_v^2=900-(4+t)-(4-t)=892>0$，故 $e_v$ 同在两个定义域内。两个定义域在 $G$ 与宇称下不变，因此奇映射 $v\\mapsto(f_1(e_v),f_2(e_v))$ 由 Borsuk–Ulam 定理有零点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct variant of the main theorem once the sphere and the computation of $k_v$ are in hand.",
+     "zh": "在有了球面与 $k_v$ 的计算后，是主定理的直接变体。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e516798c9faf391230a84ed6"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1f4b86d1e74e418c1d624528"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`strictCollEvents` is Ω_coll with every momentum strictly future timelike. `completedCollEvents` additionally requires the completing momentum k=p+q−a−b to be strictly future timelike. These match the two subdomains of Corollary 3, and both are G- and parity-stable. The conclusion `twoVarObstruction` is the same two-variable common-chiral-zero statement as the theorem, with admissibility relative to the subdomain. So the Lean statement is exactly the corollary."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "2651d206d5bc5f9048e3f8ed9177f2c686699165bbcedb663f684f06cf62e1ae",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "98fefa05a1019d721777336dd0d1c7ed6dc53b26f77ad1ac4f19d28ec8735df4",
+    "audit_sha256": "3b2af57b53db22dc89ada3fc0be4e9f7779daa2c155e380a78f8defb6dfaf86c"
+   }
+  },
+  {
+   "id": "direct-42bd7be7fd9cc1420a09bc79",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 9334..9781 sha256 5218d23dc025a9f9065c0c732dd493d3bcfc2091ea210412361a676caa06e955"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0}.\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\n-- Strictly future timelike: x⁰ > 0 and x² > 0.\ndef strictFT (x : Fin 4 → ℝ) : Prop :=\n  0 < x 0 ∧ 0 < mdot x x\n\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- Source §1: chirality relative to SO⁺(1,3) × H.\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- Continuous, SO⁺(1,3) × H-invariant, parity-odd real variable on Ω.\ndef admissibleWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (Ω : Set (Fin m → Fin 4 → ℝ))\n    (f : (Fin m → Fin 4 → ℝ) → ℝ) : Prop :=\n  ContinuousOn f Ω ∧\n  (∀ e ∈ Ω, ∀ Λ ∈ SOplus, ∀ σ ∈ H, f (act Λ σ e) = f e) ∧\n  (∀ e ∈ Ω, f (parityEv e) = -f e)\n\n-- S₂ × Sₙ: permutations of the n+2 slots preserving the first pair {0,1}\n-- (hence also the block {2,…,n+1} of n interchangeable momenta).\ndef pairBlockPerms (n : ℕ) : Set (Equiv.Perm (Fin (n + 2))) :=\n  {σ | ∀ i : Fin (n + 2), ((σ i : ℕ) < 2 ↔ (i : ℕ) < 2)}\n\n-- Full forward-cone domain V₊^(n+2).\ndef allEventsN (n : ℕ) : Set (Fin (n + 2) → Fin 4 → ℝ) :=\n  {e | ∀ i, Vplus (e i)}\n\n-- Collision subclass defined by the first pair: p² q² < (p·q)².\ndef collEventsN (n : ℕ) : Set (Fin (n + 2) → Fin 4 → ℝ) :=\n  {e | e ∈ allEventsN n ∧ mdot (e 0) (e 0) * mdot (e 1) (e 1) < (mdot (e 0) (e 1)) ^ 2}\n\n-- Strictly timelike collisions admitting a future-timelike unobserved completion\n-- k = p + q - (sum of the n further momenta).\ndef completedCollEventsN (n : ℕ) : Set (Fin (n + 2) → Fin 4 → ℝ) :=\n  {e | e ∈ collEventsN n ∧ (∀ i, strictFT (e i)) ∧\n    strictFT (e 0 + e 1 - ∑ i ∈ Finset.univ.filter (fun i : Fin (n + 2) => 2 ≤ (i : ℕ)), e i)}\n\ndef twoVarObstructionN (n : ℕ) (Ω : Set (Fin (n + 2) → Fin 4 → ℝ)) : Prop :=\n  ∀ f₁ f₂ : (Fin (n + 2) → Fin 4 → ℝ) → ℝ,\n    admissibleWrt (pairBlockPerms n) Ω f₁ → admissibleWrt (pairBlockPerms n) Ω f₂ →\n    ∃ e ∈ Ω, chiralWrt (pairBlockPerms n) e ∧ f₁ e = 0 ∧ f₂ e = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    twoVarObstructionN n (allEventsN n) ∧\n    twoVarObstructionN n (collEventsN n) ∧\n    twoVarObstructionN n (completedCollEventsN n)\n",
+   "target_sha256": "62563e1ea072001e9fb0668560f6f033f5b0f3805489bd94ad6093c69d3822d1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "62563e1ea072001e9fb0668560f6f033f5b0f3805489bd94ad6093c69d3822d1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:47.018275495Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Events are $(n+2)$-tuples $(p,q,c_1,\\dots,c_n)$ of vectors in $\\mathbb R^4$. Group $SO^+(1,3)\\times S_2\\times S_n$: common proper orthochronous Lorentz transformation, exchange within $\\{p,q\\}$, arbitrary permutation of the $n$ further momenta. Chirality, parity, admissibility as in §1 relative to this group. Domains: $V_+^{n+2}$; collision subclass $p^2q^2<(p\\cdot q)^2$; strictly timelike collisions (all momenta $x^0>0,x^2>0$) with $k=p+q-\\sum_j c_j$ strictly future timelike.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$; events in $(\\mathbb R^4)^{n+2}$; $f_1,f_2$ real-valued on the domain.",
+     "quantifiers": "For all $n\\ge2$, for each of the three domains, for all admissible $f_1,f_2$, there exists a chiral event in the domain with $f_1=f_2=0$.",
+     "assumptions": "$n\\ge2$; $f_1,f_2$ continuous on the domain, invariant under $SO^+(1,3)\\times S_2\\times S_n$, parity odd.",
+     "conclusions": "Common zero at a chiral event, on each of the three domains.",
+     "boundaries": "$n=2$ included (recovers the four-momentum theorem). $n=0,1$ excluded.",
+     "nonvacuity": "Source proof: append $r=n-2$ markers $c_j=((r+1)^{-1},0,0,0)$ to $e_v$; all momenta strictly future timelike, completion $k_{v,r}^2=833+(58r+59)/(r+1)^2>833$.",
+     "why_useful": "Answers the lower-bound part of LHG §2.5 $S_2\\times S_n$ extension: three is a lower bound for all $n\\ge2$, also with timelike completion.",
+     "prerequisites": "c2, the mass separation $75\\le a_v^2,b_v^2\\le121$ vs marker squared masses $\\le1$, antipodal identity, Borsuk–Ulam."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Obstruction with an interchangeable pair and $n\\ge2$ further interchangeable momenta",
+     "statement": "Fix $n\\ge2$. Events are $(p,q,c_1,\\dots,c_n)\\in(\\mathbb R^4)^{n+2}$. The group $SO^+(1,3)\\times S_2\\times S_n$ acts by a common Lorentz transformation, exchange of $p,q$, and arbitrary permutations of the $c_j$. Parity, chirality and admissibility (continuous, invariant, parity-odd) are relative to this group. Consider three domains: $V_+^{n+2}$; its collision subclass $p^2q^2<(p\\cdot q)^2$; and the strictly timelike collisions (all momenta $x^0>0$, $x^2>0$) with $k=p+q-\\sum_jc_j$ strictly future timelike. On each domain, any two admissible real variables have a common zero at a chiral event.",
+     "motivation": "It extends the lower bound of three to the $S_2\\times S_n$ setting of LHG §2.5 for every $n\\ge2$, including with a timelike completion.",
+     "credit": "Haobo Ma and Wenlin Zhang; the setting comes from §2.5 of Lester, Haddadin and Gripaios.",
+     "contribution": "Append $r=n-2$ marker momenta $c_j=((r+1)^{-1},0,0,0)$ to $e_v$. Their squared masses are at most $1$, while $75\\le a_v^2,b_v^2\\le121$, so the group cannot mix markers with $a_v,b_v$ and chirality persists. The completion satisfies $k_{v,r}^2=833+(58r+59)/(r+1)^2>833$, so the family lies in all three domains. Borsuk–Ulam then gives the common zero as before."
+    },
+    "zh": {
+     "title": "一对可交换动量加 $n\\ge2$ 个可交换动量时的障碍",
+     "statement": "固定 $n\\ge2$。事件为 $(p,q,c_1,\\dots,c_n)\\in(\\mathbb R^4)^{n+2}$。群 $SO^+(1,3)\\times S_2\\times S_n$ 通过公共洛伦兹变换、$p,q$ 的交换以及 $c_j$ 的任意置换作用。宇称、手性与可容许性（连续、不变、奇宇称）均相对该群。考虑三个定义域：$V_+^{n+2}$；其碰撞子类 $p^2q^2<(p\\cdot q)^2$；以及严格类时碰撞（所有动量满足 $x^0>0$、$x^2>0$）且 $k=p+q-\\sum_jc_j$ 严格未来类时。在每个定义域上，任意两个可容许实变量在某个手性事件上有公共零点。",
+     "motivation": "它把下界三推广到 LHG §2.5 的 $S_2\\times S_n$ 情形（对每个 $n\\ge2$），包括带类时补全的情形。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；设定来自 Lester、Haddadin 与 Gripaios 的 §2.5。",
+     "contribution": "在 $e_v$ 后附加 $r=n-2$ 个标记动量 $c_j=((r+1)^{-1},0,0,0)$。它们的质量平方至多为 $1$，而 $75\\le a_v^2,b_v^2\\le121$，故群不能把标记与 $a_v,b_v$ 混合，手性得以保持。补全满足 $k_{v,r}^2=833+(58r+59)/(r+1)^2>833$，因此该族落在三个定义域内。随后同样由 Borsuk–Ulam 得到公共零点。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Extends the construction by marker momenta; needs the sphere and the timelike variant.",
+     "zh": "通过标记动量推广该构造；依赖球面与类时变体。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1f4b86d1e74e418c1d624528"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-e69ed0750062f6345cdfd782"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Events have n+2 slots: the pair is slots 0 and 1, and the n further momenta are slots 2..n+1. `pairBlockPerms n` is the stabiliser of {0,1} and therefore of the complementary block, which is exactly S₂×Sₙ. The three domains are: (a) the full forward cone V₊^{n+2}; (b) the collision subclass defined by the first pair; (c) strictly timelike collisions with k=p+q−Σ_{i≥2}e_i strictly future timelike. These match the corollary's three sentences, and (c) matches the proof's $k_{v,r}$. The statement is quantified over all n ≥ 2 with the two-variable obstruction on each domain, and it is neither weaker nor stronger than the source."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "fd4ea0a8e57ceecf16d80d8578891ee7be413a9dacdff6cd310837818d947849",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "1eb0ab3b08b0167fca1af92493f08f2b20c36462102a24f1baa7fbbf1505b0db",
+    "audit_sha256": "71edc824f06328d82c71b5b3c81e3cd12537e3efc687ef9074dc1958cdc28394"
+   }
+  },
+  {
+   "id": "direct-a1468ca6366bc70e53381226",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 10644..10935 sha256 2ed6d067ba23a74f0bb02f720844dc05c84726ca1be15f065de870736cfebb23"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0}.\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\n-- Strictly future timelike: x⁰ > 0 and x² > 0.\ndef strictFT (x : Fin 4 → ℝ) : Prop :=\n  0 < x 0 ∧ 0 < mdot x x\n\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- H-chiral: g e ≠ 𝒫 e for every g ∈ SO⁺(1,3) × H.\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- Continuous, SO⁺(1,3) × H-invariant, parity-odd real variable on Ω.\ndef admissibleWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (Ω : Set (Fin m → Fin 4 → ℝ))\n    (f : (Fin m → Fin 4 → ℝ) → ℝ) : Prop :=\n  ContinuousOn f Ω ∧\n  (∀ e ∈ Ω, ∀ Λ ∈ SOplus, ∀ σ ∈ H, f (act Λ σ e) = f e) ∧\n  (∀ e ∈ Ω, f (parityEv e) = -f e)\n\ndef twoVarObstruction {m : ℕ} (H : Set (Equiv.Perm (Fin m)))\n    (Ω : Set (Fin m → Fin 4 → ℝ)) : Prop :=\n  ∀ f₁ f₂ : (Fin m → Fin 4 → ℝ) → ℝ,\n    admissibleWrt H Ω f₁ → admissibleWrt H Ω f₂ →\n    ∃ e ∈ Ω, chiralWrt H e ∧ f₁ e = 0 ∧ f₂ e = 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, ∀ hN : 4 ≤ N, ∀ H : Subgroup (Equiv.Perm (Fin N)),\n    Equiv.swap (⟨2, by omega⟩ : Fin N) ⟨3, by omega⟩ ∈ H →\n      twoVarObstruction (H : Set (Equiv.Perm (Fin N))) {e | ∀ i, Vplus (e i)} ∧\n      twoVarObstruction (H : Set (Equiv.Perm (Fin N))) {e | ∀ i, strictFT (e i)}\n",
+   "target_sha256": "93d93dd45284f689add0b0e7dce770bceee01fddd5924f8a06ce49b4b9f27b21",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "93d93dd45284f689add0b0e7dce770bceee01fddd5924f8a06ce49b4b9f27b21",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:47:56.915324207Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Events in $(\\mathbb R^4)^N$; $SO^+(1,3)\\times H$ acts by common Lorentz transformation and slot permutations in $H$. $H$-chiral: $ge\\ne\\mathcal Pe$ for every $g\\in SO^+(1,3)\\times H$. Admissible: continuous on the domain, $SO^+(1,3)\\times H$-invariant, parity odd. Strictly future timelike: $x^0>0$, $x^2>0$.",
+     "domains": "$N\\in\\mathbb N$, $N\\ge4$; $H$ a subgroup of $S_N$; domains $V_+^N$ and (strictly future timelike)$^N$; $f_1,f_2$ real-valued.",
+     "quantifiers": "For all $N\\ge4$, all subgroups $H\\le S_N$ containing the transposition of slots 3 and 4, for each domain, for all admissible $f_1,f_2$, there exists an $H$-chiral event in the domain with $f_1=f_2=0$.",
+     "assumptions": "$N\\ge4$; $(3\\,4)\\in H$; $f_1,f_2$ continuous, invariant, parity odd on the domain.",
+     "conclusions": "Common zero at an $H$-chiral event, on $V_+^N$ and on the strictly timelike subdomain.",
+     "boundaries": "$N=4$ included; $H$ may be all of $S_N$. Cases $H=S_N$ and $S_m\\times S_n$ ($m,n\\ge2$, after relabelling) are specializations.",
+     "nonvacuity": "Source proof: $e_v$ with $N-4$ markers; $p,q$ fixed by unique squared masses 899 and 399, the pair separated from markers by mass; all momenta strictly future timelike.",
+     "why_useful": "Gives lower bound three for fully interchangeable collections (e.g. LHG §5.2.8 $S_{19}$ and §5.4 $S_{28}$ settings) and for two-block groups.",
+     "prerequisites": "c2, c4 marker construction, antipodal identity, Borsuk–Ulam."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Obstruction for any permutation group containing a transposition ($N\\ge4$)",
+     "statement": "Let $N\\ge4$ and let $H\\le S_N$ contain the transposition of the third and fourth slots. Events are $e\\in(\\mathbb R^4)^N$; $SO^+(1,3)\\times H$ acts by a common Lorentz transformation and slot permutations in $H$. An event is $H$-chiral if $ge\\ne\\mathcal Pe$ for all $g\\in SO^+(1,3)\\times H$. Admissible variables are continuous, $SO^+(1,3)\\times H$-invariant and parity-odd. On $V_+^N$, and also on the domain where every momentum is strictly future timelike ($x^0>0$, $x^2>0$), any two admissible real variables have a common zero at an $H$-chiral event.",
+     "motivation": "It gives the lower bound three for fully interchangeable collections (for example the $S_{19}$ and $S_{28}$ settings of LHG §5.2.8 and §5.4) and for two-block groups $S_m\\times S_n$.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "Embed $e_v$ in slots 1–4 and fill the other $N-4$ slots with marker momenta. The masses of $p,q$ are fixed to unique squared values 899 and 399, and the pair is separated from the markers by mass. Hence any $H$ symmetry acts within the pair of the third and fourth slots as in the original construction, and chirality is retained. All momenta are strictly future timelike, and Borsuk–Ulam finishes the argument."
+    },
+    "zh": {
+     "title": "含对换的任意置换群的障碍（$N\\ge4$）",
+     "statement": "设 $N\\ge4$，$H\\le S_N$ 含第三与第四个槽位的对换。事件为 $e\\in(\\mathbb R^4)^N$；$SO^+(1,3)\\times H$ 通过公共洛伦兹变换与 $H$ 中的槽位置换作用。若对所有 $g\\in SO^+(1,3)\\times H$ 都有 $ge\\ne\\mathcal Pe$，则称事件为 $H$-手性的。可容许变量要求连续、$SO^+(1,3)\\times H$-不变且奇宇称。在 $V_+^N$ 上，以及在所有动量严格未来类时（$x^0>0$，$x^2>0$）的定义域上，任意两个可容许实变量在某个 $H$-手性事件上有公共零点。",
+     "motivation": "它给出完全可交换集合（例如 LHG §5.2.8 与 §5.4 的 $S_{19}$、$S_{28}$ 情形）以及两块群 $S_m\\times S_n$ 的下界三。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "把 $e_v$ 嵌入槽位 1–4，其余 $N-4$ 个槽位填入标记动量。$p,q$ 的质量平方取唯一值 899 与 399，且该对与标记动量按质量分开。因此任何 $H$ 中的对称在第三、第四槽位上的作用与原构造一致，手性得以保持。所有动量严格未来类时，最后由 Borsuk–Ulam 完成论证。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement, over arbitrary subgroups $H$ and $N$, needing the marker construction and mass bookkeeping.",
+     "zh": "最一般的陈述，涉及任意子群 $H$ 与 $N$，需要标记构造与质量的细致核对。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1f4b86d1e74e418c1d624528"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-42bd7be7fd9cc1420a09bc79"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The quantification over N ≥ 4 and every `Subgroup (Equiv.Perm (Fin N))` containing `Equiv.swap ⟨2,_⟩ ⟨3,_⟩` correctly renders 'H ≤ S_N contains the transposition of the third and fourth slots' with 0-based indices. The two domains are V₊^N and (strictly future timelike)^N, as the source states; no collision condition is imposed, as in the source. The H-chirality and admissibility relative to SO⁺(1,3)×H match, so the statement is exactly the corollary's main claim."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "7dd5b27ca5cdce0824af131b8e9334a3f65887b8ab7c389fb50059de84967bd8",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "88b97020d52709a740fe4eae81485a47db95f60e8f56826319d06b2c5a08fdfd",
+    "audit_sha256": "85ef574e837372d8f985cc14b2025b51f18e4c3274d83d046654437b6253bf36"
+   }
+  },
+  {
+   "id": "direct-650f36cd2ac9a8d8b1f44d90",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 11646..11909 sha256 a261e60b84f2251fa00d49a23bf6b60df6b855c390e9bbbc80e593075e0072e3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0}.\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\ndef act {m : ℕ} (Λ : Matrix (Fin 4) (Fin 4) ℝ) (σ : Equiv.Perm (Fin m))\n    (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => Λ *ᵥ e (σ i)\n\n-- Source §1: chirality.\ndef chiralWrt {m : ℕ} (H : Set (Equiv.Perm (Fin m))) (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, ∀ σ ∈ H, act Λ σ e ≠ parityEv e\n\n-- S₂(pq) × S₂(ab) on slots (p,q,a,b) = (0,1,2,3).\ndef pairPerms : Set (Equiv.Perm (Fin 4)) :=\n  {σ | ∀ i : Fin 4, ((σ i : ℕ) < 2 ↔ (i : ℕ) < 2)}\n\ndef allEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | ∀ i, Vplus (e i)}\n\n-- Ω_coll.\ndef collEvents : Set (Fin 4 → Fin 4 → ℝ) :=\n  {e | e ∈ allEvents ∧ mdot (e 0) (e 0) * mdot (e 1) (e 1) < (mdot (e 0) (e 1)) ^ 2}\n\n-- G-invariance and parity oddness on Ω, for a variable with values in a ring R.\ndef invOdd {R : Type} [Neg R] (Ω : Set (Fin 4 → Fin 4 → ℝ))\n    (f : (Fin 4 → Fin 4 → ℝ) → R) : Prop :=\n  (∀ e ∈ Ω, ∀ Λ ∈ SOplus, ∀ σ ∈ pairPerms, f (act Λ σ e) = f e) ∧\n  (∀ e ∈ Ω, f (parityEv e) = -f e)\n\ndef scalarStatement (Ω : Set (Fin 4 → Fin 4 → ℝ)) : Prop :=\n  -- a continuous invariant parity-odd complex scalar vanishes on some chiral event\n  (∀ f : (Fin 4 → Fin 4 → ℝ) → ℂ, ContinuousOn f Ω → invOdd Ω f →\n      ∃ e ∈ Ω, chiralWrt pairPerms e ∧ f e = 0) ∧\n  -- without continuity, one invariant parity-odd real variable is sufficient\n  (∃ f : (Fin 4 → Fin 4 → ℝ) → ℝ, invOdd Ω f ∧\n      ∀ e ∈ Ω, chiralWrt pairPerms e → f e ≠ 0)\n\ndef wishpool_target_prop : Prop :=\n  scalarStatement allEvents ∧ scalarStatement collEvents\n",
+   "target_sha256": "947561c5a9023996741e88ec6f5e0aeea61ef05f7433f58fbe1fcc75157ccbb8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "947561c5a9023996741e88ec6f5e0aeea61ef05f7433f58fbe1fcc75157ccbb8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:48:05.984186318Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $\\Omega_{all}$, $\\Omega_{coll}$, $G$, parity, chirality. A complex scalar $f:\\Omega\\to\\mathbb C$ is continuous invariant parity-odd if continuous on $\\Omega$, $G$-invariant and $f(\\mathcal Pe)=-f(e)$. Sufficient: no zero on a chiral event.",
+     "domains": "$\\Omega\\in\\{\\Omega_{all},\\Omega_{coll}\\}$; $f:\\Omega\\to\\mathbb C$ (first part), $f:\\Omega\\to\\mathbb R$ (second part).",
+     "quantifiers": "(i) For all continuous invariant parity-odd $f:\\Omega\\to\\mathbb C$ there exists a chiral $e\\in\\Omega$ with $f(e)=0$. (ii) There exists an invariant parity-odd $f:\\Omega\\to\\mathbb R$ (not necessarily continuous) with $f(e)\\ne0$ for every chiral $e\\in\\Omega$.",
+     "assumptions": "(i) continuity, invariance, oddness. (ii) none (existence claim).",
+     "conclusions": "(i) a chiral zero exists; (ii) a discontinuous sufficient single real variable exists.",
+     "boundaries": "Real scalars are the special case of zero imaginary part of (i).",
+     "nonvacuity": "(i) continuous invariant odd complex scalars exist (e.g. $X_1+iX_2$ from LHG triples, or 0); (ii) is an existence statement whose witness is the 'first nonzero component' of a sufficient triple (LHG §6.1.1 (226)).",
+     "why_useful": "Rules out the first skeptic's scalar alternative of LHG §6.1 on these domains, even for a complex scalar, and shows continuity is essential to the lower bound.",
+     "prerequisites": "c1 applied to real and imaginary parts; LHG §5.1 sufficient triples and the construction (226) of LHG §6.1.1 for the discontinuous variable."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No continuous complex scalar is sufficient, but a discontinuous real one is",
+     "statement": "With $\\Omega\\in\\{\\Omega_{all},\\Omega_{coll}\\}$, $G$, parity and chirality as in the main theorem: (i) every continuous, $G$-invariant, parity-odd $f:\\Omega\\to\\mathbb C$ (so $f(\\mathcal Pe)=-f(e)$) vanishes at some chiral event of $\\Omega$; in particular no continuous real or complex scalar is sufficient. (ii) Without continuity, there is a $G$-invariant parity-odd $f:\\Omega\\to\\mathbb R$ with $f(e)\\ne0$ for every chiral $e\\in\\Omega$.",
+     "motivation": "It rules out the alternative of a single complex scalar replacing three real variables (LHG §6.1) and shows continuity is essential for the lower bound.",
+     "credit": "Part (i) is by Haobo Ma and Wenlin Zhang. The discontinuous construction in (ii) is from Lester, Haddadin and Gripaios, §6.1.1 (226), reproduced by the authors.",
+     "contribution": "For (i), apply the main theorem to the real and imaginary parts, which are admissible real variables, and get a common chiral zero. For (ii), take the first nonzero component of a sufficient triple (the LHG §5.1 triples), which is invariant and odd, discontinuous, and nonzero at every chiral event."
+    },
+    "zh": {
+     "title": "连续复标量不能充分，但不连续实变量可以",
+     "statement": "设 $\\Omega\\in\\{\\Omega_{all},\\Omega_{coll}\\}$，$G$、宇称与手性同主定理。(i) 每个连续、$G$-不变、奇宇称（$f(\\mathcal Pe)=-f(e)$）的 $f:\\Omega\\to\\mathbb C$ 在 $\\Omega$ 的某个手性事件上为零；特别地，没有连续的实或复标量是充分的。(ii) 若不要求连续，则存在 $G$-不变的奇宇称 $f:\\Omega\\to\\mathbb R$，对 $\\Omega$ 中每个手性事件 $e$ 都有 $f(e)\\ne0$。",
+     "motivation": "它排除了用单个复标量取代三个实变量的可能（LHG §6.1），并表明连续性对下界是本质的。",
+     "credit": "(i) 由 Haobo Ma 与 Wenlin Zhang 证明；(ii) 中的不连续构造来自 Lester、Haddadin 与 Gripaios 的 §6.1.1 (226)，由作者重述。",
+     "contribution": "对 (i)，对实部与虚部（它们是可容许实变量）应用主定理，得到公共手性零点。对 (ii)，取充分三元组（LHG §5.1）的第一个非零分量，它不变、奇、不连续，且在每个手性事件上非零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the main theorem plus a cited construction.",
+     "zh": "主定理的简短推论，加上一个引用的构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e516798c9faf391230a84ed6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) states that every ContinuousOn, G-invariant, parity-odd f : Event → ℂ has a zero at a chiral event of Ω. The real case is the trivial special case via ℝ ↪ ℂ, as the source notes. Part (ii) asserts a G-invariant, parity-odd real f (with no continuity requirement) that is nonzero at every chiral event of Ω. That is precisely 'if continuity is dropped, one real variable is sufficient'. Both parts are asserted for Ω_all and Ω_coll ('either four-momentum domain'), and the definitions are shared with c1."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "c5d9f3a8de4d5d15f9782944330953a6580ea020968f8fc897a3df7b4a75e4ed",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "9977ca0c32636a81f591c8fef0549cdcadd445a17e404530eb5db508598d5002",
+    "audit_sha256": "fe277869110e317c01122b631e744c8b8c94fed4a924aa6082b93500466566b8"
+   }
+  },
+  {
+   "id": "direct-169780dd23e245ef94819964",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f05266dc2f52003897185076ab586213943746d819f2b869f3d82e573a7ed5f1",
+    "bytes": 18917,
+    "locator": "quote_1: bytes 12521..12726 sha256 2e3daef002fa2ce50005ac2ef8263d9f3c447591abceab74559112bfd205d64a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §1: Minkowski product x·y = x⁰y⁰ - x¹y¹ - x²y² - x³y³.\ndef mdot (x y : Fin 4 → ℝ) : ℝ :=\n  x 0 * y 0 - x 1 * y 1 - x 2 * y 2 - x 3 * y 3\n\n-- Source §1: forward-causal cone V₊ = {x ∈ ℝ⁴ : x⁰ ≥ 0, x² ≥ 0}.\ndef Vplus (x : Fin 4 → ℝ) : Prop :=\n  0 ≤ x 0 ∧ 0 ≤ mdot x x\n\ndef eta : Matrix (Fin 4) (Fin 4) ℝ :=\n  Matrix.diagonal ![1, -1, -1, -1]\n\n-- SO⁺(1,3).\ndef SOplus : Set (Matrix (Fin 4) (Fin 4) ℝ) :=\n  {Λ | Λᵀ * eta * Λ = eta ∧ Λ.det = 1 ∧ 0 < Λ 0 0}\n\n-- Source §1: parity 𝒫x = (x⁰,-x¹,-x²,-x³).\ndef parity (x : Fin 4 → ℝ) : Fin 4 → ℝ :=\n  fun μ => if μ = 0 then x μ else -x μ\n\ndef parityEv {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Fin m → Fin 4 → ℝ :=\n  fun i => parity (e i)\n\n-- Labelled chirality (no permutation symmetry): Λ e ≠ 𝒫 e for every Λ ∈ SO⁺(1,3).\ndef labelledChiral {m : ℕ} (e : Fin m → Fin 4 → ℝ) : Prop :=\n  ∀ Λ ∈ SOplus, (fun i => Λ *ᵥ e i) ≠ parityEv e\n\n-- D(e) = det[p q a b]: the 4×4 matrix whose columns are the four momenta.\ndef detVar (e : Fin 4 → Fin 4 → ℝ) : ℝ :=\n  (Matrix.of fun μ i => e i μ).det\n\ndef wishpool_target_prop : Prop :=\n  -- D is continuous, Lorentz invariant, parity odd, and sufficient on V₊⁴\n  (Continuous detVar ∧\n    (∀ e : Fin 4 → Fin 4 → ℝ, ∀ Λ ∈ SOplus, detVar (fun i => Λ *ᵥ e i) = detVar e) ∧\n    (∀ e : Fin 4 → Fin 4 → ℝ, detVar (parityEv e) = -detVar e) ∧\n    (∀ e : Fin 4 → Fin 4 → ℝ, (∀ i, Vplus (e i)) → labelledChiral e → detVar e ≠ 0)) ∧\n  -- at most three forward-causal momenta: every event is achiral\n  (∀ k : ℕ, k ≤ 3 → ∀ e : Fin k → Fin 4 → ℝ, (∀ i, Vplus (e i)) → ¬ labelledChiral e)\n",
+   "target_sha256": "36423f71b4a1fa400721d497fa2e3a0033144d2cb659e15e4a2fb81794b2e19c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "36423f71b4a1fa400721d497fa2e3a0033144d2cb659e15e4a2fb81794b2e19c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:48:15.530502754Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Forward-causal: $x\\in V_+$ ($x^0\\ge0$, $x^2\\ge0$). With no permutation symmetry, $e$ is chiral iff $\\Lambda e\\ne\\mathcal Pe$ for all $\\Lambda\\in SO^+(1,3)$ (acting componentwise). $D(e)=\\det[p\\ q\\ a\\ b]$, the determinant of the $4\\times4$ matrix with the momenta as columns.",
+     "domains": "$e\\in(\\mathbb R^4)^4$ with all momenta in $V_+$; for the second part $e\\in(\\mathbb R^4)^k$, $k\\le3$, all momenta in $V_+$.",
+     "quantifiers": "(i) $D$ is continuous, for all $e$ and $\\Lambda\\in SO^+(1,3)$ $D(\\Lambda e)=D(e)$, for all $e$ $D(\\mathcal Pe)=-D(e)$, and for all $e\\in V_+^4$ chiral, $D(e)\\ne0$. (ii) For all $k\\le3$ and all $e\\in V_+^k$, there exists $\\Lambda\\in SO^+(1,3)$ with $\\Lambda e=\\mathcal Pe$.",
+     "assumptions": "Momenta forward-causal; no permutation symmetry.",
+     "conclusions": "$D$ is a continuous Lorentz-invariant parity-odd variable with no zero on chiral labelled events; every event of at most three forward-causal momenta is achiral.",
+     "boundaries": "$k=0$ (empty event) and zero momenta included; events on a single null ray included.",
+     "nonvacuity": "Chiral labelled events exist (e.g. $e_v$, whose determinant is nonzero); $V_+^k$ is nonempty.",
+     "why_useful": "Shows the three-variable lower bound is caused by the permutation symmetry: without it one continuous variable suffices, and fewer than four momenta never carry chirality.",
+     "prerequisites": "Multiplicativity of determinants; existence of a spacelike vector orthogonal to a ≤3-dimensional span containing a timelike vector; reflection arguments."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Labelled momenta: the determinant suffices, and at most three momenta are achiral",
+     "statement": "Let momenta be forward-causal ($x\\in V_+$) and have no permutation symmetry, so $e$ is chiral iff $\\Lambda e\\ne\\mathcal Pe$ for all $\\Lambda\\in SO^+(1,3)$ (acting on each momentum). Let $D(e)=\\det[p\\ q\\ a\\ b]$ (momenta as columns). (i) $D$ is continuous, $D(\\Lambda e)=D(e)$ for $\\Lambda\\in SO^+(1,3)$, $D(\\mathcal Pe)=-D(e)$, and $D(e)\\ne0$ for every chiral $e\\in V_+^4$. So $D$ is a sufficient single continuous variable. (ii) For $k\\le3$ and every $e\\in V_+^k$ there is $\\Lambda\\in SO^+(1,3)$ with $\\Lambda e=\\mathcal Pe$; every such event is achiral.",
+     "motivation": "It shows the three-variable lower bound is caused by the permutation symmetry: with labelled momenta one continuous variable suffices, and fewer than four momenta carry no chirality.",
+     "credit": "Haobo Ma and Wenlin Zhang.",
+     "contribution": "(i) follows from multiplicativity of the determinant: Lorentz transformations in $SO^+(1,3)$ have determinant 1 and parity has determinant $-1$. If $D(e)=0$ the momenta span a proper subspace, and a reflection argument produces a Lorentz map equal to $\\mathcal P$ on them, so $e$ is achiral. (ii) For $k\\le3$ the span is at most 3-dimensional and contains a timelike vector when nonzero. A spacelike vector orthogonal to the span exists, and a Lorentz map built from reflections realises $\\mathcal P$ on it."
+    },
+    "zh": {
+     "title": "带标号动量：行列式即为充分变量，且至多三个动量时皆非手性",
+     "statement": "设动量均为前向因果的（$x\\in V_+$）且无置换对称，则 $e$ 为手性当且仅当对所有 $\\Lambda\\in SO^+(1,3)$（作用于每个动量）有 $\\Lambda e\\ne\\mathcal Pe$。令 $D(e)=\\det[p\\ q\\ a\\ b]$（动量为列）。(i) $D$ 连续，对 $\\Lambda\\in SO^+(1,3)$ 有 $D(\\Lambda e)=D(e)$，$D(\\mathcal Pe)=-D(e)$，且对 $V_+^4$ 中每个手性事件 $e$ 都有 $D(e)\\ne0$。因此 $D$ 是充分的单个连续变量。(ii) 对 $k\\le3$ 及每个 $e\\in V_+^k$，存在 $\\Lambda\\in SO^+(1,3)$ 使 $\\Lambda e=\\mathcal Pe$；这样的事件都是非手性的。",
+     "motivation": "它表明三变量下界源于置换对称：带标号动量时一个连续变量就够了，且少于四个动量不携带手性。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。",
+     "contribution": "(i) 由行列式的乘性得出：$SO^+(1,3)$ 中的洛伦兹变换行列式为 1，宇称的行列式为 $-1$。若 $D(e)=0$，动量张成真子空间，通过反射论证得到在其上等于 $\\mathcal P$ 的洛伦兹映射，故 $e$ 非手性。(ii) 当 $k\\le3$，张成空间维数至多为 3，且非零时含类时向量。存在与该张成空间正交的类空向量，由反射构成的洛伦兹映射可在其上实现 $\\mathcal P$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained linear algebra with no topology; a good first target to see where the permutation symmetry matters.",
+     "zh": "自包含的线性代数，不涉及拓扑；是了解置换对称起何作用的良好起点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`detVar` is the determinant of the matrix whose columns are p, q, a, b. The Lean asserts that D is continuous, SO⁺(1,3)-invariant, parity odd, and nonzero at every labelled-chiral forward-causal event. This is exactly the claim that D is a sufficient single continuous variable when there is no permutation symmetry. The second conjunct, '∀ k ≤ 3, ∀ e : Fin k → ℝ⁴ forward-causal, ¬ labelledChiral e', is 'for at most three forward-causal momenta every event is achiral', including the empty and zero cases. The labelled chirality uses only Lorentz transformations, as the source specifies."
+   },
+   "provenance": {
+    "whole_key": "8511069db92bfa02842daf2d3a0166302069d1e1047d1f3ce0babc476c4a0752",
+    "child_key": "0da45d6149f9ca7635ccba61777d7926d3fb85ccc6bdf93aff54a3e30b86e8fb",
+    "whole_proposal_sha256": "149bdd1b4cf8b5718eb34430cccf436a733fca06e0dfc78b17b653a4d37e0c96",
+    "whole_audit_sha256": "6ceb2c60405fa2f9f60eb654d5f496a399f5863f0268f8ee5c054ee29f8d0d69",
+    "proposal_sha256": "44cded27e50f6b83fd3d9b7d537b1857b30d182be8dcf41e32d2c4df98448014",
+    "audit_sha256": "0d27ecfc2cc8f7efe74f34bb86dc7ccb6322c11e0fb862ea639e41896f072eb0"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

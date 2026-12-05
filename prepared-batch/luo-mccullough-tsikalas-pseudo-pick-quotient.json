@@ -1,0 +1,445 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "luo-mccullough-tsikalas-pseudo-pick-quotient",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488319-a-three-point-negative-answer-to-luo-mccullough-tsikalas-s-pseudo-pick",
+  "revision": "da4f50c88c6d16f85b1a3015dbaf5d1c6c30c5d0",
+  "tree": "561ab65645656c0952ac30471d81e36149532070"
+ },
+ "archive_sha256": "6ebc2f53078d8d043503576fe45b3d940b5bc3a1caa5ce7cc8721715c85838cd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488319\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24488320\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16645, \"sha256\": \"6ebc2f53078d8d043503576fe45b3d940b5bc3a1caa5ce7cc8721715c85838cd\", \"url\": \"/api/v1/collected-papers/luo-mccullough-tsikalas-pseudo-pick-quotient/files/source?version=2\"}, \"work\": \"luo-mccullough-tsikalas-pseudo-pick-quotient\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-e229986ed5267352364e0704",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5b65f5da72ef4bdc60d6ee0a624378a09d19a1eb6203058514efe16797f36fc2",
+    "bytes": 22687,
+    "locator": "quote_1: bytes 4365..4521 sha256 340aa42febe9a2ca4f871dc0340107808d3e45803762353bfa9fa9b4aa5c7b4d; quote_2: bytes 4890..5168 sha256 dbddb97235194f9016d84d51a59375718ffef066e5bcf51cd3c13c73c8ba1f15"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source: \"A scalar kernel $h$ on a set $X$ is positive if every finite matrix\n$[h(z_i,z_j)]$ is positive semidefinite; repetitions among the $z_i$ are allowed.\" -/\ndef pmqPosKernel {X : Type} (h : X → X → ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X), (Matrix.of fun i j => h (p i) (p j)).PosSemidef\n\n/-- Positivity of a block kernel `G : X → X → M_q(ℂ)`: every finite block matrix\n`[G(p_i,p_j)]` (repetitions allowed) is positive semidefinite. -/\ndef pmqPosBlockKernel {X : Type} {q : ℕ} (G : X → X → Matrix (Fin q) (Fin q) ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X),\n    (Matrix.of fun (ia : Fin N × Fin q) (jb : Fin N × Fin q) =>\n      G (p ia.1) (p jb.1) ia.2 jb.2).PosSemidef\n\n/-- Source criterion (eq:mult): `Φ` is a contractive multiplier on `H_h ⊗ ℂ^q`\niff `[h(i,j)(I - Φ(i)Φ(j)^*)]_{i,j ∈ X} ⪰ 0` (as a positive kernel). -/\ndef pmqContractiveMult {X : Type} (h : X → X → ℂ) {q r : ℕ}\n    (Φ : X → Matrix (Fin q) (Fin r) ℂ) : Prop :=\n  pmqPosBlockKernel (fun i j => h i j • (1 - Φ i * (Φ j)ᴴ))\n\n/-- Source (eq:pick): the Pick matrix `[k(z_i,z_j)(I_m - W_i W_j^*)]`. -/\ndef pmqPickMatrix {X : Type} (k : X → X → ℂ) (n m : ℕ) (z : Fin n → X)\n    (W : Fin n → Matrix (Fin m) (Fin m) ℂ) : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.of fun ia jb => (k (z ia.1) (z jb.1) • (1 - W ia.1 * (W jb.1)ᴴ)) ia.2 jb.2\n\n/-- Source: \"A pair $(k,\\ell)$ is complete pseudo-Pick if for all positive integers\n$n,m$, all lists $z_1,\\ldots,z_n\\in X$ and all $W_1,\\ldots,W_n\\in M_m(\\mathbb C)$,\npositivity of (eq:pick) implies that a contractive multiplier on\n$\\mathcal H_\\ell\\otimes\\mathbb C^m$ has values $\\Phi(z_i)=W_i$.\" -/\ndef pmqCompletePseudoPick {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (n m : ℕ), 0 < n → 0 < m → ∀ (z : Fin n → X) (W : Fin n → Matrix (Fin m) (Fin m) ℂ),\n    (pmqPickMatrix k n m z W).PosSemidef →\n      ∃ Φ : X → Matrix (Fin m) (Fin m) ℂ, (∀ i, Φ (z i) = W i) ∧ pmqContractiveMult ℓ Φ\n\n/-- Source: `x = (1/10, 1, 2)` on `X = {0,1,2}`. -/\nnoncomputable def pmqX : Fin 3 → ℝ := ![1/10, 1, 2]\n\n/-- Source (eq:kernels): `k(i,j) = 1 + x_i x_j`. -/\nnoncomputable def pmqK (i j : Fin 3) : ℂ := 1 + ((pmqX i * pmqX j : ℝ) : ℂ)\n\n/-- Source (eq:kernels): `ℓ(i,j) = 1 + δ_{ij} x_i^2`. -/\nnoncomputable def pmqL (i j : Fin 3) : ℂ := 1 + (if i = j then ((pmqX i ^ 2 : ℝ) : ℂ) else 0)\n\ndef wishpool_target_prop : Prop :=\n  -- the example is complete pseudo-Pick\n  pmqCompletePseudoPick pmqK pmqL ∧\n  -- its entrywise quotient is not positive semidefinite\n  ¬ pmqPosKernel (fun i j => pmqL i j / pmqK i j) ∧\n  -- point minimality: on at most two points, a non-vanishing source forces a positive quotient\n  (∀ (X : Type) [Finite X], Nat.card X ≤ 2 →\n    ∀ k ℓ : X → X → ℂ, pmqPosKernel k → pmqPosKernel ℓ → (∀ i j, k i j ≠ 0) →\n      pmqCompletePseudoPick k ℓ → pmqPosKernel (fun i j => ℓ i j / k i j)) ∧\n  -- rank minimality: a non-vanishing source of rank ≤ 1 on a finite set forces a positive quotient\n  (∀ (X : Type) [Fintype X],\n    ∀ k ℓ : X → X → ℂ, pmqPosKernel k → pmqPosKernel ℓ → (∀ i j, k i j ≠ 0) →\n      pmqCompletePseudoPick k ℓ → (Matrix.of k).rank ≤ 1 →\n        pmqPosKernel (fun i j => ℓ i j / k i j))\n",
+   "target_sha256": "e68183be5ec9061e760ee51edbd05754978cac43ffae37405eadf5aacf5768d5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e68183be5ec9061e760ee51edbd05754978cac43ffae37405eadf5aacf5768d5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:59:57.833240814Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A scalar kernel $h:X\\times X\\to\\mathbb C$ is positive if every finite matrix $[h(z_i,z_j)]$ (repetitions allowed) is positive semidefinite. For $\\Phi:X\\to M_{q\\times r}(\\mathbb C)$, $\\Phi$ is a contractive multiplier on $\\mathcal H_h\\otimes\\mathbb C$ (target-space) iff the block kernel $[h(i,j)(I_q-\\Phi(i)\\Phi(j)^*)]$ is positive (eq. (mult)). A pair $(k,\\ell)$ is complete pseudo-Pick if for all positive integers $n,m$, all lists $z_1,\\dots,z_n\\in X$ and all $W_1,\\dots,W_n\\in M_m(\\mathbb C)$, positive semidefiniteness of $P=[k(z_i,z_j)(I_m-W_iW_j^*)]$ implies there is a contractive multiplier $\\Phi$ on $\\mathcal H_\\ell\\otimes\\mathbb C^m$ with $\\Phi(z_i)=W_i$. The example: $X=\\{0,1,2\\}$, $x=(1/10,1,2)$, $k(i,j)=1+x_ix_j$, $\\ell(i,j)=1+\\delta_{ij}x_i^2$. The quotient is the entrywise $\\ell(i,j)/k(i,j)$.",
+     "domains": "Example: $X=\\{0,1,2\\}$ (Fin 3), kernels complex valued (real here). Minimality parts: $X$ an arbitrary set with at most two points (resp. an arbitrary finite set), $k,\\ell:X\\times X\\to\\mathbb C$; $n,m$ positive integers; $W_i\\in M_m(\\mathbb C)$.",
+     "quantifiers": "(i) the fixed example $(k,\\ell)$ is complete pseudo-Pick; (ii) the fixed quotient is not positive; (iii) for every set $X$ with $|X|\\le2$ and all positive kernels $k,\\ell$ on $X$ with $k$ non-vanishing and $(k,\\ell)$ complete pseudo-Pick, $\\ell/k$ is positive; (iv) for every finite $X$ and all positive kernels $k,\\ell$ with $k$ non-vanishing of rank $\\le1$ and $(k,\\ell)$ complete pseudo-Pick, $\\ell/k$ is positive.",
+     "assumptions": "For (iii),(iv): $k$ and $\\ell$ are positive kernels (the standing setting of a pair of kernels), $k(i,j)\\ne0$ for all $i,j$, and $(k,\\ell)$ is complete pseudo-Pick; in (iii) $|X|\\le2$, in (iv) $X$ finite and $\\operatorname{rank}[k(i,j)]\\le1$.",
+     "conclusions": "(i) $(k,\\ell)$ is complete pseudo-Pick; (ii) $[\\ell(i,j)/k(i,j)]$ is not positive semidefinite (indeed $(-2,1,1)Q(-2,1,1)^T=-10/33$); (iii),(iv) $\\ell/k$ is a positive kernel. Together: no two-point or rank-one example exists, so three points and source rank two are minimal.",
+     "boundaries": "Empty and one-point sets are included in (iii) (the source treats them via nonnegative diagonals). Rank zero is excluded by non-vanishing. Interpolation covers all matrix sizes $m\\ge1$ and lists with repeated nodes.",
+     "nonvacuity": "The example kernel $K=\\mathbf1\\mathbf1^*+xx^T$ is positive semidefinite of rank two with positive entries and $E=\\mathbf1\\mathbf1^*+\\operatorname{diag}(1/100,1,4)$ is positive definite (source). Hypotheses of (iii)/(iv) are satisfied e.g. by $k=\\ell\\equiv1$ on a point or any rank-one $k=u\\bar u^T$ with $\\ell=k$.",
+     "why_useful": "Answers Question 9.3 of Luo–McCullough–Tsikalas negatively with a minimal (three-point, rank-two source) counterexample, showing complete pseudo-Pick plus non-vanishing source does not imply quotient positivity.",
+     "prerequisites": "Lemma lem:relations (source data forced constant), Lemma lem:retract (positive retraction quotients $R_a$ via explicit $LDL^T$ factorizations), the block Schur product fact, criterion (mult), Lemma lem:two for point-minimality, and the rank-one factorization $k=u\\bar u^T$ giving quotient $D^{-1}E(D^{-1})^*$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A three-point complete pseudo-Pick pair whose quotient is not positive",
+     "statement": "A kernel $h:X\\times X\\to\\mathbb C$ is positive if every finite matrix $[h(z_i,z_j)]$ (repeated points allowed) is positive semidefinite. A map $\\Phi:X\\to M_{q\\times r}(\\mathbb C)$ is a contractive multiplier on $\\mathcal H_h\\otimes\\mathbb C$ (target space) iff the block kernel $[h(i,j)(I_q-\\Phi(i)\\Phi(j)^*)]$ is positive. A pair $(k,\\ell)$ is complete pseudo-Pick if for all positive integers $n,m$, all $z_1,\\dots,z_n\\in X$ and all $W_1,\\dots,W_n\\in M_m(\\mathbb C)$, positive semidefiniteness of $P=[k(z_i,z_j)(I_m-W_iW_j^*)]$ implies that there is a contractive multiplier $\\Phi$ on $\\mathcal H_\\ell\\otimes\\mathbb C^m$ with $\\Phi(z_i)=W_i$. Let $X=\\{0,1,2\\}$, $x=(1/10,1,2)$, $k(i,j)=1+x_ix_j$ (rank two) and $\\ell(i,j)=1+\\delta_{ij}x_i^2$. Then (i) $(k,\\ell)$ is complete pseudo-Pick; (ii) the entrywise quotient $\\ell/k$ is not positive semidefinite (its quadratic form at $(-2,1,1)$ equals $-10/33$); (iii) if $|X|\\le 2$ (empty and one-point sets included), $k,\\ell$ are positive kernels, $k$ is non-vanishing and $(k,\\ell)$ is complete pseudo-Pick, then $\\ell/k$ is positive; (iv) the same conclusion holds for every finite $X$ when $k$ is non-vanishing of rank $\\le 1$. Hence three points and source rank two are minimal.",
+     "motivation": "Luo, McCullough and Tsikalas (Question 9.3) asked whether a complete pseudo-Pick pair with non-vanishing source kernel must have a positive entrywise quotient $\\ell/k$. Quotient positivity is tied to the other factorization properties studied in their work, so it matters whether it is automatic.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Question 9.3 of Luo–McCullough–Tsikalas, Beurling Criteria for Reproducing Kernels (arXiv:2607.25088v2). The two-point bound also follows from Arcozzi–Rochberg–Sawyer–Wick, Proposition 4.",
+     "contribution": "The source kernel is $\\mathbf 1\\mathbf 1^*+xx^T$. Its Pick positivity forces the interpolation data to satisfy linear relations, so any datum containing all three nodes is a constant matrix. Data with proper subsets of nodes are handled by explicit positive retraction quotients, with positivity checked by $LDL^T$ factorizations and the block Schur product. These retraction quotients extend every datum at every matrix size. The quotient's negative quadratic form is a direct computation. Minimality follows from a two-point lemma and from the rank-one factorization $k=u\\bar u^T$, which makes $\\ell/k$ a congruence of $\\ell$."
+    },
+    "zh": {
+     "title": "一个商核非正的三点完全伪 Pick 核对",
+     "statement": "核 $h:X\\times X\\to\\mathbb C$ 称为正的，若对任意有限点列（允许重复）矩阵 $[h(z_i,z_j)]$ 均半正定。映射 $\\Phi:X\\to M_{q\\times r}(\\mathbb C)$ 是 $\\mathcal H_h\\otimes\\mathbb C$ 上的压缩乘子（目标空间意义），当且仅当分块核 $[h(i,j)(I_q-\\Phi(i)\\Phi(j)^*)]$ 为正。核对 $(k,\\ell)$ 称为完全伪 Pick 的，若对所有正整数 $n,m$、所有 $z_1,\\dots,z_n\\in X$ 及 $W_1,\\dots,W_n\\in M_m(\\mathbb C)$，$P=[k(z_i,z_j)(I_m-W_iW_j^*)]$ 半正定蕴含存在 $\\mathcal H_\\ell\\otimes\\mathbb C^m$ 上的压缩乘子 $\\Phi$ 使 $\\Phi(z_i)=W_i$。设 $X=\\{0,1,2\\}$，$x=(1/10,1,2)$，$k(i,j)=1+x_ix_j$（秩为二），$\\ell(i,j)=1+\\delta_{ij}x_i^2$。则 (i) $(k,\\ell)$ 是完全伪 Pick 的；(ii) 逐项商 $\\ell/k$ 不是半正定的（其在 $(-2,1,1)$ 处的二次型等于 $-10/33$）；(iii) 若 $|X|\\le 2$（含空集与单点集），$k,\\ell$ 为正核，$k$ 处处非零且 $(k,\\ell)$ 完全伪 Pick，则 $\\ell/k$ 为正核；(iv) 对任意有限集 $X$，若 $k$ 处处非零且秩 $\\le 1$，同样的结论成立。因此三个点与源核秩为二都是极小的。",
+     "motivation": "Luo、McCullough 与 Tsikalas（问题 9.3）问：源核处处非零的完全伪 Pick 核对，其逐项商 $\\ell/k$ 是否必为正。商的正性与其工作中研究的其他分解性质相关，因此它是否自动成立是值得关注的问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它回答了 Luo–McCullough–Tsikalas《Beurling Criteria for Reproducing Kernels》（arXiv:2607.25088v2）的问题 9.3。两点情形的界也可由 Arcozzi–Rochberg–Sawyer–Wick 的命题 4 得到。",
+     "contribution": "源核为 $\\mathbf 1\\mathbf 1^*+xx^T$。其 Pick 正性迫使插值数据满足线性关系，故含全部三个节点的数据必为常矩阵。仅含部分节点的数据则用显式的正收缩商处理，其正性通过 $LDL^T$ 分解与分块 Schur 积验证；这些收缩商对所有矩阵规模的每个数据都给出延拓。商核二次型为负是直接计算。极小性来自两点引理，以及秩一分解 $k=u\\bar u^T$（此时 $\\ell/k$ 是 $\\ell$ 的合同变换）。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result, but its proof needs the constant-data lemma and the two-point lemma, so it is better read after them.",
+     "zh": "这是主结果，但其证明依赖常数数据引理与两点引理，宜在读完它们之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7ebbb939e88b76f220b1dff3"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-73278f7b5216cfc7a8ebb4e7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match the note. `pmqPosKernel` allows repeated nodes. `pmqContractiveMult` is criterion (eq:mult) stated as positivity of a block kernel over all finite lists. `pmqPickMatrix` is (eq:pick). `pmqCompletePseudoPick` quantifies over positive n, m, lists z and W ∈ M_m(ℂ), and requires Φ : X → M_m with Φ(z_i)=W_i that is a contractive ℓ-multiplier. `pmqK`/`pmqL` with `pmqX = ![1/10,1,2]` are (eq:kernels). The four conjuncts are the four sentences of Theorem 1: (i) the pair is pseudo-Pick; (ii) the entrywise quotient is not positive; (iii) for every `[Finite X]` with `Nat.card X ≤ 2`, including the empty and one-point cases, a non-vanishing pseudo-Pick pair has a positive quotient; (iv) on every finite X, a non-vanishing source of rank ≤ 1 forces a positive quotient. Together these are exactly the minimality claims."
+   },
+   "provenance": {
+    "whole_key": "65721632297d5c354214df75ccc2634bb9af256f6e38926d97bd8652e5b8114e",
+    "child_key": "6e4621b6c9e7f8c2b4dcbfc903da6fa4fefab8f4142354c75ed57f3dbddeaf31",
+    "whole_proposal_sha256": "76e8ba60853ad96e621c381d8af8f4dee18b30d1d0214e0b2d2b13da1ef1c6ac",
+    "whole_audit_sha256": "59c4d2014a6941f50a2af72f701389935752a023f74bf6341d3a5bee115d9a1b",
+    "proposal_sha256": "1b55dab4f2d825f85b85e28ff8366c4eb6ea3b4579dddad7d6d1ff5ce5648d6c",
+    "audit_sha256": "54c1fac0b37682b8d4c88afb95507c9268a362433c51b24b0d64d225d73948e0"
+   }
+  },
+  {
+   "id": "direct-7ebbb939e88b76f220b1dff3",
+   "candidate": "c2",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5b65f5da72ef4bdc60d6ee0a624378a09d19a1eb6203058514efe16797f36fc2",
+    "bytes": 22687,
+    "locator": "quote_1: bytes 9761..9884 sha256 61c9bb4f661e4cf78cbc255fe040e212f85cbaa5d1f1576e4b29305b66d03529"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source: \"A scalar kernel $h$ on a set $X$ is positive if every finite matrix\n$[h(z_i,z_j)]$ is positive semidefinite; repetitions among the $z_i$ are allowed.\" -/\ndef pmqPosKernel {X : Type} (h : X → X → ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X), (Matrix.of fun i j => h (p i) (p j)).PosSemidef\n\n/-- Positivity of a block kernel `G : X → X → M_q(ℂ)`: every finite block matrix\n`[G(p_i,p_j)]` (repetitions allowed) is positive semidefinite. -/\ndef pmqPosBlockKernel {X : Type} {q : ℕ} (G : X → X → Matrix (Fin q) (Fin q) ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X),\n    (Matrix.of fun (ia : Fin N × Fin q) (jb : Fin N × Fin q) =>\n      G (p ia.1) (p jb.1) ia.2 jb.2).PosSemidef\n\n/-- Source criterion (eq:mult): `Φ` is a contractive multiplier on `H_h ⊗ ℂ^q`\niff `[h(i,j)(I - Φ(i)Φ(j)^*)]_{i,j ∈ X} ⪰ 0` (as a positive kernel). -/\ndef pmqContractiveMult {X : Type} (h : X → X → ℂ) {q r : ℕ}\n    (Φ : X → Matrix (Fin q) (Fin r) ℂ) : Prop :=\n  pmqPosBlockKernel (fun i j => h i j • (1 - Φ i * (Φ j)ᴴ))\n\n/-- Source (eq:pick): the Pick matrix `[k(z_i,z_j)(I_m - W_i W_j^*)]`. -/\ndef pmqPickMatrix {X : Type} (k : X → X → ℂ) (n m : ℕ) (z : Fin n → X)\n    (W : Fin n → Matrix (Fin m) (Fin m) ℂ) : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.of fun ia jb => (k (z ia.1) (z jb.1) • (1 - W ia.1 * (W jb.1)ᴴ)) ia.2 jb.2\n\n/-- Source: \"A pair $(k,\\ell)$ is complete pseudo-Pick if for all positive integers\n$n,m$, all lists $z_1,\\ldots,z_n\\in X$ and all $W_1,\\ldots,W_n\\in M_m(\\mathbb C)$,\npositivity of (eq:pick) implies that a contractive multiplier on\n$\\mathcal H_\\ell\\otimes\\mathbb C^m$ has values $\\Phi(z_i)=W_i$.\" -/\ndef pmqCompletePseudoPick {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (n m : ℕ), 0 < n → 0 < m → ∀ (z : Fin n → X) (W : Fin n → Matrix (Fin m) (Fin m) ℂ),\n    (pmqPickMatrix k n m z W).PosSemidef →\n      ∃ Φ : X → Matrix (Fin m) (Fin m) ℂ, (∀ i, Φ (z i) = W i) ∧ pmqContractiveMult ℓ Φ\n\n/-- Lemma (lem:two): complete pseudo-Pick on a set with at most two points,\nwith non-vanishing source, forces a positive quotient `ℓ/k`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (X : Type) [Finite X], Nat.card X ≤ 2 →\n    ∀ k ℓ : X → X → ℂ, pmqPosKernel k → pmqPosKernel ℓ → (∀ i j, k i j ≠ 0) →\n      pmqCompletePseudoPick k ℓ → pmqPosKernel (fun i j => ℓ i j / k i j)\n",
+   "target_sha256": "d26d18cf615792c3d7c60c1f06e06b078fc42a4e5e7d4c19cb20145a7364077a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d26d18cf615792c3d7c60c1f06e06b078fc42a4e5e7d4c19cb20145a7364077a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:00:06.750733794Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Positive kernel, contractive multiplier (criterion (mult)), complete pseudo-Pick pair as in the source: for all positive $n,m$, lists $z_i\\in X$, $W_i\\in M_m(\\mathbb C)$, $[k(z_i,z_j)(I_m-W_iW_j^*)]\\succeq0$ implies some $\\Phi:X\\to M_m(\\mathbb C)$ with $\\Phi(z_i)=W_i$ and $[\\ell(i,j)(I_m-\\Phi(i)\\Phi(j)^*)]\\succeq0$. Quotient $(\\ell/k)(i,j)=\\ell(i,j)/k(i,j)$.",
+     "domains": "$X$ any set with at most two elements; $k,\\ell:X\\times X\\to\\mathbb C$.",
+     "quantifiers": "For every $X$ with $|X|\\le2$, for all positive kernels $k,\\ell$ on $X$ with $k$ non-vanishing and $(k,\\ell)$ complete pseudo-Pick, $\\ell/k$ is positive.",
+     "assumptions": "$k,\\ell$ positive kernels (standing setting of a pair); $k(i,j)\\neq0$ for all $i,j$; $(k,\\ell)$ complete pseudo-Pick; $|X|\\le 2$.",
+     "conclusions": "The kernel $\\ell/k$ is positive (every finite matrix $[\\ell(z_i,z_j)/k(z_i,z_j)]$ is PSD).",
+     "boundaries": "Empty and one-point $X$ included; degenerate target kernels (zero diagonal entries of $\\ell$) included per the source; $\\rho=1$ allowed ($t=0$).",
+     "nonvacuity": "E.g. $X$ a point, $k=\\ell=1$: the pair is complete pseudo-Pick (any contractive $W$ extends constantly). On two points, $k=\\ell$ positive definite with non-vanishing entries is complete pseudo-Pick.",
+     "why_useful": "Proves point-minimality in the main theorem: no counterexample to Question 9.3 lives on at most two points; gives the quotient determinant directly, including degenerate targets.",
+     "prerequisites": "Criterion (mult); the scalar datum $W_0=t$, $W_1=-t$ with $t=\\sqrt{(1-\\rho)/(1+\\rho)}$, $\\rho=|k_{01}|/\\sqrt{k_{00}k_{11}}$. Also follows from Arcozzi–Rochberg–Sawyer–Wick Proposition 4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "On at most two points, complete pseudo-Pick with non-vanishing source forces a positive quotient",
+     "statement": "Let $X$ be a set with at most two points and let $k,\\ell:X\\times X\\to\\mathbb C$ be positive kernels with $k(i,j)\\neq0$ for all $i,j$. Suppose $(k,\\ell)$ is complete pseudo-Pick: for all positive integers $n,m$, all $z_1,\\dots,z_n\\in X$ and all $W_i\\in M_m(\\mathbb C)$, if $[k(z_i,z_j)(I_m-W_iW_j^*)]\\succeq0$, then there is $\\Phi:X\\to M_m(\\mathbb C)$ with $\\Phi(z_i)=W_i$ and $[\\ell(i,j)(I_m-\\Phi(i)\\Phi(j)^*)]\\succeq0$. Then the quotient $\\ell/k$, $(i,j)\\mapsto\\ell(i,j)/k(i,j)$, is a positive kernel. Empty and one-point $X$, and degenerate $\\ell$ with zero diagonal entries, are included.",
+     "motivation": "This gives the point-minimality half of the main theorem. It shows that no counterexample to Luo–McCullough–Tsikalas Question 9.3 lives on at most two points.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note remarks that it also follows from Arcozzi–Rochberg–Sawyer–Wick, Proposition 4.",
+     "contribution": "On a two-point set, put $\\rho=|k_{01}|/\\sqrt{k_{00}k_{11}}$ and $t=\\sqrt{(1-\\rho)/(1+\\rho)}$. The scalar datum $W_0=t$, $W_1=-t$ satisfies the source Pick positivity. Complete pseudo-Pick then yields a contractive multiplier on the target kernel, and the multiplier criterion turns this into a determinant inequality, which is exactly positivity of the $2\\times2$ quotient. The degenerate cases are handled separately."
+    },
+    "zh": {
+     "title": "至多两点上，源核处处非零的完全伪 Pick 蕴含商核为正",
+     "statement": "设 $X$ 至多含两个点，$k,\\ell:X\\times X\\to\\mathbb C$ 为正核，且对所有 $i,j$ 有 $k(i,j)\\neq0$。设 $(k,\\ell)$ 是完全伪 Pick 的：对所有正整数 $n,m$、所有 $z_1,\\dots,z_n\\in X$ 及 $W_i\\in M_m(\\mathbb C)$，若 $[k(z_i,z_j)(I_m-W_iW_j^*)]\\succeq0$，则存在 $\\Phi:X\\to M_m(\\mathbb C)$ 满足 $\\Phi(z_i)=W_i$ 且 $[\\ell(i,j)(I_m-\\Phi(i)\\Phi(j)^*)]\\succeq0$。则商 $\\ell/k$，即 $(i,j)\\mapsto\\ell(i,j)/k(i,j)$，是正核。空集、单点集以及 $\\ell$ 对角元为零的退化情形均包含在内。",
+     "motivation": "这是主定理中点数极小性的那一半。它说明问题 9.3 的反例不可能存在于至多两个点的集合上。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。文中指出它也可由 Arcozzi–Rochberg–Sawyer–Wick 的命题 4 得到。",
+     "contribution": "在两点集上，令 $\\rho=|k_{01}|/\\sqrt{k_{00}k_{11}}$，$t=\\sqrt{(1-\\rho)/(1+\\rho)}$。标量数据 $W_0=t$，$W_1=-t$ 满足源核的 Pick 正性。完全伪 Pick 便给出目标核上的压缩乘子，再由乘子判据得到一个行列式不等式，它恰是 $2\\times2$ 商矩阵的正性。退化情形另行处理。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is short, self-contained, and only needs the definitions and a single explicit scalar datum.",
+     "zh": "它篇幅短、自成体系，只需要定义和一个显式的标量数据。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement `∀ X [Finite X], Nat.card X ≤ 2 → ∀ k ℓ, pos k → pos ℓ → (∀ i j, k i j ≠ 0) → pmqCompletePseudoPick k ℓ → pmqPosKernel (ℓ/k)` is Lemma lem:two verbatim. It includes the empty, one-point and degenerate-target cases that the source proof covers. The `[Finite X]` guard prevents infinite sets from slipping in through `Nat.card = 0`. The hypotheses are satisfiable (k = ℓ ≡ 1 on a point), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "65721632297d5c354214df75ccc2634bb9af256f6e38926d97bd8652e5b8114e",
+    "child_key": "bc836b628b73621f601f2e87fd6333ead830663431f9403ee855ff9f3425d480",
+    "whole_proposal_sha256": "76e8ba60853ad96e621c381d8af8f4dee18b30d1d0214e0b2d2b13da1ef1c6ac",
+    "whole_audit_sha256": "59c4d2014a6941f50a2af72f701389935752a023f74bf6341d3a5bee115d9a1b",
+    "proposal_sha256": "6a2a5d0f514b0bdefad7a29172422a39b0a7fa38b16884d14e3ac1c6086ae7d0",
+    "audit_sha256": "5d33761a4cc3d42dbdd73a04c67d76a47f4589f790b21bf23a4e2475d48d0362"
+   }
+  },
+  {
+   "id": "direct-73278f7b5216cfc7a8ebb4e7",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5b65f5da72ef4bdc60d6ee0a624378a09d19a1eb6203058514efe16797f36fc2",
+    "bytes": 22687,
+    "locator": "quote_1: bytes 5598..5974 sha256 bc4b92159f77aba198f0e891deea475072e4675c01b0a91b40d06d7ab1b335d7"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source (eq:pick): the Pick matrix `[k(z_i,z_j)(I_m - W_i W_j^*)]`. -/\ndef pmqPickMatrix {X : Type} (k : X → X → ℂ) (n m : ℕ) (z : Fin n → X)\n    (W : Fin n → Matrix (Fin m) (Fin m) ℂ) : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.of fun ia jb => (k (z ia.1) (z jb.1) • (1 - W ia.1 * (W jb.1)ᴴ)) ia.2 jb.2\n\n/-- Source: `x = (1/10, 1, 2)` on `X = {0,1,2}`. -/\nnoncomputable def pmqX : Fin 3 → ℝ := ![1/10, 1, 2]\n\n/-- Source (eq:kernels): `k(i,j) = 1 + x_i x_j`. -/\nnoncomputable def pmqK (i j : Fin 3) : ℂ := 1 + ((pmqX i * pmqX j : ℝ) : ℂ)\n\n/-- Lemma (lem:relations), for every list of nodes and matrix data of any size\nwhose source Pick matrix is positive semidefinite. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n m : ℕ) (z : Fin n → Fin 3) (W : Fin n → Matrix (Fin m) (Fin m) ℂ),\n    (pmqPickMatrix pmqK n m z W).PosSemidef →\n      -- the two linear relations\n      (∀ a : Fin n → ℝ, ∑ i, a i = 0 → ∑ i, a i * pmqX (z i) = 0 →\n        (∑ i, ((a i : ℝ) : ℂ) • W i = 0 ∧\n         ∑ i, ((a i * pmqX (z i) : ℝ) : ℂ) • W i = 0)) ∧\n      -- repeated nodes have equal matrix values\n      (∀ i j, z i = z j → W i = W j) ∧\n      -- a datum containing all three distinct nodes has a single common value\n      ((∀ p : Fin 3, ∃ i, z i = p) → ∀ i j, W i = W j)\n",
+   "target_sha256": "548b6d3cc9f27a57b46fbb610f9b7b8abc7b688083e66d18c2f561b6d091f5bc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "548b6d3cc9f27a57b46fbb610f9b7b8abc7b688083e66d18c2f561b6d091f5bc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:00:16.115761300Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=\\{0,1,2\\}$, $x=(1/10,1,2)$, $k(i,j)=1+x_ix_j$; Pick matrix $P=[k(z_i,z_j)(I_m-W_iW_j^*)]_{i,j=1}^n$.",
+     "domains": "$n,m\\in\\mathbb N$; $z:\\{1..n\\}\\to X$; $W_i\\in M_m(\\mathbb C)$; $a_i\\in\\mathbb R$.",
+     "quantifiers": "For all $n,m,z,W$ with $P\\succeq0$: (a) for all real $a$ with $\\sum a_i=\\sum a_ix_{z_i}=0$, $\\sum a_iW_i=0$ and $\\sum a_ix_{z_i}W_i=0$; (b) for all $i,j$, $z_i=z_j\\Rightarrow W_i=W_j$; (c) if every point of $X$ occurs among the $z_i$, then all $W_i$ are equal.",
+     "assumptions": "$P\\succeq0$ for the source kernel $k$.",
+     "conclusions": "The two matrix relations, equality at repeated nodes, and a single common value when all three nodes occur.",
+     "boundaries": "$n=0$ or $m=0$ are allowed in the encoding and then trivial; repeated nodes included.",
+     "nonvacuity": "Any constant contraction $W_i=U$ with $\\|U\\|\\le1$ gives $P=K_z\\otimes(I-UU^*)\\succeq0$; coefficients $(-10,19,-9)$ satisfy the scalar relations for nodes $0,1,2$ (source).",
+     "why_useful": "Shows the singular rank-two source admits only constant full interpolation data, which is what makes interpolation into the target easy and the quotient irrelevant.",
+     "prerequisites": "Compression of $P$ by the block row $[a_1I_m\\ \\cdots\\ a_nI_m]$; rank-two form $k=\\mathbf1\\mathbf1^*+xx^T$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Pick positivity for the rank-two source kernel forces constant full data",
+     "statement": "Let $X=\\{0,1,2\\}$, $x=(1/10,1,2)$ and $k(i,j)=1+x_ix_j$. Let $n,m$ be natural numbers, $z_1,\\dots,z_n\\in X$, $W_1,\\dots,W_n\\in M_m(\\mathbb C)$, and suppose the Pick matrix $P=[k(z_i,z_j)(I_m-W_iW_j^*)]_{i,j=1}^n$ is positive semidefinite. Then (a) for all real $a_1,\\dots,a_n$ with $\\sum_i a_i=\\sum_i a_ix_{z_i}=0$ we have $\\sum_i a_iW_i=0$ and $\\sum_i a_ix_{z_i}W_i=0$; (b) $z_i=z_j$ implies $W_i=W_j$; (c) if every point of $X$ occurs among the $z_i$, then all $W_i$ are equal.",
+     "motivation": "It shows that the singular rank-two source kernel admits only constant interpolation data on all three nodes. This is what makes interpolation into the target easy and makes the quotient irrelevant in the main example.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The note presents it as its own lemma and does not credit it to earlier work.",
+     "contribution": "Write $k=\\mathbf 1\\mathbf 1^*+xx^T$. Compress $P$ by the block row $[a_1I_m\\ \\cdots\\ a_nI_m]$. The relations on $a$ kill the rank-two part, so the compression is $-(\\sum a_iW_i)(\\sum a_jW_j)^*$-type terms that must vanish by positivity, and likewise for the $x$-weighted sum. For the consequences, use coefficient vectors supported on equal nodes and, for three distinct nodes, the vector $(-10,19,-9)$."
+    },
+    "zh": {
+     "title": "秩二源核的 Pick 正性迫使完整数据为常数",
+     "statement": "设 $X=\\{0,1,2\\}$，$x=(1/10,1,2)$，$k(i,j)=1+x_ix_j$。设 $n,m$ 为自然数，$z_1,\\dots,z_n\\in X$，$W_1,\\dots,W_n\\in M_m(\\mathbb C)$，并设 Pick 矩阵 $P=[k(z_i,z_j)(I_m-W_iW_j^*)]_{i,j=1}^n$ 半正定。则 (a) 对所有满足 $\\sum_i a_i=\\sum_i a_ix_{z_i}=0$ 的实数 $a_1,\\dots,a_n$，有 $\\sum_i a_iW_i=0$ 且 $\\sum_i a_ix_{z_i}W_i=0$；(b) $z_i=z_j$ 蕴含 $W_i=W_j$；(c) 若 $X$ 的每个点都在 $z_i$ 中出现，则所有 $W_i$ 相等。",
+     "motivation": "它说明奇异的秩二源核在三个节点上只允许常数插值数据。这使得向目标核的插值变得容易，也使主例中的商核不起作用。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。文中将其作为独立引理给出，未归功于先前工作。",
+     "contribution": "把 $k$ 写成 $\\mathbf 1\\mathbf 1^*+xx^T$，用分块行 $[a_1I_m\\ \\cdots\\ a_nI_m]$ 对 $P$ 作压缩。关于 $a$ 的关系消去了秩二部分，压缩结果是形如 $-(\\sum a_iW_i)(\\sum a_jW_j)^*$ 的项，由半正定性它必须为零；带 $x$ 权的和同理。推论方面，对相同节点取支撑在其上的系数向量，对三个不同节点取向量 $(-10,19,-9)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short linear-algebra lemma, but it only makes sense once the pseudo-Pick setup is clear.",
+     "zh": "这是一个简短的线性代数引理，但需先理解伪 Pick 的设定。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypothesis `(pmqPickMatrix pmqK n m z W).PosSemidef` is 'the Pick matrix (eq:pick) is positive for the source kernel'. Real coefficients `a : Fin n → ℝ` with `∑ a i = 0` and `∑ a i * pmqX (z i) = 0` give the two matrix relations `∑ (a i:ℂ) • W i = 0` and `∑ (a i * x_{z i}:ℂ) • W i = 0`, which is the exact conclusion. The 'consequently' clauses are encoded as `z i = z j → W i = W j` and, when z is surjective onto Fin 3, all W i equal. Both match the source wording, and constant contractive data show the hypothesis is satisfiable."
+   },
+   "provenance": {
+    "whole_key": "65721632297d5c354214df75ccc2634bb9af256f6e38926d97bd8652e5b8114e",
+    "child_key": "d39714ad52f771d901520c1d0c74235dcb773a4934af6b7875f8d0500343925f",
+    "whole_proposal_sha256": "76e8ba60853ad96e621c381d8af8f4dee18b30d1d0214e0b2d2b13da1ef1c6ac",
+    "whole_audit_sha256": "59c4d2014a6941f50a2af72f701389935752a023f74bf6341d3a5bee115d9a1b",
+    "proposal_sha256": "3f4d0ee7feef7ac1944a9d65a322159ad055ed1ddde9e003cc11e77969f631ee",
+    "audit_sha256": "f3ec5c345cc0bb16132bca4c9125c5f08051d7830757b7030a17e75a9d760598"
+   }
+  },
+  {
+   "id": "direct-3d637cb586a41d356396f645",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5b65f5da72ef4bdc60d6ee0a624378a09d19a1eb6203058514efe16797f36fc2",
+    "bytes": 22687,
+    "locator": "quote_1: bytes 11684..11978 sha256 86616617697398702f8c3a82e3cd1538ed44d392fb377d3d23038da9699b5e9d; quote_2: bytes 12884..13112 sha256 1ad50189a6f193ab53abd6698ba60672ce358a7f8457549ba79ff40da4965a45; quote_3: bytes 13903..14130 sha256 4d9c9504a926a076748d05b13776edd1292a5fa694d1aaa4d7f6cdf008e20a06"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Source: \"A scalar kernel $h$ on a set $X$ is positive if every finite matrix\n$[h(z_i,z_j)]$ is positive semidefinite; repetitions among the $z_i$ are allowed.\" -/\ndef pmqPosKernel {X : Type} (h : X → X → ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X), (Matrix.of fun i j => h (p i) (p j)).PosSemidef\n\n/-- Positivity of a block kernel `G : X → X → M_q(ℂ)`: every finite block matrix\n`[G(p_i,p_j)]` (repetitions allowed) is positive semidefinite. -/\ndef pmqPosBlockKernel {X : Type} {q : ℕ} (G : X → X → Matrix (Fin q) (Fin q) ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X),\n    (Matrix.of fun (ia : Fin N × Fin q) (jb : Fin N × Fin q) =>\n      G (p ia.1) (p jb.1) ia.2 jb.2).PosSemidef\n\n/-- Source criterion (eq:mult): `Φ` (values `q × r` matrices) is a contractive\ntarget-space multiplier iff `[h(i,j)(I_q - Φ(i)Φ(j)^*)]_{i,j ∈ X} ⪰ 0`. -/\ndef pmqContractiveMult {X : Type} (h : X → X → ℂ) {q r : ℕ}\n    (Φ : X → Matrix (Fin q) (Fin r) ℂ) : Prop :=\n  pmqPosBlockKernel (fun i j => h i j • (1 - Φ i * (Φ j)ᴴ))\n\n/-- Source (eq:pick): the Pick matrix `[k(z_i,z_j)(I_m - W_i W_j^*)]`. -/\ndef pmqPickMatrix {X : Type} (k : X → X → ℂ) (n m : ℕ) (z : Fin n → X)\n    (W : Fin n → Matrix (Fin m) (Fin m) ℂ) : Matrix (Fin n × Fin m) (Fin n × Fin m) ℂ :=\n  Matrix.of fun ia jb => (k (z ia.1) (z jb.1) • (1 - W ia.1 * (W jb.1)ᴴ)) ia.2 jb.2\n\n/-- Source: complete pseudo-Pick pair (LMT Definition 9.2 as restated in the note). -/\ndef pmqCompletePseudoPick {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (n m : ℕ), 0 < n → 0 < m → ∀ (z : Fin n → X) (W : Fin n → Matrix (Fin m) (Fin m) ℂ),\n    (pmqPickMatrix k n m z W).PosSemidef →\n      ∃ Φ : X → Matrix (Fin m) (Fin m) ℂ, (∀ i, Φ (z i) = W i) ∧ pmqContractiveMult ℓ Φ\n\n/-- Source: \"complete pseudo-Leech means that every positive kernel of the form\n$[k(i,j)(A_iA_j^*-B_iB_j^*)]$ factors as $B_i=A_i\\Phi(i)$ through a contractive\ntarget-space multiplier, for arbitrary finite rectangular matrix data\". -/\ndef pmqCompletePseudoLeech {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (p q r : ℕ) (A : X → Matrix (Fin p) (Fin q) ℂ) (B : X → Matrix (Fin p) (Fin r) ℂ),\n    pmqPosBlockKernel (fun i j => k i j • (A i * (A j)ᴴ - B i * (B j)ᴴ)) →\n      ∃ Φ : X → Matrix (Fin q) (Fin r) ℂ, (∀ i, B i = A i * Φ i) ∧ pmqContractiveMult ℓ Φ\n\n/-- Source: \"a weak Agler decomposition is a pointwise limit\n$Q_n(i)(I-\\Phi_n(i)\\Phi_n(j)^*)Q_n(j)^* \\to 1/k(i,j)$, where $\\Phi_n$ are contractive\ntarget-space multipliers and $Q_n(i)$ are finite row vectors\". -/\ndef pmqWeakAgler {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∃ (d e : ℕ → ℕ) (Q : ∀ n, X → Matrix (Fin 1) (Fin (d n)) ℂ)\n    (Φ : ∀ n, X → Matrix (Fin (d n)) (Fin (e n)) ℂ),\n    (∀ n, pmqContractiveMult ℓ (Φ n)) ∧\n    ∀ i j, Filter.Tendsto\n      (fun n => (Q n i * ((1 : Matrix (Fin (d n)) (Fin (d n)) ℂ) - Φ n i * (Φ n j)ᴴ)\n        * (Q n j)ᴴ : Matrix (Fin 1) (Fin 1) ℂ) 0 0)\n      Filter.atTop (nhds (1 / k i j))\n\n/-- Contractive target-space multiplier with operator values `Φ(i) : F → E` between\nHilbert spaces (criterion (eq:mult) for operator-valued symbols): the operator kernel\n`[h(i,j)(I_E - Φ(i)Φ(j)^*)]` is positive, i.e. every finite quadratic form is `≥ 0`. -/\ndef pmqContractiveMultOp {X : Type} (h : X → X → ℂ) {E F : Type}\n    [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]\n    [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]\n    (Φ : X → (F →L[ℂ] E)) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X) (v : Fin N → E),\n    0 ≤ ∑ s, ∑ t, h (p s) (p t) *\n      inner ℂ (v s) ((1 - Φ (p s) ∘L ContinuousLinearMap.adjoint (Φ (p t))) (v t))\n\n/-- Strong Agler decomposition (LMT Definition 3.17; cited, not spelled out, in the note,\nwhich says it \"would give the same positivity directly\"): the exact (non-limit) counterpart\nof the weak decomposition, `1/k(i,j) = Q(i)(I - Φ(i)Φ(j)^*)Q(j)^*`, with `Φ` a contractive\ntarget-space multiplier with values in `B(F,E)` and `Q(i) : E → ℂ` bounded rows, for\narbitrary Hilbert spaces `E, F`. -/\ndef pmqStrongAgler {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∃ (E F : Type) (_ : NormedAddCommGroup E) (_ : InnerProductSpace ℂ E) (_ : CompleteSpace E)\n    (_ : NormedAddCommGroup F) (_ : InnerProductSpace ℂ F) (_ : CompleteSpace F)\n    (Q : X → (E →L[ℂ] ℂ)) (Φ : X → (F →L[ℂ] E)),\n    pmqContractiveMultOp ℓ Φ ∧\n    ∀ i j, (Q i ∘L (1 - Φ i ∘L ContinuousLinearMap.adjoint (Φ j)) ∘L\n        ContinuousLinearMap.adjoint (Q j)) 1 = 1 / k i j\n\n/-- `h ⊗ I_e` as a matrix indexed by `X × Fin e`: the reproducing kernel of\n`H_h ⊗ ℂ^e` on a finite set. -/\ndef pmqKron {X : Type} (h : X → X → ℂ) (e : ℕ) : Matrix (X × Fin e) (X × Fin e) ℂ :=\n  Matrix.of fun ia jb => h ia.1 jb.1 * (if ia.2 = jb.2 then 1 else 0)\n\n/-- `φ ∈ Mult(H_k)` on a finite set: `H_k` is the span of the kernel columns\n`k(·,j)`, and `φ` multiplies it into itself. -/\ndef pmqMultAlg {X : Type} [Fintype X] (k : X → X → ℂ) (φ : X → ℂ) : Prop :=\n  ∀ c : X → ℂ, ∃ c' : X → ℂ, (fun i => φ i * (Matrix.of k *ᵥ c) i) = Matrix.of k *ᵥ c'\n\n/-- `M ⊆ H_ℓ ⊗ ℂ^e` (all functions `X → ℂ^e` when `ℓ` is positive definite) is\n`Mult(H_k)`-invariant. -/\ndef pmqInvariant {X : Type} [Fintype X] (k : X → X → ℂ) {e : ℕ}\n    (M : Submodule ℂ (X × Fin e → ℂ)) : Prop :=\n  ∀ φ, pmqMultAlg k φ → ∀ m ∈ M, (fun ia : X × Fin e => φ ia.1 * m ia) ∈ M\n\n/-- Multiplication by `Φ : X → M_{e×f}(ℂ)` on `ℂ^f`-valued functions. -/\ndef pmqApplyMult {X : Type} {e f : ℕ} (Φ : X → Matrix (Fin e) (Fin f) ℂ)\n    (g : X × Fin f → ℂ) : X × Fin e → ℂ :=\n  fun ia => ∑ b, Φ ia.1 ia.2 b * g (ia.1, b)\n\n/-- `M_Φ : H_k ⊗ ℂ^f → H_ℓ ⊗ ℂ^e` is a partial isometry with range exactly `M`.\nElements of `H_k ⊗ ℂ^f` are `(k ⊗ I_f) c`, with squared norm `c^*(k ⊗ I_f)c`; for positive\ndefinite `ℓ`, the squared norm of `g ∈ H_ℓ ⊗ ℂ^e` is `g^*(ℓ ⊗ I_e)^{-1} g`. A contraction\nwhose range lies in `M` and which attains every `m ∈ M` isometrically is exactly a partial\nisometry with range `M`. -/\ndef pmqPartialIsoOnto {X : Type} [Fintype X] [DecidableEq X] (k ℓ : X → X → ℂ) {e f : ℕ}\n    (Φ : X → Matrix (Fin e) (Fin f) ℂ) (M : Submodule ℂ (X × Fin e → ℂ)) : Prop :=\n  (∀ c : X × Fin f → ℂ,\n      pmqApplyMult Φ (pmqKron k f *ᵥ c) ∈ M ∧\n      (star (pmqApplyMult Φ (pmqKron k f *ᵥ c)) ⬝ᵥ\n          ((pmqKron ℓ e)⁻¹ *ᵥ pmqApplyMult Φ (pmqKron k f *ᵥ c))).re\n        ≤ (star c ⬝ᵥ (pmqKron k f *ᵥ c)).re) ∧\n  (∀ m ∈ M, ∃ c : X × Fin f → ℂ,\n      pmqApplyMult Φ (pmqKron k f *ᵥ c) = m ∧\n      (star c ⬝ᵥ (pmqKron k f *ᵥ c)).re = (star m ⬝ᵥ ((pmqKron ℓ e)⁻¹ *ᵥ m)).re)\n\n/-- Beurling–Lax–Halmos pair (LMT Definition 1.2, as restated in the note), for a finite\nset and positive definite target, with coefficient spaces `E = ℂ^e`, `F = ℂ^f`: every\n`Mult(H_k)`-invariant subspace of `H_ℓ ⊗ ℂ^e` is the range of a partially isometric\nmultiplier from some `H_k ⊗ ℂ^f`. -/\ndef pmqBLH {X : Type} [Fintype X] [DecidableEq X] (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (e : ℕ) (M : Submodule ℂ (X × Fin e → ℂ)), pmqInvariant k M →\n    ∃ (f : ℕ) (Φ : X → Matrix (Fin e) (Fin f) ℂ), pmqPartialIsoOnto k ℓ Φ M\n\n/-- Source: `x = (1/10, 1, 2)` on `X = {0,1,2}`. -/\nnoncomputable def pmqX : Fin 3 → ℝ := ![1/10, 1, 2]\n\n/-- Source (eq:kernels): `k(i,j) = 1 + x_i x_j`. -/\nnoncomputable def pmqK (i j : Fin 3) : ℂ := 1 + ((pmqX i * pmqX j : ℝ) : ℂ)\n\n/-- Source (eq:kernels): `ℓ(i,j) = 1 + δ_{ij} x_i^2`. -/\nnoncomputable def pmqL (i j : Fin 3) : ℂ := 1 + (if i = j then ((pmqX i ^ 2 : ℝ) : ℂ) else 0)\n\n/-- Source (cor:family): `ℓ_t(i,j) = ℓ(i,j) + t δ_{ij} k(i,i)`. -/\nnoncomputable def pmqLt (t : ℝ) (i j : Fin 3) : ℂ :=\n  pmqL i j + (t : ℂ) * (if i = j then pmqK i i else 0)\n\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℝ, 0 ≤ t → t < 5 / 99 →\n    pmqCompletePseudoPick pmqK (pmqLt t) ∧\n    (Matrix.of (pmqLt t)).PosDef ∧\n    ¬ pmqPosKernel (fun i j => pmqLt t i j / pmqK i j) ∧\n    ¬ pmqBLH pmqK (pmqLt t) ∧\n    ¬ pmqCompletePseudoLeech pmqK (pmqLt t) ∧\n    ¬ pmqWeakAgler pmqK (pmqLt t) ∧\n    ¬ pmqStrongAgler pmqK (pmqLt t)\n",
+   "target_sha256": "d7c38e9ddb46965d44bb69b528ba7a7c91b661ea6019ab9786b3d4231e91dafe",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d7c38e9ddb46965d44bb69b528ba7a7c91b661ea6019ab9786b3d4231e91dafe",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:05:33.371694579Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$k,\\ell$ as in (kernels); $\\ell_t(i,j)=\\ell(i,j)+t\\delta_{ij}k(i,i)$. Complete pseudo-Pick as in c1. Complete pseudo-Leech: for all sizes $p,q,r$ and data $A_i\\in M_{p\\times q}$, $B_i\\in M_{p\\times r}$ ($i\\in X$), positivity of $[k(i,j)(A_iA_j^*-B_iB_j^*)]$ implies a contractive target-space multiplier $\\Phi:X\\to M_{q\\times r}$ (i.e. $[\\ell_t(i,j)(I_q-\\Phi(i)\\Phi(j)^*)]\\succeq0$) with $B_i=A_i\\Phi(i)$. Weak Agler decomposition: sequences of contractive target-space multipliers $\\Phi_n:X\\to M_{d_n\\times e_n}$ and row vectors $Q_n(i)\\in\\mathbb C^{1\\times d_n}$ with $Q_n(i)(I-\\Phi_n(i)\\Phi_n(j)^*)Q_n(j)^*\\to1/k(i,j)$ pointwise. Strong Agler decomposition (LMT Def. 3.17, cited only): the exact identity $1/k(i,j)=Q(i)(I-\\Phi(i)\\Phi(j)^*)Q(j)^*$ with $\\Phi$ a contractive target-space multiplier with values in $B(\\mathcal F,\\mathcal E)$ and $Q(i)\\in B(\\mathcal E,\\mathbb C)$, Hilbert spaces $\\mathcal E,\\mathcal F$. BLH pair (LMT Def. 1.2 as restated): every $\\mathrm{Mult}(\\mathcal H_k)$-invariant subspace of $\\mathcal H_\\ell\\otimes\\mathcal E$ is the range of a partially isometric multiplier from some $\\mathcal H_k\\otimes\\mathcal F$.",
+     "domains": "$t\\in\\mathbb R$; $X=\\{0,1,2\\}$; matrix sizes natural numbers.",
+     "quantifiers": "For every real $t$ with $0\\le t<5/99$: all listed conclusions hold for the pair $(k,\\ell_t)$.",
+     "assumptions": "$0\\le t<5/99$.",
+     "conclusions": "$(k,\\ell_t)$ is complete pseudo-Pick; $[\\ell_t(i,j)]$ is positive definite; $\\ell_t/k$ is not positive; $(k,\\ell_t)$ is not BLH; $(k,\\ell_t)$ is not complete pseudo-Leech; $(k,\\ell_t)$ admits neither a weak nor a strong Agler decomposition.",
+     "boundaries": "$t=0$ included (the original example); $t=5/99$ excluded; the source asserts no optimal endpoint.",
+     "nonvacuity": "Interval nonempty (e.g. $t=0$, $t=1/100$, the rational interior example checked in verify.py). Quotient $Q+tI_3$ has form $-10/33+6t<0$ at $(-2,1,1)$.",
+     "why_useful": "Gives a one-parameter family with strictly positive definite targets answering Question 9.3 negatively and separating complete pseudo-Pick from complete pseudo-Leech and Agler-decomposability.",
+     "prerequisites": "Section 2 interpolation proof with $R_{a,t}=R_a+t\\,\\mathrm{diag}(k(i,i)/k(r_a(i),r_a(i)))$; the argument of LMT Proposition 4.3 (pseudo-Leech requires positive quotient) and LMT Remark 3.14 (weak Agler requires positive quotient)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A one-parameter family of pseudo-Pick pairs that is not BLH, pseudo-Leech or Agler-decomposable",
+     "statement": "With $X$, $x$, $k$, $\\ell$ as in the main example, set $\\ell_t(i,j)=\\ell(i,j)+t\\delta_{ij}k(i,i)$ for real $0\\le t<5/99$. Then $(k,\\ell_t)$ is complete pseudo-Pick, $[\\ell_t(i,j)]$ is positive definite, and $\\ell_t/k$ is not positive. Moreover the pair is not BLH, not complete pseudo-Leech, and admits neither a weak nor a strong Agler decomposition. Here complete pseudo-Leech means: for all sizes $p,q,r$ and data $A_i\\in M_{p\\times q}$, $B_i\\in M_{p\\times r}$, positivity of $[k(i,j)(A_iA_j^*-B_iB_j^*)]$ implies $B_i=A_i\\Phi(i)$ for a contractive target-space multiplier $\\Phi:X\\to M_{q\\times r}$. A weak Agler decomposition is a sequence of contractive target-space multipliers $\\Phi_n$ and row vectors $Q_n(i)$ with $Q_n(i)(I-\\Phi_n(i)\\Phi_n(j)^*)Q_n(j)^*\\to1/k(i,j)$ pointwise. A strong one is an exact identity $1/k(i,j)=Q(i)(I-\\Phi(i)\\Phi(j)^*)Q(j)^*$ with Hilbert-space-valued $\\Phi,Q$, following the note's description of LMT Def. 3.17. BLH means that every $\\mathrm{Mult}(\\mathcal H_k)$-invariant subspace of $\\mathcal H_\\ell\\otimes\\mathcal E$ is the range of a partially isometric multiplier from some $\\mathcal H_k\\otimes\\mathcal F$.",
+     "motivation": "This gives a family of counterexamples to Question 9.3 with strictly positive definite targets. It also separates complete pseudo-Pick from the stronger properties (BLH, pseudo-Leech, Agler decompositions) studied by Luo–McCullough–Tsikalas.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The pseudo-Leech obstruction follows the argument of LMT Proposition 4.3, the weak-Agler obstruction is LMT Remark 3.14, and the BLH obstruction uses LMT Proposition 3.1.",
+     "contribution": "The interpolation proof for the main example is perturbed: the retraction quotients become $R_{a,t}=R_a+t\\,\\mathrm{diag}(k(i,i)/k(r_a(i),r_a(i)))$, which stay positive for small $t$. The quotient $\\ell_t/k$ equals $Q+tI_3$, whose quadratic form at $(-2,1,1)$ is $-10/33+6t<0$ on the whole range. Pseudo-Leech, BLH and both Agler decompositions would each force the quotient to be positive, which contradicts this."
+    },
+    "zh": {
+     "title": "一个单参数的伪 Pick 核对族：非 BLH、非伪 Leech、无 Agler 分解",
+     "statement": "沿用主例中的 $X$、$x$、$k$、$\\ell$，对实数 $0\\le t<5/99$ 令 $\\ell_t(i,j)=\\ell(i,j)+t\\delta_{ij}k(i,i)$。则 $(k,\\ell_t)$ 是完全伪 Pick 的，$[\\ell_t(i,j)]$ 正定，而 $\\ell_t/k$ 不为正。此外该核对不是 BLH 的，不是完全伪 Leech 的，且既没有弱 Agler 分解也没有强 Agler 分解。其中完全伪 Leech 指：对所有规模 $p,q,r$ 与数据 $A_i\\in M_{p\\times q}$，$B_i\\in M_{p\\times r}$，$[k(i,j)(A_iA_j^*-B_iB_j^*)]$ 的正性蕴含存在压缩的目标空间乘子 $\\Phi:X\\to M_{q\\times r}$ 使 $B_i=A_i\\Phi(i)$。弱 Agler 分解指一列压缩目标空间乘子 $\\Phi_n$ 与行向量 $Q_n(i)$，使 $Q_n(i)(I-\\Phi_n(i)\\Phi_n(j)^*)Q_n(j)^*$ 逐点收敛于 $1/k(i,j)$。强 Agler 分解指带 Hilbert 空间值 $\\Phi,Q$ 的精确等式 $1/k(i,j)=Q(i)(I-\\Phi(i)\\Phi(j)^*)Q(j)^*$（依照文中对 LMT 定义 3.17 的描述）。BLH 指：$\\mathcal H_\\ell\\otimes\\mathcal E$ 中每个 $\\mathrm{Mult}(\\mathcal H_k)$ 不变子空间都是某个从 $\\mathcal H_k\\otimes\\mathcal F$ 出发的部分等距乘子的值域。",
+     "motivation": "这给出一族目标核严格正定的问题 9.3 反例，并把完全伪 Pick 与 Luo–McCullough–Tsikalas 所研究的更强性质（BLH、伪 Leech、Agler 分解）区分开来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。伪 Leech 的阻碍沿用 LMT 命题 4.3 的论证，弱 Agler 的阻碍即 LMT 注记 3.14，BLH 的阻碍用到 LMT 命题 3.1。",
+     "contribution": "对主例的插值证明作扰动：收缩商变为 $R_{a,t}=R_a+t\\,\\mathrm{diag}(k(i,i)/k(r_a(i),r_a(i)))$，在 $t$ 较小时仍为正。商 $\\ell_t/k$ 等于 $Q+tI_3$，其在 $(-2,1,1)$ 处的二次型为 $-10/33+6t$，在整个范围内为负。伪 Leech、BLH 以及两种 Agler 分解都会迫使商为正，与此矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It extends the main interpolation proof to a family and then checks several separate structural properties against LMT definitions.",
+     "zh": "它把主插值证明推广到一个族，并需对照 LMT 的定义逐一验证多个结构性质。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e229986ed5267352364e0704"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-73278f7b5216cfc7a8ebb4e7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`pmqLt t i j = ℓ i j + t·[i=j]·k(i,i)` is ℓ_t, and `0 ≤ t → t < 5/99` is the stated range, with t = 0 included and 5/99 excluded. The conclusion now has all seven assertions of Corollary cor:family: pseudo-Pick, PosDef target, non-positive quotient, ¬BLH, ¬pseudo-Leech, ¬weak Agler, ¬strong Agler. Each definition follows the note's restatement of the corresponding LMT definition. The blocking gap from audit-1 (missing BLH and strong-Agler conjuncts) is resolved, and the encodings reasonably capture the finite-dimensional content."
+   },
+   "provenance": {
+    "whole_key": "65721632297d5c354214df75ccc2634bb9af256f6e38926d97bd8652e5b8114e",
+    "child_key": "8e48ebe14b00c0464b86f0e529b3d62fb9b2e10bd29537c251976df4c51927d0",
+    "whole_proposal_sha256": "76e8ba60853ad96e621c381d8af8f4dee18b30d1d0214e0b2d2b13da1ef1c6ac",
+    "whole_audit_sha256": "59c4d2014a6941f50a2af72f701389935752a023f74bf6341d3a5bee115d9a1b",
+    "proposal_sha256": "b8a1fce80dcfafe4912192825388cff55ad8c487ab9f27fc93c4f47464aeaccc",
+    "audit_sha256": "5d28190260d88a3b19fbe0ae79d0ad5be75faaaeb6d39f52ed365962e0faf636"
+   }
+  },
+  {
+   "id": "direct-9d615dbae7e6d68a466dd9da",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5b65f5da72ef4bdc60d6ee0a624378a09d19a1eb6203058514efe16797f36fc2",
+    "bytes": 22687,
+    "locator": "quote_1: bytes 14536..14655 sha256 eada416385153d8b32eda44d146a4764ddb194ad32365b34eee88af7e72ad06b; quote_2: bytes 15015..15258 sha256 78210381812cfcdd573c93f66ab844db5bb8148b21257d534020bc386c16b960"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Positivity of a block kernel `G : X → X → M_q(ℂ)`: every finite block matrix\n`[G(p_i,p_j)]` (repetitions allowed) is positive semidefinite (source: positive kernel). -/\ndef pmqPosBlockKernel {X : Type} {q : ℕ} (G : X → X → Matrix (Fin q) (Fin q) ℂ) : Prop :=\n  ∀ (N : ℕ) (p : Fin N → X),\n    (Matrix.of fun (ia : Fin N × Fin q) (jb : Fin N × Fin q) =>\n      G (p ia.1) (p jb.1) ia.2 jb.2).PosSemidef\n\n/-- Source: \"For the complete Pick property for a pair, the input matrix is\n$[\\ell(z_i,z_j)I_m-k(z_i,z_j)W_iW_j^*]$, and the interpolant is a contractive\nmultiplier from $\\mathcal H_k\\otimes\\mathbb C^m$ to $\\mathcal H_\\ell\\otimes\\mathbb C^m$\"\n(LMT Definition 3.25); the multiplier condition is positivity of the kernel\n`ℓ(i,j) I_m - k(i,j) Φ(i)Φ(j)^*` (source: \"its positive kernel\n$B_{ij}=\\ell(i,j)-k(i,j)\\Phi(i)\\overline{\\Phi(j)}$\"). -/\ndef pmqCompletePickPair {X : Type} (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (n m : ℕ), 0 < n → 0 < m → ∀ (z : Fin n → X) (W : Fin n → Matrix (Fin m) (Fin m) ℂ),\n    (Matrix.of fun (ia : Fin n × Fin m) (jb : Fin n × Fin m) =>\n      (ℓ (z ia.1) (z jb.1) • (1 : Matrix (Fin m) (Fin m) ℂ)\n        - k (z ia.1) (z jb.1) • (W ia.1 * (W jb.1)ᴴ)) ia.2 jb.2).PosSemidef →\n      ∃ Φ : X → Matrix (Fin m) (Fin m) ℂ, (∀ i, Φ (z i) = W i) ∧\n        pmqPosBlockKernel (fun i j => ℓ i j • (1 : Matrix (Fin m) (Fin m) ℂ)\n          - k i j • (Φ i * (Φ j)ᴴ))\n\n/-- `h ⊗ I_e` as a matrix indexed by `X × Fin e`: the reproducing kernel of\n`H_h ⊗ ℂ^e` on a finite set. -/\ndef pmqKron {X : Type} (h : X → X → ℂ) (e : ℕ) : Matrix (X × Fin e) (X × Fin e) ℂ :=\n  Matrix.of fun ia jb => h ia.1 jb.1 * (if ia.2 = jb.2 then 1 else 0)\n\n/-- `φ ∈ Mult(H_k)` on a finite set: `H_k` is the span of the kernel columns\n`k(·,j)`, and `φ` multiplies it into itself. -/\ndef pmqMultAlg {X : Type} [Fintype X] (k : X → X → ℂ) (φ : X → ℂ) : Prop :=\n  ∀ c : X → ℂ, ∃ c' : X → ℂ, (fun i => φ i * (Matrix.of k *ᵥ c) i) = Matrix.of k *ᵥ c'\n\n/-- `M ⊆ H_ℓ ⊗ ℂ^e` (all functions `X → ℂ^e` when `ℓ` is positive definite) is\n`Mult(H_k)`-invariant. -/\ndef pmqInvariant {X : Type} [Fintype X] (k : X → X → ℂ) {e : ℕ}\n    (M : Submodule ℂ (X × Fin e → ℂ)) : Prop :=\n  ∀ φ, pmqMultAlg k φ → ∀ m ∈ M, (fun ia : X × Fin e => φ ia.1 * m ia) ∈ M\n\n/-- Multiplication by `Φ : X → M_{e×f}(ℂ)` on `ℂ^f`-valued functions. -/\ndef pmqApplyMult {X : Type} {e f : ℕ} (Φ : X → Matrix (Fin e) (Fin f) ℂ)\n    (g : X × Fin f → ℂ) : X × Fin e → ℂ :=\n  fun ia => ∑ b, Φ ia.1 ia.2 b * g (ia.1, b)\n\n/-- `M_Φ : H_k ⊗ ℂ^f → H_ℓ ⊗ ℂ^e` is a partial isometry with range exactly `M`\n(elements of `H_k ⊗ ℂ^f` are `(k ⊗ I_f) c` with squared norm `c^*(k ⊗ I_f)c`; for positive\ndefinite `ℓ` the squared norm in `H_ℓ ⊗ ℂ^e` is `g^*(ℓ ⊗ I_e)^{-1} g`). -/\ndef pmqPartialIsoOnto {X : Type} [Fintype X] [DecidableEq X] (k ℓ : X → X → ℂ) {e f : ℕ}\n    (Φ : X → Matrix (Fin e) (Fin f) ℂ) (M : Submodule ℂ (X × Fin e → ℂ)) : Prop :=\n  (∀ c : X × Fin f → ℂ,\n      pmqApplyMult Φ (pmqKron k f *ᵥ c) ∈ M ∧\n      (star (pmqApplyMult Φ (pmqKron k f *ᵥ c)) ⬝ᵥ\n          ((pmqKron ℓ e)⁻¹ *ᵥ pmqApplyMult Φ (pmqKron k f *ᵥ c))).re\n        ≤ (star c ⬝ᵥ (pmqKron k f *ᵥ c)).re) ∧\n  (∀ m ∈ M, ∃ c : X × Fin f → ℂ,\n      pmqApplyMult Φ (pmqKron k f *ᵥ c) = m ∧\n      (star c ⬝ᵥ (pmqKron k f *ᵥ c)).re = (star m ⬝ᵥ ((pmqKron ℓ e)⁻¹ *ᵥ m)).re)\n\n/-- Beurling–Lax–Halmos pair (LMT Definition 1.2 as restated in the note), finite set,\npositive definite target, coefficient spaces `ℂ^e`, `ℂ^f` (same definition as in c4). -/\ndef pmqBLH {X : Type} [Fintype X] [DecidableEq X] (k ℓ : X → X → ℂ) : Prop :=\n  ∀ (e : ℕ) (M : Submodule ℂ (X × Fin e → ℂ)), pmqInvariant k M →\n    ∃ (f : ℕ) (Φ : X → Matrix (Fin e) (Fin f) ℂ), pmqPartialIsoOnto k ℓ Φ M\n\n/-- Source: `x = (1/10, 1, 2)` on `X = {0,1,2}`. -/\nnoncomputable def pmqX : Fin 3 → ℝ := ![1/10, 1, 2]\n\n/-- Source (eq:kernels): `k(i,j) = 1 + x_i x_j`. -/\nnoncomputable def pmqK (i j : Fin 3) : ℂ := 1 + ((pmqX i * pmqX j : ℝ) : ℂ)\n\n/-- Source (eq:kernels): `ℓ(i,j) = 1 + δ_{ij} x_i^2`. -/\nnoncomputable def pmqL (i j : Fin 3) : ℂ := 1 + (if i = j then ((pmqX i ^ 2 : ℝ) : ℂ) else 0)\n\n/-- Source (cor:family): `ℓ_t(i,j) = ℓ(i,j) + t δ_{ij} k(i,i)`. -/\nnoncomputable def pmqLt (t : ℝ) (i j : Fin 3) : ℂ :=\n  pmqL i j + (t : ℂ) * (if i = j then pmqK i i else 0)\n\ndef wishpool_target_prop : Prop :=\n  ∀ t : ℝ, 0 ≤ t → t < 5 / 99 →\n    ¬ pmqCompletePickPair pmqK (pmqLt t) ∧ ¬ pmqBLH pmqK (pmqLt t)\n",
+   "target_sha256": "4cc0eff5f22120b5d3cd355dc27f82718cae772731bd3983f068762080b8eb4f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4cc0eff5f22120b5d3cd355dc27f82718cae772731bd3983f068762080b8eb4f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:05:44.631635796Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Complete Pick pair (LMT Def. 3.25 as restated): for all positive $n,m$, lists $z_i$ and $W_i\\in M_m(\\mathbb C)$, $[\\ell(z_i,z_j)I_m-k(z_i,z_j)W_iW_j^*]\\succeq0$ implies a contractive multiplier $\\Phi$ from $\\mathcal H_k\\otimes\\mathbb C^m$ to $\\mathcal H_\\ell\\otimes\\mathbb C^m$ with $\\Phi(z_i)=W_i$, i.e. the block kernel $[\\ell(i,j)I_m-k(i,j)\\Phi(i)\\Phi(j)^*]$ is positive. $\\ell_t$ as in Corollary cor:family.",
+     "domains": "$t\\in\\mathbb R$, $X=\\{0,1,2\\}$.",
+     "quantifiers": "For every $t$ with $0\\le t<5/99$, $(k,\\ell_t)$ is not a complete Pick pair and not a BLH pair.",
+     "assumptions": "$0\\le t<5/99$.",
+     "conclusions": "$(k,\\ell_t)$ fails the complete Pick property for pairs (witnessed by the single scalar datum $\\Phi(0)=\\sqrt{1+t}$). It is also not a BLH pair (the same assertion as the BLH conjunct of Corollary cor:family).",
+     "boundaries": "$t=0$ included, $t=5/99$ excluded.",
+     "nonvacuity": "Interval nonempty; at $t=0$ the forced multiplier $\\Phi=(1,10/11,5/6)$ yields a $2\\times2$ block with determinant $-791/726<0$ (source).",
+     "why_useful": "Gives a finite-set separation of complete pseudo-Pick from complete Pick for pairs (contribution to LMT Problem 9.4).",
+     "prerequisites": "Zero-row argument for PSD matrices with zero diagonal entry; monotonicity of $F(s)=10(s^2-a^2)(s^2-b^2)-(s-3ab)^2$; alternatively Shimorin's factorization theorem (Theorem 1.4 of Shimorin / Theorem 1.9 of McCullough–Tsikalas)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The family $(k,\\ell_t)$ is neither a complete Pick pair nor a BLH pair",
+     "statement": "Let $k$ and $\\ell_t$ be as in the family on $X=\\{0,1,2\\}$, with $0\\le t<5/99$. A pair $(k,\\ell)$ is a complete Pick pair if for all positive $n,m$, all $z_i\\in X$ and $W_i\\in M_m(\\mathbb C)$, positivity of $[\\ell(z_i,z_j)I_m-k(z_i,z_j)W_iW_j^*]$ implies there is a contractive multiplier $\\Phi$ from $\\mathcal H_k\\otimes\\mathbb C^m$ to $\\mathcal H_\\ell\\otimes\\mathbb C^m$ with $\\Phi(z_i)=W_i$, i.e. the block kernel $[\\ell(i,j)I_m-k(i,j)\\Phi(i)\\Phi(j)^*]$ is positive. Then for every such $t$, $(k,\\ell_t)$ is not a complete Pick pair and not a BLH pair (BLH as in the preceding family result).",
+     "motivation": "It gives a finite-set separation of complete pseudo-Pick from complete Pick for pairs, a contribution to Problem 9.4 of Luo–McCullough–Tsikalas.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The failure of complete Pick is also implied by Shimorin's necessary factorization theorem (J. Funct. Anal. 2005), restated as McCullough–Tsikalas Theorem 1.9. The complete Pick definition is from LMT Definition 3.25.",
+     "contribution": "The failure of complete Pick is witnessed by one scalar datum with $\\Phi(0)=\\sqrt{1+t}$. The Pick positivity holds, but the forced values of $\\Phi$ at the other nodes make a $2\\times2$ block of the multiplier kernel have negative determinant (for example $-791/726$ at $t=0$). The proof uses a zero-row argument for positive semidefinite matrices and a monotonicity estimate for $F(s)=10(s^2-a^2)(s^2-b^2)-(s-3ab)^2$. The BLH part repeats the BLH conjunct of the family result."
+    },
+    "zh": {
+     "title": "核对族 $(k,\\ell_t)$ 既不是完全 Pick 核对也不是 BLH 核对",
+     "statement": "设 $k$ 与 $\\ell_t$ 为 $X=\\{0,1,2\\}$ 上族中的核，$0\\le t<5/99$。核对 $(k,\\ell)$ 称为完全 Pick 核对，若对所有正整数 $n,m$、所有 $z_i\\in X$ 及 $W_i\\in M_m(\\mathbb C)$，$[\\ell(z_i,z_j)I_m-k(z_i,z_j)W_iW_j^*]$ 的正性蕴含存在从 $\\mathcal H_k\\otimes\\mathbb C^m$ 到 $\\mathcal H_\\ell\\otimes\\mathbb C^m$ 的压缩乘子 $\\Phi$ 使 $\\Phi(z_i)=W_i$，即分块核 $[\\ell(i,j)I_m-k(i,j)\\Phi(i)\\Phi(j)^*]$ 为正。则对每个这样的 $t$，$(k,\\ell_t)$ 既不是完全 Pick 核对，也不是 BLH 核对（BLH 的含义同上一个族的结果）。",
+     "motivation": "它在有限集上把核对的完全伪 Pick 与完全 Pick 区分开来，对 Luo–McCullough–Tsikalas 的问题 9.4 有所贡献。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。完全 Pick 的失败也可由 Shimorin 的必要分解定理（J. Funct. Anal. 2005）推出，该定理在 McCullough–Tsikalas 中重述为定理 1.9。完全 Pick 的定义来自 LMT 定义 3.25。",
+     "contribution": "完全 Pick 的失败由一个标量数据见证，其中 $\\Phi(0)=\\sqrt{1+t}$。Pick 正性成立，但 $\\Phi$ 在其他节点上被迫取的值使乘子核的一个 $2\\times2$ 分块行列式为负（例如 $t=0$ 时为 $-791/726$）。证明用到半正定矩阵的零行论证，以及对 $F(s)=10(s^2-a^2)(s^2-b^2)-(s-3ab)^2$ 的单调性估计。BLH 部分重复了该族结果中的 BLH 结论。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a concrete finite computation, but it relies on the family defined in the previous result.",
+     "zh": "这是一个具体的有限计算，但依赖于上一个结果中定义的核对族。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3d637cb586a41d356396f645"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`pmqCompletePickPair` follows the note's restatement of LMT Def. 3.25. The input matrix is [ℓ(z_i,z_j)I_m − k(z_i,z_j)W_iW_j^*] ⪰ 0, and the interpolant must make [ℓ(i,j)I − k(i,j)Φ(i)Φ(j)^*] a positive block kernel, which is the mixed-space multiplier criterion the proof uses ('its positive kernel B_ij'). `∀ t, 0 ≤ t → t < 5/99 → ¬ pmqCompletePickPair pmqK (pmqLt t) ∧ ¬ pmqBLH pmqK (pmqLt t)` is exactly Corollary cor:separation. The source witness Φ(0) = √(1+t) is admissible in this encoding."
+   },
+   "provenance": {
+    "whole_key": "65721632297d5c354214df75ccc2634bb9af256f6e38926d97bd8652e5b8114e",
+    "child_key": "d6d6f7c2a63b22214934edd56aebe956550bd6053d2618e99f614ce44e306526",
+    "whole_proposal_sha256": "76e8ba60853ad96e621c381d8af8f4dee18b30d1d0214e0b2d2b13da1ef1c6ac",
+    "whole_audit_sha256": "59c4d2014a6941f50a2af72f701389935752a023f74bf6341d3a5bee115d9a1b",
+    "proposal_sha256": "c004cca02597a086fb9d8d1d58b3b3c6206f652ed72554663dc048fbfb2c7394",
+    "audit_sha256": "5477317c63ab2bb45ac427dab7d981cb8f56e983d30073ad869c579faf4276e7"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Positive definiteness of the retraction quotients R_a",
+   "reason": "supporting_only: a finite numerical verification (explicit LDL^T factorizations of three 3×3 rational matrices) used only inside the interpolation proof of the main theorem (c1)."
+  }
+ ]
+}

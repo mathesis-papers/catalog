@@ -1,0 +1,438 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "critch-morton-2014-open-boundary-mps-marginal-birationality",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24058060-proof-of-critch-morton-conjecture-8-sigma-10-2014-095-section-2-p-6",
+  "revision": "942450c4f697ff6d9d96a9b8ef5bca01f3a2673a",
+  "tree": "aeba54918baf213aa7e757d216f9a7790f1fbdc7"
+ },
+ "archive_sha256": "26abbae10d3cb85ccfc9ee9b20b5910faa8acfa2cface14d6317d9a0fc002b3a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24058060\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24058061\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18403, \"sha256\": \"26abbae10d3cb85ccfc9ee9b20b5910faa8acfa2cface14d6317d9a0fc002b3a\", \"url\": \"/api/v1/collected-papers/critch-morton-2014-open-boundary-mps-marginal-birationality/files/source?version=2\"}, \"work\": \"critch-morton-2014-open-boundary-mps-marginal-birationality\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a2ff751fbf967c926ea84a53",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "009a3fbf27bdc2d96a6e2575162790cd734c9a8801071bdaff8ed7d249d4345b",
+    "bytes": 20741,
+    "locator": "quote_1: bytes 2781..3130 sha256 c057b52dd91c6250467f40cb5c11208f6ab9d076302a5bc67c6bd41639a61d1e; quote_2: bytes 2265..2337 sha256 b02011e6844e54a506aa23a20b6b05c622e2c70b8a0c4d670cb459be618cfeac"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial Matrix\n\n/-- Amplitude of eq. (state): `ψ_w = α A_{w_1} ⋯ A_{w_N} β` for `w ∈ {0,1}^N`\n(binary physical dimension, bond dimension two, translation invariant). -/\nnoncomputable def mpsAmp (N : ℕ) (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ)\n    (α β : Fin 2 → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  α ⬝ᵥ ((List.ofFn (fun i => A (w i))).prod *ᵥ β)\n\n/-- The parametrized open-boundary model `OB(2,2,N)` (set of tensors of the form (state)). -/\ndef OBparam (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  {ψ | ∃ (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ) (α β : Fin 2 → ℂ),\n    ψ = fun w => mpsAmp N A α β w}\n\n/-- `X_N`: the affine Zariski closure of `OB(2,2,N)` in `ℂ^{2^N}`. -/\ndef XN (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  MvPolynomial.zeroLocus ℂ (MvPolynomial.vanishingIdeal ℂ (OBparam N))\n\n/-- Coherent contraction retaining the consecutive block of sites `a, …, a+m-1`\n(0-indexed) and contracting every omitted site `i` with the covector `lam i`:\n`(νψ)_u = ∑_{w : w restricted to the block = u} (∏_{i omitted} lam i (w i)) ψ_w`. -/\nnoncomputable def blockContract (N m a : ℕ) (lam : Fin N → Fin 2 → ℂ)\n    (ψ : (Fin N → Fin 2) → ℂ) : (Fin m → Fin 2) → ℂ :=\n  fun u => ∑ w : Fin N → Fin 2,\n    if (∀ (i : Fin N) (j : Fin m), i.val = a + j.val → w i = u j) then\n      (∏ i ∈ Finset.univ.filter (fun i : Fin N => i.val < a ∨ a + m ≤ i.val), lam i (w i)) * ψ w\n    else 0\n\n/-- The improper marginal `μ_a` of eq. (marginal):\n`(μ_a ψ)_{ijk} = ∑_{u ∈ {0,1}^a} ∑_{v ∈ {0,1}^b} ψ_{uijkv}`, `b = N-3-a`. -/\nnoncomputable def marg (N a : ℕ) (ψ : (Fin N → Fin 2) → ℂ) : (Fin 3 → Fin 2) → ℂ :=\n  blockContract N 3 a (fun _ _ => 1) ψ\n\n/-- `f : V → W` is birational in the precise sense of the theorem: `f` maps `V` into `W`;\nthere is a polynomial `g` in the coordinates of the target with `W ∩ {g ≠ 0}` nonempty and a\nrational map `F = p / q` (polynomial numerators, common polynomial denominator, `q ≠ 0` on the\nchart) with `F(W ∩ {g ≠ 0}) ⊆ V`, `f ∘ F = id` on `W ∩ {g ≠ 0}` and `F ∘ f = id` on\n`V ∩ {g ∘ f ≠ 0}`. -/\ndef BirationalVia {σ τ : Type} (V : Set (σ → ℂ)) (W : Set (τ → ℂ))\n    (f : (σ → ℂ) → (τ → ℂ)) : Prop :=\n  (∀ x ∈ V, f x ∈ W) ∧\n  ∃ (g : MvPolynomial τ ℂ) (p : σ → MvPolynomial τ ℂ) (q : MvPolynomial τ ℂ),\n    (∃ t ∈ W, eval t g ≠ 0) ∧\n    (∀ t ∈ W, eval t g ≠ 0 →\n      eval t q ≠ 0 ∧ (fun s => eval t (p s) / eval t q) ∈ V ∧\n        f (fun s => eval t (p s) / eval t q) = t) ∧\n    (∀ x ∈ V, eval (f x) g ≠ 0 →\n      (fun s => eval (f x) (p s) / eval (f x) q) = x)\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 4 ≤ N → ∀ a : ℕ, a + 3 ≤ N →\n    BirationalVia (XN N) (XN 3) (marg N a) ∧\n    (MvPolynomial.vanishingIdeal ℂ (XN N) : Ideal (MvPolynomial (Fin N → Fin 2) ℂ)).IsPrime ∧\n    (MvPolynomial.vanishingIdeal ℂ (XN 3) : Ideal (MvPolynomial (Fin 3 → Fin 2) ℂ)).IsPrime\n",
+   "target_sha256": "680a384e077d654d38ffeb98b8041d730939181fbaa55eea5ffb5fc13d68ccbc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "680a384e077d654d38ffeb98b8041d730939181fbaa55eea5ffb5fc13d68ccbc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:00:12.890988622Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $A_0,A_1\\in\\mathbb C^{2\\times2}$, $\\alpha\\in\\mathbb C^{1\\times2}$, $\\beta\\in\\mathbb C^{2\\times1}$, the amplitude tensor is $\\psi_w=\\alpha A_{w_1}\\cdots A_{w_N}\\beta$, $w\\in\\{0,1\\}^N$. $\\OB(2,2,N)$ is the set of all such tensors in $\\mathbb C^{\\{0,1\\}^N}$ and $X_N$ is its affine Zariski closure (zero locus of the vanishing ideal). For $0\\le a\\le N-3$, $b=N-3-a$, the improper marginal is $(\\mu_a\\psi)_{ijk}=\\sum_{u\\in\\{0,1\\}^a}\\sum_{v\\in\\{0,1\\}^b}\\psi_{uijkv}$ (sum of amplitudes, defined on the whole ambient space). Birational in the precise sense of the theorem: $\\mu_a$ maps $X_N$ to $X_3$; there is a polynomial $g$ in the eight three-site coordinates with $U=X_3\\cap\\{g\\ne0\\}\\neq\\emptyset$ and a rational map $F_{N,a}$ (polynomial numerators over one polynomial denominator, nonvanishing on $U$) with $F_{N,a}(U)\\subseteq X_N$, $\\mu_a F_{N,a}=\\mathrm{id}$ on $U$ and $F_{N,a}\\mu_a=\\mathrm{id}$ on $X_N\\cap\\{g\\circ\\mu_a\\ne0\\}$. Vanishing ideal of $X$: polynomials over $\\mathbb C$ vanishing on $X$.",
+     "domains": "$N,a$ natural numbers; tensors are complex functions on $\\{0,1\\}^N$; three-site tensors are complex functions on $\\{0,1\\}^3$; $g$ and the numerators/denominator of $F_{N,a}$ are complex polynomials in the eight three-site coordinates.",
+     "quantifiers": "For all $N\\ge4$ and all $a$ with $0\\le a\\le N-3$: there exist $g$ and a rational map $F_{N,a}$ (depending on $N,a$) with the stated properties; and the vanishing ideals of $X_N$ and $X_3$ are prime.",
+     "assumptions": "$N\\ge4$, $0\\le a\\le N-3$. No stochastic normalization; boundary vectors are free.",
+     "conclusions": "$\\mu_a:X_N\\to X_3$ is birational via a nonempty principal open chart $U=X_3\\cap\\{g\\neq 0\\}$ and a rational inverse $F_{N,a}$ defined on $U$, with both inverse identities ($\\mu_aF_{N,a}=\\mathrm{id}_U$, $F_{N,a}\\mu_a=\\mathrm{id}$ on $X_N\\cap\\{g\\circ\\mu_a\\neq0\\}$); the vanishing ideals $I(X_N)$ and $I(X_3)$ are prime ideals.",
+     "boundaries": "Endpoints $a=0$ and $a=N-3$ included (empty left or right sum). $N=3$ is excluded from the birationality statement (there $\\mu_0$ is the identity), but $X_3$ appears as target and its ideal is asserted prime.",
+     "nonvacuity": "The hypotheses $N\\ge4$, $a\\le N-3$ are satisfiable (e.g. $N=4,a=0$). The chart is nonempty: the witness $A_0=\\begin{pmatrix}1&2\\\\3&4\\end{pmatrix}$, $A_1=\\begin{pmatrix}5&6\\\\7&8\\end{pmatrix}$, $l=(1,0)$, $r_0=(1,2)^T$ gives $t=(145,349,337,829,489,1173,1193,2933)$ with the five factors of $g$ equal to $387072, 172598092627968, -397666005414838272, -576, 2592$, all nonzero. The Lean statement requires the existence of a point of $X_3$ with $g\\neq0$, so a trivial $g$ or empty chart is excluded.",
+     "why_useful": "Proves Critch–Morton Conjecture 8: generic open-boundary binary bond-two MPS amplitudes of any length are recoverable from any consecutive three-site improper marginal, with explicit reconstruction formula $F_{N,a}(t)_w=\\ell C^{-a}M_{w_1}\\cdots M_{w_N}C^{-b}r$.",
+     "prerequisites": "Quartic relation $\\det K(t)=0$ on $X_3$ (proved in the note; compare Critch–Morton Theorem 7 and Pachter–Sturmfels); Cramer's rule; gauge argument; irreducibility of closures of polynomial images of affine space; density of parametrized tensors. Analogue: Critch, Binary hidden Markov models and varieties, Theorems 4.1 and 5.11."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Consecutive three-site marginals of open-boundary binary bond-two MPS are birational",
+     "statement": "For $A_0,A_1\\in\\mathbb C^{2\\times2}$, $\\alpha\\in\\mathbb C^{1\\times2}$, $\\beta\\in\\mathbb C^{2\\times1}$, the amplitude tensor is $\\psi_w=\\alpha A_{w_1}\\cdots A_{w_N}\\beta$ for $w\\in\\{0,1\\}^N$. Let $X_N\\subseteq\\mathbb C^{\\{0,1\\}^N}$ be the affine Zariski closure of the set of all such tensors. For $N\\ge4$ and $0\\le a\\le N-3$, $b=N-3-a$, the improper marginal is $(\\mu_a\\psi)_{ijk}=\\sum_{u\\in\\{0,1\\}^a}\\sum_{v\\in\\{0,1\\}^b}\\psi_{uijkv}$. Claim: $\\mu_a$ maps $X_N$ into $X_3$, and there is a polynomial $g$ in the eight three-site coordinates with $U=X_3\\cap\\{g\\ne0\\}$ nonempty, and a rational map $F_{N,a}$ (polynomial numerators over one polynomial denominator, nonvanishing on $U$) with $F_{N,a}(U)\\subseteq X_N$, $\\mu_aF_{N,a}=\\mathrm{id}$ on $U$, and $F_{N,a}\\mu_a=\\mathrm{id}$ on $X_N\\cap\\{g\\circ\\mu_a\\ne0\\}$. Moreover the vanishing ideals of $X_N$ and $X_3$ are prime.",
+     "motivation": "Critch and Morton asked whether summing over all but three consecutive sites loses information generically for these matrix product states (no stochastic normalization, free boundary vectors). Birationality means generic amplitudes of any length are recoverable from the three-site marginal.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, settling Conjecture 8 of A. Critch and J. Morton, Algebraic geometry of matrix product states, SIGMA 10 (2014), 095. It builds on the quartic relation of Critch–Morton Theorem 7 (also in Pachter–Sturmfels) and parallels Critch's birationality results for binary hidden Markov models.",
+     "contribution": "The proof shows the three-site marginal lies on the quartic $\\det K(t)=0$ and uses a $4\\times4$ linear system to reconstruct a three-site representation. Inverse powers of $A_0+A_1$ restore the omitted sites, giving the explicit inverse $F_{N,a}(t)_w=\\ell C^{-a}M_{w_1}\\cdots M_{w_N}C^{-b}r$ on a nonempty principal open chart. A gauge argument and irreducibility of closures of polynomial images of affine space give the two inverse identities and primality."
+    },
+    "zh": {
+     "title": "开放边界二元键维数二矩阵乘积态的连续三格点边缘映射是双有理的",
+     "statement": "设 $A_0,A_1\\in\\mathbb C^{2\\times2}$，$\\alpha\\in\\mathbb C^{1\\times2}$，$\\beta\\in\\mathbb C^{2\\times1}$，振幅张量为 $\\psi_w=\\alpha A_{w_1}\\cdots A_{w_N}\\beta$（$w\\in\\{0,1\\}^N$）。令 $X_N\\subseteq\\mathbb C^{\\{0,1\\}^N}$ 为所有此类张量构成集合的仿射 Zariski 闭包。对 $N\\ge4$、$0\\le a\\le N-3$、$b=N-3-a$，定义非正常边缘 $(\\mu_a\\psi)_{ijk}=\\sum_{u\\in\\{0,1\\}^a}\\sum_{v\\in\\{0,1\\}^b}\\psi_{uijkv}$。断言：$\\mu_a$ 把 $X_N$ 映入 $X_3$，且存在关于八个三格点坐标的多项式 $g$，使 $U=X_3\\cap\\{g\\ne0\\}$ 非空，并存在有理映射 $F_{N,a}$（分子为多项式、共用一个在 $U$ 上不为零的多项式分母），满足 $F_{N,a}(U)\\subseteq X_N$，在 $U$ 上 $\\mu_aF_{N,a}=\\mathrm{id}$，且在 $X_N\\cap\\{g\\circ\\mu_a\\ne0\\}$ 上 $F_{N,a}\\mu_a=\\mathrm{id}$。此外 $X_N$ 与 $X_3$ 的消失理想都是素理想。",
+     "motivation": "Critch 与 Morton 问：对这类矩阵乘积态（无随机归一化、边界向量自由），对除连续三个格点外的所有格点求和，是否在一般情形下丢失信息。双有理性意味着任意长度的一般振幅都可由三格点边缘恢复。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，解决了 A. Critch 与 J. Morton（Algebraic geometry of matrix product states, SIGMA 10 (2014), 095）的猜想 8。证明建立在 Critch–Morton 定理 7（亦见 Pachter–Sturmfels）的四次关系之上，并与 Critch 关于二元隐马尔可夫模型的双有理性结果相呼应。",
+     "contribution": "证明先说明三格点边缘位于四次超曲面 $\\det K(t)=0$ 上，再用一个 $4\\times4$ 线性方程组重构三格点表示，并用 $A_0+A_1$ 的逆幂恢复被省略的格点，在非空主开图上给出显式逆 $F_{N,a}(t)_w=\\ell C^{-a}M_{w_1}\\cdots M_{w_N}C^{-b}r$。规范论证以及仿射空间多项式像之闭包的不可约性给出两个逆等式和素性。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the headline theorem and the others build on it; its statement is self-contained and concrete.",
+     "zh": "这是主定理，其余结果都建立在其上；陈述自成一体且具体。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`mpsAmp` is α·(A_{w_1}⋯A_{w_N} β) in site order, `OBparam` is the parametrized set of eq. (state), and `XN N = zeroLocus (vanishingIdeal (OBparam N))` is exactly its affine Zariski closure. `marg N a = blockContract N 3 a 1` sums ψ_w over all w with w_{a+j}=u_j, which is eq. (marginal) with 0-indexed sites; the condition `a + 3 ≤ N` encodes 0 ≤ a ≤ N−3 without truncated subtraction. `BirationalVia` asks for μ_a(X_N) ⊆ X_3, a polynomial g with X_3∩{g≠0} nonempty, and a rational map p/q with nonvanishing denominator on the chart, mapping into X_N, with μ_a∘F = id on the chart and F∘μ_a = id on X_N∩{g∘μ_a≠0}. This is the theorem's 'more precisely' statement word for word, and the paper's explicit inverse has a single common denominator (eq. polynomial). The primality of both vanishing ideals is stated as given. The hypotheses can be satisfied (N=4, a=0), and the nonempty-chart clause rules out a vacuous g. Fields and quotes are accurate."
+   },
+   "provenance": {
+    "whole_key": "f4ef0887e03f2769994ff5a1967a08808c22993cf1b5b55a4775d3f038e54444",
+    "child_key": "15ffb2bd91549e15afcfb7b92678cfe17621df776614a2347959049ebd4dce75",
+    "whole_proposal_sha256": "763939e84a8caf9ead9f2cec4e0a562e32fbd5fb70ab7b4a9b152586076ebf95",
+    "whole_audit_sha256": "8c33f31beb5acbf128874fe77d734aa6d4157bea872ef72ecf6c87df7fc16082",
+    "proposal_sha256": "ab0dcc7593222bfbfb42d15d81629c3cdf02f7615d597acb76d7f1a2315d7243",
+    "audit_sha256": "63a8237246f29d803f81030d7e9a9ca69b69d763a2455e2bfc1652ca22b85833"
+   }
+  },
+  {
+   "id": "direct-2c9fd72f69557dc28a5d4f86",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "009a3fbf27bdc2d96a6e2575162790cd734c9a8801071bdaff8ed7d249d4345b",
+    "bytes": 20741,
+    "locator": "quote_1: bytes 9984..10051 sha256 0ddfbf6af45ebd651399702f3f7e3dbce3a0d813c6db88c2fd9762ecabee132f"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial Matrix\n\n/-- Amplitude of eq. (state): `ψ_w = α A_{w_1} ⋯ A_{w_N} β` for `w ∈ {0,1}^N`. -/\nnoncomputable def mpsAmp (N : ℕ) (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ)\n    (α β : Fin 2 → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  α ⬝ᵥ ((List.ofFn (fun i => A (w i))).prod *ᵥ β)\n\n/-- The parametrized open-boundary model `OB(2,2,N)`. -/\ndef OBparam (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  {ψ | ∃ (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ) (α β : Fin 2 → ℂ),\n    ψ = fun w => mpsAmp N A α β w}\n\n/-- `X_N`: the affine Zariski closure of `OB(2,2,N)` in `ℂ^{2^N}`. -/\ndef XN (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  MvPolynomial.zeroLocus ℂ (MvPolynomial.vanishingIdeal ℂ (OBparam N))\n\n/-- Rational map `x ↦ (p_s(x) / q(x))_s` given by polynomial numerators and a common\npolynomial denominator. -/\nnoncomputable def ratMap {σ τ : Type} (p : τ → MvPolynomial σ ℂ) (q : MvPolynomial σ ℂ)\n    (x : σ → ℂ) : τ → ℂ :=\n  fun s => eval x (p s) / eval x q\n\n/-- Birational equivalence of affine sets `V`, `W`: nonempty principal open subsets\n`V ∩ {gV ≠ 0}` and `W ∩ {gW ≠ 0}` and mutually inverse rational maps between them\n(denominators nonvanishing on the respective charts). -/\ndef BirationalEquiv {σ τ : Type} (V : Set (σ → ℂ)) (W : Set (τ → ℂ)) : Prop :=\n  ∃ (gV : MvPolynomial σ ℂ) (gW : MvPolynomial τ ℂ)\n    (pf : τ → MvPolynomial σ ℂ) (qf : MvPolynomial σ ℂ)\n    (pg : σ → MvPolynomial τ ℂ) (qg : MvPolynomial τ ℂ),\n    (∃ x ∈ V, eval x gV ≠ 0) ∧\n    (∀ x ∈ V, eval x gV ≠ 0 →\n      eval x qf ≠ 0 ∧ ratMap pf qf x ∈ W ∧ eval (ratMap pf qf x) gW ≠ 0 ∧\n        ratMap pg qg (ratMap pf qf x) = x) ∧\n    (∀ y ∈ W, eval y gW ≠ 0 →\n      eval y qg ≠ 0 ∧ ratMap pg qg y ∈ V ∧ eval (ratMap pg qg y) gV ≠ 0 ∧\n        ratMap pf qf (ratMap pg qg y) = y)\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 3 ≤ N →\n    (MvPolynomial.vanishingIdeal ℂ (XN N) : Ideal (MvPolynomial (Fin N → Fin 2) ℂ)).IsPrime ∧\n    BirationalEquiv (Set.univ : Set (Fin 7 → ℂ)) (XN N) ∧\n    ringKrullDim (MvPolynomial (Fin N → Fin 2) ℂ ⧸\n      (MvPolynomial.vanishingIdeal ℂ (XN N) : Ideal (MvPolynomial (Fin N → Fin 2) ℂ))) = 7\n",
+   "target_sha256": "800a3678257aed69b9c7f386469e880fc54061cdbc42b9cfcec774ec28400c80",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "800a3678257aed69b9c7f386469e880fc54061cdbc42b9cfcec774ec28400c80",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:00:22.609719679Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_N$ is the affine Zariski closure of $\\{\\psi_w=\\alpha A_{w_1}\\cdots A_{w_N}\\beta\\}$ in $\\mathbb C^{2^N}$ (eq. (state)). A rational variety of dimension seven: an irreducible variety birational to $\\mathbb A^7_{\\mathbb C}$; dimension is the Krull dimension of its coordinate ring $\\mathbb C[x_w]/I(X_N)$. Birational equivalence is encoded as an isomorphism, via mutually inverse rational maps (polynomial numerators over a common denominator), between nonempty principal open subsets.",
+     "domains": "$N\\in\\mathbb N$; $X_N\\subseteq \\mathbb C^{\\{0,1\\}^N}$; affine space $\\mathbb C^7$.",
+     "quantifiers": "For all $N\\ge3$: $I(X_N)$ is prime, there exist charts and mutually inverse rational maps between $\\mathbb C^7$ and $X_N$, and $\\dim \\mathbb C[x]/I(X_N)=7$.",
+     "assumptions": "$N\\geq 3$.",
+     "conclusions": "$X_N$ is irreducible (prime vanishing ideal), birational to $\\mathbb C^7$, and its coordinate ring has Krull dimension $7$.",
+     "boundaries": "$N=3$ included (proved directly with the seven-parameter normalized representation); $N\\ge4$ via the main theorem.",
+     "nonvacuity": "Statement is an existence statement about concrete sets; the charts must be nonempty (a point of $\\mathbb C^7$ with $g_V\\ne0$ is required). The paper exhibits the normalized parameters $x,p,q,u,v,r_0,r_1$ with $M_0=\\begin{pmatrix}p&q\\\\1-xp&-xq\\end{pmatrix}$, $M_1=\\begin{pmatrix}u&v\\\\-xu&1-xv\\end{pmatrix}$, $\\ell=(x,1)$, and the chart $U$ is nonempty by the witness of the main theorem.",
+     "why_useful": "Gives the dimension (seven) and rationality of the open-boundary MPS model, answering the dimensional part of Critch–Morton Theorem 7 independently and feeding the minimality corollary.",
+     "prerequisites": "Main theorem (c1) and its normalized three-site representation; birational invariance of dimension."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The model variety X_N is rational of dimension seven",
+     "statement": "With $X_N$ the affine Zariski closure of $\\{\\alpha A_{w_1}\\cdots A_{w_N}\\beta\\}\\subseteq\\mathbb C^{2^N}$ as above, for every $N\\ge3$: the vanishing ideal of $X_N$ is prime, $X_N$ is birational to $\\mathbb A^7_{\\mathbb C}$ (mutually inverse rational maps, with polynomial numerators over a common denominator, between nonempty principal open subsets of $\\mathbb C^7$ and $X_N$), and the coordinate ring $\\mathbb C[x_w]/I(X_N)$ has Krull dimension $7$.",
+     "motivation": "It gives the dimension and rationality of the open-boundary MPS model, answering the dimensional part of Critch–Morton Theorem 7 independently, and it feeds the minimality result for retained sites.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), as a consequence of their main theorem; the model is that of Critch–Morton.",
+     "contribution": "For $N=3$ a seven-parameter normalized representation ($M_0=\\begin{pmatrix}p&q\\\\1-xp&-xq\\end{pmatrix}$, $M_1=\\begin{pmatrix}u&v\\\\-xu&1-xv\\end{pmatrix}$, $\\ell=(x,1)$, with $r_0,r_1$) gives the birational parametrization directly. For $N\\ge4$ the main theorem transfers birationality from $X_3$ to $X_N$, and dimension is a birational invariant."
+    },
+    "zh": {
+     "title": "模型簇 X_N 是七维有理簇",
+     "statement": "设 $X_N$ 为 $\\{\\alpha A_{w_1}\\cdots A_{w_N}\\beta\\}\\subseteq\\mathbb C^{2^N}$ 的仿射 Zariski 闭包。对每个 $N\\ge3$：$X_N$ 的消失理想是素理想；$X_N$ 与 $\\mathbb A^7_{\\mathbb C}$ 双有理等价（在 $\\mathbb C^7$ 与 $X_N$ 的非空主开子集之间存在互逆的有理映射，分子为多项式、分母共用）；且坐标环 $\\mathbb C[x_w]/I(X_N)$ 的 Krull 维数为 $7$。",
+     "motivation": "它给出开放边界 MPS 模型的维数与有理性，独立回答了 Critch–Morton 定理 7 中关于维数的部分，并为保留格点数的最小性结果提供输入。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），作为其主定理的推论；模型来自 Critch–Morton。",
+     "contribution": "对 $N=3$，七参数归一化表示（$M_0=\\begin{pmatrix}p&q\\\\1-xp&-xq\\end{pmatrix}$，$M_1=\\begin{pmatrix}u&v\\\\-xu&1-xv\\end{pmatrix}$，$\\ell=(x,1)$，以及 $r_0,r_1$）直接给出双有理参数化。对 $N\\ge4$，由主定理把 $X_3$ 的双有理性传递到 $X_N$，并利用维数是双有理不变量。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequence of the main theorem once the three-site case is understood; it is also needed for the minimality result.",
+     "zh": "在理解三格点情形后，它是主定理的简短推论，也是最小性结果所需。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a2ff751fbf967c926ea84a53"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'Rational variety of dimension seven' is encoded as three conjuncts: the vanishing ideal of X_N is prime (irreducible); `BirationalEquiv Set.univ (XN N)` gives nonempty principal charts and mutually inverse rational maps between ℂ^7 and X_N; and the coordinate ring ℂ[x]/I(X_N) has Krull dimension 7. Each map carries its chart into the other chart, so this is a genuine isomorphism of nonempty open subsets, which is the standard meaning of birational to 𝔸^7. The range N ≥ 3 matches the source. The Krull-dimension conjunct is redundant but correct, and nothing is weakened. The quantities are nontrivial because a point of ℂ^7 with gV≠0 is required."
+   },
+   "provenance": {
+    "whole_key": "f4ef0887e03f2769994ff5a1967a08808c22993cf1b5b55a4775d3f038e54444",
+    "child_key": "c4f09cdf01129a67f2832b92bb3c4bf0cedb3bbab82b11b6daae21a25f37b8d1",
+    "whole_proposal_sha256": "763939e84a8caf9ead9f2cec4e0a562e32fbd5fb70ab7b4a9b152586076ebf95",
+    "whole_audit_sha256": "8c33f31beb5acbf128874fe77d734aa6d4157bea872ef72ecf6c87df7fc16082",
+    "proposal_sha256": "7296da1a5b3d318708caff220b61b495d626e42cef8bcad58108ec14355e404c",
+    "audit_sha256": "483c517ef50a6c1be38c40f0e2d0e1dd6076d2ffd9d5effb8c072790326b3464"
+   }
+  },
+  {
+   "id": "direct-a0c406668048a15c6a3f2e9b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "009a3fbf27bdc2d96a6e2575162790cd734c9a8801071bdaff8ed7d249d4345b",
+    "bytes": 20741,
+    "locator": "quote_1: bytes 10888..11150 sha256 d9798a9156ae1f1822169c4c4fad4260045e9b8fc09ff8fe616cc38d29b5b3fb"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial Matrix\n\n/-- Amplitude of eq. (state): `ψ_w = α A_{w_1} ⋯ A_{w_N} β` for `w ∈ {0,1}^N`. -/\nnoncomputable def mpsAmp (N : ℕ) (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ)\n    (α β : Fin 2 → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  α ⬝ᵥ ((List.ofFn (fun i => A (w i))).prod *ᵥ β)\n\n/-- The parametrized open-boundary model `OB(2,2,N)`. -/\ndef OBparam (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  {ψ | ∃ (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ) (α β : Fin 2 → ℂ),\n    ψ = fun w => mpsAmp N A α β w}\n\n/-- `X_N`: the affine Zariski closure of `OB(2,2,N)` in `ℂ^{2^N}`. -/\ndef XN (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  MvPolynomial.zeroLocus ℂ (MvPolynomial.vanishingIdeal ℂ (OBparam N))\n\n/-- Coherent contraction retaining the consecutive block of sites `a, …, a+m-1`\n(0-indexed) and contracting every omitted site `i` with the covector `lam i`\n(Corollary on weighted contractions):\n`(νψ)_u = ∑_{w : w restricted to the block = u} (∏_{i omitted} lam i (w i)) ψ_w`. -/\nnoncomputable def blockContract (N m a : ℕ) (lam : Fin N → Fin 2 → ℂ)\n    (ψ : (Fin N → Fin 2) → ℂ) : (Fin m → Fin 2) → ℂ :=\n  fun u => ∑ w : Fin N → Fin 2,\n    if (∀ (i : Fin N) (j : Fin m), i.val = a + j.val → w i = u j) then\n      (∏ i ∈ Finset.univ.filter (fun i : Fin N => i.val < a ∨ a + m ≤ i.val), lam i (w i)) * ψ w\n    else 0\n\n/-- `f : V → W` is birational: `f` maps `V` into `W`; there is a polynomial `g` on the target\nwith `W ∩ {g ≠ 0}` nonempty and a rational map `F = p / q` (`q ≠ 0` on the chart) with\n`F(W ∩ {g ≠ 0}) ⊆ V`, `f ∘ F = id` on `W ∩ {g ≠ 0}` and `F ∘ f = id` on `V ∩ {g ∘ f ≠ 0}`. -/\ndef BirationalVia {σ τ : Type} (V : Set (σ → ℂ)) (W : Set (τ → ℂ))\n    (f : (σ → ℂ) → (τ → ℂ)) : Prop :=\n  (∀ x ∈ V, f x ∈ W) ∧\n  ∃ (g : MvPolynomial τ ℂ) (p : σ → MvPolynomial τ ℂ) (q : MvPolynomial τ ℂ),\n    (∃ t ∈ W, eval t g ≠ 0) ∧\n    (∀ t ∈ W, eval t g ≠ 0 →\n      eval t q ≠ 0 ∧ (fun s => eval t (p s) / eval t q) ∈ V ∧\n        f (fun s => eval t (p s) / eval t q) = t) ∧\n    (∀ x ∈ V, eval (f x) g ≠ 0 →\n      (fun s => eval (f x) (p s) / eval (f x) q) = x)\n\ndef wishpool_target_prop : Prop :=\n  ∀ N m a : ℕ, 3 ≤ m → m ≤ N → a + m ≤ N →\n    ∀ lam : Fin N → Fin 2 → ℂ,\n      (∀ i : Fin N, (i.val < a ∨ a + m ≤ i.val) → lam i ≠ 0) →\n      BirationalVia (XN N) (XN m) (blockContract N m a lam)\n",
+   "target_sha256": "5d2604117aba105c1701bdbe1432b2cd2ec532649fb8bf0fc56f069d0ab4f37b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d2604117aba105c1701bdbe1432b2cd2ec532649fb8bf0fc56f069d0ab4f37b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:00:32.789507400Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_N$ as in c1. For a consecutive block of sites $a,\\dots,a+m-1$ (0-indexed, $a+m\\le N$) and covectors $\\lambda^{(i)}\\in\\mathbb C^2$ at each omitted site $i$, the contraction is $(\\nu\\psi)_u=\\sum_{w:\\,w|_{\\text{block}}=u}\\prod_{i\\text{ omitted}}\\lambda^{(i)}_{w_i}\\,\\psi_w$, $u\\in\\{0,1\\}^m$. Birational map: in the same precise sense as c1 (polynomial map $X_N\\to X_m$, nonempty principal open chart of $X_m$, rational inverse with both inverse identities).",
+     "domains": "$N,m,a\\in\\mathbb N$; covectors $\\lambda^{(i)}\\in\\mathbb C^2$.",
+     "quantifiers": "For all $N,m,a$ with $3\\le m\\le N$, $a+m\\le N$, and all families of covectors that are nonzero at every omitted site: $\\nu$ is birational $X_N\\to X_m$.",
+     "assumptions": "$3\\le m\\le N$; block consecutive; each covector at an omitted site nonzero (may differ per site).",
+     "conclusions": "$\\nu$ maps $X_N$ into $X_m$ and there is a polynomial $g$ on the $2^m$ block coordinates with $X_m\\cap\\{g\\neq0\\}$ nonempty and a rational map $F$ on it into $X_N$ with $\\nu F=\\mathrm{id}$ on the chart and $F\\nu=\\mathrm{id}$ on $X_N\\cap\\{g\\circ\\nu\\neq0\\}$.",
+     "boundaries": "$m=N$ (no omitted sites, $\\nu=\\mathrm{id}$) included; $m=3$ included; $a=0$ and $a=N-m$ included.",
+     "nonvacuity": "E.g. $N=4,m=3,a=0$ with $\\lambda=(1,1)$ recovers $\\mu_0$ of the main theorem; nonemptiness of the chart for every fixed nonzero covector list is argued in the source by specializing $A_i=c_iI$.",
+     "why_useful": "Extends the main theorem to postselection-type (site-dependent coherent) contractions and to all longer consecutive blocks, covering the postselection comment of Critch–Morton p. 6.",
+     "prerequisites": "Main theorem (c1) and its gauge argument eq. (gauge); composition with the ordinary contraction $X_m\\to X_3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Birational reconstruction from any consecutive block of at least three sites with site-dependent contractions",
+     "statement": "Let $3\\le m\\le N$ and $a+m\\le N$. For covectors $\\lambda^{(i)}\\in\\mathbb C^2$, nonzero at every omitted site $i$ (possibly different at each site), define $(\\nu\\psi)_u=\\sum_{w:\\,w_{a+j}=u_j}\\prod_{i\\text{ omitted}}\\lambda^{(i)}_{w_i}\\,\\psi_w$ for $u\\in\\{0,1\\}^m$. Then $\\nu$ maps $X_N$ into $X_m$, and there is a polynomial $g$ on the $2^m$ block coordinates with $X_m\\cap\\{g\\ne0\\}$ nonempty and a rational map $F$ on it into $X_N$ with $\\nu F=\\mathrm{id}$ on the chart and $F\\nu=\\mathrm{id}$ on $X_N\\cap\\{g\\circ\\nu\\ne0\\}$ (same precise sense of birationality as in the main theorem).",
+     "motivation": "It extends the main theorem to longer blocks and to postselection-type, site-dependent coherent contractions, covering the postselection comment of Critch–Morton (p. 6).",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), extending their proof of Critch–Morton Conjecture 8.",
+     "contribution": "The gauge argument of the main theorem shows nonzero site-dependent covectors can be absorbed into the matrices, and the contraction is composed with the ordinary contraction $X_m\\to X_3$. Nonemptiness of the chart for every nonzero covector list is checked by specializing $A_i=c_iI$."
+    },
+    "zh": {
+     "title": "由任意至少三个连续格点的块及依赖格点的收缩作双有理重构",
+     "statement": "设 $3\\le m\\le N$，$a+m\\le N$。对每个被省略格点 $i$ 取非零余向量 $\\lambda^{(i)}\\in\\mathbb C^2$（各格点可不同），定义 $(\\nu\\psi)_u=\\sum_{w:\\,w_{a+j}=u_j}\\prod_{i\\text{ 被省略}}\\lambda^{(i)}_{w_i}\\,\\psi_w$（$u\\in\\{0,1\\}^m$）。则 $\\nu$ 把 $X_N$ 映入 $X_m$，且存在关于 $2^m$ 个块坐标的多项式 $g$，使 $X_m\\cap\\{g\\ne0\\}$ 非空，并存在其上映入 $X_N$ 的有理映射 $F$，满足在该开图上 $\\nu F=\\mathrm{id}$，在 $X_N\\cap\\{g\\circ\\nu\\ne0\\}$ 上 $F\\nu=\\mathrm{id}$（双有理性的含义与主定理相同）。",
+     "motivation": "它把主定理推广到更长的块以及后选择型的、依赖格点的相干收缩，涵盖 Critch–Morton（第 6 页）关于后选择的评述。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），推广其对 Critch–Morton 猜想 8 的证明。",
+     "contribution": "主定理的规范论证表明非零且依赖格点的余向量可吸收进矩阵，再与通常的收缩 $X_m\\to X_3$ 复合。对每个非零余向量列表，开图的非空性通过取 $A_i=c_iI$ 的特殊化验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct generalization of the main theorem; the proof is a reduction to it.",
+     "zh": "主定理的直接推广，证明是对主定理的归约。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a2ff751fbf967c926ea84a53"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`blockContract N m a lam` sums ∏_{i omitted} lam_i(w_i)·ψ_w over all w that agree with u on the consecutive block a..a+m−1. This is exactly 'contracting the omitted sites with these covectors', with an independent covector at each site. The hypotheses 3 ≤ m ≤ N and a+m ≤ N cover every consecutive block. Nonzero covectors are required only at omitted sites (`lam i ≠ 0` as a vector), as in the source, and the conclusion uses the same precise `BirationalVia` notion as the main theorem, with target X_m. The boundary cases m=N (the identity, where g=1 works) and m=3 are included. The statement is mathematically true via the paper's composite argument σν, σ, and nothing is dropped or added."
+   },
+   "provenance": {
+    "whole_key": "f4ef0887e03f2769994ff5a1967a08808c22993cf1b5b55a4775d3f038e54444",
+    "child_key": "e107288d45679ee94bd92425507217679a80caa2a83e6ac062aeb62376aa0ea1",
+    "whole_proposal_sha256": "763939e84a8caf9ead9f2cec4e0a562e32fbd5fb70ab7b4a9b152586076ebf95",
+    "whole_audit_sha256": "8c33f31beb5acbf128874fe77d734aa6d4157bea872ef72ecf6c87df7fc16082",
+    "proposal_sha256": "3e6d1ec5fe9f24e354da15ebda578b1e446782b05ae90d92a7ef15ec7780286d",
+    "audit_sha256": "68eaf09fe887f79ed4bff649b7ac74fd9d5142c25b5abeac350308557bbf5cc2"
+   }
+  },
+  {
+   "id": "direct-1eee1d2c81d57c06b186f666",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "009a3fbf27bdc2d96a6e2575162790cd734c9a8801071bdaff8ed7d249d4345b",
+    "bytes": 20741,
+    "locator": "quote_1: bytes 13162..13367 sha256 3f9fb0d027501b01fcdd78bce9740248120943adf0ecb588227e46816f9f988d"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial Matrix\n\n/-- Amplitude of eq. (state): `ψ_w = α A_{w_1} ⋯ A_{w_N} β` for `w ∈ {0,1}^N`. -/\nnoncomputable def mpsAmp (N : ℕ) (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ)\n    (α β : Fin 2 → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  α ⬝ᵥ ((List.ofFn (fun i => A (w i))).prod *ᵥ β)\n\n/-- The parametrized open-boundary model `OB(2,2,N)`. -/\ndef OBparam (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  {ψ | ∃ (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ) (α β : Fin 2 → ℂ),\n    ψ = fun w => mpsAmp N A α β w}\n\n/-- `X_N`: the affine Zariski closure of `OB(2,2,N)` in `ℂ^{2^N}`. -/\ndef XN (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  MvPolynomial.zeroLocus ℂ (MvPolynomial.vanishingIdeal ℂ (OBparam N))\n\n/-- Coherent contraction retaining the set of sites `R` and contracting every omitted site\n`i ∉ R` with the fixed covector `lam i`:\n`(κψ)_u = ∑_{w : w|_R = u} (∏_{i ∉ R} lam i (w i)) ψ_w`. -/\nnoncomputable def subsetContract (N : ℕ) (R : Finset (Fin N)) (lam : Fin N → Fin 2 → ℂ)\n    (ψ : (Fin N → Fin 2) → ℂ) : (R → Fin 2) → ℂ :=\n  fun u => ∑ w : Fin N → Fin 2,\n    if (∀ i : R, w i.val = u i) then\n      (∏ i ∈ Finset.univ \\ R, lam i (w i)) * ψ w\n    else 0\n\n/-- No nonempty principal open subset `X_N ∩ {h ≠ 0}` on which the contraction has finite\nfibres: i.e. the contraction is not generically finite on `X_N`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 3 ≤ N → ∀ R : Finset (Fin N), R.card ≤ 2 → ∀ lam : Fin N → Fin 2 → ℂ,\n    ¬ ∃ h : MvPolynomial (Fin N → Fin 2) ℂ,\n        (∃ ψ ∈ XN N, eval ψ h ≠ 0) ∧\n        ∀ ψ ∈ XN N, eval ψ h ≠ 0 →\n          {ψ' | ψ' ∈ XN N ∧ eval ψ' h ≠ 0 ∧\n            subsetContract N R lam ψ' = subsetContract N R lam ψ}.Finite\n",
+   "target_sha256": "31781e14f8a45617ba322511eb05a8be60f426eda26c6be2a287f8266fee4e48",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "31781e14f8a45617ba322511eb05a8be60f426eda26c6be2a287f8266fee4e48",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:00:42.187794351Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_N$ as in c1. A coherent contraction retaining a set $R$ of sites contracts each omitted site $i\\notin R$ with a fixed covector $\\lambda^{(i)}\\in\\mathbb C^2$: $(\\kappa\\psi)_u=\\sum_{w:\\,w|_R=u}\\prod_{i\\notin R}\\lambda^{(i)}_{w_i}\\psi_w$, $u\\in\\{0,1\\}^R$. Generically finite on $X_N$: there is a nonempty Zariski open subset $O\\subseteq X_N$ on which the fibres of $\\kappa|_O$ are finite.",
+     "domains": "$N\\in\\mathbb N$, $R\\subseteq\\{0,\\dots,N-1\\}$, covectors in $\\mathbb C^2$, polynomials $h$ in the $2^N$ ambient coordinates.",
+     "quantifiers": "For all $N\\ge3$, all $R$ with $|R|\\le2$, all covectors: there is no polynomial $h$ with $X_N\\cap\\{h\\ne0\\}$ nonempty such that for every $\\psi$ in it the set of $\\psi'\\in X_N\\cap\\{h\\neq0\\}$ with $\\kappa\\psi'=\\kappa\\psi$ is finite.",
+     "assumptions": "$N\\geq3$; at most two retained sites.",
+     "conclusions": "$\\kappa$ is not generically finite on $X_N$ (fibres generically have dimension at least three). Hence, combined with c3 ($m=3$), three is the least retained block size allowing generic recovery.",
+     "boundaries": "$|R|=0,1,2$ all included; $N=3$ included.",
+     "nonvacuity": "The claim is a negation over all charts; it is non-trivial since for $|R|=3$ consecutive it fails (c1/c3). Dimension count: $\\dim X_N=7>4\\ge 2^{|R|}$.",
+     "why_useful": "Shows three retained amplitude indices are necessary, so the three-site reconstruction is optimal.",
+     "prerequisites": "Corollary c2 ($\\dim X_N=7$); fibre dimension theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Retaining at most two sites never allows generic recovery",
+     "statement": "Let $N\\ge3$ and $R\\subseteq\\{0,\\dots,N-1\\}$ with $|R|\\le2$. For any covectors $\\lambda^{(i)}\\in\\mathbb C^2$ ($i\\notin R$) let $(\\kappa\\psi)_u=\\sum_{w:\\,w|_R=u}\\prod_{i\\notin R}\\lambda^{(i)}_{w_i}\\psi_w$, $u\\in\\{0,1\\}^R$. Then there is no polynomial $h$ with $X_N\\cap\\{h\\ne0\\}$ nonempty such that, for every $\\psi\\in X_N\\cap\\{h\\ne0\\}$, the set of $\\psi'\\in X_N\\cap\\{h\\ne0\\}$ with $\\kappa\\psi'=\\kappa\\psi$ is finite. That is, $\\kappa$ is not generically finite on $X_N$.",
+     "motivation": "It shows three retained amplitude indices are necessary, so the three-site reconstruction is optimal.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "Since $\\dim X_N=7$ (c2) while the target has dimension at most $2^{|R|}\\le4$, the fibre dimension theorem forces generic fibres of dimension at least three. Combined with the $m=3$ case of c3, three is the least retained block size allowing generic recovery."
+    },
+    "zh": {
+     "title": "至多保留两个格点时一般不能恢复",
+     "statement": "设 $N\\ge3$，$R\\subseteq\\{0,\\dots,N-1\\}$ 且 $|R|\\le2$。对任意余向量 $\\lambda^{(i)}\\in\\mathbb C^2$（$i\\notin R$），令 $(\\kappa\\psi)_u=\\sum_{w:\\,w|_R=u}\\prod_{i\\notin R}\\lambda^{(i)}_{w_i}\\psi_w$（$u\\in\\{0,1\\}^R$）。则不存在多项式 $h$ 使 $X_N\\cap\\{h\\ne0\\}$ 非空，且对每个 $\\psi\\in X_N\\cap\\{h\\ne0\\}$，满足 $\\kappa\\psi'=\\kappa\\psi$ 的 $\\psi'\\in X_N\\cap\\{h\\ne0\\}$ 构成有限集。即 $\\kappa$ 在 $X_N$ 上不是一般有限的。",
+     "motivation": "它说明保留三个振幅指标是必要的，因此三格点重构是最优的。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "由于 $\\dim X_N=7$（c2），而目标空间维数至多为 $2^{|R|}\\le4$，纤维维数定理迫使一般纤维维数至少为三。结合 c3 的 $m=3$ 情形，三是允许一般恢复的最小保留块大小。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short dimension-count argument once c2 is available.",
+     "zh": "在有 c2 之后只是一个简短的维数计数论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2c9fd72f69557dc28a5d4f86"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a0c406668048a15c6a3f2e9b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`subsetContract N R lam` is a coherent contraction keeping an arbitrary set R of sites (card ≤ 2) and contracting the rest with arbitrary covectors. Covectors are not even required to be nonzero, which is the source's 'no coherent contraction' read in full generality. The negated property says there is no nonempty principal open X_N∩{h≠0} on which every fibre of κ, intersected with that open, is finite. Any standard notion of generic finiteness implies this weak form, so its negation is at least the source's claim. It remains true because dim X_N = 7 > 4 ≥ 2^{|R|}, so every fibre is positive-dimensional. The range N ≥ 3 and the boundary cases |R| = 0, 1, 2 match the source."
+   },
+   "provenance": {
+    "whole_key": "f4ef0887e03f2769994ff5a1967a08808c22993cf1b5b55a4775d3f038e54444",
+    "child_key": "cf77274a6afe04192801cedab92e9c90d363037af0b8ac28371e1f13d89003c8",
+    "whole_proposal_sha256": "763939e84a8caf9ead9f2cec4e0a562e32fbd5fb70ab7b4a9b152586076ebf95",
+    "whole_audit_sha256": "8c33f31beb5acbf128874fe77d734aa6d4157bea872ef72ecf6c87df7fc16082",
+    "proposal_sha256": "aeb8d8a583882306ba2c442cb6224131ef4973417ada97c5fd48d48eef532a56",
+    "audit_sha256": "8f283aad1b6146faef5af9079d894121d691fbeab44805eadf2c7dd6690a1852"
+   }
+  },
+  {
+   "id": "direct-15ebaa770103534c8ea6fe02",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "009a3fbf27bdc2d96a6e2575162790cd734c9a8801071bdaff8ed7d249d4345b",
+    "bytes": 20741,
+    "locator": "quote_1: bytes 13746..14064 sha256 ae16068f9ac712eb63d97faa801a0ed2842eb6d496174013bc575a0ffa1cfffb; quote_2: bytes 14103..14212 sha256 c982fd5e90b30c0f07c42a9ae7405b9bbe99fa4a4d25226b52a8f0007d878bdf; quote_3: bytes 14228..14347 sha256 73dec650b985ea220d6106f64a60ea1b1fef3a6d3376ef2b356eae0b646f9641; quote_4: bytes 9550..9655 sha256 8cb77d575b3f6692aa0ad02eb12ad994bcc892a46ac3b8ac490f6381c990c07b; quote_5: bytes 4659..4723 sha256 b8af7cc28cec698d7180ee83170c7d8843ba9f954f8e309bf1988e93d88d30a1"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial Matrix\n\n/-- Amplitude of eq. (state): `ψ_w = α A_{w_1} ⋯ A_{w_N} β` for `w ∈ {0,1}^N`. -/\nnoncomputable def mpsAmp (N : ℕ) (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ)\n    (α β : Fin 2 → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  α ⬝ᵥ ((List.ofFn (fun i => A (w i))).prod *ᵥ β)\n\n/-- The parametrized open-boundary model `OB(2,2,N)`. -/\ndef OBparam (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  {ψ | ∃ (A : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ) (α β : Fin 2 → ℂ),\n    ψ = fun w => mpsAmp N A α β w}\n\n/-- `X_N`: the affine Zariski closure of `OB(2,2,N)` in `ℂ^{2^N}`. -/\ndef XN (N : ℕ) : Set ((Fin N → Fin 2) → ℂ) :=\n  MvPolynomial.zeroLocus ℂ (MvPolynomial.vanishingIdeal ℂ (OBparam N))\n\n/-- The improper marginal `μ_a` of eq. (marginal):\n`(μ_a ψ)_{ijk} = ∑_{u ∈ {0,1}^a} ∑_{v ∈ {0,1}^b} ψ_{uijkv}`, i.e. the sum of `ψ_w` over all\n`w` with `w_a = i, w_{a+1} = j, w_{a+2} = k` (0-indexed sites). -/\nnoncomputable def marg (N a : ℕ) (ψ : (Fin N → Fin 2) → ℂ) : (Fin 3 → Fin 2) → ℂ :=\n  fun u => ∑ w : Fin N → Fin 2,\n    if (∀ (i : Fin N) (j : Fin 3), i.val = a + j.val → w i = u j) then ψ w else 0\n\n/-- three-site coordinate `t_{ijk}` -/\ndef tc (t : (Fin 3 → Fin 2) → ℂ) (i j k : Fin 2) : ℂ := t ![i, j, k]\n\n/-- The matrix `K(t)` of eq. (kernel). -/\ndef Kmat (t : (Fin 3 → Fin 2) → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=\n  !![tc t 0 0 0, tc t 0 0 1, -tc t 0 0 0, -tc t 1 0 0;\n     tc t 0 1 0, tc t 0 1 1, -tc t 0 0 1, -tc t 1 0 1;\n     tc t 1 0 0, tc t 1 0 1, -tc t 0 1 0, -tc t 1 1 0;\n     tc t 1 1 0, tc t 1 1 1, -tc t 0 1 1, -tc t 1 1 1]\n\n/-- `H`: upper-left three-by-three submatrix of `K(t)`. -/\ndef Hmat (t : (Fin 3 → Fin 2) → ℂ) : Matrix (Fin 3) (Fin 3) ℂ :=\n  fun i j => Kmat t (Fin.castSucc i) (Fin.castSucc j)\n\n/-- `d = det H`. -/\nnoncomputable def dd (t : (Fin 3 → Fin 2) → ℂ) : ℂ := (Hmat t).det\n\n/-- `c_j`: determinant of `H` with column `j` replaced by `-K_{{0,1,2},3}`. -/\nnoncomputable def cc (t : (Fin 3 → Fin 2) → ℂ) (j : Fin 3) : ℂ :=\n  ((Hmat t).updateCol j (fun i => -Kmat t (Fin.castSucc i) 3)).det\n\n/-- `ℓ̃ = (c_2, d)` -/\nnoncomputable def ellT (t : (Fin 3 → Fin 2) → ℂ) : Fin 2 → ℂ := ![cc t 2, dd t]\n\n/-- `z̃ = (c_0, c_1)^T` -/\nnoncomputable def zT (t : (Fin 3 → Fin 2) → ℂ) : Fin 2 → ℂ := ![cc t 0, cc t 1]\n\n/-- `W_{ik} = ∑_j ℓ̃_j t_{jik}` -/\nnoncomputable def Wmat (t : (Fin 3 → Fin 2) → ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  fun i k => ∑ j : Fin 2, ellT t j * tc t j i k\n\n/-- slices `T_j = (t_{ijk})_{i,k}` -/\ndef Tsl (t : (Fin 3 → Fin 2) → ℂ) (j : Fin 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  fun i k => tc t i j k\n\n/-- `N_j = T_j adj W` -/\nnoncomputable def Nsl (t : (Fin 3 → Fin 2) → ℂ) (j : Fin 2) : Matrix (Fin 2) (Fin 2) ℂ :=\n  Tsl t j * (Wmat t).adjugate\n\n/-- `J = N_0 + N_1` -/\nnoncomputable def Jmat (t : (Fin 3 → Fin 2) → ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=\n  Nsl t 0 + Nsl t 1\n\n/-- `r̃ = W z̃` -/\nnoncomputable def rT (t : (Fin 3 → Fin 2) → ℂ) : Fin 2 → ℂ := Wmat t *ᵥ zT t\n\n/-- chart polynomial `g` of eq. (g) -/\nnoncomputable def gch (t : (Fin 3 → Fin 2) → ℂ) : ℂ :=\n  dd t * (Wmat t).det * (Jmat t).det * (Tsl t 0).det *\n    (tc t 0 0 0 * tc t 0 1 1 - tc t 0 0 1 * tc t 0 1 0)\n\n/-- numerator `p_w` of eq. (polynomial):\n`ℓ̃ (adj J)^a N_{w_1} ⋯ N_{w_N} (adj J)^b r̃`, `b = N-3-a`. -/\nnoncomputable def pnum (N a : ℕ) (t : (Fin 3 → Fin 2) → ℂ) (w : Fin N → Fin 2) : ℂ :=\n  ellT t ⬝ᵥ (((Jmat t).adjugate ^ a * (List.ofFn (fun i => Nsl t (w i))).prod *\n    (Jmat t).adjugate ^ (N - 3 - a)) *ᵥ rT t)\n\n/-- denominator `q = (det W)^3 (det J)^{N-3}` -/\nnoncomputable def qden (N : ℕ) (t : (Fin 3 → Fin 2) → ℂ) : ℂ :=\n  (Wmat t).det ^ 3 * (Jmat t).det ^ (N - 3)\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 4 ≤ N →\n    -- the N-2 quartics vanish on X_N\n    (∀ a : ℕ, a + 3 ≤ N → ∀ ψ ∈ XN N, (Kmat (marg N a ψ)).det = 0) ∧\n    -- their common zero set is strictly larger than X_N\n    XN N ⊂ {ψ | ∀ a : ℕ, a + 3 ≤ N → (Kmat (marg N a ψ)).det = 0} ∧\n    -- exact membership criterion on the chart, and members there are actual tensors\n    (∀ a : ℕ, a + 3 ≤ N → ∀ ψ : (Fin N → Fin 2) → ℂ, gch (marg N a ψ) ≠ 0 →\n      ((ψ ∈ XN N ↔ ((Kmat (marg N a ψ)).det = 0 ∧\n          ∀ w, qden N (marg N a ψ) * ψ w = pnum N a (marg N a ψ) w)) ∧\n       (ψ ∈ XN N → ψ ∈ OBparam N)))\n",
+   "target_sha256": "d2ad7e24c82218031d7761a988d528e36187d7bb436b0d89422018392c0c4d25",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d2ad7e24c82218031d7761a988d528e36187d7bb436b0d89422018392c0c4d25",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:00:50.971741330Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_N$, $\\mu_a$ as in c1. For $t\\in\\mathbb C^8$: slices $T_j=(t_{ijk})_{i,k}$; $K(t)$ the $4\\times4$ matrix with rows $(t_{000},t_{001},-t_{000},-t_{100})$, $(t_{010},t_{011},-t_{001},-t_{101})$, $(t_{100},t_{101},-t_{010},-t_{110})$, $(t_{110},t_{111},-t_{011},-t_{111})$; $H$ its upper-left $3\\times3$ block, $d=\\det H$, $c_j$ the determinant of $H$ with column $j$ replaced by $-K_{\\{0,1,2\\},3}$; $\\widetilde\\ell=(c_2,d)$, $\\widetilde z=(c_0,c_1)^T$, $W_{ik}=\\sum_j\\widetilde\\ell_jt_{jik}$, $N_j=T_j\\operatorname{adj}W$, $J=N_0+N_1$, $\\widetilde r=W\\widetilde z$; $g=d\\det W\\det J\\det T_0(t_{000}t_{011}-t_{001}t_{010})$; $q=(\\det W)^3(\\det J)^{N-3}$; $p_w=\\widetilde\\ell(\\operatorname{adj}J)^aN_{w_1}\\cdots N_{w_N}(\\operatorname{adj}J)^b\\widetilde r$, $b=N-3-a$.",
+     "domains": "$N,a\\in\\mathbb N$; $\\psi\\in\\mathbb C^{\\{0,1\\}^N}$ arbitrary ambient tensor; $w\\in\\{0,1\\}^N$.",
+     "quantifiers": "For all $N\\ge4$: (i) for all $a\\le N-3$ and $\\psi\\in X_N$, $\\det K(\\mu_a\\psi)=0$; (ii) $X_N$ is a proper subset of the common zero set of these $N-2$ quartics; (iii) for all $a\\le N-3$ and all ambient $\\psi$ with $g(\\mu_a\\psi)\\ne0$: $\\psi\\in X_N$ iff $\\det K(t)=0$ and $q(t)\\psi_w=p_w(t)$ for all $w$ ($t=\\mu_a\\psi$), and any such $\\psi\\in X_N$ is of the form (state).",
+     "assumptions": "$N\\ge4$, $0\\le a\\le N-3$, $g(\\mu_a\\psi)\\ne0$ for the criterion.",
+     "conclusions": "Vanishing of the pulled-back quartics on $X_N$; strict containment of $X_N$ in their common zero set; exact membership criterion on the chart; members of $X_N$ on the chart lie in the parametrized set $\\OB(2,2,N)$ itself.",
+     "boundaries": "$a=0$ and $a=N-3$ included; $N=4$ included (then $(\\det J)^{N-3}=\\det J$).",
+     "nonvacuity": "The chart $g(\\mu_a\\psi)\\neq0$ is nonempty on $X_N$: the main-theorem witness gives $t$ with $g(t)\\neq0$ and $F_{N,a}(t)\\in X_N$ maps to it. Strictness is nontrivial: the zero set of $N-2$ polynomials in $2^N$ variables has dimension $\\ge 2^N-(N-2)>7$.",
+     "why_useful": "Answers the paragraph before Conjecture 8 of Critch–Morton: the $N-2$ quartic conditions are necessary but not sufficient, and gives explicit defining equations of $X_N$ on the reconstruction chart, showing closure points there are actual MPS.",
+     "prerequisites": "Main theorem c1 and eq. (polynomial); quartic relation; Critch–Morton Theorem 7 ($X_3=\\{\\det K=0\\}$); Krull's principal ideal theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact membership equations for X_N on the reconstruction chart",
+     "statement": "Let $N\\ge4$. For $t\\in\\mathbb C^8$ let $K(t)$ be the $4\\times4$ matrix with rows $(t_{000},t_{001},-t_{000},-t_{100})$, $(t_{010},t_{011},-t_{001},-t_{101})$, $(t_{100},t_{101},-t_{010},-t_{110})$, $(t_{110},t_{111},-t_{011},-t_{111})$; $H$ its upper-left $3\\times3$ block, $d=\\det H$, $c_j$ the determinant of $H$ with column $j$ replaced by $-K_{\\{0,1,2\\},3}$, $\\widetilde\\ell=(c_2,d)$, $\\widetilde z=(c_0,c_1)^T$, $T_j=(t_{ijk})_{i,k}$, $W_{ik}=\\sum_j\\widetilde\\ell_jt_{jik}$, $N_j=T_j\\operatorname{adj}W$, $J=N_0+N_1$, $\\widetilde r=W\\widetilde z$, $g=d\\det W\\det J\\det T_0\\,(t_{000}t_{011}-t_{001}t_{010})$, $q=(\\det W)^3(\\det J)^{N-3}$, $p_w=\\widetilde\\ell(\\operatorname{adj}J)^aN_{w_1}\\cdots N_{w_N}(\\operatorname{adj}J)^b\\widetilde r$ with $b=N-3-a$. Then: (i) $\\det K(\\mu_a\\psi)=0$ on $X_N$ for all $0\\le a\\le N-3$; (ii) $X_N$ is a proper subset of the common zero set of these $N-2$ quartics; (iii) for every ambient $\\psi\\in\\mathbb C^{\\{0,1\\}^N}$ with $g(\\mu_a\\psi)\\ne0$ and $t=\\mu_a\\psi$: $\\psi\\in X_N$ iff $\\det K(t)=0$ and $q(t)\\psi_w=p_w(t)$ for all $w$; and every such $\\psi\\in X_N$ is an actual tensor of the form $\\alpha A_{w_1}\\cdots A_{w_N}\\beta$.",
+     "motivation": "Critch–Morton noted the quartic conditions; this shows they are necessary but not sufficient and gives explicit defining equations of $X_N$ on the reconstruction chart, showing closure points there are genuine MPS.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); it uses Theorem 7 of Critch–Morton (the quartic hypersurface description of $X_3$), where the quartic also appears in Pachter–Sturmfels.",
+     "contribution": "The quartic vanishing follows from the main theorem and the structure of $X_3$. Strictness follows from a dimension count (Krull's principal ideal theorem) against $\\dim X_N=7$. The exact criterion comes from the explicit inverse $F_{N,a}$ of c1 on the chart, which also shows chart points of $X_N$ are parametrized tensors, not just limits."
+    },
+    "zh": {
+     "title": "X_N 在重构开图上的精确成员方程",
+     "statement": "设 $N\\ge4$。对 $t\\in\\mathbb C^8$，令 $K(t)$ 为 $4\\times4$ 矩阵，各行为 $(t_{000},t_{001},-t_{000},-t_{100})$、$(t_{010},t_{011},-t_{001},-t_{101})$、$(t_{100},t_{101},-t_{010},-t_{110})$、$(t_{110},t_{111},-t_{011},-t_{111})$；$H$ 为其左上 $3\\times3$ 子块，$d=\\det H$，$c_j$ 为把 $H$ 的第 $j$ 列换成 $-K_{\\{0,1,2\\},3}$ 后的行列式，$\\widetilde\\ell=(c_2,d)$，$\\widetilde z=(c_0,c_1)^T$，$T_j=(t_{ijk})_{i,k}$，$W_{ik}=\\sum_j\\widetilde\\ell_jt_{jik}$，$N_j=T_j\\operatorname{adj}W$，$J=N_0+N_1$，$\\widetilde r=W\\widetilde z$，$g=d\\det W\\det J\\det T_0\\,(t_{000}t_{011}-t_{001}t_{010})$，$q=(\\det W)^3(\\det J)^{N-3}$，$p_w=\\widetilde\\ell(\\operatorname{adj}J)^aN_{w_1}\\cdots N_{w_N}(\\operatorname{adj}J)^b\\widetilde r$，$b=N-3-a$。则：(i) 对所有 $0\\le a\\le N-3$，在 $X_N$ 上 $\\det K(\\mu_a\\psi)=0$；(ii) $X_N$ 是这 $N-2$ 个四次式公共零点集的真子集；(iii) 对任意环境张量 $\\psi\\in\\mathbb C^{\\{0,1\\}^N}$，若 $g(\\mu_a\\psi)\\ne0$，记 $t=\\mu_a\\psi$，则 $\\psi\\in X_N$ 当且仅当 $\\det K(t)=0$ 且对所有 $w$ 有 $q(t)\\psi_w=p_w(t)$；并且每个这样的 $\\psi\\in X_N$ 都是形如 $\\alpha A_{w_1}\\cdots A_{w_N}\\beta$ 的实际张量。",
+     "motivation": "Critch–Morton 指出了这些四次条件；本结果表明它们是必要但不充分的，并在重构开图上给出 $X_N$ 的显式定义方程，说明该处的闭包点是真正的 MPS。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）；使用 Critch–Morton 定理 7（$X_3$ 的四次超曲面描述），该四次式亦见于 Pachter–Sturmfels。",
+     "contribution": "四次式在 $X_N$ 上为零由主定理及 $X_3$ 的结构得出。严格包含由对 $\\dim X_N=7$ 的维数计数（Krull 主理想定理）得到。精确判据来自 c1 中开图上的显式逆 $F_{N,a}$，它同时说明开图上 $X_N$ 的点是参数化张量而不仅是极限。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Involves the longest explicit formulas and combines the inverse, the quartic and a dimension argument.",
+     "zh": "涉及最长的显式公式，并综合了逆映射、四次式与维数论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a2ff751fbf967c926ea84a53"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "I checked every chart object against the source: `Kmat` reproduces eq. (kernel) row by row; H, d, c_j (via `updateCol` with −K_{i,3}), ℓ̃=(c_2,d), z̃=(c_0,c_1), W_{ik}=Σ_j ℓ̃_j t_{jik}, T_j=(t_{ijk})_{i,k}, N_j=T_j adj W, J, r̃=W z̃ and g all agree. p_w = ℓ̃ (adj J)^a N_{w_1}⋯N_{w_N} (adj J)^{N−3−a} r̃ and q = (det W)^3 (det J)^{N−3} match eq. (polynomial). I recomputed the d, v, c exponents (d: −1−a+N−b−2 = 0, v: −3, c: −(N−3)), and the natural-number subtractions are safe under a+3 ≤ N and N ≥ 4. The three parts are encoded exactly: the quartics vanish on X_N, X_N is a strict subset (⊂) of their common zero set, and on the ambient open set g(μ_aψ) ≠ 0 the iff holds together with 'ψ ∈ X_N → ψ ∈ OB(2,2,N)'. No hypothesis is added or dropped. The reverse direction relies on the cited Critch–Morton Theorem 7, as the paper does."
+   },
+   "provenance": {
+    "whole_key": "f4ef0887e03f2769994ff5a1967a08808c22993cf1b5b55a4775d3f038e54444",
+    "child_key": "bea2b58ca097c99d956afd2b3b1e5bfeba844d8141479a67a4b4b023d9a74202",
+    "whole_proposal_sha256": "763939e84a8caf9ead9f2cec4e0a562e32fbd5fb70ab7b4a9b152586076ebf95",
+    "whole_audit_sha256": "8c33f31beb5acbf128874fe77d734aa6d4157bea872ef72ecf6c87df7fc16082",
+    "proposal_sha256": "929d12ba8e56d4cae856af9417f5b2dad101d936ad9c5c4d5fb6f9d1f2199f90",
+    "audit_sha256": "e6915552b083a8c97ef8197bafdfcf8256588fa2916c909fda7b8d04c268b5d5"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

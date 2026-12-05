@@ -1,0 +1,528 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "meddaugh-stephens-2025-neighborhood-shadowing-hierarchy",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24498081-extending-meddaugh-and-stephens-examples-to-every-finite-neighborhood",
+  "revision": "38e5254185ff0f4814d802b65f44fa7e12a7586d",
+  "tree": "47eaf2b8db7208a254c100a9e468fe05378fc57a"
+ },
+ "archive_sha256": "b7e972097a7448a6af858952d247b5e04a7c66e6a376679a04e544f88a897b18",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24498081\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24498082\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15461, \"sha256\": \"b7e972097a7448a6af858952d247b5e04a7c66e6a376679a04e544f88a897b18\", \"url\": \"/api/v1/collected-papers/meddaugh-stephens-2025-neighborhood-shadowing-hierarchy/files/source?version=2\"}, \"work\": \"meddaugh-stephens-2025-neighborhood-shadowing-hierarchy\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-607738571acb7ea0d064f823",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 3904..4108 sha256 4548ec90c88c0add7121842b760560c0082f48e02498a1fe194c64066a5a8928; quote_2: bytes 3198..3349 sha256 0ffeaddd9367fad85f298900a7653ed3c1d19242f4d9e277432e5be6f60c7691; quote_3: bytes 2692..2895 sha256 79f69746ac0a3949825337a1d4802112ebafd2bde5990875c963b67e29c93976"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): X_m = { x ∈ {0,1}^ℤ : Σ_{j=0}^{m-1} x_{s + j b^k} ≤ 2 for all s ∈ ℤ, k ∈ ℕ },\n-- with b = m + 1. Here `true` encodes the symbol 1; the sum counts indices j < m with a 1.\ndef Xm (m : ℕ) : Set (ℤ → Bool) :=\n  {x | ∀ s : ℤ, ∀ k : ℕ,\n    {j : ℕ | j < m ∧ x (s + (j : ℤ) * ((m : ℤ) + 1) ^ k) = true}.ncard ≤ 2}\n\n-- Source (Section 1): (σ x)_n = x_{n+1}.\ndef shiftMap (x : ℤ → Bool) : ℤ → Bool := fun n => x (n + 1)\n\n-- Source (Section 1): d(x,x) = 0 and d(x,y) = 2^{-min{|n| : x_n ≠ y_n}} for x ≠ y.\nopen Classical in\nnoncomputable def msDist (x y : ℤ → Bool) : ℝ :=\n  if x = y then 0\n  else (1 / 2 : ℝ) ^ sInf {k : ℕ | ∃ n : ℤ, n.natAbs = k ∧ x n ≠ y n}\n\n-- Source (Section 1, [MS, Def. 2.1]): neighborhood r-shadowing of σ on X: for every ε > 0\n-- there is δ > 0 such that every δ-pseudo-orbit (z_t)_{t ≥ 0} in X admits a nonempty finite\n-- A ⊆ X with |A| ≤ r, diam A < ε and min_{a ∈ A} d(σ^t a, z_t) < ε for all t ≥ 0.\n-- For a finite nonempty A, diam A < ε iff all pairwise distances are < ε.\ndef NbhdShadowing (X : Set (ℤ → Bool)) (r : ℕ) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧\n    ∀ z : ℕ → (ℤ → Bool), (∀ t, z t ∈ X) →\n      (∀ t, msDist (shiftMap (z t)) (z (t + 1)) < δ) →\n      ∃ A : Finset (ℤ → Bool), A.Nonempty ∧ (∀ a ∈ A, a ∈ X) ∧ A.card ≤ r ∧\n        (∀ a ∈ A, ∀ b ∈ A, msDist a b < ε) ∧\n        ∀ t : ℕ, ∃ a ∈ A, msDist (shiftMap^[t] a) (z t) < ε\n\n-- Theorem 1: for every m ≥ 3, (X_m, σ) has neighborhood (m-1)-shadowing\n-- and not neighborhood (m-2)-shadowing.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m → NbhdShadowing (Xm m) (m - 1) ∧ ¬ NbhdShadowing (Xm m) (m - 2)\n",
+   "target_sha256": "5dadc4e9096ebdaf37448bb6bd30191ad64fc96811bdf05f11ec58a355f0401c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5dadc4e9096ebdaf37448bb6bd30191ad64fc96811bdf05f11ec58a355f0401c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:34.878679754Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $m\\ge3$ put $b=m+1$ and $X_m=\\{x\\in\\{0,1\\}^{\\mathbb Z}:\\sum_{j=0}^{m-1}x_{s+jb^k}\\le2\\ \\forall s\\in\\mathbb Z,k\\in\\mathbb N\\}$. Shift $(\\sigma x)_n=x_{n+1}$. Metric $d(x,x)=0$, $d(x,y)=2^{-\\min\\{|n|:x_n\\ne y_n\\}}$ for $x\\ne y$. Neighborhood $r$-shadowing [MS, Def. 2.1]: for every $\\varepsilon>0$ there is $\\delta>0$ such that each sequence $(z_t)_{t\\ge0}$ in $X_m$ with $d(\\sigma z_t,z_{t+1})<\\delta$ admits a nonempty finite set $A\\subseteq X_m$ with $|A|\\le r$, $\\operatorname{diam}A<\\varepsilon$ and $\\min_{a\\in A}d(\\sigma^t a,z_t)<\\varepsilon$ for all $t\\ge0$ (A fixed; the matching member may depend on t).",
+     "domains": "$m\\in\\mathbb N$, $m\\ge3$; configurations in $\\{0,1\\}^{\\mathbb Z}$; $\\varepsilon,\\delta$ positive reals; pseudo-orbits indexed by $t\\in\\mathbb N$; $A$ a finite subset of $X_m$.",
+     "quantifiers": "For all $m\\ge3$: [for all $\\varepsilon>0$ exists $\\delta>0$ for all $\\delta$-pseudo-orbits $(z_t)$ in $X_m$ exists finite nonempty $A\\subseteq X_m$, $|A|\\le m-1$, diam$<\\varepsilon$, for all $t$ exists $a\\in A$ with $d(\\sigma^ta,z_t)<\\varepsilon$] and not [the same with $|A|\\le m-2$].",
+     "assumptions": "Only $m\\ge3$.",
+     "conclusions": "$(X_m,\\sigma)$ has neighborhood $(m-1)$-shadowing and does not have neighborhood $(m-2)$-shadowing. Consequently, with $m=N+2$, every $N\\ge1$ is a strict level answering Questions 5.1 and 5.2 of [MS].",
+     "boundaries": "$m=3$ is included (2-shadowing without 1-shadowing, i.e. without ordinary-style singleton tracing at small diameter). $m<3$ excluded. The lower bound uses $\\varepsilon_0=1/2$.",
+     "nonvacuity": "$X_m$ contains the zero configuration (source: 'The space $X_m$ contains the zero configuration'), so pseudo-orbits exist (constant zero orbit); the negative part is a genuine non-existence statement witnessed by the explicit pseudo-orbit of indicator configurations of $(V-t)\\cap[-L,L]$ in Section 4.",
+     "why_useful": "Answers Meddaugh-Stephens Questions 5.1 and 5.2 for every N, including the '3 versus 2' case, already in binary two-sided subshifts.",
+     "prerequisites": "Lemma 2 (circle phase cover), Lemma 3 (masks), the signed diagonal configuration construction (Section 3), and the progression pseudo-orbit lower bound (Section 4); [MS, Definition 2.1]."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A strict hierarchy of neighborhood shadowing in binary subshifts",
+     "statement": "Let $m\\ge3$ and $b=m+1$. Let $X_m\\subseteq\\{0,1\\}^{\\mathbb Z}$ be the set of configurations with $\\sum_{j=0}^{m-1}x_{s+jb^k}\\le 2$ for all $s\\in\\mathbb Z$, $k\\in\\mathbb N$; let $\\sigma$ be the left shift $(\\sigma x)_n=x_{n+1}$ and $d(x,y)=2^{-\\min\\{|n|:x_n\\ne y_n\\}}$ ($d(x,x)=0$). Neighborhood $r$-shadowing means: for every $\\varepsilon>0$ there is $\\delta>0$ such that every sequence $(z_t)_{t\\ge0}$ in $X_m$ with $d(\\sigma z_t,z_{t+1})<\\delta$ admits one fixed nonempty finite set $A\\subseteq X_m$ with $|A|\\le r$, $\\operatorname{diam}A<\\varepsilon$, and, for each $t\\ge0$, some $a\\in A$ (depending on $t$) with $d(\\sigma^t a,z_t)<\\varepsilon$. Theorem: for every $m\\ge3$, $(X_m,\\sigma)$ has neighborhood $(m-1)$-shadowing but does not have neighborhood $(m-2)$-shadowing. Taking $m=N+2$, every $N\\ge1$ occurs as a strict level.",
+     "motivation": "Meddaugh and Stephens asked (Questions 5.1 and 5.2) for which $N$ there are systems or subshifts with neighborhood $(N+1)$-shadowing but not neighborhood $N$-shadowing. They gave only $N=1$ examples, so the finer hierarchy was open.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Questions 5.1 and 5.2 of Meddaugh and Stephens (arXiv:2509.04312), extending their $N=1$ examples (Examples 3.4, 3.6, Theorem 3.7) and using their Definition 2.1 of neighborhood shadowing.",
+     "contribution": "The upper bound restricts a signed diagonal configuration to the $m-1$ periodic masks coming from a periodic phase cover, giving one tracing set of at most $m-1$ points with arbitrarily small diameter. The lower bound uses a pseudo-orbit built from indicator configurations of a progression with widely separated occupied sites, which forces $m-1$ distinct tracers at scale $\\varepsilon_0=1/2$. Together these give the exact level $m-1$."
+    },
+    "zh": {
+     "title": "二进制子移位中邻域跟踪性的严格层级",
+     "statement": "设 $m\\ge3$,$b=m+1$。令 $X_m\\subseteq\\{0,1\\}^{\\mathbb Z}$ 为满足对所有 $s\\in\\mathbb Z$、$k\\in\\mathbb N$ 都有 $\\sum_{j=0}^{m-1}x_{s+jb^k}\\le 2$ 的构型之集;$\\sigma$ 为左移 $(\\sigma x)_n=x_{n+1}$,$d(x,y)=2^{-\\min\\{|n|:x_n\\ne y_n\\}}$($d(x,x)=0$)。邻域 $r$-跟踪性指:对任意 $\\varepsilon>0$,存在 $\\delta>0$,使得 $X_m$ 中每个满足 $d(\\sigma z_t,z_{t+1})<\\delta$ 的序列 $(z_t)_{t\\ge0}$ 都存在一个固定的非空有限集 $A\\subseteq X_m$,满足 $|A|\\le r$、$\\operatorname{diam}A<\\varepsilon$,且对每个 $t\\ge0$ 存在(可依赖于 $t$ 的)$a\\in A$ 使 $d(\\sigma^t a,z_t)<\\varepsilon$。定理:对每个 $m\\ge3$,$(X_m,\\sigma)$ 具有邻域 $(m-1)$-跟踪性,但不具有邻域 $(m-2)$-跟踪性。取 $m=N+2$,则每个 $N\\ge1$ 都是严格层级。",
+     "motivation": "Meddaugh 与 Stephens 提出(问题 5.1 和 5.2):对哪些 $N$ 存在具有邻域 $(N+1)$-跟踪性而不具有邻域 $N$-跟踪性的系统或子移位。他们只给出了 $N=1$ 的例子,更精细的层级此前未解决。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它回答了 Meddaugh 与 Stephens(arXiv:2509.04312)的问题 5.1 和 5.2,推广了他们 $N=1$ 的例子(例 3.4、3.6、定理 3.7),并使用了他们关于邻域跟踪性的定义 2.1。",
+     "contribution": "上界:将带符号的对角构型限制到由周期相位覆盖给出的 $m-1$ 个周期掩码上,得到一个至多含 $m-1$ 个点、直径任意小的跟踪集。下界:用间隔很大的占据位置所成等差数列的指示构型构造伪轨道,在尺度 $\\varepsilon_0=1/2$ 下迫使需要 $m-1$ 个不同的跟踪点。两者合起来给出确切层级 $m-1$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The headline theorem; its proof combines the phase cover, the masks and the progression pseudo-orbit, so it is the hardest.",
+     "zh": "这是主要定理,证明综合了相位覆盖、掩码与等差数列伪轨道,难度最大。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-54bf49cffa32124f0202e8b5"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-42438f849760ff3c573a5d28"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Xm` counts the indices j < m with x(s + j*(m+1)^k) = true and bounds the count by 2. This is exactly the source's $\\sum_{j=0}^{m-1}x_{s+jb^k}\\le2$ with b = m+1, over all s ∈ ℤ and k ∈ ℕ. `msDist` is the source metric written out literally: 0 on the diagonal, otherwise (1/2)^min|n| over disagreeing coordinates, where the sInf is over a nonempty set. `NbhdShadowing` matches the recalled [MS, Def. 2.1]: ∀ε ∃δ, then every δ-pseudo-orbit (z_t)_{t∈ℕ} in X gets one fixed nonempty finite A ⊆ X with |A| ≤ r, pairwise distances < ε, and a t-dependent tracer for each t. For a finite nonempty A, the pairwise-distance condition is equivalent to diam A < ε. The ℕ subtractions m-1 and m-2 are exact because 3 ≤ m. Both the positive and the negative halves are stated with the correct quantifier order. The hypotheses are satisfiable (the zero configuration is in Xm), so neither half is vacuous."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "0b0642c857e5d339fd75e3e26fb8ce6c2a328c42036c6dcd7b1bac555d5958d8",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "bd455ce68dad901e145901aa92b0dd89a670795ddbc70cc510ae22edddf3e900",
+    "audit_sha256": "73fc72298e6bdd82288f8f3b1e469bdeabe7deaa2345d373ac04b6afd2da98d6"
+   }
+  },
+  {
+   "id": "direct-54bf49cffa32124f0202e8b5",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 4513..4672 sha256 170d632fb299d906bef946a49a2a0506108ce9830155c5aef9c099c7f8f80f3f; quote_2: bytes 4274..4315 sha256 eb5ac13aafce9d912e8949eccbae9541250ad7042ae0fcf3345eaa2c1ec0ec19; quote_3: bytes 4410..4476 sha256 86194e8a347b7979be365478b50407749a2151456b9313cf4ff91443dc14e583"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 2): arcs in ℝ/mℤ, given here by representative open intervals in ℝ.\n-- B_0 = (-1/4, 7/4), B_1 = (m - 7/4, m + 1/4), and for 2 ≤ a ≤ m-2 (only when m ≥ 4),\n-- with h = 1 - 1/(2(m-3)) and c_a = 7/4 + (a - 3/2) h,\n-- B_a = (-1/4, 1/4) ∪ (c_a - 1/2, c_a + 1/2).\nnoncomputable def arcRep (m a : ℕ) : Set ℝ :=\n  if a = 0 then Set.Ioo (-1 / 4) (7 / 4)\n  else if a = 1 then Set.Ioo ((m : ℝ) - 7 / 4) ((m : ℝ) + 1 / 4)\n  else\n    Set.Ioo (-1 / 4) (1 / 4) ∪\n      Set.Ioo ((7 / 4 + ((a : ℝ) - 3 / 2) * (1 - 1 / (2 * ((m : ℝ) - 3)))) - 1 / 2)\n              ((7 / 4 + ((a : ℝ) - 3 / 2) * (1 - 1 / (2 * ((m : ℝ) - 3)))) + 1 / 2)\n\n-- The image of `arcRep m a` in ℝ/mℤ, pulled back to ℝ (an m-periodic subset of ℝ).\ndef arc (m a : ℕ) : Set ℝ := {x | ∃ n : ℤ, x + (n : ℝ) * (m : ℝ) ∈ arcRep m a}\n\n-- Lemma 2: the m-1 sets B_0,…,B_{m-2} cover ℝ/mℤ, all contain (-1/4,1/4), and each contains\n-- at most two of the points u, u+1, …, u+m-1 (distinct modulo m) for every real u.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m →\n    (∀ x : ℝ, ∃ a : ℕ, a ≤ m - 2 ∧ x ∈ arc m a) ∧\n    (∀ a : ℕ, a ≤ m - 2 → Set.Ioo (-1 / 4 : ℝ) (1 / 4) ⊆ arc m a) ∧\n    (∀ a : ℕ, a ≤ m - 2 → ∀ u : ℝ, {j : ℕ | j < m ∧ u + (j : ℝ) ∈ arc m a}.ncard ≤ 2)\n",
+   "target_sha256": "613e7c2269041e73959b2733975029a57b4b60e0c7ae6b74066687f71689c00d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "613e7c2269041e73959b2733975029a57b4b60e0c7ae6b74066687f71689c00d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:53.616043900Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Intervals denote their open images in the circle $\\mathbb R/m\\mathbb Z$. $B_0=(-1/4,7/4)$, $B_1=(m-7/4,m+1/4)$; for $m\\ge4$, $h=1-1/(2(m-3))$ and for $2\\le a\\le m-2$, $c_a=7/4+(a-3/2)h$, $B_a=(-1/4,1/4)\\cup(c_a-1/2,c_a+1/2)$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge3$; $a\\in\\{0,\\dots,m-2\\}$; $u\\in\\mathbb R$; points of $\\mathbb R/m\\mathbb Z$.",
+     "quantifiers": "For all $m\\ge3$: (every circle point lies in some $B_a$) and (for every $a$, $(-1/4,1/4)\\subseteq B_a$) and (for every $a$ and every real $u$, $|B_a\\cap\\{u,\\dots,u+m-1\\}|\\le2$).",
+     "assumptions": "$m\\ge3$.",
+     "conclusions": "The $m-1$ open sets $B_a$ cover $\\mathbb R/m\\mathbb Z$, all contain $(-1/4,1/4)$, and each contains at most two of the points $u,u+1,\\dots,u+m-1$ (mod $m$), for every real $u$.",
+     "boundaries": "For $m=3$ only $B_0,B_1$ exist (no division by $m-3=0$). Open intervals; endpoints excluded.",
+     "nonvacuity": "Concrete sets for every $m\\ge3$; the source's verify.py checks the cover with exact rationals for $3\\le m\\le20$.",
+     "why_useful": "Supplies the phase cover from which the masks of Lemma 3 are built, giving the $m-1$ tracers in the upper bound.",
+     "prerequisites": "Elementary: an open interval of length at most 2 contains at most two points of an integer-spaced set; compactness not needed here."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Circle phase cover by $m-1$ arcs meeting unit-spaced $m$-tuples at most twice",
+     "statement": "Let $m\\ge3$ and work in $\\mathbb R/m\\mathbb Z$, identifying open intervals with their images. Put $B_0=(-1/4,7/4)$ and $B_1=(m-7/4,m+1/4)$; for $m\\ge4$ let $h=1-\\frac1{2(m-3)}$ and, for $2\\le a\\le m-2$, $c_a=7/4+(a-3/2)h$ and $B_a=(-1/4,1/4)\\cup(c_a-1/2,c_a+1/2)$. Then the $m-1$ open sets $B_0,\\dots,B_{m-2}$ cover $\\mathbb R/m\\mathbb Z$, each contains $(-1/4,1/4)$, and for every real $u$ each $B_a$ contains at most two of the points $u,u+1,\\dots,u+m-1$ (mod $m$).",
+     "motivation": "This elementary covering lemma supplies the phases from which the periodic masks are built, giving the $m-1$ tracers in the upper bound of the shadowing theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note; it does not rely on a prior result of Meddaugh and Stephens.",
+     "contribution": "The proof is an explicit interval computation: the arcs are chosen so that each meets an integer-spaced $m$-tuple at most twice, while together they cover the circle. For $m=3$ only $B_0,B_1$ are used. The source also checks the statement with exact rationals for $3\\le m\\le20$."
+    },
+    "zh": {
+     "title": "由 $m-1$ 段弧构成的圆周相位覆盖,每段至多含单位间隔 $m$ 元组中的两点",
+     "statement": "设 $m\\ge3$,在 $\\mathbb R/m\\mathbb Z$ 中把开区间与其像等同。令 $B_0=(-1/4,7/4)$,$B_1=(m-7/4,m+1/4)$;当 $m\\ge4$ 时令 $h=1-\\frac1{2(m-3)}$,并对 $2\\le a\\le m-2$ 令 $c_a=7/4+(a-3/2)h$,$B_a=(-1/4,1/4)\\cup(c_a-1/2,c_a+1/2)$。则这 $m-1$ 个开集 $B_0,\\dots,B_{m-2}$ 覆盖 $\\mathbb R/m\\mathbb Z$,每个都包含 $(-1/4,1/4)$,并且对任意实数 $u$,每个 $B_a$ 至多包含点 $u,u+1,\\dots,u+m-1$(模 $m$)中的两个。",
+     "motivation": "这一初等覆盖引理提供了构造周期掩码所需的相位,从而在邻域跟踪性定理的上界中给出 $m-1$ 个跟踪点。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明;不依赖 Meddaugh 与 Stephens 的已有结果。",
+     "contribution": "证明是显式的区间计算:各弧的选取使每段至多含整数间隔 $m$ 元组中的两点,而它们合起来覆盖整个圆周。$m=3$ 时只用 $B_0,B_1$。原文还用精确有理数对 $3\\le m\\le20$ 做了验证。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary and self-contained: an explicit interval-covering statement needing no shadowing background.",
+     "zh": "初等且自足:只是显式的区间覆盖命题,无需跟踪性背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`arcRep` copies the source arcs exactly: B_0=(-1/4,7/4), B_1=(m-7/4,m+1/4), and for a ≥ 2, B_a=(-1/4,1/4)∪(c_a-1/2,c_a+1/2) with c_a=7/4+(a-3/2)h and h=1-1/(2(m-3)). The a ≥ 2 branch can only be reached when m ≥ 4, because the index bound is a ≤ m-2, so no division by zero is used. `arc` takes the preimage in ℝ of the image in ℝ/mℤ, so 'covers the circle' correctly becomes 'every real lies in some arc'. Containment of (-1/4,1/4) is correctly stated for the real interval; for B_1 the shift n=1 applies. The count over j<m of u+j in the arc equals the number of circle points in {u,…,u+m-1}, because these points are distinct mod m. All three conjuncts appear with the source's quantifiers and the index range 0..m-2."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "8d065a350b829596a4d45a8a480e00126b76160691f96d238299cfd3755fe4de",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "0ecc744af06a816888bfcef7842679e86735d478e4cf1cc04382a23d9f7aa26f",
+    "audit_sha256": "78f44a20e34bca2d838ca807c3b69a4ba39d841a9fa1d63b12fb7c2ef06b28d9"
+   }
+  },
+  {
+   "id": "direct-42438f849760ff3c573a5d28",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 5512..5817 sha256 e9c34f873a35ed9ad8b99c827de360342de5f9d27fc00240e43533d89182c754"
+   },
+   "lean": "import Mathlib\n\n-- Lemma 3 (masks). Source (Section 1): b = m + 1 and P_{s,k} = { s + j b^k : 0 ≤ j < m }.\n-- The m points of P_{s,k} are distinct (b^k ≥ 1), so |M ∩ P_{s,k}| equals the number of\n-- indices j < m with s + j b^k ∈ M.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m →\n    ∀ R : ℕ, ∃ K : ℕ, ∃ M : ℕ → Set ℤ,\n      -- (1) every M_a (0 ≤ a ≤ m-2) contains [-R, R] ∩ ℤ\n      (∀ a : ℕ, a ≤ m - 2 → ∀ n : ℤ, -(R : ℤ) ≤ n → n ≤ R → n ∈ M a) ∧\n      -- (2) every window [t-R, t+R] ∩ ℤ, t ≥ 0, lies in some M_a\n      (∀ t : ℕ, ∃ a : ℕ, a ≤ m - 2 ∧\n        ∀ n : ℤ, (t : ℤ) - R ≤ n → n ≤ (t : ℤ) + R → n ∈ M a) ∧\n      -- (3) |M_a ∩ P_{s,k}| ≤ 2 for all s ∈ ℤ and k ≥ K\n      (∀ a : ℕ, a ≤ m - 2 → ∀ s : ℤ, ∀ k : ℕ, K ≤ k →\n        {j : ℕ | j < m ∧ s + (j : ℤ) * ((m : ℤ) + 1) ^ k ∈ M a}.ncard ≤ 2)\n",
+   "target_sha256": "f35ef166bab34ecb15effe833e0822adfbcc7a327804fa531ff2ddf22cf5c7df",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f35ef166bab34ecb15effe833e0822adfbcc7a327804fa531ff2ddf22cf5c7df",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:27:03.316519575Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b=m+1$, $P_{s,k}=\\{s+jb^k:0\\le j<m\\}$ for $s\\in\\mathbb Z$, $k\\in\\mathbb N$.",
+     "domains": "$m\\ge3$ natural; $R,K,k\\in\\mathbb N$; $t\\in\\mathbb N$; $s\\in\\mathbb Z$; $M_a\\subseteq\\mathbb Z$ for $0\\le a\\le m-2$.",
+     "quantifiers": "For all $m\\ge3$, for all $R\\ge0$, there exist $K\\ge0$ and $M_0,\\dots,M_{m-2}$ such that (1) for all $a$, $[-R,R]\\cap\\mathbb Z\\subseteq M_a$; (2) for all $t\\ge0$ there is $a$ with $[t-R,t+R]\\cap\\mathbb Z\\subseteq M_a$; (3) for all $a$, $s$, and $k\\ge K$, $|M_a\\cap P_{s,k}|\\le2$.",
+     "assumptions": "$m\\ge3$ (fixed in the section), $R\\ge0$ integer.",
+     "conclusions": "Existence of $K$ and masks with properties (1)-(3).",
+     "boundaries": "$R=0$ included; windows only for $t\\ge0$; property (3) only for scales $k\\ge K$.",
+     "nonvacuity": "Constructed explicitly as $M_a=\\{n:n/Q\\bmod m\\in B_a\\}$ with $Q=b^K>R/\\eta$; the conditions are nontrivial since (2) and (3) compete (a single mask $\\mathbb Z$ fails (3)).",
+     "why_useful": "Restricting the signed diagonal configuration to each mask gives the m-1 tracing configurations of the upper bound; periodicity of the masks gives Corollary 6.",
+     "prerequisites": "Lemma 2 (c2), a Lebesgue-number argument by compactness, and $b^{k-K}\\equiv1\\pmod m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Periodic masks covering all windows yet meeting large-scale progressions at most twice",
+     "statement": "Let $m\\ge3$, $b=m+1$, and $P_{s,k}=\\{s+jb^k:0\\le j<m\\}$. For every integer $R\\ge0$ there are $K\\ge0$ and sets $M_0,\\dots,M_{m-2}\\subseteq\\mathbb Z$ such that (1) each $M_a$ contains $[-R,R]\\cap\\mathbb Z$; (2) for every $t\\ge0$ the window $[t-R,t+R]\\cap\\mathbb Z$ lies in some $M_a$; (3) $|M_a\\cap P_{s,k}|\\le2$ for all $a$, all $s\\in\\mathbb Z$ and all $k\\ge K$.",
+     "motivation": "Restricting a signed diagonal configuration to each mask gives the $m-1$ tracing configurations of the upper bound; periodicity of the masks also yields the common periodic tracing times of the later corollary.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, using the circle phase cover of the preceding lemma; no prior statement of Meddaugh and Stephens is used.",
+     "contribution": "The masks are $M_a=\\{n: n/Q \\bmod m\\in B_a\\}$ with $Q=b^K$ large, obtained from the phase cover via a Lebesgue-number argument by compactness. Conditions (2) and (3) compete (the single mask $\\mathbb Z$ fails (3)), and the congruence $b^{k-K}\\equiv1\\pmod m$ transfers the circle statement to progressions at all scales $k\\ge K$."
+    },
+    "zh": {
+     "title": "覆盖所有窗口、同时至多两次相交大尺度等差数列的周期掩码",
+     "statement": "设 $m\\ge3$,$b=m+1$,$P_{s,k}=\\{s+jb^k:0\\le j<m\\}$。对每个整数 $R\\ge0$,存在 $K\\ge0$ 与集合 $M_0,\\dots,M_{m-2}\\subseteq\\mathbb Z$,使得:(1) 每个 $M_a$ 包含 $[-R,R]\\cap\\mathbb Z$;(2) 对每个 $t\\ge0$,窗口 $[t-R,t+R]\\cap\\mathbb Z$ 包含于某个 $M_a$;(3) 对所有 $a$、所有 $s\\in\\mathbb Z$ 及所有 $k\\ge K$,有 $|M_a\\cap P_{s,k}|\\le2$。",
+     "motivation": "将带符号的对角构型限制到每个掩码上,即得到上界中的 $m-1$ 个跟踪构型;掩码的周期性还给出后续推论中的公共周期跟踪时刻。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中证明,使用前一引理的圆周相位覆盖;未使用 Meddaugh 与 Stephens 的既有命题。",
+     "contribution": "掩码取为 $M_a=\\{n: n/Q \\bmod m\\in B_a\\}$,其中 $Q=b^K$ 充分大,由相位覆盖通过紧致性的 Lebesgue 数论证得到。条件 (2) 与 (3) 相互竞争(单个掩码 $\\mathbb Z$ 不满足 (3)),同余式 $b^{k-K}\\equiv1\\pmod m$ 把圆周上的结论转移到所有尺度 $k\\ge K$ 的等差数列。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A combinatorial bridge from the circle cover to integer masks; it needs the phase-cover lemma first.",
+     "zh": "从圆周覆盖到整数掩码的组合桥梁,需先理解相位覆盖引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-54bf49cffa32124f0202e8b5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over m ≥ 3 and R ∈ ℕ, then asserts ∃K and a family M (only indices a ≤ m-2 are used, which gives M_0..M_{m-2}). The three properties are encoded as written: [-R,R]∩ℤ ⊆ M_a for every a; every window [t-R,t+R] with t ∈ ℕ lies in some M_a; and for k ≥ K, at most two j<m have s+j(m+1)^k ∈ M_a. The points of P_{s,k} are distinct because (m+1)^k ≥ 1, so this count equals |M_a∩P_{s,k}|. The integer interval bounds, the restriction t ≥ 0 and the inclusive k ≥ K all match the source. The statement is not vacuous: properties (2) and (3) pull against each other, for example M_a=ℤ fails (3)."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "335cf30431255fa68defca7fdd6bde55dfe9fa209a7dd55356cd50e85dcd4851",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "17ffa169865a6e91fcf2f62125830357be0e93700063d5e4e5e81d7b2db0d63f",
+    "audit_sha256": "590eedf0b227e6a605e258057003aad95abffa00540d21b0a90e6235db7087d9"
+   }
+  },
+  {
+   "id": "direct-38dd32a4647cc1513af095ce",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 10517..10639 sha256 01c1b44120b0e2b2523735375e95380c7b6afd51a06e9193cd49f3b14d8129c5; quote_2: bytes 10670..10887 sha256 70c868bbac043622e8e2bac09db5fb16bbd78600e84edb6656f9d45e8a63737e"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): X_m with b = m + 1; `true` encodes the symbol 1.\ndef Xm (m : ℕ) : Set (ℤ → Bool) :=\n  {x | ∀ s : ℤ, ∀ k : ℕ,\n    {j : ℕ | j < m ∧ x (s + (j : ℤ) * ((m : ℤ) + 1) ^ k) = true}.ncard ≤ 2}\n\n-- The word w occurs in x starting at coordinate i.\ndef OccursAt (w : List Bool) (x : ℤ → Bool) (i : ℤ) : Prop :=\n  ∀ j : ℕ, ∀ h : j < w.length, x (i + j) = w.get ⟨j, h⟩\n\n-- Language of a subshift: finite words occurring in some point (\"allowed\" words).\ndef Lang (X : Set (ℤ → Bool)) : Set (List Bool) :=\n  {w | ∃ x ∈ X, ∃ i : ℤ, OccursAt w x i}\n\n-- Quasi-finite type, as recalled in the source from [MS, Definition 3.5]: there is a bound M\n-- such that whenever u, w, v are in the language, uw and wv are allowed and |w| ≥ M,\n-- some word z with |z| = |w| makes uzv allowed.\ndef QuasiFiniteType (X : Set (ℤ → Bool)) : Prop :=\n  ∃ M : ℕ, ∀ u w v : List Bool, u ∈ Lang X → w ∈ Lang X → v ∈ Lang X →\n    u ++ w ∈ Lang X → w ++ v ∈ Lang X → M ≤ w.length →\n    ∃ z : List Bool, z.length = w.length ∧ u ++ z ++ v ∈ Lang X\n\n-- Shift of finite type: X is the set of all configurations avoiding a finite list of words.\ndef FiniteType (X : Set (ℤ → Bool)) : Prop :=\n  ∃ F : Finset (List Bool), X = {x | ∀ w ∈ F, ∀ i : ℤ, ¬ OccursAt w x i}\n\n-- Corollary 5: no X_m (m ≥ 3) is of quasi-finite type, or of finite type.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m → ¬ QuasiFiniteType (Xm m) ∧ ¬ FiniteType (Xm m)\n",
+   "target_sha256": "21b4010a9d7424f2fb98a0c9ee8c1655fb09a8a5697a4a1ba914926b420e2874",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "21b4010a9d7424f2fb98a0c9ee8c1655fb09a8a5697a4a1ba914926b420e2874",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:27:12.974661547Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_m$ as in c1. Language: finite words occurring in some point of $X_m$ ('allowed'). Quasi-finite type, as recalled from [MS, Def. 3.5]: there is $M$ such that whenever $u,w,v$ are in the language, $uw$ and $wv$ are allowed and $|w|\\ge M$, some $z$ with $|z|=|w|$ makes $uzv$ allowed. Finite type: $X$ is the set of all bi-infinite configurations avoiding a finite set of forbidden words.",
+     "domains": "$m\\ge3$; binary words.",
+     "quantifiers": "For all $m\\ge3$: not (exists $M$ for all $u,w,v$ ...) and not (exists finite $F$ with $X_m=X_F$).",
+     "assumptions": "$m\\ge3$.",
+     "conclusions": "$X_m$ is not of quasi-finite type and not of finite type. Together with c1 (neighborhood 2-shadowing of $X_3$), $X_3$ answers [MS, Question 5.3] affirmatively.",
+     "boundaries": "All $m\\ge3$; the witness uses $u=10^{q-1}1$, $w=0^{q-1}$, $v=1$ with $q=b^k$, $q-1\\ge M$.",
+     "nonvacuity": "$X_m$ is a nonempty subshift; the negation is witnessed explicitly by the words above.",
+     "why_useful": "Shows that neighborhood 2-shadowing (indeed (m-1)-shadowing) does not force quasi-finite type, answering Question 5.3.",
+     "prerequisites": "[MS, Definition 3.5]; the fact (proved in the note) that finite type implies quasi-finite type."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No $X_m$ is of quasi-finite type or of finite type",
+     "statement": "Let $m\\ge3$ and $X_m$ be the subshift defined by $\\sum_{j=0}^{m-1}x_{s+jb^k}\\le2$ for all $s\\in\\mathbb Z$, $k\\in\\mathbb N$, where $b=m+1$. A finite word is allowed if it occurs in some point of $X_m$. Quasi-finite type (as recalled from Definition 3.5 of Meddaugh and Stephens) means: there is $M$ such that whenever $u,w,v$ are allowed words with $uw$ and $wv$ allowed and $|w|\\ge M$, some word $z$ with $|z|=|w|$ makes $uzv$ allowed. Finite type means $X_m$ is exactly the set of configurations avoiding some finite set of forbidden words. Theorem: for every $m\\ge3$, $X_m$ is neither of quasi-finite type nor of finite type. In particular $X_3$ answers Question 5.3 of Meddaugh and Stephens affirmatively.",
+     "motivation": "Meddaugh and Stephens asked (Question 5.3) whether neighborhood two-shadowing forces quasi-finite type. These examples show that neighborhood shadowing at a finite level does not.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Quasi-finite type is Definition 3.5 of Meddaugh and Stephens (arXiv:2509.04312); together with the shadowing theorem, the case $m=3$ answers their Question 5.3.",
+     "contribution": "For each $M$ one takes $q=b^k$ with $q-1\\ge M$ and the words $u=10^{q-1}1$, $w=0^{q-1}$, $v=1$. Both $uw$ and $wv$ are allowed, but no word $z$ of length $q-1$ makes $uzv$ allowed, so quasi-finite type fails. Finite type implies quasi-finite type (proved in the note), so finite type fails too."
+    },
+    "zh": {
+     "title": "任何 $X_m$ 都不是拟有限型,也不是有限型",
+     "statement": "设 $m\\ge3$,$b=m+1$,$X_m$ 为由条件 $\\sum_{j=0}^{m-1}x_{s+jb^k}\\le2$($s\\in\\mathbb Z$,$k\\in\\mathbb N$)定义的子移位。若一个有限词出现在 $X_m$ 的某点中,则称其为允许词。拟有限型(取自 Meddaugh 与 Stephens 的定义 3.5)指:存在 $M$,使得只要 $u,w,v$ 为允许词、$uw$ 与 $wv$ 允许且 $|w|\\ge M$,就存在长度 $|z|=|w|$ 的词 $z$ 使 $uzv$ 允许。有限型指 $X_m$ 恰为避开某个有限禁止词集的全部构型之集。定理:对每个 $m\\ge3$,$X_m$ 既不是拟有限型,也不是有限型。特别地,$X_3$ 肯定地回答了 Meddaugh 与 Stephens 的问题 5.3。",
+     "motivation": "Meddaugh 与 Stephens 问(问题 5.3)邻域二重跟踪性是否迫使拟有限型。这些例子表明有限层级的邻域跟踪性不能推出拟有限型。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。拟有限型是 Meddaugh 与 Stephens(arXiv:2509.04312)的定义 3.5;结合跟踪性定理,$m=3$ 的情形回答了他们的问题 5.3。",
+     "contribution": "对每个 $M$ 取 $q=b^k$ 使 $q-1\\ge M$,并取词 $u=10^{q-1}1$、$w=0^{q-1}$、$v=1$。$uw$ 与 $wv$ 都允许,但没有长为 $q-1$ 的词 $z$ 使 $uzv$ 允许,故拟有限型不成立。有限型蕴含拟有限型(文中已证),所以有限型也不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short, concrete word-combinatorics argument; approachable, but it needs the definitions of language and quasi-finite type.",
+     "zh": "简短具体的词组合论证,较易入手,但需要先熟悉语言与拟有限型的定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Lang` is the set of words occurring in some point of Xm. This is the source's notion of 'allowed'/'belongs to the language'. `QuasiFiniteType` encodes the quoted definition literally, including the requirement that u, w and v themselves lie in the language. `FiniteType` is the standard description as the set of configurations avoiding a finite set of words. The conclusion ¬QFT ∧ ¬FT for every m ≥ 3 is exactly the source claim. The source witness u=10^{q-1}1, w=0^{q-1}, v=1 lies in the language as encoded, so the negation is not an encoding accident."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "7d8ef3638ff55dcbc13fdb08d584c8c48b26b075813433c6fee6e0c82bd19e06",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "c50e410be4528b1c5adce2ae4dd0591706e3a7e3f8369b28c95132ffaeb61091",
+    "audit_sha256": "2e60afffea2e2cd389c7aee9750ad06a3a153808183f0075784575d18f34380b"
+   }
+  },
+  {
+   "id": "direct-2d673b8593837282a7f84152",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 12384..12608 sha256 99ca6ae0939672bdd2fe1c9b0179c8809693d41644c5d4134292af3af622b42c; quote_2: bytes 12678..12753 sha256 affb7c7cc1d6de254d0d7cece1afb739ec09b3df177467a343035b6c858f67ee"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): X_m with b = m + 1; `true` encodes the symbol 1.\ndef Xm (m : ℕ) : Set (ℤ → Bool) :=\n  {x | ∀ s : ℤ, ∀ k : ℕ,\n    {j : ℕ | j < m ∧ x (s + (j : ℤ) * ((m : ℤ) + 1) ^ k) = true}.ncard ≤ 2}\n\n-- Source (Section 1): (σ x)_n = x_{n+1}.\ndef shiftMap (x : ℤ → Bool) : ℤ → Bool := fun n => x (n + 1)\n\n-- Source (Section 1): d(x,x) = 0 and d(x,y) = 2^{-min{|n| : x_n ≠ y_n}} for x ≠ y.\nopen Classical in\nnoncomputable def msDist (x y : ℤ → Bool) : ℝ :=\n  if x = y then 0\n  else (1 / 2 : ℝ) ^ sInf {k : ℕ | ∃ n : ℤ, n.natAbs = k ∧ x n ≠ y n}\n\n-- Corollary 6: for every m ≥ 3 and ε > 0 there are δ > 0 and p ≥ 1 such that every\n-- δ-pseudo-orbit (z_t) in X_m admits a fixed nonempty A ⊆ X_m with |A| ≤ m-1, diam A < ε,\n-- min_{a∈A} d(σ^t a, z_t) < ε for all t ≥ 0, and max_{a∈A} d(σ^{ℓp} a, z_{ℓp}) < ε for all ℓ ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m → ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∃ p : ℕ, 1 ≤ p ∧\n    ∀ z : ℕ → (ℤ → Bool), (∀ t, z t ∈ Xm m) →\n      (∀ t, msDist (shiftMap (z t)) (z (t + 1)) < δ) →\n      ∃ A : Finset (ℤ → Bool), A.Nonempty ∧ (∀ a ∈ A, a ∈ Xm m) ∧ A.card ≤ m - 1 ∧\n        (∀ a ∈ A, ∀ b ∈ A, msDist a b < ε) ∧\n        (∀ t : ℕ, ∃ a ∈ A, msDist (shiftMap^[t] a) (z t) < ε) ∧\n        (∀ ℓ : ℕ, ∀ a ∈ A, msDist (shiftMap^[ℓ * p] a) (z (ℓ * p)) < ε)\n",
+   "target_sha256": "c424d6c77fdbc614acc01cfdaf719ba93e1e5f186e5d79d210cd917435553d45",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c424d6c77fdbc614acc01cfdaf719ba93e1e5f186e5d79d210cd917435553d45",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:27:22.996002460Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_m$, $\\sigma$, $d$ as in c1; a $\\delta$-pseudo-orbit is $(z_t)_{t\\ge0}$ in $X_m$ with $d(\\sigma z_t,z_{t+1})<\\delta$.",
+     "domains": "$m\\ge3$ natural; $\\varepsilon,\\delta>0$ real; $p\\ge1$ integer; $t,\\ell\\in\\mathbb N$; $A$ finite subset of $X_m$.",
+     "quantifiers": "For all $m\\ge3$, all $\\varepsilon>0$, exist $\\delta>0$ and $p\\ge1$ such that for all $\\delta$-pseudo-orbits there is $A$ with the stated properties (p independent of the pseudo-orbit).",
+     "assumptions": "$m\\ge3$, $\\varepsilon>0$.",
+     "conclusions": "$A$ nonempty, $A\\subseteq X_m$, $|A|\\le m-1$, diam $A<\\varepsilon$, $\\min_{a\\in A}d(\\sigma^ta,z_t)<\\varepsilon$ for all $t\\ge0$, and $\\max_{a\\in A}d(\\sigma^{\\ell p}a,z_{\\ell p})<\\varepsilon$ for all $\\ell\\ge0$. In particular (with $m=3$ and c4), neighborhood two-shadowing with uniformly bounded return times of each tracer does not imply quasi-finite type.",
+     "boundaries": "$\\ell=0$ included (time 0).",
+     "nonvacuity": "Pseudo-orbits exist (e.g. constant zero configuration); the masks of Lemma 3 are periodic with period $p=mQ$.",
+     "why_useful": "Shows that a natural uniform-syndetic strengthening of 2-shadowing still does not characterize quasi-finite type.",
+     "prerequisites": "c1 upper-bound construction, c3 (masks and their periodicity), c4 for the 'in particular'."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Uniform common periodic tracing times for $X_m$",
+     "statement": "Let $m\\ge3$ and $X_m$, $\\sigma$, $d$ be as in the main theorem. For every $\\varepsilon>0$ there are $\\delta>0$ and an integer $p\\ge1$ such that every $\\delta$-pseudo-orbit $(z_t)_{t\\ge0}$ in $X_m$ (that is, $d(\\sigma z_t,z_{t+1})<\\delta$) admits a fixed nonempty finite set $A\\subseteq X_m$ with $|A|\\le m-1$, $\\operatorname{diam}A<\\varepsilon$, $\\min_{a\\in A}d(\\sigma^ta,z_t)<\\varepsilon$ for all $t\\ge0$, and moreover $\\max_{a\\in A}d(\\sigma^{\\ell p}a,z_{\\ell p})<\\varepsilon$ for all $\\ell\\ge0$. Here $p$ does not depend on the pseudo-orbit.",
+     "motivation": "It shows that a uniform syndetic-tracing strengthening of neighborhood shadowing, in which every tracer follows the pseudo-orbit at common periodic times, still does not characterize quasi-finite type.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It addresses the syndetic-tracing remark from the work of Meddaugh and Stephens; combined with the non-quasi-finite-type result for $m=3$ it gives the stated conclusion.",
+     "contribution": "The same tracing construction as in the upper bound of the main theorem is used, but the masks are periodic with period $p=mQ$, so every tracer agrees with the pseudo-orbit at all multiples $\\ell p$. The integer $p$ depends only on $\\varepsilon$ and $m$."
+    },
+    "zh": {
+     "title": "$X_m$ 的一致公共周期跟踪时刻",
+     "statement": "设 $m\\ge3$,$X_m$、$\\sigma$、$d$ 同主定理。对每个 $\\varepsilon>0$,存在 $\\delta>0$ 与整数 $p\\ge1$,使得 $X_m$ 中每个 $\\delta$-伪轨道 $(z_t)_{t\\ge0}$(即 $d(\\sigma z_t,z_{t+1})<\\delta$)都存在固定的非空有限集 $A\\subseteq X_m$,满足 $|A|\\le m-1$、$\\operatorname{diam}A<\\varepsilon$、对所有 $t\\ge0$ 有 $\\min_{a\\in A}d(\\sigma^ta,z_t)<\\varepsilon$,并且对所有 $\\ell\\ge0$ 有 $\\max_{a\\in A}d(\\sigma^{\\ell p}a,z_{\\ell p})<\\varepsilon$。这里 $p$ 不依赖于伪轨道。",
+     "motivation": "它表明邻域跟踪性的一致 syndetic 跟踪加强(每个跟踪点在公共周期时刻都跟随伪轨道)仍不能刻画拟有限型。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它针对 Meddaugh 与 Stephens 工作中的 syndetic 跟踪说明;与 $m=3$ 的非拟有限型结果结合,得到所述结论。",
+     "contribution": "使用与主定理上界相同的跟踪构造,但掩码以 $p=mQ$ 为周期,因此每个跟踪点在 $p$ 的所有倍数 $\\ell p$ 处都与伪轨道吻合。整数 $p$ 只依赖于 $\\varepsilon$ 和 $m$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It refines the hardest construction with an extra periodicity requirement, so it depends on the main proof.",
+     "zh": "在最难的构造上增加周期性要求,依赖主定理的证明。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-607738571acb7ea0d064f823"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-42438f849760ff3c573a5d28"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The quantifier order matches the source: ∀m≥3 ∀ε>0, then ∃δ>0 and ∃p≥1, with both chosen before the pseudo-orbit. Then each δ-pseudo-orbit in Xm gets a fixed nonempty A ⊆ Xm with card ≤ m-1, pairwise distances < ε, min-tracing at every t, and `∀ ℓ, ∀ a ∈ A, msDist (σ^[ℓ*p] a) (z (ℓ*p)) < ε`. For finite nonempty A, that last condition is exactly max_{a∈A} d(σ^{ℓp}a, z_{ℓp}) < ε. The case ℓ=0 is included, as in the source. The definitions are the same faithful ones as in c1."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "92f29619f240c37278f99c6e6f8f0b5843b9b76c8a376a5fa3900117bba6ce0a",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "5d3fbc608b33976fa7b460fe896d42e0595754fb8efad509be27dfdc33936f80",
+    "audit_sha256": "11428fc59bd63942cfb40e68960bcf2a5cded67cfbc2394451d0a4ae1e702b7c"
+   }
+  },
+  {
+   "id": "direct-f085f8bb1cda76a2e418ebd6",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e5c2967d534e01161923c8f127abd9babf93a40f78ba57d21048ef032c7a00a5",
+    "bytes": 22130,
+    "locator": "quote_1: bytes 13943..14155 sha256 020264c85996831150042008b9a6a71eb11be12877adf6900b817a5ecbc32788"
+   },
+   "lean": "import Mathlib\n\n-- Source (Section 1): X_m with b = m + 1; `true` encodes the symbol 1.\ndef Xm (m : ℕ) : Set (ℤ → Bool) :=\n  {x | ∀ s : ℤ, ∀ k : ℕ,\n    {j : ℕ | j < m ∧ x (s + (j : ℤ) * ((m : ℤ) + 1) ^ k) = true}.ncard ≤ 2}\n\n-- Source (Section 1): (σ x)_n = x_{n+1}.\ndef shiftMap (x : ℤ → Bool) : ℤ → Bool := fun n => x (n + 1)\n\n-- Topological mixing of σ on X (relative topology of the product topology on {0,1}^ℤ, which\n-- is the topology of the source metric): for all nonempty relatively open U, V ⊆ X there is\n-- N with σ^n(U) ∩ V ≠ ∅ for all n ≥ N.\ndef TopMixing (X : Set (ℤ → Bool)) : Prop :=\n  ∀ U V : Set (ℤ → Bool), IsOpen U → IsOpen V → (U ∩ X).Nonempty → (V ∩ X).Nonempty →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ x ∈ X ∩ U, shiftMap^[n] x ∈ V\n\n-- Dense periodic points: every point of X is a limit of σ-periodic points of X.\ndef DensePeriodic (X : Set (ℤ → Bool)) : Prop :=\n  X ⊆ closure {x | x ∈ X ∧ ∃ p : ℕ, 1 ≤ p ∧ shiftMap^[p] x = x}\n\n-- Sofic (standard): X is the set of label sequences of bi-infinite paths in a finite\n-- vertex-labelled directed graph (equivalently, a factor of a shift of finite type).\ndef Sofic (X : Set (ℤ → Bool)) : Prop :=\n  ∃ (V : Type) (_ : Fintype V) (E : V → V → Prop) (lab : V → Bool),\n    X = {x | ∃ π : ℤ → V, (∀ n, E (π n) (π (n + 1))) ∧ ∀ n, x n = lab (π n)}\n\n-- Corollary 7: for every m ≥ 3, X_m is topologically mixing, has dense periodic points,\n-- and is not sofic.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 3 ≤ m → TopMixing (Xm m) ∧ DensePeriodic (Xm m) ∧ ¬ Sofic (Xm m)\n",
+   "target_sha256": "afd93c981dd9bed3e67118ca59aae21c8011368e4226ee72d999c82d79854d2f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "afd93c981dd9bed3e67118ca59aae21c8011368e4226ee72d999c82d79854d2f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:27:32.649172838Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_m$, $\\sigma$ as in c1, with the topology of the metric $d$ (= product topology). Topologically mixing: for nonempty open $U,V\\subseteq X_m$ there is $N$ with $\\sigma^n U\\cap V\\ne\\emptyset$ for all $n\\ge N$. Dense periodic points: $\\sigma$-periodic points are dense in $X_m$. Sofic (standard, not defined in source): a factor of a shift of finite type, equivalently the set of label sequences of bi-infinite paths in a finite labelled graph.",
+     "domains": "$m\\ge3$ natural.",
+     "quantifiers": "For all $m\\ge3$: mixing, density of periodic points, and non-soficity.",
+     "assumptions": "$m\\ge3$.",
+     "conclusions": "$X_m$ is topologically mixing, has dense periodic points, and is not sofic.",
+     "boundaries": "All $m\\ge3$.",
+     "nonvacuity": "Nonempty open sets of $X_m$ exist (zero configuration); periodic points constructed explicitly with period $mQ$.",
+     "why_useful": "Shows the separations of Theorem 1 occur within mixing nonsofic subshifts with dense periodic points (in contrast to Question 5.6 settings).",
+     "prerequisites": "c4 (not quasi-finite type), and [MS, Proposition 2.3]: mixing sofic shifts have a uniform mixing number, hence are of quasi-finite type."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "$X_m$ is mixing, has dense periodic points, and is nonsofic",
+     "statement": "For every $m\\ge3$, the subshift $X_m$ (with the topology of the metric $d$, equal to the product topology) is topologically mixing, has dense periodic points, and is not sofic. Mixing means: for nonempty open $U,V\\subseteq X_m$ there is $N$ with $\\sigma^nU\\cap V\\ne\\emptyset$ for all $n\\ge N$. Dense periodic points means the $\\sigma$-periodic points are dense in $X_m$. Sofic means a factor of a shift of finite type, equivalently the set of label sequences of bi-infinite paths in a finite labelled graph.",
+     "motivation": "It shows that the separations of the main theorem occur inside mixing nonsofic subshifts with dense periodic points.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; non-soficity uses Proposition 2.3 of Meddaugh and Stephens, that mixing sofic shifts have a uniform mixing number and hence are of quasi-finite type.",
+     "contribution": "Mixing and density of periodic points come from explicit periodic points of period $mQ$ built from the masks. Non-soficity follows by contradiction: a mixing sofic $X_m$ would be of quasi-finite type by Meddaugh and Stephens, contradicting the result that no $X_m$ is of quasi-finite type."
+    },
+    "zh": {
+     "title": "$X_m$ 是拓扑混合的、周期点稠密且非 sofic",
+     "statement": "对每个 $m\\ge3$,子移位 $X_m$(取度量 $d$ 诱导的拓扑,即乘积拓扑)是拓扑混合的,周期点稠密,且不是 sofic。混合指:对 $X_m$ 的非空开集 $U,V$,存在 $N$ 使得对所有 $n\\ge N$ 有 $\\sigma^nU\\cap V\\ne\\emptyset$。周期点稠密指 $\\sigma$ 的周期点在 $X_m$ 中稠密。Sofic 指有限型移位的因子,等价于有限带标图中双向无穷路径的标号序列之集。",
+     "motivation": "它表明主定理中的分离现象出现在周期点稠密的混合非 sofic 子移位中。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明;非 sofic 性用到 Meddaugh 与 Stephens 的命题 2.3:混合 sofic 移位具有一致混合数,因而是拟有限型。",
+     "contribution": "混合性与周期点稠密由掩码构造的周期为 $mQ$ 的显式周期点得到。非 sofic 性用反证法:若 $X_m$ 混合且 sofic,则由 Meddaugh 与 Stephens 的结果它是拟有限型,与任何 $X_m$ 都不是拟有限型的结论矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Mostly routine dynamics once the non-quasi-finite-type result is known.",
+     "zh": "在已知非拟有限型结果之后,基本是常规的动力系统论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-38dd32a4647cc1513af095ce"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`TopMixing` quantifies over open U, V of the product topology on ℤ → Bool that meet Xm. It asks for N such that every n ≥ N has some x ∈ Xm∩U with σ^n x ∈ V. Because Xm is shift-invariant, this is the usual mixing of σ on Xm for relatively open sets. The product topology is the topology of the source metric d. `DensePeriodic` says Xm lies in the closure of its σ-periodic points of period ≥ 1. ¬Sofic uses a standard characterization. The statement is the conjunction of all three claims for every m ≥ 3, as in the source."
+   },
+   "provenance": {
+    "whole_key": "95167688ab9ea96d2abd2342f4446b2fbf1f8b67d9b2ee4ac177bacec2d61b4c",
+    "child_key": "3f06384d47e46c844f62384224606f6253de8f9c9f542f59e011b209a8938706",
+    "whole_proposal_sha256": "f7db8ce53145cd9b8051986b6e9ec1233011dbbb58848022830af432507ed910",
+    "whole_audit_sha256": "f8092c82a15a1971ef0f27caac05ce488d24c8cd2978849091e13297d92a3dcb",
+    "proposal_sha256": "75415925bb21610978cb5df11c2d1443efdcf72a4cae43c4f8a6586aeb65de69",
+    "audit_sha256": "850bca3a59457eff8bfd2ee2873edd88f5eeb0fca93551506e332e7eabeb9057"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Least neighborhood-shadowing bound of X_m is m-1; X_4 has 3- but not 2-shadowing",
+   "reason": "trivial_specialization_of:c1"
+  }
+ ]
+}

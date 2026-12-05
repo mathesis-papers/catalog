@@ -1,0 +1,686 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "he-tubbenhauer-2025-null-tensor-summand",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24212424-quantitative-null-tensor-summands-for-he-tubbenhauer-s-conjecture-4-2-arxiv",
+  "revision": "41487c9fc1a6b2269591730c0e1662cf75000b41",
+  "tree": "3c049b756cd2d893b41b648683a49e49e6492e91"
+ },
+ "archive_sha256": "63943470c0a544408236a63faca97c1229a5ed602da3e2184c16b2489fcb27a9",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24212424\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24212425\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18554, \"sha256\": \"63943470c0a544408236a63faca97c1229a5ed602da3e2184c16b2489fcb27a9\", \"url\": \"/api/v1/collected-papers/he-tubbenhauer-2025-null-tensor-summand/files/source?version=2\"}, \"work\": \"he-tubbenhauer-2025-null-tensor-summand\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-10beeb0850c0ff09fac17a06",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 3748..3939 sha256 7fbf5e9842e0a816ec5243ae02245428e1a0e8d1f7db15ae3f6316a1429bda33; quote_2: bytes 4162..4499 sha256 f2cb790e8aebb1f02b5595fc9588f164181b3b5f6c28f4fff5c752cf7139c07d"
+   },
+   "lean": "import Mathlib\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- `L` is a zero-action invariant direct summand of the invariant subspace `P`\n(i.e. `P = L ⊕ U` with `L`, `U` invariant and every operator zero on `L`). -/\ndef nts_IsNullSummandIn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P L : Submodule k W) : Prop :=\n  L ≤ P ∧ nts_IsInv A L ∧ nts_ZeroOn A L ∧\n    ∃ U : Submodule k W, U ≤ P ∧ nts_IsInv A U ∧ L ⊓ U = ⊥ ∧ L ⊔ U = P\n\n/-- Source (§1): `μ(P)` = the largest dimension of a zero-action invariant direct summand\nof `P`. -/\nnoncomputable def nts_mu {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : ℕ :=\n  sSup {m : ℕ | ∃ L : Submodule k W, nts_IsNullSummandIn A P L ∧ Module.finrank k L = m}\n\n/-- Indecomposable invariant subspace: nonzero, with no splitting into two nonzero\ninvariant direct summands. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n-- Lemma 2 (lem:split).\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] (W : Type) [AddCommGroup W] [Module k W] [FiniteDimensional k W]\n    (F : Type) [Fintype F] (A : F → W →ₗ[k] W),\n    let K : Submodule k W := ⨅ s, LinearMap.ker (A s)\n    let I : Submodule k W := ⨆ s, LinearMap.range (A s)\n    let R : ℕ := ∑ s, Module.finrank k (LinearMap.range (A s))\n    (∃ L U : Submodule k W, nts_IsInv A L ∧ nts_IsInv A U ∧ IsCompl L U ∧ L ≤ K ∧ I ≤ U ∧\n        nts_mu A ⊤ = Module.finrank k L) ∧\n    (nts_mu A ⊤ : ℤ) = (Module.finrank k K : ℤ) - Module.finrank k (K ⊓ I : Submodule k W) ∧\n    (Module.finrank k W : ℤ) - 2 * R ≤ nts_mu A ⊤ ∧\n    (∀ (m : ℕ) (P : Fin m → Submodule k W), (∀ j, nts_IsInv A (P j)) →\n        DirectSum.IsInternal P → nts_mu A ⊤ = ∑ j, nts_mu A (P j)) ∧\n    (∀ (m : ℕ) (P : Fin m → Submodule k W), (∀ j, nts_IsIndec A (P j)) →\n        DirectSum.IsInternal P →\n        nts_mu A ⊤ = (Finset.univ.filter\n          (fun j => nts_ZeroOn A (P j) ∧ Module.finrank k (P j) = 1)).card)\n",
+   "target_sha256": "215a75ebed5ab25b108933fc6745a89150430c2e0facde72e07b688f31ce366f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "215a75ebed5ab25b108933fc6745a89150430c2e0facde72e07b688f31ce366f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:03.899619932Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite family $A=(A_s)_{s\\in F}$ of endomorphisms of $W$: a subspace is invariant if it is invariant under every $A_s$. $K=\\bigcap_s\\ker A_s$, $I=\\sum_s\\operatorname{im}A_s$, $R=\\sum_s\\operatorname{rank}A_s$. $\\mu(P)$ for an invariant subspace $P$ is the largest dimension of a zero-action invariant direct summand of $P$ (i.e. $P=L\\oplus U$ with $L,U$ invariant and all $A_s$ zero on $L$). An indecomposable invariant subspace is a nonzero invariant subspace admitting no decomposition into two nonzero invariant direct summands. A copy of $Z$ is a one-dimensional invariant summand on which every $A_s$ is zero.",
+     "domains": "$k$ any field; $W$ a finite-dimensional $k$-vector space; $F$ a finite index set (possibly empty); $A_s\\in\\operatorname{End}_k(W)$.",
+     "quantifiers": "For all $k,W,F,A$: (i) there exist invariant $L,U$ with $W=L\\oplus U$, $L\\subseteq K$, $I\\subseteq U$, $\\mu(W)=\\dim L$; (ii) $\\mu(W)=\\dim K-\\dim(K\\cap I)$; (iii) $\\mu(W)\\ge\\dim W-2R$; (iv) for every finite invariant internal direct-sum decomposition $W=\\bigoplus_jP_j$, $\\mu(W)=\\sum_j\\mu(P_j)$; (v) for every finite decomposition into indecomposable invariant summands, $\\mu(W)$ equals the number of summands that are copies of $Z$.",
+     "assumptions": "Only finiteness of the family and finite dimensionality of $W$; no hypothesis on the field.",
+     "conclusions": "$\\mu(W)=\\dim L=\\dim K-\\dim(K\\cap I)\\ge\\dim W-2R$ for a suitable invariant splitting $W=L\\oplus U$, $L\\subseteq K$, $I\\subseteq U$; $\\mu$ is additive on invariant direct sums; $\\mu$ equals the number of copies of $Z$ in any indecomposable decomposition.",
+     "boundaries": "Empty family: $K=W$, $I=0$, $R=0$, $\\mu(W)=\\dim W$. $W=0$: everything is $0$; the empty decomposition has zero copies of $Z$. The inequality can be an equality-sharp in the constant $2$ (source: family $\\{0,J_2\\}$ on $k^2$ has $\\mu=0$, $R=1$).",
+     "nonvacuity": "Hypotheses are satisfiable for any finite family; the source's example $\\{0,J_2\\}$ on $k^2$ and the right-zero example (Corollary 5) give instances with nontrivial $K\\cap I$ resp. $K\\cap I=0$.",
+     "why_useful": "It is the engine of the paper: applied to the tensor-power operators it yields the null-summand lower bound $d^n-2\\sum_s r_s^n$ and, via additivity, that every indecomposable decomposition has exactly $\\mu$ copies of $Z$; it specializes the Juteau–Mautner–Williamson multiplicity pairing.",
+     "prerequisites": "Elementary linear algebra (basis extension, rank–nullity). Antecedents: McAlister's null-summand criterion and Juteau–Mautner–Williamson's multiplicity pairing (cited as classical)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Splitting lemma for the maximal null summand of a family of endomorphisms",
+     "statement": "Let $k$ be any field, $W$ a finite-dimensional $k$-vector space, and $(A_s)_{s\\in F}$ a finite (possibly empty) family of endomorphisms of $W$. A subspace is invariant if every $A_s$ maps it into itself. Put $K=\\bigcap_s\\ker A_s$, $I=\\sum_s \\operatorname{im}A_s$, $R=\\sum_s\\operatorname{rank}A_s$. For an invariant subspace $P$, let $\\mu(P)$ be the largest dimension of an invariant summand $L$ of $P$ (i.e. $P=L\\oplus U$ with $L,U$ invariant) on which all $A_s$ act as zero. Then: (i) there is an invariant decomposition $W=L\\oplus U$ with $L\\subseteq K$, $I\\subseteq U$ and $\\mu(W)=\\dim L$; (ii) $\\mu(W)=\\dim K-\\dim(K\\cap I)$; (iii) $\\mu(W)\\ge\\dim W-2R$; (iv) $\\mu$ is additive: if $W=\\bigoplus_j P_j$ is a finite decomposition into invariant subspaces then $\\mu(W)=\\sum_j\\mu(P_j)$; (v) for every decomposition of $W$ into indecomposable invariant subspaces, $\\mu(W)$ equals the number of summands that are copies of $Z$, i.e. one-dimensional with all $A_s$ acting as zero.",
+     "motivation": "For tensor powers of a representation of a semigroup acting singularly, one wants to know how much of the module is the trivial 'null' module $Z$. This lemma reduces that question to a purely linear-algebraic count that depends only on kernels and images, and it is the engine of the whole paper.",
+     "credit": "Stated and proved directly in this note by Haobo Ma and Wenlin Zhang. The note says the splitting principle is classical, with antecedents in McAlister (1971, Corollary 2.6) and Juteau–Mautner–Williamson (Parity sheaves, Lemma 3.1), of which the identity is a specialization.",
+     "contribution": "The proof chooses a complement of $K\\cap I$ inside $K$ to form $L$ and a complement $U$ containing $I$, so that $L\\oplus U=W$ is invariant with zero action on $L$. Maximality of $\\dim L$ is shown by comparing with any zero-action summand, which gives the formula $\\dim K-\\dim(K\\cap I)$. The bound $\\dim W-2R$ follows since $\\dim K\\ge\\dim W-R$ and $\\dim(K\\cap I)\\le R$. Additivity and the count of copies of $Z$ follow from the formula."
+    },
+    "zh": {
+     "title": "自同态族最大零作用直和因子的分裂引理",
+     "statement": "设 $k$ 为任意域，$W$ 为有限维 $k$-向量空间，$(A_s)_{s\\in F}$ 为 $W$ 的一族有限（可为空）自同态。若每个 $A_s$ 都把子空间映入自身，则称其为不变子空间。记 $K=\\bigcap_s\\ker A_s$，$I=\\sum_s \\operatorname{im}A_s$，$R=\\sum_s\\operatorname{rank}A_s$。对不变子空间 $P$，令 $\\mu(P)$ 为 $P$ 的不变直和因子 $L$（即 $P=L\\oplus U$，$L,U$ 均不变）且所有 $A_s$ 在 $L$ 上作用为零的最大维数。则：(i) 存在不变分解 $W=L\\oplus U$，满足 $L\\subseteq K$，$I\\subseteq U$，且 $\\mu(W)=\\dim L$；(ii) $\\mu(W)=\\dim K-\\dim(K\\cap I)$；(iii) $\\mu(W)\\ge\\dim W-2R$；(iv) $\\mu$ 具有可加性：若 $W=\\bigoplus_j P_j$ 为有限不变子空间直和分解，则 $\\mu(W)=\\sum_j\\mu(P_j)$；(v) 对 $W$ 的任一不可分解不变子空间直和分解，$\\mu(W)$ 等于其中为 $Z$ 的拷贝（即一维且所有 $A_s$ 作用为零）的直和因子个数。",
+     "motivation": "对奇异作用的半群表示的张量幂，人们想知道其中平凡“零”模 $Z$ 占多大部分。该引理把这个问题化为仅依赖核与像的纯线性代数计数，是全文的核心引擎。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 在本文中直接陈述并证明。文中指出该分裂原理是经典的，先驱为 McAlister（1971，Corollary 2.6）以及 Juteau–Mautner–Williamson（Parity sheaves，Lemma 3.1），该恒等式是后者的特例。",
+     "contribution": "证明在 $K$ 中取 $K\\cap I$ 的补空间作为 $L$，并取包含 $I$ 的补空间 $U$，使 $L\\oplus U=W$ 为不变分解且 $L$ 上作用为零。通过与任意零作用直和因子比较得到 $\\dim L$ 的最大性，从而得到公式 $\\dim K-\\dim(K\\cap I)$。由 $\\dim K\\ge\\dim W-R$ 与 $\\dim(K\\cap I)\\le R$ 得 $\\dim W-2R$ 的下界。可加性与 $Z$ 的个数由该公式推出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary linear algebra, and every other result of the paper builds on it.",
+     "zh": "只需初等线性代数，自成一体，且本文其他结果都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match the source's notation. K = ⨅ ker, I = ⨆ range and R = Σ finrank range are the source's K, I and R. `nts_mu` is the sSup over dimensions of zero-action invariant complemented summands; that set contains 0 and is bounded by dim W, so it is exactly the source's 'largest dimension of a zero-action invariant direct summand'. All five parts of the Lemma are encoded: the splitting W=L⊕U with L≤K, I≤U and μ=dim L; the identity μ = dim K − dim(K∩I); the bound μ ≥ dim W − 2R, written in ℤ to avoid truncated subtraction; additivity over invariant internal direct sums; and the count of Z-copies (one-dimensional zero-action pieces) in any indecomposable decomposition. No hypotheses are added or dropped. The family may be empty, as the source allows."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "0b6446a783a72d825cba3c20ff47a1bb5ad55bec6b6a5471bb427531eee6190b",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "4a20c95d3d8435b50a1af6575647ff6ea3e148ec4b6bbf0090d951cb6088e0db",
+    "audit_sha256": "0940deaf1967cf1721bf9156f45b87001c3e2d3bdc9acb2c382032549525244f"
+   }
+  },
+  {
+   "id": "direct-14706e6ee4213fa7bacc7439",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 6256..7019 sha256 82ff9c0ed0725dbdce843d13fb65c446d5977adf3eb31826f81c07d9200b548a"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\nopen Filter Topology\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- `L` is a zero-action invariant direct summand of the invariant subspace `P`\n(i.e. `P = L ⊕ U` with `L`, `U` invariant and every operator zero on `L`). -/\ndef nts_IsNullSummandIn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P L : Submodule k W) : Prop :=\n  L ≤ P ∧ nts_IsInv A L ∧ nts_ZeroOn A L ∧\n    ∃ U : Submodule k W, U ≤ P ∧ nts_IsInv A U ∧ L ⊓ U = ⊥ ∧ L ⊔ U = P\n\n/-- Source (§1): `μ(P)` = the largest dimension of a zero-action invariant direct summand. -/\nnoncomputable def nts_mu {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : ℕ :=\n  sSup {m : ℕ | ∃ L : Submodule k W, nts_IsNullSummandIn A P L ∧ Module.finrank k L = m}\n\n/-- Indecomposable invariant subspace: nonzero, with no splitting into two nonzero\ninvariant direct summands. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- The whole space has an invariant decomposition into exactly `b` indecomposable\nsummands (`b(n)` in the source counts the factors of such a decomposition). -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n/-- Theorem 1 (thm:main). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (S : Type) [Semigroup S] [Fintype S] [Nonempty S]\n    (k : Type) [Field k] (V : Type) [AddCommGroup V] [Module k V] [FiniteDimensional k V]\n    (ρ : S →ₙ* Module.End k V),\n    (∀ s, ¬ IsUnit (ρ s)) →\n    let d : ℕ := Module.finrank k V\n    let r : S → ℕ := fun s => Module.finrank k (LinearMap.range (ρ s))\n    let T : (n : ℕ) → S → (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n      fun n s => nts_tens n (ρ s)\n    1 ≤ d ∧\n    (∀ n : ℕ, 1 ≤ n → (∃ b, nts_IsIndecDecomp (T n) b) ∧\n      ∀ b, nts_IsIndecDecomp (T n) b →\n        (d : ℤ) ^ n - 2 * ∑ s, (r s : ℤ) ^ n ≤ nts_mu (T n) ⊤ ∧\n        nts_mu (T n) ⊤ ≤ b ∧ b ≤ d ^ n) ∧\n    (∀ b : ℕ → ℕ, (∀ n : ℕ, 1 ≤ n → nts_IsIndecDecomp (T n) (b n)) →\n      Tendsto (fun n => (b n : ℝ) / (d : ℝ) ^ n) atTop (𝓝 1)) ∧\n    (∀ n : ℕ, 1 ≤ n → 2 * ∑ s, r s ^ n < d ^ n →\n      ∃ L : Submodule k (⨂[k] _ : Fin n, V), nts_IsNullSummandIn (T n) ⊤ L ∧\n        Module.finrank k L = 1) ∧\n    (∃ n : ℕ, 1 ≤ n ∧ 2 * ∑ s, r s ^ n < d ^ n)\n",
+   "target_sha256": "5b0818aed60aa71afe7d4b679bec70bb1a8da33a44ead0c5225027ef3b5c5686",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5b0818aed60aa71afe7d4b679bec70bb1a8da33a44ead0c5225027ef3b5c5686",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:14.730157715Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$V^{\\otimes n}$ carries the diagonal action $s\\mapsto\\rho(s)^{\\otimes n}$. Invariant = invariant under all $\\rho(s)^{\\otimes n}$. $\\mu(V^{\\otimes n})$ = largest dimension of a zero-action invariant direct summand (Lemma 2). An indecomposable decomposition is an internal direct-sum decomposition into nonzero invariant subspaces none of which splits into two nonzero invariant direct summands; $b(n)$ is its number of factors. $Z$ = one-dimensional representation with all elements acting by zero; ‘a copy of $Z$ is a direct summand’ = there is a one-dimensional zero-action invariant subspace with an invariant complement.",
+     "domains": "$S$ a nonempty finite semigroup; $k$ any field; $V$ a finite-dimensional $k$-space; $\\rho:S\\to\\operatorname{End}_k(V)$ multiplicative; $n\\in\\mathbb N$; $d=\\dim V$, $r_s=\\operatorname{rank}\\rho(s)$, $t=|S|$.",
+     "quantifiers": "For all $S,k,V,\\rho$ with all $\\rho(s)$ singular: $d\\ge1$; for every $n\\ge1$ there exists an indecomposable decomposition, and for every such decomposition with $b$ factors, $d^n-2\\sum_s r_s^n\\le\\mu\\le b\\le d^n$; for every choice of counts $b(n)$ (one valid decomposition per $n\\ge1$), $b(n)/d^n\\to1$; for every $n\\ge1$ with $2\\sum_s r_s^n<d^n$, $Z$ is a summand of $V^{\\otimes n}$; there exists $n\\ge1$ with $2\\sum_s r_s^n<d^n$.",
+     "assumptions": "$S$ nonempty finite semigroup; $\\rho$ multiplicative (not necessarily unital, $S$ may have an identity); $V$ finite-dimensional over an arbitrary field; every $\\rho(s)$ singular (non-invertible).",
+     "conclusions": "$d\\ge1$; existence of finite indecomposable decompositions of $V^{\\otimes n}$ ($n\\ge1$); $d^n-2\\sum_s r_s^n\\le\\mu(V^{\\otimes n})\\le b(n)\\le d^n$; $b(n)/d^n\\to1$; $Z$ is a direct summand whenever $n\\ge1$ and $2\\sum_s r_s^n<d^n$; such an $n$ exists.",
+     "boundaries": "$n\\ge1$ required ($n=0$ excluded). $d=1$: every action is zero and $V=Z$. The threshold inequality is strict.",
+     "nonvacuity": "E.g. the right-zero semigroup of Corollary 5 with $\\rho(x)=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$, $\\rho(y)=\\begin{pmatrix}1&1\\\\0&0\\end{pmatrix}$ (both singular), or the nilpotent Jordan semigroup of Proposition 7.",
+     "why_useful": "Proves He–Tubbenhauer's Conjecture 4.2 over every field, removing right-idempotent generation and algebraic closure assumptions of their Theorem 4A.14(e)–(f), with an explicit exponential error bound $1-b(n)/d^n\\le2\\sum_s(r_s/d)^n\\le2t((d-1)/d)^n$ and an explicit threshold exponent.",
+     "prerequisites": "Lemma 2 (splitting lemma, c1); rank of a tensor power of a linear map is $r_s^n$; existence of indecomposable decompositions by induction on dimension."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Null tensor summand and asymptotic summand count (He–Tubbenhauer Conjecture 4.2)",
+     "statement": "Let $S$ be a nonempty finite semigroup, $k$ any field, $V$ a finite-dimensional $k$-space and $\\rho:S\\to\\operatorname{End}_k(V)$ a multiplicative map (not necessarily unital) such that every $\\rho(s)$ is singular (not invertible). Put $d=\\dim V$ and $r_s=\\operatorname{rank}\\rho(s)$. Let $V^{\\otimes n}$ carry the diagonal action $s\\mapsto\\rho(s)^{\\otimes n}$; $\\mu(V^{\\otimes n})$ is the largest dimension of a zero-action invariant direct summand, and $Z$ is the one-dimensional module on which every element acts as zero. Then $d\\ge1$, and for every $n\\ge1$ the module $V^{\\otimes n}$ has a decomposition into indecomposable invariant subspaces; every such decomposition, with $b(n)$ factors, satisfies $d^n-2\\sum_{s\\in S}r_s^n\\le\\mu(V^{\\otimes n})\\le b(n)\\le d^n$. Consequently $b(n)/d^n\\to1$ (for any choice of valid decompositions), and $Z$ is a direct summand of $V^{\\otimes n}$ whenever $n\\ge1$ and $2\\sum_{s}r_s^n<d^n$. Such an $n$ always exists.",
+     "motivation": "He and Tubbenhauer conjectured that, for a semigroup acting singularly, high tensor powers are dominated by copies of the null module $Z$, so the number of indecomposable summands is asymptotically the full dimension $d^n$. The result removes the right-idempotent generation and algebraic closure assumptions of their partial theorem.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It was conjectured by D. He and D. Tubbenhauer (arXiv:2508.04054v1, Conjecture 4.2), who proved the right-idempotent-generated case over algebraically closed fields (arXiv:2512.05510, Theorem 4A.14(e)–(f)).",
+     "contribution": "Apply the splitting lemma (c1) to the operators $\\rho(s)^{\\otimes n}$, whose rank is $r_s^n$, giving $\\mu\\ge d^n-2\\sum_s r_s^n$. Since every $r_s\\le d-1$, the sum $\\sum_s r_s^n$ is exponentially smaller than $d^n$, so the threshold holds for large $n$. Indecomposable decompositions exist by induction on dimension, and each non-$Z$ factor has dimension at least 1, giving $\\mu\\le b\\le d^n$. The note gives the explicit error bound $1-b(n)/d^n\\le2\\sum_s(r_s/d)^n\\le2|S|((d-1)/d)^n$."
+    },
+    "zh": {
+     "title": "零张量直和因子与直和因子个数的渐近性（He–Tubbenhauer 猜想 4.2）",
+     "statement": "设 $S$ 为非空有限半群，$k$ 为任意域，$V$ 为有限维 $k$-空间，$\\rho:S\\to\\operatorname{End}_k(V)$ 为乘法映射（不要求保单位），且每个 $\\rho(s)$ 都是奇异的（不可逆）。记 $d=\\dim V$，$r_s=\\operatorname{rank}\\rho(s)$。令 $V^{\\otimes n}$ 带有对角作用 $s\\mapsto\\rho(s)^{\\otimes n}$；$\\mu(V^{\\otimes n})$ 为零作用不变直和因子的最大维数，$Z$ 为每个元素都作用为零的一维模。则 $d\\ge1$，且对每个 $n\\ge1$，$V^{\\otimes n}$ 都有不可分解不变子空间直和分解；任一这样的分解（设有 $b(n)$ 个因子）满足 $d^n-2\\sum_{s\\in S}r_s^n\\le\\mu(V^{\\otimes n})\\le b(n)\\le d^n$。因此 $b(n)/d^n\\to1$（对任意取法的有效分解），并且只要 $n\\ge1$ 且 $2\\sum_{s}r_s^n<d^n$，$Z$ 就是 $V^{\\otimes n}$ 的直和因子。这样的 $n$ 总是存在。",
+     "motivation": "He 与 Tubbenhauer 猜想：对奇异作用的半群，高次张量幂由零模 $Z$ 的拷贝主导，因而不可分解直和因子个数渐近于全维数 $d^n$。该结果去掉了他们部分定理中右幂等元生成与代数闭的假设。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该猜想由 D. He 和 D. Tubbenhauer 提出（arXiv:2508.04054v1，Conjecture 4.2），他们在代数闭域上证明了右幂等元生成的情形（arXiv:2512.05510，Theorem 4A.14(e)–(f)）。",
+     "contribution": "对算子 $\\rho(s)^{\\otimes n}$（其秩为 $r_s^n$）应用分裂引理（c1），得 $\\mu\\ge d^n-2\\sum_s r_s^n$。因每个 $r_s\\le d-1$，$\\sum_s r_s^n$ 相对 $d^n$ 呈指数级小，故 $n$ 充分大时阈值条件成立。不可分解分解的存在性由对维数归纳得到，每个因子维数至少为 1，从而 $\\mu\\le b\\le d^n$。文中还给出显式误差界 $1-b(n)/d^n\\le2\\sum_s(r_s/d)^n\\le2|S|((d-1)/d)^n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The paper's main theorem; it is a short application of the splitting lemma once the rank of tensor powers is understood.",
+     "zh": "本文的主定理；在理解张量幂的秩之后，只是分裂引理的简短应用。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses match the source. S is a nonempty finite semigroup, ρ : S →ₙ* End k V is multiplicative but not necessarily unital, V is finite-dimensional over any field, and singularity is encoded as ¬IsUnit (ρ s). The diagonal action is PiTensorProduct.map of the constant family ρ s. Every conclusion of Theorem 1 is present and quantified as in the source: d ≥ 1; existence of an indecomposable decomposition for n ≥ 1; for every such decomposition, the chain d^n − 2Σ r_s^n ≤ μ ≤ b ≤ d^n in ℤ; the ratio limit for every valid choice of counts; a one-dimensional null summand whenever 2Σ r_s^n < d^n; and existence of such an n ≥ 1. The n=0 value is left unconstrained, which does not affect the limit. None of the hypotheses is vacuous; the right-zero example satisfies them."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "e1650394005b15c71e1716a04d7fc5cc09a14fe72a9926a24fea98d1ed0ba0ae",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "dddb3e0b17619bc52a87da271c7142c64e43065398cc4222159062d5dca4172b",
+    "audit_sha256": "e8c84edf496526d6641b352f27f1115fd314b6f3673ac387f1d2504e11225749"
+   }
+  },
+  {
+   "id": "direct-0259e36ca97ab91a86d0bd45",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 9307..9668 sha256 ff7da4439756912827528d86681635dcd59f80ee667e08b53048839420d6a0dd; quote_2: bytes 8355..8464 sha256 e52bffe5806ad84de5ebce44a4887286733a28eca25ae897050525bc99c7499e"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\nopen Filter Topology\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- `L` is a zero-action invariant direct summand of the invariant subspace `P`. -/\ndef nts_IsNullSummandIn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P L : Submodule k W) : Prop :=\n  L ≤ P ∧ nts_IsInv A L ∧ nts_ZeroOn A L ∧\n    ∃ U : Submodule k W, U ≤ P ∧ nts_IsInv A U ∧ L ⊓ U = ⊥ ∧ L ⊔ U = P\n\n/-- Source (§1): `μ(P)` = the largest dimension of a zero-action invariant direct summand. -/\nnoncomputable def nts_mu {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : ℕ :=\n  sSup {m : ℕ | ∃ L : Submodule k W, nts_IsNullSummandIn A P L ∧ Module.finrank k L = m}\n\n/-- Indecomposable invariant subspace. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- Invariant decomposition of the whole space into exactly `b` indecomposables. -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Composition series of the module (for the operator family) of length `ℓ`:\n`0 = c 0 < c 1 < ... < c ℓ = W`, all invariant, with no invariant subspace strictly\nbetween consecutive terms (simple factors). -/\ndef nts_IsCompSeries {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (ℓ : ℕ) (c : Fin (ℓ + 1) → Submodule k W) : Prop :=\n  c 0 = ⊥ ∧ c (Fin.last ℓ) = ⊤ ∧ (∀ i, nts_IsInv A (c i)) ∧\n    ∀ i : Fin ℓ, c i.castSucc < c i.succ ∧\n      ∀ P : Submodule k W, nts_IsInv A P → c i.castSucc ≤ P → P ≤ c i.succ →\n        P = c i.castSucc ∨ P = c i.succ\n\n-- Number of composition factors isomorphic to `Z` (one-dimensional, zero action).\nopen Classical in\nnoncomputable def nts_nullCount {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) {ℓ : ℕ} (c : Fin (ℓ + 1) → Submodule k W) : ℕ :=\n  (Finset.univ.filter (fun i : Fin ℓ =>\n    (∀ s, ∀ w ∈ c i.succ, A s w ∈ c i.castSucc) ∧\n      Module.finrank k (c i.succ) = Module.finrank k (c i.castSucc) + 1)).card\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n-- Corollary 3 (cor:length), in the setting of Theorem 1.\ndef wishpool_target_prop : Prop :=\n  ∀ (S : Type) [Semigroup S] [Fintype S] [Nonempty S]\n    (k : Type) [Field k] (V : Type) [AddCommGroup V] [Module k V] [FiniteDimensional k V]\n    (ρ : S →ₙ* Module.End k V),\n    (∀ s, ¬ IsUnit (ρ s)) →\n    let d : ℕ := Module.finrank k V\n    let r : S → ℕ := fun s => Module.finrank k (LinearMap.range (ρ s))\n    let T : (n : ℕ) → S → (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n      fun n s => nts_tens n (ρ s)\n    let err : ℕ → ℝ := fun n => 2 * (Fintype.card S : ℝ) * (((d : ℝ) - 1) / d) ^ n\n    (∀ n : ℕ, 1 ≤ n →\n      (∃ ℓ c, nts_IsCompSeries (T n) ℓ c) ∧\n      ∀ ℓ c, nts_IsCompSeries (T n) ℓ c →\n        nts_mu (T n) ⊤ ≤ nts_nullCount (T n) c ∧ nts_nullCount (T n) c ≤ ℓ ∧ ℓ ≤ d ^ n ∧\n        (∀ b, nts_IsIndecDecomp (T n) b → b ≤ ℓ) ∧\n        (0 ≤ 1 - (nts_mu (T n) ⊤ : ℝ) / (d : ℝ) ^ n ∧\n          1 - (nts_mu (T n) ⊤ : ℝ) / (d : ℝ) ^ n ≤ err n) ∧\n        (0 ≤ 1 - (nts_nullCount (T n) c : ℝ) / (d : ℝ) ^ n ∧\n          1 - (nts_nullCount (T n) c : ℝ) / (d : ℝ) ^ n ≤ err n) ∧\n        (0 ≤ 1 - (ℓ : ℝ) / (d : ℝ) ^ n ∧ 1 - (ℓ : ℝ) / (d : ℝ) ^ n ≤ err n)) ∧\n    Tendsto (fun n => (nts_mu (T n) ⊤ : ℝ) / (d : ℝ) ^ n) atTop (𝓝 1) ∧\n    (∀ ℓ cz : ℕ → ℕ,\n      (∀ n : ℕ, 1 ≤ n → ∃ c, nts_IsCompSeries (T n) (ℓ n) c ∧ nts_nullCount (T n) c = cz n) →\n      Tendsto (fun n => (cz n : ℝ) / (d : ℝ) ^ n) atTop (𝓝 1) ∧\n        Tendsto (fun n => (ℓ n : ℝ) / (d : ℝ) ^ n) atTop (𝓝 1))\n",
+   "target_sha256": "e6d43e2f56a49e670fdc814caa82c3696e1214faae98ac428e51b3913ce05c38",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e6d43e2f56a49e670fdc814caa82c3696e1214faae98ac428e51b3913ce05c38",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:24.441008333Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting of Theorem 1 (c2). A composition series of $V^{\\otimes n}$ is a chain $0=W_0<W_1<\\dots<W_\\ell=V^{\\otimes n}$ of invariant subspaces with no invariant subspace strictly between consecutive terms; $\\ell(n)$ is its length (well defined by Jordan–Hölder). $c_Z(n)$ is the number of factors $W_{i+1}/W_i$ isomorphic to $Z$, i.e. one-dimensional with all operators mapping $W_{i+1}$ into $W_i$. $\\mu$, $b(n)$ as in c2. $t=|S|$.",
+     "domains": "As in c2; $n\\ge1$ natural.",
+     "quantifiers": "For all $S,k,V,\\rho$ as in c2 and all $n\\ge1$: a composition series exists, and for every composition series (length $\\ell$, $c_Z$ null factors) and every indecomposable decomposition ($b$ factors): $\\mu\\le c_Z\\le\\ell\\le d^n$, $b\\le\\ell$, and for $x\\in\\{\\mu,c_Z,\\ell\\}$, $0\\le1-x/d^n\\le2t((d-1)/d)^n$. Moreover $\\mu/d^n\\to1$ and, for any sequences of composition-series data, $c_Z(n)/d^n\\to1$ and $\\ell(n)/d^n\\to1$.",
+     "assumptions": "Those of Theorem 1: nonempty finite semigroup, multiplicative $\\rho$, finite-dimensional $V$ over any field, all $\\rho(s)$ singular.",
+     "conclusions": "$\\mu(V^{\\otimes n})\\le c_Z(n)\\le\\ell(n)\\le d^n$, $b(n)\\le\\ell(n)$; the three ratios tend to $1$ with deficit at most $2t((d-1)/d)^n$ (right side of eq. (error)).",
+     "boundaries": "$n\\ge1$; $d=1$ gives all quantities $1$ and deficit $0$.",
+     "nonvacuity": "Same instances as c2 (e.g. the right-zero example, Corollary 5, where $\\ell(n)=2^n$, $c_Z(n)=2^n-1$).",
+     "why_useful": "Gives a rank-based proof with explicit error bound of He–Tubbenhauer's Proposition 4.1 (length asymptotic) and the null composition-multiplicity asymptotic.",
+     "prerequisites": "Theorem 1 (c2), Lemma 2 (c1); existence of composition series and additivity of composition length on direct sums (Jordan–Hölder)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Composition length and null composition multiplicity of tensor powers",
+     "statement": "In the setting of the previous theorem (nonempty finite semigroup $S$, multiplicative $\\rho$, all $\\rho(s)$ singular, $V$ finite-dimensional over any field, $d=\\dim V$, $t=|S|$), let $n\\ge1$. Let $\\ell(n)$ be the composition length of $V^{\\otimes n}$ (a chain $0=W_0<\\dots<W_\\ell=V^{\\otimes n}$ of invariant subspaces with no invariant subspace strictly between consecutive terms), and $c_Z(n)$ the number of composition factors isomorphic to $Z$ (one-dimensional factors on which every operator maps $W_{i+1}$ into $W_i$). Then $\\mu(V^{\\otimes n})\\le c_Z(n)\\le\\ell(n)\\le d^n$ and $b(n)\\le\\ell(n)$. Moreover each of $\\mu(V^{\\otimes n})/d^n$, $c_Z(n)/d^n$, $\\ell(n)/d^n$ lies between $1-2t((d-1)/d)^n$ and $1$, hence tends to $1$.",
+     "motivation": "Composition factors are a coarser invariant than indecomposable summands and are easier to compute. He and Tubbenhauer's Proposition 4.1 gives the asymptotics of length; this result recovers it with an explicit rank-based error bound and adds the null multiplicity.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The length asymptotic is He–Tubbenhauer's Proposition 4.1 (arXiv:2508.04054v1, p. 17), here reproved with a rank error bound.",
+     "contribution": "A null summand $Z^{\\mu}$ contributes $\\mu$ composition factors $Z$, giving $\\mu\\le c_Z\\le\\ell$. Each indecomposable summand has at least one composition factor, so $b\\le\\ell$, and each composition factor has dimension at least 1, so $\\ell\\le d^n$. The lower bound on $\\mu$ from Theorem 1 then squeezes all three ratios to $1$, with deficit at most $2t((d-1)/d)^n$."
+    },
+    "zh": {
+     "title": "张量幂的合成长度与零合成因子重数",
+     "statement": "在上一定理的设定下（非空有限半群 $S$，乘法映射 $\\rho$，所有 $\\rho(s)$ 奇异，$V$ 为任意域上的有限维空间，$d=\\dim V$，$t=|S|$），设 $n\\ge1$。令 $\\ell(n)$ 为 $V^{\\otimes n}$ 的合成长度（不变子空间链 $0=W_0<\\dots<W_\\ell=V^{\\otimes n}$，相邻项之间没有严格居中的不变子空间），$c_Z(n)$ 为同构于 $Z$ 的合成因子个数（一维因子，所有算子把 $W_{i+1}$ 映入 $W_i$）。则 $\\mu(V^{\\otimes n})\\le c_Z(n)\\le\\ell(n)\\le d^n$，且 $b(n)\\le\\ell(n)$。并且 $\\mu(V^{\\otimes n})/d^n$、$c_Z(n)/d^n$、$\\ell(n)/d^n$ 都介于 $1-2t((d-1)/d)^n$ 与 $1$ 之间，因此都趋于 $1$。",
+     "motivation": "合成因子是比不可分解直和因子更粗但更易计算的不变量。He 与 Tubbenhauer 的命题 4.1 给出了长度的渐近性；本结果以基于秩的显式误差界重新证明，并加上了零重数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。长度的渐近性即 He–Tubbenhauer 的 Proposition 4.1（arXiv:2508.04054v1，第 17 页），此处以秩误差界重新证明。",
+     "contribution": "零直和因子 $Z^{\\mu}$ 贡献 $\\mu$ 个合成因子 $Z$，故 $\\mu\\le c_Z\\le\\ell$。每个不可分解直和因子至少含一个合成因子，故 $b\\le\\ell$；每个合成因子维数至少为 1，故 $\\ell\\le d^n$。再由定理 1 对 $\\mu$ 的下界，三个比值被夹逼到 $1$，亏量至多为 $2t((d-1)/d)^n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary-style extension of the main theorem, needing the Jordan–Hölder notions in addition.",
+     "zh": "主定理的直接推论式扩展，另需用到 Jordan–Hölder 相关概念。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-14706e6ee4213fa7bacc7439"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Composition series are encoded concretely: a strictly increasing chain of invariant subspaces from ⊥ to ⊤ with no invariant subspace strictly between consecutive terms. `nts_nullCount` counts the one-dimensional factors on which every operator maps c(i+1) into c(i), which are exactly the factors isomorphic to Z. Quantifying over every composition series is faithful by Jordan–Hölder. The inequalities μ ≤ c_Z ≤ ℓ ≤ d^n and b ≤ ℓ, the three deficit bounds, and the three ratio limits all appear with the hypotheses of Theorem 1. The only imprecision is which 'right side' of (error) is used (see the minor issue)."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "4ee64d4bd64012c07bed17e96cc4044e30da0d21d154ca54b7d85d93342ceedc",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "ca6f11e79bc1c335fe18e737fa0cf2af50549401cccad08811c60e95a56786cb",
+    "audit_sha256": "7689cfb27c76189653ecc5d8bc8022e8217569802d5c4121140a3f56f3856b42"
+   }
+  },
+  {
+   "id": "direct-c8a19a02adf1f7bc63544227",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 10762..11629 sha256 0624df3a43d9286802c36a85bca1164ffc14be2884271fc89ee9d65bf19e98cf; quote_2: bytes 10287..10502 sha256 66a48fff97126540e3389470c6ea43c0db280db9778e1a3536a1b7bc8040dc01"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\nopen Filter Topology\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Indecomposable invariant subspace: nonzero, with no splitting into two nonzero\ninvariant direct summands. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- Invariant decomposition of the whole space into exactly `b` indecomposables. -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n-- Corollary 4 (cor:monoid). `S = M \\ G` is the set of nonunits.\nopen Classical in\ndef wishpool_target_prop : Prop :=\n  ∀ (M : Type) [Monoid M] [Fintype M]\n    (k : Type) [Field k] (V : Type) [AddCommGroup V] [Module k V] [FiniteDimensional k V]\n    [Nontrivial V] (ρ : M →* Module.End k V),\n    (∀ m : M, ρ m = 1 → m = 1) →\n    let d : ℕ := Module.finrank k V\n    let r : M → ℕ := fun m => Module.finrank k (LinearMap.range (ρ m))\n    let σ : ℕ → ℕ := fun n => ∑ m ∈ Finset.univ.filter (fun m : M => ¬ IsUnit m), r m ^ n\n    let TM : (n : ℕ) → M → (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n      fun n m => nts_tens n (ρ m)\n    let TG : (n : ℕ) → Mˣ → (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n      fun n g => nts_tens n (ρ (g : M))\n    ((Fintype.card Mˣ : k) ≠ 0 →\n      (∀ n : ℕ, 1 ≤ n → ∃ L U : Submodule k (⨂[k] _ : Fin n, V),\n        nts_IsInv (TM n) L ∧ nts_IsInv (TM n) U ∧ IsCompl L U ∧\n        (∀ m : M, ¬ IsUnit m → ∀ w ∈ L, TM n m w = 0) ∧\n        Module.finrank k U ≤ 2 * σ n) ∧\n      -- Conjecture 3A.2 of He–Tubbenhauer: some tensor power has a nonzero summand\n      -- on which the unit group acts and all nonunits act as zero.\n      (∃ n : ℕ, 1 ≤ n ∧ ∃ L U : Submodule k (⨂[k] _ : Fin n, V),\n        nts_IsInv (TM n) L ∧ nts_IsInv (TM n) U ∧ IsCompl L U ∧ L ≠ ⊥ ∧\n        (∀ m : M, ¬ IsUnit m → ∀ w ∈ L, TM n m w = 0)) ∧\n      (∀ n : ℕ, 1 ≤ n → ∀ bM bG : ℕ,\n        nts_IsIndecDecomp (TM n) bM → nts_IsIndecDecomp (TG n) bG →\n        bM ≤ bG ∧ bG ≤ bM + 2 * σ n) ∧\n      (∀ bM bG : ℕ → ℕ, (∀ n : ℕ, 1 ≤ n → nts_IsIndecDecomp (TM n) (bM n)) →\n        (∀ n : ℕ, 1 ≤ n → nts_IsIndecDecomp (TG n) (bG n)) →\n        Tendsto (fun n => (bM n : ℝ) / (bG n : ℝ)) atTop (𝓝 1))) ∧\n    (Fintype.card Mˣ = 1 →\n      ∀ bM : ℕ → ℕ, (∀ n : ℕ, 1 ≤ n → nts_IsIndecDecomp (TM n) (bM n)) →\n        Tendsto (fun n => (bM n : ℝ) / (d : ℝ) ^ n) atTop (𝓝 1))\n",
+   "target_sha256": "66fd4c6e6b417762618bcc3f1f3211413c1ea5aab80676fc8f348c777c3cc31d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "66fd4c6e6b417762618bcc3f1f3211413c1ea5aab80676fc8f348c777c3cc31d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:35.469746632Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G=M^\\times$ the unit group, $S=M\\setminus G$ the nonunits. $V^{\\otimes n}$ with diagonal action $m\\mapsto\\rho(m)^{\\otimes n}$. $M$-invariant = invariant under all $\\rho(m)^{\\otimes n}$; $G$-invariant similarly for units. $b_M(n)$ (resp. $b_G(n)$) = number of factors of an indecomposable decomposition of $V^{\\otimes n}$ as an $M$-module (resp. after restriction to $G$). Conjecture 3A.2 (as quoted): some tensor power $V^{\\otimes n}$, $n\\ge1$, has a direct summand $\\operatorname{Ind}(W)$ = a nonzero $G$-module $W$ extended by letting nonunits act as zero, i.e. a nonzero $M$-invariant direct summand killed by all nonunits.",
+     "domains": "$M$ finite monoid; $k$ field; $V\\ne0$ finite-dimensional $k$-space; $\\rho:M\\to\\operatorname{End}_k(V)$ a unital monoid homomorphism; $n\\ge1$.",
+     "quantifiers": "For all $M,k,V,\\rho$ with [$\\rho(m)=1\\Rightarrow m=1$]: (A) if $|G|\\ne0$ in $k$ then: for every $n\\ge1$ there exist $M$-invariant $L_n,U_n$ with $V^{\\otimes n}=L_n\\oplus U_n$, $SL_n=0$, $\\dim U_n\\le2\\sum_{s\\in S}r_s^n$; there exists $n\\ge1$ with such a decomposition and $L_n\\ne0$; for every $n\\ge1$ and all $M$- and $G$-decompositions with $b_M,b_G$ factors, $0\\le b_G-b_M\\le2\\sum_{s\\in S}r_s^n$; for all sequences of such counts, $b_M(n)/b_G(n)\\to1$. (B) if $G$ is trivial (any field), for all sequences of $M$-counts, $b_M(n)/d^n\\to1$.",
+     "assumptions": "$M$ finite monoid, $V\\ne0$ finite-dimensional unital module, no element other than $1$ acts as identity; for (A) additionally $|G|$ invertible in $k$; for (B) $G=\\{1\\}$ (no characteristic assumption).",
+     "conclusions": "The decomposition $V^{\\otimes n}=L_n\\oplus U_n$ with $SL_n=0$, $\\dim U_n\\le2\\sum_s r_s^n$; Conjecture 3A.2; $0\\le b_G(n)-b_M(n)\\le2\\sum_s r_s^n$ and $b_M(n)/b_G(n)\\to1$; for trivial $G$, $b_M(n)/d^n\\to1$.",
+     "boundaries": "$S=\\varnothing$ ($M$ a group) allowed: $L_n=V^{\\otimes n}$, sum is $0$. $n\\ge1$.",
+     "nonvacuity": "The source covers the natural module of $\\{1,x,0\\}$ with $x=J_2$ (trivial unit group, $V=k^2$, only $1$ acts as identity), and the characteristic-31 $T_3\\times N$ example of HTgrowth.",
+     "why_useful": "Proves He–Tubbenhauer's monoid Conjecture 3A.2 in nonmodular characteristic without right-idempotent generation, shows the monoid summand count is asymptotic to the unit-group count (leading part of HTgrowth Conjecture 1B.1(1)), and removes the composition-ratio hypothesis of their Proposition 3C.2 for trivial unit group.",
+     "prerequisites": "Lemma 2 (c1) method; Maschke's theorem; Krull–Schmidt; tensor-rank computation of Theorem 1; simple $kG$-modules have dimension $\\le|G|$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Monoid Conjecture 3A.2 in nonmodular characteristic with a summand-count comparison",
+     "statement": "Let $M$ be a finite monoid with unit group $G$, $k$ a field, $V\\ne0$ a finite-dimensional unital $kM$-module with action $\\rho$, and assume no element other than $1$ acts as the identity. Put $S=M\\setminus G$, $d=\\dim V$, $r_s=\\operatorname{rank}\\rho(s)$. (A) If $|G|$ is invertible in $k$, then for every $n\\ge1$ there is an $M$-invariant decomposition $V^{\\otimes n}=L_n\\oplus U_n$ with $S L_n=0$ and $\\dim U_n\\le2\\sum_{s\\in S}r_s^n$. Consequently some $V^{\\otimes n}$ ($n\\ge1$) has a nonzero direct summand on which all nonunits act as zero (that is, of the form $\\operatorname{Ind}(W)$ for a nonzero $G$-module $W$; this is Conjecture 3A.2). If $b_M(n)$ and $b_G(n)$ are the numbers of indecomposable summands of $V^{\\otimes n}$ as an $M$-module and after restriction to $G$, then $0\\le b_G(n)-b_M(n)\\le2\\sum_{s\\in S}r_s^n$ and $b_M(n)/b_G(n)\\to1$. (B) If $G=\\{1\\}$, over every field, $b_M(n)/d^n\\to1$.",
+     "motivation": "He and Tubbenhauer's Conjecture 3A.2 asserts that tensor powers of a monoid module eventually contain a summand induced from the unit group, i.e. killed by all nonunits. The results also compare the summand count over the monoid with that over its unit group.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Conjecture 3A.2 and Proposition 3C.2 are from D. He and D. Tubbenhauer (arXiv:2508.04054v1); their Theorem 4A.12(c)–(d) in arXiv:2512.05510 treats the right-idempotent-generated case. The proof uses Maschke's theorem and Krull–Schmidt (Etingof et al.).",
+     "contribution": "The splitting argument of c1 is applied to the nonunit operators on $V^{\\otimes n}$ to get a decomposition with zero action on $L_n$ and $\\dim U_n\\le2\\sum r_s^n$. Maschke's theorem (using $|G|$ invertible) lets the splitting be made $G$-invariant, hence $M$-invariant. Since $r_s<d$ for nonunits, $\\dim U_n$ is exponentially small compared to the $G$-summand structure, giving the stated bounds on $b_G-b_M$ and the ratio limit. For trivial $G$ the extra composition-ratio hypothesis of their Proposition 3C.2 is not needed."
+    },
+    "zh": {
+     "title": "非模特征下的幺半群猜想 3A.2 及直和因子个数比较",
+     "statement": "设 $M$ 为有限幺半群，单位群为 $G$，$k$ 为域，$V\\ne0$ 为有限维保单位 $kM$-模，作用为 $\\rho$，并假设除 $1$ 外没有元素作用为恒等。记 $S=M\\setminus G$，$d=\\dim V$，$r_s=\\operatorname{rank}\\rho(s)$。(A) 若 $|G|$ 在 $k$ 中可逆，则对每个 $n\\ge1$ 存在 $M$-不变分解 $V^{\\otimes n}=L_n\\oplus U_n$，满足 $S L_n=0$ 且 $\\dim U_n\\le2\\sum_{s\\in S}r_s^n$。因此某个 $V^{\\otimes n}$（$n\\ge1$）有一个非零直和因子，所有非单位元在其上作用为零（即形如某非零 $G$-模 $W$ 的 $\\operatorname{Ind}(W)$；这就是猜想 3A.2）。设 $b_M(n)$、$b_G(n)$ 分别为 $V^{\\otimes n}$ 作为 $M$-模以及限制到 $G$ 后的不可分解直和因子个数，则 $0\\le b_G(n)-b_M(n)\\le2\\sum_{s\\in S}r_s^n$，且 $b_M(n)/b_G(n)\\to1$。(B) 若 $G=\\{1\\}$，则在任意域上 $b_M(n)/d^n\\to1$。",
+     "motivation": "He 与 Tubbenhauer 的猜想 3A.2 断言：幺半群模的张量幂最终含有由单位群诱导的直和因子，即被所有非单位元零化。该结果还比较了幺半群上与单位群上的直和因子个数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。猜想 3A.2 与命题 3C.2 出自 D. He 和 D. Tubbenhauer（arXiv:2508.04054v1）；他们在 arXiv:2512.05510 中的 Theorem 4A.12(c)–(d) 处理了右幂等元生成的情形。证明使用了 Maschke 定理与 Krull–Schmidt 定理（Etingof 等）。",
+     "contribution": "把 c1 的分裂论证应用于 $V^{\\otimes n}$ 上的非单位元算子，得到 $L_n$ 上作用为零且 $\\dim U_n\\le2\\sum r_s^n$ 的分解。借助 Maschke 定理（$|G|$ 可逆）使分裂可取为 $G$-不变，从而 $M$-不变。因非单位元满足 $r_s<d$，$\\dim U_n$ 相对 $G$-直和结构呈指数级小，由此得到 $b_G-b_M$ 的界与比值极限。对平凡 $G$，不再需要其命题 3C.2 中额外的合成比假设。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the splitting method, Maschke and Krull–Schmidt, and a careful comparison of two decompositions over $M$ and $G$.",
+     "zh": "需要分裂方法、Maschke 与 Krull–Schmidt，并且要仔细比较 $M$ 与 $G$ 上的两种分解。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-14706e6ee4213fa7bacc7439"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are encoded faithfully. ρ : M →* End is a unital module; V ≠ 0 is Nontrivial V; 'no element other than 1 acts as the identity' is ∀ m, ρ m = 1 → m = 1; |G| invertible is (card Mˣ : k) ≠ 0; and S is the set of non-units, so σ n = Σ_{s∈S} r_s^n. Every conclusion is present: the M-invariant splitting L_n ⊕ U_n with S L_n = 0 and dim U_n ≤ 2σ(n) for every n ≥ 1; Conjecture 3A.2, as a nonzero complemented M-invariant summand killed by the non-units, which is exactly Ind(W) in the source's sense; 0 ≤ b_G − b_M ≤ 2σ(n), written additively in ℕ; the ratio b_M/b_G → 1; and, for trivial G over any field, b_M/d^n → 1. The case S = ∅ is allowed, as in the source's proof."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "0a5b9c333c74293fd1aa319aba6ff8e4039efe6e166df8d3f735c76a63670f1d",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "68c1996311a7a5f464ee036df265fa825ffa854e7fb97208dcf4a1ad30086c6b",
+    "audit_sha256": "1d64b092767b9dbce871afc88291609d473039ae943425325119a3d622df0434"
+   }
+  },
+  {
+   "id": "direct-b09c3b19d064401cea43daa6",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 14028..14556 sha256 c5e04b817ebafc7a3439977c6c421c241ea9a5212c16a2cf6dbaaaf4e346ddf2"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- Indecomposable invariant subspace: nonzero, with no splitting into two nonzero\ninvariant direct summands. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- Invariant decomposition of the whole space into exactly `b` indecomposables. -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Composition series of length `ℓ` for the operator family (simple invariant factors). -/\ndef nts_IsCompSeries {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (ℓ : ℕ) (c : Fin (ℓ + 1) → Submodule k W) : Prop :=\n  c 0 = ⊥ ∧ c (Fin.last ℓ) = ⊤ ∧ (∀ i, nts_IsInv A (c i)) ∧\n    ∀ i : Fin ℓ, c i.castSucc < c i.succ ∧\n      ∀ P : Submodule k W, nts_IsInv A P → c i.castSucc ≤ P → P ≤ c i.succ →\n        P = c i.castSucc ∨ P = c i.succ\n\n-- Number of composition factors isomorphic to `Z` (one-dimensional, zero action).\nopen Classical in\nnoncomputable def nts_nullCount {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) {ℓ : ℕ} (c : Fin (ℓ + 1) → Submodule k W) : ℕ :=\n  (Finset.univ.filter (fun i : Fin ℓ =>\n    (∀ s, ∀ w ∈ c i.succ, A s w ∈ c i.castSucc) ∧\n      Module.finrank k (c i.succ) = Module.finrank k (c i.castSucc) + 1)).card\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n/-- Source (cor:rightzero): `ρ(x) = [[1,0],[0,0]]` (index `0`), `ρ(y) = [[1,1],[0,0]]`\n(index `1`) on `V = k^2`. -/\nnoncomputable def nts_rzOp (k : Type*) [Field k] : Fin 2 → (Fin 2 → k) →ₗ[k] (Fin 2 → k) :=\n  fun i => Matrix.toLin' (if i = 0 then !![1, 0; 0, 0] else !![1, 1; 0, 0])\n\n-- Corollary 5 (cor:rightzero).\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k],\n    let A := nts_rzOp k\n    let T : (n : ℕ) → Fin 2 → (⨂[k] _ : Fin n, Fin 2 → k) →ₗ[k] (⨂[k] _ : Fin n, Fin 2 → k) :=\n      fun n i => nts_tens n (A i)\n    (∀ n : ℕ, 1 ≤ n →\n      -- `V^{⊗ n} ≅ V ⊕ Z^{⊕(2^n - 2)}`\n      (∃ (X N : Submodule k (⨂[k] _ : Fin n, Fin 2 → k))\n          (e : (Fin 2 → k) →ₗ[k] (⨂[k] _ : Fin n, Fin 2 → k)),\n        Function.Injective e ∧ LinearMap.range e = X ∧ (∀ i v, T n i (e v) = e (A i v)) ∧\n        nts_IsInv (T n) N ∧ nts_ZeroOn (T n) N ∧ IsCompl X N ∧\n        Module.finrank k N = 2 ^ n - 2) ∧\n      -- `b(n) = 2^n - 1`\n      (∃ b, nts_IsIndecDecomp (T n) b) ∧\n      (∀ b, nts_IsIndecDecomp (T n) b → b = 2 ^ n - 1)) ∧\n    -- every finite-dimensional indecomposable `kS`-module other than `Z` has null\n    -- composition-factor fraction at most `1/2`\n    (∀ (W : Type) [AddCommGroup W] [Module k W] [FiniteDimensional k W]\n      (B : Fin 2 → W →ₗ[k] W),\n      B 0 * B 0 = B 0 → B 0 * B 1 = B 1 → B 1 * B 0 = B 0 → B 1 * B 1 = B 1 →\n      nts_IsIndec B ⊤ → ¬ (nts_ZeroOn B ⊤ ∧ Module.finrank k W = 1) →\n      ∀ ℓ c, nts_IsCompSeries B ℓ c → 2 * nts_nullCount B c ≤ ℓ)\n",
+   "target_sha256": "8ab84626c0c2f762ad2da7d60861220d625206a97dc10bcf4c2e1f61b9e985d1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8ab84626c0c2f762ad2da7d60861220d625206a97dc10bcf4c2e1f61b9e985d1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:46.927289794Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S=\\{x,y\\}$ right-zero semigroup ($st=t$). A $kS$-module is a finite-dimensional $k$-space $W$ with operators $P=\\rho(x)$, $Q=\\rho(y)$ satisfying $P^2=P$, $PQ=Q$, $QP=P$, $Q^2=Q$. $V=k^2$ with the displayed matrices. $Z$ = one-dimensional zero-action module. Null composition-factor fraction of $W$ = (number of composition factors $\\cong Z$)/(composition length). $b(n)$, composition series as in c2/c3.",
+     "domains": "$k$ any field; $n\\ge1$; $W$ ranging over finite-dimensional $k$-spaces with such operator pairs.",
+     "quantifiers": "For every field $k$: for every $n\\ge1$, $V^{\\otimes n}\\cong V\\oplus Z^{\\oplus(2^n-2)}$, an indecomposable decomposition exists, and every one has $2^n-1$ factors; and for every finite-dimensional indecomposable $kS$-module $W\\not\\cong Z$ and every composition series of $W$, (null factors)/(length) $\\le1/2$.",
+     "assumptions": "None beyond the explicit data (any field).",
+     "conclusions": "$V^{\\otimes n}\\cong V\\oplus Z^{\\oplus(2^n-2)}$ and $b(n)=2^n-1$ for all $n\\ge1$; every indecomposable module other than $Z$ has null composition fraction $\\le1/2$. Hence $b(n)\\ne2^n=(\\dim V)^n$ for every $n\\ge1$ although the uniform composition-ratio hypothesis of HT25 Prop. 4.4 holds (with $c=3/4$), refuting its literal finite-exponent equality; $b(n)/2^n\\to1$.",
+     "boundaries": "$n=1$: $V\\cong V$, $Z^{\\oplus0}$, $b(1)=1$.",
+     "nonvacuity": "The matrices satisfy the right-zero relations ($P^2=P$, $Q^2=Q$, $PQ=Q$, $QP=P$), and the class of indecomposables other than $Z$ is nonempty ($V$ and $T$, per the source's classification).",
+     "why_useful": "A concrete counterexample showing the printed conclusion $b(n)=(\\dim V)^n$ of He–Tubbenhauer Proposition 4.4 fails at every finite exponent, so the correct statement is the asymptotic $b(n)\\sim d^n$.",
+     "prerequisites": "Lemma 2 (c1); classification of $kS$-modules for the right-zero semigroup via rank normal form."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Right-zero semigroup counterexample to the finite-exponent equality in Proposition 4.4",
+     "statement": "Let $S=\\{x,y\\}$ with $st=t$ for all $s,t\\in S$, and over any field $k$ let $V=k^2$ with $\\rho(x)=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$, $\\rho(y)=\\begin{pmatrix}1&1\\\\0&0\\end{pmatrix}$. Let $Z$ be the one-dimensional module with zero action. For every $n\\ge1$, $V^{\\otimes n}\\cong V\\oplus Z^{\\oplus(2^n-2)}$, so an indecomposable decomposition exists and every one has $b(n)=2^n-1$ factors. Moreover, every finite-dimensional indecomposable $kS$-module $W\\not\\cong Z$ has, in any composition series, at most half of its composition factors isomorphic to $Z$ (null fraction $\\le1/2$). In particular $b(n)\\ne2^n=(\\dim V)^n$ for every $n\\ge1$, while $b(n)/2^n\\to1$.",
+     "motivation": "He and Tubbenhauer's Proposition 4.4 asserts $b(n)=(\\dim V)^n$ under a uniform bound on null composition fractions of indecomposables. This small example shows that the printed equality fails at every finite exponent even though the hypothesis holds, so only the asymptotic statement is correct.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, correcting He–Tubbenhauer's Proposition 4.4 (arXiv:2508.04054v1, p. 17). The note states that the hypothesis of Proposition 4.4 holds here with $c=3/4$ while its literal finite-exponent equality fails.",
+     "contribution": "The two operators are idempotents of rank one with common kernel behaviour, so the $kS$-modules are classified by a rank normal form. Applying the splitting lemma shows that $V^{\\otimes n}$ splits as a copy of $V$ plus a null part of dimension $2^n-2$, which is a sum of copies of $Z$. Counting indecomposable summands gives $1+(2^n-2)=2^n-1$. The classification of indecomposables gives the bound $1/2$ on null fractions."
+    },
+    "zh": {
+     "title": "命题 4.4 中有限指数等式的右零半群反例",
+     "statement": "设 $S=\\{x,y\\}$，对所有 $s,t\\in S$ 有 $st=t$。在任意域 $k$ 上，取 $V=k^2$，$\\rho(x)=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$，$\\rho(y)=\\begin{pmatrix}1&1\\\\0&0\\end{pmatrix}$。设 $Z$ 为作用为零的一维模。对每个 $n\\ge1$，$V^{\\otimes n}\\cong V\\oplus Z^{\\oplus(2^n-2)}$，故不可分解分解存在，且每个这样的分解都有 $b(n)=2^n-1$ 个因子。此外，每个有限维不可分解 $kS$-模 $W\\not\\cong Z$ 在任一合成列中，同构于 $Z$ 的合成因子至多占一半（零因子比例 $\\le1/2$）。特别地，对每个 $n\\ge1$ 有 $b(n)\\ne2^n=(\\dim V)^n$，而 $b(n)/2^n\\to1$。",
+     "motivation": "He 与 Tubbenhauer 的命题 4.4 在不可分解模的零合成因子比例一致有界的条件下断言 $b(n)=(\\dim V)^n$。这个小例子表明：即使假设成立，该等式在每个有限指数处都不成立，只有渐近陈述才正确。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，更正了 He–Tubbenhauer 的 Proposition 4.4（arXiv:2508.04054v1，第 17 页）。文中指出此处命题 4.4 的假设以 $c=3/4$ 成立，而其字面的有限指数等式不成立。",
+     "contribution": "两个算子是秩为一的幂等元，$kS$-模可由秩标准形分类。应用分裂引理可知 $V^{\\otimes n}$ 分解为一个 $V$ 加上维数为 $2^n-2$ 的零作用部分（即若干 $Z$ 的直和）。数不可分解直和因子个数得 $1+(2^n-2)=2^n-1$。不可分解模的分类给出零因子比例不超过 $1/2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete small example that is easy to check by hand for small $n$ once c1 is known.",
+     "zh": "具体的小例子，掌握 c1 后对小的 $n$ 可手工验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The matrices !![1,0;0,0] and !![1,1;0,0] are those displayed in the source. The four relations B s * B t = B t (st = t) are exactly the right-zero semigroup relations, and the displayed matrices satisfy them. V^{⊗n} ≅ V ⊕ Z^{2^n−2} is encoded as an injective intertwiner from k^2 with image X, together with an invariant, zero-action complement N of dimension 2^n−2. b(n) = 2^n−1 is encoded as existence of an indecomposable decomposition plus uniqueness of its count. The uniform composition-fraction claim (2·nullCount ≤ ℓ for every indecomposable non-Z module, in characteristic-free form) matches the source."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "b4b3ea88d73c0d1a032bfa63d5319f5d7e2068cb9a48b92c6fe59c802fbb4882",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "9dfad835f42a0de15344e31af09d90ec9ddf061c7968deb36aaa21ce0e8ccee6",
+    "audit_sha256": "8f13703abda115a994e050f6882c5f756ab420edabaf91a4a6c0e1d9fbece545"
+   }
+  },
+  {
+   "id": "direct-fca9bda6c69db97656adc777",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 15969..16371 sha256 8175443ca477a030e982edbbeae64491c7d205b236bbabb90983e0e8dcebf46c"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- `L` is a zero-action invariant direct summand of the invariant subspace `P`. -/\ndef nts_IsNullSummandIn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P L : Submodule k W) : Prop :=\n  L ≤ P ∧ nts_IsInv A L ∧ nts_ZeroOn A L ∧\n    ∃ U : Submodule k W, U ≤ P ∧ nts_IsInv A U ∧ L ⊓ U = ⊥ ∧ L ⊔ U = P\n\n/-- Source (§1): `μ(P)` = the largest dimension of a zero-action invariant direct summand. -/\nnoncomputable def nts_mu {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : ℕ :=\n  sSup {m : ℕ | ∃ L : Submodule k W, nts_IsNullSummandIn A P L ∧ Module.finrank k L = m}\n\n/-- Indecomposable invariant subspace. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- Invariant decomposition of the whole space into exactly `b` indecomposables. -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n/-- Auxiliary potential used to write the standard representation of `S_3`:\n`e_a - e_b ↦ φ a - φ b` identifies the sum-zero plane of `ℂ^3` with `ℂ^2`\n(basis `e_0 - e_1 ↦ (1,0)`, `e_1 - e_2 ↦ (0,1)`). -/\ndef nts_phi : Fin 3 → Fin 2 → ℂ := ![![1, 1], ![0, 1], ![0, 0]]\n\n/-- Matrix of `σ ∈ S_3` on the standard two-dimensional module `Y` (the sum-zero\nplane of the permutation module) in the basis `e_0 - e_1, e_1 - e_2`. -/\ndef nts_stdMat (σ : Equiv.Perm (Fin 3)) : Matrix (Fin 2) (Fin 2) ℂ :=\n  Matrix.of fun i j =>\n    if j = 0 then nts_phi (σ 0) i - nts_phi (σ 1) i else nts_phi (σ 1) i - nts_phi (σ 2) i\n\n/-- Source (cor:earlierexample): `S = C_2 ∪ S_3 ∪ {0}` acting on `V = X ⊕ Y = ℂ × ℂ^2`.\n`none` is `0`; `inl false`/`inl true` are the identity/generator of `C_2` (acting by\n`±1` on the nontrivial module `X` and by zero on `Y`); `inr σ` is `σ ∈ S_3` (acting by\nzero on `X` and by the standard representation on `Y`). Cross-products are zero. -/\nnoncomputable def nts_exOp :\n    Option (Bool ⊕ Equiv.Perm (Fin 3)) → (ℂ × (Fin 2 → ℂ)) →ₗ[ℂ] (ℂ × (Fin 2 → ℂ))\n  | none => 0\n  | some (Sum.inl b) => LinearMap.prodMap ((if b then (-1 : ℂ) else 1) • LinearMap.id) 0\n  | some (Sum.inr σ) => LinearMap.prodMap 0 (Matrix.toLin' (nts_stdMat σ))\n\n-- Corollary 6 (cor:earlierexample).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    let T : Option (Bool ⊕ Equiv.Perm (Fin 3)) →\n        (⨂[ℂ] _ : Fin n, ℂ × (Fin 2 → ℂ)) →ₗ[ℂ] (⨂[ℂ] _ : Fin n, ℂ × (Fin 2 → ℂ)) :=\n      fun s => nts_tens n (nts_exOp s)\n    (nts_mu T ⊤ : ℤ) = 3 ^ n - 2 ^ n - 1 ∧\n    (∃ b, nts_IsIndecDecomp T b) ∧\n    ∀ b, nts_IsIndecDecomp T b → (b : ℚ) = 3 ^ n - (2 ^ n - (-1) ^ n) / 3\n",
+   "target_sha256": "9764b9fff52308fb0d87aa7616a687b44b2ddbe1058010ff03b7e37886999397",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9764b9fff52308fb0d87aa7616a687b44b2ddbe1058010ff03b7e37886999397",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:17:58.176935857Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S=C_2\\cup S_3\\cup\\{0\\}$ with group multiplication inside each group and all cross-products (and products with $0$) equal to $0$. $V=X\\oplus Y$ over $\\mathbb C$: $C_2$ acts on $X$ by the sign character and by zero on $Y$; $S_3$ acts on $Y$ by the standard 2-dimensional representation and by zero on $X$; $0$ acts as zero. $\\mu$, $b(n)$ as in c2.",
+     "domains": "$n\\ge1$ natural; field $\\mathbb C$.",
+     "quantifiers": "For every $n\\ge1$: $\\mu(V^{\\otimes n})=3^n-2^n-1$, an indecomposable decomposition exists, and every one has $b(n)=3^n-(2^n-(-1)^n)/3$ factors.",
+     "assumptions": "The specific module above.",
+     "conclusions": "$\\mu(V^{\\otimes n})=3^n-2^n-1$ and $b(n)=3^n-\\frac{2^n-(-1)^n}{3}$.",
+     "boundaries": "$n=1$: $\\mu=0$, $b=2$ ($V=X\\oplus Y$).",
+     "nonvacuity": "Explicit concrete module; statement is a closed numerical identity for each $n\\ge1$.",
+     "why_useful": "Exact null and total counts for the existing He–Tubbenhauer example (HTgrowth Example 2.2), refining their asymptotic.",
+     "prerequisites": "Lemma 2 (c1); character theory of $S_3$ (inner products giving $b_{S_3}(n)=(2^{n+1}+(-1)^n)/3$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact null and total summand counts for the $C_2\\cup S_3\\cup\\{0\\}$ example",
+     "statement": "Let $S=C_2\\cup S_3\\cup\\{0\\}$, with the group multiplication inside $C_2$ and inside $S_3$ and all other products (cross-products and products with $0$) equal to $0$. Over $\\mathbb C$, let $V=X\\oplus Y$, where $X$ is the sign (nontrivial) one-dimensional $C_2$-module and $Y$ the standard two-dimensional $S_3$-module; $C_2$ acts as zero on $Y$, $S_3$ acts as zero on $X$, and $0$ acts as zero. For every $n\\ge1$, $\\mu(V^{\\otimes n})=3^n-2^n-1$ (the largest dimension of a zero-action invariant direct summand), and every decomposition of $V^{\\otimes n}$ into indecomposables has $b(n)=3^n-\\dfrac{2^n-(-1)^n}{3}$ factors.",
+     "motivation": "This is an example of He and Tubbenhauer for which they computed the asymptotic summand growth. The exact counts show how the general bounds behave in a concrete case that mixes groups with a zero element.",
+     "credit": "Exact counts proved by Haobo Ma and Wenlin Zhang. The example and its asymptotic are due to D. He and D. Tubbenhauer (arXiv:2502.02849, Example 2.2 / Example 1).",
+     "contribution": "Decompose $V^{\\otimes n}$ by how many tensor factors come from $X$ versus $Y$: the pure-$X$ part is acted on by $C_2$ and the pure-$Y$ part by $S_3$, while mixed words are killed by all nonzero group elements and so are null. The splitting lemma counts the null part, giving $3^n-2^n-1$. The remaining non-null summands are counted using the $C_2$ and $S_3$ summand counts, where the $S_3$ count $(2^{n+1}+(-1)^n)/3$ comes from character theory."
+    },
+    "zh": {
+     "title": "$C_2\\cup S_3\\cup\\{0\\}$ 例子的零直和因子与总直和因子个数的精确值",
+     "statement": "设 $S=C_2\\cup S_3\\cup\\{0\\}$，$C_2$ 与 $S_3$ 内部取群乘法，其余乘积（交叉积及与 $0$ 的乘积）均为 $0$。在 $\\mathbb C$ 上，令 $V=X\\oplus Y$，其中 $X$ 为符号（非平凡）一维 $C_2$-模，$Y$ 为标准二维 $S_3$-模；$C_2$ 在 $Y$ 上作用为零，$S_3$ 在 $X$ 上作用为零，$0$ 作用为零。则对每个 $n\\ge1$，$\\mu(V^{\\otimes n})=3^n-2^n-1$（零作用不变直和因子的最大维数），且 $V^{\\otimes n}$ 的每个不可分解分解都有 $b(n)=3^n-\\dfrac{2^n-(-1)^n}{3}$ 个因子。",
+     "motivation": "这是 He 与 Tubbenhauer 的一个例子，他们计算了其直和因子的渐近增长。精确计数展示了一般界在这个混合群与零元的具体情形中的表现。",
+     "credit": "精确计数由 Haobo Ma 和 Wenlin Zhang 证明。该例子及其渐近性来自 D. He 和 D. Tubbenhauer（arXiv:2502.02849，Example 2.2 / Example 1）。",
+     "contribution": "按各张量因子来自 $X$ 还是 $Y$ 来分解 $V^{\\otimes n}$：纯 $X$ 部分由 $C_2$ 作用，纯 $Y$ 部分由 $S_3$ 作用，混合字被所有非零群元零化，因而是零作用的。用分裂引理数零部分得 $3^n-2^n-1$。其余非零部分由 $C_2$ 与 $S_3$ 的直和因子个数计数，其中 $S_3$ 的个数 $(2^{n+1}+(-1)^n)/3$ 来自特征标理论。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete computation needing character theory of $S_3$ on top of the splitting lemma.",
+     "zh": "具体计算，在分裂引理之外还需要 $S_3$ 的特征标理论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The operator family is correct. 0 acts as zero. The two C_2 elements act by ±1 on X and by 0 on Y, so X is the nontrivial C_2-module. Each σ ∈ S_3 acts by 0 on X and by the standard representation on Y. The matrices are built from σ(e_a−e_b) = e_{σa}−e_{σb} in the basis e_0−e_1, e_1−e_2, via φ with φ0−φ1=(1,0) and φ1−φ2=(0,1), so they really form the standard representation. Leaving the semigroup multiplication out is harmless because μ and b depend only on the family of operators. μ = 3^n−2^n−1 is stated in ℤ and b = 3^n − (2^n−(−1)^n)/3 in ℚ, which avoids truncated subtraction and division. Both hold for every n ≥ 1, as in the source."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "72bcaab4846989c34c5822068d98f52e39a915c9a9918612a9998b27548fe3c5",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "b60f275e38ffbe23db77210c083e8ed4e74e0bb797f6a3e7186d2bccc8f7bcc2",
+    "audit_sha256": "9426585223e01904241dddc1b6042645e040f676f163e1c9630d3e48b1f58e3c"
+   }
+  },
+  {
+   "id": "direct-22676e2448138db019f2740f",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 17070..17315 sha256 47c867f6c0a7c1bdd7192e26c055122b0c0fd9866e9decd1ebc694db9e547e33"
+   },
+   "lean": "import Mathlib\n\nopen scoped TensorProduct\n\n/-- Source (§1): a subspace is invariant if it is invariant under every operator `A s`. -/\ndef nts_IsInv {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w ∈ P\n\n/-- Every operator acts as zero on `P`. -/\ndef nts_ZeroOn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  ∀ s, ∀ w ∈ P, A s w = 0\n\n/-- `L` is a zero-action invariant direct summand of the invariant subspace `P`. -/\ndef nts_IsNullSummandIn {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P L : Submodule k W) : Prop :=\n  L ≤ P ∧ nts_IsInv A L ∧ nts_ZeroOn A L ∧\n    ∃ U : Submodule k W, U ≤ P ∧ nts_IsInv A U ∧ L ⊓ U = ⊥ ∧ L ⊔ U = P\n\n/-- Source (§1): `μ(P)` = the largest dimension of a zero-action invariant direct summand. -/\nnoncomputable def nts_mu {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : ℕ :=\n  sSup {m : ℕ | ∃ L : Submodule k W, nts_IsNullSummandIn A P L ∧ Module.finrank k L = m}\n\n/-- Indecomposable invariant subspace. -/\ndef nts_IsIndec {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (P : Submodule k W) : Prop :=\n  nts_IsInv A P ∧ P ≠ ⊥ ∧\n    ∀ B C : Submodule k W, nts_IsInv A B → nts_IsInv A C → B ⊓ C = ⊥ → B ⊔ C = P →\n      B = ⊥ ∨ C = ⊥\n\n/-- Invariant decomposition of the whole space into exactly `b` indecomposables. -/\ndef nts_IsIndecDecomp {k W ι : Type*} [Field k] [AddCommGroup W] [Module k W]\n    (A : ι → W →ₗ[k] W) (b : ℕ) : Prop :=\n  ∃ P : Fin b → Submodule k W, (∀ i, nts_IsIndec A (P i)) ∧ DirectSum.IsInternal P\n\n/-- Diagonal action `f^{⊗ n}` on the `n`-th tensor power. -/\nnoncomputable def nts_tens {k V : Type*} [Field k] [AddCommGroup V] [Module k V]\n    (n : ℕ) (f : V →ₗ[k] V) : (⨂[k] _ : Fin n, V) →ₗ[k] (⨂[k] _ : Fin n, V) :=\n  PiTensorProduct.map (fun _ : Fin n => f)\n\n/-- Source (prop:jordan): `J_d e_i = e_{i-1}` for `1 ≤ i < d`, `J_d e_0 = 0`\n(column `j` has a single `1`, in row `j - 1`). -/\ndef nts_J (k : Type*) [Field k] (d : ℕ) : Matrix (Fin d) (Fin d) k :=\n  Matrix.of fun i j => if i.val + 1 = j.val then 1 else 0\n\n-- Proposition 7 (prop:jordan). The semigroup of positive powers of `J_d` (which\n-- includes `J_d^d = 0`) is `{J_d^q : 1 ≤ q ≤ d}`; index `q - 1 : Fin d`.\ndef wishpool_target_prop : Prop :=\n  ∀ (k : Type) [Field k] (d : ℕ), 2 ≤ d → ∀ n : ℕ, 1 ≤ n →\n    let T : Fin d → (⨂[k] _ : Fin n, Fin d → k) →ₗ[k] (⨂[k] _ : Fin n, Fin d → k) :=\n      fun q => nts_tens n (Matrix.toLin' (nts_J k d ^ (q.val + 1)))\n    (∃ b, nts_IsIndecDecomp T b) ∧\n    (∀ b, nts_IsIndecDecomp T b → (b : ℤ) = (d : ℤ) ^ n - ((d : ℤ) - 1) ^ n) ∧\n    (nts_mu T ⊤ : ℤ) = (d : ℤ) ^ n - 2 * ((d : ℤ) - 1) ^ n + ((d : ℤ) - 2) ^ n\n",
+   "target_sha256": "f9a416996fc22d48a5b555531b4a27e1f4024c68aba962009cf1b9cc1a5db51e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f9a416996fc22d48a5b555531b4a27e1f4024c68aba962009cf1b9cc1a5db51e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:18:08.763746636Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$J_d$ on $k^d$ with basis $e_0,\\dots,e_{d-1}$: $J_de_i=e_{i-1}$ ($1\\le i<d$), $J_de_0=0$. The semigroup $\\{J_d^q:q\\ge1\\}$ (which contains $J_d^d=0$) acts on $V=k^d$ and diagonally on $V^{\\otimes n}$. $\\mu$, $b(n)$ as in c2.",
+     "domains": "$k$ any field; $d\\ge2$ and $n\\ge1$ natural numbers.",
+     "quantifiers": "For all $k$, all $d\\ge2$, all $n\\ge1$: an indecomposable decomposition exists, every one has $d^n-(d-1)^n$ factors, and $\\mu(V^{\\otimes n})=d^n-2(d-1)^n+(d-2)^n$.",
+     "assumptions": "$d\\ge2$, $n\\ge1$, any field.",
+     "conclusions": "$b(n)=d^n-(d-1)^n$, $\\mu(V^{\\otimes n})=d^n-2(d-1)^n+(d-2)^n$.",
+     "boundaries": "$d=2$: $(d-2)^n=0$, so $\\mu=2^n-2$; $n=1$: $b=1$, $\\mu=0$ (the first tensor power need not contain $Z$).",
+     "nonvacuity": "Explicit operators for every $d\\ge2$; e.g. $d=2,n=2$ gives $b=3$, $\\mu=2$ (source: the second power has exactly two copies of $Z$).",
+     "why_useful": "Explicit family showing $\\mu$ and $b$ exactly, that $Z$ need not occur at $n=1$, and (via $\\{0,J_2\\}$) that the constant 2 in the splitting bound is sharp.",
+     "prerequisites": "Lemma 2 (c1); nilpotent Jordan theory (Brualdi 1985, Theorem 4.6(4)); $\\operatorname{rank}(J_d^{\\otimes n})^q=\\max(d-q,0)^n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact counts for tensor powers of a nilpotent Jordan block semigroup",
+     "statement": "Let $k$ be any field and $d\\ge2$. On $V=k^d$ with basis $e_0,\\dots,e_{d-1}$ let $J_d e_i=e_{i-1}$ for $1\\le i<d$ and $J_de_0=0$. Let the semigroup $\\{J_d^q:q\\ge1\\}$ (which contains $J_d^d=0$) act on $V$ and diagonally on $V^{\\otimes n}$. Then for every $n\\ge1$, $V^{\\otimes n}$ has a decomposition into indecomposable invariant subspaces, every such decomposition has $b(n)=d^n-(d-1)^n$ factors, and $\\mu(V^{\\otimes n})=d^n-2(d-1)^n+(d-2)^n$, where $\\mu$ is the largest dimension of a zero-action invariant direct summand.",
+     "motivation": "It gives an explicit infinite family where both $\\mu$ and $b$ are known exactly. It shows that $Z$ need not occur in the first tensor power ($n=1$ gives $\\mu=0$) and, via the family $\\{0,J_2\\}$, that the constant $2$ in the splitting bound is sharp.",
+     "credit": "Formulas stated and proved by Haobo Ma and Wenlin Zhang as explicit consequences of classical nilpotent Jordan theory. The two-factor decomposition is in Brualdi (Linear Algebra Appl. 71 (1985), Theorem 4.6(4)).",
+     "contribution": "The rank of $(J_d^{\\otimes n})^q$ is $\\max(d-q,0)^n$, so kernels and images of the semigroup operators on $V^{\\otimes n}$ can be computed by inclusion–exclusion on the multi-index of tensor positions. The splitting lemma then gives $\\mu=d^n-2(d-1)^n+(d-2)^n$. Brualdi's Jordan-type theory provides the indecomposable decomposition, whose factor count is $d^n-(d-1)^n$."
+    },
+    "zh": {
+     "title": "幂零 Jordan 块半群张量幂的精确计数",
+     "statement": "设 $k$ 为任意域，$d\\ge2$。在 $V=k^d$（基为 $e_0,\\dots,e_{d-1}$）上，令 $J_d e_i=e_{i-1}$（$1\\le i<d$），$J_de_0=0$。令半群 $\\{J_d^q:q\\ge1\\}$（含 $J_d^d=0$）作用于 $V$，并对角作用于 $V^{\\otimes n}$。则对每个 $n\\ge1$，$V^{\\otimes n}$ 有不可分解不变子空间直和分解，任一这样的分解都有 $b(n)=d^n-(d-1)^n$ 个因子，且 $\\mu(V^{\\otimes n})=d^n-2(d-1)^n+(d-2)^n$，其中 $\\mu$ 为零作用不变直和因子的最大维数。",
+     "motivation": "这给出了一个 $\\mu$ 与 $b$ 都能精确求出的无穷族。它表明 $Z$ 不必出现在第一次张量幂中（$n=1$ 时 $\\mu=0$），并且通过族 $\\{0,J_2\\}$ 说明分裂界中的常数 $2$ 是最优的。",
+     "credit": "公式由 Haobo Ma 和 Wenlin Zhang 作为经典幂零 Jordan 理论的显式推论陈述并证明。二因子分解见 Brualdi（Linear Algebra Appl. 71 (1985)，Theorem 4.6(4)）。",
+     "contribution": "$(J_d^{\\otimes n})^q$ 的秩为 $\\max(d-q,0)^n$，因此可对张量位置的多重指标用容斥原理计算 $V^{\\otimes n}$ 上半群算子的核与像。分裂引理随即给出 $\\mu=d^n-2(d-1)^n+(d-2)^n$。Brualdi 的 Jordan 型理论给出不可分解分解，其因子个数为 $d^n-(d-1)^n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An explicit family needing some careful combinatorics of kernels and images on tensor powers.",
+     "zh": "显式的族，需要对张量幂上的核与像做较仔细的组合计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-10beeb0850c0ff09fac17a06"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "nts_J has a 1 at (i,j) exactly when i+1=j. Under toLin' this sends e_j to e_{j−1} and e_0 to 0, which is the source's J_d. The semigroup of positive powers, including zero, is {J^1,…,J^d} with J^d = 0, indexed by Fin d. That is the correct finite operator family, and J_d is the only generator. Both formulas are stated in ℤ for every field, every d ≥ 2 and every n ≥ 1, with the decomposition count quantified over all decompositions. At the boundary d=2, (d−2)^n = 0 for n ≥ 1, as intended."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "0548c7ef9a8cdc1de4613dfe2f5ae29e5818ced6b9b55cac88a3f60df2575412",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "901d1070e9b31c1e09e3111332c1305632e7a30a58011bf19e3dbff2a3ef5783",
+    "audit_sha256": "3cfd470387e55116fcfa2fb7334ef75293d22b640a9f74f74707c73e2de2bccc"
+   }
+  },
+  {
+   "id": "direct-b0bed24b095e14f8329bf09c",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "78aaecd588209eb0885d747c26364ed7ae4fa0a78fbbb3f1c5ba656df7fedcad",
+    "bytes": 27882,
+    "locator": "quote_1: bytes 19260..19396 sha256 8ac8250a01ed77958f8a134f79a352e1b599c52b2504ec374d661cf3f962e6db; quote_2: bytes 19551..19619 sha256 587fb233d67eea7ce1dd0de5037927f45bedaefbeeb6d911220aacddf56ec4d6"
+   },
+   "lean": "import Mathlib\n\n/-- Source (cor:fusion): the matrix printed in Example 4.3 / Figure 9 of He–Tubbenhauer,\nin column-vector convention with ordered dimensions `(1, 6, 1, 8)`; the third vertex\n(index `2`) is `Z`. -/\ndef nts_fusionA : Matrix (Fin 4) (Fin 4) ℤ :=\n  !![0, 0, 0, 0;\n     1, 0, 0, 0;\n     0, 28, 6, 40;\n     0, 1, 0, 1]\n\n-- Corollary 8 (cor:fusion): with `v_0 = (1,0,0,0)^T`, `v_{n+1} = A v_n`, the total\n-- `b(n) = Σ_i (v_n)_i` equals `6^n - 7` and `[V^{⊗ n} : Z]_b = (v_n)_2 = 6^n - 8`\n-- for `n ≥ 2`.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    let v : Fin 4 → ℤ := (nts_fusionA ^ n).mulVec ![1, 0, 0, 0]\n    ∑ i, v i = 6 ^ n - 7 ∧ v 2 = 6 ^ n - 8\n",
+   "target_sha256": "773923c47dbc2bbfc537893991d7576da7ffd22c95b70bce4701be3d95a770d8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "773923c47dbc2bbfc537893991d7576da7ffd22c95b70bce4701be3d95a770d8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:18:20.183366629Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A$ is the $4\\times4$ integer matrix printed in HT25 Example 4.3/Figure 9 (column-vector convention, ordered dimensions $(1,6,1,8)$, third vertex $=Z$). $v_0=(1,0,0,0)^T$, $v_{n+1}=Av_n$, so $v_n=A^nv_0$; $b(n)$ = sum of coordinates of $v_n$, $[V^{\\otimes n}:Z]_b$ = third coordinate.",
+     "domains": "$n\\ge2$ natural; integer vectors.",
+     "quantifiers": "For every $n\\ge2$.",
+     "assumptions": "The published matrix as transcribed in the note.",
+     "conclusions": "$\\sum_i(A^nv_0)_i=6^n-7$ and $(A^nv_0)_3=6^n-8$.",
+     "boundaries": "$n=2$: $v_2=(0,0,28,1)^T$; $n\\le1$ excluded ($v_1=(0,1,0,0)^T$ does not fit the formula).",
+     "nonvacuity": "Concrete matrix identity for every $n\\ge2$.",
+     "why_useful": "Gives the exact summand and $Z$-multiplicity counts for the published example of HT25 (previously only a matrix).",
+     "prerequisites": "Direct matrix multiplication and induction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact recurrence for He–Tubbenhauer's fusion matrix",
+     "statement": "Let $A=\\begin{pmatrix}0&0&0&0\\\\1&0&0&0\\\\0&28&6&40\\\\0&1&0&1\\end{pmatrix}$ over $\\mathbb Z$, $v_0=(1,0,0,0)^T$ and $v_n=A^nv_0$ (so $v_{n+1}=Av_n$). Then for every $n\\ge2$, the sum of the coordinates of $v_n$ equals $6^n-7$ and the third coordinate of $v_n$ equals $6^n-8$. In the source these are $b(n)$ and the multiplicity $[V^{\\otimes n}:Z]_b$ for the fusion matrix of He–Tubbenhauer's Example 4.3 (ordered dimensions $(1,6,1,8)$, third vertex $Z$).",
+     "motivation": "He and Tubbenhauer printed this matrix as an example, but gave no closed formula for the summand counts of the associated tensor powers. The note supplies it.",
+     "credit": "Recurrence computed by Haobo Ma and Wenlin Zhang. The matrix is due to D. He and D. Tubbenhauer (arXiv:2508.04054v1, Example 4.3/Figure 9).",
+     "contribution": "A direct computation gives $v_1=(0,1,0,0)^T$ and $v_2=(0,0,28,1)^T$, and one proves by induction on $n\\ge2$ that the coordinates of $v_n$ have the claimed sum and third entry, using the explicit form of $A$. The case $n=1$ is excluded because $v_1$ does not fit the formula."
+    },
+    "zh": {
+     "title": "He–Tubbenhauer 融合矩阵的精确递推",
+     "statement": "设 $A=\\begin{pmatrix}0&0&0&0\\\\1&0&0&0\\\\0&28&6&40\\\\0&1&0&1\\end{pmatrix}$ 为 $\\mathbb Z$ 上矩阵，$v_0=(1,0,0,0)^T$，$v_n=A^nv_0$（即 $v_{n+1}=Av_n$）。则对每个 $n\\ge2$，$v_n$ 的各坐标之和等于 $6^n-7$，第三个坐标等于 $6^n-8$。在原文中，它们分别是 He–Tubbenhauer 例 4.3 的融合矩阵（维数依次为 $(1,6,1,8)$，第三个顶点为 $Z$）对应的 $b(n)$ 与重数 $[V^{\\otimes n}:Z]_b$。",
+     "motivation": "He 与 Tubbenhauer 印出了这个矩阵作为例子，但没有给出对应张量幂直和因子个数的闭式。本文补上了这一点。",
+     "credit": "递推由 Haobo Ma 和 Wenlin Zhang 计算得到。该矩阵出自 D. He 和 D. Tubbenhauer（arXiv:2508.04054v1，Example 4.3/Figure 9）。",
+     "contribution": "直接计算得 $v_1=(0,1,0,0)^T$，$v_2=(0,0,28,1)^T$，再利用 $A$ 的显式形式对 $n\\ge2$ 归纳证明 $v_n$ 的坐标和与第三个坐标如所述。$n=1$ 被排除，因为 $v_1$ 不满足该公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained matrix identity, but it is an isolated computation that does not bear on the main theory.",
+     "zh": "自成一体的矩阵恒等式，但属于孤立的计算，与主要理论关系不大。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The matrix is entered exactly as printed in the note's proof. v_n = A^n v_0 with v_0 = e_0 is the closed form of the note's recurrence v_{n+1} = A v_n. The two conclusions, coordinate sum 6^n−7 and third coordinate (index 2) 6^n−8 for n ≥ 2, are exactly what the note proves; the note itself says 'The calculation concerns the published matrix'. The range n ≥ 2 matches the source (v_1 = (0,1,0,0) does not fit the formula), and n=2 gives v_2 = (0,0,28,1), consistent with the formulas."
+   },
+   "provenance": {
+    "whole_key": "68d1a4a265bc544cc87ce9e432284bb7a2307039b45f0a6bbc2a7ff56d775d44",
+    "child_key": "b3962142fa1e45ce5599b7e850c4ee86ab9d9cd22d50e77217525ed3b6b57b49",
+    "whole_proposal_sha256": "26493a828d3b8784442d4ad36ad673ee8d3ecf7147e4053cfaffbcea6390c185",
+    "whole_audit_sha256": "680d47905536762f3ff68100500f5b75a65d2a7e73c7857413cab07a7414a17e",
+    "proposal_sha256": "f528ec6677b547759e6cfd2bda0cc35fae839dd568bfc33d7fe055a517661757",
+    "audit_sha256": "64d18c20eeecdac83e83631649ed404b8951fc95e34b1704343c3205883eb062"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

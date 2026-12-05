@@ -1,0 +1,787 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kok-jaco-addition-law-refutation",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24369123-refutation-and-correction-of-theorem-2-10-conjectured-arxiv-1404-0484v1",
+  "revision": "24343111066c5f101b2f92ad0277e9823f939ca8",
+  "tree": "71023c1e9c132fe2e73766df416dbf91ce23b209"
+ },
+ "archive_sha256": "8852f0318ab9f6723582b869cfc7130ed078fb2b40d5488cf79be7b3a65a6877",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24369123\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24369124\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19431, \"sha256\": \"8852f0318ab9f6723582b869cfc7130ed078fb2b40d5488cf79be7b3a65a6877\", \"url\": \"/api/v1/collected-papers/kok-jaco-addition-law-refutation/files/source?version=3\"}, \"work\": \"kok-jaco-addition-law-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bd35a5b05c0fad123e6e42d3",
+   "candidate": "c1",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 2458..2763 sha256 de036955830fa71a2fc6228f71ee765ec73ab89646f24bccd8bc085c643dfb72; quote_2: bytes 6121..6461 sha256 efcda069e81bae51b6767ac0dbcfc3869c1525dd8117e72c041f820c659a578e"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- 𝒥_n, the set of labels of maximum-degree vertices of J_n(1).\ndef jacoMaxSet (n : ℕ) : Finset ℕ :=\n  (Finset.Icc 1 n).filter (fun i => jacoDeg n i = jacoMaxDeg n)\n\n-- Refutation of the conjectured addition law (Theorem 2.10 of arXiv:1404.0484v1, eq. (posed)\n-- of note.tex): both branches fail. First branch: distinct orders n, m ≥ 3 with BOTH maximum\n-- sets singletons yet Δ_{n+m} ≠ Δ_n + Δ_m (witness 3, 11). Second branch: distinct orders\n-- n, m ≥ 3 with neither maximum set a singleton yet Δ_{n+m} ≠ Δ_n + Δ_m + 1 (witness 4, 10).\n-- In particular the full two-branch law is false.\ndef wishpool_target_prop : Prop :=\n  (∃ n m : ℕ, 3 ≤ n ∧ 3 ≤ m ∧ n ≠ m ∧\n      (jacoMaxSet n).card = 1 ∧ (jacoMaxSet m).card = 1 ∧\n      jacoMaxDeg (n + m) ≠ jacoMaxDeg n + jacoMaxDeg m) ∧\n  (∃ n m : ℕ, 3 ≤ n ∧ 3 ≤ m ∧ n ≠ m ∧\n      (jacoMaxSet n).card ≠ 1 ∧ (jacoMaxSet m).card ≠ 1 ∧\n      jacoMaxDeg (n + m) ≠ jacoMaxDeg n + jacoMaxDeg m + 1) ∧\n  ¬ (∀ n m : ℕ, 3 ≤ n → 3 ≤ m → n ≠ m →\n      jacoMaxDeg (n + m) =\n        if (jacoMaxSet n).card = 1 ∨ (jacoMaxSet m).card = 1\n        then jacoMaxDeg n + jacoMaxDeg m\n        else jacoMaxDeg n + jacoMaxDeg m + 1)\n",
+   "target_sha256": "f5ac08b57070d8ddf7ca971ebc67dab9e9e609bfa9e721c1efe1127b96c3c5c5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f5ac08b57070d8ddf7ca971ebc67dab9e9e609bfa9e721c1efe1127b96c3c5c5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:41:53.251932981Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Finite linear Jaco graph $J_n(1)$ (Definitions 1.1-1.3 of the source, as recalled in note.tex Section 1): vertices $v_1,\\dots,v_n$ with positive labels; $a_i=\\#\\{j:1\\le j<i,\\ R_j\\ge i\\}$ and $R_i=2i-a_i$ recursively; for $i<j$ the arc $v_i\\to v_j$ exists iff $j\\le R_i$. $\\Delta_n$ is the maximum degree of the underlying simple graph (degree counts incoming and outgoing edges), and $\\J_n$ is the set of maximum-degree vertices.",
+     "domains": "Orders $n,m$ are natural numbers.",
+     "quantifiers": "(1) there exist $n,m\\ge3$, $n\\ne m$, with $|\\J_n|=|\\J_m|=1$ and $\\Delta_{n+m}\\ne\\Delta_n+\\Delta_m$; (2) there exist $n,m\\ge3$, $n\\ne m$, with $|\\J_n|\\ne1$, $|\\J_m|\\ne1$ and $\\Delta_{n+m}\\ne\\Delta_n+\\Delta_m+1$; (3) it is not the case that for all $n,m\\ge3$, $n\\ne m$, the two-branch law (posed) holds.",
+     "assumptions": "None beyond the definitions; the statement is a refutation.",
+     "conclusions": "Both branches of the posed addition law fail; witnesses $(3,11)$ (both maximum sets singletons, $\\Delta_{14}=8\\ne 9$) and $(4,10)$ (neither singleton, $\\Delta_{14}=8\\ne9$). Hence the conjectured Theorem 2.10 is false.",
+     "boundaries": "Witness orders satisfy the conjecture's hypotheses $n,m\\ge3$, $n\\ne m$ exactly.",
+     "nonvacuity": "Explicit witnesses from the table in note.tex: $\\Delta_3=2$, $\\J_3=\\{2\\}$, $\\Delta_{11}=7$, $\\J_{11}=\\{7\\}$, $\\Delta_4=2$, $\\J_4=\\{2,3\\}$, $\\Delta_{10}=6$, $\\J_{10}=\\{6,7\\}$, $\\Delta_{14}=8$.",
+     "why_useful": "Settles the source's conjectured Theorem 2.10 (repeated as an open problem on page 11) negatively, and shows uniqueness is not the right criterion.",
+     "prerequisites": "Recursive definition of $J_n(1)$; finite computation (or the degree formula of Lemma (formula))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The conjectured addition law for Jaco maximum degrees is false",
+     "statement": "Here $J_n(1)$ is the finite linear Jaco graph on vertices $v_1,\\dots,v_n$: $a_i=\\#\\{j<i: R_j\\ge i\\}$, $R_i=2i-a_i$, and $v_i\\to v_j$ is an arc iff $i<j\\le R_i$. $\\Delta_n$ is the maximum degree of the underlying simple graph and $\\mathcal J_n$ the set of maximum-degree vertices. Kok et al. conjectured that for $n,m\\ge3$, $n\\ne m$: $\\Delta_{n+m}=\\Delta_n+\\Delta_m$ if $|\\mathcal J_n|=1$ or $|\\mathcal J_m|=1$, and $\\Delta_{n+m}=\\Delta_n+\\Delta_m+1$ otherwise. Both branches fail: for $(n,m)=(3,11)$ both $\\mathcal J_3=\\{v_2\\}$ and $\\mathcal J_{11}=\\{v_7\\}$ are singletons but $\\Delta_{14}=8\\ne 2+7$; for $(4,10)$ neither $\\mathcal J_4=\\{v_2,v_3\\}$ nor $\\mathcal J_{10}=\\{v_6,v_7\\}$ is a singleton but $\\Delta_{14}=8\\ne 2+6+1$. Hence the conjectured law does not hold for all such $n,m$.",
+     "motivation": "Additivity of the maximum degree under adding orders would give a simple structural rule for Jaco graphs; the source labelled it 'Conjectured' and listed it as an open problem, so deciding it is natural.",
+     "credit": "Refuted by Haobo Ma and Wenlin Zhang. The conjecture is Theorem 2.10 (Conjectured) of Kok, Fisher, Wilkens, Mabula and Mukungunugwa (arXiv:1404.0484v1). The degree values rely on formulas of Patel (2026) and Raso–Kok (2026).",
+     "contribution": "The proof is a finite computation of the maximum degrees and maximum sets at orders 3, 4, 10, 11 and 14, giving explicit counterexamples to each branch. It shows that uniqueness of the maximum vertex is not the right criterion."
+    },
+    "zh": {
+     "title": "关于 Jaco 图最大度的加法律被证伪",
+     "statement": "这里 $J_n(1)$ 为有限线性 Jaco 图，顶点为 $v_1,\\dots,v_n$：$a_i=\\#\\{j<i: R_j\\ge i\\}$，$R_i=2i-a_i$，当且仅当 $i<j\\le R_i$ 时有弧 $v_i\\to v_j$。$\\Delta_n$ 为其底图（简单图）的最大度，$\\mathcal J_n$ 为最大度顶点集。Kok 等人猜想：对 $n,m\\ge3$、$n\\ne m$，若 $|\\mathcal J_n|=1$ 或 $|\\mathcal J_m|=1$，则 $\\Delta_{n+m}=\\Delta_n+\\Delta_m$；否则 $\\Delta_{n+m}=\\Delta_n+\\Delta_m+1$。两个分支均不成立：对 $(n,m)=(3,11)$，$\\mathcal J_3=\\{v_2\\}$ 与 $\\mathcal J_{11}=\\{v_7\\}$ 均为单点集，但 $\\Delta_{14}=8\\ne 2+7$；对 $(4,10)$，$\\mathcal J_4=\\{v_2,v_3\\}$ 与 $\\mathcal J_{10}=\\{v_6,v_7\\}$ 均非单点集，但 $\\Delta_{14}=8\\ne 2+6+1$。因此该猜想的加法律并非对所有此类 $n,m$ 成立。",
+     "motivation": "若最大度在阶数相加时可加，将给出 Jaco 图的一条简单结构规律；原文将其标为“猜想”并列为公开问题，故判定其真伪是自然的问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证伪。该猜想为 Kok、Fisher、Wilkens、Mabula 与 Mukungunugwa（arXiv:1404.0484v1）的定理 2.10（Conjectured）。度数取值依赖 Patel（2026）与 Raso–Kok（2026）的公式。",
+     "contribution": "证明是对阶 3、4、10、11、14 的最大度与最大度顶点集作有限计算，给出两个分支各自的具体反例，说明最大顶点的唯一性并非正确的判据。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained finite check with explicit witnesses; the most approachable entry point for a newcomer.",
+     "zh": "自包含的有限验证，反例明确，最适合新手入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared encoding follows note.tex Section 1 exactly: jacoRList builds R_i by a_i = #{1<=j<i : R_j >= i} (List.range' 1 i over indices 1..i of the earlier list) and R_i = 2i - a_i, so R_1 = 2 and R_2 = 3 as in the source; adjacency is the undirected version of 'i<j and j<=R_i', degrees are taken in the graph induced on labels 1..n, and J_n is the set of labels attaining the sup. The proposition states both branch failures with the conjecture's hypotheses n,m>=3, n!=m ((3,11) with both maximum sets singletons, (4,10) with neither a singleton) and the negation of the full two-branch law (posed) with |J| as Finset.card. This is exactly the refutation the source claims. It is not in claims.json, but it is the paper's headline result."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "20dc705393fc157f7da07598e3123017593f8cb1c7adf866214bb9bf8a8febc5",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "09136ca5475388b8ded2a080d9ac9fa22bc588e88e7a527fc7846d7f44a646ed",
+    "audit_sha256": "94ad415b0cd12a91a07816b3f779e8726e22a71247f3231f2037a426af8b436d"
+   }
+  },
+  {
+   "id": "direct-b5106aae6483d0d317986b91",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 6495..6842 sha256 a5414ecfac7971c02924186c36f81469abea6e109da97862734a07aba0e84315"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- Theorem (addition), note.tex: for n, m ≥ 1, with x_n = frac((n+2)/φ) and\n-- α = 2/φ - 1 = √5 - 2, the defect Δ_{n+m} - Δ_n - Δ_m equals ⌊x_n + x_m - α⌋, which is\n-- -1, 0, 1 in the three displayed cases; all three values occur for distinct orders ≥ 3.\ndef wishpool_target_prop : Prop :=\n  (2 / Real.goldenRatio - 1 = Real.sqrt 5 - 2) ∧\n  (∀ n m : ℕ, 1 ≤ n → 1 ≤ m →\n    let α : ℝ := 2 / Real.goldenRatio - 1\n    let xn : ℝ := Int.fract (((n : ℝ) + 2) / Real.goldenRatio)\n    let xm : ℝ := Int.fract (((m : ℝ) + 2) / Real.goldenRatio)\n    let D : ℤ := (jacoMaxDeg (n + m) : ℤ) - jacoMaxDeg n - jacoMaxDeg m\n    D = ⌊xn + xm - α⌋ ∧\n    (xn + xm < α → D = -1) ∧\n    (α ≤ xn + xm → xn + xm < 1 + α → D = 0) ∧\n    (1 + α ≤ xn + xm → D = 1)) ∧\n  (∀ d : ℤ, d = -1 ∨ d = 0 ∨ d = 1 →\n    ∃ n m : ℕ, 3 ≤ n ∧ 3 ≤ m ∧ n ≠ m ∧\n      (jacoMaxDeg (n + m) : ℤ) - jacoMaxDeg n - jacoMaxDeg m = d)\n",
+   "target_sha256": "6315f2f4612a0b5a97ac6556b88f005d783a6c5d5ecfb5b672645a9b3c0e7f77",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6315f2f4612a0b5a97ac6556b88f005d783a6c5d5ecfb5b672645a9b3c0e7f77",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:02.577921028Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$J_n(1)$, $\\Delta_n$ as in note.tex Section 1 (recursive endpoints $R_i=2i-a_i$, $a_i=\\#\\{1\\le j<i: R_j\\ge i\\}$; arc $v_i\\to v_j$ iff $i<j\\le R_i$; ordinary maximum degree of the underlying simple graph). $\\varphi=(1+\\sqrt5)/2$; $\\{y\\}$ is the fractional part $y-\\lfloor y\\rfloor$; $x_n=\\{(n+2)/\\varphi\\}$; $\\alpha=2/\\varphi-1$.",
+     "domains": "$n,m\\in\\mathbb N$ with $n,m\\ge1$; $x_n,x_m,\\alpha\\in\\mathbb R$; the defect is an integer.",
+     "quantifiers": "For all $n,m\\ge1$: the identity and the case split. Additionally: for each $d\\in\\{-1,0,1\\}$ there exist $n,m\\ge3$, $n\\ne m$, with defect $d$.",
+     "assumptions": "$n,m\\ge1$.",
+     "conclusions": "$\\alpha=\\sqrt5-2$; $\\Delta_{n+m}-\\Delta_n-\\Delta_m=\\lfloor x_n+x_m-\\alpha\\rfloor$; this equals $-1$ if $x_n+x_m<\\alpha$, $0$ if $\\alpha\\le x_n+x_m<1+\\alpha$, $1$ if $1+\\alpha\\le x_n+x_m$; and all three values are attained by distinct orders $\\ge3$.",
+     "boundaries": "Case endpoints: $x_n+x_m=\\alpha$ falls in the $0$ case, $x_n+x_m=1+\\alpha$ in the $1$ case (as in the source). Orders $n=m$ are allowed in the identity.",
+     "nonvacuity": "Source proof: pairs $(3,11)$, $(3,4)$, $(4,6)$ give $-1,0,1$ respectively.",
+     "why_useful": "Exact replacement of the false addition law of Theorem 2.10; shows the defect is determined by two fractional parts rather than uniqueness of the maximum.",
+     "prerequisites": "Lemma (formula): $\\Delta_n=\\lfloor (n+2)/\\varphi\\rfloor-1$ (Patel 2026; Raso-Kok 2026)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact addition rule: the defect is $\\lfloor x_n+x_m-\\alpha\\rfloor\\in\\{-1,0,1\\}$",
+     "statement": "With $J_n(1)$, $\\Delta_n$ as in the Jaco-graph definition ($R_i=2i-a_i$, $a_i=\\#\\{j<i:R_j\\ge i\\}$, arc $v_i\\to v_j$ iff $i<j\\le R_i$; $\\Delta_n$ the maximum degree of the underlying simple graph), let $\\varphi=(1+\\sqrt5)/2$, $\\alpha=2/\\varphi-1$ (so $\\alpha=\\sqrt5-2$), and $x_n=\\{(n+2)/\\varphi\\}$ the fractional part. For all $n,m\\ge1$, $\\Delta_{n+m}-\\Delta_n-\\Delta_m=\\lfloor x_n+x_m-\\alpha\\rfloor$. Equivalently the defect is $-1$ if $x_n+x_m<\\alpha$, $0$ if $\\alpha\\le x_n+x_m<1+\\alpha$, and $1$ if $1+\\alpha\\le x_n+x_m$. Each of the three values occurs for some distinct orders $n\\ne m$, both $\\ge3$.",
+     "motivation": "It replaces the false addition law with the true one, showing the defect is governed by two fractional parts rather than by uniqueness of the maximum.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending the maximum-degree formula of Patel (2026) and Raso–Kok (2026); it corrects Theorem 2.10 of Kok et al. (arXiv:1404.0484v1).",
+     "contribution": "Starting from $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$, write each floor as the quantity minus its fractional part and use $2/\\varphi=1+\\alpha$ to express the defect as a floor of $x_n+x_m-\\alpha$. Since $x_n+x_m-\\alpha\\in(-1,2)$ the value is $-1,0$ or $1$ according to the stated cases. The pairs $(3,11)$, $(3,4)$, $(4,6)$ realize $-1,0,1$."
+    },
+    "zh": {
+     "title": "精确的加法律：亏量为 $\\lfloor x_n+x_m-\\alpha\\rfloor\\in\\{-1,0,1\\}$",
+     "statement": "$J_n(1)$、$\\Delta_n$ 如 Jaco 图的定义（$R_i=2i-a_i$，$a_i=\\#\\{j<i:R_j\\ge i\\}$，当且仅当 $i<j\\le R_i$ 时有弧 $v_i\\to v_j$；$\\Delta_n$ 为底图简单图的最大度）。设 $\\varphi=(1+\\sqrt5)/2$，$\\alpha=2/\\varphi-1$（即 $\\alpha=\\sqrt5-2$），$x_n=\\{(n+2)/\\varphi\\}$ 为小数部分。对所有 $n,m\\ge1$，$\\Delta_{n+m}-\\Delta_n-\\Delta_m=\\lfloor x_n+x_m-\\alpha\\rfloor$。等价地，亏量在 $x_n+x_m<\\alpha$ 时为 $-1$，在 $\\alpha\\le x_n+x_m<1+\\alpha$ 时为 $0$，在 $1+\\alpha\\le x_n+x_m$ 时为 $1$。三个值都可由满足 $n\\ne m$、$n,m\\ge3$ 的某对阶取到。",
+     "motivation": "它以正确的定律取代错误的加法律，表明亏量由两个小数部分决定，而非由最大顶点的唯一性决定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，推广了 Patel（2026）与 Raso–Kok（2026）的最大度公式；更正了 Kok 等人（arXiv:1404.0484v1）的定理 2.10。",
+     "contribution": "从 $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$ 出发，把每个取整写成原量减去小数部分，并用 $2/\\varphi=1+\\alpha$，将亏量表示为 $x_n+x_m-\\alpha$ 的取整。由于 $x_n+x_m-\\alpha\\in(-1,2)$，其值按所述情形为 $-1,0$ 或 $1$。数对 $(3,11)$、$(3,4)$、$(4,6)$ 分别给出 $-1,0,1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of the floor formula once it is available; the central corrected statement.",
+     "zh": "在已有取整公式后是简短的推论，是核心的更正结论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement takes n,m>=1, x = Int.fract((n+2)/phi) and alpha = 2/phi - 1, and computes the defect in Z, so truncated subtraction cannot occur. It asserts the floor identity and the three-case split with the source's endpoint conventions (alpha <= x_n+x_m < 1+alpha gives 0; 1+alpha <= x_n+x_m gives 1). It includes alpha = sqrt5 - 2 and the existence of each value in {-1,0,1} for distinct orders >= 3; the source's witnesses (3,11), (3,4) and (4,6) do satisfy this with Delta_7 = 4 and Delta_10 = 6. Hypotheses and conclusion are those of Theorem (addition), no more and no less."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "2fa2f3b9591671325dfd04c6151ccb1c64d95c874272cf57b2644d009b32e366",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "c0bb02f330cdf19770be8818bad535edaa29d3d9d0b8d660d8c7cff9401525be",
+    "audit_sha256": "1b329e1bee2d6996996fc2450331079be4159e0e7b186f4ad12a121a7fc416a7"
+   }
+  },
+  {
+   "id": "direct-4b521e6bceae8eab4a4885b0",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 7210..7396 sha256 3ef4def6ba795b0bfacc7d0723767c648a1c88f7e295af07c3408fb91df1f5ac"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- Corollary (many), note.tex: for r ≥ 2 and positive orders n_1, ..., n_r, with\n-- N = Σ n_j, x_j = frac((n_j+2)/φ), α = 2/φ - 1:\n-- Δ_N - Σ Δ_{n_j} = ⌊Σ x_j - (r-1) α⌋.\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 2 ≤ r → ∀ ns : Fin r → ℕ, (∀ j, 1 ≤ ns j) →\n    (jacoMaxDeg (∑ j, ns j) : ℤ) - ∑ j, (jacoMaxDeg (ns j) : ℤ) =\n      ⌊(∑ j, Int.fract (((ns j : ℝ) + 2) / Real.goldenRatio)) -\n        ((r : ℝ) - 1) * (2 / Real.goldenRatio - 1)⌋\n",
+   "target_sha256": "b40493c34fb5dffd2f0b20ad34c53eaa2b071c213fb5c770ee3296355600d45c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b40493c34fb5dffd2f0b20ad34c53eaa2b071c213fb5c770ee3296355600d45c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:11.913142555Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Delta_n$ as in note.tex Section 1; $x_j=\\{(n_j+2)/\\varphi\\}$ (fractional part); $\\alpha=2/\\varphi-1$.",
+     "domains": "$r\\in\\mathbb N$, $r\\ge2$; $n_1,\\dots,n_r$ positive integers.",
+     "quantifiers": "For all $r\\ge2$ and all tuples $(n_1,\\dots,n_r)$ of positive integers.",
+     "assumptions": "$r\\ge2$, every $n_j\\ge1$.",
+     "conclusions": "$\\Delta_N-\\sum_j\\Delta_{n_j}=\\lfloor\\sum_j x_j-(r-1)\\alpha\\rfloor$ with $N=\\sum_j n_j$.",
+     "boundaries": "$r=2$ recovers Theorem (addition); repeated orders are allowed.",
+     "nonvacuity": "Any positive tuple, e.g. $r=2$, $(n_1,n_2)=(3,11)$ gives $-1$; verify.py checks all three-summand tuples with summands at most 32.",
+     "why_useful": "Extends the corrected addition rule to any number of summands.",
+     "prerequisites": "Lemma (formula) for $\\Delta_n$; $2/\\varphi=1+\\alpha$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Multi-summand addition defect for Jaco maximum degrees",
+     "statement": "With $\\Delta_n$ the maximum degree of the finite Jaco graph $J_n(1)$ and $\\varphi,\\alpha$ as in the two-summand rule ($\\alpha=2/\\varphi-1$), let $r\\ge2$, let $n_1,\\dots,n_r$ be positive integers, $N=\\sum_j n_j$ and $x_j=\\{(n_j+2)/\\varphi\\}$. Then $\\Delta_N-\\sum_{j}\\Delta_{n_j}=\\left\\lfloor\\sum_j x_j-(r-1)\\alpha\\right\\rfloor$.",
+     "motivation": "It extends the corrected two-summand rule to any number of summands, so sums of many orders can be handled at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the floor formula of Patel (2026) and Raso–Kok (2026).",
+     "contribution": "Apply the floor formula to $N$ and to each $n_j$, and subtract. Using $2/\\varphi=1+\\alpha$, the integer parts cancel and what is left is the floor of $\\sum x_j-(r-1)\\alpha$. For $r=2$ this recovers the two-summand rule."
+    },
+    "zh": {
+     "title": "Jaco 图最大度的多项加法亏量",
+     "statement": "设 $\\Delta_n$ 为有限 Jaco 图 $J_n(1)$ 的最大度，$\\varphi,\\alpha$ 如两项加法律中（$\\alpha=2/\\varphi-1$）。设 $r\\ge2$，$n_1,\\dots,n_r$ 为正整数，$N=\\sum_j n_j$，$x_j=\\{(n_j+2)/\\varphi\\}$。则 $\\Delta_N-\\sum_{j}\\Delta_{n_j}=\\left\\lfloor\\sum_j x_j-(r-1)\\alpha\\right\\rfloor$。",
+     "motivation": "它把修正后的两项加法律推广到任意多项，使多个阶之和可一并处理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，建立在 Patel（2026）与 Raso–Kok（2026）的取整公式之上。",
+     "contribution": "对 $N$ 及各 $n_j$ 应用取整公式并相减，利用 $2/\\varphi=1+\\alpha$，整数部分相消，剩下 $\\sum x_j-(r-1)\\alpha$ 的取整。$r=2$ 时即两项加法律。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct generalization of c2 requiring the same floor formula.",
+     "zh": "是 c2 的直接推广，依赖同一取整公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b5106aae6483d0d317986b91"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Here r>=2, tuples are ns : Fin r -> N with every entry >= 1, N is the Finset sum, and the defect Delta_N - sum Delta_{n_j} is computed in Z. The right-hand side floor(sum fract((n_j+2)/phi) - (r-1)*alpha) uses (r:R)-1, which is exact because r>=2. This is exactly Corollary (many): no hypothesis is dropped and repeated orders are allowed, as in the source."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "9e6393209cdbed9cad5de1e951eff5aeab804c90f5e56a891e217e3c1fe4a0f5",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "21d66a3227598b86054a1f84398b5cd883ae7c3218e1e8e9db5e7639cbee9ad9",
+    "audit_sha256": "ec0ea039b0949a3ffb837e97ffd0466fd879e238ab8f36186adbdcf966e5998c"
+   }
+  },
+  {
+   "id": "direct-3eb199054188114496281155",
+   "candidate": "c4",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 3331..3608 sha256 e1e4333f024fe08329a9464e21c1a5d1155ea132395b4cbf9d39c4e99112ae9d"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- b_i = ⌊(i+1)/φ⌋, note.tex Section 1.\nnoncomputable def jacoB (i : ℕ) : ℤ := ⌊((i : ℝ) + 1) / Real.goldenRatio⌋\n\n-- Lemma (formula), note.tex: R_i = i + b_i = ⌊(i+1)φ⌋ - 1 for every positive label,\n-- deg_{J_n(1)}(v_i) = min(i, n - b_i) for 1 ≤ i ≤ n, and Δ_n = ⌊(n+2)/φ⌋ - 1 for n ≥ 1.\ndef wishpool_target_prop : Prop :=\n  (∀ i : ℕ, 1 ≤ i →\n    (jacoR i : ℤ) = (i : ℤ) + jacoB i ∧\n    (jacoR i : ℤ) = ⌊((i : ℝ) + 1) * Real.goldenRatio⌋ - 1) ∧\n  (∀ n i : ℕ, 1 ≤ i → i ≤ n →\n    (jacoDeg n i : ℤ) = min (i : ℤ) ((n : ℤ) - jacoB i)) ∧\n  (∀ n : ℕ, 1 ≤ n →\n    (jacoMaxDeg n : ℤ) = ⌊((n : ℝ) + 2) / Real.goldenRatio⌋ - 1)\n",
+   "target_sha256": "1eb245362dcff1e2db8db0970ec0447145c9a4b3a2cdfafba6771ba59d22a1a1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1eb245362dcff1e2db8db0970ec0447145c9a4b3a2cdfafba6771ba59d22a1a1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:21.650443917Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_i=\\#\\{j:1\\le j<i,\\ R_j\\ge i\\}$, $R_i=2i-a_i$ (recursive); arc $v_i\\to v_j$ for $i<j$ iff $j\\le R_i$; $\\deg_{J_n(1)}(v_i)$ counts incoming and outgoing edges in the graph on labels $1..n$; $b_i=\\lfloor (i+1)/\\varphi\\rfloor$; $\\Delta_n$ maximum degree.",
+     "domains": "Labels $i\\ge1$, orders $n\\ge1$, natural numbers; formulas evaluated in $\\mathbb Z$.",
+     "quantifiers": "For all $i\\ge1$: the endpoint formula. For all $n$ and $1\\le i\\le n$: the degree formula. For all $n\\ge1$: the maximum formula.",
+     "assumptions": "$i\\ge1$; $1\\le i\\le n$; $n\\ge1$.",
+     "conclusions": "$R_i=i+b_i=\\lfloor (i+1)\\varphi\\rfloor-1$; $\\deg(v_i)=\\min(i,n-b_i)$; $\\Delta_n=\\lfloor (n+2)/\\varphi\\rfloor-1$.",
+     "boundaries": "$n=1$ included ($\\Delta_1=0$, the single vertex).",
+     "nonvacuity": "Every $n\\ge1$; e.g. $R_{11}=18$, $\\Delta_{19}=11$ (note.tex proof of Corollary (edgecorrection)).",
+     "why_useful": "All corrections in the note (addition defect, partition, Fibonacci sums, edge criterion) are consequences of this formula.",
+     "prerequisites": "Irrationality of $\\varphi$; strong induction on the recurrence. Prior proofs: Patel (2026), Raso-Kok (2026, Theorems 4.5 and 4.8)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Endpoint, degree and maximum-degree formulas for Jaco graphs",
+     "statement": "In $J_n(1)$, $a_i=\\#\\{j<i: R_j\\ge i\\}$, $R_i=2i-a_i$, and $v_i\\to v_j$ is an arc iff $i<j\\le R_i$; degree counts incoming and outgoing edges in the graph on labels $1..n$. Let $\\varphi=(1+\\sqrt5)/2$ and $b_i=\\lfloor(i+1)/\\varphi\\rfloor$. For all $i\\ge1$, $R_i=i+b_i=\\lfloor(i+1)\\varphi\\rfloor-1$. For $1\\le i\\le n$, $\\deg_{J_n(1)}(v_i)=\\min\\{i,\\,n-b_i\\}$. Consequently, for all $n\\ge1$, the maximum degree is $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$.",
+     "motivation": "All corrections in the paper (addition defect, partition, Fibonacci sums, edge criterion) follow from this closed form for the recursively defined graphs.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the note credits the earlier proof to Shivam Patel (August 2026) and a later independent proof to Raso and Kok (arXiv:2611.01554, Theorems 4.5 and 4.8), with earlier ingredients in the Fisher algorithm, Bettina's Theorem 3.1 and Hofstadter's G identity.",
+     "contribution": "Strong induction on the recurrence $R_i=2i-a_i$ identifies the endpoints with a golden-ratio floor, using irrationality of $\\varphi$. The degree of $v_i$ is then the sum of its out-degree and in-degree in the induced graph on $1..n$, which gives $\\min\\{i,n-b_i\\}$. Maximizing over $i$ yields the formula for $\\Delta_n$."
+    },
+    "zh": {
+     "title": "Jaco 图的端点、度与最大度公式",
+     "statement": "在 $J_n(1)$ 中，$a_i=\\#\\{j<i: R_j\\ge i\\}$，$R_i=2i-a_i$，当且仅当 $i<j\\le R_i$ 时有弧 $v_i\\to v_j$；度数计入标号 $1..n$ 上的图中的入边与出边。设 $\\varphi=(1+\\sqrt5)/2$，$b_i=\\lfloor(i+1)/\\varphi\\rfloor$。对所有 $i\\ge1$，$R_i=i+b_i=\\lfloor(i+1)\\varphi\\rfloor-1$。对 $1\\le i\\le n$，$\\deg_{J_n(1)}(v_i)=\\min\\{i,\\,n-b_i\\}$。因此对所有 $n\\ge1$，最大度为 $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$。",
+     "motivation": "文中所有更正（加法亏量、划分、Fibonacci 和、边的判据）都由这一递归定义图的闭式公式推出。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 重新证明；文中将较早的证明归功于 Shivam Patel（2026 年 8 月），后来的独立证明归功于 Raso 与 Kok（arXiv:2611.01554，定理 4.5 与 4.8），更早的要素见 Fisher 算法、Bettina 的定理 3.1 与 Hofstadter 的 G 恒等式。",
+     "contribution": "对递推 $R_i=2i-a_i$ 作强归纳，借助 $\\varphi$ 的无理性把端点等同于黄金比的取整。$v_i$ 在 $1..n$ 诱导子图中的度是出度与入度之和，得 $\\min\\{i,n-b_i\\}$。对 $i$ 取最大即得 $\\Delta_n$ 的公式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Foundational lemma needing an induction on the recursive definition and golden-ratio arithmetic; nearly every other target uses it.",
+     "zh": "基础引理，需对递归定义作归纳并用黄金比算术；几乎所有其他目标都用到它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All three parts of Lemma (formula) appear with the source's domains, evaluated in Z: R_i = i + b_i = floor((i+1)phi) - 1 for every i>=1; deg_{J_n(1)}(v_i) = min(i, n - b_i) for 1<=i<=n; and Delta_n = floor((n+2)/phi) - 1 for n>=1. Here b_i = floor((i+1)/phi) matches the source, and the boundary case n=1 agrees, since the single vertex has degree 0 and floor(3/phi) - 1 = 0. The role key_lemma is appropriate: every correction in the paper rests on it, and the fields credit the prior proofs by Patel and Raso-Kok."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "07e8f7ac3c1eff0338cda0f0514297c11af2bc5c3b9fda66196b6a43cbcf98ef",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "a08659594e4159386048b8ea19a04a9d1c13afda6c5c9237dbdc6836df8bd563",
+    "audit_sha256": "dbd25858799a37f1c57c5e1160e2ef7f834deb8015055f3d287f629d588fe824"
+   }
+  },
+  {
+   "id": "direct-17df01ce65a68850a7c304c0",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 10997..11173 sha256 560cce3f537136140f342cec5c854269a023509fc03891110f503782a86528a6"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- Corollary (edgecorrection), note.tex: for n = 7 + 3k, k ≥ 0,\n-- Δ_n ≤ 4 + 2k = n - (3 + k); the edge v_{Δ_n} v_n of J_n(1) exists exactly when\n-- n = R_{Δ_n}; and it fails (is absent) at n = 19.\ndef wishpool_target_prop : Prop :=\n  (∀ k : ℕ,\n    jacoMaxDeg (7 + 3 * k) ≤ 4 + 2 * k ∧\n    ((4 + 2 * k : ℕ) : ℤ) = ((7 + 3 * k : ℕ) : ℤ) - (3 + k) ∧\n    (jacoAdj (jacoMaxDeg (7 + 3 * k)) (7 + 3 * k) ↔\n      7 + 3 * k = jacoR (jacoMaxDeg (7 + 3 * k)))) ∧\n  ¬ jacoAdj (jacoMaxDeg 19) 19\n",
+   "target_sha256": "cb2ecd5b951d54a97793d00618cd959154e145b83dea40af868be49428bcd42b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb2ecd5b951d54a97793d00618cd959154e145b83dea40af868be49428bcd42b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:31.584798071Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$J_n(1)$, $R_i$, $\\Delta_n$ as in note.tex Section 1; edge $v_iv_j$ means adjacency in the underlying simple graph.",
+     "domains": "$k\\in\\mathbb N$ ($k\\ge0$), $n=7+3k$.",
+     "quantifiers": "For all $k\\ge0$ (with $n=7+3k$); plus the specific instance $n=19$.",
+     "assumptions": "$n=7+3k$, $k\\ge0$.",
+     "conclusions": "$\\Delta_n\\le4+2k$, $4+2k=n-(3+k)$; $v_{\\Delta_n}v_n$ is an edge iff $n=R_{\\Delta_n}$; at $n=19$ ($k=4$) the edge is absent.",
+     "boundaries": "$k=0$ ($n=7$) included.",
+     "nonvacuity": "Source: $\\Delta_{19}=11$, $R_{11}=18$, so the edge is absent at $n=19$; every $k\\ge0$ is admissible.",
+     "why_useful": "Keeps the bound of Theorem 2.15 of the source and supplies the exact criterion for its (false in general) edge assertion.",
+     "prerequisites": "Lemma (formula); threshold $R_{\\Delta_n}\\le n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected Theorem 2.15: the bound holds, the edge criterion is $n=R_{\\Delta_n}$",
+     "statement": "In $J_n(1)$ (endpoints $R_i$, maximum degree $\\Delta_n$ as in the Jaco-graph definition), let $n=7+3k$ with $k\\ge0$. Then $\\Delta_n\\le4+2k$, and $4+2k=n-(3+k)$. The claimed edge $v_{\\Delta_n}v_n$ exists in $J_n(1)$ if and only if $n=R_{\\Delta_n}$. This fails at $n=19$ ($k=4$): $\\Delta_{19}=11$, $R_{11}=18$, so $v_{11}v_{19}$ is not an edge.",
+     "motivation": "Theorem 2.15 of the source asserted a bound together with an edge; the note keeps the bound and gives the exact condition for the edge.",
+     "credit": "Haobo Ma and Wenlin Zhang, correcting Theorem 2.15 of Kok et al. (arXiv:1404.0484v1); they use Patel's maximum-set identities as cited tools.",
+     "contribution": "The bound follows from $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$. Since $R_{\\Delta_n}\\le n$, the vertices $v_{\\Delta_n}$ and $v_n$ are adjacent exactly when $n\\le R_{\\Delta_n}$, i.e. $n=R_{\\Delta_n}$. The case $n=19$ is a direct check."
+    },
+    "zh": {
+     "title": "更正的定理 2.15：界成立，边存在的判据为 $n=R_{\\Delta_n}$",
+     "statement": "在 $J_n(1)$ 中（端点 $R_i$ 与最大度 $\\Delta_n$ 如 Jaco 图定义），设 $n=7+3k$，$k\\ge0$。则 $\\Delta_n\\le4+2k$，且 $4+2k=n-(3+k)$。所述的边 $v_{\\Delta_n}v_n$ 在 $J_n(1)$ 中存在当且仅当 $n=R_{\\Delta_n}$。这在 $n=19$（$k=4$）时不成立：$\\Delta_{19}=11$，$R_{11}=18$，故 $v_{11}v_{19}$ 不是边。",
+     "motivation": "原文定理 2.15 同时断言了一个界和一条边；本文保留该界，并给出边存在的精确条件。",
+     "credit": "Haobo Ma 与 Wenlin Zhang，更正 Kok 等人（arXiv:1404.0484v1）的定理 2.15；使用 Patel 的最大集恒等式作为引用工具。",
+     "contribution": "界由 $\\Delta_n=\\lfloor(n+2)/\\varphi\\rfloor-1$ 得出。因 $R_{\\Delta_n}\\le n$，$v_{\\Delta_n}$ 与 $v_n$ 相邻当且仅当 $n\\le R_{\\Delta_n}$，即 $n=R_{\\Delta_n}$。$n=19$ 的情形直接验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the floor formula plus a small endpoint analysis; moderate difficulty.",
+     "zh": "需要取整公式及简单的端点分析，难度适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every k>=0 with n = 7+3k, the statement asserts Delta_n <= 4+2k, the identity 4+2k = n-(3+k) (in Z), and that v_{Delta_n} v_n is an edge iff n = R_{Delta_n}; it also asserts that the edge is absent at n = 19 = 7+3*4. Because 1 <= Delta_n < n for n>=7, the predicate jacoAdj (Delta_n) n is exactly the edge of J_n(1), so the encoding has no gap. The conclusion is exactly Corollary (edgecorrection)."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "dc5b8c7038d5e959933eae1c20e2dbcaa6757798818359f176030309bba99b51",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "60435bb608235019c2bd8f93b900e96601504a5856366b37ffc4f8ae75d91b54",
+    "audit_sha256": "bb95f4d1e2faabe1b724e0303cecc9130f7600ba42c49896d951b55afb1a1827"
+   }
+  },
+  {
+   "id": "direct-3376118403586f02c4ac4859",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 11610..12005 sha256 6a14db76884b8e5195c8f1cb9cd89aeb18edb859f97f3a107791e928ef585029"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- 𝒥_n, the set of labels of maximum-degree vertices of J_n(1).\ndef jacoMaxSet (n : ℕ) : Finset ℕ :=\n  (Finset.Icc 1 n).filter (fun i => jacoDeg n i = jacoMaxDeg n)\n\n-- Corollary (tripleorders), note.tex: p_0 = 1 and\n-- p_{j+1} = p_j + 3 + 2 (⌊(j+2)/φ⌋ - ⌊(j+1)/φ⌋).\nnoncomputable def tripleOrder : ℕ → ℤ\n  | 0 => 1\n  | j + 1 => tripleOrder j + 3 +\n      2 * (⌊((j : ℝ) + 2) / Real.goldenRatio⌋ - ⌊((j : ℝ) + 1) / Real.goldenRatio⌋)\n\n-- The orders n ≥ 1 with exactly three maximum-degree vertices are exactly p_1, p_2, ...\n-- (= 6, 9, 14, 19, 22, ...); successive increments p_{j+1} - p_j (j ≥ 0) are 3 or 5,\n-- with no two consecutive 3s and no three consecutive 5s.\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, (1 ≤ n ∧ (jacoMaxSet n).card = 3) ↔ ∃ j : ℕ, 1 ≤ j ∧ tripleOrder j = (n : ℤ)) ∧\n  (tripleOrder 1 = 6 ∧ tripleOrder 2 = 9 ∧ tripleOrder 3 = 14 ∧ tripleOrder 4 = 19 ∧\n    tripleOrder 5 = 22) ∧\n  (∀ j : ℕ, tripleOrder (j + 1) - tripleOrder j = 3 ∨ tripleOrder (j + 1) - tripleOrder j = 5) ∧\n  (∀ j : ℕ, ¬ (tripleOrder (j + 1) - tripleOrder j = 3 ∧\n      tripleOrder (j + 2) - tripleOrder (j + 1) = 3)) ∧\n  (∀ j : ℕ, ¬ (tripleOrder (j + 1) - tripleOrder j = 5 ∧\n      tripleOrder (j + 2) - tripleOrder (j + 1) = 5 ∧\n      tripleOrder (j + 3) - tripleOrder (j + 2) = 5))\n",
+   "target_sha256": "437645bddd31ae6ec8a9dafabebd4fda35c64bbf8e6635e0a0c0b505818a9add",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "437645bddd31ae6ec8a9dafabebd4fda35c64bbf8e6635e0a0c0b505818a9add",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:40.407862712Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\J_n$ the set of maximum-degree vertices of $J_n(1)$ (note.tex Section 1). $p_0=1$, $p_{j+1}=p_j+3+2(\\lfloor (j+2)/\\varphi\\rfloor-\\lfloor (j+1)/\\varphi\\rfloor)$.",
+     "domains": "$n\\ge1$ orders; $j\\in\\mathbb N$; $p_j\\in\\mathbb Z$.",
+     "quantifiers": "For every $n$: $n\\ge1$ and $|\\J_n|=3$ iff $n=p_j$ for some $j\\ge1$. For every $j\\ge0$: increment conditions.",
+     "assumptions": "None beyond definitions.",
+     "conclusions": "$\\{n\\ge1: |\\J_n|=3\\}=\\{p_j: j\\ge1\\}$; $p_1,\\dots,p_5=6,9,14,19,22$; $p_{j+1}-p_j\\in\\{3,5\\}$; no two consecutive increments equal 3; no three consecutive increments equal 5.",
+     "boundaries": "The seed $p_0=1$ is excluded from the set of orders ($|\\J_1|=1$); increments are counted from $j=0$ (the first gap $p_1-p_0=5$).",
+     "nonvacuity": "Source lists $\\J_6=\\{v_3,v_4,v_5\\}$ and $\\J_{14}=\\{8,9,10\\}$ (table), so the set is nonempty.",
+     "why_useful": "Gives the recurrence form of Kok's Conjecture 2.16.1 (2016 critical review).",
+     "prerequisites": "Patel's maximum-set classification (MathDB 369424); $\\varphi^2=2+1/\\varphi$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Recurrence for orders of Jaco graphs with three maximum-degree vertices",
+     "statement": "Let $\\mathcal J_n$ be the set of maximum-degree vertices of $J_n(1)$ and $\\varphi=(1+\\sqrt5)/2$. Set $p_0=1$ and $p_{j+1}=p_j+3+2\\left(\\lfloor(j+2)/\\varphi\\rfloor-\\lfloor(j+1)/\\varphi\\rfloor\\right)$. Then $\\{n\\ge1:|\\mathcal J_n|=3\\}=\\{p_j:j\\ge1\\}$, the first terms are $p_1,\\dots,p_5=6,9,14,19,22$, every increment $p_{j+1}-p_j$ is $3$ or $5$, there are no two consecutive increments equal to $3$ and no three consecutive increments equal to $5$. The seed $p_0=1$ is not an order with three maximum-degree vertices.",
+     "motivation": "It gives a recurrence form of Kok's 2016 Conjecture 2.16.1 on which orders have three maximum-degree vertices.",
+     "credit": "Haobo Ma and Wenlin Zhang, reformulating Shivam Patel's prior classification (MathDB 369424); the conjecture is J. Kok's Conjecture 2.16.1 (2016).",
+     "contribution": "Using Patel's classification of maximum sets together with the floor formula and $\\varphi^2=2+1/\\varphi$, the orders with $|\\mathcal J_n|=3$ are shown to satisfy the stated recurrence. The increments are $3$ plus twice a floor difference equal to 0 or 1, which gives the values $3$ or $5$ and the restrictions on consecutive increments."
+    },
+    "zh": {
+     "title": "最大度顶点恰为三个的 Jaco 图阶数的递推",
+     "statement": "设 $\\mathcal J_n$ 为 $J_n(1)$ 的最大度顶点集，$\\varphi=(1+\\sqrt5)/2$。令 $p_0=1$，$p_{j+1}=p_j+3+2\\left(\\lfloor(j+2)/\\varphi\\rfloor-\\lfloor(j+1)/\\varphi\\rfloor\\right)$。则 $\\{n\\ge1:|\\mathcal J_n|=3\\}=\\{p_j:j\\ge1\\}$，前几项 $p_1,\\dots,p_5=6,9,14,19,22$，每个增量 $p_{j+1}-p_j$ 为 $3$ 或 $5$，没有两个相邻增量都为 $3$，也没有三个相邻增量都为 $5$。起始值 $p_0=1$ 不是有三个最大度顶点的阶。",
+     "motivation": "它给出 Kok 2016 年猜想 2.16.1（哪些阶的 Jaco 图有三个最大度顶点）的递推形式。",
+     "credit": "Haobo Ma 与 Wenlin Zhang，重述 Shivam Patel 先前的分类（MathDB 369424）；猜想为 J. Kok 的猜想 2.16.1（2016）。",
+     "contribution": "利用 Patel 的最大集分类、取整公式及 $\\varphi^2=2+1/\\varphi$，证明 $|\\mathcal J_n|=3$ 的阶满足所述递推。增量为 $3$ 加上取值 0 或 1 的取整差的两倍，由此得到 $3$ 或 $5$ 以及对相邻增量的限制。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Relies on Patel's maximum-set classification and a delicate fractional-part analysis.",
+     "zh": "依赖 Patel 的最大集分类及细致的小数部分分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "tripleOrder reproduces the recurrence verbatim: p_0 = 1 and p_{j+1} = p_j + 3 + 2(floor((j+2)/phi) - floor((j+1)/phi)). This gives 6, 9, 14, 19, 22, and I checked independently that J_9 = {5,6,7}. The classification {n>=1 : |J_n| = 3} = {p_j : j>=1} excludes the synthetic seed, as the source says. The increment properties are quantified from j=0, which matches the source because the proof notes that the first gap from the seed is 5 and the no-33/no-555 argument holds for every j. Delegating the classification to Patel's prior result does not affect the faithfulness of the statement."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "9e8806311bf0a6463f06f204208da93dda19dd9ed4eaab6324255c009915dd22",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "8317fd0417d697cdc93607292c2ff42378d22e355d0876cc915a4558ec4e8d7f",
+    "audit_sha256": "f6bb15488a7d3a65890ffb674adfb65063efb01d731e20a370ba4f63a994355f"
+   }
+  },
+  {
+   "id": "direct-2ebe361dc2689e315402c372",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 13874..14019 sha256 2bbd2554f675fe1aa3810d0163a2fd94ef4f4684bf83940c577d98740773350b"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- 𝒥_n, the set of labels of maximum-degree vertices of J_n(1).\ndef jacoMaxSet (n : ℕ) : Finset ℕ :=\n  (Finset.Icc 1 n).filter (fun i => jacoDeg n i = jacoMaxDeg n)\n\n-- b_i = ⌊(i+1)/φ⌋, note.tex Section 1.\nnoncomputable def jacoB (i : ℕ) : ℤ := ⌊((i : ℝ) + 1) / Real.goldenRatio⌋\n\n-- Corollary (nonrepeat), note.tex (conjectured Lemma 2.2 of arXiv:1404.0484v1):\n-- if n ≥ 2 and b_{n-1} < b_n < b_{n+1}, then 𝒥_n = {v_{b_n}}.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → jacoB (n - 1) < jacoB n → jacoB n < jacoB (n + 1) →\n    ∀ i : ℕ, i ∈ jacoMaxSet n ↔ (i : ℤ) = jacoB n\n",
+   "target_sha256": "3c6089b557b74fc93dbe6c51869b10841f1947499990792a32c4f6788e1a63d4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3c6089b557b74fc93dbe6c51869b10841f1947499990792a32c4f6788e1a63d4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:48.897292262Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_i=\\lfloor (i+1)/\\varphi\\rfloor$ (the infinite outdegree); $\\J_n$ the set of maximum-degree vertices of $J_n(1)$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$.",
+     "quantifiers": "For all $n\\ge2$.",
+     "assumptions": "$n\\ge2$ and $b_{n-1}<b_n<b_{n+1}$.",
+     "conclusions": "$\\J_n=\\{v_{b_n}\\}$, i.e. the only maximum-degree label is $b_n$.",
+     "boundaries": "$n=1$ excluded (positive-label domain requires $b_{n-1}$ with $n-1\\ge1$). The converse is not asserted and fails at $n=5$.",
+     "nonvacuity": "E.g. $n=3$: $b_2=1<b_3=2<b_4=3$, and $\\J_3=\\{v_2\\}$ (table); verify.py checks through $n=511$.",
+     "why_useful": "Proves the source's conjectured Lemma 2.2 / second open problem on page 11.",
+     "prerequisites": "Lemma (formula); $\\Delta_n=b_{n+1}-1$; $2/\\varphi>1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Conjectured Lemma 2.2: a strictly increasing outdegree forces a unique maximum vertex",
+     "statement": "Let $\\mathcal J_n$ be the set of maximum-degree vertices of $J_n(1)$ and $b_i=\\lfloor(i+1)/\\varphi\\rfloor$ with $\\varphi=(1+\\sqrt5)/2$. If $n\\ge2$ and $b_{n-1}<b_n<b_{n+1}$, then $\\mathcal J_n=\\{v_{b_n}\\}$; that is, $v_{b_n}$ is the unique vertex of maximum degree in $J_n(1)$. The converse is not asserted (it fails at $n=5$).",
+     "motivation": "The source stated this as a conjectured lemma (and an open problem on page 11); it gives a clean sufficient condition for a unique maximum-degree vertex.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the statement is Lemma 2.2 (Conjectured) of Kok et al. (arXiv:1404.0484v1).",
+     "contribution": "From $\\Delta_n=b_{n+1}-1$ and $\\deg(v_i)=\\min\\{i,n-b_i\\}$, one checks that $v_{b_n}$ attains the maximum and that the strict inequalities on $b_{n-1},b_n,b_{n+1}$ exclude every other label, using $2/\\varphi>1$."
+    },
+    "zh": {
+     "title": "猜想引理 2.2：严格递增的出度蕴含唯一的最大度顶点",
+     "statement": "设 $\\mathcal J_n$ 为 $J_n(1)$ 的最大度顶点集，$b_i=\\lfloor(i+1)/\\varphi\\rfloor$，$\\varphi=(1+\\sqrt5)/2$。若 $n\\ge2$ 且 $b_{n-1}<b_n<b_{n+1}$，则 $\\mathcal J_n=\\{v_{b_n}\\}$，即 $v_{b_n}$ 是 $J_n(1)$ 中唯一的最大度顶点。逆命题未断言（在 $n=5$ 时不成立）。",
+     "motivation": "原文将其作为猜想引理（并在第 11 页列为公开问题）；它给出最大度顶点唯一的一个清晰充分条件。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该命题为 Kok 等人（arXiv:1404.0484v1）的引理 2.2（Conjectured）。",
+     "contribution": "由 $\\Delta_n=b_{n+1}-1$ 与 $\\deg(v_i)=\\min\\{i,n-b_i\\}$ 可验证 $v_{b_n}$ 取到最大值，而对 $b_{n-1},b_n,b_{n+1}$ 的严格不等式排除了其他所有标号，其中用到 $2/\\varphi>1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean, short consequence of the degree formula with an explicit sufficient condition.",
+     "zh": "是度公式的简洁推论，条件明确。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses n>=2 and b_{n-1} < b_n < b_{n+1} use b in Z; the natural subtraction n-1 is safe because n>=2. The conclusion 'for all i, i in J_n iff (i:Z) = b_n' is exactly J_n = {v_{b_n}}. The statement is nonvacuous, since n=3 has b_2=1 < b_3=2 < b_4=3 and J_3 = {v_2}. It states only the asserted direction, not the false converse."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "442611c7fa68422e6f26a0d0124bcb1e985d103af133153e713fa3f6de3f279a",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "4754d556d16cd54d442296949a7f99dfc2e641b3ad0afc69b9bee227b3e7e7f4",
+    "audit_sha256": "ccb87f374573725f8420e25ec96afd5b5e6bf3e6ba8e5556633f04ba7b1e196a"
+   }
+  },
+  {
+   "id": "direct-a8ba1d48832d2b5415a275cd",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 14745..15208 sha256 21e9c450584dae76a5e31f8db2ee3d632b92bb9233b12d9d98cac3b2322212ed"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- Corollary (partition), note.tex: α = 2/φ - 1, β = 5/φ - 3, k_0 = 1 and\n-- k_q = ⌊(5q-1)φ⌋ + 3q for q ≥ 1 (the source also asserts this equals ⌈(q-α)/β⌉).\nnoncomputable def partK (q : ℕ) : ℤ :=\n  if q = 0 then 1 else ⌊(5 * (q : ℝ) - 1) * Real.goldenRatio⌋ + 3 * q\n\n-- P_0 = {1, ..., 5k_1 - 1} and P_q = {5k_q, ..., 5k_{q+1} - 1} for q ≥ 1.\nnoncomputable def partP (q : ℕ) : Set ℤ :=\n  if q = 0 then Set.Icc 1 (5 * partK 1 - 1) else Set.Icc (5 * partK q) (5 * partK (q + 1) - 1)\n\n-- The P_q partition the positive integers (each P_q is a nonempty set of positive integers\n-- and each positive integer lies in exactly one P_q); whenever n = 5k ∈ P_q (k ≥ 1),\n-- Δ_{5k} = 3k + q; and P_0 = [1,44], P_1 = [45,99], P_2 = [100,154].\ndef wishpool_target_prop : Prop :=\n  (0 < 5 / Real.goldenRatio - 3) ∧\n  (∀ q : ℕ, 1 ≤ q →\n    ⌈((q : ℝ) - (2 / Real.goldenRatio - 1)) / (5 / Real.goldenRatio - 3)⌉ =\n      ⌊(5 * (q : ℝ) - 1) * Real.goldenRatio⌋ + 3 * q) ∧\n  (∀ q : ℕ, (partP q).Nonempty ∧ partP q ⊆ Set.Ici 1) ∧\n  (∀ n : ℤ, 1 ≤ n → ∃! q : ℕ, n ∈ partP q) ∧\n  (∀ q k : ℕ, 1 ≤ k → (5 * (k : ℤ)) ∈ partP q →\n    (jacoMaxDeg (5 * k) : ℤ) = 3 * k + q) ∧\n  partP 0 = Set.Icc 1 44 ∧ partP 1 = Set.Icc 45 99 ∧ partP 2 = Set.Icc 100 154\n",
+   "target_sha256": "8887ef060ff0e24057f5bdf0eef224e8dc14ec89e650a853ca99ae734ff80a4c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8887ef060ff0e24057f5bdf0eef224e8dc14ec89e650a853ca99ae734ff80a4c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:42:57.890593066Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\alpha=2/\\varphi-1$, $\\beta=5/\\varphi-3$, $k_0=1$, $k_q=\\lfloor (5q-1)\\varphi\\rfloor+3q$ ($q\\ge1$); $P_0=\\{1,\\dots,5k_1-1\\}$, $P_q=\\{5k_q,\\dots,5k_{q+1}-1\\}$ ($q\\ge1$); $\\Delta_n$ as in Section 1.",
+     "domains": "$q,k\\in\\mathbb N$; $P_q\\subseteq\\mathbb Z$.",
+     "quantifiers": "For all $q\\ge1$: ceiling identity. For all $q$: $P_q$ nonempty, positive. For all integers $n\\ge1$ there is a unique $q$ with $n\\in P_q$. For all $q$, $k\\ge1$ with $5k\\in P_q$: $\\Delta_{5k}=3k+q$.",
+     "assumptions": "$k\\ge1$ for the degree formula.",
+     "conclusions": "$\\beta>0$; $\\lceil (q-\\alpha)/\\beta\\rceil=\\lfloor (5q-1)\\varphi\\rfloor+3q$; the $P_q$ partition the positive integers; $\\Delta_{5k}=3k+q$ on $P_q$; $P_0=[1,44]$, $P_1=[45,99]$, $P_2=[100,154]$.",
+     "boundaries": "$P_0$ starts at 1 (not $5k_0=5$), as in the source.",
+     "nonvacuity": "Source: $P_0=[1,44]$, e.g. $\\Delta_5=3$; $45\\in P_1$ with $\\Delta_{45}=28=27+1$.",
+     "why_useful": "Answers the first open problem on page 11 of the source.",
+     "prerequisites": "Lemma (formula); irrationality of $\\varphi$; $0<\\beta<1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Partition of orders $5k$ by the correction $q$ in $\\Delta_{5k}=3k+q$",
+     "statement": "Let $\\Delta_n$ be the maximum degree of $J_n(1)$, $\\varphi=(1+\\sqrt5)/2$, $\\alpha=2/\\varphi-1$, $\\beta=5/\\varphi-3>0$, $k_0=1$ and $k_q=\\lceil(q-\\alpha)/\\beta\\rceil=\\lfloor(5q-1)\\varphi\\rfloor+3q$ for $q\\ge1$. Put $P_0=\\{1,\\dots,5k_1-1\\}$ and $P_q=\\{5k_q,\\dots,5k_{q+1}-1\\}$ for $q\\ge1$. These sets partition the positive integers, and whenever $n=5k\\in P_q$ (with $k\\ge1$), $\\Delta_{5k}=3k+q$. In particular $P_0=[1,44]$, $P_1=[45,99]$, $P_2=[100,154]$.",
+     "motivation": "It answers the first open problem on page 11 of the source, asking how $\\Delta_{5k}$ departs from $3k$.",
+     "credit": "Haobo Ma and Wenlin Zhang; the question was posed by Kok et al. (arXiv:1404.0484v1, p. 11).",
+     "contribution": "By the floor formula, the correction $q$ in $\\Delta_{5k}=3k+q$ is determined by the floor of an expression linear in $k$ with slope $\\beta$ and offset $\\alpha$. Solving for when this reaches $q$ gives the thresholds $k_q=\\lceil(q-\\alpha)/\\beta\\rceil$, which are rewritten as a floor formula using irrationality of $\\varphi$ and $0<\\beta<1$."
+    },
+    "zh": {
+     "title": "按修正量 $q$（$\\Delta_{5k}=3k+q$）对阶 $5k$ 作划分",
+     "statement": "设 $\\Delta_n$ 为 $J_n(1)$ 的最大度，$\\varphi=(1+\\sqrt5)/2$，$\\alpha=2/\\varphi-1$，$\\beta=5/\\varphi-3>0$，$k_0=1$，对 $q\\ge1$ 令 $k_q=\\lceil(q-\\alpha)/\\beta\\rceil=\\lfloor(5q-1)\\varphi\\rfloor+3q$。令 $P_0=\\{1,\\dots,5k_1-1\\}$，$P_q=\\{5k_q,\\dots,5k_{q+1}-1\\}$（$q\\ge1$）。这些集合构成正整数的一个划分，并且当 $n=5k\\in P_q$（$k\\ge1$）时 $\\Delta_{5k}=3k+q$。特别地，$P_0=[1,44]$，$P_1=[45,99]$，$P_2=[100,154]$。",
+     "motivation": "它回答了原文第 11 页的第一个公开问题，即 $\\Delta_{5k}$ 相对 $3k$ 的偏离如何。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；问题由 Kok 等人（arXiv:1404.0484v1，第 11 页）提出。",
+     "contribution": "由取整公式，$\\Delta_{5k}=3k+q$ 中的修正量 $q$ 由关于 $k$ 的线性表达式（斜率 $\\beta$，截距 $\\alpha$）的取整决定。求其达到 $q$ 的条件得阈值 $k_q=\\lceil(q-\\alpha)/\\beta\\rceil$，再利用 $\\varphi$ 的无理性与 $0<\\beta<1$ 改写为取整公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Requires the floor formula and careful ceiling/floor bookkeeping for the partition.",
+     "zh": "需要取整公式及对上取整/下取整的细致处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "partK and partP reproduce the definitions: k_0 = 1, k_q = floor((5q-1)phi) + 3q, P_0 = [1, 5k_1 - 1] and P_q = [5k_q, 5k_{q+1} - 1]. These give k_1 = 9, k_2 = 20, k_3 = 31 and hence the stated intervals [1,44], [45,99], [100,154]. The statement includes beta > 0, the ceiling identity ceil((q-alpha)/beta) = floor((5q-1)phi) + 3q for q>=1, the partition (each part nonempty and positive, with every positive integer in a unique part), and Delta_{5k} = 3k+q whenever 5k is in P_q with k>=1, which is exactly Corollary (partition)."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "8711d91435ae18866e0906c5935cf1c9932b594adafcc21cb8ed28af6b6c5fc5",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "7a5207cfc96437622aba32edef9d1458d4f0bae72f133d51440a014d20734c66",
+    "audit_sha256": "50478db0fe8370be4d92eaea4b54589069e6d67a6c215357b65240f0b92df0f8"
+   }
+  },
+  {
+   "id": "direct-230562a5d451b40a16fcf01a",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "acb6262a8984a0558850e96f0ea32e20a2bb9eb018a32d030ffbdaecafd65c58",
+    "bytes": 27267,
+    "locator": "quote_1: bytes 16659..17343 sha256 cee160e1d1a172ed63cc54ff1742aa75007ddfba32970917ee49932c26330df8; quote_2: bytes 16061..16456 sha256 6a114c621ae129fe1b2f7d09442aa66c2f489140733f2aa8d9290fb659f73c44"
+   },
+   "lean": "import Mathlib\n\n-- note.tex, Section 1, eq. (recurrence) (Definitions 1.1-1.3 of the source):\n-- labels are positive, a_i = card {j : 1 ≤ j < i, R_j ≥ i} and R_i = 2 i - a_i.\n-- jacoRList i is the list [R_0, R_1, ..., R_i] built by this recursion\n-- (index 0 is an unused placeholder; only positive labels are ever read).\n-- Since a_i ≤ i - 1, the natural-number subtraction never truncates.\ndef jacoRList : ℕ → List ℕ\n  | 0 => [0]\n  | i + 1 =>\n    let l := jacoRList i\n    l ++ [2 * (i + 1) - ((List.range' 1 i).filter (fun j => decide (i + 1 ≤ l.getD j 0))).length]\n\n-- The last outgoing label R_i of vertex v_i.\ndef jacoR (i : ℕ) : ℕ := (jacoRList i).getD i 0\n\n-- Underlying simple graph: for i < j the arc v_i → v_j exists exactly when j ≤ R_i;\n-- adjacency ignores direction.\nabbrev jacoAdj (i j : ℕ) : Prop := (i < j ∧ j ≤ jacoR i) ∨ (j < i ∧ i ≤ jacoR j)\n\n-- Degree (incoming plus outgoing) of v_i in J_n(1), the graph on labels 1, ..., n.\ndef jacoDeg (n i : ℕ) : ℕ := ((Finset.Icc 1 n).filter (fun j => jacoAdj i j)).card\n\n-- Δ_n, the maximum degree of J_n(1).\ndef jacoMaxDeg (n : ℕ) : ℕ := (Finset.Icc 1 n).sup (jacoDeg n)\n\n-- 𝒥_n, the set of labels of maximum-degree vertices of J_n(1).\ndef jacoMaxSet (n : ℕ) : Finset ℕ :=\n  (Finset.Icc 1 n).filter (fun i => jacoDeg n i = jacoMaxDeg n)\n\n-- Corollary (fib), note.tex, with F_r = Nat.fib r (F_0 = 0, F_1 = 1).\n-- Proposition 3.2 of arXiv:1404.0484v1 has h = F_r, t = F_{r-1}, l = F_s, literal domain\n-- r ≥ 5, s ≥ 4.  (i) Its first three assertions hold there: Δ_h = F_{r-1}, 𝒥_h = {v_{F_{r-1}}},\n-- Δ_{h+l} = Δ_h + Δ_l. (ii) Its singleton-sum assertion 𝒥_{h+l} = {v_{Δ_h+Δ_l}} holds there\n-- exactly when (h,l) ≠ (5,5). (iii) For r, s ≥ 4: Δ_{F_r+F_s} = F_{r-1}+F_{s-1} exactly when\n-- (F_r,F_s) ≠ (3,3), and 𝒥_{F_r+F_s} = {v_{F_{r-1}+F_{s-1}}} exactly when\n-- (F_r,F_s) ∉ {(3,3),(5,5)}. (iv) Δ_6 = 3, 𝒥_6 = {3,4,5}, Δ_10 = 6, 𝒥_10 = {6,7}.\n-- (v) Both sum assertions hold whenever F_r ≠ F_s.\ndef wishpool_target_prop : Prop :=\n  (∀ r s : ℕ, 5 ≤ r → 4 ≤ s →\n    jacoMaxDeg (Nat.fib r) = Nat.fib (r - 1) ∧\n    jacoMaxSet (Nat.fib r) = {Nat.fib (r - 1)} ∧\n    jacoMaxDeg (Nat.fib r + Nat.fib s) = jacoMaxDeg (Nat.fib r) + jacoMaxDeg (Nat.fib s)) ∧\n  (∀ r s : ℕ, 5 ≤ r → 4 ≤ s →\n    (jacoMaxSet (Nat.fib r + Nat.fib s) = {jacoMaxDeg (Nat.fib r) + jacoMaxDeg (Nat.fib s)} ↔\n      ¬ (Nat.fib r = 5 ∧ Nat.fib s = 5))) ∧\n  (∀ r s : ℕ, 4 ≤ r → 4 ≤ s →\n    (jacoMaxDeg (Nat.fib r + Nat.fib s) = Nat.fib (r - 1) + Nat.fib (s - 1) ↔\n      ¬ (Nat.fib r = 3 ∧ Nat.fib s = 3)) ∧\n    (jacoMaxSet (Nat.fib r + Nat.fib s) = {Nat.fib (r - 1) + Nat.fib (s - 1)} ↔\n      ¬ ((Nat.fib r = 3 ∧ Nat.fib s = 3) ∨ (Nat.fib r = 5 ∧ Nat.fib s = 5)))) ∧\n  (jacoMaxDeg 6 = 3 ∧ jacoMaxSet 6 = {3, 4, 5} ∧ jacoMaxDeg 10 = 6 ∧ jacoMaxSet 10 = {6, 7}) ∧\n  (∀ r s : ℕ, 4 ≤ r → 4 ≤ s → Nat.fib r ≠ Nat.fib s →\n    jacoMaxDeg (Nat.fib r + Nat.fib s) = Nat.fib (r - 1) + Nat.fib (s - 1) ∧\n    jacoMaxSet (Nat.fib r + Nat.fib s) = {Nat.fib (r - 1) + Nat.fib (s - 1)})\n",
+   "target_sha256": "9c9fe22aa710be57e2f712e4e9bd7c69dd8df210583d67c9e93dd0812b71e493",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9c9fe22aa710be57e2f712e4e9bd7c69dd8df210583d67c9e93dd0812b71e493",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:07.345041404Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Fibonacci $F_0=0$, $F_1=1$, $F_{r+1}=F_r+F_{r-1}$. Proposition 3.2 (literal domain $r\\ge5$, $s\\ge4$, $h=F_r$, $l=F_s$): (a) $\\Delta_h=F_{r-1}$, (b) $\\J_h=\\{v_{F_{r-1}}\\}$, (c) $\\Delta_{h+l}=\\Delta_h+\\Delta_l$, (d) $\\J_{h+l}=\\{v_{\\Delta_h+\\Delta_l}\\}$. $\\Delta_n$, $\\J_n$ as in Section 1.",
+     "domains": "$r,s\\in\\mathbb N$.",
+     "quantifiers": "For all $r\\ge5,s\\ge4$: (a)-(c), and (d) iff $(h,l)\\ne(5,5)$. For all $r,s\\ge4$: degree-sum assertion iff $(F_r,F_s)\\ne(3,3)$; singleton-sum assertion iff $(F_r,F_s)\\notin\\{(3,3),(5,5)\\}$; both hold when $F_r\\ne F_s$.",
+     "assumptions": "$r\\ge5,s\\ge4$ (literal domain) or $r,s\\ge4$ (extended domain).",
+     "conclusions": "As in quantifiers, plus the exceptional values $\\Delta_6=3$, $\\J_6=\\{3,4,5\\}$, $\\Delta_{10}=6$, $\\J_{10}=\\{6,7\\}$.",
+     "boundaries": "Exceptions exactly at $r=s=4$ (sum 6) and, for the singleton assertion, $r=s=5$ (sum 10).",
+     "nonvacuity": "E.g. $r=5,s=4$: $F_5+F_4=8$, $\\Delta_8=5=F_4+F_3$; exceptions given explicitly in the source.",
+     "why_useful": "Corrects Proposition 3.2 of the source, whose proofs relied on the false Theorem 2.10.",
+     "prerequisites": "Lemma (formula); $F_r/\\varphi=F_{r-1}+(-1)^{r-1}\\varphi^{-r}$; uniqueness criterion $E<\\varphi^{-4}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected Fibonacci-sum assertions (Proposition 3.2 of Kok et al.)",
+     "statement": "Use $F_0=0$, $F_1=1$, $F_{r+1}=F_r+F_{r-1}$; $\\Delta_n$, $\\mathcal J_n$ are the maximum degree and maximum-degree vertex set of $J_n(1)$. Proposition 3.2 takes $h=F_r$, $l=F_s$ with $r\\ge5$, $s\\ge4$ and asserts (a) $\\Delta_h=F_{r-1}$, (b) $\\mathcal J_h=\\{v_{F_{r-1}}\\}$, (c) $\\Delta_{h+l}=\\Delta_h+\\Delta_l$, (d) $\\mathcal J_{h+l}=\\{v_{\\Delta_h+\\Delta_l}\\}$. Then (a), (b), (c) hold on this domain, and (d) holds unless $(h,l)=(5,5)$. More generally for $r,s\\ge4$: $\\Delta_{F_r+F_s}=F_{r-1}+F_{s-1}$ except when $(F_r,F_s)=(3,3)$, and $\\mathcal J_{F_r+F_s}=\\{v_{F_{r-1}+F_{s-1}}\\}$ except when $(F_r,F_s)\\in\\{(3,3),(5,5)\\}$. The exceptions have $\\Delta_6=3$, $\\mathcal J_6=\\{v_3,v_4,v_5\\}$, $\\Delta_{10}=6$, $\\mathcal J_{10}=\\{v_6,v_7\\}$. Both assertions hold whenever $F_r\\ne F_s$.",
+     "motivation": "Proposition 3.2 of the source was proved using the now-refuted Theorem 2.10, so its correct range had to be determined.",
+     "credit": "Haobo Ma and Wenlin Zhang, correcting Proposition 3.2 of Kok et al. (arXiv:1404.0484v1).",
+     "contribution": "Write $F_r/\\varphi=F_{r-1}+(-1)^{r-1}\\varphi^{-r}$ and apply the floor formula to $F_r$ and $F_r+F_s$. The error terms are small enough, via the uniqueness criterion $E<\\varphi^{-4}$, to give the stated degrees and singleton maximum sets. A direct check at orders 6 and 10 gives the two exceptions."
+    },
+    "zh": {
+     "title": "更正的 Fibonacci 和断言（Kok 等人命题 3.2）",
+     "statement": "取 $F_0=0$，$F_1=1$，$F_{r+1}=F_r+F_{r-1}$；$\\Delta_n$、$\\mathcal J_n$ 为 $J_n(1)$ 的最大度与最大度顶点集。命题 3.2 取 $h=F_r$，$l=F_s$（$r\\ge5$，$s\\ge4$），断言 (a) $\\Delta_h=F_{r-1}$，(b) $\\mathcal J_h=\\{v_{F_{r-1}}\\}$，(c) $\\Delta_{h+l}=\\Delta_h+\\Delta_l$，(d) $\\mathcal J_{h+l}=\\{v_{\\Delta_h+\\Delta_l}\\}$。则 (a)(b)(c) 在此范围内成立，(d) 除 $(h,l)=(5,5)$ 外成立。更一般地，对 $r,s\\ge4$：除 $(F_r,F_s)=(3,3)$ 外 $\\Delta_{F_r+F_s}=F_{r-1}+F_{s-1}$；除 $(F_r,F_s)\\in\\{(3,3),(5,5)\\}$ 外 $\\mathcal J_{F_r+F_s}=\\{v_{F_{r-1}+F_{s-1}}\\}$。例外情形为 $\\Delta_6=3$，$\\mathcal J_6=\\{v_3,v_4,v_5\\}$，$\\Delta_{10}=6$，$\\mathcal J_{10}=\\{v_6,v_7\\}$。只要 $F_r\\ne F_s$，两条断言均成立。",
+     "motivation": "原文命题 3.2 的证明依赖已被证伪的定理 2.10，因此需要确定其正确的适用范围。",
+     "credit": "Haobo Ma 与 Wenlin Zhang，更正 Kok 等人（arXiv:1404.0484v1）的命题 3.2。",
+     "contribution": "写 $F_r/\\varphi=F_{r-1}+(-1)^{r-1}\\varphi^{-r}$，并对 $F_r$ 与 $F_r+F_s$ 用取整公式。借助唯一性判据 $E<\\varphi^{-4}$，误差项足够小，从而得到所述的度与单点最大集。在阶 6 与 10 处直接验证得到两个例外。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Involves Fibonacci–golden-ratio error estimates, a uniqueness criterion, and several exceptional cases.",
+     "zh": "涉及 Fibonacci 与黄金比的误差估计、唯一性判据及若干例外情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-3eb199054188114496281155"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b5106aae6483d0d317986b91"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With F = Nat.fib (F_0 = 0, F_1 = 1), the literal domain r>=5, s>=4 is correctly derived from t,h,l>=3. The Lean statement asserts the first three assertions there and that the singleton-sum assertion holds iff (h,l) != (5,5). On the extended domain r,s>=4 it asserts the degree-sum identity iff (F_r,F_s) != (3,3) and the singleton identity iff the pair is neither (3,3) nor (5,5), plus the stated exceptional values and the 'distinct orders' consequence. The 'iff' form matches the source's 'fails exactly at' and 'except that' wording, and the proof establishes every remaining pair; the subtractions r-1 and s-1 are safe for r,s>=4."
+   },
+   "provenance": {
+    "whole_key": "54fc0007c3918a2414f9acd835f1b0fa88ec92772be4be364ed48fc12399d691",
+    "child_key": "5bc67385fa99990789afdaaf7924911f32b9d2a203d1533756721e967481e110",
+    "whole_proposal_sha256": "9aca7536188b002cea5bd29f3304891c5d87c0c344b0b5dc66a8076e517c2f02",
+    "whole_audit_sha256": "9fc8fdd034f01fb4f44d702eb8383878e03a4e3274fabf726ae71f9c833922ba",
+    "proposal_sha256": "3c75a872d3cf7052a3c802ada307acbdfa768d7484c089415ebbedca736db321",
+    "audit_sha256": "4ddb78fcff0e42f8e5620e66a6d809ec3d0987bf9a69d2165d3cbcc77b20b455"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Corrected Theorem 2.3 of Kok et al. (added condition n = R_k)",
+   "reason": "source_incomplete: the corollary says Theorem 2.3 of arXiv:1404.0484v1 'becomes valid after adding n=R_k to each left-hand condition', but the manuscript never states Theorem 2.3 (its hypotheses and conclusions parts (a), (b)); only fragments appear in the proof, so a faithful self-contained statement cannot be reconstructed from the source."
+  },
+  {
+   "claims": [
+    "s7"
+   ],
+   "title": "McPherson number Upsilon_n = b_n - 1 and Conjecture 2.48.1",
+   "reason": "source_incomplete: the McPherson number Upsilon_n is never defined in the manuscript; the claim is derived directly from a cited result (Theorem 2.48 of Kok 2016 / Kok-Susanth 2014 Theorem 2.3), which the note itself presents as following directly from that prior theorem, so it cannot be stated self-containedly without importing an undefined external notion."
+  }
+ ]
+}

@@ -1,0 +1,355 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "arvind-commuting-graph-prime-sixth-order",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24413779-residue-field-extensions-of-o-brien-s-examples-for-arvind-cameron-ma",
+  "revision": "de52d841e902d729f1af9e8cb9cbea42feb3ee74",
+  "tree": "3c3f47cf51aab41030bba0f64898845753c2e565"
+ },
+ "archive_sha256": "d9ca2711ee5d2435d618782aa60f9c44df6a2de64a696f3357fb029e82e01d0f",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24413779\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24413780\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18864, \"sha256\": \"d9ca2711ee5d2435d618782aa60f9c44df6a2de64a696f3357fb029e82e01d0f\", \"url\": \"/api/v1/collected-papers/arvind-commuting-graph-prime-sixth-order/files/source?version=2\"}, \"work\": \"arvind-commuting-graph-prime-sixth-order\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-30b7c9f90b460e8b77a55ca5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/arvind-commuting-graph-note-v2/note.tex",
+    "sha256": "592cfffb4d295a4486d48fbb81f3d0e3872ec6c03b0a707c15e97ca05b079805",
+    "bytes": 19417,
+    "locator": "quote_1: bytes 4371..4597 sha256 2ae9788160c4443e7511c8306f28be492b1e4e8477f3e81552f581c666e63db2; quote_2: bytes 3379..3543 sha256 5a749a78e8e15e48174d9dca8f77f884d0895f5b71a05948f4567a2843570364"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): $\\mathcal H(T)$ is the group of upper unitriangular\n-- $3\\times 3$ matrices over the commutative ring $T$ (equivalently $T^3$ with\n-- $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$).  The set of unitriangular matrices\n-- in $GL_3(T)$ is already a subgroup, so its closure is exactly that set.\ndef heis (T : Type) [CommRing T] : Subgroup (GL (Fin 3) T) :=\n  Subgroup.closure\n    {M : GL (Fin 3) T | ∀ i j : Fin 3, (i = j → M.val i j = 1) ∧ (j < i → M.val i j = 0)}\n\n-- Source (note.tex, §1): the full commuting graph has vertex set $G$, distinct\n-- vertices adjacent precisely when they commute.\ndef commGraph (G : Type) [Group G] : SimpleGraph G :=\n  SimpleGraph.fromRel (fun a b : G => a * b = b * a)\n\n-- Source (note.tex, §1): isoclinism = isomorphisms $G/Z(G)\\to H/Z(H)$ and\n-- $G'\\to H'$ compatible with commutators of representatives.\ndef Isoclinic (G H : Type) [Group G] [Group H] : Prop :=\n  ∃ (α : G ⧸ Subgroup.center G ≃* H ⧸ Subgroup.center H)\n    (β : commutator G ≃* commutator H),\n    ∀ (g₁ g₂ : G) (h₁ h₂ : H),\n      α (g₁ : G ⧸ Subgroup.center G) = (h₁ : H ⧸ Subgroup.center H) →\n      α (g₂ : G ⧸ Subgroup.center G) = (h₂ : H ⧸ Subgroup.center H) →\n      ∀ x : commutator G, (x : G) = g₁⁻¹ * g₂⁻¹ * g₁ * g₂ →\n        ((β x : commutator H) : H) = h₁⁻¹ * h₂⁻¹ * h₁ * h₂\n\n-- Source (note.tex, §1): $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$ for a monic lift $h$\n-- (here taken with integer coefficients) of a monic irreducible $\\bar h\\in\\mathbb F_p[X]$\n-- of degree $f$, $k=\\mathbb F_p[X]/(\\bar h)$, $S=k[\\varepsilon]/(\\varepsilon^2)$.\nabbrev ringR (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod (p ^ 2))))\n\nabbrev fieldK (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod p)))\n\nabbrev ringS (p : ℕ) (h : Polynomial ℤ) : Type :=\n  DualNumber (fieldK p h)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (p f : ℕ) (h : Polynomial ℤ), p.Prime → 1 ≤ f → h.Monic → h.natDegree = f →\n    Irreducible (h.map (Int.castRingHom (ZMod p))) →\n    let G := ↥(heis (ringR p h))\n    let H := ↥(heis (ringS p h))\n    Nat.card G = p ^ (6 * f) ∧ Nat.card H = p ^ (6 * f) ∧\n    (Subgroup.upperCentralSeries G 2 = ⊤ ∧ Subgroup.upperCentralSeries G 1 ≠ ⊤) ∧\n    (Subgroup.upperCentralSeries H 2 = ⊤ ∧ Subgroup.upperCentralSeries H 1 ≠ ⊤) ∧\n    Nonempty (commGraph G ≃g commGraph H) ∧\n    ¬ Isoclinic G H ∧\n    commutator G = Subgroup.center G ∧ commutator H = Subgroup.center H ∧\n    Nonempty (commutator G ≃* Multiplicative (Fin f → ZMod (p ^ 2))) ∧\n    Nonempty (commutator H ≃* Multiplicative (Fin (2 * f) → ZMod p))\n",
+   "target_sha256": "635d8302729ab9062e2c324ef51c7b415fb5e24505829006d03578fbe8fd1028",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "635d8302729ab9062e2c324ef51c7b415fb5e24505829006d03578fbe8fd1028",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:18.264001707Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal H(T)$ for a commutative ring $T$: the set $T^3$ with $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$, i.e. the group of upper unitriangular $3\\times3$ matrices over $T$. $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$, $k=\\mathbb F_p[X]/(\\bar h)\\cong\\mathbb F_q$, $S=k[\\varepsilon]/(\\varepsilon^2)$, where $\\bar h\\in\\mathbb F_p[X]$ is monic irreducible of degree $f$ and $h$ is a monic lift. Full commuting graph $\\Gamma(G)$: vertex set $G$, distinct vertices adjacent iff they commute. Isoclinism: isomorphisms $G/Z(G)\\to H/Z(H)$ and $G'\\to H'$ compatible with commutators $[g,h]=g^{-1}h^{-1}gh$ of representatives. Class two: $G'\\le Z(G)$, $G$ nonabelian.",
+     "domains": "$p$ a prime, $f\\ge1$ an integer, $q=p^f$; $h$ a monic polynomial of degree $f$ whose reduction mod $p$ is irreducible.",
+     "quantifiers": "For all primes $p$, all $f\\ge1$ and all admissible lifts $h$: the stated properties hold for $G=\\mathcal H(R)$, $H=\\mathcal H(S)$.",
+     "assumptions": "$p$ prime, $f\\ge1$, $\\bar h$ monic irreducible of degree $f$ over $\\mathbb F_p$, $h$ a monic lift to $(\\mathbb Z/p^2\\mathbb Z)[X]$. Characteristic two ($p=2$) is included.",
+     "conclusions": "$|G|=|H|=q^6=p^{6f}$; $G,H$ have nilpotency class exactly two; $\\Gamma(G)\\cong\\Gamma(H)$; $G$ and $H$ are not isoclinic; $G'=Z(G)\\cong(C_{p^2})^f$ and $H'=Z(H)\\cong(C_p)^{2f}$.",
+     "boundaries": "$f=1$ (with $h=X$) gives $\\mathbb Z/p^2\\mathbb Z$ and $\\mathbb F_p[\\varepsilon]/(\\varepsilon^2)$, answering the all-prime question; $p=2$ included.",
+     "nonvacuity": "For every prime $p$ and $f=1$, $h=X$ is monic of degree 1 with irreducible reduction; for general $f$ an irreducible monic polynomial of degree $f$ over $\\mathbb F_p$ exists, and the source checks $q=4$ with $h=X^2+X+1$.",
+     "why_useful": "Answers ACMM Section 9, Question 4 (second sentence) affirmatively for every prime, and answers the Arvind–Cameron class-two question negatively: the commuting graph does not determine a class-two group up to isoclinism, for every prime power $q$.",
+     "prerequisites": "Lemma lem:charts (determinant-zero preserving bijection $R^2\\to S^2$, candidate c2); the commutator formula $[(x,y,z),(x',y',z')]=(0,0,xy'-x'y)$; structure of the additive groups of $R$ and $S$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Heisenberg groups over (Z/p²)[X]/(h) and F_q[ε]/(ε²): same commuting graph, not isoclinic",
+     "statement": "Let $p$ be a prime, $f\\ge1$, $q=p^f$, $\\bar h\\in\\mathbb F_p[X]$ monic irreducible of degree $f$, and $h\\in(\\mathbb Z/p^2\\mathbb Z)[X]$ a monic lift. Put $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$, $k=\\mathbb F_p[X]/(\\bar h)\\cong\\mathbb F_q$, $S=k[\\varepsilon]/(\\varepsilon^2)$. For a commutative ring $T$, $\\mathcal H(T)$ is the set $T^3$ with product $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$ (the unitriangular $3\\times3$ matrices over $T$). Let $G=\\mathcal H(R)$, $H=\\mathcal H(S)$. The full commuting graph $\\Gamma(\\cdot)$ has the group elements as vertices, with distinct vertices adjacent iff they commute. Two groups are isoclinic if there are isomorphisms $G/Z(G)\\to H/Z(H)$ and $G'\\to H'$ compatible with commutators $[g,h]=g^{-1}h^{-1}gh$ of representatives. Claim: for every prime $p$ (including $p=2$), every $f\\ge1$ and every admissible $h$, $|G|=|H|=q^6=p^{6f}$, both have nilpotency class exactly two, $\\Gamma(G)\\cong\\Gamma(H)$, and $G,H$ are not isoclinic; indeed $G'=Z(G)\\cong(C_{p^2})^f$ while $H'=Z(H)\\cong(C_p)^{2f}$.",
+     "motivation": "Arvind–Cameron–Ma–Maslova ask whether for every prime $p$ there are non-isoclinic groups of order $p^6$ with the same commuting graph, and Arvind–Cameron ask whether a class-two nilpotent group is determined up to isoclinism by its commuting graph. Examples were known only for a few small primes.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends the examples for small primes attributed to Eamonn O'Brien in Arvind–Cameron–Ma–Maslova (arXiv:2305.07301v5, Section 9, Question 4, second sentence), which asks the all-prime question; the class-two question is from Arvind–Cameron.",
+     "contribution": "The note realises both groups as Heisenberg groups over two rings of order $q^2$ and uses the commutator formula $[(x,y,z),(x',y',z')]=(0,0,xy'-x'y)$, so elements commute iff a $2\\times2$ determinant vanishes. A zero-fixing bijection $R^2\\to S^2$ preserving determinant vanishing (candidate c2), extended by a bijection of the central coordinate, gives the graph isomorphism. The derived subgroups, equal to the centres, have different additive structure, so the groups are not isoclinic."
+    },
+    "zh": {
+     "title": "(Z/p²)[X]/(h) 与 F_q[ε]/(ε²) 上的 Heisenberg 群：交换图同构但不等斜",
+     "statement": "设 $p$ 为素数，$f\\ge1$，$q=p^f$，$\\bar h\\in\\mathbb F_p[X]$ 为 $f$ 次首一不可约多项式，$h\\in(\\mathbb Z/p^2\\mathbb Z)[X]$ 为其首一提升。令 $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$，$k=\\mathbb F_p[X]/(\\bar h)\\cong\\mathbb F_q$，$S=k[\\varepsilon]/(\\varepsilon^2)$。对交换环 $T$，$\\mathcal H(T)$ 为集合 $T^3$，乘法为 $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$（即 $T$ 上的 $3\\times3$ 幺三角矩阵群）。令 $G=\\mathcal H(R)$，$H=\\mathcal H(S)$。完全交换图 $\\Gamma(\\cdot)$ 以群元素为顶点，两个不同顶点相邻当且仅当它们可交换。两个群称为等斜的，若存在同构 $G/Z(G)\\to H/Z(H)$ 与 $G'\\to H'$，且与代表元的换位子 $[g,h]=g^{-1}h^{-1}gh$ 相容。命题：对每个素数 $p$（包括 $p=2$）、每个 $f\\ge1$ 及每个允许的 $h$，有 $|G|=|H|=q^6=p^{6f}$，二者幂零类恰为二，$\\Gamma(G)\\cong\\Gamma(H)$，且 $G,H$ 不等斜；事实上 $G'=Z(G)\\cong(C_{p^2})^f$，而 $H'=Z(H)\\cong(C_p)^{2f}$。",
+     "motivation": "Arvind–Cameron–Ma–Maslova 问：对每个素数 $p$，是否存在 $p^6$ 阶、交换图相同的不等斜群；Arvind–Cameron 问：类二幂零群是否由其交换图在等斜意义下唯一确定。此前只知道少数小素数的例子。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它推广了 Arvind–Cameron–Ma–Maslova（arXiv:2305.07301v5，第9节问题4第二句）中归于 Eamonn O'Brien 的小素数例子，并回答了该文提出的对所有素数的问题；类二问题出自 Arvind–Cameron。",
+     "contribution": "本文把两个群实现为两个 $q^2$ 阶环上的 Heisenberg 群，利用换位子公式 $[(x,y,z),(x',y',z')]=(0,0,xy'-x'y)$，元素可交换当且仅当某个 $2\\times2$ 行列式为零。一个保持零点且保持行列式为零性质的双射 $R^2\\to S^2$（候选 c2）再配合中心坐标上的双射，给出图同构。两群的导群（等于中心）加法结构不同，故不等斜。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the main theorem and the most self-contained statement; it shows what the whole paper is about.",
+     "zh": "这是主定理，最为自成一体，能说明全文主旨。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2b694bac303799734c8d2eb0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The construction matches the source. `heis T` is the closure of the upper unitriangular matrices in GL (Fin 3) T. Since those matrices already form a subgroup, it is exactly the group of unitriangular 3x3 matrices, which the source identifies with the triple law (x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy'). R = AdjoinRoot(h mod p^2), k = AdjoinRoot(h mod p) and S = DualNumber k use an integer monic h of natDegree f whose reduction is irreducible. Every monic lift in (Z/p^2Z)[X] comes from such an integer polynomial, so the family of rings is exactly the source's family for all p, f ≥ 1 and h, with p = 2 included. All conclusions are present and correctly encoded: both orders are p^(6f); class exactly two is `upperCentralSeries 2 = ⊤ ∧ upperCentralSeries 1 ≠ ⊤`; the full commuting graph is `fromRel` (distinct vertices that commute) with `≃g`; and the derived subgroups equal the centres, with `≃*` to Multiplicative (Fin f → ZMod (p^2)) and Multiplicative (Fin (2f) → ZMod p). `Isoclinic` is defined literally from the source: isomorphisms of G/Z(G) and G' that are compatible with g⁻¹h⁻¹gh on representatives. So `¬ Isoclinic G H` is the exact claim. The hypotheses are satisfiable (f = 1, h = X), and no conclusion is trivial by encoding."
+   },
+   "provenance": {
+    "whole_key": "2357af318494d960285162712d9559ce256becba3e7ad2418dd3ff09f07b3181",
+    "child_key": "6d0aaea0e5aa6d7db83a364b02690da040ed14b73915a481d975854641e20086",
+    "whole_proposal_sha256": "4e8582f76059a4d5139a7481263fe2d32fa62d4b3b1d1bc0b4215c4e8e6bf9bc",
+    "whole_audit_sha256": "a395076006d3446aa9aa9611a717c74cd2014ff1dd984c8f521ad00ef0869c87",
+    "proposal_sha256": "2970b82e7ef8fe5f03540e2d13caa7f3362035aa0107374e069988c5d75537b6",
+    "audit_sha256": "335505fbf0d81e51df283f6d83993514ec7dc3c91bfe4bf2c060886508446074"
+   }
+  },
+  {
+   "id": "direct-2b694bac303799734c8d2eb0",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/arvind-commuting-graph-note-v2/note.tex",
+    "sha256": "592cfffb4d295a4486d48fbb81f3d0e3872ec6c03b0a707c15e97ca05b079805",
+    "bytes": 19417,
+    "locator": "quote_1: bytes 5676..5902 sha256 dcd73153a5b1f01dde498d4d687c396f2e2790452a6cf6ce1a41f85c84f22229"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$ for a monic lift $h$\n-- (here taken with integer coefficients) of a monic irreducible $\\bar h\\in\\mathbb F_p[X]$\n-- of degree $f$, $k=\\mathbb F_p[X]/(\\bar h)$, $S=k[\\varepsilon]/(\\varepsilon^2)$.\nabbrev ringR (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod (p ^ 2))))\n\nabbrev fieldK (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod p)))\n\nabbrev ringS (p : ℕ) (h : Polynomial ℤ) : Type :=\n  DualNumber (fieldK p h)\n\n-- Lemma (lem:charts): a zero-fixing bijection $R^2\\to S^2$ preserving vanishing of\n-- the $2\\times2$ determinant $xy'-x'y$ in both directions.\ndef wishpool_target_prop : Prop :=\n  ∀ (p f : ℕ) (h : Polynomial ℤ), p.Prime → 1 ≤ f → h.Monic → h.natDegree = f →\n    Irreducible (h.map (Int.castRingHom (ZMod p))) →\n    ∃ φ : ringR p h × ringR p h ≃ ringS p h × ringS p h,\n      φ (0, 0) = (0, 0) ∧\n      ∀ v w : ringR p h × ringR p h,\n        (v.1 * w.2 - w.1 * v.2 = 0 ↔\n          (φ v).1 * (φ w).2 - (φ w).1 * (φ v).2 = 0)\n",
+   "target_sha256": "a2d6fb540c05818df8dea0c54dc34f444a42292b1adc6b708c1525e19eaf845a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a2d6fb540c05818df8dea0c54dc34f444a42292b1adc6b708c1525e19eaf845a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:27.697421794Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$ and $S=k[\\varepsilon]/(\\varepsilon^2)$ with $k=\\mathbb F_p[X]/(\\bar h)$, as in the setup of the note ($\\bar h$ monic irreducible of degree $f$, $h$ a monic lift).",
+     "domains": "$p$ prime, $f\\ge1$, $h$ as above; $\\phi$ a bijection of sets $R\\times R\\to S\\times S$; $(x,y),(x',y')\\in R^2$.",
+     "quantifiers": "For all $p,f,h$: there exists $\\phi$ such that $\\phi(0,0)=(0,0)$ and for all $(x,y),(x',y')\\in R^2$ the equivalence holds.",
+     "assumptions": "Same standing hypotheses as the theorem: $p$ prime, $f\\ge1$, $\\bar h$ monic irreducible of degree $f$, $h$ monic lift.",
+     "conclusions": "$\\exists$ bijection $\\phi:R^2\\to S^2$ with $\\phi(0,0)=(0,0)$ and $xy'-x'y=0\\iff \\phi(x,y)_1\\phi(x',y')_2-\\phi(x',y')_1\\phi(x,y)_2=0$.",
+     "boundaries": "Includes $p=2$ and the case where one or both vectors are zero; $v=w$ is allowed (determinant zero on both sides).",
+     "nonvacuity": "Hypotheses satisfied e.g. by $f=1$, $h=X$ for every prime $p$.",
+     "why_useful": "Since elements of $\\mathcal H(T)$ commute iff $xy'=x'y$, this bijection extended by $\\theta$ on the central coordinate gives the commuting-graph isomorphism of the main theorem; it is a ring-free comparison of the determinant-zero relation.",
+     "prerequisites": "Unit criterion in $R,S$ (unit iff nonzero residue), the maps $\\nu_T$ with $\\nu_T(a)t=\\nu_T(a\\rho_T(t))$ and $\\nu_T(a)\\nu_T(b)=0$, the digit bijection $\\theta:R\\to S$, and the chart decomposition of $T^2$ into types I, II, III."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Determinant-vanishing-preserving bijection between R² and S²",
+     "statement": "With $p$ prime, $f\\ge1$, $\\bar h$ monic irreducible of degree $f$, $h$ a monic lift, $R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$ and $S=k[\\varepsilon]/(\\varepsilon^2)$ where $k=\\mathbb F_p[X]/(\\bar h)$: there is a bijection $\\phi:R^2\\to S^2$ with $\\phi(0,0)=(0,0)$ such that for all $(x,y),(x',y')\\in R^2$, $xy'-x'y=0\\iff \\phi(x,y)_1\\phi(x',y')_2-\\phi(x',y')_1\\phi(x,y)_2=0$, where subscripts are the coordinates in $S^2$.",
+     "motivation": "Elements of the Heisenberg group $\\mathcal H(T)$ commute iff $xy'=x'y$, so a bijection matching determinant vanishing on $R^2$ and $S^2$ is exactly what is needed to compare the commuting graphs of $\\mathcal H(R)$ and $\\mathcal H(S)$, although $R$ and $S$ are not isomorphic rings.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (the residue-field chart construction), in the note's lemma on charts; it is used for the main theorem answering the question of Arvind–Cameron–Ma–Maslova.",
+     "contribution": "Both rings are local with residue field $\\mathbb F_q$, and an element is a unit iff its residue is nonzero. The proof decomposes $T^2$ into three types of vectors in residue-field coordinate charts, uses maps $\\nu_T$ with $\\nu_T(a)t=\\nu_T(a\\rho_T(t))$ and $\\nu_T(a)\\nu_T(b)=0$, and a digit bijection $\\theta:R\\to S$. It then checks the determinant condition for each pair of types."
+    },
+    "zh": {
+     "title": "$R^2$ 与 $S^2$ 之间保持行列式为零的双射",
+     "statement": "设 $p$ 为素数，$f\\ge1$，$\\bar h$ 为 $f$ 次首一不可约多项式，$h$ 为其首一提升，$R=(\\mathbb Z/p^2\\mathbb Z)[X]/(h)$，$S=k[\\varepsilon]/(\\varepsilon^2)$，其中 $k=\\mathbb F_p[X]/(\\bar h)$。则存在双射 $\\phi:R^2\\to S^2$，满足 $\\phi(0,0)=(0,0)$，且对所有 $(x,y),(x',y')\\in R^2$，有 $xy'-x'y=0\\iff \\phi(x,y)_1\\phi(x',y')_2-\\phi(x',y')_1\\phi(x,y)_2=0$，其中下标表示 $S^2$ 中的坐标。",
+     "motivation": "Heisenberg 群 $\\mathcal H(T)$ 中元素可交换当且仅当 $xy'=x'y$，因此在 $R^2$ 与 $S^2$ 上匹配行列式为零的双射，正是比较 $\\mathcal H(R)$ 与 $\\mathcal H(S)$ 交换图所需，尽管 $R$ 与 $S$ 并不同构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（剩余域坐标图方法），见文中关于坐标图的引理；用于证明回答 Arvind–Cameron–Ma–Maslova 问题的主定理。",
+     "contribution": "两个环都是以 $\\mathbb F_q$ 为剩余域的局部环，元素为单位当且仅当其剩余类非零。证明在剩余域坐标图中把 $T^2$ 分为三类向量，使用满足 $\\nu_T(a)t=\\nu_T(a\\rho_T(t))$ 与 $\\nu_T(a)\\nu_T(b)=0$ 的映射 $\\nu_T$ 以及数字双射 $\\theta:R\\to S$，然后逐对类型验证行列式条件。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the technical core of the paper: a case analysis over chart types in two different rings.",
+     "zh": "这是全文的技术核心：需在两个不同的环上对坐标图类型做分情形分析。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement asserts an Equiv φ : R×R ≃ S×S with φ (0,0) = (0,0) and, for all v = (x,y) and w = (x',y'), `v.1 * w.2 - w.1 * v.2 = 0 ↔ (φ v).1 * (φ w).2 - (φ w).1 * (φ v).2 = 0`. This is exactly the lemma's xy'-x'y = 0 ⟺ φ(x,y)_1φ(x',y')_2 - φ(x',y')_1φ(x,y)_2 = 0, with the same quantifier order (∃φ ∀v w). The rings and standing hypotheses are the same as in c1, the equivalence is two-sided as in the source, and the statement is nonvacuous for every prime p (f = 1, h = X)."
+   },
+   "provenance": {
+    "whole_key": "2357af318494d960285162712d9559ce256becba3e7ad2418dd3ff09f07b3181",
+    "child_key": "d4b4c9d8f62543aeb77c8d48a933b4ffdaa6c9260e355bf537ae47978c3e9211",
+    "whole_proposal_sha256": "4e8582f76059a4d5139a7481263fe2d32fa62d4b3b1d1bc0b4215c4e8e6bf9bc",
+    "whole_audit_sha256": "a395076006d3446aa9aa9611a717c74cd2014ff1dd984c8f521ad00ef0869c87",
+    "proposal_sha256": "2bc583ece43fbbf97003673d249940518307d306ab092503dba7bdf016af9493",
+    "audit_sha256": "d3e7673daa4914143751d7326c7810b5c5782e7839486a83aeea18bf4edf3b2c"
+   }
+  },
+  {
+   "id": "direct-41b6faf6fb2d113589440af6",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/arvind-commuting-graph-note-v2/note.tex",
+    "sha256": "592cfffb4d295a4486d48fbb81f3d0e3872ec6c03b0a707c15e97ca05b079805",
+    "bytes": 19417,
+    "locator": "quote_1: bytes 9639..9932 sha256 30742634fafd463aad4de49f3eea2168a5553a6a8e6197a023810e3c89205c39"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): $\\mathcal H(T)$ is the group of upper unitriangular\n-- $3\\times 3$ matrices over the commutative ring $T$ (equivalently $T^3$ with\n-- $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$).  The set of unitriangular matrices\n-- in $GL_3(T)$ is already a subgroup, so its closure is exactly that set.\ndef heis (T : Type) [CommRing T] : Subgroup (GL (Fin 3) T) :=\n  Subgroup.closure\n    {M : GL (Fin 3) T | ∀ i j : Fin 3, (i = j → M.val i j = 1) ∧ (j < i → M.val i j = 0)}\n\n-- Source (note.tex, §1): the full commuting graph has vertex set $G$, distinct\n-- vertices adjacent precisely when they commute.\ndef commGraph (G : Type) [Group G] : SimpleGraph G :=\n  SimpleGraph.fromRel (fun a b : G => a * b = b * a)\n\n-- Source (cor:products): the commuting graph on the noncentral elements\n-- (induced subgraph of the full commuting graph on $G\\setminus Z(G)$).\ndef noncentralGraph (G : Type) [Group G] :\n    SimpleGraph {g : G // g ∉ Subgroup.center G} :=\n  (commGraph G).induce {g : G | g ∉ Subgroup.center G}\n\n-- Source (note.tex, §1): isoclinism = isomorphisms $G/Z(G)\\to H/Z(H)$ and\n-- $G'\\to H'$ compatible with commutators $[g,h]=g^{-1}h^{-1}gh$ of representatives.\ndef Isoclinic (G H : Type) [Group G] [Group H] : Prop :=\n  ∃ (α : G ⧸ Subgroup.center G ≃* H ⧸ Subgroup.center H)\n    (β : commutator G ≃* commutator H),\n    ∀ (g₁ g₂ : G) (h₁ h₂ : H),\n      α (g₁ : G ⧸ Subgroup.center G) = (h₁ : H ⧸ Subgroup.center H) →\n      α (g₂ : G ⧸ Subgroup.center G) = (h₂ : H ⧸ Subgroup.center H) →\n      ∀ x : commutator G, (x : G) = g₁⁻¹ * g₂⁻¹ * g₁ * g₂ →\n        ((β x : commutator H) : H) = h₁⁻¹ * h₂⁻¹ * h₁ * h₂\n\n-- Source (note.tex, §1): rings $R$, $k$, $S$ of the construction.\nabbrev ringR (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod (p ^ 2))))\n\nabbrev fieldK (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod p)))\n\nabbrev ringS (p : ℕ) (h : Polynomial ℤ) : Type :=\n  DualNumber (fieldK p h)\n\ndef wishpool_target_prop : Prop :=\n  -- first sentence: every prime $p$ and $n\\ge 6$\n  (∀ (p n : ℕ), p.Prime → 6 ≤ n →\n    ∃ (G H : Type) (_ : Group G) (_ : Group H),\n      Nat.card G = p ^ n ∧ Nat.card H = p ^ n ∧\n      ¬ Isoclinic G H ∧ Nonempty (commGraph G ≃g commGraph H)) ∧\n  -- second sentence: the groups of the main theorem and their products with any\n  -- common finite abelian group have isomorphic noncentral commuting graphs\n  (∀ (p f : ℕ) (h : Polynomial ℤ), p.Prime → 1 ≤ f → h.Monic → h.natDegree = f →\n    Irreducible (h.map (Int.castRingHom (ZMod p))) →\n    Nonempty (noncentralGraph ↥(heis (ringR p h)) ≃g noncentralGraph ↥(heis (ringS p h))) ∧\n    ∀ (A : Type) (_ : CommGroup A), Finite A →\n      Nonempty (noncentralGraph (↥(heis (ringR p h)) × A) ≃g\n        noncentralGraph (↥(heis (ringS p h)) × A)))\n",
+   "target_sha256": "0c4ee2f211006ad3c683b7e2a3e5b9789e6fc49f914b8efcb39fb7847cb1c807",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0c4ee2f211006ad3c683b7e2a3e5b9789e6fc49f914b8efcb39fb7847cb1c807",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:37.449574767Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Full commuting graph, isoclinism, $\\mathcal H(T)$, $R$, $S$ as in c1. Commuting graph on noncentral elements: the induced subgraph of the full commuting graph on $G\\setminus Z(G)$.",
+     "domains": "Part 1: $p$ prime, $n\\ge6$ natural; groups $G,H$ (finite). Part 2: $p,f,h$ as in the theorem; $A$ any finite abelian group.",
+     "quantifiers": "Part 1: $\\forall p\\,\\forall n\\ge6\\,\\exists G,H$ of order $p^n$, non-isoclinic, with $\\Gamma(G)\\cong\\Gamma(H)$. Part 2: $\\forall p,f,h$: noncentral graphs of $\\mathcal H(R)$, $\\mathcal H(S)$ are isomorphic, and $\\forall A$ finite abelian the noncentral graphs of $\\mathcal H(R)\\times A$ and $\\mathcal H(S)\\times A$ are isomorphic.",
+     "assumptions": "$p$ prime, $n\\ge 6$; for part 2 the standing hypotheses of the theorem and $A$ finite abelian.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "$n=6$ included (trivial $A$); $A$ trivial included in part 2.",
+     "nonvacuity": "The source proof uses $f=1$ and $A=(C_p)^{n-6}$; all hypotheses are satisfiable for every prime.",
+     "why_useful": "Extends the answer to every order $p^n$, $n\\ge6$, and transfers the example to the noncentral commuting graph variant.",
+     "prerequisites": "Theorem thm:main (c1) and its bijection $F$ (which maps centre to centre since the chart map fixes the zero vector)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Non-isoclinic groups of every order p^n (n≥6) with isomorphic commuting graphs",
+     "statement": "With $p,f,h,R,S,\\mathcal H$ as in c1: (1) for every prime $p$ and every $n\\ge6$ there exist non-isoclinic groups of order $p^n$ with isomorphic full commuting graphs. (2) The commuting graphs on noncentral elements (the subgraph of the full commuting graph induced on $G\\setminus Z(G)$) of $\\mathcal H(R)$ and $\\mathcal H(S)$ are isomorphic, and so are those of $\\mathcal H(R)\\times A$ and $\\mathcal H(S)\\times A$ for every finite abelian group $A$.",
+     "motivation": "The main theorem gives order $p^6$ only; one wants examples in every order $p^n$, $n\\ge6$, and also for the variant of the commuting graph that omits central elements.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a consequence of their main theorem, answering the same Arvind–Cameron–Ma–Maslova question for all larger orders.",
+     "contribution": "Take $f=1$ and $A=(C_p)^{n-6}$ and multiply both groups by $A$; the graph isomorphism extends because the chart bijection fixes zero and so maps the centre onto the centre. Restricting to noncentral elements gives the noncentral statement. Non-isoclinicity persists since the derived subgroups remain non-isomorphic."
+    },
+    "zh": {
+     "title": "每个阶 p^n（n≥6）都有交换图同构的不等斜群",
+     "statement": "记号 $p,f,h,R,S,\\mathcal H$ 同 c1：(1) 对每个素数 $p$ 与每个 $n\\ge6$，存在 $p^n$ 阶、完全交换图同构的不等斜群。(2) $\\mathcal H(R)$ 与 $\\mathcal H(S)$ 的非中心元交换图（完全交换图在 $G\\setminus Z(G)$ 上的导出子图）同构；对每个有限交换群 $A$，$\\mathcal H(R)\\times A$ 与 $\\mathcal H(S)\\times A$ 的非中心元交换图也同构。",
+     "motivation": "主定理只给出 $p^6$ 阶；人们希望在每个阶 $p^n$（$n\\ge6$）中都有例子，也希望对不含中心元的交换图变体成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 作为其主定理的推论证明，对更高阶回答同一个 Arvind–Cameron–Ma–Maslova 问题。",
+     "contribution": "取 $f=1$ 与 $A=(C_p)^{n-6}$，将两个群各乘以 $A$；由于坐标图双射固定零元，因而把中心映到中心，图同构可以延拓。限制到非中心元即得非中心版本。导群仍不同构，故不等斜依然成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1 once the main construction is understood.",
+     "zh": "在理解主构造后，这是 c1 的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-30b7c9f90b460e8b77a55ca5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part 1 states, for every prime p and n ≥ 6, that there exist groups G, H of Nat.card p^n (positive Nat.card forces finiteness) that are not isoclinic and have isomorphic full commuting graphs. This is exactly the first sentence. Part 2 asserts isomorphic noncentral commuting graphs for H(R), H(S) and for H(R)×A, H(S)×A, for every finite commutative group A; each graph is the induced subgraph of the full commuting graph on the complement of the centre. This is exactly the second sentence, under the standing hypotheses of the theorem. The definitions are shared with c1, the products use the standard product group structure, and no hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "2357af318494d960285162712d9559ce256becba3e7ad2418dd3ff09f07b3181",
+    "child_key": "347ea8e0c70b53b2ee4c2ed9ec002966c233dfaf29c344b7a07bff7ef254f74f",
+    "whole_proposal_sha256": "4e8582f76059a4d5139a7481263fe2d32fa62d4b3b1d1bc0b4215c4e8e6bf9bc",
+    "whole_audit_sha256": "a395076006d3446aa9aa9611a717c74cd2014ff1dd984c8f521ad00ef0869c87",
+    "proposal_sha256": "60c4c61c6637d6cbc028f88e0d2c03f5aaff67fc63f421760ce22d2903bd5b6b",
+    "audit_sha256": "2b8e9a7d5c486c59b0e512353af8709d573fb8549bd4b0a4afcd903b29773063"
+   }
+  },
+  {
+   "id": "direct-0e2b0057f669bbfb95cb5052",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/arvind-commuting-graph-note-v2/note.tex",
+    "sha256": "592cfffb4d295a4486d48fbb81f3d0e3872ec6c03b0a707c15e97ca05b079805",
+    "bytes": 19417,
+    "locator": "quote_1: bytes 10611..10769 sha256 cd1cf27e4d73749c489c296adecd1fa95f02fc9dc5a27c8d56053224fa1f13fb; quote_2: bytes 10885..11037 sha256 65b4ca2c2b2d5eb405abb1101c9bce565f3fd6715cebb29ff01455e9f2e2f3ae; quote_3: bytes 10794..10869 sha256 d7ae9744449a57f7197d4a7a91a40309d4743a05a0d68e8a766000d9bd50004e"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): $\\mathcal H(T)$ is the group of upper unitriangular\n-- $3\\times 3$ matrices over the commutative ring $T$ (equivalently $T^3$ with\n-- $(x,y,z)(x',y',z')=(x+x',y+y',z+z'+xy')$).  The set of unitriangular matrices\n-- in $GL_3(T)$ is already a subgroup, so its closure is exactly that set.\ndef heis (T : Type) [CommRing T] : Subgroup (GL (Fin 3) T) :=\n  Subgroup.closure\n    {M : GL (Fin 3) T | ∀ i j : Fin 3, (i = j → M.val i j = 1) ∧ (j < i → M.val i j = 0)}\n\n-- Source (note.tex, §1): the full commuting graph has vertex set $G$, distinct\n-- vertices adjacent precisely when they commute.\ndef commGraph (G : Type) [Group G] : SimpleGraph G :=\n  SimpleGraph.fromRel (fun a b : G => a * b = b * a)\n\n-- Chordal: no induced cycle of length at least four (as used in cor:structure).\n-- `↪g` embeddings preserve and reflect adjacency, i.e. they are induced copies.\ndef IsChordal {V : Type} (Γ : SimpleGraph V) : Prop :=\n  ∀ n : ℕ, 4 ≤ n → IsEmpty (SimpleGraph.cycleGraph n ↪g Γ)\n\n-- Perfect: every induced subgraph has chromatic number equal to its clique number.\ndef IsPerfectGraph {V : Type} (Γ : SimpleGraph V) : Prop :=\n  ∀ s : Set V, (Γ.induce s).chromaticNumber = ((Γ.induce s).cliqueNum : ℕ∞)\n\n-- Cograph: induced-$P_4$-free (the characterization invoked via [ACMM, Prop. 10.1]).\ndef IsCograph {V : Type} (Γ : SimpleGraph V) : Prop :=\n  IsEmpty (SimpleGraph.pathGraph 4 ↪g Γ)\n\n-- Split: vertex set partitions into a clique and an independent set.\ndef IsSplitGraph {V : Type} (Γ : SimpleGraph V) : Prop :=\n  ∃ K : Set V, Γ.IsClique K ∧ Γ.IsIndepSet Kᶜ\n\n-- Threshold (as in the proof of cor:structure): real vertex weights and a threshold\n-- $c$ such that distinct vertices are adjacent iff their weights sum to more than $c$.\ndef IsThresholdGraph {V : Type} (Γ : SimpleGraph V) : Prop :=\n  ∃ (w : V → ℝ) (c : ℝ), ∀ u v : V, u ≠ v → (Γ.Adj u v ↔ c < w u + w v)\n\n-- Number of vertices of degree `d`.\nnoncomputable def degMult {V : Type} (Γ : SimpleGraph V) (d : ℕ) : ℕ :=\n  Set.ncard {v : V | (Γ.neighborSet v).ncard = d}\n\n-- All assertions of cor:structure for the group `G`, with $q$ the parameter.\ndef StructureProps (G : Type) [Group G] (q : ℕ) : Prop :=\n  let Γ := commGraph G\n  IsChordal Γ ∧ IsPerfectGraph Γ ∧ ¬ IsCograph Γ ∧ ¬ IsSplitGraph Γ ∧\n  ¬ IsThresholdGraph Γ ∧\n  degMult Γ (q ^ 6 - 1) = q ^ 2 ∧\n  degMult Γ (q ^ 5 - 1) = q ^ 4 - q ^ 2 ∧\n  degMult Γ (q ^ 4 - 1) = q ^ 6 - q ^ 4 ∧\n  Γ.cliqueNum = q ^ 4 ∧ Γ.chromaticNumber = ((q ^ 4 : ℕ) : ℕ∞) ∧\n  commProb G = (1 : ℚ) / (q : ℚ) ^ 2 + 1 / (q : ℚ) ^ 3 - 1 / (q : ℚ) ^ 5 ∧\n  (Nat.card (ConjClasses G) : ℤ) = (q : ℤ) ^ 4 + (q : ℤ) ^ 3 - (q : ℤ)\n\n-- Source (note.tex, §1): rings $R$, $k$, $S$ of the construction.\nabbrev ringR (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod (p ^ 2))))\n\nabbrev fieldK (p : ℕ) (h : Polynomial ℤ) : Type :=\n  AdjoinRoot (h.map (Int.castRingHom (ZMod p)))\n\nabbrev ringS (p : ℕ) (h : Polynomial ℤ) : Type :=\n  DualNumber (fieldK p h)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (p f : ℕ) (h : Polynomial ℤ), p.Prime → 1 ≤ f → h.Monic → h.natDegree = f →\n    Irreducible (h.map (Int.castRingHom (ZMod p))) →\n    StructureProps ↥(heis (ringR p h)) (p ^ f) ∧\n    StructureProps ↥(heis (ringS p h)) (p ^ f)\n",
+   "target_sha256": "920747e01a6ad059ccfdcdd37ff08b8280e28b85882620b4b7d3826df469c81a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "920747e01a6ad059ccfdcdd37ff08b8280e28b85882620b4b7d3826df469c81a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:47.123324191Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Chordal: no induced cycle of length $\\ge4$. Perfect: every induced subgraph has chromatic number equal to clique number. Cograph: no induced $P_4$ (the characterization the source uses via ACMM Prop. 10.1). Split: vertex set partitions into a clique and an independent set. Threshold: there are vertex weights and a threshold $c$ such that distinct vertices are adjacent iff their weights sum to more than $c$ (the definition used in the proof). Commuting probability: proportion of commuting ordered pairs, $|\\{(g,h):gh=hg\\}|/|G|^2$.",
+     "domains": "$p,f,h$ as in the theorem, $q=p^f$; the graph $\\Gamma(G)$ for $G=\\mathcal H(R)$ (and equally $\\Gamma(H)$).",
+     "quantifiers": "For all admissible $p,f,h$, the listed properties hold for $\\Gamma(\\mathcal H(R))$ and $\\Gamma(\\mathcal H(S))$.",
+     "assumptions": "Standing hypotheses of the theorem.",
+     "conclusions": "Chordal, perfect, not a cograph, not split, not threshold; exactly $q^2$ vertices of degree $q^6-1$, $q^4-q^2$ of degree $q^5-1$, $q^6-q^4$ of degree $q^4-1$; clique number and chromatic number $q^4$; commuting probability $q^{-2}+q^{-3}-q^{-5}$; number of conjugacy classes $q^4+q^3-q$.",
+     "boundaries": "All prime powers $q\\ge2$, including $q=2$; vertex degrees count neighbours excluding the vertex itself.",
+     "nonvacuity": "Same as c1; the source checks $q=2,3,4,5$ by exact computation.",
+     "why_useful": "Gives partial coverage of ACMM Question 2 (structure of commuting graphs) for this family and explicit invariants of the graph.",
+     "prerequisites": "Lemma lem:charts determinant table (c2), clique decomposition of the graph into $B$ and primitive slope blocks, class equation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Structure of the common commuting graph",
+     "statement": "Let $\\Gamma$ be the common full commuting graph of $\\mathcal H(R)$ and $\\mathcal H(S)$ (standing hypotheses of c1, $q=p^f$). Then $\\Gamma$ is chordal (no induced cycle of length $\\ge4$) and perfect (every induced subgraph has chromatic number equal to clique number), but it is not a cograph (it contains an induced $P_4$), not a split graph (the vertices cannot be partitioned into a clique and an independent set), and not a threshold graph (there are no weights and threshold $c$ such that distinct vertices are adjacent iff their weights sum to more than $c$). Vertex degrees: $q^2$ vertices of degree $q^6-1$, $q^4-q^2$ of degree $q^5-1$, and $q^6-q^4$ of degree $q^4-1$. The clique number and the chromatic number are both $q^4$. The commuting probability $|\\{(g,h):gh=hg\\}|/|G|^2$ is $q^{-2}+q^{-3}-q^{-5}$, and the number of conjugacy classes is $q^4+q^3-q$.",
+     "motivation": "Arvind–Cameron–Ma–Maslova ask about the structure of commuting graphs (their Question 2); this family gives explicit invariants of a concrete graph shared by two non-isoclinic groups.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using Arvind–Cameron–Ma–Maslova Proposition 10.1 for the cograph criterion.",
+     "contribution": "Using the determinant table from the chart lemma, the graph decomposes into a central block $B$ and blocks of primitive slopes, each forming a clique. This gives the degrees, the clique structure and chromatic number $q^4$. The class equation gives the commuting probability and the class count, and explicit induced subgraphs rule out the cograph, split and threshold properties. The source also checks $q=2,3,4,5$ by exact computation."
+    },
+    "zh": {
+     "title": "公共交换图的结构",
+     "statement": "设 $\\Gamma$ 为 $\\mathcal H(R)$ 与 $\\mathcal H(S)$ 的公共完全交换图（假设同 c1，$q=p^f$）。则 $\\Gamma$ 是弦图（无长度 $\\ge4$ 的导出圈）且是完美图（每个导出子图的色数等于团数），但它不是余图（含导出 $P_4$）、不是分裂图（顶点不能划分为一个团与一个独立集），也不是阈值图（不存在权重与阈值 $c$ 使不同顶点相邻当且仅当权重之和大于 $c$）。顶点度数：$q^2$ 个顶点度为 $q^6-1$，$q^4-q^2$ 个度为 $q^5-1$，$q^6-q^4$ 个度为 $q^4-1$。团数与色数均为 $q^4$。交换概率 $|\\{(g,h):gh=hg\\}|/|G|^2$ 为 $q^{-2}+q^{-3}-q^{-5}$，共轭类个数为 $q^4+q^3-q$。",
+     "motivation": "Arvind–Cameron–Ma–Maslova（问题2）关心交换图的结构；该族例子给出了两个不等斜群共有的具体图的显式不变量。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，其中余图判据使用了 Arvind–Cameron–Ma–Maslova 的命题 10.1。",
+     "contribution": "利用坐标图引理中的行列式表，图分解为中心块 $B$ 与由本原斜率给出的各块，每块构成团。由此得到度数、团结构及色数 $q^4$。类方程给出交换概率与共轭类个数，显式导出子图排除余图、分裂图与阈值图性质。原文还对 $q=2,3,4,5$ 做了精确计算验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Builds on the explicit graph description; accessible once the chart lemma's determinant table is known, but it bundles many separate claims.",
+     "zh": "建立在对图的显式描述上；了解坐标图引理的行列式表后较易入手，但包含许多独立断言。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-30b7c9f90b460e8b77a55ca5"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-2b694bac303799734c8d2eb0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All graph notions use standard, faithful definitions. Chordal means no `cycleGraph n ↪g Γ` for n ≥ 4; graph embeddings reflect adjacency, so these are induced cycles. Perfect means chromaticNumber = cliqueNum on every induced subgraph. Cograph means induced-P4-free, matching the source's use of ACMM Prop. 10.1. Split means a clique whose complement is independent. Threshold uses real weights with distinct u, v adjacent iff c < w u + w v, which is the definition the proof uses. The degree table is encoded as counts of vertices of each degree; the three multiplicities sum to q^6, so the statement also rules out any other degree, as the table implies. The ℕ subtractions are all nonnegative for q = p^f ≥ 2, and the three degrees are distinct. The remaining claims are also exact: clique and chromatic numbers q^4 (the latter in ℕ∞); Mathlib's commProb in ℚ equal to q^-2 + q^-3 - q^-5; and Nat.card (ConjClasses G) = q^4 + q^3 - q in ℤ. These are asserted for both Heisenberg groups, which is the meaning of 'the common graph'. Commuting probability and class number are group invariants but are determined by the common graph, so asserting them for both groups is right. I checked the numbers independently: the centralizer orders q^6, q^5, q^4 with multiplicities q^2, q^4-q^2, q^6-q^4 give exactly these values."
+   },
+   "provenance": {
+    "whole_key": "2357af318494d960285162712d9559ce256becba3e7ad2418dd3ff09f07b3181",
+    "child_key": "7eb275250cbfdbb8ed077f428b0d0edecb653a98464b2d8c1990d11a42734fad",
+    "whole_proposal_sha256": "4e8582f76059a4d5139a7481263fe2d32fa62d4b3b1d1bc0b4215c4e8e6bf9bc",
+    "whole_audit_sha256": "a395076006d3446aa9aa9611a717c74cd2014ff1dd984c8f521ad00ef0869c87",
+    "proposal_sha256": "03c81f51e0d60ba4d0572398ad76fc38989a7fd7762d71ba760eebe22fe128f2",
+    "audit_sha256": "465677296b97500cbe0a252cf239536e91d503ec23e8f252f638afa816e4e525"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

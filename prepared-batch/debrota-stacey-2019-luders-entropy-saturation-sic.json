@@ -1,0 +1,762 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "debrota-stacey-2019-luders-entropy-saturation-sic",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23931735-debrota-stacey-section-iii-conjecture-1-after-theorem-2-entropy-saturation",
+  "revision": "03a7ef17dd3cb5030fb99bf9cb26eb0007a93364",
+  "tree": "aaa93e9e755b25963cb387287f989ec25abf3c64"
+ },
+ "archive_sha256": "4ebe2c766b50037dbfabd2520527d65af97d228c92fee326cd2d4084178dd195",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23931735\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23931736\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16809, \"sha256\": \"4ebe2c766b50037dbfabd2520527d65af97d228c92fee326cd2d4084178dd195\", \"url\": \"/api/v1/collected-papers/debrota-stacey-2019-luders-entropy-saturation-sic/files/source?version=2\"}, \"work\": \"debrota-stacey-2019-luders-entropy-saturation-sic\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-7e5694c7c96089c882e47751",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 3863..4292 sha256 62b86b418146f03fd88a386b44f39d4a7b165b191e5c71fdaa13e1374270d7d8; quote_2: bytes 3061..3288 sha256 92ee81fcdcec5dbdf0d8f7d0ea78dbcf4f0887eca6448e8dc817e4b96c0eeb0f; quote_3: bytes 3730..3826 sha256 64d304665a028a8ddd2c0169c448a1d706b18757f23f8583daddb8ae003d54f0"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel) and the matrix logarithm in `D(ρ‖σ)`.\nJunk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\nopen Classical in\n/-- von Neumann entropy `S(ρ) = -tr(ρ log ρ)` with `0 log 0 = 0`, natural log\n(source: \"All logarithms are natural; S(ρ)=-tr(ρ log ρ) uses 0 log 0=0\"). -/\nnoncomputable def vnEntropy {n : Type} [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n/-- Relative entropy `D(ρ‖σ) = tr ρ (log ρ - log σ)` (source, Section 2). Since\n`Real.log 0 = 0`, `ρ log ρ` is computed correctly for singular `ρ`. -/\nnoncomputable def relEnt {n : Type} [Fintype n] [DecidableEq n] (ρ σ : Matrix n n ℂ) : ℝ :=\n  (trace (ρ * (hfun Real.log ρ - hfun Real.log σ))).re\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `T = ∑_i (tr A_i)^2`, `A_i = √E_i` (tr A_i is real for Hermitian A_i). -/\nnoncomputable def Tsum {d m : ℕ} (E : Fin m → Mat d) : ℝ :=\n  ∑ i, (trace (hfun Real.sqrt (E i))).re ^ 2\n\n/-- `B_d = log(d+1) - 2 log 2/(d+1)`. -/\nnoncomputable def Bd (d : ℕ) : ℝ := Real.log ((d : ℝ) + 1) - 2 * Real.log 2 / ((d : ℝ) + 1)\n\n/-- squared Euclidean norm of a vector of `ℂ^d`. -/\nnoncomputable def nsq {d : ℕ} (x : Fin d → ℂ) : ℝ := ∑ i, ‖x i‖ ^ 2\n\n/-- the pure state `P = |ψ⟩⟨ψ|`, `ψ = x/‖x‖`. -/\nnoncomputable def pureProj {d : ℕ} (x : Fin d → ℂ) : Mat d :=\n  ((nsq x)⁻¹ : ℂ) • vecMulVec x (star x)\n\n/-- Euclidean unit ball of `ℂ^d ≅ ℝ^{2d}`. -/\ndef unitBall (d : ℕ) : Set (Fin d → ℂ) := {x | nsq x ≤ 1}\n\n/-- `∫ f(P) dμ(P)` for the normalized unitarily invariant measure `μ` on pure states:\nthe radial projection of the uniform (Lebesgue) probability on the Euclidean unit ball of\n`ℂ^d ≅ ℝ^{2d}` is the uniform measure on the unit sphere, whose image under\n`ψ ↦ |ψ⟩⟨ψ|` is `μ`. -/\nnoncomputable def haarAvg (d : ℕ) (f : Mat d → ℝ) : ℝ :=\n  (∫ x in unitBall d, f (pureProj x)) / (volume (unitBall d)).toReal\n\n/-- `σ_P = (I + P)/(d+1)`. -/\nnoncomputable def sigmaP {d : ℕ} (P : Mat d) : Mat d := ((1 : ℂ) / ((d : ℂ) + 1)) • (1 + P)\n\n/-- rank-one orthogonal projector. -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- Theorem 1 (DeBrota–Stacey Conjecture 1): exact entropy-deficit identity, nonnegativity\nof both terms, equality iff the MIC is a SIC, and the depolarizing form at equality. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ E : Fin (d ^ 2) → Mat d, isMIC E →\n    (Bd d - haarAvg d (fun P => vnEntropy (luders E P))\n        = haarAvg d (fun P => relEnt (luders E P) (sigmaP P))\n          + (Tsum E - d) * Real.log 2 / ((d : ℝ) * ((d : ℝ) + 1))) ∧\n    0 ≤ haarAvg d (fun P => relEnt (luders E P) (sigmaP P)) ∧\n    0 ≤ (Tsum E - d) * Real.log 2 / ((d : ℝ) * ((d : ℝ) + 1)) ∧\n    (haarAvg d (fun P => vnEntropy (luders E P)) = Bd d ↔ isSIC E) ∧\n    (haarAvg d (fun P => vnEntropy (luders E P)) = Bd d →\n      ∀ X : Mat d, luders E X = ((1 : ℂ) / ((d : ℂ) + 1)) • (X + trace X • (1 : Mat d)))\n",
+   "target_sha256": "39a18cfe58d4adc1c7b867d034fff8702acac697be6c2f322a1f3d8e502ea769",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "39a18cfe58d4adc1c7b867d034fff8702acac697be6c2f322a1f3d8e502ea769",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:06.245057374Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "MIC: a family $(E_i)_{i=1}^{d^2}$ of positive semidefinite $d\\times d$ complex matrices, linearly independent over $\\mathbb C$, with $\\sum_iE_i=I$. Lüders channel $\\mathcal E(X)=\\sum_iA_iXA_i$, $A_i=\\sqrt{E_i}$ (positive square root). SIC: $E_i=\\Pi_i/d$ with rank-one orthogonal projectors $\\Pi_i$ and $\\operatorname{tr}(E_iE_j)=(d\\delta_{ij}+1)/(d^2(d+1))$. $B_d=\\log(d+1)-2\\log2/(d+1)$, $T=\\sum_i(\\operatorname{tr}A_i)^2$, $\\sigma_P=(I+P)/(d+1)$. $S(\\rho)=-\\operatorname{tr}\\rho\\log\\rho$ with $0\\log0=0$, natural logs; $D(\\rho\\|\\sigma)=\\operatorname{tr}\\rho(\\log\\rho-\\log\\sigma)$. $\\mu$ is the normalized unitarily invariant measure on pure states $P=|\\psi\\rangle\\langle\\psi|$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge1$; $E:\\{1,\\dots,d^2\\}\\to M_d(\\mathbb C)$; $P$ ranges over rank-one projectors in $M_d(\\mathbb C)$; $X\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge1$, for all MICs $E$ in dimension $d$: (identity) and (nonnegativity of both right-hand terms) and ($\\int S(\\mathcal E(P))d\\mu=B_d$ iff $E$ is a SIC) and (if $\\int S(\\mathcal E(P))d\\mu=B_d$ then for all $X$, $\\mathcal E(X)=(X+(\\operatorname{tr}X)I)/(d+1)$).",
+     "assumptions": "$d\\ge1$; $E$ is a MIC (PSD effects, linearly independent, summing to $I$). No unbiasedness or covariance assumption.",
+     "conclusions": "$B_d-\\int S(\\mathcal E(P))d\\mu=\\int D(\\mathcal E(P)\\|\\sigma_P)d\\mu+(T-d)\\log2/(d(d+1))$; both terms on the right are $\\ge0$; equality $\\int S(\\mathcal E(P))d\\mu=B_d$ holds iff the given MIC itself is a SIC; at equality $\\mathcal E(X)=(X+(\\operatorname{tr}X)I)/(d+1)$ for all $X\\in M_d(\\mathbb C)$.",
+     "boundaries": "$d=1$ is included: the unique MIC is $E_1=I$, which is a SIC, and $B_1=0$ equals the entropy of every output. $d=0$ is excluded (source: positive finite dimension).",
+     "nonvacuity": "MICs exist in every dimension, and SICs exist in $d=1,2,3$ (source verify.py: one-dimensional SIC, tetrahedral qubit SIC, Hesse qutrit SIC); the source also mentions a full-rank qubit MIC with strictly positive entropy deficit, so both sides of the iff occur.",
+     "why_useful": "Settles DeBrota–Stacey Conjecture 1 (Section III): entropy saturation identifies the given measurement as a SIC, giving an entropic characterization of SICs; the exact deficit identity drives all later corollaries.",
+     "prerequisites": "Haar second moment $\\int P\\otimes P\\,d\\mu=(I+F)/(d(d+1))$ (DeBrota–Stacey Lemma 1); nonnegativity and equality case of quantum relative entropy; the rank inequality $(\\operatorname{tr}A)^2\\ge\\operatorname{tr}A^2$ with equality iff rank one; the SIC-depolarizing-channel equivalence (DeBrota–Stacey Theorem 1, Pandey–Paulsen–Prakash–Rahaman Thm III.2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Entropy saturation by a Lüders MIC holds exactly for SICs",
+     "statement": "Let $d\\ge1$. A MIC (minimal informationally complete measurement) is a family $(E_i)_{i=1}^{d^2}$ of positive semidefinite $d\\times d$ complex matrices, linearly independent over $\\mathbb C$, with $\\sum_iE_i=I$. Put $A_i=\\sqrt{E_i}$ (positive square root); its Lüders channel is $\\mathcal E(X)=\\sum_iA_iXA_i$. A SIC is a MIC with $E_i=\\Pi_i/d$, $\\Pi_i$ rank-one orthogonal projectors, and $\\operatorname{tr}(E_iE_j)=(d\\delta_{ij}+1)/(d^2(d+1))$. Let $S(\\rho)=-\\operatorname{tr}\\rho\\log\\rho$ (with $0\\log0=0$, natural logarithm), $D(\\rho\\|\\sigma)=\\operatorname{tr}\\rho(\\log\\rho-\\log\\sigma)$, $B_d=\\log(d+1)-\\frac{2\\log2}{d+1}$, $T=\\sum_i(\\operatorname{tr}A_i)^2$, $\\sigma_P=(I+P)/(d+1)$, and let $\\mu$ be the normalized unitarily invariant measure on pure states $P=|\\psi\\rangle\\langle\\psi|$. Then for every MIC (no unbiasedness or covariance assumed): $B_d-\\int S(\\mathcal E(P))\\,d\\mu(P)=\\int D(\\mathcal E(P)\\|\\sigma_P)\\,d\\mu(P)+\\frac{(T-d)\\log2}{d(d+1)}$; both terms on the right are $\\ge0$; $\\int S(\\mathcal E(P))\\,d\\mu=B_d$ holds if and only if the MIC is a SIC; and in that case $\\mathcal E(X)=(X+(\\operatorname{tr}X)I)/(d+1)$ for all $X\\in M_d(\\mathbb C)$.",
+     "motivation": "DeBrota and Stacey showed that the Haar-averaged output entropy of the Lüders channel of a MIC is at most $B_d$, with equality for SICs, and conjectured that only SICs attain it. This would give an entropic characterization of SICs, so that the existence of a SIC in dimension $d$ is equivalent to the existence of a Lüders MIC saturating the bound.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, resolving Conjecture 1 (Section III, after Theorem 2) of DeBrota and Stacey (Phys. Rev. A 100, 062327, 2019). It uses DeBrota–Stacey Lemma 1 (Haar second moment), Theorem 1 (channel characterization) and Theorem 2 (the bound and its attainment by SICs), and relates to Pandey–Paulsen–Prakash–Rahaman Theorem III.2 / Corollary III.3.",
+     "contribution": "The proof establishes an exact deficit identity: the gap to $B_d$ is an averaged relative entropy to $\\sigma_P$ plus a rank defect $(T-d)\\log2/(d(d+1))$. The Haar second moment $\\int P\\otimes P\\,d\\mu=(I+F)/(d(d+1))$ evaluates the averaged quantities. Nonnegativity of relative entropy and the inequality $(\\operatorname{tr}A)^2\\ge\\operatorname{tr}A^2$ (equality iff rank one) show both terms are nonnegative. Vanishing of both forces rank-one effects and the depolarizing channel, hence a SIC."
+    },
+    "zh": {
+     "title": "Lüders MIC 的熵饱和当且仅当其为 SIC",
+     "statement": "设 $d\\ge1$。MIC（极小信息完备测量）是 $d\\times d$ 复半正定矩阵族 $(E_i)_{i=1}^{d^2}$，在 $\\mathbb C$ 上线性无关，且 $\\sum_iE_i=I$。令 $A_i=\\sqrt{E_i}$（正平方根），其 Lüders 信道为 $\\mathcal E(X)=\\sum_iA_iXA_i$。SIC 是满足 $E_i=\\Pi_i/d$（$\\Pi_i$ 为秩一正交投影）且 $\\operatorname{tr}(E_iE_j)=(d\\delta_{ij}+1)/(d^2(d+1))$ 的 MIC。记 $S(\\rho)=-\\operatorname{tr}\\rho\\log\\rho$（约定 $0\\log0=0$，自然对数），$D(\\rho\\|\\sigma)=\\operatorname{tr}\\rho(\\log\\rho-\\log\\sigma)$，$B_d=\\log(d+1)-\\frac{2\\log2}{d+1}$，$T=\\sum_i(\\operatorname{tr}A_i)^2$，$\\sigma_P=(I+P)/(d+1)$，$\\mu$ 为纯态 $P=|\\psi\\rangle\\langle\\psi|$ 上归一化的酉不变测度。则对每个 MIC（不假设无偏或协变）：$B_d-\\int S(\\mathcal E(P))\\,d\\mu(P)=\\int D(\\mathcal E(P)\\|\\sigma_P)\\,d\\mu(P)+\\frac{(T-d)\\log2}{d(d+1)}$；右端两项均 $\\ge0$；$\\int S(\\mathcal E(P))\\,d\\mu=B_d$ 当且仅当该 MIC 是 SIC；此时对所有 $X\\in M_d(\\mathbb C)$ 有 $\\mathcal E(X)=(X+(\\operatorname{tr}X)I)/(d+1)$。",
+     "motivation": "DeBrota 与 Stacey 证明了 MIC 的 Lüders 信道的 Haar 平均输出熵至多为 $B_d$，SIC 达到等号，并猜想只有 SIC 能达到。这给出 SIC 的一种熵刻画：维数 $d$ 中存在 SIC 等价于存在饱和该界的 Lüders MIC。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，解决了 DeBrota 与 Stacey（Phys. Rev. A 100, 062327, 2019）第 III 节定理 2 之后的猜想 1。证明使用了 DeBrota–Stacey 的引理 1（Haar 二阶矩）、定理 1（信道刻画）和定理 2（该界及 SIC 达到该界），并与 Pandey–Paulsen–Prakash–Rahaman 的定理 III.2 / 推论 III.3 相关。",
+     "contribution": "证明建立了精确的亏损恒等式：与 $B_d$ 的差等于对 $\\sigma_P$ 的平均相对熵加上秩亏损项 $(T-d)\\log2/(d(d+1))$。Haar 二阶矩 $\\int P\\otimes P\\,d\\mu=(I+F)/(d(d+1))$ 用于计算平均量。由相对熵的非负性及不等式 $(\\operatorname{tr}A)^2\\ge\\operatorname{tr}A^2$（当且仅当秩一时取等）得两项非负。两项同时为零则迫使效应为秩一且信道为去极化信道，从而是 SIC。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the paper's central theorem, resolving the DeBrota–Stacey conjecture, and the other targets build on it.",
+     "zh": "这是本文的核心定理，解决了 DeBrota–Stacey 猜想，其余目标都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `isMIC` (d^2 PSD matrices, `LinearIndependent ℂ E`, `∑ E i = 1`) and `isSIC` (`E i = (1/d)•P` with rank-one orthogonal projector P and `tr(E_i E_j) = (dδ_ij+1)/(d^2(d+1))`) are exactly the source definitions (note.tex l.55-65), and `Bd`, `Tsum`, `sigmaP`, `luders` (via Hermitian cfc square root) match l.59, l.70-71. `vnEntropy` = Σ negMulLog(eigenvalues) is -tr ρ log ρ with 0 log 0 = 0, and `relEnt` = re tr(ρ(log ρ − log σ)) is correct for singular ρ because Real.log 0 = 0 gives ρ·log ρ = cfc(x log x). `haarAvg` averages f(xx*/‖x‖²) over the Lebesgue unit ball of ℂ^d ≅ ℝ^{2d}. Radial projection gives the O(2d)-invariant sphere measure, whose push-forward is the unique unitarily invariant probability on pure states. The integrands are continuous off x = 0, so the Bochner integral is the true value. The conjunction gives the identity (eq:gap), nonnegativity of both terms, `haarAvg S = Bd ↔ isSIC E` (the given MIC, not merely existence of a SIC) and the depolarizing form (eq:depol) at equality, with d ≥ 1 as in 'positive finite dimension'."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "9d67d424222e9d756c8fa8b21538c897947678a6768915ad32e79ea1f3756e48",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "9423f73e122b88fa047f98bf92bd25a1870a1ef37490587f0844b790bbf6b202",
+    "audit_sha256": "4e1154990b4a769cab1313a5a9ebf5b8630a89be58ed7eb38e6090ddeeaf2b3d"
+   }
+  },
+  {
+   "id": "direct-78ea478ca59f14b1ffbddfa8",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 8403..8625 sha256 97a0df4f3bd3dd648994ab671418301ca61ff98e588d9015a966565a042d25f3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel). Junk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\nopen Classical in\n/-- von Neumann entropy `S(ρ) = -tr(ρ log ρ)` with `0 log 0 = 0`, natural log. -/\nnoncomputable def vnEntropy {n : Type} [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `B_d = log(d+1) - 2 log 2/(d+1)`. -/\nnoncomputable def Bd (d : ℕ) : ℝ := Real.log ((d : ℝ) + 1) - 2 * Real.log 2 / ((d : ℝ) + 1)\n\n/-- rank-one orthogonal projector (pure projector). -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- swap operator `F(x ⊗ y) = y ⊗ x` on `ℂ^d ⊗ ℂ^d`. -/\ndef swapF (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0\n\n/-- Kronecker (tensor) product `A ⊗ B`. -/\ndef kron {d : ℕ} (A B : Mat d) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  kroneckerMap (· * ·) A B\n\n/-- Hypotheses of Corollary 2: pure projectors `P_j`, weights `w_j > 0`, `∑ w_j = 1`,\n`∑_j w_j P_j ⊗ P_j = (I + F)/(d(d+1))`. -/\ndef isWeightedDesign {d N : ℕ} (P : Fin N → Mat d) (w : Fin N → ℝ) : Prop :=\n  (∀ j, isRankOneProj (P j)) ∧ (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧\n  ∑ j, (w j : ℂ) • kron (P j) (P j) =\n    ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + swapF d)\n\n/-- Corollary 2: finite weighted two-design test for SICs. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ N : ℕ, ∀ P : Fin N → Mat d, ∀ w : Fin N → ℝ, isWeightedDesign P w →\n    ∀ E : Fin (d ^ 2) → Mat d, isMIC E →\n      (∑ j, w j * vnEntropy (luders E (P j)) ≤ Bd d) ∧\n      (∑ j, w j * vnEntropy (luders E (P j)) = Bd d ↔ isSIC E)\n",
+   "target_sha256": "6952444a505d049da3560c51fb20180ada0ae579c7b25db252884caa3fabfeb7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6952444a505d049da3560c51fb20180ada0ae579c7b25db252884caa3fabfeb7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:15.214993817Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (MIC, Lüders channel, SIC, $S$, $B_d$). $F$ is the swap $F(x\\otimes y)=y\\otimes x$ on $\\mathbb C^d\\otimes\\mathbb C^d$; pure projectors are rank-one orthogonal projectors; $P\\otimes P$ is the Kronecker product.",
+     "domains": "$d\\ge1$, $N\\in\\mathbb N$, $P_j\\in M_d(\\mathbb C)$, $w_j\\in\\mathbb R$, $E:\\{1..d^2\\}\\to M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge1$, all $N$, all pure projectors $P_1..P_N$ and weights $w$ satisfying the design hypotheses, for all MICs $E$: bound and (equality iff SIC).",
+     "assumptions": "$P_j$ rank-one orthogonal projectors; $w_j>0$; $\\sum_jw_j=1$; $\\sum_jw_jP_j\\otimes P_j=(I+F)/(d(d+1))$; $E$ is a MIC.",
+     "conclusions": "$\\sum_jw_jS(\\mathcal E(P_j))\\le B_d$, with equality iff $E$ is a SIC.",
+     "boundaries": "Equality case is the iff; $d=1$ included (single design point $P_1=I$, $w_1=1$).",
+     "nonvacuity": "Source: 'any SIC or complete set of mutually unbiased bases used as an input two-design gives the same test'; e.g. $d=2$ with the four tetrahedral states, weights $1/4$, and the tetrahedral SIC as MIC (equality) or a non-SIC MIC (strict).",
+     "why_useful": "Replaces the Haar integral by a finite weighted sum, giving a finite, checkable entropic test for whether a MIC is a SIC.",
+     "prerequisites": "Theorem 1 (c1) argument: the second moment of $a(P)=\\operatorname{tr}(P\\mathcal E(P))$ is reproduced by the design; spanning of Hermitian matrices by design projectors; coefficient argument (eq. coeff)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A finite weighted two-design suffices to test whether a MIC is a SIC",
+     "statement": "Let $d\\ge1$, with MIC, Lüders channel $\\mathcal E$, SIC, $S$ and $B_d$ as in the main theorem. Let $F$ be the swap on $\\mathbb C^d\\otimes\\mathbb C^d$. Let $P_1,\\dots,P_N$ be rank-one orthogonal projectors and $w_j>0$ with $\\sum_jw_j=1$ and $\\sum_jw_jP_j\\otimes P_j=\\frac{I+F}{d(d+1)}$. Then for every MIC, $\\sum_jw_jS(\\mathcal E(P_j))\\le B_d$, with equality if and only if the MIC is a SIC.",
+     "motivation": "The Haar integral in the main theorem is not directly computable. Since only second moments of the inputs enter, a finite weighted two-design gives a finite, checkable entropic test for SICs. A SIC or a complete set of mutually unbiased bases can serve as the input design.",
+     "credit": "Proved by Ma and Zhang in this note. The weighted two-designs used are as in Scott (J. Phys. A 39, 2006, Section II). It extends the main theorem answering DeBrota–Stacey's conjecture.",
+     "contribution": "The proof reruns the argument of the main theorem with the design in place of the Haar measure. The design reproduces the second moment of $a(P)=\\operatorname{tr}(P\\mathcal E(P))$, which gives the same deficit identity. Since the design projectors span the Hermitian matrices, the equality case again forces the SIC conditions."
+    },
+    "zh": {
+     "title": "有限加权二设计足以检验 MIC 是否为 SIC",
+     "statement": "设 $d\\ge1$，MIC、Lüders 信道 $\\mathcal E$、SIC、$S$、$B_d$ 同主定理。$F$ 为 $\\mathbb C^d\\otimes\\mathbb C^d$ 上的交换（swap）算子。设 $P_1,\\dots,P_N$ 为秩一正交投影，$w_j>0$，$\\sum_jw_j=1$ 且 $\\sum_jw_jP_j\\otimes P_j=\\frac{I+F}{d(d+1)}$。则对每个 MIC，$\\sum_jw_jS(\\mathcal E(P_j))\\le B_d$，且等号成立当且仅当该 MIC 是 SIC。",
+     "motivation": "主定理中的 Haar 积分不便直接计算。由于只涉及输入的二阶矩，有限加权二设计即给出 SIC 的有限、可检验的熵判据。SIC 或完备的互无偏基集均可作为输入设计。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。所用加权二设计同 Scott（J. Phys. A 39, 2006，第 II 节）。它推广了回答 DeBrota–Stacey 猜想的主定理。",
+     "contribution": "证明以设计代替 Haar 测度，重复主定理的论证。设计复现了 $a(P)=\\operatorname{tr}(P\\mathcal E(P))$ 的二阶矩，从而得到同样的亏损恒等式。由于设计投影张成 Hermitian 矩阵空间，等号情形同样迫使 SIC 条件成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a direct variant of the main theorem with a finite sum, so it is best read after the main theorem.",
+     "zh": "它是主定理的有限和版本，宜在主定理之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7e5694c7c96089c882e47751"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`isWeightedDesign` encodes exactly the hypotheses of Corollary 2 (note.tex l.183-187). These are rank-one orthogonal projectors, w_j > 0, Σw_j = 1, and Σ w_j P_j⊗P_j = (I+F)/(d(d+1)). `swapF` has entries δ_{p1,q2}δ_{p2,q1}, which is the swap F(x⊗y) = y⊗x, and `kron` is the Kronecker product. The conclusion gives both the bound Σ w_j S(E(P_j)) ≤ B_d and the iff with `isSIC E` for every MIC, as in the source. The hypotheses are satisfiable, for example by tetrahedral states with weights 1/4 in d = 2."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "f1c72ab449ff91344a32dc3cf6e6f2ec26a9b341475b9772bd0d8652628bf52c",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "b8a79084555a71f1b18bcd9c85516719d25c1b41984b19df66643e3c0215484c",
+    "audit_sha256": "de9b0eddde4a0bf30b243622a9249e6862d30ec815b5f30b78eaa88b37de7d4d"
+   }
+  },
+  {
+   "id": "direct-a0582ce863a751812c39b004",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 9525..9759 sha256 e29b9373b81b4ed2b9389d81348221160f8b204a58e8f285f2396a07b99ec3ac"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel). Junk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\nopen Classical in\n/-- von Neumann entropy `S(ρ) = -tr(ρ log ρ)` with `0 log 0 = 0`, natural log. -/\nnoncomputable def vnEntropy {n : Type} [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `T = ∑_i (tr A_i)^2`, `A_i = √E_i` (tr A_i is real for Hermitian A_i). -/\nnoncomputable def Tsum {d m : ℕ} (E : Fin m → Mat d) : ℝ :=\n  ∑ i, (trace (hfun Real.sqrt (E i))).re ^ 2\n\n/-- `B_d = log(d+1) - 2 log 2/(d+1)`. -/\nnoncomputable def Bd (d : ℕ) : ℝ := Real.log ((d : ℝ) + 1) - 2 * Real.log 2 / ((d : ℝ) + 1)\n\n/-- squared Euclidean norm of a vector of `ℂ^d`. -/\nnoncomputable def nsq {d : ℕ} (x : Fin d → ℂ) : ℝ := ∑ i, ‖x i‖ ^ 2\n\n/-- the pure state `P = |ψ⟩⟨ψ|`, `ψ = x/‖x‖`. -/\nnoncomputable def pureProj {d : ℕ} (x : Fin d → ℂ) : Mat d :=\n  ((nsq x)⁻¹ : ℂ) • vecMulVec x (star x)\n\n/-- Euclidean unit ball of `ℂ^d ≅ ℝ^{2d}`. -/\ndef unitBall (d : ℕ) : Set (Fin d → ℂ) := {x | nsq x ≤ 1}\n\n/-- `∫ f(P) dμ(P)` for the normalized unitarily invariant measure `μ` on pure states:\nthe radial projection of the uniform (Lebesgue) probability on the Euclidean unit ball of\n`ℂ^d ≅ ℝ^{2d}` is the uniform measure on the unit sphere, whose image under\n`ψ ↦ |ψ⟩⟨ψ|` is `μ`. -/\nnoncomputable def haarAvg (d : ℕ) (f : Mat d → ℝ) : ℝ :=\n  (∫ x in unitBall d, f (pureProj x)) / (volume (unitBall d)).toReal\n\n/-- `σ_P = (I + P)/(d+1)`. -/\nnoncomputable def sigmaP {d : ℕ} (P : Mat d) : Mat d := ((1 : ℂ) / ((d : ℂ) + 1)) • (1 + P)\n\n/-- squared Hilbert–Schmidt norm `‖M‖_HS^2 = ∑_{a,b} |M_{ab}|^2`. -/\nnoncomputable def hsSq {d : ℕ} (M : Mat d) : ℝ := ∑ a, ∑ b, ‖M a b‖ ^ 2\n\n/-- rank-one orthogonal projector (pure projector). -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- swap operator `F(x ⊗ y) = y ⊗ x` on `ℂ^d ⊗ ℂ^d`. -/\ndef swapF (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0\n\n/-- Kronecker (tensor) product `A ⊗ B`. -/\ndef kron {d : ℕ} (A B : Mat d) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  kroneckerMap (· * ·) A B\n\n/-- Hypotheses of Corollary 2: pure projectors `P_j`, weights `w_j > 0`, `∑ w_j = 1`,\n`∑_j w_j P_j ⊗ P_j = (I + F)/(d(d+1))`. -/\ndef isWeightedDesign {d N : ℕ} (P : Fin N → Mat d) (w : Fin N → ℝ) : Prop :=\n  (∀ j, isRankOneProj (P j)) ∧ (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧\n  ∑ j, (w j : ℂ) • kron (P j) (P j) =\n    ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + swapF d)\n\n/-- Corollary 3: quantitative stability, for Haar inputs and for weighted two-designs. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ E : Fin (d ^ 2) → Mat d, isMIC E →\n    (let Δ := Bd d - haarAvg d (fun P => vnEntropy (luders E P))\n     0 ≤ Tsum E - d ∧\n     Tsum E - d ≤ (d : ℝ) * ((d : ℝ) + 1) / Real.log 2 * Δ ∧\n     haarAvg d (fun P => hsSq (luders E P - sigmaP P)) ≤ 2 * Δ) ∧\n    ∀ N : ℕ, ∀ P : Fin N → Mat d, ∀ w : Fin N → ℝ, isWeightedDesign P w →\n      (let Δw := Bd d - ∑ j, w j * vnEntropy (luders E (P j))\n       0 ≤ Tsum E - d ∧\n       Tsum E - d ≤ (d : ℝ) * ((d : ℝ) + 1) / Real.log 2 * Δw ∧\n       ∑ j, w j * hsSq (luders E (P j) - sigmaP (P j)) ≤ 2 * Δw)\n",
+   "target_sha256": "3998cd064c58ec6e5da1d2ca169c0a22de206ac81320fdc6f483b41366e5ba0c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3998cd064c58ec6e5da1d2ca169c0a22de206ac81320fdc6f483b41366e5ba0c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:24.904029368Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 and c2. $\\|M\\|_{HS}^2=\\sum_{a,b}|M_{ab}|^2$. For a weighted design $(P_j,w_j)$ (c2), $\\Delta_w=B_d-\\sum_jw_jS(\\mathcal E(P_j))$.",
+     "domains": "$d\\ge1$; MIC $E$; designs as in c2.",
+     "quantifiers": "For all $d\\ge1$, all MICs $E$: the Haar estimates; and for all weighted designs $(P,w)$: the same estimates with $\\Delta_w$ and the weighted sum.",
+     "assumptions": "$E$ is a MIC (the setting of Theorem 1); for the second part, $(P,w)$ satisfies the hypotheses of Corollary 2.",
+     "conclusions": "$0\\le T-d\\le\\frac{d(d+1)}{\\log 2}\\Delta$ and $\\int\\|\\mathcal E(P)-\\sigma_P\\|_{HS}^2d\\mu\\le2\\Delta$; also $0\\le T-d\\le\\frac{d(d+1)}{\\log2}\\Delta_w$ and $\\sum_jw_j\\|\\mathcal E(P_j)-\\sigma_{P_j}\\|_{HS}^2\\le2\\Delta_w$.",
+     "boundaries": "$\\Delta=0$ forces $T=d$ and $\\mathcal E(P)=\\sigma_P$ a.e. (SIC case); $d=1$ included.",
+     "nonvacuity": "Every MIC satisfies the hypotheses; the source exhibits a full-rank qubit MIC with strictly positive deficit, so the bounds are not trivially $0\\le0$.",
+     "why_useful": "Makes the SIC characterization robust: near-saturation implies near-rank-one effects and near-SIC channel action, with no dimension-dependent constant in the HS bound.",
+     "prerequisites": "Deficit identity of c1 (and its design version c2); the Pinsker-type bound $D(\\rho\\|\\sigma)\\ge\\frac12\\operatorname{tr}(\\rho-\\sigma)^2$ proved via $r\\log(r/s)-r+s\\ge\\frac12(r-s)^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Stability: the entropy deficit controls the rank defect and distance to the SIC channel",
+     "statement": "Let $E$ be a MIC in dimension $d\\ge1$ and $\\Delta=B_d-\\int S(\\mathcal E(P))\\,d\\mu(P)$. Then $0\\le T-d\\le\\frac{d(d+1)}{\\log2}\\Delta$ and $\\int\\|\\mathcal E(P)-\\sigma_P\\|_{HS}^2\\,d\\mu(P)\\le2\\Delta$, where $\\|M\\|_{HS}^2=\\sum_{a,b}|M_{ab}|^2$. Both estimates also hold for the weighted average over a weighted two-design $(P_j,w_j)$ as in the finite-design theorem, with $\\Delta_w=B_d-\\sum_jw_jS(\\mathcal E(P_j))$ and $\\sum_jw_j\\|\\mathcal E(P_j)-\\sigma_{P_j}\\|_{HS}^2\\le2\\Delta_w$.",
+     "motivation": "Characterizing SICs by exact saturation is fragile. A quantitative version shows that near-saturation forces near-rank-one effects and a channel close to the SIC channel, with no dimension-dependent constant in the Hilbert–Schmidt bound.",
+     "credit": "Proved by Ma and Zhang in this note, as a consequence of their deficit identity.",
+     "contribution": "Both terms of the deficit identity are nonnegative, so each is at most $\\Delta$. The rank-defect term gives the bound on $T-d$ directly. A Pinsker-type inequality $D(\\rho\\|\\sigma)\\ge\\frac12\\operatorname{tr}(\\rho-\\sigma)^2$, proved from $r\\log(r/s)-r+s\\ge\\frac12(r-s)^2$, bounds the averaged Hilbert–Schmidt distance. The same argument works for the design version."
+    },
+    "zh": {
+     "title": "稳定性：熵亏损控制秩亏损及与 SIC 信道的距离",
+     "statement": "设 $E$ 为维数 $d\\ge1$ 的 MIC，$\\Delta=B_d-\\int S(\\mathcal E(P))\\,d\\mu(P)$。则 $0\\le T-d\\le\\frac{d(d+1)}{\\log2}\\Delta$ 且 $\\int\\|\\mathcal E(P)-\\sigma_P\\|_{HS}^2\\,d\\mu(P)\\le2\\Delta$，其中 $\\|M\\|_{HS}^2=\\sum_{a,b}|M_{ab}|^2$。对有限设计定理中的加权二设计 $(P_j,w_j)$，这两个估计对加权平均同样成立：令 $\\Delta_w=B_d-\\sum_jw_jS(\\mathcal E(P_j))$，则 $0\\le T-d\\le\\frac{d(d+1)}{\\log2}\\Delta_w$ 且 $\\sum_jw_j\\|\\mathcal E(P_j)-\\sigma_{P_j}\\|_{HS}^2\\le2\\Delta_w$。",
+     "motivation": "以精确饱和刻画 SIC 较为脆弱。定量版本表明近饱和迫使效应近似秩一、信道接近 SIC 信道，且 Hilbert–Schmidt 界中没有依赖维数的常数。",
+     "credit": "由 Ma 与 Zhang 在本文中证明，是其亏损恒等式的推论。",
+     "contribution": "亏损恒等式的两项均非负，故各自不超过 $\\Delta$。秩亏损项直接给出 $T-d$ 的界。由 $r\\log(r/s)-r+s\\ge\\frac12(r-s)^2$ 证明的 Pinsker 型不等式 $D(\\rho\\|\\sigma)\\ge\\frac12\\operatorname{tr}(\\rho-\\sigma)^2$ 控制平均 Hilbert–Schmidt 距离。设计版本的论证相同。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the deficit identity, readable once the main theorem and its design version are known.",
+     "zh": "它是亏损恒等式的简短推论，了解主定理及其设计版本后即可阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7e5694c7c96089c882e47751"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-78ea478ca59f14b1ffbddfa8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Δ is defined as B_d − haarAvg S, exactly as in the source (l.212). The statement gives 0 ≤ T−d ≤ d(d+1)/log 2·Δ and ∫‖E(P)−σ_P‖²_HS dμ ≤ 2Δ, with `hsSq` the sum of squared entry moduli, i.e. the squared Hilbert–Schmidt norm. The second conjunct repeats both estimates for every weighted design of Corollary 2 with Δ_w = B_d − Σ w_j S(E(P_j)), matching 'Both estimates also hold for the weighted average'. Hypotheses (d ≥ 1, MIC) are those of Theorem 1, with none added or dropped."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "cb0d9468504c8ac8d0cd33828dd4b071dac4eabc09ef35938e9609e65ff4d533",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "6f536efc08a95c0631608d17fb657df3f9a1069673f9d20261fb41683da9aa1d",
+    "audit_sha256": "68f83aa8b1ac742a877869a15d5794d7b40c44ee94f57a6eb98b6450b8608117"
+   }
+  },
+  {
+   "id": "direct-4e472ec293ec042cdb2274d4",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 10452..10971 sha256 1e025cdb4d4b45aeb745ff20bd7b74deef4a27acac8824dc1ea57544c819527b"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel) and the matrix logarithm in `D(ρ‖σ)`.\nJunk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\nopen Classical in\n/-- von Neumann entropy `S(ρ) = -tr(ρ log ρ)` with `0 log 0 = 0`, natural log. -/\nnoncomputable def vnEntropy {n : Type} [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n/-- Relative entropy `D(ρ‖σ) = tr ρ (log ρ - log σ)` (source, Section 2). Since\n`Real.log 0 = 0`, `ρ log ρ` is computed correctly for singular `ρ`. -/\nnoncomputable def relEnt {n : Type} [Fintype n] [DecidableEq n] (ρ σ : Matrix n n ℂ) : ℝ :=\n  (trace (ρ * (hfun Real.log ρ - hfun Real.log σ))).re\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `T = ∑_i (tr A_i)^2`, `A_i = √E_i` (tr A_i is real for Hermitian A_i). -/\nnoncomputable def Tsum {d m : ℕ} (E : Fin m → Mat d) : ℝ :=\n  ∑ i, (trace (hfun Real.sqrt (E i))).re ^ 2\n\n/-- `B_d = log(d+1) - 2 log 2/(d+1)`. -/\nnoncomputable def Bd (d : ℕ) : ℝ := Real.log ((d : ℝ) + 1) - 2 * Real.log 2 / ((d : ℝ) + 1)\n\n/-- squared Euclidean norm of a vector of `ℂ^d`. -/\nnoncomputable def nsq {d : ℕ} (x : Fin d → ℂ) : ℝ := ∑ i, ‖x i‖ ^ 2\n\n/-- the pure state `P = |ψ⟩⟨ψ|`, `ψ = x/‖x‖`. -/\nnoncomputable def pureProj {d : ℕ} (x : Fin d → ℂ) : Mat d :=\n  ((nsq x)⁻¹ : ℂ) • vecMulVec x (star x)\n\n/-- Euclidean unit ball of `ℂ^d ≅ ℝ^{2d}`. -/\ndef unitBall (d : ℕ) : Set (Fin d → ℂ) := {x | nsq x ≤ 1}\n\n/-- `∫ f(P) dμ(P)` for the normalized unitarily invariant measure `μ` on pure states:\nthe radial projection of the uniform (Lebesgue) probability on the Euclidean unit ball of\n`ℂ^d ≅ ℝ^{2d}` is the uniform measure on the unit sphere, whose image under\n`ψ ↦ |ψ⟩⟨ψ|` is `μ`. -/\nnoncomputable def haarAvg (d : ℕ) (f : Mat d → ℝ) : ℝ :=\n  (∫ x in unitBall d, f (pureProj x)) / (volume (unitBall d)).toReal\n\n/-- `σ_P = (I + P)/(d+1)`. -/\nnoncomputable def sigmaP {d : ℕ} (P : Mat d) : Mat d := ((1 : ℂ) / ((d : ℂ) + 1)) • (1 + P)\n\n/-- rank-one orthogonal projector (pure projector). -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- swap operator `F(x ⊗ y) = y ⊗ x` on `ℂ^d ⊗ ℂ^d`. -/\ndef swapF (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0\n\n/-- Kronecker (tensor) product `A ⊗ B`. -/\ndef kron {d : ℕ} (A B : Mat d) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  kroneckerMap (· * ·) A B\n\n/-- positive input two-design: pure projectors `P_j`, weights `w_j > 0`, `∑ w_j = 1`,\n`∑_j w_j P_j ⊗ P_j = (I + F)/(d(d+1))` (Corollary 2 hypotheses). -/\ndef isWeightedDesign {d N : ℕ} (P : Fin N → Mat d) (w : Fin N → ℝ) : Prop :=\n  (∀ j, isRankOneProj (P j)) ∧ (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧\n  ∑ j, (w j : ℂ) • kron (P j) (P j) =\n    ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + swapF d)\n\n/-- finite POVM of nonzero positive effects summing to `I` (no independence, any count). -/\ndef isPOVM {d m : ℕ} (E : Fin m → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef ∧ E i ≠ 0) ∧ ∑ i, E i = 1\n\n/-- Equality condition of Corollary 4: `E_i = c_i Π_i`, `c_i > 0`, `Π_i` rank-one projectors,\nand `∑_i (c_i/d) Π_i ⊗ Π_i = (I + F)/(d(d+1))`. -/\ndef isWeightedProjDesignPOVM {d m : ℕ} (E : Fin m → Mat d) : Prop :=\n  ∃ c : Fin m → ℝ, ∃ Pi : Fin m → Mat d,\n    (∀ i, 0 < c i ∧ isRankOneProj (Pi i) ∧ E i = (c i : ℂ) • Pi i) ∧\n    ∑ i, ((c i / (d : ℝ) : ℝ) : ℂ) • kron (Pi i) (Pi i) =\n      ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + swapF d)\n\n/-- Corollary 4 (arbitrary finite POVMs). -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ m : ℕ, ∀ E : Fin m → Mat d, isPOVM E →\n    -- Haar inputs: deficit identity and bound\n    (Bd d - haarAvg d (fun P => vnEntropy (luders E P))\n        = haarAvg d (fun P => relEnt (luders E P) (sigmaP P))\n          + (Tsum E - d) * Real.log 2 / ((d : ℝ) * ((d : ℝ) + 1))) ∧\n    haarAvg d (fun P => vnEntropy (luders E P)) ≤ Bd d ∧\n    (haarAvg d (fun P => vnEntropy (luders E P)) = Bd d ↔ isWeightedProjDesignPOVM E) ∧\n    -- positive input two-designs: deficit identity, bound, same equality condition\n    (∀ N : ℕ, ∀ P : Fin N → Mat d, ∀ w : Fin N → ℝ, isWeightedDesign P w →\n      (Bd d - ∑ j, w j * vnEntropy (luders E (P j))\n          = ∑ j, w j * relEnt (luders E (P j)) (sigmaP (P j))\n            + (Tsum E - d) * Real.log 2 / ((d : ℝ) * ((d : ℝ) + 1))) ∧\n      ∑ j, w j * vnEntropy (luders E (P j)) ≤ Bd d ∧\n      (∑ j, w j * vnEntropy (luders E (P j)) = Bd d ↔ isWeightedProjDesignPOVM E)) ∧\n    -- cardinality: equality needs `m ≥ d^2`, and at `m = d^2` the POVM is a SIC\n    (haarAvg d (fun P => vnEntropy (luders E P)) = Bd d → d ^ 2 ≤ m) ∧\n    (haarAvg d (fun P => vnEntropy (luders E P)) = Bd d → m = d ^ 2 → isSIC E)\n",
+   "target_sha256": "e54f94b1285118608bdbc97fdfc2d6dd7b91610be35b94777988bb40e6cabfaa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e54f94b1285118608bdbc97fdfc2d6dd7b91610be35b94777988bb40e6cabfaa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:33.850197674Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c2, with the Lüders channel and $T$ defined for any finite family of effects. A finite POVM: nonzero PSD $E_1..E_m$ with $\\sum E_i=I$. 'Positive input two-design': $(P_j,w_j)$ as in c2. Equality condition: $E_i=c_i\\Pi_i$ with $c_i>0$, $\\Pi_i$ rank-one projectors, and $\\sum_i(c_i/d)\\Pi_i\\otimes\\Pi_i=(I+F)/(d(d+1))$.",
+     "domains": "$d\\ge1$, $m\\in\\mathbb N$, $E:\\{1..m\\}\\to M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge1$, $m$, POVMs $E$: Haar identity, Haar bound, Haar equality iff weighted design; for every positive input two-design: identity, bound, equality iff weighted design; Haar equality implies $m\\ge d^2$; Haar equality and $m=d^2$ imply $E$ is a SIC.",
+     "assumptions": "Each $E_i$ PSD and nonzero; $\\sum_iE_i=I$. No linear independence, no count assumption.",
+     "conclusions": "Identity (gap) and $\\int S\\le B_d$ (and the same for any positive input two-design); equality iff $E_i=c_i\\Pi_i$ ($c_i>0$, rank-one) with $\\sum_i(c_i/d)\\Pi_i\\otimes\\Pi_i=(I+F)/(d(d+1))$; equality forces $m\\ge d^2$; at $m=d^2$ equality makes $E$ a SIC.",
+     "boundaries": "$m=d^2$ is the boundary case (SIC). $d=1$: $m$ effects $c_i\\cdot 1$ with $\\sum c_i=1$ always satisfy the design condition and give $B_1=0$.",
+     "nonvacuity": "Source verify.py: a six-effect qubit design (equality with $m=6>4$); any SIC (equality with $m=d^2$); full-rank qubit MIC with strictly positive deficit.",
+     "why_useful": "Shows that the entropy identity selects exactly the tight (weighted projective two-design) rank-one POVMs of Scott, recovering minimal-cardinality SICs.",
+     "prerequisites": "c1 deficit identity and its zero case (which do not use independence or count); c2 design spanning argument; Scott, Theorem 4 and Proposition 12 (tight measurements)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Arbitrary finite POVMs: equality exactly for weighted projective two-designs",
+     "statement": "Let $E_1,\\dots,E_m$ be nonzero positive semidefinite $d\\times d$ matrices with $\\sum_iE_i=I$; linear independence and $m=d^2$ are not assumed. The Lüders channel and $T$ are defined as before. Then the entropy deficit identity and the bound $\\int S(\\mathcal E(P))\\,d\\mu\\le B_d$ hold, and also hold for any positive input two-design $(P_j,w_j)$. Equality holds exactly when $E_i=c_i\\Pi_i$ with $c_i>0$ and $\\Pi_i$ rank-one projectors satisfying $\\sum_i\\frac{c_i}{d}\\Pi_i\\otimes\\Pi_i=\\frac{I+F}{d(d+1)}$, i.e. the normalized effects form a weighted projective two-design. Equality forces $m\\ge d^2$, and when $m=d^2$ the measurement is a SIC.",
+     "motivation": "It is natural to ask whether the restriction to minimal informationally complete measurements matters. This result shows the entropy identity selects exactly the tight rank-one POVMs, recovering SICs as the minimal-cardinality case.",
+     "credit": "Proved by Ma and Zhang in this note. The weighted-design condition and its minimal-cardinality SIC case are the standard tight-measurement results of Scott (J. Phys. A 39, 2006, Theorem 4 and Proposition 12), as the note states.",
+     "contribution": "The deficit identity and its zero case do not use linear independence or the count of effects, so they extend to arbitrary finite POVMs. Equality then forces rank-one effects and the second-moment condition, which is the weighted two-design condition. A counting argument gives $m\\ge d^2$, and at $m=d^2$ the design condition makes the POVM a SIC."
+    },
+    "zh": {
+     "title": "任意有限 POVM：等号恰当加权射影二设计时成立",
+     "statement": "设 $E_1,\\dots,E_m$ 为非零 $d\\times d$ 半正定矩阵，$\\sum_iE_i=I$；不假设线性无关，也不假设 $m=d^2$。Lüders 信道与 $T$ 的定义同前。则熵亏损恒等式及界 $\\int S(\\mathcal E(P))\\,d\\mu\\le B_d$ 成立，对任意正输入二设计 $(P_j,w_j)$ 亦成立。等号成立当且仅当 $E_i=c_i\\Pi_i$，其中 $c_i>0$，$\\Pi_i$ 为秩一投影，且 $\\sum_i\\frac{c_i}{d}\\Pi_i\\otimes\\Pi_i=\\frac{I+F}{d(d+1)}$，即归一化效应构成加权射影二设计。等号蕴含 $m\\ge d^2$，且当 $m=d^2$ 时该测量是 SIC。",
+     "motivation": "自然的问题是：限定为极小信息完备测量是否必要。该结果表明熵恒等式恰好选出紧的秩一 POVM，并以最小基数情形恢复 SIC。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。加权设计条件及其最小基数下的 SIC 情形是 Scott（J. Phys. A 39, 2006，定理 4 与命题 12）的标准紧测量结果，如本文所述。",
+     "contribution": "亏损恒等式及其零情形不使用线性无关性或效应个数，因而推广到任意有限 POVM。等号随后迫使效应为秩一并满足二阶矩条件，即加权二设计条件。计数论证给出 $m\\ge d^2$，而在 $m=d^2$ 时设计条件使该 POVM 成为 SIC。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It extends the main theorem to arbitrary POVMs and needs the equality analysis, the design spanning argument and Scott's tight-measurement theory.",
+     "zh": "它把主定理推广到任意 POVM，需要等号分析、设计张成论证及 Scott 的紧测量理论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7e5694c7c96089c882e47751"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-78ea478ca59f14b1ffbddfa8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`isPOVM` requires nonzero PSD effects summing to I, with no independence or count assumption (note.tex l.240-241). For Haar inputs and for every positive input two-design, the statement gives the deficit identity, the bound, and equality ↔ `isWeightedProjDesignPOVM`. That predicate means E_i = c_i Π_i with c_i > 0, Π_i rank-one, and Σ(c_i/d)Π_i⊗Π_i = (I+F)/(d(d+1)), exactly eq. (weighted). The final clauses 'Equality requires m ≥ d^2; at m = d^2 the measurement is a SIC' are encoded with Haar equality. By the stated iffs this is equivalent to design equality and to the weighted-design condition, so no reading is lost. `isSIC` on `Fin m` with m = d^2 is the source SIC notion."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "485d44ebd5faf042efe47a4a22d33a45cb28b1e039a96d78b57667b560175c53",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "0c9e285bbfe9454549f2faeb42abd275a5138535511e50e78f4f90938f6285d2",
+    "audit_sha256": "b29bd279d92cb1083db2735c1c52863a7c7074a492273ab255715f57b05c6cea"
+   }
+  },
+  {
+   "id": "direct-b3815185a394f841b5ade9b6",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 12229..12408 sha256 8090aea6cb5d2c5be9ef708a60ed35d890f2a3a805188840e785b0f577414461"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel). Junk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `T = ∑_i (tr A_i)^2`, `A_i = √E_i` (tr A_i is real for Hermitian A_i). -/\nnoncomputable def Tsum {d m : ℕ} (E : Fin m → Mat d) : ℝ :=\n  ∑ i, (trace (hfun Real.sqrt (E i))).re ^ 2\n\n/-- rank-one orthogonal projector. -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- Corollary 5 (depolarizing endpoint). -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 < d → ∀ E : Fin (d ^ 2) → Mat d, isMIC E → ∀ α : ℝ,\n    (∀ X : Mat d, luders E X =\n        (α : ℂ) • X + ((1 - α : ℝ) : ℂ) • ((trace X / (d : ℂ)) • (1 : Mat d))) →\n    Tsum E = 1 + ((d : ℝ) ^ 2 - 1) * α ∧\n    1 / ((d : ℝ) + 1) ≤ α ∧ α < 1 ∧\n    (α = 1 / ((d : ℝ) + 1) ↔ isSIC E)\n",
+   "target_sha256": "b078dc17919f9adc7d9196679869d2c029dbd6cbb614bbb38dad366786597c6a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b078dc17919f9adc7d9196679869d2c029dbd6cbb614bbb38dad366786597c6a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:43.620841640Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "MIC, Lüders channel, $T$, SIC as in c1.",
+     "domains": "$d\\in\\mathbb N$, $d>1$; MIC $E$; $\\alpha\\in\\mathbb R$.",
+     "quantifiers": "For all $d>1$, all MICs $E$, all $\\alpha$: if $\\mathcal E(X)=\\alpha X+(1-\\alpha)(\\operatorname{tr}X)I/d$ for all $X$, then the conclusions hold.",
+     "assumptions": "$d>1$; $E$ a MIC; its Lüders channel is the depolarizing map with parameter $\\alpha$.",
+     "conclusions": "$T=1+(d^2-1)\\alpha$, $1/(d+1)\\le\\alpha<1$, and $\\alpha=1/(d+1)$ iff $E$ is a SIC.",
+     "boundaries": "Lower endpoint $\\alpha=1/(d+1)$ attained exactly by SICs; upper endpoint $\\alpha=1$ excluded; $d=1$ excluded.",
+     "nonvacuity": "Any SIC (e.g. tetrahedral qubit SIC, Hesse qutrit SIC from verify.py) has depolarizing channel with $\\alpha=1/(d+1)$; DeBrota–Stacey give SIC-based constructions for intermediate $\\alpha$.",
+     "why_useful": "Recovers and sharpens DeBrota–Stacey's endpoint restriction for depolarizing Lüders MICs with an explicit formula for $T$.",
+     "prerequisites": "Eq. (haar) giving $\\int a(P)d\\mu=(T+d)/(d(d+1))$; rank inequality (eq. rank); $(\\operatorname{tr}A)^2\\le d\\operatorname{tr}A^2$; Theorem 1 (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Depolarizing Lüders MIC channels: the parameter is at least 1/(d+1), with equality for SICs",
+     "statement": "Let $d>1$ and let $E$ be a MIC whose Lüders channel is depolarizing: $\\mathcal E(X)=\\alpha X+(1-\\alpha)(\\operatorname{tr}X)I/d$ for all $X$, with $\\alpha$ real. Then $T=1+(d^2-1)\\alpha$ and $\\frac1{d+1}\\le\\alpha<1$. Moreover $\\alpha=\\frac1{d+1}$ if and only if $E$ is a SIC.",
+     "motivation": "DeBrota and Stacey studied MICs whose Lüders channel is depolarizing and an endpoint restriction on the depolarizing parameter. This result gives an explicit formula for $T$ and identifies exactly which MICs reach the lower endpoint.",
+     "credit": "Proved by Ma and Zhang in this note. It recovers the endpoint restriction of DeBrota–Stacey Section II. SIC-based constructions for intermediate parameters are DeBrota–Stacey's prior result.",
+     "contribution": "The Haar average of $a(P)=\\operatorname{tr}(P\\mathcal E(P))$ equals $(T+d)/(d(d+1))$, and for a depolarizing channel it also equals an explicit expression in $\\alpha$, which gives $T=1+(d^2-1)\\alpha$. The bounds on $T$ follow from the rank inequality $(\\operatorname{tr}A)^2\\ge\\operatorname{tr}A^2$ and $(\\operatorname{tr}A)^2\\le d\\operatorname{tr}A^2$. The lower endpoint $T=d$ is the rank-one case, which the main theorem identifies with SICs."
+    },
+    "zh": {
+     "title": "去极化 Lüders MIC 信道：参数至少为 1/(d+1)，等号恰为 SIC",
+     "statement": "设 $d>1$，$E$ 为 MIC，其 Lüders 信道是去极化信道：对所有 $X$，$\\mathcal E(X)=\\alpha X+(1-\\alpha)(\\operatorname{tr}X)I/d$，$\\alpha$ 为实数。则 $T=1+(d^2-1)\\alpha$ 且 $\\frac1{d+1}\\le\\alpha<1$。并且 $\\alpha=\\frac1{d+1}$ 当且仅当 $E$ 是 SIC。",
+     "motivation": "DeBrota 与 Stacey 研究了 Lüders 信道为去极化信道的 MIC 以及去极化参数的端点限制。该结果给出 $T$ 的显式公式，并确切指出哪些 MIC 达到下端点。",
+     "credit": "由 Ma 与 Zhang 在本文中证明。它恢复了 DeBrota–Stacey 第 II 节的端点限制；中间参数的基于 SIC 的构造是 DeBrota–Stacey 的已有结果。",
+     "contribution": "$a(P)=\\operatorname{tr}(P\\mathcal E(P))$ 的 Haar 平均等于 $(T+d)/(d(d+1))$，对去极化信道又等于 $\\alpha$ 的显式表达式，由此得 $T=1+(d^2-1)\\alpha$。$T$ 的界来自秩不等式 $(\\operatorname{tr}A)^2\\ge\\operatorname{tr}A^2$ 与 $(\\operatorname{tr}A)^2\\le d\\operatorname{tr}A^2$。下端点 $T=d$ 对应秩一情形，由主定理等同于 SIC。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete corollary about depolarizing channels, reachable after the main theorem.",
+     "zh": "关于去极化信道的具体推论，读过主定理后即可处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7e5694c7c96089c882e47751"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypothesis `luders E X = α•X + (1−α)•(tr X/d)•1` for all X, with d > 1 and E a MIC, is the source hypothesis (l.278-279). Real α is harmless because a Hermitian-preserving channel cannot be depolarizing with non-real α when d > 1. The conclusion T = 1+(d^2−1)α, 1/(d+1) ≤ α < 1, and α = 1/(d+1) ↔ isSIC E matches 'The lower endpoint occurs exactly for SICs'. The T formula agrees with eq. (haar): (T+d)/(d(d+1)) = α + (1−α)/d."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "bddbe3468dde0e9e563654cc78804258718983b331efe74e216448c2285aa4e4",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "9a5d8e6f0938b647fd9965a5719bd3b0588fe7d8b52459c7a6858f3afc55cfb4",
+    "audit_sha256": "1fab81183f6f9c9b8715baa02b8ae202b3b4cd5f26d47eaae16fcd9e53c657f8"
+   }
+  },
+  {
+   "id": "direct-d3708355a2f9e83521acf7f3",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 13016..13400 sha256 0a3319b4b1374e6c04837856c670a8b238083bed333c54f0deca201dc780e079"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel) and the matrix logarithm in `D(ρ‖σ)`.\nJunk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\nopen Classical in\n/-- von Neumann entropy `S(ρ) = -tr(ρ log ρ)` with `0 log 0 = 0`, natural log. -/\nnoncomputable def vnEntropy {n : Type} [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) : ℝ :=\n  if h : ρ.IsHermitian then ∑ i, Real.negMulLog (h.eigenvalues i) else 0\n\n/-- Relative entropy `D(ρ‖σ) = tr ρ (log ρ - log σ)` (source, Section 2). Since\n`Real.log 0 = 0`, `ρ log ρ` is computed correctly for singular `ρ`. -/\nnoncomputable def relEnt {n : Type} [Fintype n] [DecidableEq n] (ρ σ : Matrix n n ℂ) : ℝ :=\n  (trace (ρ * (hfun Real.log ρ - hfun Real.log σ))).re\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {d m : ℕ} (E : Fin m → Mat d) (X : Mat d) : Mat d :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\n/-- `T = ∑_i (tr A_i)^2`, `A_i = √E_i` (tr A_i is real for Hermitian A_i). -/\nnoncomputable def Tsum {d m : ℕ} (E : Fin m → Mat d) : ℝ :=\n  ∑ i, (trace (hfun Real.sqrt (E i))).re ^ 2\n\n/-- rank-one orthogonal projector. -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- swap operator `F(x ⊗ y) = y ⊗ x` on `ℂ^d ⊗ ℂ^d`. -/\ndef swapF (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0\n\n/-- Kronecker (tensor) product `A ⊗ B`. -/\ndef kron {d : ℕ} (A B : Mat d) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  kroneckerMap (· * ·) A B\n\n/-- finite POVM of nonzero positive effects summing to `I` (Corollary 4 hypotheses). -/\ndef isPOVM {d m : ℕ} (E : Fin m → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef ∧ E i ≠ 0) ∧ ∑ i, E i = 1\n\n/-- Weighted designs of Corollary 4: `E_i = c_i Π_i`, `c_i > 0`, `Π_i` rank-one projectors,\nand `∑_i (c_i/d) Π_i ⊗ Π_i = (I + F)/(d(d+1))`. -/\ndef isWeightedProjDesignPOVM {d m : ℕ} (E : Fin m → Mat d) : Prop :=\n  ∃ c : Fin m → ℝ, ∃ Pi : Fin m → Mat d,\n    (∀ i, 0 < c i ∧ isRankOneProj (Pi i) ∧ E i = (c i : ℂ) • Pi i) ∧\n    ∑ i, ((c i / (d : ℝ) : ℝ) : ℂ) • kron (Pi i) (Pi i) =\n      ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + swapF d)\n\n/-- `Φ = |Ω⟩⟨Ω|`, `|Ω⟩ = d^{-1/2} ∑_k |kk⟩`: entries `Φ_{(a,b),(c,e)} = δ_{ab} δ_{ce} / d`. -/\nnoncomputable def phiMax (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => if p.1 = p.2 ∧ q.1 = q.2 then 1 / (d : ℂ) else 0\n\n/-- `J = (id ⊗ 𝓔)(Φ) = (1/d) ∑_{a,c} |a⟩⟨c| ⊗ 𝓔(|a⟩⟨c|)`. -/\nnoncomputable def choiJ {d m : ℕ} (E : Fin m → Mat d) :\n    Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  fun p q => luders E (Matrix.single p.1 q.1 (1 : ℂ)) p.2 q.2 / (d : ℂ)\n\n/-- `τ = (I + dΦ)/[d(d+1)]`. -/\nnoncomputable def tauC (d : ℕ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  ((1 : ℂ) / ((d : ℂ) * ((d : ℂ) + 1))) • (1 + (d : ℂ) • phiMax d)\n\n/-- Corollary 6 (entropy exchange with exact deficit). -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d →\n    (∀ m : ℕ, ∀ E : Fin m → Mat d, isPOVM E →\n      (Real.log d + ((d : ℝ) - 1) / d * Real.log ((d : ℝ) + 1) - vnEntropy (choiJ E)\n          = relEnt (choiJ E) (tauC d) + (Tsum E - d) / (d : ℝ) ^ 2 * Real.log ((d : ℝ) + 1)) ∧\n      (vnEntropy (choiJ E) = Real.log d + ((d : ℝ) - 1) / d * Real.log ((d : ℝ) + 1) ↔\n        isWeightedProjDesignPOVM E)) ∧\n    (∀ E : Fin (d ^ 2) → Mat d, isMIC E →\n      (vnEntropy (choiJ E) = Real.log d + ((d : ℝ) - 1) / d * Real.log ((d : ℝ) + 1) ↔\n        isSIC E))\n",
+   "target_sha256": "774ee1f3b2e70f6cd650f9513d0334e9c843352444b555b617eeb1587a2c491f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "774ee1f3b2e70f6cd650f9513d0334e9c843352444b555b617eeb1587a2c491f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:09:52.381793787Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$|\\Omega\\rangle=d^{-1/2}\\sum_k|kk\\rangle$, $\\Phi=|\\Omega\\rangle\\langle\\Omega|$, $J=(\\mathrm{id}\\otimes\\mathcal E)(\\Phi)$ (Choi state of the Lüders channel), $\\tau=(I+d\\Phi)/(d(d+1))$; POVM, $T$, $S$, $D$, weighted design condition and SIC as in c1/c4.",
+     "domains": "$d\\ge1$; finite POVMs $E:\\{1..m\\}\\to M_d(\\mathbb C)$; MICs $E:\\{1..d^2\\}\\to M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge1$: for all $m$ and all POVMs $E$, the identity holds and ($S(J)=\\log d+\\frac{d-1}d\\log(d+1)$ iff weighted design); and for all MICs, equality iff SIC.",
+     "assumptions": "$E$ nonzero PSD effects summing to $I$ ('any finite POVM as above'); for the last clause, $E$ a MIC.",
+     "conclusions": "$\\log d+\\frac{d-1}{d}\\log(d+1)-S(J)=D(J\\|\\tau)+\\frac{T-d}{d^2}\\log(d+1)$; equality ($S(J)=\\log d+\\frac{d-1}{d}\\log(d+1)$) holds exactly for the weighted designs of c4; for a MIC exactly for a SIC.",
+     "boundaries": "$d=1$ included ($J=\\tau=1$, both sides $0$).",
+     "nonvacuity": "Any POVM satisfies the hypotheses; SICs and the six-effect qubit design (source verify.py checks its Choi state) give equality.",
+     "why_useful": "Recovers DeBrota–Stacey Theorem 3 (entropy exchange) with an exact deficit formula.",
+     "prerequisites": "Kraus expression $\\operatorname{tr}(\\Phi J)=T/d^2$; $\\log\\tau=-\\log[d(d+1)]I+\\log(d+1)\\Phi$; relative-entropy equality case; Corollary 4 (c4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Entropy exchange with an exact deficit; maximal exchange entropy characterizes SICs",
+     "statement": "Let $d\\ge1$, $|\\Omega\\rangle=d^{-1/2}\\sum_k|kk\\rangle$, $\\Phi=|\\Omega\\rangle\\langle\\Omega|$, $J=(\\mathrm{id}\\otimes\\mathcal E)(\\Phi)$ (the Choi state of the Lüders channel) and $\\tau=(I+d\\Phi)/(d(d+1))$. For every finite POVM (nonzero positive effects summing to $I$): $\\log d+\\frac{d-1}{d}\\log(d+1)-S(J)=D(J\\|\\tau)+\\frac{T-d}{d^2}\\log(d+1)$. Equality $S(J)=\\log d+\\frac{d-1}{d}\\log(d+1)$ holds exactly for the weighted projective two-designs of the finite-POVM theorem, and for a MIC it holds exactly for a SIC.",
+     "motivation": "DeBrota and Stacey proved an entropy-exchange result characterizing SICs. This gives it an exact deficit formula that quantifies the failure of equality.",
+     "credit": "The equality statement is DeBrota–Stacey Theorem 3 (a prior result). The exact deficit identity and the equality characterization for arbitrary POVMs are by Ma and Zhang in this note.",
+     "contribution": "The proof computes $\\operatorname{tr}(\\Phi J)=T/d^2$ from the Kraus form and uses $\\log\\tau=-\\log[d(d+1)]I+\\log(d+1)\\Phi$. The deficit identity then follows from the definition of relative entropy. The equality case is the vanishing of both nonnegative terms, which reduces to the finite-POVM theorem."
+    },
+    "zh": {
+     "title": "具精确亏损的熵交换；最大交换熵刻画 SIC",
+     "statement": "设 $d\\ge1$，$|\\Omega\\rangle=d^{-1/2}\\sum_k|kk\\rangle$，$\\Phi=|\\Omega\\rangle\\langle\\Omega|$，$J=(\\mathrm{id}\\otimes\\mathcal E)(\\Phi)$（Lüders 信道的 Choi 态），$\\tau=(I+d\\Phi)/(d(d+1))$。对每个有限 POVM（非零半正定效应，和为 $I$）：$\\log d+\\frac{d-1}{d}\\log(d+1)-S(J)=D(J\\|\\tau)+\\frac{T-d}{d^2}\\log(d+1)$。等号 $S(J)=\\log d+\\frac{d-1}{d}\\log(d+1)$ 恰在有限 POVM 定理中的加权射影二设计时成立；对 MIC 则恰在 SIC 时成立。",
+     "motivation": "DeBrota 与 Stacey 证明了刻画 SIC 的熵交换结果。这里给出其精确的亏损公式，量化等号失效的程度。",
+     "credit": "等号陈述即 DeBrota–Stacey 定理 3（已有结果）。精确亏损恒等式及对任意 POVM 的等号刻画由 Ma 与 Zhang 在本文中给出。",
+     "contribution": "证明由 Kraus 形式算出 $\\operatorname{tr}(\\Phi J)=T/d^2$，并利用 $\\log\\tau=-\\log[d(d+1)]I+\\log(d+1)\\Phi$。亏损恒等式由相对熵的定义推出。等号情形即两个非负项同时为零，归结为有限 POVM 定理。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A parallel identity for the Choi state, using the equality characterization of the finite-POVM theorem.",
+     "zh": "关于 Choi 态的平行恒等式，需要用到有限 POVM 定理的等号刻画。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-4e472ec293ec042cdb2274d4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`phiMax` has entries δ_{ab}δ_{ce}/d, which is |Ω⟩⟨Ω|. `choiJ` has entries E(|a⟩⟨c|)_{be}/d, which is (id⊗E)(Φ) = (1/d)Σ|a⟩⟨c|⊗E(|a⟩⟨c|). `tauC` = (I + dΦ)/(d(d+1)). All three match l.297-300. The identity log d + (d−1)/d·log(d+1) − S(J) = D(J‖τ) + (T−d)/d^2·log(d+1) is stated for every finite POVM. I re-derived it from log τ = −log[d(d+1)]I + log(d+1)Φ and tr(ΦJ) = T/d^2. Zero deficit is characterized by the weighted-design predicate of c4 and, for MICs, by `isSIC`, exactly as in the source."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "3f281f2ada09efea65a74271980c47dfd9550603f6da275d37608472c99dc41e",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "0f7264a6b901af5f2f29220e436b4fa7abe377628363d23792e71a1531b331f8",
+    "audit_sha256": "3cb261521543acfeafd4717fb29d6bd8df34530e98079d5b226fc779b8cdbb52"
+   }
+  },
+  {
+   "id": "direct-111f41b574196636ad40fdd8",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 13832..13915 sha256 2044ff3a8010817c62bc054b5d91e6d7de34c2e6a101335d74fd06e331e0e27d"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- `2 × 2` complex matrices. -/\nabbrev Mat2 := Matrix (Fin 2) (Fin 2) ℂ\n\n/-- Qubit MIC: four positive semidefinite `2 × 2` matrices, linearly independent over `ℂ`,\nsumming to `I` (the source's MIC definition with `d = 2`, `d^2 = 4`). -/\ndef isQubitMIC (E : Fin 4 → Mat2) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- The Pauli group representatives `I, σ_x, σ_y, σ_z` (the identity and the three Pauli\nhalf-turns). -/\ndef pauli : Fin 4 → Mat2\n  | 0 => !![1, 0; 0, 1]\n  | 1 => !![0, 1; 1, 0]\n  | 2 => !![0, -Complex.I; Complex.I, 0]\n  | 3 => !![1, 0; 0, -1]\n\n/-- Corollary 7: every unbiased (all `tr E_i = 1/2`) rank-one qubit MIC is unitarily\nequivalent to a Pauli-covariant MIC, i.e. there are a unitary `U` and a seed effect `E₀`\nsuch that `{U E_i U*}` is the orbit `{σ_k E₀ σ_k : k = 0,…,3}` (up to relabelling). -/\ndef wishpool_target_prop : Prop :=\n  ∀ E : Fin 4 → Mat2, isQubitMIC E →\n    (∀ i, (E i).rank = 1) → (∀ i, trace (E i) = (1 / 2 : ℂ)) →\n    ∃ U ∈ unitaryGroup (Fin 2) ℂ, ∃ E₀ : Mat2, ∃ π : Equiv.Perm (Fin 4),\n      ∀ k : Fin 4, U * E (π k) * star U = pauli k * E₀ * pauli k\n",
+   "target_sha256": "761fd7b0c2802971f88f8885968f714f8d2351410c5a190284ad234b740a83e3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "761fd7b0c2802971f88f8885968f714f8d2351410c5a190284ad234b740a83e3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:00.588368515Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Qubit MIC: four PSD $2\\times2$ complex matrices, linearly independent, summing to $I$. Unbiased: all effects have equal trace, $\\operatorname{tr}E_i=1/2$ (the proof writes $E_i=(I+n_i\\cdot\\sigma)/4$). Rank-one: $\\operatorname{rank}E_i=1$. Pauli-covariant: the family is the orbit $\\{\\sigma_kE_0\\sigma_k\\}_{k=0}^3$ of one effect under the Pauli group $\\{I,\\sigma_x,\\sigma_y,\\sigma_z\\}$ ('the orbit generated by the three Pauli half-turns'). Unitarily equivalent: $E_i\\mapsto UE_iU^*$ for a unitary $U$, up to relabelling.",
+     "domains": "$E:\\{1..4\\}\\to M_2(\\mathbb C)$; $U\\in U(2)$; $E_0\\in M_2(\\mathbb C)$; permutation $\\pi$ of $\\{1..4\\}$.",
+     "quantifiers": "For every unbiased rank-one qubit MIC $E$ there exist a unitary $U$, a matrix $E_0$, and a relabelling $\\pi$ with $UE_{\\pi(k)}U^*=\\sigma_kE_0\\sigma_k$ for $k=0..3$.",
+     "assumptions": "$E$ qubit MIC; each $E_i$ rank one; each $\\operatorname{tr}E_i=1/2$.",
+     "conclusions": "$\\exists U$ unitary, $E_0$, $\\pi$: $\\forall k$, $UE_{\\pi(k)}U^*=\\sigma_kE_0\\sigma_k$.",
+     "boundaries": "Only $d=2$; MIC independence ensures the axes $a,b,c$ in the proof are nonzero.",
+     "nonvacuity": "The tetrahedral SIC and the anisotropic MIC of Corollary 8, $E_i=(I+n_i\\cdot\\sigma)/4$ with $n=(1/\\sqrt2,1/2,1/2)$, are unbiased rank-one qubit MICs.",
+     "why_useful": "Supplies a complete proof of the covariance statement in the DeBrota–Stacey postscript, without which the postscript argument applies only to covariant MICs.",
+     "prerequisites": "Bloch representation; rotations of $\\mathbb R^3$ lift to qubit unitaries."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Unbiased rank-one qubit MICs are unitarily equivalent to Pauli-covariant ones",
+     "statement": "A qubit MIC is a family of four positive semidefinite $2\\times2$ complex matrices $E_1,\\dots,E_4$, linearly independent and summing to $I$. It is unbiased if $\\operatorname{tr}E_i=1/2$ for all $i$, and rank-one if each $E_i$ has rank one. It is Pauli-covariant if it is the orbit $\\{\\sigma_kE_0\\sigma_k\\}_{k=0}^3$ of one matrix $E_0$ under $\\sigma_0=I,\\sigma_1,\\sigma_2,\\sigma_3$, the Pauli matrices. The claim: for every unbiased rank-one qubit MIC $E$ there exist a unitary $U$, a matrix $E_0$ and a permutation $\\pi$ of $\\{1,\\dots,4\\}$ with $UE_{\\pi(k)}U^*=\\sigma_kE_0\\sigma_k$ for $k=0,\\dots,3$.",
+     "motivation": "The DeBrota–Stacey postscript argument was stated for such MICs using this covariance. Without a proof of the covariance claim the argument would apply only to covariant MICs.",
+     "credit": "The statement is from the postscript of DeBrota–Stacey (arXiv:1907.10999v2). The Bloch-vector proof is by Ma and Zhang in this note.",
+     "contribution": "Writing each effect as $E_i=(I+n_i\\cdot\\sigma)/4$ in the Bloch representation, the proof analyses the four unit-length vectors $n_i$ with the sum and independence constraints. Independence ensures the relevant axes are nonzero. A rotation of $\\mathbb R^3$ lifts to a qubit unitary and brings the vectors to the Pauli-orbit form."
+    },
+    "zh": {
+     "title": "无偏秩一量子比特 MIC 酉等价于 Pauli 协变 MIC",
+     "statement": "量子比特 MIC 是四个 $2\\times2$ 复半正定矩阵 $E_1,\\dots,E_4$ 构成的族，线性无关且和为 $I$。若对所有 $i$ 有 $\\operatorname{tr}E_i=1/2$ 则称无偏；若每个 $E_i$ 秩为一则称秩一。若它是单个矩阵 $E_0$ 在 $\\sigma_0=I,\\sigma_1,\\sigma_2,\\sigma_3$（Pauli 矩阵）作用下的轨道 $\\{\\sigma_kE_0\\sigma_k\\}_{k=0}^3$，则称 Pauli 协变。命题：对每个无偏秩一量子比特 MIC $E$，存在酉矩阵 $U$、矩阵 $E_0$ 及 $\\{1,\\dots,4\\}$ 的置换 $\\pi$，使得 $k=0,\\dots,3$ 时 $UE_{\\pi(k)}U^*=\\sigma_kE_0\\sigma_k$。",
+     "motivation": "DeBrota–Stacey 的后记论证针对此类 MIC 使用了这一协变性。若无协变性命题的证明，该论证只适用于协变 MIC。",
+     "credit": "该陈述来自 DeBrota–Stacey 的后记（arXiv:1907.10999v2）。基于 Bloch 向量的证明由 Ma 与 Zhang 在本文中给出。",
+     "contribution": "在 Bloch 表示下将每个效应写成 $E_i=(I+n_i\\cdot\\sigma)/4$，证明借助求和与线性无关的约束分析四个单位向量 $n_i$。线性无关性保证相关坐标轴非零。$\\mathbb R^3$ 的旋转可提升为量子比特酉变换，把这些向量化为 Pauli 轨道形式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained qubit linear algebra independent of the entropy machinery, but a supporting lemma rather than the main result.",
+     "zh": "是不依赖熵工具的自足量子比特线性代数，但属辅助引理而非主结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Hypotheses are those of an unbiased rank-one qubit MIC: four PSD, linearly independent matrices summing to I, each of rank 1 with trace 1/2. Trace 1/2 is the source's 'E_i = (I + n_i·σ)/4' normalization, and rank one forces |n_i| = 1. The conclusion asks for a unitary U, a seed E₀ and a relabelling π with U E_{π k} U* = σ_k E₀ σ_k for σ_0 = I, σ_x, σ_y, σ_z. That is 'unitarily equivalent to the orbit generated by the three Pauli half-turns' (l.330-331). The relabelling is needed and appropriate since MIC effects are an unordered family, and the image is automatically a MIC."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "ee9499824c2d1adfeb6b065a24978c0ee78714d5878d5dba65e6174deb01dee7",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "a09edb7e80687b9e69f1ce71eed1c6fff8aa933b55f40330008d949aace2b608",
+    "audit_sha256": "733bdfa13ca9a92856764be4aa8624e2ebbab3e0eafc62ef5ae78135b74c2fe9"
+   }
+  },
+  {
+   "id": "direct-dc7e62d377773c09bd3fcc66",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 14636..14770 sha256 140d36f06f603f8318fadaa3924c0d082e1ca3b9ccd7e455582965b61e06d87d; quote_2: bytes 14930..15120 sha256 d459934cfd4c3669ec0528c980844e5b51b96c9f0a6d8f0b4082ca2d1b8de756; quote_3: bytes 15390..15547 sha256 bd3739191811e14b6e0901eb1e6a96c73bffbb86d28575b55e4a39b3a45ba8a9"
+   },
+   "lean": "import Mathlib\n\nopen Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- `2 × 2` complex matrices. -/\nabbrev Mat2 := Matrix (Fin 2) (Fin 2) ℂ\n\nopen Classical in\n/-- Hermitian functional calculus `f(A) = U diag(f(λ)) U*` for Hermitian `A`; used for\n`A_i = √E_i` (source: Lüders channel). Junk value `0` on non-Hermitian input (never used). -/\nnoncomputable def hfun {n : Type} [Fintype n] [DecidableEq n] (f : ℝ → ℝ)\n    (A : Matrix n n ℂ) : Matrix n n ℂ :=\n  if h : A.IsHermitian then h.cfc f else 0\n\n/-- Lüders channel `𝓔(X) = ∑_i A_i X A_i`, `A_i = √E_i`. -/\nnoncomputable def luders {m : ℕ} (E : Fin m → Mat2) (X : Mat2) : Mat2 :=\n  ∑ i, hfun Real.sqrt (E i) * X * hfun Real.sqrt (E i)\n\nopen Classical in\n/-- largest eigenvalue `λ_max` of a Hermitian `2 × 2` matrix (junk `0` otherwise). -/\nnoncomputable def lamMax (M : Mat2) : ℝ :=\n  if h : M.IsHermitian then Finset.univ.sup' Finset.univ_nonempty h.eigenvalues else 0\n\n/-- squared Euclidean norm of a vector of `ℂ^2`. -/\nnoncomputable def nsq (x : Fin 2 → ℂ) : ℝ := ∑ i, ‖x i‖ ^ 2\n\n/-- the pure state `P = |ψ⟩⟨ψ|`, `ψ = x/‖x‖`. -/\nnoncomputable def pureProj (x : Fin 2 → ℂ) : Mat2 :=\n  ((nsq x)⁻¹ : ℂ) • vecMulVec x (star x)\n\n/-- Euclidean unit ball of `ℂ^2 ≅ ℝ^4`. -/\ndef unitBall : Set (Fin 2 → ℂ) := {x | nsq x ≤ 1}\n\n/-- `∫ f(P) dμ(P)` for the normalized unitarily invariant (Haar) measure `μ` on qubit pure\nstates: radial projection of the uniform probability on the unit ball of `ℂ^2 ≅ ℝ^4` is the\nuniform measure on the unit sphere, whose image under `ψ ↦ |ψ⟩⟨ψ|` is `μ`. -/\nnoncomputable def haarAvg (f : Mat2 → ℝ) : ℝ :=\n  (∫ x in unitBall, f (pureProj x)) / (volume unitBall).toReal\n\n/-- rank-one orthogonal projector. -/\ndef isRankOneProj (P : Mat2) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- swap operator `F(x ⊗ y) = y ⊗ x` on `ℂ^2 ⊗ ℂ^2`. -/\ndef swapF : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ :=\n  fun p q => if p.1 = q.2 ∧ p.2 = q.1 then 1 else 0\n\n/-- Kronecker (tensor) product `A ⊗ B`. -/\ndef kron (A B : Mat2) : Matrix (Fin 2 × Fin 2) (Fin 2 × Fin 2) ℂ := kroneckerMap (· * ·) A B\n\n/-- weighted projective two-design of qubit pure states (Corollary 2 hypotheses, `d = 2`). -/\ndef isWeightedDesign {N : ℕ} (P : Fin N → Mat2) (w : Fin N → ℝ) : Prop :=\n  (∀ j, isRankOneProj (P j)) ∧ (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧\n  ∑ j, (w j : ℂ) • kron (P j) (P j) = ((1 : ℂ) / ((2 : ℂ) * 3)) • (1 + swapF)\n\n/-- Pauli matrices `σ_x, σ_y, σ_z`. -/\ndef sigmaX : Mat2 := !![0, 1; 1, 0]\ndef sigmaY : Mat2 := !![0, -Complex.I; Complex.I, 0]\ndef sigmaZ : Mat2 := !![1, 0; 0, -1]\n\n/-- `v · σ` for a real Bloch vector `v`. -/\nnoncomputable def blochDot (v : Fin 3 → ℝ) : Mat2 :=\n  (v 0 : ℂ) • sigmaX + (v 1 : ℂ) • sigmaY + (v 2 : ℂ) • sigmaZ\n\n/-- the four sign patterns with an even number of minus signs. -/\ndef signs : Fin 4 → Fin 3 → ℝ\n  | 0 => ![1, 1, 1]\n  | 1 => ![1, -1, -1]\n  | 2 => ![-1, 1, -1]\n  | 3 => ![-1, -1, 1]\n\n/-- `n_i`: sign changes (even parity) of `n = (1/√2, 1/2, 1/2)`. -/\nnoncomputable def nVec (i : Fin 4) : Fin 3 → ℝ :=\n  ![signs i 0 / Real.sqrt 2, signs i 1 / 2, signs i 2 / 2]\n\n/-- the anisotropic qubit MIC `E_i = (I + n_i · σ)/4`. -/\nnoncomputable def Eaniso (i : Fin 4) : Mat2 := ((1 : ℂ) / 4) • (1 + blochDot (nVec i))\n\n/-- tetrahedral SIC inputs `P_j = (I + r_j · σ)/2`, `r_j = (±1,±1,±1)/√3`, even parity. -/\nnoncomputable def Ptetra (j : Fin 4) : Mat2 :=\n  ((1 : ℂ) / 2) • (1 + blochDot (fun k => signs j k / Real.sqrt 3))\n\n/-- Corollary 8 (refutation of the unrestricted spectral-average replacement): the explicit\nanisotropic unbiased rank-one qubit MIC, the tetrahedral two-design reproduces the Haar\nsecond moment but its mean of `λ_max(𝓔(P))` equals `(1 + 1/(2√2))/2`, strictly above the\nHaar mean. -/\ndef wishpool_target_prop : Prop :=\n  ((∀ i, (Eaniso i).PosSemidef) ∧ LinearIndependent ℂ Eaniso ∧ ∑ i, Eaniso i = 1 ∧\n    (∀ i, (Eaniso i).rank = 1) ∧ (∀ i, trace (Eaniso i) = (1 / 2 : ℂ))) ∧\n  isWeightedDesign Ptetra (fun _ => 1 / 4) ∧\n  ∑ j, (1 / 4 : ℝ) * lamMax (luders Eaniso (Ptetra j)) = (1 + 1 / (2 * Real.sqrt 2)) / 2 ∧\n  haarAvg (fun P => lamMax (luders Eaniso P)) < ∑ j, (1 / 4 : ℝ) * lamMax (luders Eaniso (Ptetra j))\n",
+   "target_sha256": "6387c9c3d2ac1499533440b6c5e642bdb1cc1f4cd747dd1678e367843ee55d25",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6387c9c3d2ac1499533440b6c5e642bdb1cc1f4cd747dd1678e367843ee55d25",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:09.140031079Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Pauli matrices $\\sigma_x,\\sigma_y,\\sigma_z$; $v\\cdot\\sigma=v_x\\sigma_x+v_y\\sigma_y+v_z\\sigma_z$. $E_i=(I+n_i\\cdot\\sigma)/4$, $n_i$ the even-parity sign changes of $(1/\\sqrt2,1/2,1/2)$. Tetrahedral inputs $P_j=(I+r_j\\cdot\\sigma)/2$, $r_j=(\\pm1,\\pm1,\\pm1)/\\sqrt3$ with even minus parity, weights $1/4$. $\\lambda_{\\max}$ largest eigenvalue; Haar average as in c1 with $d=2$.",
+     "domains": "Fixed explicit qubit data; no free variables.",
+     "quantifiers": "None (closed explicit statement).",
+     "assumptions": "None beyond the explicit construction.",
+     "conclusions": "$E$ is an unbiased rank-one qubit MIC; the tetrahedral inputs with weights $1/4$ form a weighted projective two-design; their mean of $\\lambda_{\\max}(\\mathcal E(P_j))$ equals $(1+1/(2\\sqrt2))/2$; and the Haar mean $\\int\\lambda_{\\max}(\\mathcal E(P))d\\mu$ is strictly smaller. Hence the two-design does not reproduce the Haar average of $\\lambda_{\\max}$.",
+     "boundaries": "Strictness of the inequality is the point (strict concavity of the square root, since $|Mr|^2=(1+3r_x^2)/16$ is nonconstant).",
+     "nonvacuity": "Fully explicit instance; the source's verify.py checks the Gram determinant, Bloch action and tetrahedral squared output radii.",
+     "why_useful": "Shows the postscript's spectral-averaging step is invalid without the saturation hypothesis (two-designs reproduce only quadratic moments), while the conclusion under saturation remains valid by Theorem 1/Corollary 2.",
+     "prerequisites": "Bloch-vector form of the Lüders channel for rank-one unbiased qubit effects ($r\\mapsto Mr$, $M=\\frac14\\sum n_in_i^T=\\mathrm{diag}(1/2,1/4,1/4)$); tetrahedral SIC is a two-design; strict Jensen."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexample: a two-design need not reproduce the Haar mean of the largest output eigenvalue",
+     "statement": "Let $n=(1/\\sqrt2,1/2,1/2)$ and let $n_1,\\dots,n_4$ be its four sign changes with an even number of minus signs. With $\\sigma=(\\sigma_x,\\sigma_y,\\sigma_z)$ take $E_i=(I+n_i\\cdot\\sigma)/4$, an unbiased rank-one qubit MIC. Take the tetrahedral inputs $P_j=(I+r_j\\cdot\\sigma)/2$, $r_j=(\\pm1,\\pm1,\\pm1)/\\sqrt3$ with even minus parity, each with weight $1/4$; they form a weighted projective two-design. Then the mean $\\frac14\\sum_j\\lambda_{\\max}(\\mathcal E(P_j))$ equals $(1+1/(2\\sqrt2))/2$, while the Haar mean $\\int\\lambda_{\\max}(\\mathcal E(P))\\,d\\mu(P)$ is strictly smaller. So a two-design does not in general reproduce the Haar average of the largest output eigenvalue, even for an unbiased rank-one qubit MIC.",
+     "motivation": "The DeBrota–Stacey postscript replaces a Haar average of a spectral quantity by a design average. This example shows that this replacement is not valid in general, since two-designs only reproduce quadratic moments, so the saturation hypothesis is needed.",
+     "credit": "Ma and Zhang (this note), refuting the unrestricted reading of a step in the DeBrota–Stacey postscript.",
+     "contribution": "For rank-one unbiased qubit effects the channel acts on Bloch vectors as $r\\mapsto Mr$ with $M=\\operatorname{diag}(1/2,1/4,1/4)$. The tetrahedral inputs give the constant $|Mr_j|^2=1/8$, hence the stated mean. For Haar inputs $|Mr|^2=(1+3r_x^2)/16$ is nonconstant, and strict concavity of the square root (Jensen) makes the Haar mean strictly smaller."
+    },
+    "zh": {
+     "title": "反例：二设计未必复现最大输出本征值的 Haar 平均",
+     "statement": "设 $n=(1/\\sqrt2,1/2,1/2)$，$n_1,\\dots,n_4$ 为其符号变换中负号个数为偶数的四个向量。记 $\\sigma=(\\sigma_x,\\sigma_y,\\sigma_z)$，取 $E_i=(I+n_i\\cdot\\sigma)/4$，这是无偏秩一量子比特 MIC。取四面体输入 $P_j=(I+r_j\\cdot\\sigma)/2$，$r_j=(\\pm1,\\pm1,\\pm1)/\\sqrt3$（负号个数为偶数），权重均为 $1/4$；它们构成加权射影二设计。则均值 $\\frac14\\sum_j\\lambda_{\\max}(\\mathcal E(P_j))$ 等于 $(1+1/(2\\sqrt2))/2$，而 Haar 平均 $\\int\\lambda_{\\max}(\\mathcal E(P))\\,d\\mu(P)$ 严格更小。因此即使对无偏秩一量子比特 MIC，二设计一般也不能复现最大输出本征值的 Haar 平均。",
+     "motivation": "DeBrota–Stacey 的后记把谱量的 Haar 平均替换为设计平均。该例表明这种替换一般不成立，因为二设计只复现二次矩，故需要饱和假设。",
+     "credit": "Ma 与 Zhang（本文），驳斥了 DeBrota–Stacey 后记中某一步骤的无限制读法。",
+     "contribution": "对秩一无偏量子比特效应，信道作用于 Bloch 向量为 $r\\mapsto Mr$，$M=\\operatorname{diag}(1/2,1/4,1/4)$。四面体输入给出常数 $|Mr_j|^2=1/8$，从而得到上述均值。对 Haar 输入，$|Mr|^2=(1+3r_x^2)/16$ 非常数，由平方根的严格凹性（Jensen）知 Haar 平均严格更小。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A fully explicit qubit computation that can be checked by hand, but it is a side remark about the postscript.",
+     "zh": "完全显式的量子比特计算，可手工验证，但只是关于后记的附带说明。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-78ea478ca59f14b1ffbddfa8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The explicit data match the proof of Corollary 8 (l.341-352). These are n = (1/√2, 1/2, 1/2) with its even-parity sign changes, E_i = (I + n_i·σ)/4, and tetrahedral inputs r_j with even parity and weights 1/4. The Lean statement asserts that E is an unbiased rank-one qubit MIC, that the tetrahedral states form a weighted two-design, that their mean λ_max equals (1 + 1/(2√2))/2, and that the Haar mean is strictly smaller. This is exactly the refutation 'a two-design does not in general reproduce the Haar average of the largest output eigenvalue, even for an unbiased rank-one qubit MIC'. I checked the Bloch map: M = diag(1/2, 1/4, 1/4), |M r_j|^2 = 1/8, and the Haar value |Mr|^2 = (1+3r_x^2)/16 is nonconstant, so the strict inequality is true and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "26a408f263412d3e4696d52954209acb0ab8c4297228e281cc3c1ece8750f8cf",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "fdb2ada483a176ce42ceb791eeb408bb04504ab29bdaabde8acf223fa507abc5",
+    "audit_sha256": "ac9424c20e3f7c7c3a88636662e11255a808b6f3f37c72d4f840022a3a7bbc26"
+   }
+  },
+  {
+   "id": "direct-8cb4401bb09d6a86162c312c",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "234b1c17cff367f74eace454ed636b3acb5c039cf66d753bba0443edf92817a9",
+    "bytes": 21368,
+    "locator": "quote_1: bytes 18207..18363 sha256 d7be18bddc76d5b9ccc539734dae4db5abdc2cf871689fb4a05e8d73cca4e963; quote_2: bytes 1883..1976 sha256 c5b6f3c088c43659184ae5e70db56e4053d34638cb9c9e8ed3277dfa731944f3"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- `d × d` complex matrices, `M_d(ℂ)` in the source. -/\nabbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ\n\n/-- rank-one orthogonal projector. -/\ndef isRankOneProj {d : ℕ} (P : Mat d) : Prop := P.IsHermitian ∧ P * P = P ∧ P.rank = 1\n\n/-- MIC: `d^2` positive semidefinite matrices, linearly independent over `ℂ`, summing to `I`. -/\ndef isMIC {d : ℕ} (E : Fin (d ^ 2) → Mat d) : Prop :=\n  (∀ i, (E i).PosSemidef) ∧ LinearIndependent ℂ E ∧ ∑ i, E i = 1\n\n/-- SIC: `E_i = Π_i/d` with rank-one orthogonal projectors `Π_i` and\n`tr(E_i E_j) = (d δ_ij + 1)/(d^2 (d+1))` (source eq. (sic)). -/\ndef isSIC {d : ℕ} {ι : Type} [Fintype ι] [DecidableEq ι] (E : ι → Mat d) : Prop :=\n  (∀ i, ∃ P : Mat d, isRankOneProj P ∧ E i = ((1 : ℂ) / (d : ℂ)) • P) ∧\n  ∀ i j, trace (E i * E j) =\n    ((d : ℂ) * (if i = j then 1 else 0) + 1) / ((d : ℂ) ^ 2 * ((d : ℂ) + 1))\n\n/-- Open question (SIC existence in every dimension; not settled by the note):\nfor every `d ≥ 1` there is a MIC on `ℂ^d` that is a SIC. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∃ E : Fin (d ^ 2) → Mat d, isMIC E ∧ isSIC E\n",
+   "target_sha256": "102f5046935216107587073d9e9360cae7303a8eb6ebf5b1c3b777c293f812a0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "102f5046935216107587073d9e9360cae7303a8eb6ebf5b1c3b777c293f812a0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:10:17.535668901Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "MIC and SIC as in c1.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge1$; $E:\\{1..d^2\\}\\to M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d\\ge1$ there exists $E$ that is a MIC and a SIC.",
+     "assumptions": "$d\\ge1$.",
+     "conclusions": "Open: does a SIC exist in every finite dimension $d\\ge1$?",
+     "boundaries": "$d=1,2,3$ are known (source verify.py constructs them); the general case is open.",
+     "nonvacuity": "Not vacuous: SIC is a nontrivial condition; existence known only in finitely many dimensions.",
+     "why_useful": "Combined with c1, existence of a SIC in dimension $d$ is equivalent to existence of a Lüders MIC saturating $B_d$, the motivating question of DeBrota–Stacey.",
+     "prerequisites": "None; this is the SIC existence problem (Zauner's conjecture) discussed in DeBrota–Stacey's introduction and postscript."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: do SICs exist in every dimension?",
+     "statement": "For every integer $d\\ge1$, does there exist a SIC in dimension $d$, i.e. a family $(E_i)_{i=1}^{d^2}$ of positive semidefinite $d\\times d$ matrices that is a MIC with $E_i=\\Pi_i/d$, $\\Pi_i$ rank-one orthogonal projectors, and $\\operatorname{tr}(E_iE_j)=(d\\delta_{ij}+1)/(d^2(d+1))$?",
+     "motivation": "By the main theorem, a SIC exists in dimension $d$ if and only if some Lüders MIC saturates the entropy bound $B_d$, which was the motivating question of DeBrota and Stacey.",
+     "credit": "The question is discussed in the introduction and postscript of DeBrota and Stacey (Phys. Rev. A 100, 062327, 2019). The note by Ma and Zhang states explicitly that it does not cover it.",
+     "contribution": "SICs are known in dimensions $d=1,2,3$; the source's verification script constructs them. The note's equality characterization is conditional on the existence of a SIC and does not construct any. Existence in every dimension remains open."
+    },
+    "zh": {
+     "title": "开放问题：每个维数中都存在 SIC 吗？",
+     "statement": "对每个整数 $d\\ge1$，维数 $d$ 中是否存在 SIC，即是否存在 $d\\times d$ 半正定矩阵族 $(E_i)_{i=1}^{d^2}$，它是 MIC，且 $E_i=\\Pi_i/d$（$\\Pi_i$ 为秩一正交投影），$\\operatorname{tr}(E_iE_j)=(d\\delta_{ij}+1)/(d^2(d+1))$？",
+     "motivation": "由主定理，维数 $d$ 中存在 SIC 当且仅当存在饱和熵界 $B_d$ 的 Lüders MIC，这正是 DeBrota 与 Stacey 的动机问题。",
+     "credit": "该问题在 DeBrota 与 Stacey（Phys. Rev. A 100, 062327, 2019）的引言和后记中讨论。Ma 与 Zhang 的本文明确说明不涉及此问题。",
+     "contribution": "已知 $d=1,2,3$ 时存在 SIC，来源的验证脚本给出了构造。本文的等号刻画以 SIC 的存在为条件，并未构造任何 SIC。每个维数中是否存在仍是开放的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the long-standing open SIC existence problem, far beyond this note's methods.",
+     "zh": "这是长期悬而未决的 SIC 存在性问题，远超本文方法所及。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean proposition ∀ d ≥ 1, ∃ E : Fin (d^2) → Mat d, isMIC E ∧ isSIC E is the standard SIC existence statement, built from the same MIC/SIC predicates as c1. The paper does not prove or refute it (its equality characterization is conditional and 'does not construct SICs'), so the open status is correct."
+   },
+   "provenance": {
+    "whole_key": "ad8cbdcf0eeb48eac4f71ae77a3a8439bb481599ef6627f3d3636f2c52f0397e",
+    "child_key": "b6d063d7c306f028b7d150b8dcd8dae8552c2b7dcd857185ff5de6602aa9f356",
+    "whole_proposal_sha256": "9a78760f6cbdaa57ce0d652d2e869552bcc822f63ea6e5271df576012e690c5e",
+    "whole_audit_sha256": "e317202e23930f9c6f08b266d5de7a306d54e812ea5ec65f9c2f2b908b550f73",
+    "proposal_sha256": "f71042e36642abcb0486cc5631a5c54b39b38247e3ccc6c981c38c54893ac531",
+    "audit_sha256": "4f83fe62142f43cfb50e5a5d5c787ab47cd6247ce5f001815c1e50814ce0c2a3"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

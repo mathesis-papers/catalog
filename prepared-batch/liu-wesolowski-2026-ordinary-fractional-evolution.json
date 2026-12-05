@@ -1,0 +1,359 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "liu-wesolowski-2026-ordinary-fractional-evolution",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24414716-quantitative-extensions-of-araujo-et-al-s-phase-obstruction-for-liu-weso",
+  "revision": "fe29fe90f249605918c3b94674e612d9392d083b",
+  "tree": "1ade9ef56fbcfd84654d65733b09f6f60325c05e"
+ },
+ "archive_sha256": "a638cb269a33dd53551fbb07032f43474af1bf3e4a3a6983688be6851b6fa733",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24414716\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24414717\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18303, \"sha256\": \"a638cb269a33dd53551fbb07032f43474af1bf3e4a3a6983688be6851b6fa733\", \"url\": \"/api/v1/collected-papers/liu-wesolowski-2026-ordinary-fractional-evolution/files/source?version=3\"}, \"work\": \"liu-wesolowski-2026-ordinary-fractional-evolution\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-fad7c6baae4329da1caeca0d",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4daf7849ee9032330d9a1e87ccc891812e3c2ae0e2dc3554b43f2f54b41db0c2",
+    "bytes": 16836,
+    "locator": "quote_1: bytes 4417..4818 sha256 3c9e1147265799a9fb57e3d454964cc402a790f453023fa7c4ff6c04f1edbf0e; quote_2: bytes 3455..3566 sha256 0b89947520d409fc6281ee1afd583b40e6014358600f1e173f790361cb668aa5; quote_3: bytes 4071..4195 sha256 fb368c468b134d1ba45dc0055077b9932ee55dfbf7010ca0f8b1e5c26a89b8dc"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\nopen scoped Kronecker ComplexOrder\n\n/-- Trace norm `‖A‖₁` of a square complex matrix, via the standard variational\ncharacterization `‖A‖₁ = sup_{V unitary} |Tr(V A)|` (equal to the sum of singular values). -/\nnoncomputable def ofe_traceNorm {n : Type} [Fintype n] [DecidableEq n]\n    (A : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ V ∈ Matrix.unitaryGroup n ℂ, x = ‖(V * A).trace‖}\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef ofe_IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source, Section 1: unhalved diamond norm of `E_V - E_W` for `E_V(X) = V X V†`,\nchannels from `S = ℂ^d`, with reference `R = ℂ^d`:\n`sup_ρ ‖((E_V - E_W) ⊗ id_R)(ρ)‖₁` over density matrices `ρ` on `S ⊗ R`. -/\nnoncomputable def ofe_isoDiamondDist {m : Type} [Fintype m] [DecidableEq m] (d : ℕ)\n    (V W : Matrix m (Fin d) ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, ofe_IsDensity ρ ∧\n    x = ofe_traceNorm\n      ((V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ\n        - (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ)}\n\n/-- `Φ ⊗ id_R` applied to `ρ` on `S ⊗ R` (`S = R = ℂ^d`), for a linear map `Φ` on `S`. -/\ndef ofe_tensorId {d : ℕ} (Φ : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ)\n    (ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ) : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ :=\n  Matrix.of fun p q => Φ (Matrix.of fun i j => ρ (i, p.2) (j, q.2)) p.1 q.1\n\n/-- Source, Section 1: unhalved diamond norm of a map on `S = ℂ^d`, reference `R = ℂ^d`. -/\nnoncomputable def ofe_diamondNorm {d : ℕ}\n    (Φ : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, ofe_IsDensity ρ ∧\n    x = ofe_traceNorm (ofe_tensorId Φ ρ)}\n\n/-- The channel `E_V(X) = V X V†` on `ℂ^d` for a square matrix `V`. -/\ndef ofe_conjMap {d : ℕ} (V : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ where\n  toFun X := V * X * Vᴴ\n  map_add' X Y := by simp [Matrix.mul_add, Matrix.add_mul]\n  map_smul' c X := by simp\n\n/-- Spectral calculus `e^{i g(H)} = Q diag(e^{i g(λ_k)}) Q†` for Hermitian `H`\n(so `U = e^{iH}` is `g = id`, `U^t = e^{itH}` is `g θ = t θ`). -/\nnoncomputable def ofe_expPhase {d : ℕ} {H : Matrix (Fin d) (Fin d) ℂ} (hH : H.IsHermitian)\n    (g : ℝ → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun k => Complex.exp (Complex.I * (g (hH.eigenvalues k) : ℂ))) *\n    star (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source eq. (circuit): `A_U = W_N (I_A ⊗ U^{σ_N}) W_{N-1} ⋯ W_1 (I_A ⊗ U^{σ_1}) W_0`.\n`gates = [(σ_1, W_1), …, (σ_N, W_N)]`, `σ = true` meaning `U`, `false` meaning `U†`. -/\ndef ofe_circuit {r d : ℕ} (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ))\n    (U : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ :=\n  gates.foldl\n    (fun M p => p.2 * ((1 : Matrix (Fin r) (Fin r) ℂ) ⊗ₖ (if p.1 then U else Uᴴ)) * M) W0\n\n/-- `J ψ = |0⟩_A ⊗ ψ` for the fixed unit vector `a = |0⟩_A ∈ ℂ^r`. -/\ndef ofe_J {r d : ℕ} (a : Fin r → ℂ) : Matrix (Fin r × Fin d) (Fin d) ℂ :=\n  Matrix.of fun p j => a p.1 * (if p.2 = j then 1 else 0)\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ t : ℝ, 0 < t → t < 1 → ∀ δ : ℝ, 0 < δ → δ < Real.pi →\n    -- (i) every fixed ordinary-query circuit: e(A; t, δ) ≥ sin(π t)\n    (∀ r : ℕ, 1 ≤ r → ∀ a : Fin r → ℂ, ∑ i, ‖a i‖ ^ 2 = 1 →\n      ∀ W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ, W0 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ →\n      ∀ gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ),\n        (∀ p ∈ gates, p.2 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ) →\n      ∀ c : ℝ, c < Real.sin (Real.pi * t) →\n        ∃ H : Matrix (Fin d) (Fin d) ℂ, ∃ hH : H.IsHermitian,\n          (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) ∧\n          c < ofe_isoDiamondDist d\n                (ofe_circuit W0 gates (ofe_expPhase hH id) * ofe_J a)\n                (ofe_J a * ofe_expPhase hH (fun θ => t * θ))) ∧\n    -- (ii) any algorithm whose system output channel depends on the oracle only through\n    -- the ordinary oracle channels `E_U`, `E_{U†}`: same floor against `E_{e^{itH}}`\n    (∀ F : (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) ×\n            (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) →\n            (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ),\n      ∀ c : ℝ, c < Real.sin (Real.pi * t) →\n        ∃ H : Matrix (Fin d) (Fin d) ℂ, ∃ hH : H.IsHermitian,\n          (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) ∧\n          c < ofe_diamondNorm\n                (F (ofe_conjMap (ofe_expPhase hH id), ofe_conjMap (ofe_expPhase hH id)ᴴ)\n                  - ofe_conjMap (ofe_expPhase hH (fun θ => t * θ))))\n",
+   "target_sha256": "9a0b779d7d18401603c8125679108821ee6c9ec39f724349912e42a7d16cce39",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a0b779d7d18401603c8125679108821ee6c9ec39f724349912e42a7d16cce39",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:57:18.349396191Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S=\\mathbb C^d$ (system), $A=\\mathbb C^r$ with $1\\le r<\\infty$ (workspace) and a fixed unit vector $|0\\rangle_A$; $J|\\psi\\rangle=|0\\rangle_A\\otimes|\\psi\\rangle$. For Hermitian $H$ with $\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$, $U=e^{iH}$, $U^t=e^{itH}$ (spectral calculus). An ordinary-query circuit is $\\mathcal A_U=W_N(I_A\\otimes U^{\\sigma_N})W_{N-1}\\cdots W_1(I_A\\otimes U^{\\sigma_1})W_0$ with $\\sigma_j\\in\\{\\pm1\\}$ ($-1$ = adjoint query), $W_j$ unitary on $A\\otimes S$ independent of $U$, $N\\ge0$. $\\mathcal E_V(X)=VXV^\\dagger$. Unhalved diamond norm for maps from $S$, with reference $R=\\mathbb C^d$: $\\|\\Phi\\|_\\diamond=\\sup_{\\rho\\ge0,\\mathrm{Tr}\\rho=1}\\|(\\Phi\\otimes\\mathrm{id}_R)(\\rho)\\|_1$, $\\rho$ on $S\\otimes R$. Error $e(\\mathcal A;t,\\delta)=\\sup_{H}\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{itH}}\\|_\\diamond$ over admissible $H$. General model: a deterministic algorithm built from ordinary oracle channels $\\mathcal E_U$, $\\mathcal E_{U^\\dagger}$, oracle-independent quantum operations and classical conditioning; its system-output channel is compared with $\\mathcal E_{e^{itH}}$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $t,\\delta\\in\\mathbb R$; $r\\in\\mathbb N$, $r\\ge1$; $N\\in\\mathbb N$; gates are complex unitary matrices on $\\mathbb C^r\\otimes\\mathbb C^d$; $H$ ranges over complex Hermitian $d\\times d$ matrices.",
+     "quantifiers": "For all $d\\ge2$, $0<t<1$, $0<\\delta<\\pi$: (i) for every workspace $r$, unit vector $|0\\rangle_A$, $N$, signs $\\sigma_j$ and unitaries $W_0,\\dots,W_N$: $\\sup_H(\\text{error at }H)\\ge\\sin(\\pi t)$; (ii) for every algorithm of the general model, the analogous supremum of system-output diamond errors is $\\ge\\sin(\\pi t)$.",
+     "assumptions": "$0<t<1$, $0<\\delta<\\pi$, $d\\ge2$; gates independent of the oracle (they may depend on $t,\\delta$ and the accuracy); no oracle-dependent auxiliary input; only ordinary (not controlled) queries.",
+     "conclusions": "$e(\\mathcal A;t,\\delta)\\ge\\sin(\\pi t)$ for every circuit, independently of $N$; and the same lower bound for the system output of any deterministic ordinary-channel algorithm.",
+     "boundaries": "Endpoints $t=0,1$ excluded (there error 0 is achievable, Corollary 4). $\\delta=\\pi$ excluded: then $\\delta+\\pi=2\\pi$ leaves the promise. $d=1$ excluded (all target channels are the identity). $N=0$ included.",
+     "nonvacuity": "Circuits exist for every $r,N$ (e.g. all $W_j=I$); admissible $H$ exist, e.g. the source's $H_+=\\mathrm{diag}(\\delta,\\delta+\\pi)$, $H_-=\\mathrm{diag}(\\delta+\\pi,\\delta)$ (padded by $\\delta$ / $\\delta+\\pi$ for $d>2$), whose spectra lie in $[\\delta,2\\pi)$ since $\\delta+\\pi<2\\pi$. $\\sin(\\pi t)>0$ for $0<t<1$, so the bound is a genuine positive floor.",
+     "why_useful": "Answers negatively the uncontrolled-access question of Liu et al. (Section V): there is no arbitrarily accurate uniform ordinary-query implementation of fractional evolution on the prescribed branch, for any gap $0<\\delta<\\pi$, any $d\\ge2$ and any number of queries, and even with intermediate operations and classical conditioning.",
+     "prerequisites": "Global-phase principle of Araújo, Feix, Costa and Brukner (2014): $\\mathcal A_{-U}=(-1)^N\\mathcal A_U$ so the implemented channels coincide; trace norm computation $\\|R_t-S_t\\|_1=2\\sin(\\pi t)$ on $|+\\rangle$; triangle inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Ordinary-query error floor for fractional evolution",
+     "statement": "Let $S=\\mathbb C^d$ ($d\\ge2$) be the system and $A=\\mathbb C^r$ ($r\\ge1$) a workspace with fixed unit vector $|0\\rangle_A$; $J|\\psi\\rangle=|0\\rangle_A\\otimes|\\psi\\rangle$. For Hermitian $H$ with $\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$ put $U=e^{iH}$, $U^t=e^{itH}$. An ordinary-query circuit is $\\mathcal A_U=W_N(I_A\\otimes U^{\\sigma_N})W_{N-1}\\cdots W_1(I_A\\otimes U^{\\sigma_1})W_0$ with $\\sigma_j\\in\\{\\pm1\\}$ and $U$-independent unitaries $W_j$ (no controlled queries, no oracle-dependent auxiliary input). With $\\mathcal E_V(X)=VXV^\\dagger$ and the unhalved diamond norm $\\|\\Phi\\|_\\diamond=\\sup_\\rho\\|(\\Phi\\otimes\\mathrm{id}_R)(\\rho)\\|_1$ (reference $R=\\mathbb C^d$), the error is $e(\\mathcal A;t,\\delta)=\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{itH}}\\|_\\diamond$. Theorem: for all $d\\ge2$, $0<t<1$, $0<\\delta<\\pi$, every such circuit (any $r$, $N$, signs, unitaries) satisfies $e(\\mathcal A;t,\\delta)\\ge\\sin(\\pi t)$, independently of $N$. The same bound holds for the system output of any deterministic algorithm built from ordinary oracle channels $\\mathcal E_U,\\mathcal E_{U^\\dagger}$, oracle-independent quantum operations and classical conditioning, compared with $\\mathcal E_{e^{itH}}$.",
+     "motivation": "Liu, Wesołowski, Thompson, Gu and Pira asked (Section V of arXiv:2610.01940v1) whether fractional evolution $U\\mapsto U^t$ can be implemented to arbitrary accuracy from ordinary, uncontrolled queries on the prescribed branch. This target answers that question.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It extends the global-phase obstruction of Araújo, Feix, Costa and Brukner (2014) and answers the question posed by Liu, Wesołowski, Thompson, Gu and Pira (arXiv:2610.01940v1, Section V).",
+     "contribution": "Take $H_+=\\mathrm{diag}(\\delta,\\delta+\\pi)$ and $H_-=\\mathrm{diag}(\\delta+\\pi,\\delta)$ (padded for $d>2$); both are admissible and $U_-=-U_+$. Ordinary-query circuits give the same channel for $U$ and $-U$, since $\\mathcal A_{-U}=(-1)^N\\mathcal A_U$. The two targets $e^{itH_\\pm}$ are separated by $2\\sin(\\pi t)$ in diamond distance (computed on $|+\\rangle$), so the triangle inequality gives error at least $\\sin(\\pi t)$ for one of them."
+    },
+    "zh": {
+     "title": "分数幂演化的普通查询误差下界",
+     "statement": "设 $S=\\mathbb C^d$（$d\\ge2$）为系统，$A=\\mathbb C^r$（$r\\ge1$）为工作空间，$|0\\rangle_A$ 为固定单位向量；$J|\\psi\\rangle=|0\\rangle_A\\otimes|\\psi\\rangle$。对谱满足 $\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$ 的厄米矩阵 $H$，令 $U=e^{iH}$，$U^t=e^{itH}$。普通查询线路为 $\\mathcal A_U=W_N(I_A\\otimes U^{\\sigma_N})W_{N-1}\\cdots W_1(I_A\\otimes U^{\\sigma_1})W_0$，其中 $\\sigma_j\\in\\{\\pm1\\}$，$W_j$ 为与 $U$ 无关的酉矩阵（无受控查询，无依赖于神谕的辅助输入）。记 $\\mathcal E_V(X)=VXV^\\dagger$，未减半的钻石范数 $\\|\\Phi\\|_\\diamond=\\sup_\\rho\\|(\\Phi\\otimes\\mathrm{id}_R)(\\rho)\\|_1$（参考系统 $R=\\mathbb C^d$），误差为 $e(\\mathcal A;t,\\delta)=\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{itH}}\\|_\\diamond$。定理：对所有 $d\\ge2$、$0<t<1$、$0<\\delta<\\pi$，任意此类线路（任意 $r$、$N$、符号与酉矩阵）都满足 $e(\\mathcal A;t,\\delta)\\ge\\sin(\\pi t)$，且与 $N$ 无关。对任何由普通神谕信道 $\\mathcal E_U,\\mathcal E_{U^\\dagger}$、与神谕无关的量子操作及经典条件控制构成的确定性算法，其系统输出与 $\\mathcal E_{e^{itH}}$ 比较时同样的下界成立。",
+     "motivation": "Liu、Wesołowski、Thompson、Gu 与 Pira 在 arXiv:2610.01940v1 第 V 节提问：在规定分支上，能否仅用普通（非受控）查询将分数幂演化 $U\\mapsto U^t$ 实现到任意精度。本目标对该问题给出否定回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它推广了 Araújo、Feix、Costa 与 Brukner（2014）的全局相位障碍，并回答了 Liu、Wesołowski、Thompson、Gu 与 Pira 提出的问题（arXiv:2610.01940v1，第 V 节）。",
+     "contribution": "取 $H_+=\\mathrm{diag}(\\delta,\\delta+\\pi)$ 与 $H_-=\\mathrm{diag}(\\delta+\\pi,\\delta)$（$d>2$ 时补齐），二者均满足条件且 $U_-=-U_+$。由于 $\\mathcal A_{-U}=(-1)^N\\mathcal A_U$，普通查询线路对 $U$ 与 $-U$ 给出相同信道。而两个目标 $e^{itH_\\pm}$ 的钻石距离相差 $2\\sin(\\pi t)$（在 $|+\\rangle$ 上计算），由三角不等式，其中之一的误差至少为 $\\sin(\\pi t)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and short: a global-phase argument plus a two-dimensional computation; the other targets build on it.",
+     "zh": "自成一体且简短：全局相位论证加一个二维计算；其余目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions match Section 1: `ofe_traceNorm` is the variational trace norm, `ofe_isoDiamondDist` is the unhalved diamond distance with reference R = ℂ^d and S as first tensor factor, `ofe_expPhase` is the spectral calculus (so `ofe_expPhase hH id` = e^{iH}, `fun θ => t*θ` gives e^{itH}), the promise is `eigenvalues k ∈ Ico δ (2π)`, and `ofe_circuit` folds `[(σ_1,W_1),…,(σ_N,W_N)]` as W_N(I⊗U^{σ_N})⋯W_1(I⊗U^{σ_1})W_0 with `Uᴴ` for adjoint queries; J = a⊗I with a unit, r ≥ 1, gates unitary, N = 0 allowed. The supremum bound e(A;t,δ) ≥ sin(πt) is encoded as `∀ c < sin(πt), ∃ admissible H, c < error(H)`, which is equivalent because each per-H diamond value is a bounded genuine sSup; hypotheses d ≥ 2, 0<t<1, 0<δ<π are exactly the source's, and the claim is non-vacuous (circuits and admissible H exist, sin(πt) > 0). The general-model part is a harmless strengthening that the source proof proves verbatim."
+   },
+   "provenance": {
+    "whole_key": "2a685e6f082be942b01412b7ea371afbe6b07b0477aad8d50e40c86aa6e7e02e",
+    "child_key": "3088debbdf23f07d95a3f18d3187a51143ac95ee5b0938686df596a76f557a19",
+    "whole_proposal_sha256": "d70836bc3b3252deae24cdecaf0c94b0340674278106766b0227674f50f4e98a",
+    "whole_audit_sha256": "63e7b1b66d383eb4bab65b18652accc1c48304cbafd555beb38de77e9f8b6b76",
+    "proposal_sha256": "8166d634ea072fc37f8538c068f0f5b4533b86e58f3e0a310d8ca008e68b43b9",
+    "audit_sha256": "5238a2f5a0f726d6b7e8fd26fb6f2994339dd4dad70795a206debfc59548d178"
+   }
+  },
+  {
+   "id": "direct-7e2b7159938d977e5e8bad54",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4daf7849ee9032330d9a1e87ccc891812e3c2ae0e2dc3554b43f2f54b41db0c2",
+    "bytes": 16836,
+    "locator": "quote_1: bytes 6914..7167 sha256 9a09192f9ed481a49c536796b1c02b6c4f3089a69f2988d0dd316ab4b5cc1f03"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\nopen scoped Kronecker ComplexOrder\n\n/-- Trace norm `‖A‖₁` of a square complex matrix, via the standard variational\ncharacterization `‖A‖₁ = sup_{V unitary} |Tr(V A)|` (equal to the sum of singular values). -/\nnoncomputable def ofe_traceNorm {n : Type} [Fintype n] [DecidableEq n]\n    (A : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ V ∈ Matrix.unitaryGroup n ℂ, x = ‖(V * A).trace‖}\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef ofe_IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source, Section 1: unhalved diamond norm of `E_V - E_W` for `E_V(X) = V X V†`,\nchannels from `S = ℂ^d`, with reference `R = ℂ^d`:\n`sup_ρ ‖((E_V - E_W) ⊗ id_R)(ρ)‖₁` over density matrices `ρ` on `S ⊗ R`. -/\nnoncomputable def ofe_isoDiamondDist {m : Type} [Fintype m] [DecidableEq m] (d : ℕ)\n    (V W : Matrix m (Fin d) ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, ofe_IsDensity ρ ∧\n    x = ofe_traceNorm\n      ((V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ\n        - (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ)}\n\n/-- Spectral calculus `e^{i g(H)} = Q diag(e^{i g(λ_k)}) Q†` for Hermitian `H`\n(so `U = e^{iH}` is `g = id`, `U^t = e^{itH}` is `g θ = t θ`). -/\nnoncomputable def ofe_expPhase {d : ℕ} {H : Matrix (Fin d) (Fin d) ℂ} (hH : H.IsHermitian)\n    (g : ℝ → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun k => Complex.exp (Complex.I * (g (hH.eigenvalues k) : ℂ))) *\n    star (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source eq. (circuit): `A_U = W_N (I_A ⊗ U^{σ_N}) W_{N-1} ⋯ W_1 (I_A ⊗ U^{σ_1}) W_0`.\n`gates = [(σ_1, W_1), …, (σ_N, W_N)]`, `σ = true` meaning `U`, `false` meaning `U†`. -/\ndef ofe_circuit {r d : ℕ} (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ))\n    (U : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ :=\n  gates.foldl\n    (fun M p => p.2 * ((1 : Matrix (Fin r) (Fin r) ℂ) ⊗ₖ (if p.1 then U else Uᴴ)) * M) W0\n\n/-- `J ψ = |0⟩_A ⊗ ψ` for the fixed unit vector `a = |0⟩_A ∈ ℂ^r`. -/\ndef ofe_J {r d : ℕ} (a : Fin r → ℂ) : Matrix (Fin r × Fin d) (Fin d) ℂ :=\n  Matrix.of fun p j => a p.1 * (if p.2 = j then 1 else 0)\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ t : ℝ, 0 < t → t < 1 → ∀ δ : ℝ, 0 < δ → δ < Real.pi →\n    -- the identity `√(2 - 2|cos(π t)|) = 2 sin(π s / 2)`, `s = min t (1-t)`\n    Real.sqrt (2 - 2 * |Real.cos (Real.pi * t)|) = 2 * Real.sin (Real.pi * min t (1 - t) / 2) ∧\n    -- every fixed full-output ordinary-query circuit: e(A; t, δ) ≥ √(2 - 2|cos(π t)|)\n    (∀ r : ℕ, 1 ≤ r → ∀ a : Fin r → ℂ, ∑ i, ‖a i‖ ^ 2 = 1 →\n      ∀ W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ, W0 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ →\n      ∀ gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ),\n        (∀ p ∈ gates, p.2 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ) →\n      ∀ c : ℝ, c < Real.sqrt (2 - 2 * |Real.cos (Real.pi * t)|) →\n        ∃ H : Matrix (Fin d) (Fin d) ℂ, ∃ hH : H.IsHermitian,\n          (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) ∧\n          c < ofe_isoDiamondDist d\n                (ofe_circuit W0 gates (ofe_expPhase hH id) * ofe_J a)\n                (ofe_J a * ofe_expPhase hH (fun θ => t * θ)))\n",
+   "target_sha256": "78170570ffbb618b3ef419edd1f22fa7c5900a1aabdf9d0eb4730fa43c7d7689",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "78170570ffbb618b3ef419edd1f22fa7c5900a1aabdf9d0eb4730fa43c7d7689",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:57:27.401793060Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same circuit model, embedding $J$, unhalved diamond norm and error $e(\\mathcal A;t,\\delta)$ as in c1 (Section 1 of the note); $s=\\min\\{t,1-t\\}$. The 'square-root error' is the case $t=1/2$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $t,\\delta\\in\\mathbb R$; workspace $\\mathbb C^r$, $r\\ge1$; unitary gates on $\\mathbb C^r\\otimes\\mathbb C^d$; Hermitian $H\\in\\mathbb C^{d\\times d}$.",
+     "quantifiers": "For all $d\\ge2$, $0<t<1$, $0<\\delta<\\pi$, every workspace, unit vector $|0\\rangle_A$ and circuit (any $N$, signs and unitaries): $e(\\mathcal A;t,\\delta)\\ge\\sqrt{2-2|\\cos\\pi t|}$, and $\\sqrt{2-2|\\cos\\pi t|}=2\\sin(\\pi s/2)$.",
+     "assumptions": "Theorem 1's hypotheses ($0<t<1$, $0<\\delta<\\pi$, $d\\ge2$) and the full-output unitary-circuit model (the whole pure output on $A\\otimes S$ is compared with $Je^{itH}$).",
+     "conclusions": "$e(\\mathcal A;t,\\delta)\\ge\\sqrt{2-2|\\cos(\\pi t)|}=2\\sin(\\pi s/2)$; at $t=1/2$ this is $\\ge\\sqrt2$.",
+     "boundaries": "$t\\in\\{0,1\\}$ excluded; the bound is largest ($\\sqrt2$) at $t=1/2$. $\\delta=\\pi$ and $d=1$ excluded as in c1.",
+     "nonvacuity": "As in c1: admissible $H_\\pm=\\mathrm{diag}(\\delta,\\delta+\\pi)$, $\\mathrm{diag}(\\delta+\\pi,\\delta)$ exist and circuits exist for every $r,N$; $2\\sin(\\pi s/2)>0$ for $0<t<1$.",
+     "why_useful": "Strengthens the floor of Theorem 1 when the circuit retains its pure full output; e.g. at $t=1/2$ the floor rises from $1$ to $\\sqrt2$; it is the lower bound in the endpoint-order Corollary 4.",
+     "prerequisites": "Theorem 1 (common implemented output for the sign pair); Gram-matrix eigenvalues $1\\pm c$ of $|p\\rangle\\langle p|+|q\\rangle\\langle q|$; trace distance of pure states $2\\sqrt{1-|\\langle v,w\\rangle|^2}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Stronger floor when the pure full output is kept",
+     "statement": "Use the circuit model of the previous target (system $\\mathbb C^d$, workspace $\\mathbb C^r$ with unit vector $|0\\rangle_A$, embedding $J$, signed queries to $U=e^{iH}$ with $\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$, unhalved diamond norm), but compare the whole pure output on $A\\otimes S$ with $Je^{itH}$: $e(\\mathcal A;t,\\delta)=\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{itH}}\\|_\\diamond$. Let $s=\\min\\{t,1-t\\}$. Then for all $d\\ge2$, $0<t<1$, $0<\\delta<\\pi$ and every circuit, $e(\\mathcal A;t,\\delta)\\ge\\sqrt{2-2|\\cos(\\pi t)|}=2\\sin(\\pi s/2)$. At $t=1/2$ this is $\\sqrt2$.",
+     "motivation": "If the circuit keeps its pure full output instead of tracing out the workspace, the floor of the previous target can be improved; it also gives the lower bound for the endpoint order of the best attainable error.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, building on their floor theorem (c1) and the global-phase argument of Araújo, Feix, Costa and Brukner (2014).",
+     "contribution": "As before, the circuit gives the same pure output channel for $U_+$ and $U_-=-U_+$. The two pure targets are compared with this common output; a Gram-matrix computation (eigenvalues $1\\pm c$) and the pure-state trace distance $2\\sqrt{1-|\\langle v,w\\rangle|^2}$ yield the bound $\\sqrt{2-2|\\cos\\pi t|}$, which equals $2\\sin(\\pi s/2)$."
+    },
+    "zh": {
+     "title": "保留纯态完整输出时的更强下界",
+     "statement": "沿用上一目标的线路模型（系统 $\\mathbb C^d$，工作空间 $\\mathbb C^r$ 及单位向量 $|0\\rangle_A$，嵌入 $J$，对 $U=e^{iH}$（$\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$）的有符号查询，未减半钻石范数），但将线路在 $A\\otimes S$ 上的整个纯态输出与 $Je^{itH}$ 比较：$e(\\mathcal A;t,\\delta)=\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{itH}}\\|_\\diamond$。记 $s=\\min\\{t,1-t\\}$。则对所有 $d\\ge2$、$0<t<1$、$0<\\delta<\\pi$ 及任意线路，$e(\\mathcal A;t,\\delta)\\ge\\sqrt{2-2|\\cos(\\pi t)|}=2\\sin(\\pi s/2)$。在 $t=1/2$ 时为 $\\sqrt2$。",
+     "motivation": "若线路保留纯态完整输出而不对工作空间求迹，则上一目标的下界可以改进；它同时给出最佳可达误差在端点处阶数的下界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，基于其下界定理（c1）以及 Araújo、Feix、Costa 与 Brukner（2014）的全局相位论证。",
+     "contribution": "与前述相同，线路对 $U_+$ 与 $U_-=-U_+$ 给出相同的纯态输出信道。将两个纯态目标与这一共同输出比较；通过 Gram 矩阵计算（特征值 $1\\pm c$）及纯态迹距离 $2\\sqrt{1-|\\langle v,w\\rangle|^2}$，得到下界 $\\sqrt{2-2|\\cos\\pi t|}$，它等于 $2\\sin(\\pi s/2)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A refinement of the first target using a short Gram-matrix computation.",
+     "zh": "对第一个目标的改进，只需一个简短的 Gram 矩阵计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-fad7c6baae4329da1caeca0d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement uses the same faithful circuit, embedding, error and diamond-norm definitions as c1, i.e. the full-output unitary-circuit model of eq. (circuit) compared with J e^{itH} on A⊗S. It states both the identity √(2−2|cos πt|) = 2 sin(π·min t (1−t)/2) and the supremum bound e(A;t,δ) ≥ √(2−2|cos πt|) via the equivalent `∀ c < bound, ∃ admissible H, c < error` form, under exactly Theorem 1's hypotheses. Nothing is added or dropped and the bound is positive, so the statement is non-vacuous and exact."
+   },
+   "provenance": {
+    "whole_key": "2a685e6f082be942b01412b7ea371afbe6b07b0477aad8d50e40c86aa6e7e02e",
+    "child_key": "284710b5af169b1c856cabbd04ce92831512a25366c84da6b06aec7cb799574e",
+    "whole_proposal_sha256": "d70836bc3b3252deae24cdecaf0c94b0340674278106766b0227674f50f4e98a",
+    "whole_audit_sha256": "63e7b1b66d383eb4bab65b18652accc1c48304cbafd555beb38de77e9f8b6b76",
+    "proposal_sha256": "6a89408059246698dfa465e4b38acf7cab1d552d8da4a27471d12df8f2b83612",
+    "audit_sha256": "557fdf1c60dd8729af42acca325008d8fe7c8d399768f11b31442b7761ab407d"
+   }
+  },
+  {
+   "id": "direct-d99df24652d4f004e38cebe0",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4daf7849ee9032330d9a1e87ccc891812e3c2ae0e2dc3554b43f2f54b41db0c2",
+    "bytes": 16836,
+    "locator": "quote_1: bytes 8600..9008 sha256 b7eccd86beaa032d16629ffa8e6f515ebebfb2f18f0525313f56cdac69537c34"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\nopen scoped Kronecker ComplexOrder\n\n/-- Trace norm `‖A‖₁` of a square complex matrix, via the standard variational\ncharacterization `‖A‖₁ = sup_{V unitary} |Tr(V A)|` (equal to the sum of singular values). -/\nnoncomputable def ofe_traceNorm {n : Type} [Fintype n] [DecidableEq n]\n    (A : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ V ∈ Matrix.unitaryGroup n ℂ, x = ‖(V * A).trace‖}\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef ofe_IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source, Section 1: unhalved diamond norm of `E_V - E_W` for `E_V(X) = V X V†`,\nchannels from `S = ℂ^d`, with reference `R = ℂ^d`:\n`sup_ρ ‖((E_V - E_W) ⊗ id_R)(ρ)‖₁` over density matrices `ρ` on `S ⊗ R`. -/\nnoncomputable def ofe_isoDiamondDist {m : Type} [Fintype m] [DecidableEq m] (d : ℕ)\n    (V W : Matrix m (Fin d) ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, ofe_IsDensity ρ ∧\n    x = ofe_traceNorm\n      ((V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ\n        - (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ)}\n\n/-- Spectral calculus `e^{i g(H)} = Q diag(e^{i g(λ_k)}) Q†` for Hermitian `H`\n(so `U = e^{iH}` is `g = id`, `U^t = e^{itH}` is `g θ = t θ`). -/\nnoncomputable def ofe_expPhase {d : ℕ} {H : Matrix (Fin d) (Fin d) ℂ} (hH : H.IsHermitian)\n    (g : ℝ → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun k => Complex.exp (Complex.I * (g (hH.eigenvalues k) : ℂ))) *\n    star (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source eq. (circuit): `A_U = W_N (I_A ⊗ U^{σ_N}) W_{N-1} ⋯ W_1 (I_A ⊗ U^{σ_1}) W_0`.\n`gates = [(σ_1, W_1), …, (σ_N, W_N)]`, `σ = true` meaning `U`, `false` meaning `U†`. -/\ndef ofe_circuit {r d : ℕ} (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ))\n    (U : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ :=\n  gates.foldl\n    (fun M p => p.2 * ((1 : Matrix (Fin r) (Fin r) ℂ) ⊗ₖ (if p.1 then U else Uᴴ)) * M) W0\n\n/-- `J ψ = |0⟩_A ⊗ ψ` for the fixed unit vector `a = |0⟩_A ∈ ℂ^r`. -/\ndef ofe_J {r d : ℕ} (a : Fin r → ℂ) : Matrix (Fin r × Fin d) (Fin d) ℂ :=\n  Matrix.of fun p j => a p.1 * (if p.2 = j then 1 else 0)\n\n/-- Source eq. (error): `e(A; t, δ) = sup_{H = H†, spec H ⊆ [δ, 2π)} ‖E_{A_{e^{iH}} J} - E_{J e^{itH}}‖_⋄`. -/\nnoncomputable def ofe_circErr {r d : ℕ} (t δ : ℝ) (a : Fin r → ℂ)\n    (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)) : ℝ :=\n  sSup {x : ℝ | ∃ H : Matrix (Fin d) (Fin d) ℂ, ∃ hH : H.IsHermitian,\n    (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) ∧\n    x = ofe_isoDiamondDist d (ofe_circuit W0 gates (ofe_expPhase hH id) * ofe_J a)\n          (ofe_J a * ofe_expPhase hH (fun θ => t * θ))}\n\n/-- Source Corollary 4: `E_*(t, δ, d)`, the infimum of the error over all finite circuits,\nall finite workspaces `ℂ^r` (`r ≥ 1`, unit vector `|0⟩_A`) and all query counts. -/\nnoncomputable def ofe_Estar (t δ : ℝ) (d : ℕ) : ℝ :=\n  sInf {x : ℝ | ∃ r : ℕ, 1 ≤ r ∧ ∃ a : Fin r → ℂ, ∑ i, ‖a i‖ ^ 2 = 1 ∧\n    ∃ W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ,\n      W0 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ ∧\n    ∃ gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ),\n      (∀ p ∈ gates, p.2 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ) ∧\n    x = ofe_circErr t δ a W0 gates}\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ δ : ℝ, 0 < δ → δ < Real.pi →\n    (∀ t : ℝ, 0 < t → t < 1 →\n      -- `2 sin(π s/2) ≤ E_* ≤ min{2, (2π - δ) s}`, `s = min{t, 1-t}`\n      (2 * Real.sin (Real.pi * min t (1 - t) / 2) ≤ ofe_Estar t δ d ∧\n        ofe_Estar t δ d ≤ min 2 ((2 * Real.pi - δ) * min t (1 - t))) ∧\n      -- `E_* = Θ(s)` with absolute constants: `2 s ≤ E_* ≤ 2π s`\n      (2 * min t (1 - t) ≤ ofe_Estar t δ d ∧\n        ofe_Estar t δ d ≤ 2 * Real.pi * min t (1 - t))) ∧\n    -- endpoints: zero error at `t = 0` with zero queries and at `t = 1` with one ordinary query\n    (ofe_circErr (d := d) 0 δ (fun _ : Fin 1 => (1 : ℂ)) 1 [] = 0 ∧\n      ofe_circErr (d := d) 1 δ (fun _ : Fin 1 => (1 : ℂ)) 1 [(true, 1)] = 0)\n",
+   "target_sha256": "194eb788676e5f7ea0d64077533a9e0e2584698cdc6ad4dce733b40385f163fb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "194eb788676e5f7ea0d64077533a9e0e2584698cdc6ad4dce733b40385f163fb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:57:36.957865315Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$e(\\mathcal A;t,\\delta)$ as in c1 (eq. (error)); $E_*(t,\\delta,d)=\\inf e(\\mathcal A;t,\\delta)$ over all finite workspaces $\\mathbb C^r$ ($r\\ge1$, with unit vector $|0\\rangle_A$), all query counts $N$, all signs and all unitary gates. $s=\\min\\{t,1-t\\}$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\delta,t\\in\\mathbb R$.",
+     "quantifiers": "For all $d\\ge2$ and $0<\\delta<\\pi$: for all $0<t<1$, $2\\sin(\\pi s/2)\\le E_*\\le\\min\\{2,(2\\pi-\\delta)s\\}$ and (the stated $\\Theta(s)$ with absolute constants) $2s\\le E_*\\le2\\pi s$; and at $t=0$ the zero-query circuit, at $t=1$ the one-query circuit $U$, have error $0$.",
+     "assumptions": "$d\\ge2$, $0<\\delta<\\pi$, $0<t<1$ for the two-sided bound.",
+     "conclusions": "$2\\sin(\\pi s/2)\\le E_*(t,\\delta,d)\\le\\min\\{2,(2\\pi-\\delta)s\\}$; hence $E_*=\\Theta(s)$ (explicitly $2s\\le E_*\\le 2\\pi s$, using $2s\\le2\\sin(\\pi s/2)$ on $[0,1/2]$ and $\\delta>0$); $e=0$ at $t=0$ with no queries and at $t=1$ with one ordinary query.",
+     "boundaries": "$t=0$ and $t=1$ are treated separately (error exactly 0). The bound is tight in order as $s\\to0$.",
+     "nonvacuity": "The infimum is over a nonempty set (e.g. $r=1$, $W_0=I$, $N=0$); admissible $H$ exist (c1). The lower bound is positive for $0<t<1$.",
+     "why_useful": "Determines the order of the best attainable ordinary-access error near the endpoints, combining the endpoint observation of Liu et al. (Section V, 'Dependence on $t$') with a matching ordinary-access lower bound.",
+     "prerequisites": "Corollary 2 (c2) for the lower bound; $\\|H-bI\\|_{op}\\le(2\\pi-\\delta)/2$ with $b=(\\delta+2\\pi)/2$, $|e^{iu}-1|\\le|u|$, $\\|\\mathcal E_V-\\mathcal E_W\\|_\\diamond\\le2\\|V-W\\|_{op}$; $2s\\le2\\sin(\\pi s/2)\\le\\pi s$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Best ordinary-access error is of order min{t,1−t}",
+     "statement": "With the circuit model and error $e(\\mathcal A;t,\\delta)$ as above, let $E_*(t,\\delta,d)$ be the infimum of $e(\\mathcal A;t,\\delta)$ over all finite workspaces, query counts, signs and unitary gates. For $d\\ge2$, $0<\\delta<\\pi$, $0<t<1$ and $s=\\min\\{t,1-t\\}$: $2\\sin(\\pi s/2)\\le E_*(t,\\delta,d)\\le\\min\\{2,(2\\pi-\\delta)s\\}$. Hence $E_*=\\Theta(s)$ (explicitly $2s\\le E_*\\le2\\pi s$). At $t=0$ the error is $0$ with zero queries, and at $t=1$ it is $0$ with one ordinary query.",
+     "motivation": "After the floor theorems, one asks how small the error can be made at all. This identifies the order of the best attainable error near the endpoints, combining the endpoint observation of Liu et al. (Section V) with a matching ordinary-access lower bound.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. The upper-bound (endpoint) observation is from Liu, Wesołowski, Thompson, Gu and Pira (arXiv:2610.01940v1, Section V) and is reproved here.",
+     "contribution": "The lower bound is the pure full-output floor (c2). For the upper bound, trivial circuits are used (identity for $t$ near $0$, one query $U$ for $t$ near $1$): with $b=(\\delta+2\\pi)/2$ one has $\\|H-bI\\|_{op}\\le(2\\pi-\\delta)/2$, and $|e^{iu}-1|\\le|u|$ with $\\|\\mathcal E_V-\\mathcal E_W\\|_\\diamond\\le2\\|V-W\\|_{op}$ gives error at most $(2\\pi-\\delta)s$. Finally $2s\\le2\\sin(\\pi s/2)\\le\\pi s$ on $[0,1/2]$ gives the $\\Theta(s)$ form."
+    },
+    "zh": {
+     "title": "最佳普通访问误差的阶为 min{t,1−t}",
+     "statement": "沿用上述线路模型与误差 $e(\\mathcal A;t,\\delta)$，设 $E_*(t,\\delta,d)$ 为 $e(\\mathcal A;t,\\delta)$ 在所有有限工作空间、查询次数、符号与酉门上的下确界。对 $d\\ge2$、$0<\\delta<\\pi$、$0<t<1$ 及 $s=\\min\\{t,1-t\\}$：$2\\sin(\\pi s/2)\\le E_*(t,\\delta,d)\\le\\min\\{2,(2\\pi-\\delta)s\\}$。因此 $E_*=\\Theta(s)$（具体地 $2s\\le E_*\\le2\\pi s$）。在 $t=0$ 时零次查询误差为 $0$，在 $t=1$ 时一次普通查询误差为 $0$。",
+     "motivation": "在下界定理之后，自然要问误差最小能做到多小。本目标确定了端点附近最佳可达误差的阶，将 Liu 等人（第 V 节）的端点观察与匹配的普通访问下界相结合。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。上界（端点）观察来自 Liu、Wesołowski、Thompson、Gu 与 Pira（arXiv:2610.01940v1，第 V 节），本文重新证明。",
+     "contribution": "下界即纯态完整输出下界（c2）。上界使用平凡线路（$t$ 接近 $0$ 时用恒等，接近 $1$ 时用一次查询 $U$）：取 $b=(\\delta+2\\pi)/2$ 有 $\\|H-bI\\|_{op}\\le(2\\pi-\\delta)/2$，再由 $|e^{iu}-1|\\le|u|$ 与 $\\|\\mathcal E_V-\\mathcal E_W\\|_\\diamond\\le2\\|V-W\\|_{op}$ 得误差至多 $(2\\pi-\\delta)s$。最后在 $[0,1/2]$ 上 $2s\\le2\\sin(\\pi s/2)\\le\\pi s$ 给出 $\\Theta(s)$ 形式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Combines the lower bound of c2 with an elementary upper-bound estimate.",
+     "zh": "将 c2 的下界与初等的上界估计结合。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7e2b7159938d977e5e8bad54"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ofe_circErr` is the sSup over admissible H of the isometry diamond distance (bounded by 2 and nonempty, so a true supremum), and `ofe_Estar` is the sInf over all r ≥ 1, unit a, unitary W0 and finite lists of signed unitary gates (nonempty, bounded below by 0), exactly 'the infimum of (error) over all finite circuits, all finite workspaces and all query counts'. The two-sided bound 2 sin(πs/2) ≤ E_* ≤ min{2,(2π−δ)s} with s = min t (1−t) is stated for d ≥ 2, 0<δ<π, 0<t<1; the Θ(s) sentence is rendered with the explicit absolute constants 2s ≤ E_* ≤ 2πs that follow from the source's inequalities 2s ≤ 2sin(πs/2) and δ > 0. The endpoint clause is encoded by the r = 1, a = 1, W0 = I circuits with no gate at t = 0 and one forward query `[(true, 1)]` at t = 1 having error exactly 0, matching 'using respectively zero queries and one ordinary query'."
+   },
+   "provenance": {
+    "whole_key": "2a685e6f082be942b01412b7ea371afbe6b07b0477aad8d50e40c86aa6e7e02e",
+    "child_key": "ff1e7c9f340a8924df1c4dca3dd239276557bc3c9fac7cbede438689a0276de0",
+    "whole_proposal_sha256": "d70836bc3b3252deae24cdecaf0c94b0340674278106766b0227674f50f4e98a",
+    "whole_audit_sha256": "63e7b1b66d383eb4bab65b18652accc1c48304cbafd555beb38de77e9f8b6b76",
+    "proposal_sha256": "457d37be4c92fe7089cbff3293908440ee912b012e883dbc2ecdaf0c914b1a5b",
+    "audit_sha256": "8e7f0fed9fe975bdbc57de07c22b7399d8455b18d2685a70c38d1b046f15f027"
+   }
+  },
+  {
+   "id": "direct-d90a77fbe54f5dbb5ff52294",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4daf7849ee9032330d9a1e87ccc891812e3c2ae0e2dc3554b43f2f54b41db0c2",
+    "bytes": 16836,
+    "locator": "quote_1: bytes 10091..10585 sha256 5ff80dfec3b7fc31f6ac61f1eecc6c843884c1606f459df1803d8be4863cef9e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Complex\nopen scoped Kronecker ComplexOrder\n\n/-- Trace norm `‖A‖₁` of a square complex matrix, via the standard variational\ncharacterization `‖A‖₁ = sup_{V unitary} |Tr(V A)|` (equal to the sum of singular values). -/\nnoncomputable def ofe_traceNorm {n : Type} [Fintype n] [DecidableEq n]\n    (A : Matrix n n ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ V ∈ Matrix.unitaryGroup n ℂ, x = ‖(V * A).trace‖}\n\n/-- Density matrix: positive semidefinite with unit trace. -/\ndef ofe_IsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Source, Section 1: unhalved diamond norm of `E_V - E_W` for `E_V(X) = V X V†`,\nchannels from `S = ℂ^d`, with reference `R = ℂ^d`:\n`sup_ρ ‖((E_V - E_W) ⊗ id_R)(ρ)‖₁` over density matrices `ρ` on `S ⊗ R`. -/\nnoncomputable def ofe_isoDiamondDist {m : Type} [Fintype m] [DecidableEq m] (d : ℕ)\n    (V W : Matrix m (Fin d) ℂ) : ℝ :=\n  sSup {x : ℝ | ∃ ρ : Matrix (Fin d × Fin d) (Fin d × Fin d) ℂ, ofe_IsDensity ρ ∧\n    x = ofe_traceNorm\n      ((V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (V ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ\n        - (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ)) * ρ * (W ⊗ₖ (1 : Matrix (Fin d) (Fin d) ℂ))ᴴ)}\n\n/-- Spectral calculus `e^{i g(H)} = Q diag(e^{i g(λ_k)}) Q†` for Hermitian `H`\n(so `U = e^{iH}` is `g = id`, `e^{i f(H)}` is `g = f`). -/\nnoncomputable def ofe_expPhase {d : ℕ} {H : Matrix (Fin d) (Fin d) ℂ} (hH : H.IsHermitian)\n    (g : ℝ → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *\n    Matrix.diagonal (fun k => Complex.exp (Complex.I * (g (hH.eigenvalues k) : ℂ))) *\n    star (hH.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)\n\n/-- Source eq. (circuit): `A_U = W_N (I_A ⊗ U^{σ_N}) W_{N-1} ⋯ W_1 (I_A ⊗ U^{σ_1}) W_0`.\n`gates = [(σ_1, W_1), …, (σ_N, W_N)]`, `σ = true` meaning `U`, `false` meaning `U†`. -/\ndef ofe_circuit {r d : ℕ} (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ))\n    (U : Matrix (Fin d) (Fin d) ℂ) : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ :=\n  gates.foldl\n    (fun M p => p.2 * ((1 : Matrix (Fin r) (Fin r) ℂ) ⊗ₖ (if p.1 then U else Uᴴ)) * M) W0\n\n/-- `J ψ = |0⟩_A ⊗ ψ` for the fixed unit vector `a = |0⟩_A ∈ ℂ^r`. -/\ndef ofe_J {r d : ℕ} (a : Fin r → ℂ) : Matrix (Fin r × Fin d) (Fin d) ℂ :=\n  Matrix.of fun p j => a p.1 * (if p.2 = j then 1 else 0)\n\n/-- Admissible ordinary-query circuit data: workspace `ℂ^r` (`r ≥ 1`) with unit vector `a`,\nunitary `W_0` and unitary gates. -/\ndef ofe_Admissible {r d : ℕ} (a : Fin r → ℂ) (W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)\n    (gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ)) : Prop :=\n  1 ≤ r ∧ ∑ i, ‖a i‖ ^ 2 = 1 ∧ W0 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ ∧\n    ∀ p ∈ gates, p.2 ∈ Matrix.unitaryGroup (Fin r × Fin d) ℂ\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 2 ≤ d → ∀ δ : ℝ, 0 < δ → δ < Real.pi →\n  ∀ f : ℝ → ℝ, ContDiffOn ℝ 1 f (Set.Ico δ (2 * Real.pi)) →\n    -- arbitrarily accurate uniform ordinary-query approximation of `E_{e^{i f(H)}}` ...\n    ((∀ ε : ℝ, 0 < ε → ∃ r : ℕ, ∃ a : Fin r → ℂ,\n        ∃ W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ,\n        ∃ gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ),\n          ofe_Admissible a W0 gates ∧\n          ∀ H : Matrix (Fin d) (Fin d) ℂ, ∀ hH : H.IsHermitian,\n            (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) →\n            ofe_isoDiamondDist d (ofe_circuit W0 gates (ofe_expPhase hH id) * ofe_J a)\n              (ofe_J a * ofe_expPhase hH f) ≤ ε)\n      -- ... iff `f(θ) = m θ + b` on `[δ, 2π)` with `m ∈ ℤ`\n      ↔ ∃ m : ℤ, ∃ b : ℝ, ∀ θ ∈ Set.Ico δ (2 * Real.pi), f θ = (m : ℝ) * θ + b) ∧\n    -- for such `f`, `|m|` signed queries implement the target exactly\n    (∀ m : ℤ, ∀ b : ℝ, (∀ θ ∈ Set.Ico δ (2 * Real.pi), f θ = (m : ℝ) * θ + b) →\n      ∃ r : ℕ, ∃ a : Fin r → ℂ,\n        ∃ W0 : Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ,\n        ∃ gates : List (Bool × Matrix (Fin r × Fin d) (Fin r × Fin d) ℂ),\n          ofe_Admissible a W0 gates ∧ gates.length = m.natAbs ∧\n          ∀ H : Matrix (Fin d) (Fin d) ℂ, ∀ hH : H.IsHermitian,\n            (∀ k, hH.eigenvalues k ∈ Set.Ico δ (2 * Real.pi)) →\n            ofe_isoDiamondDist d (ofe_circuit W0 gates (ofe_expPhase hH id) * ofe_J a)\n              (ofe_J a * ofe_expPhase hH f) = 0)\n",
+   "target_sha256": "92b86e3bb4eb4a485ff2dd2f1a77090119c5981fae7ebb0e936f00d686ac57e1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "92b86e3bb4eb4a485ff2dd2f1a77090119c5981fae7ebb0e936f00d686ac57e1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:57:46.055953143Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Circuit model, $J$, unhalved diamond norm as in c1. For Hermitian $H$ with spectrum in $[\\delta,2\\pi)$, $e^{if(H)}$ is the spectral calculus $\\sum_k e^{if(\\lambda_k)}P_k$. 'Arbitrarily accurate uniform approximation' means: for every $\\varepsilon>0$ there is a fixed circuit (finite workspace, any number of signed ordinary queries) with $\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{if(H)}}\\|_\\diamond\\le\\varepsilon$ over all admissible $H$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\delta\\in\\mathbb R$; $f:[\\delta,2\\pi)\\to\\mathbb R$; $m\\in\\mathbb Z$, $b\\in\\mathbb R$; $\\varepsilon>0$ real.",
+     "quantifiers": "For all $d\\ge2$, $0<\\delta<\\pi$ and every $C^1$ function $f$ on $[\\delta,2\\pi)$: [$\\forall\\varepsilon>0\\ \\exists$ circuit $\\forall$ admissible $H$: error $\\le\\varepsilon$] $\\iff$ [$\\exists m\\in\\mathbb Z,\\exists b\\in\\mathbb R,\\forall\\theta\\in[\\delta,2\\pi): f(\\theta)=m\\theta+b$]; and for every such $m,b$ there is a circuit with exactly $|m|$ signed queries and error $0$ for all admissible $H$.",
+     "assumptions": "$d\\ge2$, $0<\\delta<\\pi$, $f$ continuously differentiable on $[\\delta,2\\pi)$ with one-sided derivative at $\\delta$; ordinary queries only, no oracle-dependent auxiliary input.",
+     "conclusions": "Arbitrarily accurate uniform ordinary-query implementation of $\\mathcal E_{e^{if(H)}}$ is possible iff $f(\\theta)=m\\theta+b$ on $[\\delta,2\\pi)$ with $m\\in\\mathbb Z$; and then $|m|$ signed queries ($m$ forward if $m>0$, $-m$ adjoint if $m<0$, none if $m=0$) implement it exactly.",
+     "boundaries": "$m=0$ (constant $f$) included: zero queries. $\\delta\\ge\\pi$ and $d=1$ excluded (for $d=1$ every target is the identity channel).",
+     "nonvacuity": "$C^1$ functions abound; e.g. $f(\\theta)=t\\theta$ with $0<t<1$ (not implementable, by c1) and $f(\\theta)=2\\theta+1$ (implementable with two queries). Admissible $H$ exist as in c1.",
+     "why_useful": "Characterizes exactly which spectral phase transformations are reachable by uncontrolled access on this branch: only integer powers up to a global phase; gives an obstruction for analytic phase functions as a special case.",
+     "prerequisites": "Equality of ordinary query channels for oracles differing by a scalar phase (Araújo et al. principle); the diagonal pairs $\\mathrm{diag}(x,y)$, $\\mathrm{diag}(x,y)+hI$; the sign pair of Theorem 1; elementary calculus ($f'$ constant implies affine)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Which phase functions are implementable by ordinary queries",
+     "statement": "Fix $d\\ge2$ and $0<\\delta<\\pi$, and use the circuit model above (signed ordinary queries to $U=e^{iH}$, $\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$, finite workspace, unhalved diamond norm). Let $f:[\\delta,2\\pi)\\to\\mathbb R$ be continuously differentiable (one-sided at $\\delta$), and $e^{if(H)}=\\sum_k e^{if(\\lambda_k)}P_k$ by spectral calculus. Then the following are equivalent: (a) for every $\\varepsilon>0$ there is a circuit with $\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{if(H)}}\\|_\\diamond\\le\\varepsilon$ over all admissible $H$; (b) $f(\\theta)=m\\theta+b$ on $[\\delta,2\\pi)$ for some $m\\in\\mathbb Z$, $b\\in\\mathbb R$. For such $f$, $|m|$ signed queries implement the target exactly.",
+     "motivation": "This extends the fractional-power question to general phase functions: it asks which spectral phase transformations are reachable at all with uncontrolled access on this branch.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note (this classification is not posed in Liu et al.); it uses the global-phase principle of Araújo, Feix, Costa and Brukner (2014).",
+     "contribution": "Sufficiency: for $f=m\\theta+b$ the target is $e^{ib}U^m$, a global phase times a power of $U$, implemented by $|m|$ forward or adjoint queries. Necessity: oracles differing by a scalar phase give identical ordinary-query channels, so, using diagonal pairs $\\mathrm{diag}(x,y)$ and $\\mathrm{diag}(x,y)+hI$ together with the sign-pair argument of c1, the target must be invariant under such shifts, forcing $f'$ to be an integer constant. Continuity of $f'$ then makes it constant, so $f$ is affine."
+    },
+    "zh": {
+     "title": "哪些相位函数可由普通查询实现",
+     "statement": "固定 $d\\ge2$ 与 $0<\\delta<\\pi$，使用上述线路模型（对 $U=e^{iH}$（$\\mathrm{spec}(H)\\subset[\\delta,2\\pi)$）的有符号普通查询，有限工作空间，未减半钻石范数）。设 $f:[\\delta,2\\pi)\\to\\mathbb R$ 连续可微（在 $\\delta$ 处取单侧导数），$e^{if(H)}=\\sum_k e^{if(\\lambda_k)}P_k$ 按谱演算定义。则下列等价：(a) 对每个 $\\varepsilon>0$，存在线路，使得对所有允许的 $H$ 一致地有 $\\sup_H\\|\\mathcal E_{\\mathcal A_{e^{iH}}J}-\\mathcal E_{Je^{if(H)}}\\|_\\diamond\\le\\varepsilon$；(b) 存在 $m\\in\\mathbb Z$、$b\\in\\mathbb R$ 使 $f(\\theta)=m\\theta+b$ 在 $[\\delta,2\\pi)$ 上成立。对这类 $f$，$|m|$ 次有符号查询可精确实现目标。",
+     "motivation": "这将分数幂问题推广到一般相位函数：问在此分支上仅用非受控访问，究竟哪些谱相位变换可以达到。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明（该分类并非 Liu 等人所提出的问题）；使用了 Araújo、Feix、Costa 与 Brukner（2014）的全局相位原理。",
+     "contribution": "充分性：当 $f=m\\theta+b$ 时目标为 $e^{ib}U^m$（全局相位乘以 $U$ 的幂），用 $|m|$ 次正向或伴随查询即可实现。必要性：相差标量相位的神谕给出相同的普通查询信道，故利用对角对 $\\mathrm{diag}(x,y)$、$\\mathrm{diag}(x,y)+hI$ 以及 c1 的符号对论证，目标须在此类平移下不变，从而迫使 $f'$ 为整数常数。由 $f'$ 连续知其为常数，故 $f$ 为仿射函数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement; the necessity direction needs a careful analysis of diagonal families and calculus on top of c1.",
+     "zh": "最一般的陈述；必要性方向需要在 c1 的基础上仔细分析对角族并结合微积分。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-fad7c6baae4329da1caeca0d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "f is a real function with `ContDiffOn ℝ 1 f (Ico δ (2π))`, which in Mathlib uses derivatives within the set and hence the one-sided interpretation at δ; values of f off [δ,2π) never enter since `ofe_expPhase hH f` only evaluates f at admissible eigenvalues. 'Arbitrarily accurate uniform approximation' is `∀ ε > 0, ∃ admissible circuit, ∀ admissible H, error ≤ ε`, which is equivalent to sup_H error ≤ ε, and the equivalence with `∃ m : ℤ, ∃ b : ℝ, ∀ θ ∈ Ico δ (2π), f θ = m θ + b` is exactly the source's iff under d ≥ 2, 0<δ<π. The exact-implementation clause requires `gates.length = m.natAbs` and error 0 for all admissible H, matching '|m| signed queries implement the target exactly'; both directions are true by the source proof and non-trivial (e.g. f θ = tθ fails, f θ = 2θ+1 succeeds)."
+   },
+   "provenance": {
+    "whole_key": "2a685e6f082be942b01412b7ea371afbe6b07b0477aad8d50e40c86aa6e7e02e",
+    "child_key": "ad918d5daa0a842a927d76cadf318c174909fbcb323cf33915b2600b782843b2",
+    "whole_proposal_sha256": "d70836bc3b3252deae24cdecaf0c94b0340674278106766b0227674f50f4e98a",
+    "whole_audit_sha256": "63e7b1b66d383eb4bab65b18652accc1c48304cbafd555beb38de77e9f8b6b76",
+    "proposal_sha256": "654a0de964892a036421825e78cad77e18631acef2422aa0447335616df903ab",
+    "audit_sha256": "f6bd2a3e350e27b7c68b2e8df5d542fc40f4f5a786a48a2f4697263eded27e8c"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Negative answer to Liu et al.'s ordinary-access question; d=2, t=δ=1/2, ε=1/4 instance",
+   "reason": "trivial_specialization_of:c1 — the paper's proof is just Theorem 1 at t=1/2 (floor sin(π/2)=1>1/4) and that 0<δ<1 ⊂ (0,π); the 'no arbitrarily accurate uniform implementation' statement is the immediate consequence inf_A e(A;t,δ) ≥ sin(πt) > 0 of c1."
+  }
+ ]
+}

@@ -1,0 +1,526 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hwang-kim-2024-near-order-log-euclidean-wasserstein",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24689146-counterexamples-beyond-bhatia-jain-lim-2018-hwang-kim-s-near-order-question",
+  "revision": "5e698a7f87a9dd92a187ede9d924297a3bd17c19",
+  "tree": "8e23475e3fe5e71413c6fa1512b25c045b17f802"
+ },
+ "archive_sha256": "0b45c4aafa641ba396b9d605dd8bd8d08347c16afea6584454b04e7d33489848",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24689146\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24689147\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14543, \"sha256\": \"0b45c4aafa641ba396b9d605dd8bd8d08347c16afea6584454b04e7d33489848\", \"url\": \"/api/v1/collected-papers/hwang-kim-2024-near-order-log-euclidean-wasserstein/files/source?version=2\"}, \"work\": \"hwang-kim-2024-near-order-log-euclidean-wasserstein\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-e386af07681a373f93b760c6",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 3530..3764 sha256 46552b6993def470100d6f0a1028e74f13cd38b1792bc62cbe42b972e6f5a0f8; quote_2: bytes 3315..3418 sha256 416d85320610ee4fed2c9d41912d2cc5255be25f447f8606de939463809753ac; quote_3: bytes 1743..1848 sha256 11243012cd2774529c782bac3b10e3cd0c164add766e488db38ca6f6cf79b0a1"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive semidefinite Hermitian matrix.\ndef IsPSD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, 0 ≤ (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: geometric mean of X and Y =X^{1/2} (X^{-1/2} Y X^{-1/2})^{1/2} X^{1/2}.\nnoncomputable def gmean {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) :\n    Matrix n n ℂ :=\n  msqrt X * msqrt ((msqrt X)⁻¹ * Y * (msqrt X)⁻¹) * msqrt X\n\n-- Loewner order X ≤ Y: Y - X is positive semidefinite.\ndef loewnerLE {n : Type} [Fintype n] (X Y : Matrix n n ℂ) : Prop :=\n  IsPSD (Y - X)\n\n-- Source §1, near order: X ⪯ Y iff gmean (X^{-1}) Y ≥ I.\ndef nearLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  loewnerLE 1 (gmean X⁻¹ Y)\n\n-- Source §1: LE(ω; A) = exp(∑ w_j log A_j).\nnoncomputable def logEuclidean {n k : ℕ} (w : Fin k → ℝ)\n    (A : Fin k → Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  cfc Real.exp (∑ j, w j • cfc Real.log (A j))\n\n-- Source §1: d_W(X,A)^2 = tr X + tr A - 2 tr (X^{1/2} A X^{1/2})^{1/2}\n-- (real parts; these traces are real for Hermitian arguments).\nnoncomputable def dW2 {n : ℕ} (X A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace X).re + (Matrix.trace A).re\n    - 2 * (Matrix.trace (msqrt (msqrt X * A * msqrt X))).re\n\n-- W minimizes ∑ w_j d_W(X, A_j)^2 over positive definite X: the argmin\n-- defining Ω(ω; A) in source §1.\ndef IsWassMinimizer {n k : ℕ} (w : Fin k → ℝ) (A : Fin k → Matrix (Fin n) (Fin n) ℂ)\n    (W : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  IsPD W ∧ ∀ X : Matrix (Fin n) (Fin n) ℂ, IsPD X →\n    ∑ j, w j * dW2 W (A j) ≤ ∑ j, w j * dW2 X (A j)\n\n-- Ordered eigenvalues: roots of the characteristic polynomial with\n-- multiplicity (real parts), sorted decreasingly.\nnoncomputable def sortedEig {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    List ℝ :=\n  (X.charpoly.roots.map Complex.re).sort (· ≥ ·)\n\n-- Source thm:main with data eq:data: A = diag(4,1),\n-- B = (1/64)[[19,-3g],[-3g,61]], g = sqrt 15, weights (1/2,1/2).\ndef wishpool_target_prop : Prop :=\n  let g : ℂ := ((Real.sqrt 15 : ℝ) : ℂ)\n  let A : Matrix (Fin 2) (Fin 2) ℂ := !![4, 0; 0, 1]\n  let B : Matrix (Fin 2) (Fin 2) ℂ := (1 / 64 : ℂ) • !![19, -3 * g; -3 * g, 61]\n  let w : Fin 2 → ℝ := ![1 / 2, 1 / 2]\n  let As : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ := ![A, B]\n  let L := logEuclidean w As\n  (∃ W, IsWassMinimizer w As W) ∧\n    ∀ W, IsWassMinimizer w As W →\n      ¬ nearLE L W ∧ List.Forall₂ (· < ·) (sortedEig L) (sortedEig W)\n",
+   "target_sha256": "0965969593902be728286615dece87fb0013d23814e9009ead21be9702b84940",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0965969593902be728286615dece87fb0013d23814e9009ead21be9702b84940",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:22.933033068Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For positive definite Hermitian $X,Y$: $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$ (positive square roots); near order $X\\preceq Y$ iff $X^{-1}\\#Y\\ge I$ in Loewner order ($Z\\ge I$ iff $Z-I$ is positive semidefinite). For positive weights $\\omega$ summing to one, $\\mathrm{LE}(\\omega;\\mathbf A)=\\exp(\\sum_j w_j\\log A_j)$ and $\\Omega(\\omega;\\mathbf A)=\\operatorname{argmin}_{X>0}\\sum_j w_j d_W(X,A_j)^2$ with $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$. Ordered eigenvalues $\\lambda_1\\ge\\lambda_2$.",
+     "domains": "$A,B$ are the fixed $2\\times2$ real symmetric (Hermitian) matrices $A=\\mathrm{diag}(4,1)$, $B=\\frac1{64}\\begin{pmatrix}19&-3\\sqrt{15}\\\\-3\\sqrt{15}&61\\end{pmatrix}$; the minimization defining $\\Omega$ ranges over $2\\times2$ positive definite Hermitian complex matrices.",
+     "quantifiers": "No free variables: $L=\\mathrm{LE}((1/2,1/2);A,B)$ is a specific matrix; the statement is about $W=\\Omega((1/2,1/2);A,B)$, i.e. (there is a minimizer, and) for every minimizer $W$ the conclusions hold.",
+     "assumptions": "Weights $(1/2,1/2)$; the specific data (eq:data).",
+     "conclusions": "$L\\not\\preceq W$ (i.e. $L^{-1}\\#W\\not\\ge I$), and $\\lambda_1(L)<\\lambda_1(W)$, $\\lambda_2(L)<\\lambda_2(W)$.",
+     "boundaries": "Strict inequalities for both eigenvalue comparisons; the trace obstruction $E$ lies strictly between $1205118538\\cdot10^{-12}$ and $1205118539\\cdot10^{-12}$, so no boundary case occurs.",
+     "nonvacuity": "Concrete statement; the existence of the barycenter is part of the target and is established in the source by Lemma lem:dual with $W=\\frac14(I+K)A(I+K)$, $T_1=M^{-1}$, $T_2=KM^{-1}$.",
+     "why_useful": "Answers Hwang–Kim's open question (arXiv:2407.07438v1, §6, p. 17, final display) negatively: LE need not precede Ω in near order, even though entrywise spectral comparison holds. Shows strict entrywise spectral domination does not imply near order.",
+     "prerequisites": "Lemma lem:dual (dual characterization of the barycenter), the closed form of $L$ (eq:L), the trace obstruction (eq:obstruction)/(eq:criterion), and rational interval bounds on $2^{1/4}$ and $\\sqrt{265}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equal-weight 2×2 counterexample to near order LE ⪯ Ω",
+     "statement": "For positive definite $X,Y$: $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$, and near order $X\\preceq Y$ means $X^{-1}\\#Y\\ge I$ in Loewner order. With positive weights $w_j$ summing to one, $\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$ and the Wasserstein barycenter $\\Omega$ is the minimizer over positive definite $X$ of $\\sum_j w_j d_W(X,A_j)^2$, where $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$. Take $A=\\mathrm{diag}(4,1)$, $B=\\frac1{64}\\begin{pmatrix}19&-3\\sqrt{15}\\\\-3\\sqrt{15}&61\\end{pmatrix}$ and weights $(1/2,1/2)$; let $L=\\mathrm{LE}$ and let $W$ be the Wasserstein barycenter (a minimizer exists; the statement holds for every minimizer). Then $L\\not\\preceq W$, i.e. $L^{-1}\\#W-I$ is not positive semidefinite, and both ordered eigenvalues satisfy $\\lambda_1(L)<\\lambda_1(W)$, $\\lambda_2(L)<\\lambda_2(W)$.",
+     "motivation": "Hwang and Kim (arXiv:2407.07438v1, §6, p. 17) asked whether the log-Euclidean mean always precedes the Wasserstein barycenter in near order, a possible strengthening of the Bhatia–Jain–Lim weak log-majorization result. This example shows that it need not, even when eigenvalues are strictly dominated entrywise.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note) answer the question posed by Hwang and Kim (arXiv:2407.07438v1); the context is the weak log-majorization theorem of Bhatia, Jain and Lim (2018), Theorem 1.",
+     "contribution": "The barycenter is computed exactly via the transport-map certificate (candidate c2), and $L$ has a closed form with $\\det L=1$. The two-dimensional trace criterion (c4) reduces near order to the scalar quantity $E$, which is shown to lie strictly between $1205118538\\cdot10^{-12}$ and $1205118539\\cdot10^{-12}$, hence is positive, so near order fails. Exact rational bounds on $2^{1/4}$ and $\\sqrt{265}$ certify the computation."
+    },
+    "zh": {
+     "title": "等权 2×2 反例：近序 LE ⪯ Ω 不成立",
+     "statement": "对正定矩阵 $X,Y$：$X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$，近序 $X\\preceq Y$ 指 $X^{-1}\\#Y\\ge I$（Loewner 序）。取和为 1 的正权重 $w_j$，则 $\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$；Wasserstein 重心 $\\Omega$ 是正定 $X$ 上 $\\sum_j w_j d_W(X,A_j)^2$ 的极小元，其中 $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$。取 $A=\\mathrm{diag}(4,1)$，$B=\\frac1{64}\\begin{pmatrix}19&-3\\sqrt{15}\\\\-3\\sqrt{15}&61\\end{pmatrix}$，权重 $(1/2,1/2)$；记 $L=\\mathrm{LE}$，$W$ 为 Wasserstein 重心（极小元存在；结论对每个极小元成立）。则 $L\\not\\preceq W$，即 $L^{-1}\\#W-I$ 不是半正定的，且有序特征值满足 $\\lambda_1(L)<\\lambda_1(W)$，$\\lambda_2(L)<\\lambda_2(W)$。",
+     "motivation": "Hwang 与 Kim（arXiv:2407.07438v1，§6，第17页）问：对数欧氏均值在近序下是否总是先于 Wasserstein 重心，这是 Bhatia–Jain–Lim 弱对数优超结果的一种可能加强。本例表明即使特征值逐项严格受控，近序也未必成立。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）否定地回答了 Hwang 与 Kim（arXiv:2407.07438v1）提出的问题；背景是 Bhatia、Jain 与 Lim（2018）定理 1 的弱对数优超结果。",
+     "contribution": "借助传输映射判据（候选 c2）精确算出重心，且 $L$ 有闭式并满足 $\\det L=1$。二维迹判据（c4）把近序化为标量量 $E$，证明 $E$ 严格介于 $1205118538\\cdot10^{-12}$ 与 $1205118539\\cdot10^{-12}$ 之间，故为正，近序不成立。$2^{1/4}$ 与 $\\sqrt{265}$ 的精确有理界保证了计算。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete main answer to the open question, but it needs c2 and c4 and delicate numerics.",
+     "zh": "这是对该问题的具体主结果，但依赖 c2、c4 及较精细的数值估计。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3732a570c80dde8831f46169"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-44f0aa40b2e9d5c606969d7b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The data match eq:data exactly (A = !![4,0;0,1], B = (1/64)•!![19,-3g;-3g,61] with g = √15), the weights are (1/2,1/2), LE is cfc exp of Σ w_j • cfc log A_j, and Ω is encoded as the argmin over positive definite X of Σ w_j d_W(X,A_j)^2 with d_W as in §1. The conclusion ¬ nearLE L W, where nearLE L W := IsPSD(gmean L⁻¹ W − 1), is the source definition X ⪯ Y ⟺ X^{-1}#Y ≥ I. List.Forall₂ (<) on the decreasingly sorted characteristic roots is exactly 'both ordered eigenvalues of L are strictly smaller'. Asserting that a minimizer exists and that every minimizer satisfies the conclusion matches the source's use of W = Ω (unique, by lem:dual)."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "e27dcd8d2e94ab7207d2f885935734da84d62b74f7ea2e4e246b4d4f99fa1674",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "ec43af5685b945754b7fb85c61e2eaf314f52f8e400f8392c31be6d1ed01b6cd",
+    "audit_sha256": "89f2419c6c90f9d45f2381ef06364a2d1ca734ce04d2f0e9acf2fbb6794ac9ef"
+   }
+  },
+  {
+   "id": "direct-3732a570c80dde8831f46169",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 3963..4095 sha256 b6e61f67fb62a8d3a060abfbb5c4a25a88bdd3a01e335e7508c06f7b36f0729f; quote_2: bytes 2128..2187 sha256 215d9877132bd65a71afbe765ed68adfd56e55d8f3ad8a6aa6482f226987b4fd"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: d_W(X,A)^2 = tr X + tr A - 2 tr (X^{1/2} A X^{1/2})^{1/2}\n-- (real parts; these traces are real for Hermitian arguments).\nnoncomputable def dW2 {n : ℕ} (X A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace X).re + (Matrix.trace A).re\n    - 2 * (Matrix.trace (msqrt (msqrt X * A * msqrt X))).re\n\n-- W minimizes ∑ w_j d_W(X, A_j)^2 over positive definite X: the argmin\n-- defining Ω(ω; A) in source §1.\ndef IsWassMinimizer {n k : ℕ} (w : Fin k → ℝ) (A : Fin k → Matrix (Fin n) (Fin n) ℂ)\n    (W : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  IsPD W ∧ ∀ X : Matrix (Fin n) (Fin n) ℂ, IsPD X →\n    ∑ j, w j * dW2 W (A j) ≤ ∑ j, w j * dW2 X (A j)\n\n-- Source lem:dual. Positive weights summing to one (standing convention of §1);\n-- W, A_j, T_j positive definite, T_j W T_j = A_j, ∑ w_j T_j = I.\n-- Conclusion: W is a minimizer, and every minimizer equals W.\ndef wishpool_target_prop : Prop :=\n  ∀ (m k : ℕ) (w : Fin k → ℝ), (∀ j, 0 < w j) → ∑ j, w j = 1 →\n    ∀ (A T : Fin k → Matrix (Fin m) (Fin m) ℂ) (W : Matrix (Fin m) (Fin m) ℂ),\n      IsPD W → (∀ j, IsPD (A j)) → (∀ j, IsPD (T j)) →\n      (∀ j, T j * W * T j = A j) → ∑ j, w j • T j = 1 →\n      IsWassMinimizer w A W ∧ ∀ X, IsWassMinimizer w A X → X = W\n",
+   "target_sha256": "ecaa8568977d2b0cb1987207d982ae446660cc0c0ead276198f46e57c770005f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ecaa8568977d2b0cb1987207d982ae446660cc0c0ead276198f46e57c770005f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:34.470527817Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$; $\\Omega(\\omega;\\mathbf A)$ is the argmin over positive definite $X$ of $\\sum_j w_jd_W(X,A_j)^2$. $>0$ means positive definite Hermitian.",
+     "domains": "Matrix size $m\\in\\mathbb N$, number of inputs $n\\in\\mathbb N$; weights $w_j\\in\\mathbb R$; $W,A_j,T_j$ are $m\\times m$ complex Hermitian matrices.",
+     "quantifiers": "For all $m,n$, all weights $w$ with $w_j>0$ and $\\sum_jw_j=1$, all $A_1,\\dots,A_n$, $T_1,\\dots,T_n$, $W$ satisfying the hypotheses: $W$ minimizes the objective, and every positive definite minimizer $X$ equals $W$.",
+     "assumptions": "Weights positive and summing to one (standing convention of §1, used in the proof: 'all weights are positive'); $W>0$, $A_j>0$, $T_j>0$; $T_jWT_j=A_j$ for all $j$; $\\sum_jw_jT_j=I$.",
+     "conclusions": "$W$ is a minimizer of $X\\mapsto\\sum_jw_jd_W(X,A_j)^2$ over positive definite $X$, and it is the unique one.",
+     "boundaries": "$n\\ge1$ is forced by $\\sum w_j=1$. $m=0$ is allowed and trivial.",
+     "nonvacuity": "Satisfied e.g. by $A_j=W$, $T_j=I$; the source gives non-trivial instances in §2 ($T_1=M^{-1}$, $T_2=KM^{-1}$ for the data (eq:data)) and in the proof of Theorem thm:entrywise and Corollary cor:scope.",
+     "why_useful": "Identifies the Wasserstein barycenter exactly from transport maps; it is used to compute $\\Omega$ in both counterexamples and in the commuting case.",
+     "prerequisites": "Polar decomposition; the inequality $2\\operatorname{Re}\\operatorname{tr}(P^*Q)\\le\\operatorname{tr}(P^*P)+\\operatorname{tr}(Q^*Q)$ with its equality case; $F(X,A)=\\|A^{1/2}X^{1/2}\\|_1=\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Transport-map certificate for the Wasserstein barycenter",
+     "statement": "The Wasserstein barycenter $\\Omega(\\omega;\\mathbf A)$ with positive weights $w_j$ summing to one is the minimizer over positive definite $X$ of $\\sum_j w_j d_W(X,A_j)^2$, where $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$. Let $m,n\\ge1$, weights $w_j>0$ with $\\sum w_j=1$, and $m\\times m$ positive definite Hermitian $W,A_j,T_j$ with $T_jWT_j=A_j$ for all $j$ and $\\sum_j w_jT_j=I$. Then $W$ minimizes $X\\mapsto\\sum_j w_jd_W(X,A_j)^2$ over positive definite $X$, and every positive definite minimizer equals $W$.",
+     "motivation": "It identifies the Wasserstein barycenter exactly from explicit transport maps, which makes the barycenter computable in the counterexamples and in the commuting case.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), stated as an elementary minimization criterion.",
+     "contribution": "The proof expresses $\\operatorname{tr}(X^{1/2}A_jX^{1/2})^{1/2}$ through the trace norm $\\|A_j^{1/2}X^{1/2}\\|_1$ and a polar decomposition. It then applies the inequality $2\\operatorname{Re}\\operatorname{tr}(P^*Q)\\le\\operatorname{tr}(P^*P)+\\operatorname{tr}(Q^*Q)$, with its equality case, to bound the objective from below by its value at $W$. Positivity of the weights gives uniqueness."
+    },
+    "zh": {
+     "title": "Wasserstein 重心的传输映射判据",
+     "statement": "取和为 1 的正权重 $w_j$，Wasserstein 重心 $\\Omega(\\omega;\\mathbf A)$ 是正定 $X$ 上 $\\sum_j w_j d_W(X,A_j)^2$ 的极小元，其中 $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$。设 $m,n\\ge1$，权重 $w_j>0$ 且 $\\sum w_j=1$，$m\\times m$ 正定 Hermitian 矩阵 $W,A_j,T_j$ 满足对所有 $j$ 有 $T_jWT_j=A_j$，且 $\\sum_j w_jT_j=I$。则 $W$ 在正定 $X$ 上极小化 $X\\mapsto\\sum_j w_jd_W(X,A_j)^2$，并且每个正定极小元都等于 $W$。",
+     "motivation": "它由显式传输映射精确确定 Wasserstein 重心，使反例与交换情形中的重心可以算出。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），作为初等的极小化判据给出。",
+     "contribution": "证明把 $\\operatorname{tr}(X^{1/2}A_jX^{1/2})^{1/2}$ 写成迹范数 $\\|A_j^{1/2}X^{1/2}\\|_1$ 并用极分解，再用不等式 $2\\operatorname{Re}\\operatorname{tr}(P^*Q)\\le\\operatorname{tr}(P^*P)+\\operatorname{tr}(Q^*Q)$ 及其取等条件，得到目标函数在 $W$ 处取下界。权重为正给出唯一性。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained, elementary lemma with no dependencies; the natural entry point.",
+     "zh": "自成一体的初等引理，不依赖其他候选，是自然的入手点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are exactly those of lem:dual: W, A_j, T_j positive definite, T_j W T_j = A_j, and Σ w_j T_j = I. It also includes the standing §1 convention that the weights are positive and sum to one, which the proof uses ('since all weights are positive'). The conclusion IsWassMinimizer w A W ∧ ∀ X, IsWassMinimizer w A X → X = W is 'W is the unique minimizer defining Ω'. The statement is true by the Young-inequality argument and is satisfiable, e.g. with A_j = W and T_j = I."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "99294c40a1f06b3fc192462a38506c6365b65417073a2e660bf8ea7afb680d9e",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "53ee98a93cf00163117e7aa49e9ae45a3e855531421188544a0eac1ead9c1da4",
+    "audit_sha256": "891bcc6fb64bb20c8677ffc31b82eefa3b21929151fda237179da276182e33a5"
+   }
+  },
+  {
+   "id": "direct-0c331fb497aef8febaaa30c2",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 9270..9589 sha256 cf1255b62bc1977c4a5bc35c1b2e5407bb2cc39025a712891845588567aee57e; quote_2: bytes 8925..9041 sha256 3a16bef821481548394eb962c1c79015bd7c0b30971c33ad54f28d82514da573"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive semidefinite Hermitian matrix.\ndef IsPSD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, 0 ≤ (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: geometric mean of X and Y = X^{1/2} (X^{-1/2} Y X^{-1/2})^{1/2} X^{1/2}.\nnoncomputable def gmean {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) :\n    Matrix n n ℂ :=\n  msqrt X * msqrt ((msqrt X)⁻¹ * Y * (msqrt X)⁻¹) * msqrt X\n\n-- Loewner order X ≤ Y: Y - X is positive semidefinite.\ndef loewnerLE {n : Type} [Fintype n] (X Y : Matrix n n ℂ) : Prop :=\n  IsPSD (Y - X)\n\n-- Source §1, near order: X ⪯ Y iff gmean (X^{-1}) Y ≥ I.\ndef nearLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  loewnerLE 1 (gmean X⁻¹ Y)\n\n-- Source §1: LE(ω; A) = exp(∑ w_j log A_j).\nnoncomputable def logEuclidean {n k : ℕ} (w : Fin k → ℝ)\n    (A : Fin k → Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  cfc Real.exp (∑ j, w j • cfc Real.log (A j))\n\n-- Source §1: d_W(X,A)^2 = tr X + tr A - 2 tr (X^{1/2} A X^{1/2})^{1/2}\n-- (real parts; these traces are real for Hermitian arguments).\nnoncomputable def dW2 {n : ℕ} (X A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace X).re + (Matrix.trace A).re\n    - 2 * (Matrix.trace (msqrt (msqrt X * A * msqrt X))).re\n\n-- W minimizes ∑ w_j d_W(X, A_j)^2 over positive definite X: the argmin\n-- defining Ω(ω; A) in source §1.\ndef IsWassMinimizer {n k : ℕ} (w : Fin k → ℝ) (A : Fin k → Matrix (Fin n) (Fin n) ℂ)\n    (W : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  IsPD W ∧ ∀ X : Matrix (Fin n) (Fin n) ℂ, IsPD X →\n    ∑ j, w j * dW2 W (A j) ≤ ∑ j, w j * dW2 X (A j)\n\n-- Ordered eigenvalues: roots of the characteristic polynomial with\n-- multiplicity (real parts), sorted decreasingly.\nnoncomputable def sortedEig {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    List ℝ :=\n  (X.charpoly.roots.map Complex.re).sort (· ≥ ·)\n\n-- Source §4: X ≤_λ Y iff every ordered eigenvalue of X is at most the\n-- corresponding ordered eigenvalue of Y.\ndef eigLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  List.Forall₂ (· ≤ ·) (sortedEig X) (sortedEig Y)\n\n-- Source thm:entrywise: weights (3/4,1/4), A* = diag(256,1),\n-- B* = (1/4)[[13, 3 sqrt 3],[3 sqrt 3, 7]]. The smaller eigenvalue lambda_2 of a\n-- 2x2 matrix is entry 1 of the decreasingly sorted eigenvalue list.\ndef wishpool_target_prop : Prop :=\n  let r3 : ℂ := ((Real.sqrt 3 : ℝ) : ℂ)\n  let A : Matrix (Fin 2) (Fin 2) ℂ := !![256, 0; 0, 1]\n  let B : Matrix (Fin 2) (Fin 2) ℂ := (1 / 4 : ℂ) • !![13, 3 * r3; 3 * r3, 7]\n  let w : Fin 2 → ℝ := ![3 / 4, 1 / 4]\n  let As : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ := ![A, B]\n  let L := logEuclidean w As\n  (∃ W, IsWassMinimizer w As W) ∧\n    ∀ W, IsWassMinimizer w As W →\n      (sortedEig W).getD 1 0 < 107 / 100 ∧ (107 / 100 : ℝ) < (sortedEig L).getD 1 0 ∧\n      ¬ eigLE L W ∧ ¬ nearLE L W\n",
+   "target_sha256": "4294120878a6c56576e1e40361931e8c6f23a25b85aaa98a9f5da4ca6e79dda2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4294120878a6c56576e1e40361931e8c6f23a25b85aaa98a9f5da4ca6e79dda2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:44.910771295Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathrm{LE}$, $\\Omega$, $d_W$, near order $\\preceq$ as in §1 (see c1). $X\\le_\\lambda Y$: every ordered (decreasing) eigenvalue of $X$ is at most the corresponding ordered eigenvalue of $Y$. $\\lambda_2$ is the smaller eigenvalue of a $2\\times2$ Hermitian matrix.",
+     "domains": "Fixed $2\\times2$ matrices $A_*=\\mathrm{diag}(256,1)$, $B_*=\\frac14\\begin{pmatrix}13&3\\sqrt3\\\\3\\sqrt3&7\\end{pmatrix}$; weights $(3/4,1/4)$; minimization over $2\\times2$ positive definite Hermitian complex matrices.",
+     "quantifiers": "No free variables; the barycenter exists and for every minimizer $W_*$ the conclusions hold.",
+     "assumptions": "The specific data and weights.",
+     "conclusions": "$\\lambda_2(W_*)<107/100<\\lambda_2(L_*)$; hence $L_*\\not\\le_\\lambda W_*$ and $L_*\\not\\preceq W_*$.",
+     "boundaries": "All inequalities strict; $\\lambda_2(L_*)=2^{(13-\\sqrt{157})/4}>2^{1/10}>107/100$.",
+     "nonvacuity": "Concrete statement; the barycenter is $W_*=M_*A_*M_*$ with $M_*=(3I+K_*)/4$, certified by lem:dual with $T_1=M_*^{-1}$, $T_2=K_*M_*^{-1}$ (source proof).",
+     "why_useful": "Rules out the entrywise strengthening of Bhatia–Jain–Lim's weak log-majorization suggested by Hwang–Kim immediately before their final display (§6, p. 17); also gives a second near-order counterexample.",
+     "prerequisites": "Lemma lem:dual; spectral computation via projections $P,Q$; rational bounds $157<(63/5)^2$, $(107/100)^{10}<2$, $1997^2/100^2<399<(999/50)^2$; near order implies entrywise comparison (min–max principle; cf. Gan–Huang Theorem 2.4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted 2×2 counterexample to entrywise eigenvalue comparison",
+     "statement": "For positive definite $X,Y$: $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$, and near order $X\\preceq Y$ means $X^{-1}\\#Y\\ge I$. With positive weights summing to one, $\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$ and $\\Omega$ is the minimizer over positive definite $X$ of $\\sum_j w_j d_W(X,A_j)^2$, $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$. Write $X\\le_\\lambda Y$ if every decreasingly ordered eigenvalue of $X$ is at most the corresponding one of $Y$. Take weights $(3/4,1/4)$, $A_*=\\mathrm{diag}(256,1)$, $B_*=\\frac14\\begin{pmatrix}13&3\\sqrt3\\\\3\\sqrt3&7\\end{pmatrix}$, $L_*=\\mathrm{LE}$ and $W_*$ the Wasserstein barycenter (it exists; the claim holds for every minimizer). Then $\\lambda_2(W_*)<107/100<\\lambda_2(L_*)$, hence $L_*\\not\\le_\\lambda W_*$ and $L_*\\not\\preceq W_*$.",
+     "motivation": "Hwang and Kim (arXiv:2407.07438v1, §6, p. 17) suggested, just before their final display, an entrywise-eigenvalue strengthening of the Bhatia–Jain–Lim comparison of LE and Ω. This example refutes it.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note) refute the entrywise strengthening suggested by Hwang and Kim (arXiv:2407.07438v1, §6, p. 17). That near order implies entrywise comparison is Gan and Huang (arXiv:2312.15394v2), Theorem 2.4, and is re-derived in the proof.",
+     "contribution": "The barycenter is $W_*=M_*A_*M_*$ with $M_*=(3I+K_*)/4$, certified by the transport-map criterion (c2) with $T_1=M_*^{-1}$, $T_2=K_*M_*^{-1}$. The smaller eigenvalue of $L_*$ is $2^{(13-\\sqrt{157})/4}>2^{1/10}>107/100$, while a spectral computation gives $\\lambda_2(W_*)<107/100$, using explicit rational bounds. Near order implies entrywise comparison by min–max, so near order fails too."
+    },
+    "zh": {
+     "title": "加权 2×2 反例：特征值逐项比较不成立",
+     "statement": "对正定矩阵 $X,Y$：$X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$，近序 $X\\preceq Y$ 指 $X^{-1}\\#Y\\ge I$。取和为 1 的正权重，$\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$，$\\Omega$ 是正定 $X$ 上 $\\sum_j w_j d_W(X,A_j)^2$ 的极小元，$d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$。记 $X\\le_\\lambda Y$ 表示 $X$ 的每个按降序排列的特征值都不超过 $Y$ 的对应特征值。取权重 $(3/4,1/4)$，$A_*=\\mathrm{diag}(256,1)$，$B_*=\\frac14\\begin{pmatrix}13&3\\sqrt3\\\\3\\sqrt3&7\\end{pmatrix}$，$L_*=\\mathrm{LE}$，$W_*$ 为 Wasserstein 重心（存在；结论对每个极小元成立）。则 $\\lambda_2(W_*)<107/100<\\lambda_2(L_*)$，从而 $L_*\\not\\le_\\lambda W_*$ 且 $L_*\\not\\preceq W_*$。",
+     "motivation": "Hwang 与 Kim（arXiv:2407.07438v1，§6，第17页）在其最后一个公式之前建议了 LE 与 Ω 的 Bhatia–Jain–Lim 比较的特征值逐项加强形式，本例否定了它。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）否定了 Hwang 与 Kim（arXiv:2407.07438v1，§6，第17页）建议的逐项加强。近序蕴含特征值逐项比较这一事实来自 Gan 与 Huang（arXiv:2312.15394v2）定理 2.4，证明中亦重新推导。",
+     "contribution": "重心为 $W_*=M_*A_*M_*$，其中 $M_*=(3I+K_*)/4$，由传输映射判据（c2）及 $T_1=M_*^{-1}$、$T_2=K_*M_*^{-1}$ 验证。$L_*$ 的较小特征值为 $2^{(13-\\sqrt{157})/4}>2^{1/10}>107/100$，而谱计算借助显式有理界得 $\\lambda_2(W_*)<107/100$。由 min–max，近序蕴含逐项比较，故近序也不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Second main counterexample; concrete but depends on c2 and exact estimates.",
+     "zh": "第二个主要反例，具体但依赖 c2 与精确估计。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3732a570c80dde8831f46169"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The data A_* = diag(256,1), B_* = (1/4)•!![13,3√3;3√3,7] and weights (3/4,1/4) match thm:entrywise. λ_2 is (sortedEig ·).getD 1 0, the smaller of the two characteristic roots, because the list is sorted decreasingly and always has length 2 over ℂ. All four conclusions (λ_2(W_*) < 107/100 < λ_2(L_*), ¬ eigLE L W, and ¬ nearLE L W) are asserted for every minimizer, with existence, exactly as in the source. eigLE is the §4 definition of ≤_λ."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "3dadfe97ba44909f4786fad29abff291ea8271f4aef86b0ee47bd3dd5f9ba0d0",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "eea5bed4ca951a896094817c6bc13c91da33eb5827151744868e05d85b1df1d9",
+    "audit_sha256": "e7f442fc4af2d01af0b198aa81d563113f917a2142106caf451e416de5eeb394"
+   }
+  },
+  {
+   "id": "direct-44f0aa40b2e9d5c606969d7b",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 6043..6104 sha256 05a6f703beea72666a563317270b0781aaf498b1b7180dc39d73fcc3a4e33cb0; quote_2: bytes 6462..6488 sha256 0a9d00811d2a93270b0f5bc9185f24acf9146692b58c28da9aea5bb4deeebe11; quote_3: bytes 6630..6719 sha256 b5dcbb3e836953be7fcee378dabd01345d275e0761baf8cb0670643a1f22a910"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive semidefinite Hermitian matrix.\ndef IsPSD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, 0 ≤ (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: geometric mean of X and Y = X^{1/2} (X^{-1/2} Y X^{-1/2})^{1/2} X^{1/2}.\nnoncomputable def gmean {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) :\n    Matrix n n ℂ :=\n  msqrt X * msqrt ((msqrt X)⁻¹ * Y * (msqrt X)⁻¹) * msqrt X\n\n-- Loewner order X ≤ Y: Y - X is positive semidefinite.\ndef loewnerLE {n : Type} [Fintype n] (X Y : Matrix n n ℂ) : Prop :=\n  IsPSD (Y - X)\n\n-- Source §1, near order: X ⪯ Y iff gmean (X^{-1}) Y ≥ I.\ndef nearLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  loewnerLE 1 (gmean X⁻¹ Y)\n\n-- Source eq:criterion (§3): for 2x2 positive definite L, W with det L = 1, put\n-- d = sqrt(det W), s = tr W, t = tr L, r = tr(LW),\n-- E = (s + d t)^2 - (1 + d)^2 (r + 2 d). Then L ⪯ W iff d ≥ 1 and E ≤ 0.\n-- Determinants and traces of Hermitian matrices are real; real parts are taken.\ndef wishpool_target_prop : Prop :=\n  ∀ L W : Matrix (Fin 2) (Fin 2) ℂ, IsPD L → IsPD W → L.det = 1 →\n    let d : ℝ := Real.sqrt W.det.re\n    let s : ℝ := (Matrix.trace W).re\n    let t : ℝ := (Matrix.trace L).re\n    let r : ℝ := (Matrix.trace (L * W)).re\n    let E : ℝ := (s + d * t) ^ 2 - (1 + d) ^ 2 * (r + 2 * d)\n    (nearLE L W ↔ (1 ≤ d ∧ E ≤ 0))\n",
+   "target_sha256": "90675bb7af85cb863abea8a118c895d7247a4b3a6948c4f5cf80d8555df8dbf4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "90675bb7af85cb863abea8a118c895d7247a4b3a6948c4f5cf80d8555df8dbf4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:56.322575806Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Near order $L\\preceq W$ iff $L^{-1}\\#W\\ge I$ (§1). $d=\\sqrt{\\det W}$, $s=\\operatorname{tr}W$, $t=\\operatorname{tr}L$, $r=\\operatorname{tr}(LW)$, $E=(s+dt)^2-(1+d)^2(r+2d)$.",
+     "domains": "$L,W$ are $2\\times2$ positive definite Hermitian complex matrices.",
+     "quantifiers": "For all such $L,W$ with $\\det L=1$.",
+     "assumptions": "$L>0$, $W>0$, $\\det L=1$ (the setting of §3: 'positive definite Hermitian' from §1, $C=L^{-1}\\#W$ defined for positive $L,W$).",
+     "conclusions": "$L\\preceq W\\iff (d\\ge1\\text{ and }E\\le0)$.",
+     "boundaries": "Equality cases $d=1$, $E=0$ are included on the right side (e.g. $W=L$ gives $C=I$, $d=1$, $E=0$).",
+     "nonvacuity": "Applies to the data of Theorem thm:main, where $\\det L=1$ (eq:L) and $E>0$; also to $L=W=I$, where both sides hold.",
+     "why_useful": "Reduces near order in dimension two to two scalar inequalities in traces and determinants; it is the certificate used to refute near order in Theorem thm:main.",
+     "prerequisites": "Cayley–Hamilton for $C=L^{-1}\\#W$ and for $LC$; $CLC=W$ characterization of the geometric mean."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-dimensional trace criterion for near order",
+     "statement": "For positive definite $X,Y$: $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$, and near order $X\\preceq Y$ means $X^{-1}\\#Y\\ge I$ in Loewner order. Let $L,W$ be $2\\times2$ positive definite Hermitian with $\\det L=1$. Put $d=\\sqrt{\\det W}$, $s=\\operatorname{tr}W$, $t=\\operatorname{tr}L$, $r=\\operatorname{tr}(LW)$ and $E=(s+dt)^2-(1+d)^2(r+2d)$. Then $L\\preceq W$ if and only if $d\\ge1$ and $E\\le0$.",
+     "motivation": "Near order is defined through a matrix geometric mean; in dimension two this criterion reduces it to two scalar inequalities in traces and determinants, which can be checked exactly.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), equation (eq:criterion), proved in §3.",
+     "contribution": "Set $C=L^{-1}\\#W$, which is characterized by $CLC=W$. Cayley–Hamilton applied to $C$ and to $LC$ expresses the trace and determinant of $C$ through $d,s,t,r$. Then $C\\ge I$ is equivalent to $\\det C\\ge1$ together with a trace condition, which gives $d\\ge1$ and $E\\le0$."
+    },
+    "zh": {
+     "title": "近序的二维迹判据",
+     "statement": "对正定矩阵 $X,Y$：$X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$，近序 $X\\preceq Y$ 指 $X^{-1}\\#Y\\ge I$（Loewner 序）。设 $L,W$ 为 $2\\times2$ 正定 Hermitian 矩阵且 $\\det L=1$。令 $d=\\sqrt{\\det W}$，$s=\\operatorname{tr}W$，$t=\\operatorname{tr}L$，$r=\\operatorname{tr}(LW)$，$E=(s+dt)^2-(1+d)^2(r+2d)$。则 $L\\preceq W$ 当且仅当 $d\\ge1$ 且 $E\\le0$。",
+     "motivation": "近序由矩阵几何平均定义；在二维，此判据把它化为关于迹与行列式的两个标量不等式，可精确验证。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），公式 (eq:criterion)，在 §3 中证明。",
+     "contribution": "令 $C=L^{-1}\\#W$，它由 $CLC=W$ 刻画。对 $C$ 与 $LC$ 用 Cayley–Hamilton 定理，把 $C$ 的迹与行列式用 $d,s,t,r$ 表示。于是 $C\\ge I$ 等价于 $\\det C\\ge1$ 及一个迹条件，从而得到 $d\\ge1$ 且 $E\\le0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained 2×2 linear algebra, approachable, and it is the certificate used in c1.",
+     "zh": "属自成一体的 2×2 线性代数，较易入手，也是 c1 所用的判据。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For 2×2 positive definite L, W with det L = 1, the Lean statement takes d = √(det W), s = tr W, t = tr L, r = tr(LW) and E = (s+dt)^2 − (1+d)^2(r+2d) verbatim from §3. It asserts nearLE L W ↔ (1 ≤ d ∧ E ≤ 0), which is eq:criterion including its non-strict boundary cases. Taking real parts is harmless because these traces and determinants are real for Hermitian arguments. The criterion is true, since E ≤ 0 ⟺ tr C ≤ 1+d using r+2d > 0. This result is not in claims.json, but it is a stated and proved result of the note, so it is a legitimate target."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "ede68cb7505d6258853ad9e3f48ecf80750a02f5fba9666841ea9a8601c33358",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "c01cd70f24fd5cf76fab5ddd3051bb7516f4ca0f95fc8fef915dc0f20ce91e8a",
+    "audit_sha256": "af7a9244118a7826d360fa43521ca754767040884166c119628d90493ef75d64"
+   }
+  },
+  {
+   "id": "direct-27c61e746ffa724292ec9694",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 11054..11356 sha256 a32325311554821c7bd8d1ecdaccd58f9fc6e916c16759873302d9dee39bc0cb"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive semidefinite Hermitian matrix.\ndef IsPSD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, 0 ≤ (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: geometric mean of X and Y = X^{1/2} (X^{-1/2} Y X^{-1/2})^{1/2} X^{1/2}.\nnoncomputable def gmean {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) :\n    Matrix n n ℂ :=\n  msqrt X * msqrt ((msqrt X)⁻¹ * Y * (msqrt X)⁻¹) * msqrt X\n\n-- Loewner order X ≤ Y: Y - X is positive semidefinite.\ndef loewnerLE {n : Type} [Fintype n] (X Y : Matrix n n ℂ) : Prop :=\n  IsPSD (Y - X)\n\n-- Source §1, near order: X ⪯ Y iff gmean (X^{-1}) Y ≥ I.\ndef nearLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  loewnerLE 1 (gmean X⁻¹ Y)\n\n-- Source §1: LE(ω; A) = exp(∑ w_j log A_j).\nnoncomputable def logEuclidean {n k : ℕ} (w : Fin k → ℝ)\n    (A : Fin k → Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  cfc Real.exp (∑ j, w j • cfc Real.log (A j))\n\n-- Source §1: d_W(X,A)^2 = tr X + tr A - 2 tr (X^{1/2} A X^{1/2})^{1/2}\n-- (real parts; these traces are real for Hermitian arguments).\nnoncomputable def dW2 {n : ℕ} (X A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace X).re + (Matrix.trace A).re\n    - 2 * (Matrix.trace (msqrt (msqrt X * A * msqrt X))).re\n\n-- W minimizes ∑ w_j d_W(X, A_j)^2 over positive definite X: the argmin\n-- defining Ω(ω; A) in source §1.\ndef IsWassMinimizer {n k : ℕ} (w : Fin k → ℝ) (A : Fin k → Matrix (Fin n) (Fin n) ℂ)\n    (W : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  IsPD W ∧ ∀ X : Matrix (Fin n) (Fin n) ℂ, IsPD X →\n    ∑ j, w j * dW2 W (A j) ≤ ∑ j, w j * dW2 X (A j)\n\n-- Ordered eigenvalues: roots of the characteristic polynomial with\n-- multiplicity (real parts), sorted decreasingly.\nnoncomputable def sortedEig {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    List ℝ :=\n  (X.charpoly.roots.map Complex.re).sort (· ≥ ·)\n\n-- Source §4: X ≤_λ Y iff every ordered eigenvalue of X is at most the\n-- corresponding ordered eigenvalue of Y.\ndef eigLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  List.Forall₂ (· ≤ ·) (sortedEig X) (sortedEig Y)\n\n-- Source cor:scope.\n-- Part 1: positive weights summing to one, pairwise commuting positive definite\n-- inputs: the barycenter exists, LE ≤ Ω in Loewner order and in near order, and\n-- LE = Ω exactly when all inputs coincide.\n-- Part 2: for every size m ≥ 2 and number of inputs k ≥ 2 there are positive\n-- weights and positive definite inputs with LE not near-below Ω, and (separately)\n-- with LE not entrywise-spectrally below Ω.\ndef wishpool_target_prop : Prop :=\n  (∀ (m k : ℕ) (w : Fin k → ℝ), (∀ j, 0 < w j) → ∑ j, w j = 1 →\n    ∀ A : Fin k → Matrix (Fin m) (Fin m) ℂ, (∀ j, IsPD (A j)) →\n      (∀ i j, Commute (A i) (A j)) →\n      (∃ W, IsWassMinimizer w A W) ∧\n      ∀ W, IsWassMinimizer w A W →\n        loewnerLE (logEuclidean w A) W ∧ nearLE (logEuclidean w A) W ∧\n        (logEuclidean w A = W ↔ ∀ i j, A i = A j)) ∧\n  (∀ m k : ℕ, 2 ≤ m → 2 ≤ k →\n    (∃ (w : Fin k → ℝ) (A : Fin k → Matrix (Fin m) (Fin m) ℂ),\n      (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsPD (A j)) ∧\n      (∃ W, IsWassMinimizer w A W) ∧\n      ∀ W, IsWassMinimizer w A W → ¬ nearLE (logEuclidean w A) W) ∧\n    (∃ (w : Fin k → ℝ) (A : Fin k → Matrix (Fin m) (Fin m) ℂ),\n      (∀ j, 0 < w j) ∧ ∑ j, w j = 1 ∧ (∀ j, IsPD (A j)) ∧\n      (∃ W, IsWassMinimizer w A W) ∧\n      ∀ W, IsWassMinimizer w A W → ¬ eigLE (logEuclidean w A) W))\n",
+   "target_sha256": "0d2e497ca88d25d757a0770285a55c8c792ab4e44583a8d0452dae4719ee610f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0d2e497ca88d25d757a0770285a55c8c792ab4e44583a8d0452dae4719ee610f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:07.500144268Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathrm{LE}$, $\\Omega$, near order, Loewner order as in §1; entrywise comparison $\\le_\\lambda$ as in §4.",
+     "domains": "Matrix size $m\\in\\mathbb N$, number of inputs $n\\in\\mathbb N$; weights real; inputs $m\\times m$ positive definite Hermitian complex matrices.",
+     "quantifiers": "Part 1: for all $m,n$, all positive weights summing to one, all pairwise commuting positive definite $A_1..A_n$: $\\Omega$ exists and for every minimizer $W$, $\\mathrm{LE}\\le W$, $\\mathrm{LE}\\preceq W$, and $\\mathrm{LE}=W\\iff$ all $A_j$ equal. Part 2: for all $m\\ge2$, $n\\ge2$ there exist positive weights summing to one and positive definite inputs such that $\\Omega$ exists and every minimizer $W$ has $\\mathrm{LE}\\not\\preceq W$; and (separately) there exist such data with $\\mathrm{LE}\\not\\le_\\lambda W$.",
+     "assumptions": "Part 1: positive weights summing to one; inputs positive definite and pairwise commuting. Part 2: $m\\ge2$, $n\\ge2$.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "Equality case characterized exactly (all inputs identical). $m=1$ or $n=1$ excluded from Part 2 (there the inputs commute and Part 1 applies).",
+     "nonvacuity": "Part 1 applies to any diagonal inputs; Part 2 witnesses are built from (eq:data) and Theorem thm:entrywise by direct sum with $I_{m-2}$ and repetition of the first input (source proof).",
+     "why_useful": "Shows the positive answer to the near-order question in the commuting case (with equality condition) and that the noncommutative failures are not artefacts of dimension two or two inputs.",
+     "prerequisites": "Lemma lem:dual, concavity/strict concavity of log, Theorems thm:main and thm:entrywise, direct-sum behaviour of the means and of the geometric mean, min–max principle; scalar formulas also in Bhatia–Jain–Lim (18),(22)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Commuting case and counterexamples in all sizes and input counts",
+     "statement": "For positive definite $X,Y$: near order $X\\preceq Y$ means $X^{-1}\\#Y\\ge I$ with $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$. With positive weights summing to one, $\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$ and $\\Omega$ is the minimizer over positive definite $X$ of $\\sum_j w_j d_W(X,A_j)^2$, $d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$; $X\\le_\\lambda Y$ is entrywise comparison of decreasingly ordered eigenvalues. (1) For all $m,n$, positive weights summing to one and pairwise commuting positive definite $A_1,\\dots,A_n$, $\\Omega$ exists and every minimizer $W$ satisfies $\\mathrm{LE}\\le W$ (Loewner) and $\\mathrm{LE}\\preceq W$; moreover $\\mathrm{LE}=W$ if and only if all $A_j$ are equal. (2) For every $m\\ge2$ and $n\\ge2$ there exist positive weights summing to one and positive definite $m\\times m$ inputs $A_1,\\dots,A_n$ such that $\\Omega$ exists and every minimizer $W$ satisfies $\\mathrm{LE}\\not\\preceq W$; and, separately, such data with $\\mathrm{LE}\\not\\le_\\lambda W$.",
+     "motivation": "It shows the answer to the near-order question is positive in the commuting case, with the exact equality condition, and that the noncommutative failures are not artefacts of dimension two or two inputs.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the scalar formulas are recorded in Bhatia–Jain–Lim (2018), equations (18) and (22).",
+     "contribution": "For commuting inputs the transport-map criterion (c2) gives $\\Omega$ explicitly in a common eigenbasis, and strict concavity of $\\log$ yields $\\mathrm{LE}\\le\\Omega$ with equality only for equal inputs. For the counterexamples, the data of c1 and c3 are extended to size $m$ by direct sum with $I_{m-2}$ and to $n$ inputs by repeating the first input. The means and the geometric mean respect direct sums, so the failures persist."
+    },
+    "zh": {
+     "title": "交换情形及任意维数与输入个数的反例",
+     "statement": "对正定矩阵 $X,Y$：近序 $X\\preceq Y$ 指 $X^{-1}\\#Y\\ge I$，其中 $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$。取和为 1 的正权重，$\\mathrm{LE}=\\exp(\\sum_j w_j\\log A_j)$，$\\Omega$ 是正定 $X$ 上 $\\sum_j w_j d_W(X,A_j)^2$ 的极小元，$d_W(X,A)^2=\\operatorname{tr}X+\\operatorname{tr}A-2\\operatorname{tr}(X^{1/2}AX^{1/2})^{1/2}$；$X\\le_\\lambda Y$ 表示降序特征值的逐项比较。(1) 对所有 $m,n$、和为 1 的正权重以及两两可交换的正定 $A_1,\\dots,A_n$，$\\Omega$ 存在，且每个极小元 $W$ 满足 $\\mathrm{LE}\\le W$（Loewner 序）与 $\\mathrm{LE}\\preceq W$；并且 $\\mathrm{LE}=W$ 当且仅当所有 $A_j$ 相等。(2) 对每个 $m\\ge2$、$n\\ge2$，存在和为 1 的正权重及 $m\\times m$ 正定输入 $A_1,\\dots,A_n$，使 $\\Omega$ 存在且每个极小元 $W$ 都有 $\\mathrm{LE}\\not\\preceq W$；另外也存在这样的数据使 $\\mathrm{LE}\\not\\le_\\lambda W$。",
+     "motivation": "它表明交换情形下近序问题的答案是肯定的并给出精确的取等条件，同时说明非交换情形的失败并非二维或两个输入所致。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）；标量公式见 Bhatia–Jain–Lim（2018）公式 (18) 与 (22)。",
+     "contribution": "对交换输入，传输映射判据（c2）在公共特征基下显式给出 $\\Omega$，再由 $\\log$ 的严格凹性得 $\\mathrm{LE}\\le\\Omega$，且仅在输入相同时取等。反例方面，将 c1、c3 的数据与 $I_{m-2}$ 作直和扩到 $m$ 维，并重复第一个输入扩到 $n$ 个输入。均值与几何平均都与直和相容，故失败仍然成立。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the lemma, both counterexamples and a concavity argument across all sizes.",
+     "zh": "综合了引理、两个反例以及适用于所有维数的凹性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e386af07681a373f93b760c6"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-3732a570c80dde8831f46169"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0c331fb497aef8febaaa30c2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part 1 quantifies over all sizes and input counts, positive weights summing to one, and pairwise commuting positive definite inputs. It asserts that the barycenter exists, that LE ≤ W in both Loewner and near order, and that LE = W ↔ all inputs coincide. This is the first sentence of cor:scope, with the equality condition read as global equality, which follows from the coordinatewise strict-concavity argument. Part 2 gives, for every m ≥ 2 and k ≥ 2, separate existential witnesses with positive weights and positive definite inputs where near order fails and where entrywise comparison fails. This matches 'counterexamples ... both for near order and for entrywise comparison'."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "8190c9b5123e379ac55d4718c5283417eb9c852a6f39f5c3543a2a6af8720478",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "365cf431f335bee3cbfd6a177fed8eab87daf6d5d868080709d4d0c6803076dc",
+    "audit_sha256": "53eae79408fab3a4ddccaf918c5b5ec4826e09f91061c7081d5aeb1c41f4611a"
+   }
+  },
+  {
+   "id": "direct-f976aaef21f0e7cbefd193ce",
+   "candidate": "c6",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d028aeda7d86580083b2e522cc52c7075d9b42cb79d2dc847987ed5fa686c839",
+    "bytes": 18154,
+    "locator": "quote_1: bytes 13092..13504 sha256 1e006c031379410f87a0685ae7981a5c8b673cff66b1efa8ec2b901e9bcb04f3; quote_2: bytes 13657..13720 sha256 dce9743ba111038624e234663184264523edf689f9451b55646d9871ac4b6443; quote_3: bytes 13971..14152 sha256 f264ce1045851b7ff72dec5c0906456efcb853fb63b98733fc645bc4752ec134"
+   },
+   "lean": "import Mathlib\n\n-- Positive definite Hermitian matrix (source §1): Hermitian with\n-- Re (v^* X v) > 0 for all v ≠ 0 (the form is real for Hermitian X).\ndef IsPD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, v ≠ 0 → 0 < (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive semidefinite Hermitian matrix.\ndef IsPSD {n : Type} [Fintype n] (X : Matrix n n ℂ) : Prop :=\n  X.IsHermitian ∧ ∀ v : n → ℂ, 0 ≤ (dotProduct (star v) (X.mulVec v)).re\n\n-- Positive square root X^{1/2} via the continuous functional calculus.\nnoncomputable def msqrt {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    Matrix n n ℂ := cfc Real.sqrt X\n\n-- Source §1: geometric mean of X and Y = X^{1/2} (X^{-1/2} Y X^{-1/2})^{1/2} X^{1/2}.\nnoncomputable def gmean {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) :\n    Matrix n n ℂ :=\n  msqrt X * msqrt ((msqrt X)⁻¹ * Y * (msqrt X)⁻¹) * msqrt X\n\n-- Loewner order X ≤ Y: Y - X is positive semidefinite.\ndef loewnerLE {n : Type} [Fintype n] (X Y : Matrix n n ℂ) : Prop :=\n  IsPSD (Y - X)\n\n-- Source §1, near order: X ⪯ Y iff gmean (X^{-1}) Y ≥ I.\ndef nearLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  loewnerLE 1 (gmean X⁻¹ Y)\n\n-- Source §1: LE(ω; A) = exp(∑ w_j log A_j).\nnoncomputable def logEuclidean {n k : ℕ} (w : Fin k → ℝ)\n    (A : Fin k → Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  cfc Real.exp (∑ j, w j • cfc Real.log (A j))\n\n-- Source cor:reverse proof: Q_{1/2}(ω; A) = (∑ w_j A_j^{1/2})^2.\nnoncomputable def quasiArith {n k : ℕ} (w : Fin k → ℝ)\n    (A : Fin k → Matrix (Fin n) (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ :=\n  (∑ j, w j • msqrt (A j)) ^ 2\n\n-- Source §1: d_W(X,A)^2 = tr X + tr A - 2 tr (X^{1/2} A X^{1/2})^{1/2}\n-- (real parts; these traces are real for Hermitian arguments).\nnoncomputable def dW2 {n : ℕ} (X A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Matrix.trace X).re + (Matrix.trace A).re\n    - 2 * (Matrix.trace (msqrt (msqrt X * A * msqrt X))).re\n\n-- W minimizes ∑ w_j d_W(X, A_j)^2 over positive definite X: the argmin\n-- defining Ω(ω; A) in source §1.\ndef IsWassMinimizer {n k : ℕ} (w : Fin k → ℝ) (A : Fin k → Matrix (Fin n) (Fin n) ℂ)\n    (W : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  IsPD W ∧ ∀ X : Matrix (Fin n) (Fin n) ℂ, IsPD X →\n    ∑ j, w j * dW2 W (A j) ≤ ∑ j, w j * dW2 X (A j)\n\n-- Ordered eigenvalues: roots of the characteristic polynomial with\n-- multiplicity (real parts), sorted decreasingly.\nnoncomputable def sortedEig {n : Type} [Fintype n] [DecidableEq n] (X : Matrix n n ℂ) :\n    List ℝ :=\n  (X.charpoly.roots.map Complex.re).sort (· ≥ ·)\n\n-- Source §4: X ≤_λ Y iff every ordered eigenvalue of X is at most the\n-- corresponding ordered eigenvalue of Y.\ndef eigLE {n : Type} [Fintype n] [DecidableEq n] (X Y : Matrix n n ℂ) : Prop :=\n  List.Forall₂ (· ≤ ·) (sortedEig X) (sortedEig Y)\n\n-- Weak log-majorization for 2x2 matrices (eigenvalues l1 ≥ l2):\n-- l1(X) ≤ l1(Y) and l1(X) l2(X) ≤ l1(Y) l2(Y).\ndef wlogLE2 (X Y : Matrix (Fin 2) (Fin 2) ℂ) : Prop :=\n  (sortedEig X).getD 0 0 ≤ (sortedEig Y).getD 0 0 ∧\n    (sortedEig X).getD 0 0 * (sortedEig X).getD 1 0 ≤\n      (sortedEig Y).getD 0 0 * (sortedEig Y).getD 1 0\n\n-- Source cor:reverse, four parts.\n-- (a) strict entrywise spectral domination does not imply near order;\n-- (b) for the inputs of thm:entrywise, L* is weakly log-majorized by W* but not\n--     entrywise dominated (weak log-majorization does not imply entrywise);\n-- (c) for the same inputs Q_{1/2} is not entrywise dominated by W*;\n-- (d) for commuting positive definite X, Y: near order iff coordinatewise\n--     Loewner order in a common unitary eigenbasis;\n-- (e) sorted spectra alone are insufficient: X = diag(2,1), Y = diag(1,2).\ndef wishpool_target_prop : Prop :=\n  (∃ X Y : Matrix (Fin 2) (Fin 2) ℂ, IsPD X ∧ IsPD Y ∧\n    List.Forall₂ (· < ·) (sortedEig X) (sortedEig Y) ∧ ¬ nearLE X Y) ∧\n  (let r3 : ℂ := ((Real.sqrt 3 : ℝ) : ℂ)\n   let A : Matrix (Fin 2) (Fin 2) ℂ := !![256, 0; 0, 1]\n   let B : Matrix (Fin 2) (Fin 2) ℂ := (1 / 4 : ℂ) • !![13, 3 * r3; 3 * r3, 7]\n   let w : Fin 2 → ℝ := ![3 / 4, 1 / 4]\n   let As : Fin 2 → Matrix (Fin 2) (Fin 2) ℂ := ![A, B]\n   (∃ W, IsWassMinimizer w As W) ∧\n   ∀ W, IsWassMinimizer w As W →\n     wlogLE2 (logEuclidean w As) W ∧ ¬ eigLE (logEuclidean w As) W ∧\n     ¬ eigLE (quasiArith w As) W) ∧\n  (∀ (m : ℕ) (X Y : Matrix (Fin m) (Fin m) ℂ), IsPD X → IsPD Y → Commute X Y →\n    (nearLE X Y ↔\n      ∃ U ∈ Matrix.unitaryGroup (Fin m) ℂ, ∃ x y : Fin m → ℝ,\n        X = U * Matrix.diagonal (fun i => (x i : ℂ)) * star U ∧\n        Y = U * Matrix.diagonal (fun i => (y i : ℂ)) * star U ∧\n        ∀ i, x i ≤ y i)) ∧\n  (let X : Matrix (Fin 2) (Fin 2) ℂ := !![2, 0; 0, 1]\n   let Y : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; 0, 2]\n   Commute X Y ∧ sortedEig X = sortedEig Y ∧ ¬ nearLE X Y)\n",
+   "target_sha256": "2b0552669cb22a81b586da7951cc6e86f25999f1a3123558f6f29220c0c3afd1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2b0552669cb22a81b586da7951cc6e86f25999f1a3123558f6f29220c0c3afd1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:17.506084631Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Near order, $\\le_\\lambda$, $\\mathrm{LE}$, $\\Omega$ as before; $Q_{1/2}(\\omega;\\mathbf A)=(\\sum_jw_jA_j^{1/2})^2$; weak log-majorization of $2\\times2$ positive matrices: $\\lambda_1(X)\\le\\lambda_1(Y)$ and $\\lambda_1(X)\\lambda_2(X)\\le\\lambda_1(Y)\\lambda_2(Y)$; coordinatewise Loewner order in a common eigenbasis: $X=U\\mathrm{diag}(x)U^*$, $Y=U\\mathrm{diag}(y)U^*$ with $U$ unitary and $x_k\\le y_k$ for all $k$.",
+     "domains": "(a),(b),(c),(e): $2\\times2$ complex Hermitian matrices; (d): $m\\times m$, all $m\\in\\mathbb N$.",
+     "quantifiers": "(a) there exist positive definite $X,Y$ with $\\lambda_i(X)<\\lambda_i(Y)$ for both $i$ and $X\\not\\preceq Y$. (b),(c) for the data of thm:entrywise: $\\Omega$ exists and for every minimizer $W_*$, $L_*\\prec_{wlog}W_*$, $L_*\\not\\le_\\lambda W_*$ and $Q_{1/2}\\not\\le_\\lambda W_*$. (d) for all $m$ and commuting positive definite $X,Y$: $X\\preceq Y$ iff there are a unitary $U$ and real $x,y$ with the diagonal representations and $x\\le y$ coordinatewise. (e) $X=\\mathrm{diag}(2,1)$, $Y=\\mathrm{diag}(1,2)$ commute, have equal sorted spectra, and $X\\not\\preceq Y$.",
+     "assumptions": "Positive definiteness throughout; commutation in (d); data and weights $(3/4,1/4)$ of thm:entrywise in (b),(c).",
+     "conclusions": "As in quantifiers. (b) is the instance witnessing 'weak log-majorization does not imply entrywise domination'.",
+     "boundaries": "(a) uses strict domination; (d) uses non-strict coordinatewise inequalities.",
+     "nonvacuity": "(a) is witnessed by the data of thm:main; (b),(c) by thm:entrywise data; (d) applies to any pair of simultaneously diagonal positive matrices; (e) is explicit.",
+     "why_useful": "Separates the three spectral comparison notions (near order, entrywise, weak log-majorization), shows the entrywise reading of Bhatia–Jain–Lim's $Q_{1/2}$ vs $\\Omega$ comparison fails, and distinguishes Hwang–Kim Remark 3.8(2)'s near-to-Loewner converse from a sorted-spectrum converse.",
+     "prerequisites": "Theorems thm:main and thm:entrywise; Bhatia–Jain–Lim Theorem 1 (weak log-majorization $\\mathrm{LE}\\prec_{wlog}\\Omega$) and their (54) ($\\mathrm{LE}\\le_\\lambda Q_{1/2}$); the diagonal formula from cor:scope."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Separations among entrywise, near-order and log-majorization comparisons",
+     "statement": "Near order $X\\preceq Y$ means $X^{-1}\\#Y\\ge I$ with $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$. Let $\\le_\\lambda$ be entrywise comparison of decreasingly ordered eigenvalues, and for $2\\times2$ positive matrices let $X\\prec_{wlog}Y$ mean $\\lambda_1(X)\\le\\lambda_1(Y)$ and $\\lambda_1(X)\\lambda_2(X)\\le\\lambda_1(Y)\\lambda_2(Y)$. Let $Q_{1/2}=(\\sum_jw_jA_j^{1/2})^2$, and $\\mathrm{LE}$, $\\Omega$ as usual. (a) There are positive definite $2\\times2$ $X,Y$ with $\\lambda_i(X)<\\lambda_i(Y)$ for both $i$ but $X\\not\\preceq Y$. (b) For the data of c3, $\\Omega=W_*$ exists and every minimizer satisfies $L_*\\prec_{wlog}W_*$ while $L_*\\not\\le_\\lambda W_*$. (c) For the same data, $Q_{1/2}\\not\\le_\\lambda W_*$. (d) For commuting positive definite $X,Y$: $X\\preceq Y$ iff there are a unitary $U$ and real vectors $x\\le y$ coordinatewise with $X=U\\mathrm{diag}(x)U^*$, $Y=U\\mathrm{diag}(y)U^*$. (e) $X=\\mathrm{diag}(2,1)$ and $Y=\\mathrm{diag}(1,2)$ commute and have the same sorted spectrum, yet $X\\not\\preceq Y$.",
+     "motivation": "It places the three spectral comparison notions in strict relation and shows that the entrywise reading of the Bhatia–Jain–Lim comparison of $Q_{1/2}$ with $\\Omega$ also fails.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), using Bhatia–Jain–Lim (2018), Theorem 1 (weak log-majorization $\\mathrm{LE}\\prec_{wlog}\\Omega$) and their equation (54) ($\\mathrm{LE}\\le_\\lambda Q_{1/2}$).",
+     "contribution": "Parts (a), (b) and (c) are read off from the counterexamples of c1 and c3 together with the Bhatia–Jain–Lim theorem and bound (54). For commuting matrices the geometric mean is computed on a common eigenbasis, which gives (d). Part (e) is a direct computation: $X^{-1}\\#Y=\\mathrm{diag}(1/\\sqrt2,\\sqrt2)\\not\\ge I$."
+    },
+    "zh": {
+     "title": "逐项比较、近序与对数优超之间的区分",
+     "statement": "近序 $X\\preceq Y$ 指 $X^{-1}\\#Y\\ge I$，其中 $X\\#Y=X^{1/2}(X^{-1/2}YX^{-1/2})^{1/2}X^{1/2}$。记 $\\le_\\lambda$ 为降序特征值的逐项比较；对 $2\\times2$ 正矩阵，$X\\prec_{wlog}Y$ 指 $\\lambda_1(X)\\le\\lambda_1(Y)$ 且 $\\lambda_1(X)\\lambda_2(X)\\le\\lambda_1(Y)\\lambda_2(Y)$。令 $Q_{1/2}=(\\sum_jw_jA_j^{1/2})^2$，$\\mathrm{LE}$、$\\Omega$ 同前。(a) 存在 $2\\times2$ 正定 $X,Y$，对两个 $i$ 均有 $\\lambda_i(X)<\\lambda_i(Y)$，但 $X\\not\\preceq Y$。(b) 对 c3 的数据，$\\Omega=W_*$ 存在，且每个极小元满足 $L_*\\prec_{wlog}W_*$ 而 $L_*\\not\\le_\\lambda W_*$。(c) 对同一数据，$Q_{1/2}\\not\\le_\\lambda W_*$。(d) 对可交换的正定 $X,Y$：$X\\preceq Y$ 当且仅当存在酉矩阵 $U$ 及逐坐标 $x\\le y$ 的实向量使 $X=U\\mathrm{diag}(x)U^*$，$Y=U\\mathrm{diag}(y)U^*$。(e) $X=\\mathrm{diag}(2,1)$ 与 $Y=\\mathrm{diag}(1,2)$ 可交换且排序后谱相同，但 $X\\not\\preceq Y$。",
+     "motivation": "它严格区分了三种谱比较概念，并表明 Bhatia–Jain–Lim 关于 $Q_{1/2}$ 与 $\\Omega$ 的比较在逐项意义下同样不成立。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），使用了 Bhatia–Jain–Lim（2018）定理 1（弱对数优超 $\\mathrm{LE}\\prec_{wlog}\\Omega$）及其公式 (54)（$\\mathrm{LE}\\le_\\lambda Q_{1/2}$）。",
+     "contribution": "(a)、(b)、(c) 由 c1、c3 的反例结合 Bhatia–Jain–Lim 定理及不等式 (54) 得到。对可交换矩阵，几何平均可在公共特征基下计算，由此得 (d)。(e) 是直接计算：$X^{-1}\\#Y=\\mathrm{diag}(1/\\sqrt2,\\sqrt2)\\not\\ge I$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Collects several short separations; most parts are explicit but (b) and (c) rely on c3.",
+     "zh": "汇集若干简短的区分结果；多数为显式例子，但 (b)(c) 依赖 c3。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e386af07681a373f93b760c6"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0c331fb497aef8febaaa30c2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The four clauses of cor:reverse are each encoded. (a) is strict entrywise domination without near order. (b) is the thm:entrywise instance, with weak log-majorization stated as λ1 ≤ λ1 and λ1λ2 ≤ λ1λ2, the correct 2×2 definition, alongside the entrywise failure. (c) uses Q_{1/2} = (Σ w_j A_j^{1/2})^2, exactly as defined in the proof. (d) states that for commuting positive definite X, Y, near order ⟺ there is a common unitary diagonalization with coordinatewise x ≤ y. (e) is the diag(2,1)/diag(1,2) example with equal sorted spectra and no near order. All clauses are true and none is vacuous."
+   },
+   "provenance": {
+    "whole_key": "9b5c83595c95325062ad2a6cd83b65d2915300d76770ceb349a22bf97227b527",
+    "child_key": "ace91a92b8f5dcc14919521201f26ff8f3663b7fde6b231ec061b553bea87238",
+    "whole_proposal_sha256": "bb07b8a2497830f8224d8918746c0bf85db63bbc993d6b313e6239c6c46eb97f",
+    "whole_audit_sha256": "48dc0aa36ce481fea525c6db3ae8d0175e12619a6f2ce7a62bc7836955f5b6c6",
+    "proposal_sha256": "f36e5f41af770da66327e92be3e7861e876072444aac9e8e5e361d5148e01705",
+    "audit_sha256": "2fbb6f13c85013b11c741821a18f8fae58e6f2b7c182359dc5fe7f0cbcb9f6c9"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

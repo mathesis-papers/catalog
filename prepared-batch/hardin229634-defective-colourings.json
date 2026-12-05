@@ -1,0 +1,666 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin229634-defective-colourings",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24497439-extensions-of-shrock-s-and-yurishchev-s-formulas-to-hardin-s-defective",
+  "revision": "e2b6acd7e0e38f46f0eabeacc25c88e9baf2e0d7",
+  "tree": "8924d0e3da46c0796e74d1d7248802386c72aba5"
+ },
+ "archive_sha256": "eda963e726cf542390ada32a2f011c99eec81171421c5b213c3dbbc3fee899a3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24497439\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24497440\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 33786, \"sha256\": \"eda963e726cf542390ada32a2f011c99eec81171421c5b213c3dbbc3fee899a3\", \"url\": \"/api/v1/collected-papers/hardin229634-defective-colourings/files/source?version=2\"}, \"work\": \"hardin229634-defective-colourings\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bfd0d483dec0c8ad9cf59bee",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "63ab9cfb4dfa73460bf8add2e202f38d794e553748305356b9978fe85607c1bf",
+    "bytes": 11862,
+    "locator": "quote_1: bytes 2465..2645 sha256 61e8c55eb41df2cb578fd9f7c080d48a48ada78f211216ef3f9adcc811986dfb; quote_2: bytes 1480..1951 sha256 7647d5ea846da00be27e69882b00b641c1149e2015ca73968ca12d9f9dd80e0a; quote_3: bytes 2262..2405 sha256 d24e1dac2f9502d7adaade3dfc1de5a2e5315d1374089790752b9db325124ce9"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Source §1: a mistake is a bond whose endpoints have the same colour. -/\nnoncomputable def mistakes {n k : ℕ} (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => hdBond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1: `a_k(n)` = number of canonical `n × k` arrays over `{0,1,2}` with exactly two\nmistakes (OEIS A229637 entry `T(n,k)`). -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakes A = 2)).card\n\n/-- Source eq. (coefficients): `c_0, …, c_17`. -/\ndef hardinCoeff : Fin 18 → ℤ :=\n  ![8, -228, 2598, -14887, 42804, -40719, -84933, 243513, -118011, -230994, 305043,\n    -55215, -116010, 94839, -33687, 6569, -723, 42]\n\n/-- Theorem 1: for every `n ≥ 21`, `a(n) = ∑_{j=0}^{17} c_j a(n-18+j)` with `a(n) = a_5(n)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 21 ≤ n →\n    (hardinT n 5 : ℤ) = ∑ j : Fin 18, hardinCoeff j * (hardinT (n - 18 + j.val) 5 : ℤ)\n",
+   "target_sha256": "83644f67e5c98b0b9e4ced40fbc1d4e58bfe2d8046934d7d812d29c71b12ab9d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "83644f67e5c98b0b9e4ced40fbc1d4e58bfe2d8046934d7d812d29c71b12ab9d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:36.624080562Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "An $n\\times k$ array has entries in $\\{0,1,2\\}$. Bonds: horizontally consecutive cells $(i,j),(i,j+1)$, and diagonally consecutive cells in consecutive rows in both directions, $(i,j),(i+1,j+1)$ and $(i,j+1),(i+1,j)$; no vertical bonds. A mistake is a bond with equal endpoint colours. Canonical (row-major): the first colour is 0 and each first occurrence of a new colour uses the smallest unused label; equivalently every entry is at most the number of distinct colours occurring strictly earlier in row-major order. $a_k(n)$ = number of canonical $n\\times k$ arrays with exactly two mistakes; $a(n)=a_5(n)$. $c_0,\\dots,c_{17}=(8,-228,2598,-14887,42804,-40719,-84933,243513,-118011,-230994,305043,-55215,-116010,94839,-33687,6569,-723,42)$.",
+     "domains": "$n\\in\\mathbb N$; $a(n)\\in\\mathbb N$, the identity is read in $\\mathbb Z$; $c_j\\in\\mathbb Z$.",
+     "quantifiers": "For all integers $n\\ge 21$.",
+     "assumptions": "$n\\ge21$ only.",
+     "conclusions": "$a(n)=\\sum_{j=0}^{17}c_j\\,a(n-18+j)$.",
+     "boundaries": "The endpoint $n=21$ is included (it uses $a(3),\\dots,a(20)$). The identity fails at $n=20$ (residual $-80$), see c2.",
+     "nonvacuity": "Infinitely many $n$; values are nonzero, e.g. $a(1)=12$, $a(2)=488$ (checker-output.json).",
+     "why_useful": "Converts Hardin's empirical formula in OEIS A229634 into a theorem with sharp range; establishes the generating function $P/Q$ with $Q=(1-14z+45z^2-15z^3-36z^4+19z^5-2z^6)^3$.",
+     "prerequisites": "Transfer matrix $M_5$ on states (last row, remaining budget); bijection between counted labelled arrays and accepted paths; $L_5(n)=6a(n)$ since no counted array is constant; finite exact vector identity $w_{20}=\\sum_j c_j w_{2+j}$ (verify.py), propagated by multiplying by $M_5^m v$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's order-18 recurrence for A229634 holds for all n ≥ 21",
+     "statement": "Let $a_k(n)$ be the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes. Bonds join horizontally consecutive cells and diagonally consecutive cells of consecutive rows (both diagonal directions); there are no vertical bonds. A mistake is a bond whose endpoints have equal colour. Canonical means the first colour is $0$ and each first occurrence of a new colour uses the smallest unused label. Put $a(n)=a_5(n)$ and $(c_0,\\dots,c_{17})=(8,-228,2598,-14887,42804,-40719,-84933,243513,-118011,-230994,305043,-55215,-116010,94839,-33687,6569,-723,42)$. Then for every integer $n\\ge 21$, $a(n)=\\sum_{j=0}^{17}c_j\\,a(n-18+j)$.",
+     "motivation": "R. H. Hardin recorded this order-18 recurrence empirically in the Formula field of OEIS A229634. The note turns it into a theorem, with the sharp range of validity (see the sharpness target).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence was conjectured empirically by R. H. Hardin (OEIS A229634). The method extends Shrock's open-ladder formula (2000) and Yurishchev's double-chain block (2001), and uses the classical strip transfer-matrix method.",
+     "contribution": "The proof builds a transfer matrix on states (last row, remaining defect budget) in bijection with accepted paths of labelled arrays. Since no counted array is constant, the labelled count is $6a(n)$. A finite exact vector identity, checked by computer, is then propagated to all larger $n$ by multiplying by powers of the transfer matrix. The generating function has denominator $(1-14z+45z^2-15z^3-36z^4+19z^5-2z^6)^3$."
+    },
+    "zh": {
+     "title": "哈丁（Hardin）关于 A229634 的 18 阶递推对所有 n ≥ 21 成立",
+     "statement": "设 $a_k(n)$ 为取值于 $\\{0,1,2\\}$、恰有两个“错误”的行主序规范 $n\\times k$ 数组的个数。键连接同一行中水平相邻的格子，以及相邻两行中沿两个对角方向相邻的格子；没有竖直键。错误指两端颜色相同的键。规范指第一个颜色为 $0$，且每个新颜色首次出现时使用最小的未用标号。记 $a(n)=a_5(n)$，$(c_0,\\dots,c_{17})=(8,-228,2598,-14887,42804,-40719,-84933,243513,-118011,-230994,305043,-55215,-116010,94839,-33687,6569,-723,42)$。则对每个整数 $n\\ge 21$，$a(n)=\\sum_{j=0}^{17}c_j\\,a(n-18+j)$。",
+     "motivation": "R. H. Hardin 在 OEIS A229634 的 Formula 栏中凭经验给出了这一 18 阶递推。本文将其证明为定理，并给出精确的成立范围（见最优性目标）。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该递推由 R. H. Hardin 在 OEIS A229634 中经验性地猜出。方法推广了 Shrock 的开梯公式（2000）和 Yurishchev 的双链块（2001），并使用经典的带形转移矩阵方法。",
+     "contribution": "证明构造了以（末行，剩余缺陷预算）为状态的转移矩阵，其接受路径与带标号数组一一对应。由于被计数的数组都不是常数数组，带标号计数等于 $6a(n)$。随后用计算机验证一个有限的精确向量恒等式，并通过乘以转移矩阵的幂把它推广到所有更大的 $n$。母函数的分母为 $(1-14z+45z^2-15z^3-36z^4+19z^5-2z^6)^3$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline theorem; the proof is a computer-assisted transfer-matrix argument, less elementary than a direct count.",
+     "zh": "这是本文的主定理；其证明依赖计算机辅助的转移矩阵论证，不如直接计数那样初等。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow the source's description in note.tex §1. `hdBond` lists each horizontal bond (same row, column +1) and each diagonal bond (next row, column ±1) exactly once, with no vertical bonds. `mistakes` counts monochromatic bonds. `rowMajorCanonical` (each entry ≤ the number of distinct colours seen strictly earlier in row-major order) is equivalent by induction to the source rule 'first colour 0, a new colour takes the smallest unused label'. The proposition `∀ n ≥ 21, a(n) = ∑_{j<18} c_j a(n-18+j)` is stated in ℤ with the 18 coefficients copied exactly from eq. (coefficients), and the ℕ subtraction `n - 18 + j` is exact because n ≥ 21. The endpoint n = 21 is included as in Theorem 1, and the statement is not vacuous: a(1)=12 and a(2)=488 per checker-output.json."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "88fbd2cfda2bd139a9b309399da429b934c9d413c93eb245af14113ff0147aab",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "508651f04b1f4e242f95241382758ab94f4b7906ec21e7c174ec4c92854aea11",
+    "audit_sha256": "dcf57bef7c6c5716775c39d718ffd2605b31a07d4d885c583cf9e96350f9f47a"
+   }
+  },
+  {
+   "id": "direct-9dd60fc5dd7964791eb44017",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "63ab9cfb4dfa73460bf8add2e202f38d794e553748305356b9978fe85607c1bf",
+    "bytes": 11862,
+    "locator": "quote_1: bytes 6425..6568 sha256 21dac2e135c65c94c0880eb16d21a987746c3e9e7158f808133447cdfcbfc632"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Source §1: a mistake is a bond whose endpoints have the same colour. -/\nnoncomputable def mistakes {n k : ℕ} (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => hdBond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1: `a_k(n)` = number of canonical `n × k` arrays over `{0,1,2}` with exactly two\nmistakes (OEIS A229637 entry `T(n,k)`). -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakes A = 2)).card\n\n/-- Source eq. (coefficients): `c_0, …, c_17`. -/\ndef hardinCoeff : Fin 18 → ℤ :=\n  ![8, -228, 2598, -14887, 42804, -40719, -84933, 243513, -118011, -230994, 305043,\n    -55215, -116010, 94839, -33687, 6569, -723, 42]\n\n/-- An eventual rational fixed-coefficient recurrence of order `r`:\n`f(x+r) = ∑_{j<r} d_j f(x+j)` for all sufficiently large `x`. -/\ndef eventualRec (f : ℕ → ℚ) (r : ℕ) : Prop :=\n  ∃ d : Fin r → ℚ, ∃ N : ℕ, ∀ x : ℕ, N ≤ x → f (x + r) = ∑ j : Fin r, d j * f (x + j.val)\n\n/-- Corollary 2: the least order of an eventual rational fixed-coefficient recurrence for\n`a(n) = a_5(n)` is eighteen, and the recurrence of Theorem 1 fails at `n = 20`. -/\ndef wishpool_target_prop : Prop :=\n  eventualRec (fun n => (hardinT n 5 : ℚ)) 18 ∧\n  (∀ r : ℕ, r < 18 → ¬ eventualRec (fun n => (hardinT n 5 : ℚ)) r) ∧\n  (hardinT 20 5 : ℤ) ≠ ∑ j : Fin 18, hardinCoeff j * (hardinT (2 + j.val) 5 : ℤ)\n",
+   "target_sha256": "6e6dfcbdc16d2f94d1fbdbc6d0b7c1c22ec966a309155545fbbe52f8eb2352a3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6e6dfcbdc16d2f94d1fbdbc6d0b7c1c22ec966a309155545fbbe52f8eb2352a3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:57.104821133Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a(n)=a_5(n)$ as in c1 (canonical $n\\times5$ arrays with exactly two mistakes). An eventual rational constant-coefficient recurrence of order $r$ for $f$: rationals $d_0,\\dots,d_{r-1}$ and $N$ with $f(x+r)=\\sum_{j<r}d_jf(x+j)$ for all $x\\ge N$.",
+     "domains": "$a:\\mathbb N\\to\\mathbb N$ viewed in $\\mathbb Q$; orders $r\\in\\mathbb N$; coefficients in $\\mathbb Q$.",
+     "quantifiers": "There is an eventual order-18 recurrence; for every $r<18$ there is no eventual order-$r$ recurrence; and the specific identity (c1) at $n=20$ is false.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "(i) $a$ satisfies an eventual rational recurrence of order 18; (ii) no eventual rational recurrence of order $<18$ exists; (iii) $a(20)\\ne\\sum_{j=0}^{17}c_j a(2+j)$ (the residual is $p_{20}=-80$).",
+     "boundaries": "Order $r=0$ (eventually zero) is included among excluded orders; $n=20$ is the boundary of c1.",
+     "nonvacuity": "Statement is a concrete assertion about a specific sequence; the paper's certificate is coprimality of $P$ and $Q$ (Euclid mod 101) and $p_{20}=-80$.",
+     "why_useful": "Shows Hardin's recurrence is optimal both in order and starting index.",
+     "prerequisites": "c1 (Theorem 1); rational generating function $A=P/Q$; coprimality of $P,Q$ certified by Euclid modulo 101."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Order 18 is minimal and the recurrence fails at n = 20",
+     "statement": "Let $a_k(n)$ be the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (bonds: horizontal and both diagonals, no vertical bonds; a mistake is a bond with equal endpoint colours; canonical: first colour $0$, each new colour takes the smallest unused label). Put $a(n)=a_5(n)$. An eventual rational recurrence of order $r$ for $f$ consists of rationals $d_0,\\dots,d_{r-1}$ and $N$ with $f(x+r)=\\sum_{j<r}d_jf(x+j)$ for all $x\\ge N$. Then (i) $a$ satisfies an eventual rational recurrence of order 18; (ii) for no $r<18$ does $a$ satisfy an eventual rational recurrence of order $r$; (iii) the identity $a(20)=\\sum_{j=0}^{17}c_j a(2+j)$, with $c_j$ as in the previous target, is false (its residual is $-80$).",
+     "motivation": "Sharpness shows that Hardin's recurrence cannot be shortened and cannot be started earlier, so the empirical formula is optimal.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The order-18 recurrence comes from the previous target. Minimality follows because the generating function $A=P/Q$ has numerator and denominator coprime, which is certified by the Euclidean algorithm modulo 101, so the reduced denominator has degree 18. The failure at $n=20$ is an explicit computation of the residual $p_{20}=-80$."
+    },
+    "zh": {
+     "title": "18 阶是最小的，且递推在 n = 20 时不成立",
+     "statement": "设 $a_k(n)$ 为取值于 $\\{0,1,2\\}$、恰有两个错误的行主序规范 $n\\times k$ 数组的个数（键：水平键与两个方向的对角键，无竖直键；错误指两端颜色相同的键；规范指第一个颜色为 $0$，每个新颜色取最小的未用标号）。记 $a(n)=a_5(n)$。函数 $f$ 的 $r$ 阶最终有理递推指存在有理数 $d_0,\\dots,d_{r-1}$ 和 $N$，使得对所有 $x\\ge N$ 有 $f(x+r)=\\sum_{j<r}d_jf(x+j)$。则 (i) $a$ 满足 18 阶最终有理递推；(ii) 对任何 $r<18$，$a$ 都不满足 $r$ 阶最终有理递推；(iii) 等式 $a(20)=\\sum_{j=0}^{17}c_j a(2+j)$（$c_j$ 同上一目标）不成立（其残差为 $-80$）。",
+     "motivation": "最优性说明 Hardin 的递推既不能缩短阶数，也不能提前起始，因此该经验公式是最优的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "18 阶递推来自上一目标。最小性来自母函数 $A=P/Q$ 的分子分母互素（用模 101 的欧几里得算法验证），因而既约分母的次数为 18。$n=20$ 处的失败则是对残差 $p_{20}=-80$ 的显式计算。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the full rational generating function and a coprimality certificate on top of the main recurrence.",
+     "zh": "在主递推之上还需要完整的有理母函数及互素性证明。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bfd0d483dec0c8ad9cf59bee"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`eventualRec f r := ∃ d : Fin r → ℚ, ∃ N, ∀ x ≥ N, f (x+r) = ∑ d_j f(x+j)` is exactly an eventual rational constant-coefficient recurrence of order r. The conjunction (order 18 exists) ∧ (no order r < 18 exists) is the statement 'least order is eighteen'. Since such recurrences are upward-closed in r, this is the intended minimality and order 0 is correctly excluded. The third conjunct, `a(20) ≠ ∑ c_j a(2+j)`, is literally 'Equation (recurrence) fails at n = 20', which matches the residual p_20 = -80."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "ef84d40a2450f552af08e37b6fcf51d5a208d79277846a2253d5deb0de8f798f",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "d843d9b47a0b9ced10678fd3e8a641f61ff29aa808ad4ccc12461a98d51c176c",
+    "audit_sha256": "e9392782f14de5ed97ba25ba76aeaf3b13d7f8f90d0c609f2c949af604778552"
+   }
+  },
+  {
+   "id": "direct-c1235c4e59be2500d117a6f7",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 207..526 sha256 a5adfddf9d76e9a3ed31aadc35165b3057ab8e9b363a5243df491234f692c0af; quote_2: bytes 561..769 sha256 6da2ca5c099304b4c4b0188c9888ab82d9ee63c5a9e705cbf7bfc7ffc2fd6e23"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §\"Why the denominators are cubes\": a slice has `s` sites and `q` colours, so a slice\nis an element of `Fin s → Fin q`.  `L_d(ℓ)` counts labelled strings of `ℓ` slices\n`w 0, …, w (ℓ-1)` with total cost exactly `d`, where the total cost is\n`∑_i h(w i) + ∑_{i} b(w i, w (i+1))` (within-slice costs of every slice plus\nbetween-slice costs of every consecutive pair). -/\nnoncomputable def budgetCount {s q : ℕ} (h : (Fin s → Fin q) → ℕ)\n    (b : (Fin s → Fin q) → (Fin s → Fin q) → ℕ) (d ℓ : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin ℓ → (Fin s → Fin q) =>\n    (∑ i : Fin ℓ, h (w i)) +\n      (∑ i : Fin ℓ, ∑ j : Fin ℓ, if i.val + 1 = j.val then b (w i) (w j) else 0) = d)).card\n\n/-- The series `∑_{ℓ ≥ 1} L_d(ℓ) z^ℓ` over `ℚ`. -/\nnoncomputable def budgetSeries {s q : ℕ} (h : (Fin s → Fin q) → ℕ)\n    (b : (Fin s → Fin q) → (Fin s → Fin q) → ℕ) (d : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun ℓ => if ℓ = 0 then 0 else (budgetCount h b d ℓ : ℚ))\n\n/-- `det(I - z M)` as a polynomial over `ℚ`, for a square matrix `M` over `ℚ`. -/\nnoncomputable def detOneSubXMul {ι : Type} [Fintype ι] [DecidableEq ι] (M : Matrix ι ι ℚ) :\n    Polynomial ℚ :=\n  (1 - (Polynomial.X : Polynomial ℚ) • M.map Polynomial.C).det\n\n/-- Source: `T_0(p,r) = 1_{h(r)+b(p,r)=0}`. -/\nnoncomputable def zeroCostMatrix {s q : ℕ} (h : (Fin s → Fin q) → ℕ)\n    (b : (Fin s → Fin q) → (Fin s → Fin q) → ℕ) :\n    Matrix (Fin s → Fin q) (Fin s → Fin q) ℚ :=\n  fun p r => if h r + b p r = 0 then 1 else 0\n\n/-- Source: orbit transition matrix.  For orbits `C, C'` of a group acting on slices, the entry\nis the number of `r ∈ C'` with `h(r)+b(p,r) = 0`, for a representative `p` of `C` (independent\nof the representative when the action preserves `h` and `b`). -/\nnoncomputable def orbitZeroCostMatrix {s q : ℕ} (G : Type) [Group G]\n    [MulAction G (Fin s → Fin q)] (h : (Fin s → Fin q) → ℕ)\n    (b : (Fin s → Fin q) → (Fin s → Fin q) → ℕ) :\n    Matrix (MulAction.orbitRel.Quotient G (Fin s → Fin q))\n      (MulAction.orbitRel.Quotient G (Fin s → Fin q)) ℚ :=\n  fun C C' => ((Finset.univ.filter (fun r : Fin s → Fin q =>\n    (Quotient.mk (MulAction.orbitRel G (Fin s → Fin q)) r) = C' ∧\n      h r + b (Quotient.out C) r = 0)).card : ℚ)\n\n/-- Theorem 3 (defect budget): the reduced denominator of `∑_{ℓ≥1} L_d(ℓ) z^ℓ` divides\n`D(z)^{d+1}` with `D(z) = det(I - z T_0)`, i.e. the series times `D^{d+1}` is a polynomial;\nand the same holds with the orbit transition matrix of any group acting on slices that\npreserves `h` and `b`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (s q : ℕ), 1 ≤ q →\n  ∀ (h : (Fin s → Fin q) → ℕ) (b : (Fin s → Fin q) → (Fin s → Fin q) → ℕ) (d : ℕ),\n    (∃ P : Polynomial ℚ,\n      budgetSeries h b d * ((detOneSubXMul (zeroCostMatrix h b)) ^ (d + 1) : Polynomial ℚ) =\n        (P : PowerSeries ℚ)) ∧\n    (∀ (G : Type) [Group G] [MulAction G (Fin s → Fin q)],\n      (∀ (g : G) (r : Fin s → Fin q), h (g • r) = h r) →\n      (∀ (g : G) (p r : Fin s → Fin q), b (g • p) (g • r) = b p r) →\n      ∃ P : Polynomial ℚ,\n        budgetSeries h b d *\n          ((detOneSubXMul (orbitZeroCostMatrix G h b)) ^ (d + 1) : Polynomial ℚ) =\n          (P : PowerSeries ℚ))\n",
+   "target_sha256": "f93085f9d4068665f470a63467ad2b09ab8da64d8879b374f510f3863ee3db44",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f93085f9d4068665f470a63467ad2b09ab8da64d8879b374f510f3863ee3db44",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:16.615930198Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Slices: colourings of $s$ sites with $q\\ge1$ colours. Costs $h(r)\\in\\mathbb N$ (within a slice) and $b(p,r)\\in\\mathbb N$ (between consecutive slices). $L_d(\\ell)$ = number of strings $(r_1,\\dots,r_\\ell)$ of slices with $\\sum_i h(r_i)+\\sum_{i<\\ell}b(r_i,r_{i+1})=d$. $T_0(p,r)=1$ if $h(r)+b(p,r)=0$ else 0; $D(z)=\\det(I-zT_0)$. Orbit transition matrix (from the proof): for orbits $C,C'$, $B(C,C')=\\#\\{r\\in C' : h(r)+b(p,r)=0\\}$ for a representative $p\\in C$ (independent of $p$ when the group preserves $h,b$). Reduced denominator of a rational series $F$: denominator of $F$ in lowest terms; it divides $E$ iff $E\\cdot F$ is a polynomial (for $E(0)=1$).",
+     "domains": "$s,q,d\\in\\mathbb N$, $q\\ge1$; $h,b$ arbitrary $\\mathbb N$-valued; $G$ any group acting on slices.",
+     "quantifiers": "For all $s,q\\ge1,h,b,d$: the claim for $T_0$; and for every group action preserving $h$ and $b$: the claim for the orbit matrix.",
+     "assumptions": "$q\\ge1$; for the second part, $h(gr)=h(r)$ and $b(gp,gr)=b(p,r)$ for all $g,p,r$.",
+     "conclusions": "$D(z)^{d+1}\\sum_{\\ell\\ge1}L_d(\\ell)z^\\ell$ is a polynomial; likewise with $D$ replaced by $\\det(I-zB)$.",
+     "boundaries": "$d=0$ included (denominator $D$); $\\ell=0$ excluded from the series; $s=0$ allowed (single empty slice).",
+     "nonvacuity": "Applies to the paper's arrays: width $k$ slices with $h,b$ of Section 2 (colour permutations and reversal preserve costs), giving the cubed denominators for $d=2$.",
+     "why_useful": "Explains why every denominator in A229637 is a cube $D^3$ of the zero-defect determinant, and bounds recurrence orders by $(d+1)\\cdot$(number of zero-cost orbit states).",
+     "prerequisites": "Block-triangular transfer matrix on (slice, remaining budget) states with $d+1$ identical diagonal blocks; adjugate formula; orbit-counting invariance under cost-preserving group actions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Defect-budget theorem: the denominator divides det(I − zT₀)^(d+1)",
+     "statement": "A slice is a colouring $r$ of $s$ sites with $q\\ge1$ colours. Let $h(r)\\in\\mathbb N$ be a cost within a slice and $b(p,r)\\in\\mathbb N$ a cost between consecutive slices $p,r$. For $d\\ge0$ let $L_d(\\ell)$ be the number of strings $(r_1,\\dots,r_\\ell)$ of slices with $\\sum_i h(r_i)+\\sum_{i<\\ell}b(r_i,r_{i+1})=d$. Let $T_0(p,r)=1$ if $h(r)+b(p,r)=0$ and $0$ otherwise, and $D(z)=\\det(I-zT_0)$. Then $D(z)^{d+1}\\sum_{\\ell\\ge1}L_d(\\ell)z^\\ell$ is a polynomial; equivalently the reduced denominator divides $D(z)^{d+1}$. Moreover, if a group $G$ acts on slices with $h(gr)=h(r)$ and $b(gp,gr)=b(p,r)$ for all $g,p,r$, the same holds with $T_0$ replaced by the orbit transition matrix $B(C,C')=\\#\\{r\\in C':h(r)+b(p,r)=0\\}$, $p\\in C$ any representative.",
+     "motivation": "It explains why every denominator in the companion table A229637 is a cube $D^3$ of the zero-defect determinant, and bounds recurrence orders by $(d+1)$ times the number of zero-cost orbit states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; transfer matrices for strip colourings are classical (Salas and Sokal).",
+     "contribution": "Strings are encoded by a transfer matrix on (slice, remaining budget) states. It is block triangular with $d+1$ identical diagonal blocks equal to $T_0$, so the adjugate formula gives denominator $D^{d+1}$. For the orbit version, cost-preserving group actions make the orbit counts independent of the representative, so the same argument applies to the orbit matrix."
+    },
+    "zh": {
+     "title": "缺陷预算定理：分母整除 det(I − zT₀)^(d+1)",
+     "statement": "一个切片是用 $q\\ge1$ 种颜色对 $s$ 个格点的着色 $r$。设 $h(r)\\in\\mathbb N$ 为切片内部的代价，$b(p,r)\\in\\mathbb N$ 为相邻切片 $p,r$ 之间的代价。对 $d\\ge0$，令 $L_d(\\ell)$ 为满足 $\\sum_i h(r_i)+\\sum_{i<\\ell}b(r_i,r_{i+1})=d$ 的切片串 $(r_1,\\dots,r_\\ell)$ 的个数。令 $T_0(p,r)$ 在 $h(r)+b(p,r)=0$ 时为 $1$，否则为 $0$，并令 $D(z)=\\det(I-zT_0)$。则 $D(z)^{d+1}\\sum_{\\ell\\ge1}L_d(\\ell)z^\\ell$ 是多项式，即既约分母整除 $D(z)^{d+1}$。此外，若群 $G$ 作用于切片且对所有 $g,p,r$ 有 $h(gr)=h(r)$、$b(gp,gr)=b(p,r)$，则把 $T_0$ 换成轨道转移矩阵 $B(C,C')=\\#\\{r\\in C':h(r)+b(p,r)=0\\}$（$p\\in C$ 为任一代表元）后结论同样成立。",
+     "motivation": "它解释了为什么伴随表 A229637 中每个分母都是零缺陷行列式的立方 $D^3$，并将递推阶数界定为 $(d+1)$ 乘以零代价轨道状态数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；带形着色的转移矩阵是经典方法（Salas 与 Sokal）。",
+     "contribution": "用以（切片，剩余预算）为状态的转移矩阵编码切片串。该矩阵是分块三角的，$d+1$ 个对角块都等于 $T_0$，因此由伴随矩阵公式得分母为 $D^{d+1}$。对轨道版本，保持代价的群作用使轨道计数与代表元无关，同样的论证适用于轨道矩阵。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "A general theorem about transfer matrices with a budget, needing block-triangular structure, adjugates and orbit counting.",
+     "zh": "这是关于带预算转移矩阵的一般性定理，需要分块三角结构、伴随矩阵和轨道计数。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`budgetCount` counts strings w : Fin ℓ → (Fin s → Fin q) whose total cost ∑ h(w_i) + ∑_{i+1=j} b(w_i, w_j) equals d, which is the source's L_d(ℓ). The series has a zero ℓ = 0 coefficient, matching ∑_{ℓ≥1}. T_0 and D = det(I - zT_0) are encoded literally. The source says the reduced denominator divides D^{d+1}; the Lean form ∃ P, series · D^{d+1} = P is equivalent because D(0) = 1. The group part quantifies over every group action with h(g•r) = h(r) and b(g•p, g•r) = b(p, r), i.e. 'preserves h and b'. The orbit matrix entry #{r ∈ C' : h(r) + b(out C, r) = 0} is the proof's orbit transition weight, which is representative-independent under these hypotheses. The hypotheses (q ≥ 1, arbitrary ℕ-valued costs) are neither dropped nor strengthened, and the statement is satisfiable and non-trivial."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "cca2e4adc898bc926251bc7521563cf7126a9553d06e78e46de909fc30fbb66a",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "0eed5db037db3c3b5e389e96cdb0333b41dc1579a8fc89610efcd773012f3772",
+    "audit_sha256": "2c6860af0c87d2ec8df69810d4a9b99690b2218b10393d2b2b68f4eef2201b95"
+   }
+  },
+  {
+   "id": "direct-da0d11632bae0b2fc71545c3",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 2773..3103 sha256 a36b29909c212cd625e1ef47bf12abe199c11728166ca4d24ebbf6e4e1b05d10; quote_2: bytes 3216..3502 sha256 be8fbff9824ad5b6553a678cbe4e95ff1592e9bc3a53a6ad2c64006b7c574c48; quote_3: bytes 2453..2572 sha256 3f9c8afba6ec3670b0e0a01ed63653da356bd19b0556687c258cd074a74e07f7"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Source §1: a mistake is a bond whose endpoints have the same colour. -/\nnoncomputable def mistakes {n k : ℕ} (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => hdBond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1 and §\"All displayed companion recurrences\": `T(n,k) = a_k(n)` = number of\ncanonical `n × k` arrays over `{0,1,2}` with exactly two mistakes (OEIS A229637).  For an\nempty array (`n = 0` or `k = 0`) there are no bonds, so the value is `0`, matching the\nsource convention \"set each sequence to zero at index zero\". -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakes A = 2)).card\n\n/-- An eventual rational fixed-coefficient recurrence of order `r`:\n`f(x+r) = ∑_{j<r} d_j f(x+j)` for all sufficiently large `x`. -/\ndef eventualRec (f : ℕ → ℚ) (r : ℕ) : Prop :=\n  ∃ d : Fin r → ℚ, ∃ N : ℕ, ∀ x : ℕ, N ≤ x → f (x + r) = ∑ j : Fin r, d j * f (x + j.val)\n\n/-- One row of the table in Corollary 4: `r` is the least eventual order; an order-`r`\nrecurrence `f(x) = ∑_{j<r} d_j f(x-r+j)` holds for every `x ≥ N`; and its residual\n`f(x) - ∑_{j<r} d_j f(x-r+j)` at `x = N-1` equals `res`.  (Since `r` is minimal, the order-`r`\nrecurrence is unique, namely the one with denominator `D(z)^3`.) -/\ndef tableRow (f : ℕ → ℚ) (r N : ℕ) (res : ℚ) : Prop :=\n  (∀ r' : ℕ, r' < r → ¬ eventualRec f r') ∧\n  ∃ d : Fin r → ℚ,\n    (∀ x : ℕ, N ≤ x + r → f (x + r) = ∑ j : Fin r, d j * f (x + j.val)) ∧\n    f (N - 1) - ∑ j : Fin r, d j * f (N - 1 - r + j.val) = res\n\n/-- Corollary 4: the table of least eventual orders `r`, sharp starting indices `N`, and\nresiduals at `x = N-1`, for columns `T(x,k)`, `k = 2..7`, and rows `T(n,x)`, `n = 2..6`. -/\ndef wishpool_target_prop : Prop :=\n  tableRow (fun x => (hardinT x 2 : ℚ)) 3 6 (-2) ∧\n  tableRow (fun x => (hardinT x 3 : ℚ)) 6 8 (-88) ∧\n  tableRow (fun x => (hardinT x 4 : ℚ)) 6 10 25 ∧\n  tableRow (fun x => (hardinT x 5 : ℚ)) 18 21 (-80) ∧\n  tableRow (fun x => (hardinT x 6 : ℚ)) 27 31 128 ∧\n  tableRow (fun x => (hardinT x 7 : ℚ)) 57 61 (-20736) ∧\n  tableRow (fun x => (hardinT 2 x : ℚ)) 6 7 (-20) ∧\n  tableRow (fun x => (hardinT 3 x : ℚ)) 9 13 8 ∧\n  tableRow (fun x => (hardinT 4 x : ℚ)) 18 22 (-1280) ∧\n  tableRow (fun x => (hardinT 5 x : ℚ)) 30 34 8211456 ∧\n  tableRow (fun x => (hardinT 6 x : ℚ)) 69 73 88260480000\n",
+   "target_sha256": "4b7b641fa1b82d4c1d4ccae75841f9a3f9d130fee3605f238b611fc870c6c366",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4b7b641fa1b82d4c1d4ccae75841f9a3f9d130fee3605f238b611fc870c6c366",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:47.030095191Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)=a_k(n)$, the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (horizontal and both diagonal bonds), as in c1, with value 0 at index 0. For $Q=D^3=\\sum_{j\\le r}q_jz^j$ ($D$ the zero-defect orbit determinant), the recurrence (allrec) is $f(x)=-\\sum_{j=1}^r q_jf(x-j)$; the residual at $x$ is $f(x)+\\sum_{j=1}^r q_jf(x-j)$. Eventual rational recurrence of order $r$ as in c2.",
+     "domains": "Columns $f(x)=T(x,k)$, $k=2,\\dots,7$; rows $f(x)=T(n,x)$, $n=2,\\dots,6$; $x\\in\\mathbb N$; coefficients in $\\mathbb Q$.",
+     "quantifiers": "For each of the 11 table rows $(f,r,N,\\text{res})$: no eventual recurrence of order $<r$; there exist coefficients of order $r$ such that the recurrence holds for all $x\\ge N$ and its residual at $x=N-1$ equals res.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "Table: $T(x,2)$: $r=3,N=6$, res $-2$; $T(x,3)$: 6, 8, $-88$; $T(x,4)$: 6, 10, 25; $T(x,5)$: 18, 21, $-80$; $T(x,6)$: 27, 31, 128; $T(x,7)$: 57, 61, $-20736$; $T(2,x)$: 6, 7, $-20$; $T(3,x)$: 9, 13, 8; $T(4,x)$: 18, 22, $-1280$; $T(5,x)$: 30, 34, 8211456; $T(6,x)$: 69, 73, 88260480000. Nonzero residual makes $N$ sharp.",
+     "boundaries": "Index-zero values are $0$; $x=N$ is included, $x=N-1$ fails with the stated residual.",
+     "nonvacuity": "Concrete sequences with nonzero values (e.g. $T(1,5)=12$, $T(2,2)=6$; sibling-output.json).",
+     "why_useful": "Proves every empirical recurrence displayed in A229637 with optimal order and sharp starting index, and specifies coefficients the OEIS entry only gives as orders.",
+     "prerequisites": "c3 (orbit version, budget two) giving denominator $D^3$; finite vector identities (verify_siblings.py); coprimality of $P,Q$ via Euclid mod 101; canonical count $=L/6$ except at $(1,3)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Companion table A229637: minimal orders, sharp starts and residuals",
+     "statement": "Let $T(n,k)=a_k(n)$ be the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (bonds: horizontal and both diagonals, no vertical bonds; canonical: first colour $0$, each new colour takes the smallest unused label), with value $0$ at index $0$. For each of the 11 sequences $f$ below (columns $f(x)=T(x,k)$ and rows $f(x)=T(n,x)$), no eventual rational recurrence of order $<r$ exists, and there is a recurrence of order $r$ (of the form $f(x)=-\\sum_{j=1}^r q_jf(x-j)$, where $D^3=\\sum_j q_jz^j$ and $D$ is the zero-defect orbit determinant) holding for all $x\\ge N$, whose residual $f(N-1)+\\sum_j q_jf(N-1-j)$ at $x=N-1$ equals the stated value. Listed as $(r,N,\\text{residual})$: $T(x,2)$: $(3,6,-2)$; $T(x,3)$: $(6,8,-88)$; $T(x,4)$: $(6,10,25)$; $T(x,5)$: $(18,21,-80)$; $T(x,6)$: $(27,31,128)$; $T(x,7)$: $(57,61,-20736)$; $T(2,x)$: $(6,7,-20)$; $T(3,x)$: $(9,13,8)$; $T(4,x)$: $(18,22,-1280)$; $T(5,x)$: $(30,34,8211456)$; $T(6,x)$: $(69,73,88260480000)$.",
+     "motivation": "The OEIS entry A229637 displays empirical row and column recurrences of Hardin. The note proves all of them and determines the optimal order and starting index of each.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the recurrences were conjectured empirically by R. H. Hardin (OEIS A229637, revision 8).",
+     "contribution": "The denominator $D^3$ comes from the orbit version of the defect-budget theorem. For each sequence a finite vector identity (verified by computer) gives the recurrence from the index $N_v$ on. Coprimality of numerator and denominator (Euclid modulo 101) gives minimal order, and the nonzero residual at $N-1$ shows that the start is sharp."
+    },
+    "zh": {
+     "title": "伴随表 A229637：最小阶数、精确起点与残差",
+     "statement": "令 $T(n,k)=a_k(n)$ 为取值于 $\\{0,1,2\\}$、恰有两个错误的行主序规范 $n\\times k$ 数组的个数（键：水平键与两个方向的对角键，无竖直键；规范：第一个颜色为 $0$，每个新颜色取最小的未用标号），指标 $0$ 处取值 $0$。对下列 11 个序列 $f$（列 $f(x)=T(x,k)$，行 $f(x)=T(n,x)$），不存在阶数 $<r$ 的最终有理递推，且存在 $r$ 阶递推（形如 $f(x)=-\\sum_{j=1}^r q_jf(x-j)$，其中 $D^3=\\sum_j q_jz^j$，$D$ 为零缺陷轨道行列式）对所有 $x\\ge N$ 成立，而其在 $x=N-1$ 处的残差 $f(N-1)+\\sum_j q_jf(N-1-j)$ 等于所列值。按 $(r,N,\\text{残差})$ 列出：$T(x,2)$：$(3,6,-2)$；$T(x,3)$：$(6,8,-88)$；$T(x,4)$：$(6,10,25)$；$T(x,5)$：$(18,21,-80)$；$T(x,6)$：$(27,31,128)$；$T(x,7)$：$(57,61,-20736)$；$T(2,x)$：$(6,7,-20)$；$T(3,x)$：$(9,13,8)$；$T(4,x)$：$(18,22,-1280)$；$T(5,x)$：$(30,34,8211456)$；$T(6,x)$：$(69,73,88260480000)$。",
+     "motivation": "OEIS 条目 A229637 展示了 Hardin 经验得到的行、列递推。本文证明了全部这些递推，并确定每个的最优阶数与起始指标。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些递推由 R. H. Hardin 在 OEIS A229637（修订版 8）中经验性地猜出。",
+     "contribution": "分母 $D^3$ 来自缺陷预算定理的轨道版本。对每个序列，一个有限的向量恒等式（由计算机验证）给出自指标 $N_v$ 起的递推。分子分母互素（模 101 的欧几里得算法）给出最小阶数，而 $N-1$ 处非零残差说明起点是精确的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Eleven separate sharp statements, relying on the budget theorem and many finite computer verifications.",
+     "zh": "包含十一个各自精确的陈述，依赖预算定理和大量有限的计算机验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c1235c4e59be2500d117a6f7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For each of the 11 table rows, `tableRow f r N res` asserts three things. (1) No eventual recurrence of order < r exists. (2) Some order-r recurrence holds for every x ≥ N; the guard `N ≤ x + r` makes x + r = N the first instance. (3) Its residual at x = N - 1 equals the tabulated value. Because r is minimal, the order-r eventual recurrence is unique: the difference of two such recurrences would give a lower order. So d is forced to be the D^3 recurrence (allrec), and the nonzero residual makes N sharp, exactly as claimed. Every (r, N) pair satisfies N ≥ r + 1, so `N - 1 - r + j` involves no truncation. For T(2,x) the residual uses f(0) = T(2,0) = 0, which matches the source convention 'set each sequence to zero at index zero' because `hardinT n 0 = 0`. All 11 (r, N, residual) triples match the table in companions.tex."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "96d3eb55c1975afe9648e428574e24e84c4d0a6a9d5027a103b8454beb09c790",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "60137f1efb5f61d144bd6bda7a45d747fad97fc0c926cdc16d382a93b0069309",
+    "audit_sha256": "4149a3df7cefc0d5a8d6dff024da74c3a0b268655d767f96e73e0de9ba7e656c"
+   }
+  },
+  {
+   "id": "direct-6fef2347e253a7c592a7a957",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 5566..5724 sha256 c4f1b6e3a4644e6668e9b7073ccbf85f09510699ca37a82f7a014f2f8366cbc4; quote_2: bytes 6023..6197 sha256 c154a006fa3f8cc36c4e4426e9945c0d51fe832904e5207fd8a3e2a622c8a724; quote_3: bytes 6701..6863 sha256 7965a4b0ada159e761e4cf804b4742b0aa45dd93e44863049423617ced5e57c3; quote_4: bytes 5167..5204 sha256 c638be82f3278d76e8d778c82dc81314f280fa3eed0278f82dc4120248264c2c"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- A229600 (ladder): bonds join horizontally and vertically consecutive cells. -/\ndef hvBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨ (p.1.val + 1 = q.1.val ∧ p.2 = q.2)\n\n/-- A mistake is a bond (for the given bond relation) whose endpoints have the same colour. -/\nnoncomputable def mistakesFor {n k : ℕ} (bond : Fin n × Fin k → Fin n × Fin k → Prop)\n    (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => bond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1: `a_k(n)` = number of canonical `n × k` arrays over `{0,1,2}` with exactly two\nmistakes for horizontal and diagonal bonds (OEIS A229637 entry `T(n,k)`). -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakesFor hdBond A = 2)).card\n\n/-- OEIS A229600: canonical `n × 2` arrays over `{0,1,2}`, connected horizontally and\nvertically, with exactly two mistakes. -/\nnoncomputable def ladderCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin 2 → Fin 3 =>\n    rowMajorCanonical A ∧ mistakesFor hvBond A = 2)).card\n\n/-- `∑_{n ≥ 0} a_k(n) z^n` (the `n = 0` term is `0`). -/\nnoncomputable def colSeries (k : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun n => (hardinT n k : ℚ))\n\n/-- Corollary 5: the two-column sequence is A229600; its generating function is\n`z^2(6-15z+13z^2-2z^3)/(1-3z)^3`; `a_2(n) = 3^{n-5}(32n^2+31n-30)` for `n ≥ 3`; and the\nthree- and four-column generating functions (Mathar, A229632; Barker, A229633) hold, with\ndenominators `(1-5z+2z^2)^3` and `(1-7z+4z^2)^3` and the numerators given in the source. -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, hardinT n 2 = ladderCount n) ∧\n  colSeries 2 * (((1 - 3 * Polynomial.X) ^ 3 : Polynomial ℚ) : PowerSeries ℚ) =\n    ((Polynomial.X ^ 2 * (6 - 15 * Polynomial.X + 13 * Polynomial.X ^ 2\n      - 2 * Polynomial.X ^ 3) : Polynomial ℚ) : PowerSeries ℚ) ∧\n  (∀ n : ℕ, 3 ≤ n →\n    (hardinT n 2 : ℚ) = (3 : ℚ) ^ ((n : ℤ) - 5) * (32 * (n : ℚ) ^ 2 + 31 * n - 30)) ∧\n  colSeries 3 * (((1 - 5 * Polynomial.X + 2 * Polynomial.X ^ 2) ^ 3 : Polynomial ℚ) :\n      PowerSeries ℚ) =\n    ((Polynomial.X * (1 - 5 * Polynomial.X + 2 * Polynomial.X ^ 2) ^ 3\n      - 4 * Polynomial.X ^ 2 * (2 * Polynomial.X - 5) *\n        (12 * Polynomial.X ^ 4 - 45 * Polynomial.X ^ 3 + 47 * Polynomial.X ^ 2\n          - 17 * Polynomial.X + 2) : Polynomial ℚ) : PowerSeries ℚ) ∧\n  colSeries 4 * (((1 - 7 * Polynomial.X + 4 * Polynomial.X ^ 2) ^ 3 : Polynomial ℚ) :\n      PowerSeries ℚ) =\n    ((Polynomial.X * (3 + 59 * Polynomial.X - 976 * Polynomial.X ^ 2\n      + 4803 * Polynomial.X ^ 3 - 9539 * Polynomial.X ^ 4 + 7326 * Polynomial.X ^ 5\n      - 1825 * Polynomial.X ^ 6 - 76 * Polynomial.X ^ 7 + 25 * Polynomial.X ^ 8) :\n        Polynomial ℚ) : PowerSeries ℚ)\n",
+   "target_sha256": "65807d59c3f3c4e313e79b54dc20825fb0706ef5e2810065236e4566b6e0a4a2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "65807d59c3f3c4e313e79b54dc20825fb0706ef5e2810065236e4566b6e0a4a2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:04:59.447730710Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_k(n)$ as in c1. A229600: number of row-major canonical $n\\times2$ arrays over $\\{0,1,2\\}$ connected horizontally and vertically (ladder) with exactly two mistakes. For widths 3 and 4 the denominators are $D^3$ with $D=1-5z+2z^2$ and $D=1-7z+4z^2$ respectively.",
+     "domains": "$n\\in\\mathbb N$; formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all $n$ (identification), the generating-function identities, and for all $n\\ge3$ (closed form).",
+     "assumptions": "None ($n\\ge3$ for the closed form).",
+     "conclusions": "(i) $a_2(n)$ equals the A229600 ladder count for all $n$; (ii) $\\sum a_2(n)z^n=z^2(6-15z+13z^2-2z^3)/(1-3z)^3$; (iii) $a_2(n)=3^{n-5}(32n^2+31n-30)$ for $n\\ge3$; (iv) $\\sum a_3(n)z^n=(zD^3-4z^2(2z-5)(12z^4-45z^3+47z^2-17z+2))/D^3$, $D=1-5z+2z^2$; (v) $\\sum a_4(n)z^n=z(3+59z-976z^2+4803z^3-9539z^4+7326z^5-1825z^6-76z^7+25z^8)/(1-7z+4z^2)^3$.",
+     "boundaries": "Closed form includes $n=3,4$ (values 39, 202 with negative powers of 3); fails at $n=2$ ($a_2(2)=6$). Index-zero coefficients are 0.",
+     "nonvacuity": "Concrete sequences: $a_2=0,6,39,202,925,\\dots$; $a_3(1)=1$, $a_4(1)=3$ (sibling-output.json).",
+     "why_useful": "Proves Barker's conjectured formulas in A229600 and the empirical generating functions in A229632 (Mathar) and A229633 (Barker).",
+     "prerequisites": "c4/Corollary 4 numerators; swap of the two cells in even rows mapping crossed diagonal bonds to ladder vertical bonds; $[z^m](1-3z)^{-3}=\\binom{m+2}{2}3^m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's two-column formulas and the Mathar/Barker 3- and 4-column generating functions",
+     "statement": "Let $a_k(n)$ be the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (bonds: horizontal and both diagonals, no vertical bonds; canonical: first colour $0$, each new colour takes the smallest unused label). Then: (i) $a_2(n)$ equals the number counted in OEIS A229600 (row-major canonical $n\\times2$ arrays with horizontal and vertical bonds, i.e. a ladder, with exactly two mistakes); (ii) $\\sum_{n\\ge1}a_2(n)z^n=\\dfrac{z^2(6-15z+13z^2-2z^3)}{(1-3z)^3}$; (iii) $a_2(n)=3^{n-5}(32n^2+31n-30)$ for $n\\ge3$; (iv) with $D=1-5z+2z^2$, $\\sum_{n\\ge1}a_3(n)z^n=\\dfrac{zD^3-4z^2(2z-5)(12z^4-45z^3+47z^2-17z+2)}{D^3}$; (v) with $D=1-7z+4z^2$, $\\sum_{n\\ge1}a_4(n)z^n=\\dfrac{z(3+59z-976z^2+4803z^3-9539z^4+7326z^5-1825z^6-76z^7+25z^8)}{D^3}$.",
+     "motivation": "These formulas were conjectured in OEIS for narrow widths. Proving them shows that the same transfer-matrix construction covers the two-, three- and four-column cases.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were conjectured by Colin Barker (A229600, A229633) and R. J. Mathar (A229632). The two-column case also follows from Shrock's open-ladder partition function (2000, Eqs. (5.1)–(5.6)).",
+     "contribution": "The numerators come from the orbit transfer with denominator $D^3$ of the previous target. For two columns, swapping the two cells in even rows turns crossed diagonal bonds into ladder vertical bonds, which identifies $a_2$ with A229600. The closed form follows from $[z^m](1-3z)^{-3}=\\binom{m+2}{2}3^m$."
+    },
+    "zh": {
+     "title": "Barker 的两列公式以及 Mathar/Barker 的三列、四列母函数",
+     "statement": "设 $a_k(n)$ 为取值于 $\\{0,1,2\\}$、恰有两个错误的行主序规范 $n\\times k$ 数组的个数（键：水平键与两个方向的对角键，无竖直键；规范：第一个颜色为 $0$，每个新颜色取最小的未用标号）。则：(i) $a_2(n)$ 等于 OEIS A229600 所计数的量（恰有两个错误、带水平键与竖直键即梯形连接的行主序规范 $n\\times2$ 数组）；(ii) $\\sum_{n\\ge1}a_2(n)z^n=\\dfrac{z^2(6-15z+13z^2-2z^3)}{(1-3z)^3}$；(iii) 对 $n\\ge3$，$a_2(n)=3^{n-5}(32n^2+31n-30)$；(iv) 取 $D=1-5z+2z^2$，$\\sum_{n\\ge1}a_3(n)z^n=\\dfrac{zD^3-4z^2(2z-5)(12z^4-45z^3+47z^2-17z+2)}{D^3}$；(v) 取 $D=1-7z+4z^2$，$\\sum_{n\\ge1}a_4(n)z^n=\\dfrac{z(3+59z-976z^2+4803z^3-9539z^4+7326z^5-1825z^6-76z^7+25z^8)}{D^3}$。",
+     "motivation": "这些公式在 OEIS 中针对较窄的宽度被猜出。证明它们说明同一转移矩阵构造适用于两列、三列和四列情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。公式由 Colin Barker（A229600、A229633）和 R. J. Mathar（A229632）猜出。两列情形也可由 Shrock 的开梯配分函数（2000，式 (5.1)–(5.6)）推出。",
+     "contribution": "分子来自上一目标中分母为 $D^3$ 的轨道转移。对两列情形，交换偶数行中的两个格子可把交叉的对角键变为梯形的竖直键，从而将 $a_2$ 与 A229600 等同。闭式由 $[z^m](1-3z)^{-3}=\\binom{m+2}{2}3^m$ 得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Explicit generating functions for small widths, following from the table machinery.",
+     "zh": "小宽度的显式母函数，由伴随表的方法推出。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-da0d11632bae0b2fc71545c3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement covers all of the following:\n- The identification of a_2 with A229600, as `hardinT n 2 = ladderCount n` with horizontal and vertical ladder bonds and the same canonical labelling.\n- The two-column generating function, as series · (1-3z)^3 = z^2(6 - 15z + 13z^2 - 2z^3).\n- The closed form 3^{n-5}(32n^2 + 31n - 30) for n ≥ 3, in ℚ with an integer exponent so that n = 3, 4 give 39 and 202.\n- The width-three and width-four generating functions, with exactly the numerators quoted in the proof and denominators (1-5z+2z^2)^3 and (1-7z+4z^2)^3 from the displayed D table.\nThe constant terms are consistent (a_3(1) = T(1,3) = 1, a_4(1) = T(1,4) = 3), and stating each identity as series × denominator = polynomial is equivalent because every denominator has constant term 1."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "b871f768f5311149293fe86b4ed342a5f778cc029c7459472349ac675511c91a",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "b70f67f1bb449f4c3f891ad815683da8d282598e0753417de13e3f865ee35e90",
+    "audit_sha256": "a17870ea6e94b5fd3f5ead9326a3f15043ee9a87cfa793e64ca05e1985d8a258"
+   }
+  },
+  {
+   "id": "direct-b7904305d1727dad7c78298b",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 8392..8643 sha256 f7e2f4b1c7655de17afb1414c262a0885451bd27f6314ca6bd6cd34a8089a4a4; quote_2: bytes 8799..8893 sha256 1c73d765c73abb187df6e4fc81b1ab6c99956bc432cd7f72a8e0d4e43dea88d6"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Source §1: a mistake is a bond whose endpoints have the same colour. -/\nnoncomputable def mistakes {n k : ℕ} (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => hdBond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1: `T(n,k) = a_k(n)` = number of canonical `n × k` arrays over `{0,1,2}` with\nexactly two mistakes (OEIS A229637). -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakes A = 2)).card\n\n/-- An eventual rational fixed-coefficient recurrence of order `r`:\n`f(x+r) = ∑_{j<r} d_j f(x+j)` for all sufficiently large `x`. -/\ndef eventualRec (f : ℕ → ℚ) (r : ℕ) : Prop :=\n  ∃ d : Fin r → ℚ, ∃ N : ℕ, ∀ x : ℕ, N ≤ x → f (x + r) = ∑ j : Fin r, d j * f (x + j.val)\n\n/-- Corollary 6 (row one and column one). -/\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → hardinT n 1 = 0) ∧\n  (∀ k : ℕ, 4 ≤ k → hardinT 1 k = (k - 1).choose 2 * 2 ^ (k - 4)) ∧\n  (hardinT 1 1 = 0 ∧ hardinT 1 2 = 0 ∧ hardinT 1 3 = 1) ∧\n  (∀ k : ℕ, 7 ≤ k →\n    (hardinT 1 k : ℤ) = 6 * hardinT 1 (k - 1) - 12 * hardinT 1 (k - 2) + 8 * hardinT 1 (k - 3)) ∧\n  ((hardinT 1 6 : ℤ) - (6 * hardinT 1 5 - 12 * hardinT 1 4 + 8 * hardinT 1 3) = -4) ∧\n  eventualRec (fun k => (hardinT 1 k : ℚ)) 3 ∧\n  (∀ r : ℕ, r < 3 → ¬ eventualRec (fun k => (hardinT 1 k : ℚ)) r) ∧\n  HasSum (fun m : ℕ => 1 / (hardinT 1 (m + 4) : ℝ)) (6 - 8 * Real.log 2) ∧\n  HasSum (fun m : ℕ => (-1 : ℝ) ^ (m + 4) / (hardinT 1 (m + 4) : ℝ))\n    (10 - 24 * Real.log (3 / 2))\n",
+   "target_sha256": "29308b1c6e6edc09d1b3da1e61921fb21345b5036a04d3af1a5962bf69874941",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "29308b1c6e6edc09d1b3da1e61921fb21345b5036a04d3af1a5962bf69874941",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:07.569351374Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)=a_k(n)$ as in c1.",
+     "domains": "$n,k\\in\\mathbb N$; sums of real series.",
+     "quantifiers": "All $n\\ge1$; all $k\\ge4$; all $k\\ge7$.",
+     "assumptions": "Index ranges as stated.",
+     "conclusions": "$T(n,1)=0$ ($n\\ge1$); $T(1,k)=\\binom{k-1}{2}2^{k-4}$ ($k\\ge4$); $T(1,1),T(1,2),T(1,3)=0,0,1$; $T(1,k)=6T(1,k-1)-12T(1,k-2)+8T(1,k-3)$ ($k\\ge7$); residual $-4$ at $k=6$; minimal eventual order 3; $\\sum_{k\\ge4}1/T(1,k)=6-8\\log2$ and $\\sum_{k\\ge4}(-1)^k/T(1,k)=10-24\\log(3/2)$.",
+     "boundaries": "$k=6$ is the first failure of the recurrence; $k=3$ is the exceptional constant row.",
+     "nonvacuity": "$T(1,4)=3$, $T(1,5)=12$, $T(1,6)=40$.",
+     "why_useful": "Identifies row one with A052482$(k-2)$ and proves the displayed row-one recurrence of A229637 with sharp range and minimal order.",
+     "prerequisites": "Direct counting of one-row arrays; $S(x)=\\sum_{m\\ge2}x^m/(m(m+1))=1-x/2+(1/x-1)\\log(1-x)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row one of A229637: closed form, order-3 recurrence and reciprocal sums",
+     "statement": "Let $a_k(n)$ be the number of row-major canonical $n\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (bonds: horizontal and both diagonals, no vertical bonds; a mistake is a bond with equal endpoint colours; canonical: first colour $0$, each new colour takes the smallest unused label), and $T(n,k)=a_k(n)$. Then $T(n,1)=0$ for $n\\ge1$; $(T(1,1),T(1,2),T(1,3))=(0,0,1)$; $T(1,k)=\\binom{k-1}{2}2^{k-4}$ for $k\\ge4$. Hence $T(1,k)=6T(1,k-1)-12T(1,k-2)+8T(1,k-3)$ for $k\\ge7$, the residual at $k=6$ is $-4$, and the minimal eventual order is three. Moreover $\\sum_{k\\ge4}\\frac1{T(1,k)}=6-8\\log2$ and $\\sum_{k\\ge4}\\frac{(-1)^k}{T(1,k)}=10-24\\log(3/2)$.",
+     "motivation": "A single row has only horizontal bonds, so the count can be done by hand. It gives the row-one recurrence displayed in A229637 with sharp range and minimal order.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The closed form identifies row one with A052482$(k-2)$, a formula due to N. J. A. Sloane (2000) and C. Barker (2017). The reciprocal sums were recorded by Amiram Eldar (2025).",
+     "contribution": "A one-row array has only horizontal bonds, so the count of arrays with exactly two mistakes is direct, and gives the binomial closed form. The recurrence is the cube of $(E-2)$ applied to $\\binom{k-1}{2}2^{k-4}$, and the nonzero residual at $k=6$ gives sharpness. The reciprocal sums come from $S(x)=\\sum_{m\\ge2}x^m/(m(m+1))=1-x/2+(1/x-1)\\log(1-x)$."
+    },
+    "zh": {
+     "title": "A229637 的第一行：闭式、3 阶递推与倒数和",
+     "statement": "设 $a_k(n)$ 为取值于 $\\{0,1,2\\}$、恰有两个错误的行主序规范 $n\\times k$ 数组的个数（键：水平键与两个方向的对角键，无竖直键；错误指两端颜色相同的键；规范：第一个颜色为 $0$，每个新颜色取最小的未用标号），并令 $T(n,k)=a_k(n)$。则对 $n\\ge1$ 有 $T(n,1)=0$；$(T(1,1),T(1,2),T(1,3))=(0,0,1)$；对 $k\\ge4$ 有 $T(1,k)=\\binom{k-1}{2}2^{k-4}$。因此对 $k\\ge7$ 有 $T(1,k)=6T(1,k-1)-12T(1,k-2)+8T(1,k-3)$，$k=6$ 处残差为 $-4$，最小最终阶数为 3。此外 $\\sum_{k\\ge4}\\frac1{T(1,k)}=6-8\\log2$，$\\sum_{k\\ge4}\\frac{(-1)^k}{T(1,k)}=10-24\\log(3/2)$。",
+     "motivation": "单行数组只有水平键，因此可以手工计数。由此得到 A229637 中展示的第一行递推，并给出精确范围和最小阶数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。闭式将第一行与 A052482$(k-2)$ 等同，该公式归功于 N. J. A. Sloane（2000）和 C. Barker（2017）。倒数和由 Amiram Eldar（2025）记录。",
+     "contribution": "单行数组只有水平键，因此恰有两个错误的数组可直接计数，得到二项式闭式。递推即对 $\\binom{k-1}{2}2^{k-4}$ 作 $(E-2)$ 的三次方，$k=6$ 处的非零残差给出精确性。倒数和来自 $S(x)=\\sum_{m\\ge2}x^m/(m(m+1))=1-x/2+(1/x-1)\\log(1-x)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary: direct counting of one-row arrays plus a classical series evaluation.",
+     "zh": "自成一体且初等：对单行数组直接计数，再加上经典的级数求值。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every part of Corollary 6 appears with the source's ranges:\n- T(n,1) = 0 for n ≥ 1.\n- The closed form C(k-1,2)·2^{k-4} for k ≥ 4, with exact ℕ subtractions.\n- The initial values (0, 0, 1).\n- The order-3 recurrence for k ≥ 7, in ℤ.\n- The residual -4 at k = 6 (40 - (72 - 36 + 8) = -4).\n- Minimal eventual order three, via `eventualRec`.\nThe two reciprocal sums are reindexed as m = k - 4 with (-1)^(m+4) = (-1)^k. `HasSum` in ℝ is appropriate here: the terms decay geometrically, so both series converge absolutely and unconditional summation agrees with the source sums. Numerically, 6 - 8 log 2 ≈ 0.4548 and 10 - 24 log(3/2) ≈ 0.2688 agree with the partial sums."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "b734adca37471aa0486ba25c35879be692b00978334c77075d9e6733eddd125b",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "b6647f646750cefb3c99badc34c280fe10446dbd7bad62bd7950774820dd723a",
+    "audit_sha256": "aa75de9a65b5255cb39b3b5627bf52e570cc5417bcf9a9feb6bfe24235c73ec1"
+   }
+  },
+  {
+   "id": "direct-5507ad3dac7bff3dc1f70067",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 9616..10015 sha256 a59cc06a747b43859412856fab3fe7cd02931b77ba805c3850326993a014814d"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)`. -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Corollary 7 / OEIS A232917: `U(n)` = number of labelled `n × 5` arrays over `{0,1,2}`\nin which no horizontal or diagonal neighbours have values summing to two. -/\nnoncomputable def zeroSumCount (n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin 5 → Fin 3 =>\n    ∀ p q : Fin n × Fin 5, hdBond p q → (A p).val + (A q).val ≠ 2)).card\n\n/-- Corollary 7: `∑_{n≥1} U(n) z^n = 6z(4-7z+z^2)(2-8z-5z^2+3z^3) / D(z)` with\n`D(z) = 1-14z+45z^2-15z^3-36z^4+19z^5-2z^6`, and Hardin's order-six recurrence\n`U(n) = 14U(n-1)-45U(n-2)+15U(n-3)+36U(n-4)-19U(n-5)+2U(n-6)` holds for `n ≥ 7`. -/\ndef wishpool_target_prop : Prop :=\n  PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (zeroSumCount n : ℚ)) *\n      (((1 - 14 * Polynomial.X + 45 * Polynomial.X ^ 2 - 15 * Polynomial.X ^ 3\n        - 36 * Polynomial.X ^ 4 + 19 * Polynomial.X ^ 5 - 2 * Polynomial.X ^ 6) :\n          Polynomial ℚ) : PowerSeries ℚ) =\n    ((6 * Polynomial.X * (4 - 7 * Polynomial.X + Polynomial.X ^ 2) *\n      (2 - 8 * Polynomial.X - 5 * Polynomial.X ^ 2 + 3 * Polynomial.X ^ 3) :\n        Polynomial ℚ) : PowerSeries ℚ) ∧\n  ∀ n : ℕ, 7 ≤ n →\n    (zeroSumCount n : ℤ) = 14 * zeroSumCount (n - 1) - 45 * zeroSumCount (n - 2)\n      + 15 * zeroSumCount (n - 3) + 36 * zeroSumCount (n - 4)\n      - 19 * zeroSumCount (n - 5) + 2 * zeroSumCount (n - 6)\n",
+   "target_sha256": "cd62e65138fb2e20bbb790886d6ee919af8faeb41b629eb380be1282ee14ac70",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cd62e65138fb2e20bbb790886d6ee919af8faeb41b629eb380be1282ee14ac70",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:18.195035218Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$U(n)$: number of (labelled, not canonicalised) $n\\times5$ arrays over $\\{0,1,2\\}$ such that no horizontally or diagonally adjacent pair (bonds as in c1) has values summing to 2.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$ for the series; power series over $\\mathbb Q$.",
+     "quantifiers": "Generating-function identity; recurrence for all $n\\ge7$.",
+     "assumptions": "None.",
+     "conclusions": "$\\sum_{n\\ge1}U(n)z^n=6z(4-7z+z^2)(2-8z-5z^2+3z^3)/(1-14z+45z^2-15z^3-36z^4+19z^5-2z^6)$ and $U(n)=14U(n-1)-45U(n-2)+15U(n-3)+36U(n-4)-19U(n-5)+2U(n-6)$ for $n\\ge7$.",
+     "boundaries": "Series starts at $n=1$ (constant term 0); recurrence from $n=7$ (the numerator has degree 6).",
+     "nonvacuity": "$U(1)=48$ (one row of 5 with no adjacent pair summing to 2).",
+     "why_useful": "Proves Barker's and Hardin's empirical formulas for A232917 and explains the sextic base denominator of A229634.",
+     "prerequisites": "Complementing colours $x\\mapsto2-x$ in alternate columns bijects to labelled zero-defect arrays; six-state zero-cost orbit matrix $B$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generating function and order-six recurrence for A232917",
+     "statement": "Let $U(n)$ be the number of (labelled, not canonicalised) $n\\times5$ arrays over $\\{0,1,2\\}$ such that no horizontally or diagonally adjacent pair of cells (diagonal neighbours in consecutive rows, both directions; no vertical bonds) has values summing to $2$. Then $\\sum_{n\\ge1}U(n)z^n=\\dfrac{6z(4-7z+z^2)(2-8z-5z^2+3z^3)}{1-14z+45z^2-15z^3-36z^4+19z^5-2z^6}$, and $U(n)=14U(n-1)-45U(n-2)+15U(n-3)+36U(n-4)-19U(n-5)+2U(n-6)$ for $n\\ge7$.",
+     "motivation": "This is the zero-defect companion A232917 of the main sequence. Its denominator is the sextic base denominator of A229634.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The generating function is Barker's empirical formula (2018) and the recurrence is Hardin's in A232917.",
+     "contribution": "Replacing $x$ by $2-x$ in alternate columns is a bijection to labelled arrays with no monochromatic bond. The count is then governed by a six-state zero-cost orbit matrix whose characteristic polynomial is the displayed sextic. The recurrence is the expansion of that denominator."
+    },
+    "zh": {
+     "title": "A232917 的母函数与 6 阶递推",
+     "statement": "设 $U(n)$ 为取值于 $\\{0,1,2\\}$ 的（带标号、不做规范化的）$n\\times5$ 数组的个数，要求任何水平或对角相邻（相邻两行中沿两个方向的对角相邻；无竖直键）的一对格子的取值之和都不等于 $2$。则 $\\sum_{n\\ge1}U(n)z^n=\\dfrac{6z(4-7z+z^2)(2-8z-5z^2+3z^3)}{1-14z+45z^2-15z^3-36z^4+19z^5-2z^6}$，且对 $n\\ge7$ 有 $U(n)=14U(n-1)-45U(n-2)+15U(n-3)+36U(n-4)-19U(n-5)+2U(n-6)$。",
+     "motivation": "这是主序列的零缺陷伴随序列 A232917，其分母正是 A229634 的六次基础分母。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。母函数是 Barker 的经验公式（2018），递推是 Hardin 在 A232917 中给出的。",
+     "contribution": "在交替列中把 $x$ 换成 $2-x$ 给出到无单色键的带标号数组的双射。计数由一个六状态零代价轨道矩阵控制，其特征多项式即所示六次式。递推就是该分母的展开。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Zero-defect case: a single six-state transfer matrix, independent of the budget machinery.",
+     "zh": "零缺陷情形：只涉及一个六状态转移矩阵，不依赖预算理论。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`zeroSumCount n` counts all labelled (non-canonicalised) functions Fin n × Fin 5 → Fin 3 in which no horizontal or diagonal bond has endpoint values summing to 2, which is the source's U(n). The bond relation is symmetric in the condition, so the one-directional bond listing loses nothing. The series has a zero constant term, matching ∑_{n≥1}. The generating function is stated as series · D = 6z(4-7z+z^2)(2-8z-5z^2+3z^3) with the exact sextic D. The order-six recurrence, read off from D, is stated for n ≥ 7 as in the source, and the ℕ index subtractions are exact."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "1bb8fce0574648c5740ca9839173d85f79555ecbb09a307943ae064a242e93e8",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "ec4fe07818e010f4dfdab755cbb31973687ab001655cc6a1bc10b41cbed4e718",
+    "audit_sha256": "d331ebd56f3c008d7882ad2e17f913572e9972b9caae512c8505868f442c07a2"
+   }
+  },
+  {
+   "id": "direct-16258652d2809fdfe60c24bc",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/companions.tex",
+    "sha256": "3f237508fa35d52f860b549da48e2fc548d3d498facf33d4d2fc2ef4090beaa9",
+    "bytes": 11775,
+    "locator": "quote_1: bytes 7939..8166 sha256 61afc8e2e870e7be548fddc3ae1a868ee9637a3ffcc8229fb50e40c34a69b86a"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Source §1: cells of an `n × k` array are `Fin n × Fin k` (row, column).  Bonds join\nhorizontally consecutive cells in a row and diagonally consecutive cells in consecutive rows\n(both diagonal directions); there are no vertical bonds.  Each bond is listed exactly once as\nan ordered pair `(p, q)` (left-to-right, resp. upper row to lower row). -/\ndef hdBond {n k : ℕ} (p q : Fin n × Fin k) : Prop :=\n  (p.1 = q.1 ∧ p.2.val + 1 = q.2.val) ∨\n  (p.1.val + 1 = q.1.val ∧ (p.2.val + 1 = q.2.val ∨ q.2.val + 1 = p.2.val))\n\n/-- Source §1: a mistake is a bond whose endpoints have the same colour. -/\nnoncomputable def mistakes {n k : ℕ} (A : Fin n × Fin k → Fin 3) : ℕ :=\n  ((Finset.univ : Finset ((Fin n × Fin k) × (Fin n × Fin k))).filter\n    (fun pq => hdBond pq.1 pq.2 ∧ A pq.1 = A pq.2)).card\n\n/-- Row-major position of a cell. -/\ndef rowMajor {n k : ℕ} (p : Fin n × Fin k) : ℕ := p.1.val * k + p.2.val\n\n/-- Source §1: colours are introduced in row-major order (first colour `0`, each new colour\ngets the smallest unused label), i.e. every entry is at most the number of distinct colours\nused strictly earlier in row-major order. -/\ndef rowMajorCanonical {n k : ℕ} (A : Fin n × Fin k → Fin 3) : Prop :=\n  ∀ p : Fin n × Fin k,\n    (A p).val ≤ ((Finset.univ.filter (fun q : Fin n × Fin k => rowMajor q < rowMajor p)).image A).card\n\n/-- Source §1: `T(n,k) = a_k(n)` = number of canonical `n × k` arrays over `{0,1,2}` with\nexactly two mistakes (OEIS A229637). -/\nnoncomputable def hardinT (n k : ℕ) : ℕ :=\n  (Finset.univ.filter (fun A : Fin n × Fin k → Fin 3 =>\n    rowMajorCanonical A ∧ mistakes A = 2)).card\n\n/-- Two-row generating function (source, after Corollary 5; Barker's A229638 formula):\n`∑_{k≥1} T(2,k) z^k = 2z^2(1-z)(3+5z-36z^2+10z^3)/(1-2z-2z^2)^3`.  The `k = 0` term of the\nseries below is `T(2,0) = 0`. -/\ndef wishpool_target_prop : Prop :=\n  PowerSeries.mk (fun k => (hardinT 2 k : ℚ)) *\n      (((1 - 2 * Polynomial.X - 2 * Polynomial.X ^ 2) ^ 3 : Polynomial ℚ) : PowerSeries ℚ) =\n    ((2 * Polynomial.X ^ 2 * (1 - Polynomial.X) *\n      (3 + 5 * Polynomial.X - 36 * Polynomial.X ^ 2 + 10 * Polynomial.X ^ 3) :\n        Polynomial ℚ) : PowerSeries ℚ)\n",
+   "target_sha256": "8392e2683226f94933695b84da54baa85799d6998fbb4075f621175acca8be72",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8392e2683226f94933695b84da54baa85799d6998fbb4075f621175acca8be72",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:05:28.652809511Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(2,k)=a_k(2)$: canonical $2\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes, as in c1.",
+     "domains": "$k\\in\\mathbb N$; power series over $\\mathbb Q$.",
+     "quantifiers": "Single identity of formal power series.",
+     "assumptions": "None.",
+     "conclusions": "$\\sum_{k\\ge1}T(2,k)z^k=2z^2(1-z)(3+5z-36z^2+10z^3)/(1-2z-2z^2)^3$.",
+     "boundaries": "$T(2,0)=0$, $T(2,1)=0$.",
+     "nonvacuity": "$T(2,2)=6$ (coefficient of $z^2$).",
+     "why_useful": "Proves Barker's empirical generating function for A229638 (row two of A229637).",
+     "prerequisites": "Yurishchev's double-chain block specialized to three colours; free-boundary contraction; or the orbit transfer of c3/c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-row generating function of A229637 (Barker's A229638 formula)",
+     "statement": "Let $T(2,k)=a_k(2)$ be the number of row-major canonical $2\\times k$ arrays over $\\{0,1,2\\}$ with exactly two mistakes (bonds: horizontal and both diagonals, no vertical bonds; a mistake is a bond with equal endpoint colours; canonical: first colour $0$, each new colour takes the smallest unused label). Then $\\sum_{k\\ge1}T(2,k)z^k=\\dfrac{2z^2(1-z)(3+5z-36z^2+10z^3)}{(1-2z-2z^2)^3}$.",
+     "motivation": "This is the empirical generating function of Colin Barker in A229638, the second row of A229637.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, from Yurishchev's double Potts chain block (2001, Eqs. (5), (8), (9)). The formula was conjectured by C. Barker (A229638, 2018).",
+     "contribution": "The two-row count is the coefficient of $t^2$ in a transfer-matrix expression built from Yurishchev's double-chain block specialized to three colours, divided by 6 for canonical labelling. Contracting the free boundary gives the stated rational function with cubed denominator."
+    },
+    "zh": {
+     "title": "A229637 的两行母函数（Barker 的 A229638 公式）",
+     "statement": "令 $T(2,k)=a_k(2)$ 为取值于 $\\{0,1,2\\}$、恰有两个错误的行主序规范 $2\\times k$ 数组的个数（键：水平键与两个方向的对角键，无竖直键；错误指两端颜色相同的键；规范：第一个颜色为 $0$，每个新颜色取最小的未用标号）。则 $\\sum_{k\\ge1}T(2,k)z^k=\\dfrac{2z^2(1-z)(3+5z-36z^2+10z^3)}{(1-2z-2z^2)^3}$。",
+     "motivation": "这是 Colin Barker 在 A229638（A229637 的第二行）中给出的经验母函数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，依据 Yurishchev 的双 Potts 链块（2001，式 (5)、(8)、(9)）。该公式由 C. Barker（A229638，2018）猜出。",
+     "contribution": "两行计数是由 Yurishchev 双链块在三种颜色下特化所构成的转移矩阵表达式中 $t^2$ 的系数，再除以 6 以得到规范标号。对自由边界作收缩即得所述分母为立方的有理函数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A single concrete identity for the two-row case; follows the table machinery.",
+     "zh": "关于两行情形的单个具体恒等式；沿用伴随表的方法。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-c1235c4e59be2500d117a6f7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The two-row generating function displayed after Corollary 5 is formalized as series(T(2,k)) · (1-2z-2z^2)^3 = 2z^2(1-z)(3+5z-36z^2+10z^3). The source rational function is copied exactly, and T(2,0) = 0 matches the sum starting at k ≥ 1. The intermediate Yurishchev expression [t^2] z b^T(I - zH(t))^{-1} b / 6 is a derivation route rather than the result, so leaving it out is faithful. Including this proved but unnumbered result as an extra target (no claim id) is appropriate."
+   },
+   "provenance": {
+    "whole_key": "4b8581ebaca72ef17db16c5da2b00a09cfcefaf50d0659e84bccb7d201b3ce57",
+    "child_key": "c91003203bd0aa8e4c2e046bd14d918bdcb5e586a260fc3d00d7458f45d3e7f9",
+    "whole_proposal_sha256": "e87368188c5c496834aa363eeefc31f7ee6266c33034ea4513074943730c9c66",
+    "whole_audit_sha256": "99dbefbfd293a4d384caabe7d0865d680c12b97b592d2e351f71650c803300c8",
+    "proposal_sha256": "d0a7e096a1fa04519856b34ab9457ac295bb027539e50ca53bd72a7d6b6c3e8a",
+    "audit_sha256": "350b1ee2173e5f1645cd38741af0eaeb4d1baaef632df20b508027788fb80c4e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

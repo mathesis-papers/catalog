@@ -1,0 +1,445 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "jp2025-hadamard-closure",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24410090-a-five-vertex-negative-answer-to-johnson-and-paparella-s-question-9-1-on",
+  "revision": "e88f6b6fc76a67a8fce2fad06af05de1969b03a8",
+  "tree": "09f2a8826436e1767aa7060686e14df421648a09"
+ },
+ "archive_sha256": "3367e9c3728cb5f506b87fdbb4122ae86d0350caf367a7b69e2320b6207ed582",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24410090\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24410091\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16571, \"sha256\": \"3367e9c3728cb5f506b87fdbb4122ae86d0350caf367a7b69e2320b6207ed582\", \"url\": \"/api/v1/collected-papers/jp2025-hadamard-closure/files/source?version=2\"}, \"work\": \"jp2025-hadamard-closure\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bb5384b19e9b6167995fd3fe",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/jp2025-source-r2/note.tex",
+    "sha256": "36bbfa0d8cd2a02f8efd2dd2a4d5c59ee93e78fcecf197d1378be4be7ba2a08d",
+    "bytes": 20817,
+    "locator": "quote_1: bytes 3477..3668 sha256 42b32d259b91a67ae23244b403c95f6571c879c08ca451d939e2d128fcee0e88; quote_2: bytes 4025..4658 sha256 6b732d42b833ac9d3b0522915c6d925f19106a629ee0d7b5d6997f610ca57e5b"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `M_S(x) = S diag(x) S⁻¹`. -/\nnoncomputable def MS {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  S * Matrix.diagonal x * S⁻¹\n\n/-- Source §1: `𝒞(S) = {x ∈ ℂⁿ : M_S(x) ≥ 0}`, where `≥ 0` means real and\nentrywise nonnegative. -/\ndef specCone {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) : Set (Fin n → ℂ) :=\n  {x | ∀ i j, (MS S x i j).im = 0 ∧ 0 ≤ (MS S x i j).re}\n\n/-- Source §1: `𝒫(S) = {x ∈ 𝒞(S) : M_S(x) e = e}`, `e` the all-ones vector. -/\ndef specTope {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) : Set (Fin n → ℂ) :=\n  {x | x ∈ specCone S ∧ (MS S x).mulVec (fun _ => 1) = fun _ => 1}\n\n/-- Source §1: `q_j = ((j²-m²)/(4(j²+m²)), -mj/(2(j²+m²)))`. -/\nnoncomputable def qpt (m j : ℕ) : ℝ × ℝ :=\n  (((j : ℝ) ^ 2 - (m : ℝ) ^ 2) / (4 * ((j : ℝ) ^ 2 + (m : ℝ) ^ 2)),\n    -((m : ℝ) * (j : ℝ)) / (2 * ((j : ℝ) ^ 2 + (m : ℝ) ^ 2)))\n\n/-- Source §1: `B_m = {q_0, …, q_m, r, t}` with `r = (1/4,0)`, `t = (0,1/4)`. -/\ndef Bset (m : ℕ) : Set (ℝ × ℝ) :=\n  {p | ∃ j : ℕ, j ≤ m ∧ p = qpt m j} ∪ {((1 : ℝ) / 4, 0), (0, (1 : ℝ) / 4)}\n\n/-- Source §1: `Q_m = conv(B_m ∪ {h})`, `h = (1,1)`. -/\ndef Qset (m : ℕ) : Set (ℝ × ℝ) := convexHull ℝ (Bset m ∪ {((1 : ℝ), (1 : ℝ))})\n\n/-- Source §1 / Corollary 4: `P_{m,n} = {(1,u,v,z_1,…,z_{n-3}) : (u,v) ∈ Q_m, 0 ≤ z_i ≤ 1}`\nregarded inside `ℂⁿ`; for `n = 3` this is `P_m = {(1,u,v) : (u,v) ∈ Q_m}`. -/\ndef Pmn (m n : ℕ) : Set (Fin n → ℂ) :=\n  {x | ∃ p ∈ Qset m, ∃ z : Fin n → ℝ, (∀ k : Fin n, 3 ≤ k.val → 0 ≤ z k ∧ z k ≤ 1) ∧\n    ∀ k : Fin n, x k = if k.val = 0 then 1 else if k.val = 1 then (p.1 : ℂ)\n      else if k.val = 2 then (p.2 : ℂ) else (z k : ℂ)}\n\n/-- Source: `K = cone(P)`, all finite nonnegative (real) combinations, including `0`. -/\ndef Kmn (m n : ℕ) : Set (Fin n → ℂ) := (Submodule.span {c : ℝ // 0 ≤ c} (Pmn m n) : Set (Fin n → ℂ))\n\n/-- Polyhedron in the real-half-space convention: a finite intersection of real\nclosed half-spaces of the underlying real space. -/\ndef IsPolyhedron {V : Type*} [AddCommGroup V] [Module ℝ V] (T : Set V) : Prop :=\n  ∃ (k : ℕ) (φ : Fin k → V →ᵃ[ℝ] ℝ), T = {x | ∀ i, 0 ≤ φ i x}\n\n/-- Relative facet of `T`: a nonempty exposed face `T ∩ {φ = 0}` (with the real affine\nform `φ ≥ 0` on `T`) whose affine dimension is one less than that of `T`. -/\ndef IsRelFacet {V : Type*} [AddCommGroup V] [Module ℝ V] (T F : Set V) : Prop :=\n  F.Nonempty ∧ ∃ φ : V →ᵃ[ℝ] ℝ, (∀ x ∈ T, 0 ≤ φ x) ∧ F = T ∩ {x | φ x = 0} ∧\n    Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ T)\n\n/-- Theorem 1 (Ma–Zhang). -/\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 1 ≤ m →\n    -- (1) geometry of `P_m` and `K_m`\n    (IsPolyhedron (Pmn m 3) ∧ Bornology.IsBounded (Pmn m 3) ∧\n      (∀ x ∈ Set.extremePoints ℝ (Pmn m 3), ∀ k, ∃ r : ℚ, x k = (r : ℂ)) ∧\n      Module.finrank ℝ (vectorSpan ℝ (Pmn m 3)) = 2 ∧\n      {F | IsRelFacet (Pmn m 3) F}.encard = ((m + 4 : ℕ) : ℕ∞)) ∧\n    (IsPolyhedron (Kmn m 3) ∧ (∀ x ∈ Kmn m 3, -x ∈ Kmn m 3 → x = 0) ∧\n      Module.finrank ℝ (Submodule.span ℝ (Kmn m 3)) = 3 ∧\n      {F | IsRelFacet (Kmn m 3) F}.encard = ((m + 4 : ℕ) : ℕ∞)) ∧\n    -- (2) identity and Hadamard closure\n    ((fun _ => (1 : ℂ)) ∈ Pmn m 3 ∧ (fun _ => (1 : ℂ)) ∈ Kmn m 3 ∧\n      (∀ x ∈ Pmn m 3, ∀ y ∈ Pmn m 3, x * y ∈ Pmn m 3) ∧\n      (∀ x ∈ Kmn m 3, ∀ y ∈ Kmn m 3, x * y ∈ Kmn m 3)) ∧\n    -- (3) common (symmetric) realization by a real invertible `S₀`\n    (∃ S₀ : Matrix (Fin 3) (Fin 3) ℝ, S₀.det ≠ 0 ∧\n      Pmn m 3 ⊆ specTope (S₀.map (fun a : ℝ => (a : ℂ))) ∧\n      Kmn m 3 ⊆ specCone (S₀.map (fun a : ℝ => (a : ℂ))) ∧\n      ∀ x ∈ Kmn m 3, (MS (S₀.map (fun a : ℝ => (a : ℂ))) x).IsSymm) ∧\n    -- (4) no exact representation\n    (∀ S : Matrix (Fin 3) (Fin 3) ℂ, S.det ≠ 0 →\n      Pmn m 3 ≠ specTope S ∧ Kmn m 3 ≠ specCone S)\n",
+   "target_sha256": "4e2658ddf8ef8c5a9a1969fe7811bed417676d60fd689a3c879550ac607570b6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e2658ddf8ef8c5a9a1969fe7811bed417676d60fd689a3c879550ac607570b6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:49.023523375Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For invertible $S\\in M_n(\\mathbb C)$: $M_S(x)=S\\operatorname{diag}(x)S^{-1}$, $\\mathcal C(S)=\\{x\\in\\mathbb C^n: M_S(x)\\ge0\\}$ where $\\ge0$ means every entry real and nonnegative, $\\mathcal P(S)=\\{x\\in\\mathcal C(S): M_S(x)e=e\\}$, $e$ the all-ones vector. For $m\\ge1$, $0\\le j\\le m$: $q_j=\\big(\\frac{j^2-m^2}{4(j^2+m^2)},-\\frac{mj}{2(j^2+m^2)}\\big)$, $r=(1/4,0)$, $t=(0,1/4)$, $h=(1,1)$, $B_m=\\{q_0,\\dots,q_m,r,t\\}$, $Q_m=\\operatorname{conv}(B_m\\cup\\{h\\})\\subset\\mathbb R^2$, $P_m=\\{(1,u,v):(u,v)\\in Q_m\\}$, $K_m=\\operatorname{cone}(P_m)$ (all finite nonnegative real combinations, including 0), both regarded in $\\mathbb C^3$. Hadamard product $x\\circ y=(x_iy_i)_i$. Polyhedron (real-half-space convention): finite intersection of closed real half-spaces of $\\mathbb C^3\\cong\\mathbb R^6$. Edge/facet: nonempty exposed face of affine dimension one less than the set's affine dimension. Rational polytope: vertices have rational coordinates.",
+     "domains": "$m\\in\\mathbb Z_{\\ge1}$; $P_m,K_m\\subset\\mathbb C^3$; $S_0\\in M_3(\\mathbb R)$; $S\\in\\operatorname{GL}_3(\\mathbb C)$.",
+     "quantifiers": "For all $m\\ge1$: (1) geometric properties; (2) $e\\in P_m,K_m$ and $\\forall x,y\\in P_m$ (resp. $K_m$), $x\\circ y\\in P_m$ (resp. $K_m$); (3) there exists real invertible $S_0$ with $P_m\\subseteq\\mathcal P(S_0)$, $K_m\\subseteq\\mathcal C(S_0)$ and $M_{S_0}(x)$ symmetric for all $x\\in K_m$; (4) for all $S\\in\\operatorname{GL}_3(\\mathbb C)$, $P_m\\ne\\mathcal P(S)$ and $K_m\\ne\\mathcal C(S)$.",
+     "assumptions": "Only $m\\ge1$ integral.",
+     "conclusions": "(1) $P_m$ is a bounded polyhedron with rational vertices, affine dimension 2 and exactly $m+4$ edges; $K_m$ is a polyhedral cone, pointed ($x,-x\\in K_m\\Rightarrow x=0$), spanning a 3-dimensional real space, with exactly $m+4$ facets. (2) $e\\in P_m\\cap K_m$ and both are closed under $\\circ$. (3) Common real symmetric realization by one $S_0$. (4) Neither $P_m=\\mathcal P(S)$ nor $K_m=\\mathcal C(S)$ for any invertible complex $3\\times3$ $S$.",
+     "boundaries": "$m=1$ (the pentagon) is included and is the case needing the trace argument ($19/9\\ne1$); $m=0$ excluded (division $0/0$ in $q_j$). $K_m$ contains $0$ (empty combination).",
+     "nonvacuity": "The only hypothesis is $m\\ge1$; e.g. $m=1$ gives the explicit pentagon $Q_1=\\operatorname{conv}\\{(-1/4,0),(0,-1/4),(1/4,0),(1,1),(0,1/4)\\}$. The conclusions are substantive: $S_0=[e\\ f\\ g]$ with $f=(1,-1,0)$, $g=(1,1,-2)$ shows $\\mathcal P(S_0)$ is nonempty and strictly contains $P_m$.",
+     "why_useful": "Gives a negative answer to both parts (cone and polytope) of Johnson–Paparella Question 9.1, even with identity element and a common symmetric stochastic realization, and with arbitrarily many facets in three coordinates.",
+     "prerequisites": "Lemma 2 (facet count bound) and Lemma 3 (identity-facet lemma) of the note; explicit slack identity $\\ell_k(q_j)=\\frac{2m^2(j-k)(j-k-1)}{d_k(j^2+m^2)}$ for edge supports; bilinearity of $\\circ$; Definitions 4.1 of Johnson–Paparella (TAMS 2025)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A Hadamard-closed polygon family that is not a spectratope or spectracone (n = 3)",
+     "statement": "For invertible $S\\in M_n(\\mathbb C)$ let $M_S(x)=S\\operatorname{diag}(x)S^{-1}$, $\\mathcal C(S)=\\{x\\in\\mathbb C^n: M_S(x)\\ge0\\}$ (every entry real and nonnegative), and $\\mathcal P(S)=\\{x\\in\\mathcal C(S): M_S(x)e=e\\}$, where $e$ is the all-ones vector. Fix an integer $m\\ge1$. For $0\\le j\\le m$ put $q_j=\\big(\\frac{j^2-m^2}{4(j^2+m^2)},-\\frac{mj}{2(j^2+m^2)}\\big)$, $r=(1/4,0)$, $t=(0,1/4)$, $h=(1,1)$, and $Q_m=\\operatorname{conv}\\{q_0,\\dots,q_m,r,t,h\\}\\subset\\mathbb R^2$. Let $P_m=\\{(1,u,v):(u,v)\\in Q_m\\}$ and $K_m=\\operatorname{cone}(P_m)$ (all finite nonnegative real combinations, including 0), both regarded in $\\mathbb C^3$. Then: (1) $P_m$ is a bounded polyhedron with rational vertices, affine dimension 2 and exactly $m+4$ edges; $K_m$ is a pointed polyhedral cone spanning a 3-dimensional real space with exactly $m+4$ facets. (2) $e\\in P_m\\cap K_m$, and both sets are closed under the Hadamard product $x\\circ y=(x_iy_i)_i$. (3) There is a real invertible $S_0$ with $P_m\\subseteq\\mathcal P(S_0)$, $K_m\\subseteq\\mathcal C(S_0)$ and $M_{S_0}(x)$ symmetric for all $x\\in K_m$. (4) For every $S\\in\\operatorname{GL}_3(\\mathbb C)$, $P_m\\ne\\mathcal P(S)$ and $K_m\\ne\\mathcal C(S)$.",
+     "motivation": "Johnson and Paparella ask (Question 9.1) whether every Hadamard-closed polyhedral cone (resp. polytope) in $\\mathbb C^n$ is a spectracone $\\mathcal C(S)$ (resp. spectratope $\\mathcal P(S)$). This result shows the answer is no, even when the set contains the identity element $e$ and all its points are spectra of symmetric stochastic matrices in one common eigenbasis.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It answers Question 9.1 of C. R. Johnson and P. Paparella, Perron similarities and the nonnegative inverse eigenvalue problem (Trans. AMS 2025, arXiv:2409.07682v4), and uses their Definition 4.1 and Theorem 4.4 framework; convex-geometry background is from Klee (1959).",
+     "contribution": "The sets are built explicitly from a rational polygon with $m+4$ edges, and Hadamard closure and the symmetric stochastic realization are checked directly (bilinearity of $\\circ$ and explicit slack identities for the edge supports). Non-representability follows from the identity-facet lemma: facets avoiding $e$ would have to come from diagonal entries of $S\\operatorname{diag}(x)S^{-1}$, so there are at most 3 of them, which rules out $m\\ge2$. For the pentagon $m=1$ the normalized forms would also have to sum to the trace, which fails ($19/9\\ne1$)."
+    },
+    "zh": {
+     "title": "非谱多面体、非谱锥的 Hadamard 闭多边形族(n = 3)",
+     "statement": "对可逆矩阵 $S\\in M_n(\\mathbb C)$,令 $M_S(x)=S\\operatorname{diag}(x)S^{-1}$,$\\mathcal C(S)=\\{x\\in\\mathbb C^n: M_S(x)\\ge0\\}$(每个元素均为非负实数),$\\mathcal P(S)=\\{x\\in\\mathcal C(S): M_S(x)e=e\\}$,其中 $e$ 为全 1 向量。固定整数 $m\\ge1$。对 $0\\le j\\le m$,令 $q_j=\\big(\\frac{j^2-m^2}{4(j^2+m^2)},-\\frac{mj}{2(j^2+m^2)}\\big)$,$r=(1/4,0)$,$t=(0,1/4)$,$h=(1,1)$,$Q_m=\\operatorname{conv}\\{q_0,\\dots,q_m,r,t,h\\}\\subset\\mathbb R^2$。令 $P_m=\\{(1,u,v):(u,v)\\in Q_m\\}$,$K_m=\\operatorname{cone}(P_m)$(所有有限非负实系数组合,含 0),二者均视为 $\\mathbb C^3$ 的子集。则:(1) $P_m$ 是有界多面体,顶点为有理点,仿射维数为 2,恰有 $m+4$ 条边;$K_m$ 是尖的多面锥,张成 3 维实空间,恰有 $m+4$ 个面(facet)。(2) $e\\in P_m\\cap K_m$,且两者对 Hadamard 积 $x\\circ y=(x_iy_i)_i$ 封闭。(3) 存在实可逆矩阵 $S_0$,使 $P_m\\subseteq\\mathcal P(S_0)$,$K_m\\subseteq\\mathcal C(S_0)$,且对所有 $x\\in K_m$,$M_{S_0}(x)$ 为对称矩阵。(4) 对每个 $S\\in\\operatorname{GL}_3(\\mathbb C)$,$P_m\\ne\\mathcal P(S)$ 且 $K_m\\ne\\mathcal C(S)$。",
+     "motivation": "Johnson 与 Paparella 提出问题 9.1:$\\mathbb C^n$ 中每个 Hadamard 闭的多面锥(或多面体)是否都是谱锥 $\\mathcal C(S)$(或谱多面体 $\\mathcal P(S)$)。该结果表明答案为否,即使该集合含单位元 $e$,且其中每个点都是同一组特征基下对称随机矩阵的谱。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。回答了 C. R. Johnson 与 P. Paparella 在 Perron similarities and the nonnegative inverse eigenvalue problem(Trans. AMS 2025,arXiv:2409.07682v4)中的问题 9.1,并使用其定义 4.1 与定理 4.4 的框架;凸几何背景来自 Klee(1959)。",
+     "contribution": "这些集合由一个有 $m+4$ 条边的有理多边形显式构造,Hadamard 闭性与对称随机实现通过直接验证($\\circ$ 的双线性及边支撑的显式松弛恒等式)得到。不可表示性来自单位元面引理:不含 $e$ 的面必须来自 $S\\operatorname{diag}(x)S^{-1}$ 的对角元,故至多 3 个,从而排除 $m\\ge2$。对五边形 $m=1$,归一化形式之和还须等于迹,但这不成立($19/9\\ne1$)。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main theorem, but its proof needs both lemmas, so attack it after them.",
+     "zh": "这是主定理,但证明依赖两个引理,宜在它们之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c815b7b574b76dd5d708cd85"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-8110eb8767e0795eed00384f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions `MS`, `specCone`, `specTope` reproduce M_S(x)=S diag(x)S^{-1}, C(S)={x : M_S(x) real and entrywise >= 0} and P(S)={x in C(S): M_S(x)e=e} of Section 1 exactly. `qpt`, `Bset`, `Qset` and `Pmn m 3` are built from the source formulas for q_j, r, t, h, B_m, Q_m=conv(B_m ∪ {h}) and P_m (no z-coordinates exist when n=3). `Kmn` is the span over {c : ℝ // 0 ≤ c} (Mathlib's PointedCone), so it is cone(P_m) including 0. All four parts of Theorem 1 are encoded: (1) a real-half-space polyhedron that is bounded, has rational extreme points, has affine dimension 2 and exactly m+4 edges (nonempty exposed faces of codimension one, counted with encard); K_m is a polyhedron, pointed (K ∩ -K = {0}), has real span of finrank 3 and has m+4 facets. (2) e lies in both sets and both are closed under coordinatewise multiplication. (3) one real invertible S₀ realizes both, with every M_{S₀}(x) symmetric, matching 'the realizing matrices can all be chosen symmetric'. (4) For every complex S with det ≠ 0, P_m ≠ P(S) and K_m ≠ C(S). An affine exposing form of a nonempty cone face must vanish at 0, so affine forms in IsRelFacet give the usual cone facets. The hypothesis m ≥ 1 matches the source, keeps every denominator of q_j positive and includes the m=1 pentagon case, and no hypothesis is vacuous."
+   },
+   "provenance": {
+    "whole_key": "bfbfcddcbbf29326ad1f882f574271164ca707cb22c21a59a68d81db68750af0",
+    "child_key": "be98d84d6fd21192b3c9cb991be57c6fbcb7da87c155b27477ecb24cbb3daa58",
+    "whole_proposal_sha256": "dab2d594a74004e626a555767ea0ff99d373f263a4219e6fbd0305b935f0fd96",
+    "whole_audit_sha256": "b6b1fc8b70adb530fe889ddedb97500546abfc223ffb86eea28b4b21376407f2",
+    "proposal_sha256": "0637096a8a68f60903c089c0532a5622c000baa668c3d5050a045ec3dbc7e1d4",
+    "audit_sha256": "90d7cf4a715084f5adc41ee9570efeb8650af0423e7fc063943c78e181826e6e"
+   }
+  },
+  {
+   "id": "direct-c815b7b574b76dd5d708cd85",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/jp2025-source-r2/note.tex",
+    "sha256": "36bbfa0d8cd2a02f8efd2dd2a4d5c59ee93e78fcecf197d1378be4be7ba2a08d",
+    "bytes": 20817,
+    "locator": "quote_1: bytes 8932..9051 sha256 ce0b4ac9ae082d8810c85d7b89494e0b417648ef225e28e2dc35e6fbe5b80e4f"
+   },
+   "lean": "import Mathlib\n\n/-- Relative facet of `T`: a nonempty exposed face `T ∩ {φ = 0}` (with the real affine\nform `φ ≥ 0` on `T`) whose affine dimension is one less than that of `T`. -/\ndef IsRelFacet {V : Type*} [AddCommGroup V] [Module ℝ V] (T F : Set V) : Prop :=\n  F.Nonempty ∧ ∃ φ : V →ᵃ[ℝ] ℝ, (∀ x ∈ T, 0 ≤ φ x) ∧ F = T ∩ {x | φ x = 0} ∧\n    Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ T)\n\n/-- Lemma 2 (Ma–Zhang): a full-dimensional polyhedron in a finite-dimensional real\naffine space, defined by `q` affine inequalities, has at most `q` facets. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Type) [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]\n    (q : ℕ) (φ : Fin q → E →ᵃ[ℝ] ℝ),\n    affineSpan ℝ {x : E | ∀ i, 0 ≤ φ i x} = ⊤ →\n      {F : Set E | IsRelFacet {x : E | ∀ i, 0 ≤ φ i x} F}.encard ≤ (q : ℕ∞)\n",
+   "target_sha256": "eb67191cd2ebd3f78ca7837f541c3049eaf588873fe29251408096d4fff7e12b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eb67191cd2ebd3f78ca7837f541c3049eaf588873fe29251408096d4fff7e12b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:22:59.445195255Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Facet of a full-dimensional polyhedron $T$: a nonempty face $T\\cap\\{\\varphi=0\\}$ exposed by a real affine form $\\varphi\\ge0$ on $T$, of affine dimension $\\dim T-1$. Full-dimensional: affine hull is the whole space.",
+     "domains": "$E$ a finite-dimensional real vector space (a real affine space with a chosen origin); $q\\in\\mathbb N$; affine forms $\\varphi_1,\\dots,\\varphi_q:E\\to\\mathbb R$.",
+     "quantifiers": "For all $E$, $q$, and $\\varphi_1,\\dots,\\varphi_q$: if $T=\\{x:\\varphi_i(x)\\ge0\\ \\forall i\\}$ is full-dimensional then the number of facets of $T$ is at most $q$.",
+     "assumptions": "$T$ defined by the $q$ inequalities $\\varphi_i\\ge0$; $T$ full-dimensional.",
+     "conclusions": "The set of facets of $T$ has cardinality at most $q$ (in particular is finite).",
+     "boundaries": "$q=0$: $T=E$, which has no facets. $\\dim E=0$: no facets. Empty face excluded from facets (required for $\\dim E=1$).",
+     "nonvacuity": "E.g. the polygon $Q_m$ of the note with its $m+4$ supporting edge forms, or the cube $[0,1]^d$ with $2d$ inequalities.",
+     "why_useful": "Used in the proof of Lemma 3: every facet has an active defining inequality whose zero set supports it, and distinct facets need distinct forms.",
+     "prerequisites": "Elementary convex geometry (supporting hyperplanes, faces); Klee (1959)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A full-dimensional polyhedron cut out by q inequalities has at most q facets",
+     "statement": "Let $E$ be a finite-dimensional real vector space (a real affine space with a chosen origin), $q\\in\\mathbb N$, and $\\varphi_1,\\dots,\\varphi_q:E\\to\\mathbb R$ real affine forms. Suppose $T=\\{x:\\varphi_i(x)\\ge0\\ \\forall i\\}$ is full-dimensional (its affine hull is $E$). A facet of $T$ is a nonempty face $T\\cap\\{\\varphi=0\\}$, with $\\varphi$ a real affine form that is $\\ge0$ on $T$, of affine dimension $\\dim T-1$. Then $T$ has at most $q$ facets (in particular finitely many).",
+     "motivation": "It gives a simple upper bound on facets in terms of defining inequalities. It is used to show that a spectratope in $\\mathbb C^n$, defined by the entries of $S\\operatorname{diag}(x)S^{-1}$, has few facets avoiding the identity.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the argument is elementary standard convex geometry (Klee 1959).",
+     "contribution": "Each facet has a relative interior point where some defining inequality $\\varphi_i$ is active and nonzero, and its zero set then supports that facet. Distinct facets therefore need distinct forms, which bounds their number by $q$."
+    },
+    "zh": {
+     "title": "由 q 个不等式定义的满维多面体至多有 q 个面",
+     "statement": "设 $E$ 为有限维实向量空间(取定原点的实仿射空间),$q\\in\\mathbb N$,$\\varphi_1,\\dots,\\varphi_q:E\\to\\mathbb R$ 为实仿射形式。设 $T=\\{x:\\varphi_i(x)\\ge0\\ \\forall i\\}$ 为满维的(其仿射包为 $E$)。$T$ 的一个面(facet)是形如 $T\\cap\\{\\varphi=0\\}$ 的非空面,其中 $\\varphi$ 为在 $T$ 上 $\\ge0$ 的实仿射形式,且该面的仿射维数为 $\\dim T-1$。则 $T$ 至多有 $q$ 个面(特别地,面的个数有限)。",
+     "motivation": "它用定义不等式的个数给出面个数的简单上界,用于说明由 $S\\operatorname{diag}(x)S^{-1}$ 的元素定义的 $\\mathbb C^n$ 中谱多面体,其不含单位元的面很少。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文);论证为初等的标准凸几何(Klee 1959)。",
+     "contribution": "每个面的相对内点处,某个定义不等式 $\\varphi_i$ 处于紧状态且非零,其零集即支撑该面。因此不同的面需要不同的形式,面的个数以 $q$ 为界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short, self-contained convex-geometry statement with no dependencies.",
+     "zh": "简短、自足的凸几何命题,不依赖其他结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma 2 talks about a full-dimensional polyhedron in a real affine space cut out by q affine inequalities. The Lean model is a finite-dimensional real vector space E with forms φ : Fin q → E →ᵃ[ℝ] ℝ, T = {x | ∀ i, 0 ≤ φ i x} and affineSpan T = ⊤. Choosing an origin does not change any affine notion, so this is faithful. The conclusion `{F | IsRelFacet T F}.encard ≤ q` is exactly 'at most q facets', with facets taken as nonempty exposed faces of codimension one, which is the standard meaning. Boundary cases behave correctly: q=0 gives T=E with no facets, and dim E = 0 gives no facets. The statement is the true elementary lemma and is neither weakened nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "bfbfcddcbbf29326ad1f882f574271164ca707cb22c21a59a68d81db68750af0",
+    "child_key": "e3da13034fdc60eb3dd3a991c1e2172a0e664988c4518746ac5afeb0a24bed7e",
+    "whole_proposal_sha256": "dab2d594a74004e626a555767ea0ff99d373f263a4219e6fbd0305b935f0fd96",
+    "whole_audit_sha256": "b6b1fc8b70adb530fe889ddedb97500546abfc223ffb86eea28b4b21376407f2",
+    "proposal_sha256": "fed5ad118d78977e3bb4391237db3122f5ddf89401034cc9a75496951c2f483f",
+    "audit_sha256": "01022669eee454477b912ee7fc316c4ba0229bff73d86b2c1e3d037422a3be41"
+   }
+  },
+  {
+   "id": "direct-8110eb8767e0795eed00384f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/jp2025-source-r2/note.tex",
+    "sha256": "36bbfa0d8cd2a02f8efd2dd2a4d5c59ee93e78fcecf197d1378be4be7ba2a08d",
+    "bytes": 20817,
+    "locator": "quote_1: bytes 9771..10185 sha256 c3527edabec4dbe7c1ded695c1a8096555c9b94db3936f346d6c5915e76ef8d5"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `M_S(x) = S diag(x) S⁻¹`; its entries are the forms `L_{ij}(x)`. -/\nnoncomputable def MS {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  S * Matrix.diagonal x * S⁻¹\n\n/-- Relative facet of `T`: a nonempty exposed face `T ∩ {φ = 0}` (with the real affine\nform `φ ≥ 0` on `T`) whose affine dimension is one less than that of `T`. -/\ndef IsRelFacet {V : Type*} [AddCommGroup V] [Module ℝ V] (T F : Set V) : Prop :=\n  F.Nonempty ∧ ∃ φ : V →ᵃ[ℝ] ℝ, (∀ x ∈ T, 0 ≤ φ x) ∧ F = T ∩ {x | φ x = 0} ∧\n    Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ T)\n\n/-- Lemma 3 (Ma–Zhang), identity-facet lemma. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (H : AffineSubspace ℝ (Fin n → ℂ)) (T : Set (Fin n → ℂ))\n    (S : Matrix (Fin n) (Fin n) ℂ),\n    S.det ≠ 0 →\n    -- `T` is a full-dimensional polytope in `H` containing `e`\n    affineSpan ℝ T = H → Bornology.IsBounded T → (fun _ => (1 : ℂ)) ∈ T →\n    -- the forms `L_{ij}` are real on `H`, and `T = {x ∈ H : L_{ij}(x) ≥ 0 ∀ i j}`\n    (∀ x ∈ H, ∀ i j, (MS S x i j).im = 0) →\n    T = {x | x ∈ H ∧ ∀ i j, 0 ≤ (MS S x i j).re} →\n    -- at most `n` facets omit `e`\n    {F | IsRelFacet T F ∧ (fun _ => (1 : ℂ)) ∉ F}.encard ≤ (n : ℕ∞) ∧\n    -- if exactly `n`, their supporting forms normalized at `e` sum to `∑ x_k` on `H`\n    (∀ (Fs : Finset (Set (Fin n → ℂ))),\n      (↑Fs : Set (Set (Fin n → ℂ))) = {F | IsRelFacet T F ∧ (fun _ => (1 : ℂ)) ∉ F} →\n      Fs.card = n →\n      ∀ ψ : Set (Fin n → ℂ) → ((Fin n → ℂ) →ᵃ[ℝ] ℝ),\n        (∀ F ∈ Fs, (∀ x ∈ T, 0 ≤ ψ F x) ∧ F = T ∩ {x | ψ F x = 0} ∧\n          ψ F (fun _ => (1 : ℂ)) = 1) →\n        ∀ x ∈ H, (((∑ F ∈ Fs, ψ F x : ℝ)) : ℂ) = ∑ k, x k)\n",
+   "target_sha256": "e1735a38b2cb8b5447c2b3345ad78b7fb316d54cbe1b8f7c2892a3db7a821663",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e1735a38b2cb8b5447c2b3345ad78b7fb316d54cbe1b8f7c2892a3db7a821663",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:21.237983231Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_{ij}(x)=(S\\operatorname{diag}(x)S^{-1})_{ij}$. 'Defined on $H$ by the real inequalities $L_{ij}(x)\\ge0$': each $L_{ij}$ is real-valued on $H$ and $T=\\{x\\in H: L_{ij}(x)\\ge0\\ \\forall i,j\\}$. Facet: nonempty face of $T$ exposed by a real affine form $\\psi\\ge0$ on $T$, of dimension $\\dim T-1$. Supporting affine form of a facet $F$: real affine $\\psi\\ge0$ on $T$ with $F=T\\cap\\{\\psi=0\\}$; normalized: $\\psi(e)=1$.",
+     "domains": "$n\\in\\mathbb N$; $H$ a real affine subspace of $\\mathbb C^n$ (as $\\mathbb R$-space); $T\\subseteq\\mathbb C^n$; $S\\in\\operatorname{GL}_n(\\mathbb C)$; $e=(1,\\dots,1)$.",
+     "quantifiers": "For all $n,H,T,S$ satisfying the hypotheses: (a) #facets of $T$ not containing $e$ is $\\le n$; (b) for every enumeration of exactly $n$ such facets and every choice of normalized supporting forms $\\psi_F$, for all $x\\in H$, $\\sum_F\\psi_F(x)=\\sum_k x_k$.",
+     "assumptions": "$S$ invertible; $\\operatorname{aff}T=H$ (full-dimensional in $H$); $T$ bounded (polytope); $e\\in T$; $\\operatorname{Im}L_{ij}=0$ on $H$ for all $i,j$; $T=\\{x\\in H:\\operatorname{Re}L_{ij}(x)\\ge0\\ \\forall i,j\\}$.",
+     "conclusions": "At most $n$ facets of $T$ omit $e$; if exactly $n$, the sum of their supporting affine forms normalized at $e$ equals $\\sum_k x_k$ at every point of $H$.",
+     "boundaries": "Facets containing $e$ are not counted. If $T$ is a point, there are no facets (and then the second part forces $n=0$, trivially).",
+     "nonvacuity": "In the note's realization $S_0=[e\\ f\\ g]$, $H=\\{(1,u,v)\\}$, the set $T=\\mathcal P(S_0)$ is a full-dimensional polytope in $H$ containing $e$ defined by the real forms $L_{ij}$ (all real since $S_0$ is real), so the hypotheses are met.",
+     "why_useful": "The key obstruction: applied to $P_m$ (which has $m+2$ edges avoiding $e$), it rules out exact representations for $m\\ge2$ via the count and for $m=1$ via the trace identity ($19/9\\ne1$).",
+     "prerequisites": "Lemma 2 (and its proof: an active nonzero form at a relative interior point of a facet supports it); $S\\operatorname{diag}(e)S^{-1}=I$; $\\operatorname{tr}(S\\operatorname{diag}(x)S^{-1})=\\sum x_k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Identity-facet lemma: at most n facets omit e, and their normalized forms sum to the trace",
+     "statement": "Let $S\\in\\operatorname{GL}_n(\\mathbb C)$, $L_{ij}(x)=(S\\operatorname{diag}(x)S^{-1})_{ij}$, and let $H\\subseteq\\mathbb C^n$ be a real affine subspace on which every $L_{ij}$ is real-valued. Let $T\\subseteq H$ be a bounded set with affine hull $H$, $e\\in T$, and $T=\\{x\\in H: L_{ij}(x)\\ge0\\ \\forall i,j\\}$. A facet is a nonempty face $T\\cap\\{\\psi=0\\}$, with $\\psi\\ge0$ a real affine form on $T$, of dimension $\\dim T-1$. Then (a) at most $n$ facets of $T$ do not contain $e$; (b) if there are exactly $n$, and $\\psi_F$ is a supporting affine form of each such facet $F$ normalized by $\\psi_F(e)=1$, then $\\sum_F\\psi_F(x)=\\sum_{k}x_k$ for all $x\\in H$.",
+     "motivation": "This is the key obstruction to representing Hadamard-closed polyhedra as spectratopes or spectracones. At the identity, $S\\operatorname{diag}(e)S^{-1}=I$, so every off-diagonal inequality is active and only the $n$ diagonal entries can cut facets away from $e$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "Facets omitting $e$ cannot come from off-diagonal entries (these vanish at $e$, so their zero sets contain $e$), hence they come from the $n$ diagonal entries. The argument of the facet-count lemma bounds their number by $n$. If there are exactly $n$, the diagonal entries normalized at $e$ are the facet forms, and $\\operatorname{tr}(S\\operatorname{diag}(x)S^{-1})=\\sum_k x_k$ gives the sum identity."
+    },
+    "zh": {
+     "title": "单位元面引理:不含 e 的面至多 n 个,且其归一化形式之和等于迹",
+     "statement": "设 $S\\in\\operatorname{GL}_n(\\mathbb C)$,$L_{ij}(x)=(S\\operatorname{diag}(x)S^{-1})_{ij}$,$H\\subseteq\\mathbb C^n$ 为实仿射子空间,且每个 $L_{ij}$ 在 $H$ 上取实值。设 $T\\subseteq H$ 为有界集,仿射包为 $H$,$e\\in T$,且 $T=\\{x\\in H: L_{ij}(x)\\ge0\\ \\forall i,j\\}$。面(facet)指形如 $T\\cap\\{\\psi=0\\}$ 的非空面,其中 $\\psi$ 为在 $T$ 上 $\\ge0$ 的实仿射形式,面的维数为 $\\dim T-1$。则 (a) $T$ 中不含 $e$ 的面至多 $n$ 个;(b) 若恰有 $n$ 个,且对每个此类面 $F$ 取支撑仿射形式 $\\psi_F$ 并归一化为 $\\psi_F(e)=1$,则对所有 $x\\in H$ 有 $\\sum_F\\psi_F(x)=\\sum_{k}x_k$。",
+     "motivation": "这是把 Hadamard 闭多面体表示为谱多面体或谱锥的关键障碍。在单位元处 $S\\operatorname{diag}(e)S^{-1}=I$,所有非对角不等式都紧,因此远离 $e$ 的面只能由 $n$ 个对角元切出。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。",
+     "contribution": "不含 $e$ 的面不可能来自非对角元(它们在 $e$ 处为零,其零集含 $e$),因此来自 $n$ 个对角元。面个数引理的论证给出上界 $n$。若恰有 $n$ 个,则在 $e$ 处归一化的对角元即为这些面的形式,再由 $\\operatorname{tr}(S\\operatorname{diag}(x)S^{-1})=\\sum_k x_k$ 得到求和恒等式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It carries the real argument of the obstruction, including the trace identity, and builds on the facet-count technique.",
+     "zh": "它包含障碍论证的核心,包括迹恒等式,并依赖面个数引理的技术。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c815b7b574b76dd5d708cd85"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All hypotheses of Lemma 3 are encoded: H is a real affine subspace of ℂ^n; T is full-dimensional in H (affineSpan ℝ T = H), bounded, and contains e; S is invertible; T = {x ∈ H : Re L_ij(x) ≥ 0 for all i,j}. 'Real inequalities' is encoded as Im L_ij = 0 on H, which is how the source uses the lemma in the proof of Theorem 1, where it first shows the imaginary parts vanish on H. Conclusion (a) bounds the facets omitting e by n. Conclusion (b) says that if exactly n facets omit e, then any family of supporting affine forms normalized to 1 at e sums on H to Σ_k x_k. Quantifying over every such choice is equivalent to the source, because a nonnegative form vanishing on a codimension-one facet of a full-dimensional T is determined on H up to a positive scalar, which the normalization fixes. The statement is true by the source's argument: an off-diagonal active form would cut out a face containing both a facet and e, so it vanishes on H; each diagonal form supports at most one facet; and the trace identity gives the sum. The hypotheses can be satisfied, for example by T = P(S_0) on H = {(1,u,v) : u,v ∈ ℝ}."
+   },
+   "provenance": {
+    "whole_key": "bfbfcddcbbf29326ad1f882f574271164ca707cb22c21a59a68d81db68750af0",
+    "child_key": "f4e5336a076578b28bcc6a36b5099e40bf6737260c828dac2535d5c7cf71f27a",
+    "whole_proposal_sha256": "dab2d594a74004e626a555767ea0ff99d373f263a4219e6fbd0305b935f0fd96",
+    "whole_audit_sha256": "b6b1fc8b70adb530fe889ddedb97500546abfc223ffb86eea28b4b21376407f2",
+    "proposal_sha256": "66cac78bad1790448cfbcdda48c75e59e0c2fd62ca4855e6f1d5733008c135ca",
+    "audit_sha256": "75c6c9f42a9af2cd54784b823ec40adab1166aa50d675668dcfab742738d5213"
+   }
+  },
+  {
+   "id": "direct-2c00f8e273cacb83ef5c1a72",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/jp2025-source-r2/note.tex",
+    "sha256": "36bbfa0d8cd2a02f8efd2dd2a4d5c59ee93e78fcecf197d1378be4be7ba2a08d",
+    "bytes": 20817,
+    "locator": "quote_1: bytes 12077..12604 sha256 3e915d6350796a62a7ec9c29daae00e4b233b7c1aecabb0f0290cedc5db3b63d"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `M_S(x) = S diag(x) S⁻¹`. -/\nnoncomputable def MS {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) (x : Fin n → ℂ) :\n    Matrix (Fin n) (Fin n) ℂ :=\n  S * Matrix.diagonal x * S⁻¹\n\n/-- Source §1: `𝒞(S) = {x ∈ ℂⁿ : M_S(x) ≥ 0}`, where `≥ 0` means real and\nentrywise nonnegative. -/\ndef specCone {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) : Set (Fin n → ℂ) :=\n  {x | ∀ i j, (MS S x i j).im = 0 ∧ 0 ≤ (MS S x i j).re}\n\n/-- Source §1: `𝒫(S) = {x ∈ 𝒞(S) : M_S(x) e = e}`, `e` the all-ones vector. -/\ndef specTope {n : ℕ} (S : Matrix (Fin n) (Fin n) ℂ) : Set (Fin n → ℂ) :=\n  {x | x ∈ specCone S ∧ (MS S x).mulVec (fun _ => 1) = fun _ => 1}\n\n/-- Source §1: `q_j = ((j²-m²)/(4(j²+m²)), -mj/(2(j²+m²)))`. -/\nnoncomputable def qpt (m j : ℕ) : ℝ × ℝ :=\n  (((j : ℝ) ^ 2 - (m : ℝ) ^ 2) / (4 * ((j : ℝ) ^ 2 + (m : ℝ) ^ 2)),\n    -((m : ℝ) * (j : ℝ)) / (2 * ((j : ℝ) ^ 2 + (m : ℝ) ^ 2)))\n\n/-- Source §1: `B_m = {q_0, …, q_m, r, t}` with `r = (1/4,0)`, `t = (0,1/4)`. -/\ndef Bset (m : ℕ) : Set (ℝ × ℝ) :=\n  {p | ∃ j : ℕ, j ≤ m ∧ p = qpt m j} ∪ {((1 : ℝ) / 4, 0), (0, (1 : ℝ) / 4)}\n\n/-- Source §1: `Q_m = conv(B_m ∪ {h})`, `h = (1,1)`. -/\ndef Qset (m : ℕ) : Set (ℝ × ℝ) := convexHull ℝ (Bset m ∪ {((1 : ℝ), (1 : ℝ))})\n\n/-- Source Corollary 4: `P_{m,n} = {(1,u,v,z_1,…,z_{n-3}) : (u,v) ∈ Q_m, 0 ≤ z_i ≤ 1}`\nregarded inside `ℂⁿ` (coordinate `k ≥ 3` is `z_{k-2}`). -/\ndef Pmn (m n : ℕ) : Set (Fin n → ℂ) :=\n  {x | ∃ p ∈ Qset m, ∃ z : Fin n → ℝ, (∀ k : Fin n, 3 ≤ k.val → 0 ≤ z k ∧ z k ≤ 1) ∧\n    ∀ k : Fin n, x k = if k.val = 0 then 1 else if k.val = 1 then (p.1 : ℂ)\n      else if k.val = 2 then (p.2 : ℂ) else (z k : ℂ)}\n\n/-- Source: `K_{m,n} = cone(P_{m,n})`, all finite nonnegative real combinations. -/\ndef Kmn (m n : ℕ) : Set (Fin n → ℂ) :=\n  (Submodule.span {c : ℝ // 0 ≤ c} (Pmn m n) : Set (Fin n → ℂ))\n\n/-- Polyhedron in the real-half-space convention: a finite intersection of real\nclosed half-spaces of the underlying real space. -/\ndef IsPolyhedron {V : Type*} [AddCommGroup V] [Module ℝ V] (T : Set V) : Prop :=\n  ∃ (k : ℕ) (φ : Fin k → V →ᵃ[ℝ] ℝ), T = {x | ∀ i, 0 ≤ φ i x}\n\n/-- Relative facet of `T`: a nonempty exposed face `T ∩ {φ = 0}` (with the real affine\nform `φ ≥ 0` on `T`) whose affine dimension is one less than that of `T`. -/\ndef IsRelFacet {V : Type*} [AddCommGroup V] [Module ℝ V] (T F : Set V) : Prop :=\n  F.Nonempty ∧ ∃ φ : V →ᵃ[ℝ] ℝ, (∀ x ∈ T, 0 ≤ φ x) ∧ F = T ∩ {x | φ x = 0} ∧\n    Module.finrank ℝ (vectorSpan ℝ F) + 1 = Module.finrank ℝ (vectorSpan ℝ T)\n\n/-- Corollary 4 (Ma–Zhang): all coordinate sizes `n ≥ 3`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ m : ℕ, 1 ≤ m →\n    -- rational polyhedra\n    (IsPolyhedron (Pmn m n) ∧ IsPolyhedron (Kmn m n) ∧\n      (∀ x ∈ Set.extremePoints ℝ (Pmn m n), ∀ k, ∃ r : ℚ, x k = (r : ℂ))) ∧\n    -- unital and Hadamard-closed\n    ((fun _ => (1 : ℂ)) ∈ Pmn m n ∧ (fun _ => (1 : ℂ)) ∈ Kmn m n ∧\n      (∀ x ∈ Pmn m n, ∀ y ∈ Pmn m n, x * y ∈ Pmn m n) ∧\n      (∀ x ∈ Kmn m n, ∀ y ∈ Kmn m n, x * y ∈ Kmn m n)) ∧\n    -- dimensions `n-1` and `n`\n    (Module.finrank ℝ (vectorSpan ℝ (Pmn m n)) = n - 1 ∧\n      Module.finrank ℝ (vectorSpan ℝ (Kmn m n)) = n) ∧\n    -- `m + 2n - 2` relative facets each\n    ({F | IsRelFacet (Pmn m n) F}.encard = ((m + 2 * n - 2 : ℕ) : ℕ∞) ∧\n      {F | IsRelFacet (Kmn m n) F}.encard = ((m + 2 * n - 2 : ℕ) : ℕ∞)) ∧\n    -- nonnegative realizations in a common eigenbasis, stochastic for `P_{m,n}`\n    (∃ S₀ : Matrix (Fin n) (Fin n) ℂ, S₀.det ≠ 0 ∧\n      Pmn m n ⊆ specTope S₀ ∧ Kmn m n ⊆ specCone S₀) ∧\n    -- no exact representation\n    (∀ S : Matrix (Fin n) (Fin n) ℂ, S.det ≠ 0 →\n      Pmn m n ≠ specTope S ∧ Kmn m n ≠ specCone S)\n",
+   "target_sha256": "a7119bfda45e3688ea299689307f9fc3cd88f29d8856e867a3bb1e7a507ee646",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a7119bfda45e3688ea299689307f9fc3cd88f29d8856e867a3bb1e7a507ee646",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:31.682348675Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q_m$, $\\mathcal C(S)$, $\\mathcal P(S)$ as in c1. $P_{m,n}=\\{(1,u,v,z_1,\\dots,z_{n-3}):(u,v)\\in Q_m,\\ 0\\le z_i\\le1\\}\\subset\\mathbb C^n$, $K_{m,n}=\\operatorname{cone}(P_{m,n})$. Unital: contains $e$. Relative facet: nonempty exposed face of dimension one less than the set's affine dimension. Realization in a common eigenbasis: a fixed invertible $S$ with $M_S(x)\\ge0$ for all points (and $M_S(x)e=e$ for $P_{m,n}$, i.e. stochastic).",
+     "domains": "$n\\ge3$, $m\\ge1$ integers; sets in $\\mathbb C^n$; $S\\in\\operatorname{GL}_n(\\mathbb C)$.",
+     "quantifiers": "For all $n\\ge3$, $m\\ge1$: properties of $P_{m,n},K_{m,n}$; there exists invertible $S_0$ with $P_{m,n}\\subseteq\\mathcal P(S_0)$, $K_{m,n}\\subseteq\\mathcal C(S_0)$; and for all invertible $S$, $P_{m,n}\\ne\\mathcal P(S)$, $K_{m,n}\\ne\\mathcal C(S)$.",
+     "assumptions": "$n\\ge3$, $m\\ge1$.",
+     "conclusions": "Both are polyhedra (real half-space convention), $P_{m,n}$ has rational vertices, both contain $e$ and are Hadamard-closed; $\\dim P_{m,n}=n-1$, $\\dim K_{m,n}=n$; each has exactly $m+2n-2$ relative facets; common nonnegative (stochastic on $P_{m,n}$) realization; no exact representation by any $S\\in\\operatorname{GL}_n(\\mathbb C)$.",
+     "boundaries": "$n=3$ recovers c1 (no $z$ coordinates). $m=1$ included (trace argument with value $19/9$ at $(1,0,\\dots,0)$).",
+     "nonvacuity": "Hypotheses are just $n\\ge3,m\\ge1$; the note gives the explicit stochastic realization $B(u,v,z)=\\begin{pmatrix}A(u,v)&0\\\\ be^T/3&Z\\end{pmatrix}$ with common eigenbasis $e_n,(f,0),(g,0)$ and coordinate vectors.",
+     "why_useful": "Shows the negative answer to Question 9.1 is not a low-dimensional accident: full-dimensional counterexamples exist in every coordinate size $n\\ge3$.",
+     "prerequisites": "c1 (Theorem 1), Lemma 3 (c3), the matrix $A(u,v)$ of the note, product-with-cube facet structure."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cube products: Hadamard-closed non-spectratopes in every size n ≥ 3",
+     "statement": "With $\\mathcal C(S)$, $\\mathcal P(S)$ and $Q_m$ as in the $n=3$ case, for $n\\ge3$ and $m\\ge1$ let $P_{m,n}=\\{(1,u,v,z_1,\\dots,z_{n-3}):(u,v)\\in Q_m,\\ 0\\le z_i\\le1\\}\\subset\\mathbb C^n$ and $K_{m,n}=\\operatorname{cone}(P_{m,n})$. Then both are polyhedra (real half-space convention), $P_{m,n}$ has rational vertices, both contain $e$ and are Hadamard-closed, $\\dim P_{m,n}=n-1$, $\\dim K_{m,n}=n$, and each has exactly $m+2n-2$ relative facets. There is an invertible $S_0$ with $P_{m,n}\\subseteq\\mathcal P(S_0)$ and $K_{m,n}\\subseteq\\mathcal C(S_0)$, so every point has a nonnegative realization in a common eigenbasis, stochastic for $P_{m,n}$. Nevertheless $P_{m,n}\\ne\\mathcal P(S)$ and $K_{m,n}\\ne\\mathcal C(S)$ for every $S\\in\\operatorname{GL}_n(\\mathbb C)$.",
+     "motivation": "It shows the negative answer to Question 9.1 is not a low-dimensional accident: full-dimensional counterexamples exist in every coordinate size $n\\ge3$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on their main $n=3$ theorem and the identity-facet lemma. The question is from Johnson and Paparella (Trans. AMS 2025).",
+     "contribution": "The set is the polygon lifted and multiplied by a cube, which keeps Hadamard closure, and the explicit stochastic realization is a block matrix with a common eigenbasis extending the $n=3$ one. The relative facets number $m+2n-2$. The identity-facet lemma then applies as for $n=3$, with the same trace value $19/9$ when $m=1$."
+    },
+    "zh": {
+     "title": "立方体乘积:任意阶数 n ≥ 3 的 Hadamard 闭非谱多面体",
+     "statement": "沿用 $n=3$ 情形的 $\\mathcal C(S)$、$\\mathcal P(S)$ 与 $Q_m$。对 $n\\ge3$,$m\\ge1$,令 $P_{m,n}=\\{(1,u,v,z_1,\\dots,z_{n-3}):(u,v)\\in Q_m,\\ 0\\le z_i\\le1\\}\\subset\\mathbb C^n$,$K_{m,n}=\\operatorname{cone}(P_{m,n})$。则二者均为多面体(实半空间约定),$P_{m,n}$ 的顶点为有理点,二者均含 $e$ 且对 Hadamard 积封闭,$\\dim P_{m,n}=n-1$,$\\dim K_{m,n}=n$,且各恰有 $m+2n-2$ 个相对面。存在可逆矩阵 $S_0$ 使 $P_{m,n}\\subseteq\\mathcal P(S_0)$,$K_{m,n}\\subseteq\\mathcal C(S_0)$,即每个点在公共特征基下有非负实现(对 $P_{m,n}$ 为随机矩阵)。然而对每个 $S\\in\\operatorname{GL}_n(\\mathbb C)$,$P_{m,n}\\ne\\mathcal P(S)$ 且 $K_{m,n}\\ne\\mathcal C(S)$。",
+     "motivation": "它表明对问题 9.1 的否定回答并非低维的偶然现象:每个坐标维数 $n\\ge3$ 都有满维反例。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),基于其 $n=3$ 的主定理与单位元面引理。问题来自 Johnson 与 Paparella(Trans. AMS 2025)。",
+     "contribution": "该集合是多边形提升后与立方体的乘积,保持 Hadamard 闭性,显式的随机实现为分块矩阵,其公共特征基延拓了 $n=3$ 时的特征基。相对面共 $m+2n-2$ 个。随后与 $n=3$ 时一样应用单位元面引理,$m=1$ 时迹值同为 $19/9$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An extension of the main example to all sizes; it needs the n = 3 case and the lemma first.",
+     "zh": "这是主例子向所有阶数的推广,需先掌握 $n=3$ 情形与引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bb5384b19e9b6167995fd3fe"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-8110eb8767e0795eed00384f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Pmn m n` correctly encodes {(1,u,v,z_1,…,z_{n-3}) : (u,v) ∈ Q_m, 0 ≤ z_i ≤ 1}, with coordinates k ≥ 3 constrained to [0,1], and `Kmn` is its nonnegative real cone. The conclusions match Corollary 4: both sets are polyhedra, P has rational vertices, both are unital and Hadamard-closed, the dimensions are n-1 and n, each has exactly m+2n-2 relative facets (m+4 polygonal plus 2(n-3) from the cube; the ℕ subtraction is safe since n ≥ 3), there is a common stochastic or nonnegative realization, and neither set equals P(S) or C(S) for any invertible complex S. The quantifiers ∀ n ≥ 3, ∀ m ≥ 1 match the source, and the only gaps are the cosmetic omissions noted above."
+   },
+   "provenance": {
+    "whole_key": "bfbfcddcbbf29326ad1f882f574271164ca707cb22c21a59a68d81db68750af0",
+    "child_key": "1caa73b0a07e36ed913981d8d1f3900d0a7e1c86122bd25ea00f8a93ce69bfe7",
+    "whole_proposal_sha256": "dab2d594a74004e626a555767ea0ff99d373f263a4219e6fbd0305b935f0fd96",
+    "whole_audit_sha256": "b6b1fc8b70adb530fe889ddedb97500546abfc223ffb86eea28b4b21376407f2",
+    "proposal_sha256": "71bb57eb643e22b94d5e218c41ae611ff9f5e99b685ea1d10567a4767627dd83",
+    "audit_sha256": "1a909c261659f3d0d946db88ec16bca0f53f9fe16654c301195d813eb5a661e6"
+   }
+  },
+  {
+   "id": "direct-77b11d96900910fd822e6e9c",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/jp2025-source-r2/note.tex",
+    "sha256": "36bbfa0d8cd2a02f8efd2dd2a4d5c59ee93e78fcecf197d1378be4be7ba2a08d",
+    "bytes": 20817,
+    "locator": "quote_1: bytes 14467..14911 sha256 c5dd4fc681880b73849feec6d27616e344e349a96971688cafbd54e79353bcc5"
+   },
+   "lean": "import Mathlib\n\n/-- A (row-)stochastic real matrix: nonnegative entries, every row sum equal to `1`. -/\ndef IsStochastic {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) : Prop :=\n  (∀ i j, 0 ≤ A i j) ∧ ∀ i, ∑ j, A i j = 1\n\n/-- Source symbol `SL_1^n`: ordered spectra `x = (x_0, …, x_{n-1})` (eigenvalues listed\nwith algebraic multiplicity) of stochastic `n × n` real matrices, with `x_0 = 1`. -/\ndef SL1 (n : ℕ) : Set (Fin n → ℂ) :=\n  {x | (∀ k : Fin n, k.val = 0 → x k = 1) ∧\n    ∃ A : Matrix (Fin n) (Fin n) ℝ, IsStochastic A ∧\n      (A.map (algebraMap ℝ ℂ)).charpoly = ∏ k, (Polynomial.X - Polynomial.C (x k))}\n\n/-- `(1, α x_1, …, α x_{n-1})`. -/\ndef radialScale {n : ℕ} (α : ℝ) (x : Fin n → ℂ) : Fin n → ℂ :=\n  fun k => if k.val = 0 then 1 else (α : ℂ) * x k\n\n/-- Source: `x ∈ E_n` means `(1, α x_1, …, α x_{n-1}) ∉ SL_1^n` for all `α > 1`. -/\ndef IsRadExtremal {n : ℕ} (x : Fin n → ℂ) : Prop :=\n  ∀ α : ℝ, 1 < α → radialScale α x ∉ SL1 n\n\n/-- The complex affine space `H_n^ℂ = {x ∈ ℂⁿ : x_0 = 1}` with the subspace topology. -/\ndef HnC (n : ℕ) : Set (Fin n → ℂ) := {x | ∀ k : Fin n, k.val = 0 → x k = 1}\n\n/-- Corollary 6 (Ma–Zhang): `(1,0,…,0) ∈ ∂SL_1^n \\ E_n` for `n ≥ 2`, with the boundary taken\nin `ℂⁿ` and also relative to `H_n^ℂ`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    let x : Fin n → ℂ := fun k => if k.val = 0 then 1 else 0\n    x ∈ frontier (SL1 n) ∧\n    (∃ hx : x ∈ HnC n,\n      (⟨x, hx⟩ : HnC n) ∈ frontier ((Subtype.val : HnC n → Fin n → ℂ) ⁻¹' SL1 n)) ∧\n    ¬ IsRadExtremal x\n",
+   "target_sha256": "7c8961af26c4f8bd493f95c304f20f8c333022063a4c392f78b15bf4d68bdba9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7c8961af26c4f8bd493f95c304f20f8c333022063a4c392f78b15bf4d68bdba9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:23:41.187998149Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Stochastic matrix: real $n\\times n$, entrywise nonnegative, row sums 1. $\\mathrm{SL}_1^n$: ordered spectra $x=(x_0,\\dots,x_{n-1})\\in\\mathbb C^n$ (eigenvalues listed with algebraic multiplicity) of stochastic matrices, with $x_0=1$. $x\\in E_n$ iff $(1,\\alpha x_1,\\dots,\\alpha x_{n-1})\\notin\\mathrm{SL}_1^n$ for all real $\\alpha>1$. $H_n^{\\mathbb C}=\\{x\\in\\mathbb C^n:x_0=1\\}$ with subspace topology.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$; $x\\in\\mathbb C^n$; $\\alpha\\in\\mathbb R$.",
+     "quantifiers": "For all $n\\ge2$, the point $x=(1,0,\\dots,0)$ lies in the boundary of $\\mathrm{SL}_1^n$ in $\\mathbb C^n$ and in the relative boundary in $H_n^{\\mathbb C}$, and there exists $\\alpha>1$ with $(1,\\alpha x_1,\\dots)\\in\\mathrm{SL}_1^n$.",
+     "assumptions": "$n\\ge2$.",
+     "conclusions": "$(1,0,\\dots,0)\\in\\partial\\mathrm{SL}_1^n\\setminus E_n$ for both boundary conventions (in $H_n^{\\mathbb C}$ and in $\\mathbb C^n$).",
+     "boundaries": "$n=1$ excluded by the source. Consequence for Conjecture 9.2 is stated for $n>3$ (not encoded separately; it is the instance of this point).",
+     "nonvacuity": "$x$ is realized by the stochastic matrix $e_ne_n^T/n$; any $\\alpha>1$ (e.g. $\\alpha=2$) leaves $x$ unchanged.",
+     "why_useful": "Refutes Johnson–Paparella Conjecture 9.2 (boundary points are radially extremal) under the complex-Euclidean ambient boundary convention used in their proof of Theorem 3.17.",
+     "prerequisites": "Real matrices have real trace; spectrum of $e_ne_n^T/n$ is $(1,0,\\dots,0)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "(1,0,…,0) is a boundary point of SL_1^n that is not radially extremal",
+     "statement": "Let $\\mathrm{SL}_1^n$ be the set of $x\\in\\mathbb C^n$ with $x_0=1$ that are ordered spectra (eigenvalues with algebraic multiplicity) of real entrywise-nonnegative $n\\times n$ matrices with row sums 1. Call $x$ radially extremal ($x\\in E_n$) if $(1,\\alpha x_1,\\dots,\\alpha x_{n-1})\\notin\\mathrm{SL}_1^n$ for all real $\\alpha>1$. For every $n\\ge2$, the point $(1,0,\\dots,0)$ lies in the boundary of $\\mathrm{SL}_1^n$, taken either in $\\mathbb C^n$ or in $H_n^{\\mathbb C}=\\{x\\in\\mathbb C^n:x_0=1\\}$, but is not in $E_n$.",
+     "motivation": "Johnson and Paparella conjecture (Conjecture 9.2) that boundary points of this set are radially extremal. This shows the conjecture fails when the boundary is taken in the complex Euclidean ambient space, the convention used in their proof of Theorem 3.17.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It concerns Conjecture 9.2 of Johnson and Paparella (Trans. AMS 2025, arXiv:2409.07682v4, p. 27).",
+     "contribution": "The point $(1,0,\\dots,0)$ is the spectrum of the stochastic matrix $e_ne_n^T/n$, and scaling its zero entries by any $\\alpha>1$ leaves it unchanged and still in $\\mathrm{SL}_1^n$, so it is not radially extremal. The note also shows that it lies in the boundary of $\\mathrm{SL}_1^n$ under both boundary conventions."
+    },
+    "zh": {
+     "title": "(1,0,…,0) 是 SL_1^n 的非径向极端边界点",
+     "statement": "设 $\\mathrm{SL}_1^n$ 为满足 $x_0=1$ 的 $x\\in\\mathbb C^n$ 的集合,这些 $x$ 是某个元素非负实、行和为 1 的 $n\\times n$ 矩阵的有序谱(含代数重数的特征值)。称 $x$ 径向极端($x\\in E_n$),若对所有实数 $\\alpha>1$ 都有 $(1,\\alpha x_1,\\dots,\\alpha x_{n-1})\\notin\\mathrm{SL}_1^n$。对每个 $n\\ge2$,点 $(1,0,\\dots,0)$ 属于 $\\mathrm{SL}_1^n$ 的边界(无论边界取在 $\\mathbb C^n$ 中还是 $H_n^{\\mathbb C}=\\{x\\in\\mathbb C^n:x_0=1\\}$ 中),但不属于 $E_n$。",
+     "motivation": "Johnson 与 Paparella 猜想(猜想 9.2)该集合的边界点都是径向极端的。此结果表明,当边界取在复欧氏环境空间中(其定理 3.17 证明所用的约定)时该猜想不成立。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。涉及 Johnson 与 Paparella 的猜想 9.2(Trans. AMS 2025,arXiv:2409.07682v4,第 27 页)。",
+     "contribution": "点 $(1,0,\\dots,0)$ 是随机矩阵 $e_ne_n^T/n$ 的谱,对其零分量乘以任意 $\\alpha>1$ 后点不变且仍属于 $\\mathrm{SL}_1^n$,故它不是径向极端点。本文还证明了在两种边界约定下它都位于 $\\mathrm{SL}_1^n$ 的边界上。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The most self-contained target: one explicit matrix and a short argument.",
+     "zh": "最自足的目标:一个显式矩阵加一段简短论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`SL1 n` encodes ordered spectra of real stochastic matrices with first coordinate 1 by requiring charpoly = ∏_k (X - C x_k), which is exactly 'x lists the spectrum with multiplicity in some order'. `IsRadExtremal` copies the source's defining clause of E_n word for word, using `radialScale`. The target asserts that x=(1,0,…,0) lies in the frontier of SL_1^n in ℂ^n and also in the frontier relative to H_n^ℂ with the subspace topology, and that x ∉ E_n, all for n ≥ 2. These are exactly the source's two boundary conventions and its range of n. The statement is true and not vacuous: x is the spectrum of e_n e_n^T/n, and nonreal-trace perturbations show it is a boundary point."
+   },
+   "provenance": {
+    "whole_key": "bfbfcddcbbf29326ad1f882f574271164ca707cb22c21a59a68d81db68750af0",
+    "child_key": "ccd2ae5eb679803ee2b02c7ea5153bba9250f2bcbf1b3e056f4d18a9459f5ddf",
+    "whole_proposal_sha256": "dab2d594a74004e626a555767ea0ff99d373f263a4219e6fbd0305b935f0fd96",
+    "whole_audit_sha256": "b6b1fc8b70adb530fe889ddedb97500546abfc223ffb86eea28b4b21376407f2",
+    "proposal_sha256": "5d13c60ac8bdb0e3284ea1e351cd088e242e1b3831121ac16d24c2a2d483c924",
+    "audit_sha256": "3b43586bdaab2c174e93434ac777abc9db8dab4c58a7cebaad8bbcb4cb28102d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Rectangular vertex matrix V_m is row Hadamard conic of rank 3 but its row cone is no C(S)",
+   "reason": "trivial_specialization_of:c1 — the row cone of V_m is K_m, so rank three, Hadamard closure and nonrepresentation are restatements of Theorem 1 parts (1),(2),(4) as the source's proof says."
+  }
+ ]
+}

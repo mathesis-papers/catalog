@@ -1,0 +1,433 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "radsarar-anando-2026-apollonian-second-eigenvalue",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23919070-mathoverflow-516405-revision-1-the-second-adjacency-eigenvalue-of",
+  "revision": "1b4623251eba43fc8ea92a0e03b12da9bd235f6d",
+  "tree": "ea139afa14aeaebfe00495ae8bc96a6a7d3d8538"
+ },
+ "archive_sha256": "9e1df1cece40ac4437e5f2788eaa76d5787ce82d06d3e754434e2c7c8144c982",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23919070\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23919071\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12155, \"sha256\": \"9e1df1cece40ac4437e5f2788eaa76d5787ce82d06d3e754434e2c7c8144c982\", \"url\": \"/api/v1/collected-papers/radsarar-anando-2026-apollonian-second-eigenvalue/files/source?version=2\"}, \"work\": \"radsarar-anando-2026-apollonian-second-eigenvalue\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-6b20e7e561553a67420f950e",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/apollonian-note/note.tex",
+    "sha256": "196dad33910384199f138cb84d254d0d985750ce1a347d034778e510f2c08be2",
+    "bytes": 17332,
+    "locator": "quote_1: bytes 2877..3261 sha256 8b43b1feefe1bf536ab3ab96bb94263cd5a6adf4c5e484652813b2b9d276ccf2; quote_2: bytes 2091..2339 sha256 991df277bdbadf83a2fec67c051eb625220e2a5412f45ffd97ea85f3a7cead55; quote_3: bytes 2570..2765 sha256 c006f8dfe1be860185bba2a4a9a7c196f38964af0050365b1fffb45784d2fd8b"
+   },
+   "lean": "import Mathlib\n\n-- Inner-face Apollonian stages (note.tex, Section 1). Vertices are natural numbers;\n-- seed G_0: outer vertices a=0, b=1, c=2 and centre o=3, edges of K_4, inner faces\n-- {a,b,o}, {b,c,o}, {a,c,o}.  The outer face {a,b,c} is never subdivided.\n-- `subdivide w F` inserts the new vertex w+i into the i-th inner face (x,y,z) of F,\n-- joins it to x, y, z and replaces the face by its three children.\ndef subdivide : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | _, [] => ([], [])\n  | w, (x, y, z) :: rest =>\n    let p := subdivide (w + 1) rest\n    ((x, y, w) :: (y, z, w) :: (x, z, w) :: p.1, (w, x) :: (w, y) :: (w, z) :: p.2)\n\n-- stage m = (N_m, inner faces of G_m, edge list of G_m); vertices of G_m are 0..N_m-1,\n-- and the vertices of G_k (k ≤ m) are exactly 0..N_k-1.\ndef stage : ℕ → ℕ × List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | 0 => (4, [(0, 1, 3), (1, 2, 3), (0, 2, 3)], [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)])\n  | m + 1 =>\n    let s := stage m\n    let p := subdivide s.1 s.2.1\n    (s.1 + s.2.1.length, p.1, s.2.2 ++ p.2)\n\n-- N_m = |V(G_m)|\ndef numV (m : ℕ) : ℕ := (stage m).1\n\n-- adjacency of u and v in G_m\nabbrev adjRel (m u v : ℕ) : Prop := (u, v) ∈ (stage m).2.2 ∨ (v, u) ∈ (stage m).2.2\n\n-- A_m, the ordinary unweighted adjacency matrix of G_m\nnoncomputable def adjMat (m : ℕ) : Matrix (Fin (stage m).1) (Fin (stage m).1) ℝ :=\n  fun i j => if adjRel m i j then 1 else 0\n\n-- θ_r(G_m): r-th largest eigenvalue of A_m with multiplicity (r ≥ 1), taken as the\n-- r-th entry of the decreasingly sorted multiset of real roots of the characteristic\n-- polynomial (A_m is real symmetric, so its charpoly splits over ℝ).\nnoncomputable def theta (m r : ℕ) : ℝ :=\n  (((adjMat m).charpoly.roots).sort (· ≥ ·)).getD (r - 1) 0\n\n-- d_r (eq. (weights)): r-th entry (r ≥ 1) of the decreasing enumeration of the multiset\n-- {3} ∪ {2,2,2} ∪ ⋃_{j ≥ 1} {3·2^{-j} repeated 3^j times}.\nnoncomputable def dW (r : ℕ) : ℝ :=\n  if r = 1 then 3 else if r ≤ 4 then 2 else\n    (3 : ℝ) / 2 ^ (sInf {j : ℕ | 1 ≤ j ∧ r ≤ 4 + ∑ i ∈ Finset.Icc 1 j, 3 ^ i})\n\n-- Theorem 1 (thm:limits): fixed-rank limits at both spectral ends, the O_r(2^{-m/4})\n-- rate, and the \"in particular\" values of the first seven limits.\ndef wishpool_target_prop : Prop :=\n  (∀ r : ℕ, 1 ≤ r →\n    Filter.Tendsto (fun m : ℕ => theta m r / (2 : ℝ) ^ ((m : ℝ) / 2))\n        Filter.atTop (nhds (Real.sqrt (dW r))) ∧\n    Filter.Tendsto (fun m : ℕ => theta m (numV m + 1 - r) / (2 : ℝ) ^ ((m : ℝ) / 2))\n        Filter.atTop (nhds (-Real.sqrt (dW r))) ∧\n    ∃ C : ℝ, ∀ᶠ m : ℕ in Filter.atTop,\n      |theta m r / (2 : ℝ) ^ ((m : ℝ) / 2) - Real.sqrt (dW r)|\n          ≤ C * (2 : ℝ) ^ (-(m : ℝ) / 4) ∧\n      |theta m (numV m + 1 - r) / (2 : ℝ) ^ ((m : ℝ) / 2) + Real.sqrt (dW r)|\n          ≤ C * (2 : ℝ) ^ (-(m : ℝ) / 4)) ∧\n  (Real.sqrt (dW 1) = Real.sqrt 3 ∧ Real.sqrt (dW 2) = Real.sqrt 2 ∧\n    Real.sqrt (dW 3) = Real.sqrt 2 ∧ Real.sqrt (dW 4) = Real.sqrt 2 ∧\n    Real.sqrt (dW 5) = Real.sqrt (3 / 2) ∧ Real.sqrt (dW 6) = Real.sqrt (3 / 2) ∧\n    Real.sqrt (dW 7) = Real.sqrt (3 / 2))\n",
+   "target_sha256": "da0df28f35decd4c41afe84bc20b9f3e983c48955b183f2c42f91796ca99d610",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "da0df28f35decd4c41afe84bc20b9f3e983c48955b183f2c42f91796ca99d610",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:04:13.243314778Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_0$ is a plane $K_4$ with outer vertices $a,b,c$ and centre $o$; its inner faces are $\\{a,b,o\\},\\{b,c,o\\},\\{a,c,o\\}$ (the outer face $\\{a,b,c\\}$ is never subdivided). $G_{m+1}$ is obtained from $G_m$ by inserting one new vertex in each inner triangular face, joining it to the three corners, keeping all old edges, and replacing that face by its three child faces. $A_m$ is the ordinary 0/1 adjacency matrix of $G_m$, $N_m=|V(G_m)|$, and $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$ are its real eigenvalues with multiplicity. $d_1\\ge d_2\\ge\\cdots$ is the decreasing enumeration of the multiset $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}$ repeated $3^j$ times$\\}$.",
+     "domains": "$r$ positive integer, $m$ natural number (stage), eigenvalues and limits real.",
+     "quantifiers": "For every fixed $r\\ge1$: (i) $\\theta_r(G_m)/2^{m/2}\\to\\sqrt{d_r}$ as $m\\to\\infty$; (ii) $\\theta_{N_m+1-r}(G_m)/2^{m/2}\\to-\\sqrt{d_r}$; (iii) there is a constant $C=C_r$ such that for all sufficiently large $m$ both errors are at most $C\\,2^{-m/4}$.",
+     "assumptions": "None beyond $r\\ge1$ fixed.",
+     "conclusions": "The two limits, the $O_r(2^{-m/4})$ error for both, and the values $\\sqrt{d_1}=\\sqrt3$, $\\sqrt{d_2}=\\sqrt{d_3}=\\sqrt{d_4}=\\sqrt2$, $\\sqrt{d_5}=\\sqrt{d_6}=\\sqrt{d_7}=\\sqrt{3/2}$. The case $r=2$ is the MathOverflow question: $\\theta_2(G_m)/2^{m/2}\\to\\sqrt2$.",
+     "boundaries": "$r=1$ included (limit $\\sqrt3$, matching the central degree $3\\cdot2^m$). For fixed $r$ the index $N_m+1-r$ is a genuine index once $N_m\\ge r$, which holds for all large $m$ since $N_m=(3^{m+1}+5)/2$; only eventual behaviour matters.",
+     "nonvacuity": "There is no hypothesis beyond $r\\ge1$; the graphs $G_m$ exist for all $m$ ($N_m=(3^{m+1}+5)/2$, eq. (degrees)), and verify.py computes the extreme eigenvalues for $m\\le8$.",
+     "why_useful": "Answers MathOverflow 516405 affirmatively ($r=2$) and the source's question about other leading eigenvalues at every fixed rank and both spectral ends, with a quantitative rate; a deterministic analogue of the Frieze–Tsourakakis square-root-of-degree law for random Apollonian networks.",
+     "prerequisites": "Theorem 2 (finite-stage error bound, thm:error), which uses Lemma 3 (norm bounds), Lemma 4 (cutoff Gram identity), Weyl's inequality and the dilation identity for $\\begin{pmatrix}0&B\\\\B^T&0\\end{pmatrix}$; the proof takes $k\\to\\infty$, and $k=\\lfloor m/2\\rfloor$ for the rate."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fixed-rank extreme eigenvalues of Apollonian networks converge to ±√d_r at rate 2^{-m/4}",
+     "statement": "Let $G_0$ be a plane $K_4$ with outer vertices $a,b,c$ and centre $o$. $G_{m+1}$ is obtained from $G_m$ by inserting a new vertex in each inner triangular face and joining it to the face's three corners, keeping all old edges (the outer face is never subdivided). $A_m$ is the 0/1 adjacency matrix of $G_m$, $N_m=|V(G_m)|=(3^{m+1}+5)/2$, and $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$ are its eigenvalues with multiplicity. Let $d_1\\ge d_2\\ge\\cdots$ be the decreasing enumeration of the multiset $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}\\text{ repeated }3^j\\text{ times}\\}$. For every fixed integer $r\\ge1$: $\\theta_r(G_m)/2^{m/2}\\to\\sqrt{d_r}$ and $\\theta_{N_m+1-r}(G_m)/2^{m/2}\\to-\\sqrt{d_r}$ as $m\\to\\infty$, and both errors are $O_r(2^{-m/4})$, i.e. there is $C=C_r$ with both errors at most $C\\,2^{-m/4}$ for all large $m$. In particular $\\sqrt{d_1}=\\sqrt3$, $\\sqrt{d_2}=\\sqrt{d_3}=\\sqrt{d_4}=\\sqrt2$ and $\\sqrt{d_5}=\\sqrt{d_6}=\\sqrt{d_7}=\\sqrt{3/2}$; the case $r=2$ gives $\\theta_2(G_m)/2^{m/2}\\to\\sqrt2$.",
+     "motivation": "MathOverflow question 516405 (rev. 1) asks whether the second adjacency eigenvalue of the deterministic inner-face Apollonian networks, divided by $2^{m/2}$, tends to $\\sqrt2$. The result settles this and treats every fixed rank at both ends of the spectrum, giving a deterministic analogue of the square-root-of-degree law for random Apollonian networks.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The question was posed by Rad Sarar Anando (MathOverflow 516405, rev. 1). The $r=2$ limit is also covered by the Lean declaration SecondEigenvalueLimit.result cited in the note. The random-model analogue is Theorem 2 of Frieze and Tsourakakis.",
+     "contribution": "The finite-stage bound of Theorem 2 (c2) is applied with the cutoff $k$ fixed and $m\\to\\infty$, then $k\\to\\infty$, giving the limits. Choosing $k=\\lfloor m/2\\rfloor$ balances the terms $2^{-k/2}$ and $2^{-t/2}$ and yields the rate $O_r(2^{-m/4})$."
+    },
+    "zh": {
+     "title": "Apollonian 网络固定秩的极端特征值以 $2^{-m/4}$ 的速率收敛到 ±√d_r",
+     "statement": "设 $G_0$ 为平面 $K_4$，外部顶点为 $a,b,c$，中心为 $o$。$G_{m+1}$ 由 $G_m$ 在每个内部三角形面中插入一个新顶点并与该面的三个顶点相连得到，保留所有旧边（外部面从不细分）。$A_m$ 为 $G_m$ 的 0/1 邻接矩阵，$N_m=|V(G_m)|=(3^{m+1}+5)/2$，$\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$ 为其特征值（计重数）。设 $d_1\\ge d_2\\ge\\cdots$ 为多重集 $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}\\text{（重复 }3^j\\text{ 次）}\\}$ 的递减排列。对每个固定整数 $r\\ge1$：当 $m\\to\\infty$ 时 $\\theta_r(G_m)/2^{m/2}\\to\\sqrt{d_r}$，且 $\\theta_{N_m+1-r}(G_m)/2^{m/2}\\to-\\sqrt{d_r}$；两者的误差均为 $O_r(2^{-m/4})$，即存在 $C=C_r$，使得对所有充分大的 $m$ 两个误差都不超过 $C\\,2^{-m/4}$。特别地，$\\sqrt{d_1}=\\sqrt3$，$\\sqrt{d_2}=\\sqrt{d_3}=\\sqrt{d_4}=\\sqrt2$，$\\sqrt{d_5}=\\sqrt{d_6}=\\sqrt{d_7}=\\sqrt{3/2}$；$r=2$ 的情形给出 $\\theta_2(G_m)/2^{m/2}\\to\\sqrt2$。",
+     "motivation": "MathOverflow 问题 516405（第 1 版）问确定性的内部面 Apollonian 网络的第二邻接特征值除以 $2^{m/2}$ 是否趋于 $\\sqrt2$。该结果解决了此问题，并处理了谱两端每个固定秩的特征值，给出随机 Apollonian 网络“度的平方根律”的确定性类比。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。问题由 Rad Sarar Anando 提出（MathOverflow 516405，第 1 版）。$r=2$ 的极限也被文中引用的 Lean 声明 SecondEigenvalueLimit.result 所涵盖。随机模型的类比结果见 Frieze 与 Tsourakakis 的定理 2。",
+     "contribution": "将定理 2（c2）的有限阶段误差界先固定截断 $k$ 并令 $m\\to\\infty$，再令 $k\\to\\infty$，得到极限。取 $k=\\lfloor m/2\\rfloor$ 可平衡 $2^{-k/2}$ 与 $2^{-t/2}$ 两项，得到速率 $O_r(2^{-m/4})$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows from the finite-stage bound by taking limits, but it is the headline result and uses c2 as a black box.",
+     "zh": "由有限阶段误差界取极限即得，但它是主要结果，需要把 c2 当作黑箱。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1f80a51dc0387c6927c37560"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The recursive `stage`/`subdivide` construction matches the source: G_0 is K_4 on a=0,b=1,c=2,o=3 with inner faces {a,b,o},{b,c,o},{a,c,o}; each inner face (x,y,z) gets a fresh vertex w joined to x,y,z and is replaced by its three children, old edges are kept and the outer face is never touched, and N_{m+1}=N_m+#faces. `theta m r` is the (r-1)-th entry of the decreasingly sorted root multiset of charpoly(A_m), which for a real symmetric matrix is exactly the r-th largest eigenvalue with multiplicity. `dW` reproduces the decreasing enumeration of {3}∪{2,2,2}∪⋃_j{3·2^{-j}×3^j} from the definition (block j occupies ranks 5+Σ_{i<j}3^i..4+Σ_{i≤j}3^i), not from a value table. The proposition quantifies over r ≥ 1, states both limits with the 2^{m/2} rpow normalization, encodes O_r(2^{-m/4}) as ∃ C, eventually both errors ≤ C·2^{-m/4} (C depending on r), and adds the 'in particular' values; the ℕ subtraction in `numV m + 1 - r` is exact for all large m, which is all a limit sees."
+   },
+   "provenance": {
+    "whole_key": "2ee5f3a4c19b29e6a21c22e150fb4195943c719963a5a2655fbbffee0ebf728a",
+    "child_key": "e634e7605bbea891ffea93108fe5132b3d7b8024fed1963364728524a4370dd1",
+    "whole_proposal_sha256": "3b2cd50260240ff9138de954dbbe400afbd04245f54e20168ac4d36088aaee54",
+    "whole_audit_sha256": "11714952906beacee3ff3b2cc58679b80fab26ee5b246865d4ed51dd8d8db9b7",
+    "proposal_sha256": "72ec1d2159b1b89e33296a38652cb8e995ea0c119235152b41aee5903f18e513",
+    "audit_sha256": "6521f0e427f117b7d1257fcd5ded2eba72cda135d898792047bda0885c97508b"
+   }
+  },
+  {
+   "id": "direct-1f80a51dc0387c6927c37560",
+   "candidate": "c2",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/apollonian-note/note.tex",
+    "sha256": "196dad33910384199f138cb84d254d0d985750ce1a347d034778e510f2c08be2",
+    "bytes": 17332,
+    "locator": "quote_1: bytes 10099..10447 sha256 249c23ec53e2b859c92ddb280ea58df8ff6fca31394cdcf8594276376ff95328"
+   },
+   "lean": "import Mathlib\n\n-- Inner-face Apollonian stages (note.tex, Section 1). Vertices are natural numbers;\n-- seed G_0: outer vertices a=0, b=1, c=2 and centre o=3, edges of K_4, inner faces\n-- {a,b,o}, {b,c,o}, {a,c,o}.  The outer face {a,b,c} is never subdivided.\n-- `subdivide w F` inserts the new vertex w+i into the i-th inner face (x,y,z) of F,\n-- joins it to x, y, z and replaces the face by its three children.\ndef subdivide : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | _, [] => ([], [])\n  | w, (x, y, z) :: rest =>\n    let p := subdivide (w + 1) rest\n    ((x, y, w) :: (y, z, w) :: (x, z, w) :: p.1, (w, x) :: (w, y) :: (w, z) :: p.2)\n\n-- stage m = (N_m, inner faces of G_m, edge list of G_m); vertices of G_m are 0..N_m-1,\n-- and the vertices of G_k (k ≤ m) are exactly 0..N_k-1.\ndef stage : ℕ → ℕ × List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | 0 => (4, [(0, 1, 3), (1, 2, 3), (0, 2, 3)], [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)])\n  | m + 1 =>\n    let s := stage m\n    let p := subdivide s.1 s.2.1\n    (s.1 + s.2.1.length, p.1, s.2.2 ++ p.2)\n\n-- N_m = |V(G_m)|\ndef numV (m : ℕ) : ℕ := (stage m).1\n\n-- adjacency of u and v in G_m\nabbrev adjRel (m u v : ℕ) : Prop := (u, v) ∈ (stage m).2.2 ∨ (v, u) ∈ (stage m).2.2\n\n-- A_m, the ordinary unweighted adjacency matrix of G_m\nnoncomputable def adjMat (m : ℕ) : Matrix (Fin (stage m).1) (Fin (stage m).1) ℝ :=\n  fun i j => if adjRel m i j then 1 else 0\n\n-- θ_r(G_m): r-th largest eigenvalue of A_m with multiplicity (r ≥ 1), taken as the\n-- r-th entry of the decreasingly sorted multiset of real roots of the characteristic\n-- polynomial (A_m is real symmetric, so its charpoly splits over ℝ).\nnoncomputable def theta (m r : ℕ) : ℝ :=\n  (((adjMat m).charpoly.roots).sort (· ≥ ·)).getD (r - 1) 0\n\n-- d_r (eq. (weights)): r-th entry (r ≥ 1) of the decreasing enumeration of the multiset\n-- {3} ∪ {2,2,2} ∪ ⋃_{j ≥ 1} {3·2^{-j} repeated 3^j times}.\nnoncomputable def dW (r : ℕ) : ℝ :=\n  if r = 1 then 3 else if r ≤ 4 then 2 else\n    (3 : ℝ) / 2 ^ (sInf {j : ℕ | 1 ≤ j ∧ r ≤ 4 + ∑ i ∈ Finset.Icc 1 j, 3 ^ i})\n\n-- E_{m,k,r} (eq. (error)), with t = m - k (k < m, so no truncation).\nnoncomputable def errE (m k r : ℕ) : ℝ :=\n  max (6 * (2 : ℝ) ^ (-((m - k : ℕ) : ℝ) / 2)) (3 * Real.sqrt 2 * (2 : ℝ) ^ (-(k : ℝ) / 2))\n    + 3 * (1 + 2 * ((m - k : ℕ) : ℝ)) * (2 : ℝ) ^ (-((m - k : ℕ) : ℝ)) / Real.sqrt (dW r)\n\n-- Theorem 2 (thm:error): finite-stage error bound at both ends of the spectrum.\ndef wishpool_target_prop : Prop :=\n  ∀ m k r : ℕ, k < m → 1 ≤ r → r ≤ numV k →\n    |theta m r / (2 : ℝ) ^ ((m : ℝ) / 2) - Real.sqrt (dW r)| ≤ errE m k r ∧\n    |theta m (numV m + 1 - r) / (2 : ℝ) ^ ((m : ℝ) / 2) + Real.sqrt (dW r)| ≤ errE m k r\n",
+   "target_sha256": "478c726e1b114f5a7250414c0d6fc80b159e81a165692b1a4bac9943e855e64b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "478c726e1b114f5a7250414c0d6fc80b159e81a165692b1a4bac9943e855e64b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:04:23.770166079Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_m$, $A_m$, $N_m$, $\\theta_r(G_m)$ and $d_r$ exactly as in c1 (inner-face Apollonian stages, ordinary adjacency eigenvalues in decreasing order with multiplicity, decreasing enumeration of $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}\\times3^j\\}$). $E_{m,k,r}=\\max\\{6\\,2^{-t/2},3\\sqrt2\\,2^{-k/2}\\}+3(1+2t)2^{-t}/\\sqrt{d_r}$ with $t=m-k$.",
+     "domains": "$m,k,r$ natural numbers; all other quantities real.",
+     "quantifiers": "For all $m,k,r$ with $0\\le k<m$ and $1\\le r\\le N_k$.",
+     "assumptions": "$k<m$, $1\\le r\\le N_k$.",
+     "conclusions": "$|\\theta_r(G_m)/2^{m/2}-\\sqrt{d_r}|\\le E_{m,k,r}$ and $|\\theta_{N_m+1-r}(G_m)/2^{m/2}+\\sqrt{d_r}|\\le E_{m,k,r}$.",
+     "boundaries": "$k=0$ allowed (then $r\\le N_0=4$); $t=1$ allowed; $r=N_k$ allowed. $N_m+1-r\\ge1$ since $r\\le N_k\\le N_m$.",
+     "nonvacuity": "E.g. $k=0$, $m=1$, $r=1$: $N_0=4\\ge1$. The note's verify.py checks 26 cutoff–stage pairs.",
+     "why_useful": "Gives an explicit non-asymptotic bound at every finite stage and yields Theorem 1 including the $O_r(2^{-m/4})$ rate by choosing $k=\\lfloor m/2\\rfloor$.",
+     "prerequisites": "Lemma 3 (norm bounds for $A_k$ and $C_{m,k}$), Lemma 4 (cutoff Gram identity and $\\|Q_{m,k}-D_k\\|$ bound), Weyl's perturbation inequality, the dilation identity for $\\begin{pmatrix}0&B\\\\B^T&0\\end{pmatrix}$, and the fact that the decreasing diagonal of $D_k$ is $d_1,\\dots,d_{N_k}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit finite-stage error bound for normalized extreme eigenvalues",
+     "statement": "Let $G_m$ be the inner-face Apollonian networks ($G_0$ a plane $K_4$ with outer vertices $a,b,c$ and centre $o$; $G_{m+1}$ inserts a vertex in each inner triangular face joined to its three corners, keeping old edges, outer face never subdivided), with adjacency eigenvalues $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$ and $N_m=|V(G_m)|$. Let $d_1\\ge d_2\\ge\\cdots$ enumerate the multiset $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}\\text{ repeated }3^j\\text{ times}\\}$ decreasingly. For $0\\le k<m$, $1\\le r\\le N_k$ and $t=m-k$ put $E_{m,k,r}=\\max\\{6\\cdot2^{-t/2},\\,3\\sqrt2\\cdot2^{-k/2}\\}+3(1+2t)2^{-t}/\\sqrt{d_r}$. Then $\\left|\\theta_r(G_m)/2^{m/2}-\\sqrt{d_r}\\right|\\le E_{m,k,r}$ and $\\left|\\theta_{N_m+1-r}(G_m)/2^{m/2}+\\sqrt{d_r}\\right|\\le E_{m,k,r}$.",
+     "motivation": "A non-asymptotic bound at every finite stage is the engine behind the limit theorem and its rate; the note checks it numerically for 26 cutoff–stage pairs.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Theorem 2 of the note).",
+     "contribution": "Split $A_m$ into the old-to-late block and the block-diagonal part $\\operatorname{diag}(A_k,C_{m,k})$, whose norm is controlled by c3. The extreme spectrum of the dilation of $B_{m,k}$ is read off from the Gram matrix $Q_{m,k}$ (c4), which is close to $D_k$, whose decreasing diagonal is $d_1,\\dots,d_{N_k}$. Weyl's inequality then gives the bound."
+    },
+    "zh": {
+     "title": "归一化极端特征值的显式有限阶段误差界",
+     "statement": "设 $G_m$ 为内部面 Apollonian 网络（$G_0$ 为平面 $K_4$，外部顶点 $a,b,c$，中心 $o$；$G_{m+1}$ 在每个内部三角形面中插入一个顶点并与其三个顶点相连，保留旧边，外部面从不细分），其邻接特征值为 $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$，$N_m=|V(G_m)|$。设 $d_1\\ge d_2\\ge\\cdots$ 为多重集 $\\{3\\}\\cup\\{2,2,2\\}\\cup\\bigcup_{j\\ge1}\\{3\\cdot2^{-j}\\text{（重复 }3^j\\text{ 次）}\\}$ 的递减排列。对 $0\\le k<m$、$1\\le r\\le N_k$、$t=m-k$，令 $E_{m,k,r}=\\max\\{6\\cdot2^{-t/2},\\,3\\sqrt2\\cdot2^{-k/2}\\}+3(1+2t)2^{-t}/\\sqrt{d_r}$。则 $\\left|\\theta_r(G_m)/2^{m/2}-\\sqrt{d_r}\\right|\\le E_{m,k,r}$ 且 $\\left|\\theta_{N_m+1-r}(G_m)/2^{m/2}+\\sqrt{d_r}\\right|\\le E_{m,k,r}$。",
+     "motivation": "每个有限阶段的非渐近界是极限定理及其速率的核心；文中对 26 组截断–阶段组合做了数值验证。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（文中定理 2）。",
+     "contribution": "将 $A_m$ 分解为旧点到后期点的块与分块对角部分 $\\operatorname{diag}(A_k,C_{m,k})$，后者的范数由 c3 控制。$B_{m,k}$ 的膨胀矩阵的极端谱可由 Gram 矩阵 $Q_{m,k}$（c4）读出，它接近 $D_k$，其递减对角元为 $d_1,\\dots,d_{N_k}$。再用 Weyl 不等式即得结论。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the core of the paper: it combines the norm bounds, the Gram identity, Weyl's inequality and the dilation argument.",
+     "zh": "这是论文的核心：它综合了范数界、Gram 恒等式、Weyl 不等式与膨胀论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-d35ec72daa349f0bbdbac00f"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-a077f364a2144a8d91107ee3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses `k < m → 1 ≤ r → r ≤ numV k` are exactly the source's 0 ≤ k < m, 1 ≤ r ≤ N_k, and t is the ℕ difference m-k, which is exact under k<m. `errE` parses as max(6·2^{-t/2}, 3√2·2^{-k/2}) + (3(1+2t)·2^{-t})/√d_r, exactly eq. (error), and both conclusions |θ_r/2^{m/2} - √d_r| ≤ E and |θ_{N_m+1-r}/2^{m/2} + √d_r| ≤ E are stated with the same E. Since r ≤ N_k ≤ N_m, the index N_m+1-r is a genuine index, the boundary cases k=0 and t=1 are included as in the source, and the hypotheses are satisfiable (e.g. k=0,m=1,r=1)."
+   },
+   "provenance": {
+    "whole_key": "2ee5f3a4c19b29e6a21c22e150fb4195943c719963a5a2655fbbffee0ebf728a",
+    "child_key": "6d44668c33d60b2bdff7fcd709891b7c617c11764f9c67cdd67eed7a1dac5ae9",
+    "whole_proposal_sha256": "3b2cd50260240ff9138de954dbbe400afbd04245f54e20168ac4d36088aaee54",
+    "whole_audit_sha256": "11714952906beacee3ff3b2cc58679b80fab26ee5b246865d4ed51dd8d8db9b7",
+    "proposal_sha256": "75b5e0161a8e1c185dd546713d029cb95e8d8abd39d6f82cbf9168821f4bb90d",
+    "audit_sha256": "6f7a85af73cfbf5b044e2425aae04172c22ec946a83b773f2d2f0b5d7e48cfeb"
+   }
+  },
+  {
+   "id": "direct-d35ec72daa349f0bbdbac00f",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/apollonian-note/note.tex",
+    "sha256": "196dad33910384199f138cb84d254d0d985750ce1a347d034778e510f2c08be2",
+    "bytes": 17332,
+    "locator": "quote_1: bytes 5495..5642 sha256 4e357b077721e4f2acc4b6a9e114cf58a2b43059512e7b70c06bc63a0f8e2aec; quote_2: bytes 5379..5462 sha256 038df167ad4155b31db558c954fbe6d042294f9a6ee71c2bc7aa5daeacd48199"
+   },
+   "lean": "import Mathlib\n\n-- Inner-face Apollonian stages (note.tex, Section 1). Vertices are natural numbers;\n-- seed G_0: outer vertices a=0, b=1, c=2 and centre o=3, edges of K_4, inner faces\n-- {a,b,o}, {b,c,o}, {a,c,o}.  The outer face {a,b,c} is never subdivided.\n-- `subdivide w F` inserts the new vertex w+i into the i-th inner face (x,y,z) of F,\n-- joins it to x, y, z and replaces the face by its three children.\ndef subdivide : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | _, [] => ([], [])\n  | w, (x, y, z) :: rest =>\n    let p := subdivide (w + 1) rest\n    ((x, y, w) :: (y, z, w) :: (x, z, w) :: p.1, (w, x) :: (w, y) :: (w, z) :: p.2)\n\n-- stage m = (N_m, inner faces of G_m, edge list of G_m); vertices of G_m are 0..N_m-1,\n-- and the vertices of G_k (k ≤ m) are exactly 0..N_k-1.\ndef stage : ℕ → ℕ × List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | 0 => (4, [(0, 1, 3), (1, 2, 3), (0, 2, 3)], [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)])\n  | m + 1 =>\n    let s := stage m\n    let p := subdivide s.1 s.2.1\n    (s.1 + s.2.1.length, p.1, s.2.2 ++ p.2)\n\n-- N_m = |V(G_m)|\ndef numV (m : ℕ) : ℕ := (stage m).1\n\n-- adjacency of u and v in G_m\nabbrev adjRel (m u v : ℕ) : Prop := (u, v) ∈ (stage m).2.2 ∨ (v, u) ∈ (stage m).2.2\n\n-- A_k, the ordinary unweighted adjacency matrix of G_k\nnoncomputable def adjMat (k : ℕ) : Matrix (Fin (numV k)) (Fin (numV k)) ℝ :=\n  fun i j => if adjRel k i j then 1 else 0\n\n-- C_{m,k}: adjacency of G_m induced on L = V(G_m) \\ V(G_k) = {N_k, ..., N_m - 1}\n-- (eq. (split)); index i of the block is the vertex N_k + i.\nnoncomputable def lateAdj (m k : ℕ) : Matrix (Fin (numV m - numV k)) (Fin (numV m - numV k)) ℝ :=\n  fun i j => if adjRel m (numV k + i) (numV k + j) then 1 else 0\n\n-- Euclidean operator norm of a real matrix (as a map between Euclidean spaces)\nnoncomputable def opNorm {n p : ℕ} (M : Matrix (Fin n) (Fin p) ℝ) : ℝ :=\n  ‖LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)‖\n\n-- Lemma 3 (lem:norms)\ndef wishpool_target_prop : Prop :=\n  ∀ m k : ℕ, k < m →\n    opNorm (adjMat k) ≤ 6 * (2 : ℝ) ^ ((k : ℝ) / 2) ∧\n    opNorm (lateAdj m k) / (2 : ℝ) ^ ((m : ℝ) / 2)\n      ≤ 3 * Real.sqrt 2 * (2 : ℝ) ^ (-(k : ℝ) / 2)\n",
+   "target_sha256": "ac1763158591910965db761a1872dc4e8aef0f333fd36a1d087883a64d5bc43b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ac1763158591910965db761a1872dc4e8aef0f333fd36a1d087883a64d5bc43b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:04:35.661139388Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_m$, $A_k$ as in c1. With $H=V(G_k)$ and $L=V(G_m)\\setminus H$, $C_{m,k}$ is the adjacency matrix of $G_m$ induced on $L$. All norms are Euclidean operator norms.",
+     "domains": "$m,k$ natural numbers.",
+     "quantifiers": "For all $m,k$ with $0\\le k<m$.",
+     "assumptions": "$k<m$.",
+     "conclusions": "$\\|A_k\\|\\le6\\cdot2^{k/2}$ and $\\|C_{m,k}\\|/2^{m/2}\\le3\\sqrt2\\cdot2^{-k/2}$.",
+     "boundaries": "$k=0$ included (the source notes the indegree bound holds including $k=0$).",
+     "nonvacuity": "Any $k<m$, e.g. $k=0,m=1$; $L$ is nonempty since $N_m>N_k$.",
+     "why_useful": "Bounds the block-diagonal perturbation in $A_m=P_{m,k}+\\operatorname{diag}(A_k,C_{m,k})$, so the extreme spectrum of $A_m$ is governed by the dilation $P_{m,k}$.",
+     "prerequisites": "Degree formulas (eq. degrees, innerdegree); the orientation bound $\\|C\\|\\le2\\sqrt{pq}$ for graphs with outdegrees $\\le p$ and indegrees $\\le q$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Operator-norm bounds for the early adjacency and the late block",
+     "statement": "Let $G_m$ be the inner-face Apollonian networks ($G_0$ a plane $K_4$ with outer vertices $a,b,c$ and centre $o$; $G_{m+1}$ inserts a vertex in each inner triangular face joined to its three corners, keeping old edges, outer face never subdivided), and $A_k$ the 0/1 adjacency matrix of $G_k$. For $0\\le k<m$ regard $V(G_k)\\subseteq V(G_m)$, let $L=V(G_m)\\setminus V(G_k)$ and let $C_{m,k}$ be the adjacency matrix of $G_m$ induced on $L$. With Euclidean operator norms, $\\|A_k\\|\\le6\\cdot2^{k/2}$ and $\\|C_{m,k}\\|/2^{m/2}\\le3\\sqrt2\\cdot2^{-k/2}$.",
+     "motivation": "These bounds show that the block-diagonal perturbation $\\operatorname{diag}(A_k,C_{m,k})$ of $A_m$ is negligible relative to $2^{m/2}$, so the extreme spectrum is governed by the old-to-late block.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Lemma 3 of the note), using the orientation-based norm bound $\\|C\\|\\le2\\sqrt{pq}$ for graphs with outdegrees at most $p$ and indegrees at most $q$.",
+     "contribution": "Orient the edges of the relevant graph so that outdegrees and indegrees are controlled by the explicit degree formulas of the networks. The bound $\\|C\\|\\le2\\sqrt{pq}$ then yields both estimates, including the case $k=0$."
+    },
+    "zh": {
+     "title": "早期邻接矩阵与后期块的算子范数界",
+     "statement": "设 $G_m$ 为内部面 Apollonian 网络（$G_0$ 为平面 $K_4$，外部顶点 $a,b,c$，中心 $o$；$G_{m+1}$ 在每个内部三角形面中插入一个顶点并与其三个顶点相连，保留旧边，外部面从不细分），$A_k$ 为 $G_k$ 的 0/1 邻接矩阵。对 $0\\le k<m$，把 $V(G_k)$ 视作 $V(G_m)$ 的子集，令 $L=V(G_m)\\setminus V(G_k)$，$C_{m,k}$ 为 $G_m$ 在 $L$ 上的诱导邻接矩阵。取欧氏算子范数，则 $\\|A_k\\|\\le6\\cdot2^{k/2}$，且 $\\|C_{m,k}\\|/2^{m/2}\\le3\\sqrt2\\cdot2^{-k/2}$。",
+     "motivation": "这些界说明 $A_m$ 的分块对角扰动 $\\operatorname{diag}(A_k,C_{m,k})$ 相对于 $2^{m/2}$ 可以忽略，因此极端谱由旧点到后期点的块决定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（文中引理 3），使用了基于定向的范数界：若图的出度至多为 $p$、入度至多为 $q$，则 $\\|C\\|\\le2\\sqrt{pq}$。",
+     "contribution": "对相关图的边定向，使出度与入度由网络的显式度公式控制。再由 $\\|C\\|\\le2\\sqrt{pq}$ 得到两个估计，包括 $k=0$ 的情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary in spirit, but it needs the degree formulas and the orientation norm lemma.",
+     "zh": "思路较初等，但需要度公式与定向范数引理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Because new vertices get labels starting at N_s, V(G_k)={0..N_k-1} inside G_m, so `lateAdj m k` (entries adjRel m (N_k+i) (N_k+j) on Fin (N_m-N_k)) is exactly C_{m,k}, the adjacency induced on L. `opNorm` is the operator norm of toEuclideanLin, i.e. the Euclidean operator norm the note uses. Both inequalities ‖A_k‖ ≤ 6·2^{k/2} and ‖C_{m,k}‖/2^{m/2} ≤ 3√2·2^{-k/2} are stated under exactly k<m, and k=0 is included."
+   },
+   "provenance": {
+    "whole_key": "2ee5f3a4c19b29e6a21c22e150fb4195943c719963a5a2655fbbffee0ebf728a",
+    "child_key": "dd1a4b9535d50eb7e4b0c9e05d47ae4236ae321cdf8b1348f42353591d9556f2",
+    "whole_proposal_sha256": "3b2cd50260240ff9138de954dbbe400afbd04245f54e20168ac4d36088aaee54",
+    "whole_audit_sha256": "11714952906beacee3ff3b2cc58679b80fab26ee5b246865d4ed51dd8d8db9b7",
+    "proposal_sha256": "6c14ba0000aecc07cca8646b3dba786d023d3d4e18428a2b5271fb526b796184",
+    "audit_sha256": "406107eae7f1c17d8c100ed75a9260bf0c39e8688d08f683523f9ab391da583b"
+   }
+  },
+  {
+   "id": "direct-a077f364a2144a8d91107ee3",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/apollonian-note/note.tex",
+    "sha256": "196dad33910384199f138cb84d254d0d985750ce1a347d034778e510f2c08be2",
+    "bytes": 17332,
+    "locator": "quote_1: bytes 7213..7363 sha256 971b6c67b00d86c7700500e3d331512a3ec15af667989c4e6aad4d4f01b9f24d; quote_2: bytes 6735..7060 sha256 802a44076d64cc910fabcd342ef5385cfa7c14c68e9c6068e79498465348d3c7"
+   },
+   "lean": "import Mathlib\n\n-- Inner-face Apollonian stages (note.tex, Section 1). Vertices are natural numbers;\n-- seed G_0: outer vertices a=0, b=1, c=2 and centre o=3, edges of K_4, inner faces\n-- {a,b,o}, {b,c,o}, {a,c,o}.  The outer face {a,b,c} is never subdivided.\n-- `subdivide w F` inserts the new vertex w+i into the i-th inner face (x,y,z) of F,\n-- joins it to x, y, z and replaces the face by its three children.\ndef subdivide : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | _, [] => ([], [])\n  | w, (x, y, z) :: rest =>\n    let p := subdivide (w + 1) rest\n    ((x, y, w) :: (y, z, w) :: (x, z, w) :: p.1, (w, x) :: (w, y) :: (w, z) :: p.2)\n\n-- stage m = (N_m, inner faces of G_m, edge list of G_m); vertices of G_m are 0..N_m-1,\n-- and the vertices of G_k (k ≤ m) are exactly 0..N_k-1.\ndef stage : ℕ → ℕ × List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | 0 => (4, [(0, 1, 3), (1, 2, 3), (0, 2, 3)], [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)])\n  | m + 1 =>\n    let s := stage m\n    let p := subdivide s.1 s.2.1\n    (s.1 + s.2.1.length, p.1, s.2.2 ++ p.2)\n\n-- N_m = |V(G_m)|\ndef numV (m : ℕ) : ℕ := (stage m).1\n\n-- adjacency of u and v in G_m\nabbrev adjRel (m u v : ℕ) : Prop := (u, v) ∈ (stage m).2.2 ∨ (v, u) ∈ (stage m).2.2\n\n-- vertex v is a corner of the triangular face f\nabbrev inFace (v : ℕ) (f : ℕ × ℕ × ℕ) : Prop := f.1 = v ∨ f.2.1 = v ∨ f.2.2 = v\n\n-- B_{m,k}: old-to-late adjacency, rows H = V(G_k) = {0..N_k-1},\n-- columns L = V(G_m) \\ V(G_k), column j being the vertex N_k + j (eq. (split)).\nnoncomputable def oldLate (m k : ℕ) : Matrix (Fin (numV k)) (Fin (numV m - numV k)) ℝ :=\n  fun i j => if adjRel m i (numV k + j) then 1 else 0\n\n-- Q_{m,k} = 2^{-m} B_{m,k} B_{m,k}^T\nnoncomputable def gramQ (m k : ℕ) : Matrix (Fin (numV k)) (Fin (numV k)) ℝ :=\n  ((2 : ℝ) ^ m)⁻¹ • (oldLate m k * (oldLate m k).transpose)\n\n-- f_k(v): number of inner faces of G_k incident with v\ndef faceCount (k v : ℕ) : ℕ := (stage k).2.1.countP (fun f => decide (inFace v f))\n\n-- D_k = diag(2^{-k} f_k(v) : v ∈ H)\nnoncomputable def diagD (k : ℕ) : Matrix (Fin (numV k)) (Fin (numV k)) ℝ :=\n  Matrix.diagonal (fun v => ((2 : ℝ) ^ k)⁻¹ * (faceCount k v : ℝ))\n\n-- F_k: zero diagonal; F_k(u,v), u ≠ v, is the number of inner faces of G_k containing u and v\nnoncomputable def pairF (k : ℕ) : Matrix (Fin (numV k)) (Fin (numV k)) ℝ :=\n  fun u v => if u = v then 0 else\n    (((stage k).2.1.countP (fun f => decide (inFace u f ∧ inFace v f)) : ℕ) : ℝ)\n\n-- Euclidean operator norm of a real matrix\nnoncomputable def opNorm {n p : ℕ} (M : Matrix (Fin n) (Fin p) ℝ) : ℝ :=\n  ‖LinearMap.toContinuousLinearMap (Matrix.toEuclideanLin M)‖\n\n-- Lemma 4 (lem:gram), with t = m - k (k < m, so no truncation)\ndef wishpool_target_prop : Prop :=\n  ∀ m k : ℕ, k < m →\n    gramQ m k = (1 - ((2 : ℝ) ^ (m - k))⁻¹) • diagD k\n                  + (((m - k : ℕ) : ℝ) * ((2 : ℝ) ^ m)⁻¹) • pairF k ∧\n    opNorm (gramQ m k - diagD k) ≤ 3 * (1 + 2 * ((m - k : ℕ) : ℝ)) * ((2 : ℝ) ^ (m - k))⁻¹\n",
+   "target_sha256": "72a0c1beacd89c72bde95e7a84479d7336210482592de73defb1dba6d42733f1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "72a0c1beacd89c72bde95e7a84479d7336210482592de73defb1dba6d42733f1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:04:47.971818212Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_m$ as in c1; $H=V(G_k)$, $L=V(G_m)\\setminus H$, $B_{m,k}$ the $H\\times L$ adjacency block of $G_m$. $f_k(v)$: number of inner faces of $G_k$ incident with $v$. $F_k$: symmetric, zero diagonal, $F_k(u,v)$ = number of inner faces of $G_k$ containing both $u\\ne v$. $D_k=\\operatorname{diag}(2^{-k}f_k(v))$, $Q_{m,k}=2^{-m}B_{m,k}B_{m,k}^T$. Norm = Euclidean operator norm.",
+     "domains": "$m,k$ natural numbers, $t=m-k$ positive integer.",
+     "quantifiers": "For all $m,k$ with $0\\le k<m$.",
+     "assumptions": "$0\\le k<m$ (the standing assumption of Section 2 where $Q_{m,k}$ is defined).",
+     "conclusions": "The matrix identity $Q_{m,k}=(1-2^{-t})D_k+t\\,2^{-m}F_k$ and $\\|Q_{m,k}-D_k\\|\\le3(1+2t)2^{-t}$.",
+     "boundaries": "$t=1$ and $k=0$ included.",
+     "nonvacuity": "Any $k<m$; verify.py checks the exact integer identity for 26 cutoff–stage pairs.",
+     "why_useful": "Shows that the normalized Gram matrix of the old-to-late block converges to the explicit diagonal $D_k$, whose decreasing entries are $d_1,\\dots,d_{N_k}$; this identifies the limiting extreme spectrum.",
+     "prerequisites": "Face-count recurrences (each inner face splits into three; pair-face counts preserved), $f_k(v)\\le3\\cdot2^k$, row sums of $F_k$ equal to $2f_k(v)$, the row-sum bound for symmetric nonnegative matrices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact cutoff Gram identity and its norm estimate",
+     "statement": "Let $G_m$ be the inner-face Apollonian networks ($G_0$ a plane $K_4$ with outer vertices $a,b,c$ and centre $o$; $G_{m+1}$ inserts a vertex in each inner triangular face joined to its three corners, keeping old edges, outer face never subdivided). For $0\\le k<m$ let $H=V(G_k)$, $L=V(G_m)\\setminus H$ and let $B_{m,k}$ be the $H\\times L$ adjacency block of $G_m$. Let $f_k(v)$ be the number of inner faces of $G_k$ incident with $v$, and let $F_k$ be the symmetric zero-diagonal matrix with $F_k(u,v)$ equal to the number of inner faces of $G_k$ containing both $u\\ne v$. Put $D_k=\\operatorname{diag}(2^{-k}f_k(v):v\\in H)$ and $Q_{m,k}=2^{-m}B_{m,k}B_{m,k}^T$. With $t=m-k$: $Q_{m,k}=(1-2^{-t})D_k+t\\,2^{-m}F_k$ and $\\|Q_{m,k}-D_k\\|\\le3(1+2t)2^{-t}$ (Euclidean operator norm).",
+     "motivation": "It shows that the normalized Gram matrix of the old-to-late block converges to the explicit diagonal matrix $D_k$, whose decreasing entries are $d_1,\\dots,d_{N_k}$; this identifies the limiting extreme spectrum.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (Lemma 4 of the note); the note's verify.py checks the identity in exact integer arithmetic for 26 cutoff–stage pairs.",
+     "contribution": "Count common neighbours in $L$ via face recurrences: each inner face splits into three, and pair-face counts are preserved. This gives the exact identity. The norm estimate follows from $f_k(v)\\le3\\cdot2^k$, row sums of $F_k$ equal to $2f_k(v)$, and the row-sum bound for symmetric nonnegative matrices."
+    },
+    "zh": {
+     "title": "精确的截断 Gram 恒等式及其范数估计",
+     "statement": "设 $G_m$ 为内部面 Apollonian 网络（$G_0$ 为平面 $K_4$，外部顶点 $a,b,c$，中心 $o$；$G_{m+1}$ 在每个内部三角形面中插入一个顶点并与其三个顶点相连，保留旧边，外部面从不细分）。对 $0\\le k<m$，令 $H=V(G_k)$，$L=V(G_m)\\setminus H$，$B_{m,k}$ 为 $G_m$ 的 $H\\times L$ 邻接块。令 $f_k(v)$ 为 $G_k$ 中与 $v$ 关联的内部面个数，$F_k$ 为对角线为零的对称矩阵，其中 $F_k(u,v)$（$u\\ne v$）为 $G_k$ 中同时含 $u,v$ 的内部面个数。令 $D_k=\\operatorname{diag}(2^{-k}f_k(v):v\\in H)$，$Q_{m,k}=2^{-m}B_{m,k}B_{m,k}^T$。记 $t=m-k$，则 $Q_{m,k}=(1-2^{-t})D_k+t\\,2^{-m}F_k$，且 $\\|Q_{m,k}-D_k\\|\\le3(1+2t)2^{-t}$（欧氏算子范数）。",
+     "motivation": "它表明旧点到后期点的块的归一化 Gram 矩阵收敛到显式对角矩阵 $D_k$，其递减对角元为 $d_1,\\dots,d_{N_k}$；由此确定极限的极端谱。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（文中引理 4）；文中的 verify.py 对 26 组截断–阶段组合用精确整数运算验证了该恒等式。",
+     "contribution": "通过面的递推（每个内部面分裂为三个，面对计数保持不变）计算 $L$ 中的公共邻点，得到精确恒等式。范数估计由 $f_k(v)\\le3\\cdot2^k$、$F_k$ 的行和等于 $2f_k(v)$ 以及对称非负矩阵的行和界得到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained combinatorial face-counting identity with a short norm estimate, a good entry point.",
+     "zh": "这是一个自成一体的组合计数恒等式，范数估计很短，是很好的入门点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "B_{m,k} (`oldLate`), Q_{m,k}=2^{-m}BB^T, f_k (number of inner faces of G_k with v as a corner), D_k=diag(2^{-k}f_k) and F_k (zero diagonal, off-diagonal entries count the inner faces containing both u and v) all match the Section 3 definitions, with the stage-k face list being exactly the inner faces of G_k. The identity Q=(1-2^{-t})D_k + t·2^{-m}F_k and the bound ‖Q-D_k‖ ≤ 3(1+2t)2^{-t} are stated for all k<m, with 2^{-t} written as ((2:ℝ)^(m-k))⁻¹, and the ℕ exponent is exact because k<m. A direct check of the diagonal, (2^t-1)f_k/2^m = (1-2^{-t})2^{-k}f_k, and of the off-diagonal, t·F_k/2^m, confirms that the encoding is the source's identity."
+   },
+   "provenance": {
+    "whole_key": "2ee5f3a4c19b29e6a21c22e150fb4195943c719963a5a2655fbbffee0ebf728a",
+    "child_key": "bf4d75445f2da9c91c6ce0b50a1679e20dba9a590efd8a6ddfefd425f4d9ff64",
+    "whole_proposal_sha256": "3b2cd50260240ff9138de954dbbe400afbd04245f54e20168ac4d36088aaee54",
+    "whole_audit_sha256": "11714952906beacee3ff3b2cc58679b80fab26ee5b246865d4ed51dd8d8db9b7",
+    "proposal_sha256": "c529bd1c4208803e643c4a28af09907b2129c8dbe3f1494368f477c5e9440017",
+    "audit_sha256": "7c9fe12820554e4e70c11ae6722ba6c02ff0878ac8d005163874490e1d9bd7d8"
+   }
+  },
+  {
+   "id": "direct-85be35e076d3cb052fc2a568",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/apollonian-note/note.tex",
+    "sha256": "196dad33910384199f138cb84d254d0d985750ce1a347d034778e510f2c08be2",
+    "bytes": 17332,
+    "locator": "quote_1: bytes 11782..12012 sha256 2e1d296fe215edaf107dbd45e10914bd381a9ae78c3bc1301a13d730000dd618"
+   },
+   "lean": "import Mathlib\n\n-- Inner-face Apollonian stages (note.tex, Section 1). Vertices are natural numbers;\n-- seed G_0: outer vertices a=0, b=1, c=2 and centre o=3, edges of K_4, inner faces\n-- {a,b,o}, {b,c,o}, {a,c,o}.  The outer face {a,b,c} is never subdivided.\n-- `subdivide w F` inserts the new vertex w+i into the i-th inner face (x,y,z) of F,\n-- joins it to x, y, z and replaces the face by its three children.\ndef subdivide : ℕ → List (ℕ × ℕ × ℕ) → List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | _, [] => ([], [])\n  | w, (x, y, z) :: rest =>\n    let p := subdivide (w + 1) rest\n    ((x, y, w) :: (y, z, w) :: (x, z, w) :: p.1, (w, x) :: (w, y) :: (w, z) :: p.2)\n\n-- stage m = (N_m, inner faces of G_m, edge list of G_m); vertices of G_m are 0..N_m-1.\ndef stage : ℕ → ℕ × List (ℕ × ℕ × ℕ) × List (ℕ × ℕ)\n  | 0 => (4, [(0, 1, 3), (1, 2, 3), (0, 2, 3)], [(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)])\n  | m + 1 =>\n    let s := stage m\n    let p := subdivide s.1 s.2.1\n    (s.1 + s.2.1.length, p.1, s.2.2 ++ p.2)\n\n-- N_m = |V(G_m)|\ndef numV (m : ℕ) : ℕ := (stage m).1\n\n-- adjacency of u and v in G_m\nabbrev adjRel (m u v : ℕ) : Prop := (u, v) ∈ (stage m).2.2 ∨ (v, u) ∈ (stage m).2.2\n\n-- A_m, the ordinary unweighted adjacency matrix of G_m\nnoncomputable def adjMat (m : ℕ) : Matrix (Fin (numV m)) (Fin (numV m)) ℝ :=\n  fun i j => if adjRel m i j then 1 else 0\n\n-- θ_r(G_m): r-th largest eigenvalue of A_m with multiplicity (r ≥ 1), taken as the\n-- r-th entry of the decreasingly sorted multiset of real roots of the characteristic\n-- polynomial (A_m is real symmetric, so its charpoly splits over ℝ).\nnoncomputable def theta (m r : ℕ) : ℝ :=\n  (((adjMat m).charpoly.roots).sort (· ≥ ·)).getD (r - 1) 0\n\n-- Δ_r(G_m): r-th largest vertex degree of G_m, with multiplicity (r ≥ 1); the degree\n-- of v is the row sum of A_m at v.\nnoncomputable def degRank (m r : ℕ) : ℝ :=\n  ((Finset.univ.val.map (fun i : Fin (numV m) => ∑ j, adjMat m i j)).sort (· ≥ ·)).getD (r - 1) 0\n\n-- Corollary 5 (cor:degrees); \"fixed r\" ranges over positive integers.\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 1 ≤ r →\n    Filter.Tendsto (fun m : ℕ => theta m r / Real.sqrt (degRank m r)) Filter.atTop (nhds 1) ∧\n    Filter.Tendsto (fun m : ℕ => theta m (numV m + 1 - r) / Real.sqrt (degRank m r))\n      Filter.atTop (nhds (-1))\n",
+   "target_sha256": "6feb9da34eb3584094fc0487ea55ba10b0fc81fea42d473d682b37ce68030a38",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6feb9da34eb3584094fc0487ea55ba10b0fc81fea42d473d682b37ce68030a38",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:04:56.931173617Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$G_m$, $N_m$, $\\theta_r(G_m)$ as in c1. $\\Delta_r(G_m)$ is the $r$-th largest vertex degree of $G_m$, with multiplicity.",
+     "domains": "$r$ positive integer, $m$ natural number.",
+     "quantifiers": "For every fixed $r\\ge1$, as $m\\to\\infty$.",
+     "assumptions": "None beyond $r\\ge1$ fixed (ranks are positive throughout the note).",
+     "conclusions": "$\\theta_r(G_m)/\\sqrt{\\Delta_r(G_m)}\\to1$ and $\\theta_{N_m+1-r}(G_m)/\\sqrt{\\Delta_r(G_m)}\\to-1$.",
+     "boundaries": "$r=1$ included (central degree $3\\cdot2^m$). For small $m$ with $N_m<r$ the quantities are irrelevant since only the limit matters.",
+     "nonvacuity": "No hypotheses beyond $r\\ge1$; degrees are given explicitly in eqs. (degrees),(innerdegree).",
+     "why_useful": "A deterministic counterpart of the Frieze–Tsourakakis square-root-of-degree relation for random Apollonian networks; confirms the source's observation that $\\theta_1^2$ follows the central degree.",
+     "prerequisites": "Theorem 1 (c1) and the degree formulas giving $2^{-m}\\Delta_r(G_m)\\to d_r>0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Square-root-of-degree law for Apollonian networks",
+     "statement": "Let $G_m$ be the inner-face Apollonian networks ($G_0$ a plane $K_4$ with outer vertices $a,b,c$ and centre $o$; $G_{m+1}$ inserts a vertex in each inner triangular face joined to its three corners, keeping old edges, outer face never subdivided), with adjacency eigenvalues $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$. Let $\\Delta_r(G_m)$ be the $r$-th largest vertex degree of $G_m$, with multiplicity. For every fixed $r\\ge1$, as $m\\to\\infty$, $\\theta_r(G_m)/\\sqrt{\\Delta_r(G_m)}\\to1$ and $\\theta_{N_m+1-r}(G_m)/\\sqrt{\\Delta_r(G_m)}\\to-1$.",
+     "motivation": "It is a deterministic counterpart of the Frieze–Tsourakakis square-root-of-degree relation for random Apollonian networks, and confirms that $\\theta_1^2$ follows the central degree.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The analogous random-model result is Theorem 2 of Frieze and Tsourakakis.",
+     "contribution": "By the degree formulas, $2^{-m}\\Delta_r(G_m)\\to d_r>0$. Dividing the limits of c1 by $\\sqrt{d_r}$ then gives ratios tending to $\\pm1$."
+    },
+    "zh": {
+     "title": "Apollonian 网络的度的平方根律",
+     "statement": "设 $G_m$ 为内部面 Apollonian 网络（$G_0$ 为平面 $K_4$，外部顶点 $a,b,c$，中心 $o$；$G_{m+1}$ 在每个内部三角形面中插入一个顶点并与其三个顶点相连，保留旧边，外部面从不细分），邻接特征值为 $\\theta_1(G_m)\\ge\\dots\\ge\\theta_{N_m}(G_m)$。令 $\\Delta_r(G_m)$ 为 $G_m$ 中第 $r$ 大的顶点度（计重数）。对每个固定的 $r\\ge1$，当 $m\\to\\infty$ 时，$\\theta_r(G_m)/\\sqrt{\\Delta_r(G_m)}\\to1$，且 $\\theta_{N_m+1-r}(G_m)/\\sqrt{\\Delta_r(G_m)}\\to-1$。",
+     "motivation": "这是 Frieze–Tsourakakis 关于随机 Apollonian 网络的“度的平方根关系”的确定性类比，并印证了 $\\theta_1^2$ 跟随中心顶点的度。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。随机模型的类似结果见 Frieze 与 Tsourakakis 的定理 2。",
+     "contribution": "由度公式，$2^{-m}\\Delta_r(G_m)\\to d_r>0$。将 c1 的极限除以 $\\sqrt{d_r}$，即得比值趋于 $\\pm1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1 together with the degree asymptotics.",
+     "zh": "是 c1 加上度渐近的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-6b20e7e561553a67420f950e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`degRank m r` is the (r-1)-th entry of the decreasingly sorted multiset of row sums of the 0/1 adjacency matrix, which is the r-th largest degree with multiplicity, as in the corollary. Both limits θ_r/√Δ_r → 1 and θ_{N_m+1-r}/√Δ_r → -1 are stated for every r ≥ 1, matching 'for every fixed r' given that ranks are positive throughout the note. Degrees are positive, so the real division and sqrt do not create artefacts, and the ℕ-subtraction index is exact for all large m."
+   },
+   "provenance": {
+    "whole_key": "2ee5f3a4c19b29e6a21c22e150fb4195943c719963a5a2655fbbffee0ebf728a",
+    "child_key": "5db1a89c6defd463f94b4655778abcbcb3b087816152ac365e2f25eac0ca313d",
+    "whole_proposal_sha256": "3b2cd50260240ff9138de954dbbe400afbd04245f54e20168ac4d36088aaee54",
+    "whole_audit_sha256": "11714952906beacee3ff3b2cc58679b80fab26ee5b246865d4ed51dd8d8db9b7",
+    "proposal_sha256": "872b910fabce5337c640bdccb4ce6480dd87596f2a1d22ae1eac4048c8eed04d",
+    "audit_sha256": "ac8a766909dfd56c45f72d7ca9c35794d5fa98a8c40a849251b25ac570511844"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

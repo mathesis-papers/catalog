@@ -1,0 +1,516 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "banica-ozteke-pittau-2018-truncation-isolation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24411965-extending-banica-ozteke-pittau-s-fourier-defect-theory-a-correction-to",
+  "revision": "486d5eba39fccc981af1c1351d29047bcb4443f5",
+  "tree": "0be163a935408f30d8335134e3e5efcfb80ea13d"
+ },
+ "archive_sha256": "2bebafdecb407d08b4d070681173db44ab691a8d9526623279f19939ed622394",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24411965\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24411966\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15473, \"sha256\": \"2bebafdecb407d08b4d070681173db44ab691a8d9526623279f19939ed622394\", \"url\": \"/api/v1/collected-papers/banica-ozteke-pittau-2018-truncation-isolation/files/source?version=2\"}, \"work\": \"banica-ozteke-pittau-2018-truncation-isolation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-cc476d012168a0fed22e9414",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 3498..3854 sha256 9df4875fcbfbcf37fefe3e407cccba5273a74bbd60de2efd4491a17236327a25; quote_2: bytes 6791..6870 sha256 2cd493473bc96918ba3873385f7cb9b42d2930f4ee95db0b970ccd7f1aa528dc"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Partial Hadamard matrix (BOP Definition 1.1, note §1): unit-modulus entries,\n-- pairwise orthogonal rows.\ndef IsPartialHadamard {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  (∀ s j, ‖H s j‖ = 1) ∧ ∀ s t, s ≠ t → ∑ j, H s j * starRingEnd ℂ (H t j) = 0\n\n-- Isolation (note §1): \"isolation after multiplication of rows and columns by\n-- unit scalars\": every partial Hadamard matrix close enough to H is obtained\n-- from H by multiplying rows and columns by unit scalars.\ndef IsIsolated {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  ∃ ε : ℝ, 0 < ε ∧ ∀ K : ι → κ → ℂ, IsPartialHadamard K → (∀ s j, ‖K s j - H s j‖ < ε) →\n    ∃ a : ι → ℂ, ∃ b : κ → ℂ, (∀ s, ‖a s‖ = 1) ∧ (∀ j, ‖b j‖ = 1) ∧\n      ∀ s j, K s j = a s * b j * H s j\n\n-- Prime Fourier truncation F_{S,p} = (ζ^{sj})_{s ∈ S, j ∈ Z/pZ}, ζ = exp(2πi/p) (note §1).\nnoncomputable def fourierTrunc (p : ℕ) (S : Finset (Fin p)) : S → Fin p → ℂ :=\n  fun s j => Complex.exp (2 * Real.pi * Complex.I / (p : ℂ)) ^ ((s : Fin p).val * j.val)\n\n-- Phase coordinates H(θ)_{sj} = F_{sj} e^{iθ_{sj}} (note §2).\nnoncomputable def phaseMatrix {ι κ : Type} (F : ι → κ → ℂ) (θ : ι → κ → ℝ) : ι → κ → ℂ :=\n  fun s j => F s j * Complex.exp (Complex.I * ((θ s j : ℝ) : ℂ))\n\n-- Zeros of the orthogonality map inside the dephased slice\n-- V = {θ : θ_{s j0} = θ_{s0 j} = 0} (note §3).\ndef dephasedZeroSet {ι κ : Type} [Fintype κ] (F : ι → κ → ℂ) (s0 : ι) (j0 : κ) :\n    Set (ι → κ → ℝ) :=\n  {θ | (∀ s, θ s j0 = 0) ∧ (∀ j, θ s0 j = 0) ∧ IsPartialHadamard (phaseMatrix F θ)}\n\n-- \"a neighborhood of x in Z is a real-analytic manifold of dimension D\":\n-- some neighborhood U ∩ Z is the image of an open W ⊆ ℝ^D under a real-analytic\n-- immersion φ which is a homeomorphism onto U ∩ Z (an analytic chart).\ndef IsLocalAnalyticManifoldOfDim {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    (Z : Set E) (x : E) (D : ℕ) : Prop :=\n  ∃ U ∈ nhds x, ∃ W : Set (Fin D → ℝ), IsOpen W ∧\n    ∃ φ : (Fin D → ℝ) → E, ∃ g : E → (Fin D → ℝ),\n      AnalyticOnNhd ℝ φ W ∧ φ '' W = U ∩ Z ∧ (∀ y ∈ W, g (φ y) = y) ∧\n      ContinuousOn g (U ∩ Z) ∧ ∀ y ∈ W, Function.Injective (fderiv ℝ φ y)\n\n-- Theorem 1 (thm:dimension).\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ) (hp : p.Prime) (S : Finset (Fin p)), S.Nonempty → S ≠ Finset.univ →\n    (∀ s0 : S, IsLocalAnalyticManifoldOfDim\n        (dephasedZeroSet (fourierTrunc p S) s0 ⟨0, hp.pos⟩) 0\n        ((S.card - 1) * (p - S.card - 1))) ∧\n    ((2 ≤ S.card ∧ S.card ≤ p - 2) → ¬ IsIsolated (fourierTrunc p S)) ∧\n    ((S.card = 1 ∨ S.card = p - 1) → IsIsolated (fourierTrunc p S))\n",
+   "target_sha256": "334984dbd42490b0cde07869cc961336141a5438d51b8bef2492a037e7fcbb3c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "334984dbd42490b0cde07869cc961336141a5438d51b8bef2492a037e7fcbb3c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:21.978124852Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\zeta=e^{2\\pi i/p}$; for $\\varnothing\\ne S\\subseteq\\mathbb Z/p$, $m=|S|$, $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$. A partial Hadamard matrix is a rectangular complex matrix with unit-modulus entries and pairwise orthogonal rows ($\\sum_j H_{sj}\\overline{H_{tj}}=0$ for $s\\ne t$). Phase coordinates: $H(\\theta)_{sj}=\\zeta^{sj}e^{i\\theta_{sj}}$, $\\theta\\in\\mathbb R^{S\\times\\mathbb Z/p}$. Dephased slice relative to a fixed $s_0\\in S$ and column 0: $V=\\{\\theta:\\theta_{s0}=\\theta_{s_0j}=0\\ \\forall s,j\\}$. The local dephased space is $\\{\\theta\\in V: H(\\theta)\\text{ partial Hadamard}\\}$ near $\\theta=0$. 'A neighborhood is a real-analytic manifold of dimension D' means: for some neighborhood U of 0, $U\\cap Z$ is the image of an open $W\\subseteq\\mathbb R^D$ under a real-analytic immersion that is a homeomorphism onto $U\\cap Z$. Isolated: there is a neighborhood of $F_{S,p}$ in which every partial Hadamard matrix is obtained from $F_{S,p}$ by multiplying rows and columns by unit scalars (the note: 'Isolation means isolation after multiplication of rows and columns by unit scalars').",
+     "domains": "$p\\in\\mathbb N$ prime; $S\\subseteq\\mathbb Z/p$ (encoded as Finset (Fin p)); $s_0\\in S$; $\\theta$ ranges over real arrays indexed by $S\\times\\mathbb Z/p$; $D(m,p)=(m-1)(p-m-1)\\in\\mathbb N$ (nonnegative since $1\\le m\\le p-1$).",
+     "quantifiers": "For every prime p, every S with $\\varnothing\\ne S\\ne\\mathbb Z/p$: (for every choice of base row $s_0\\in S$, the local dephased zero set at 0 is an analytic manifold of dimension D(m,p)) and (if $2\\le m\\le p-2$ then $F_{S,p}$ is not isolated) and (if m=1 or m=p-1 then $F_{S,p}$ is isolated).",
+     "assumptions": "p prime; S nonempty and a proper subset of $\\mathbb Z/p$.",
+     "conclusions": "Near 0, the set of $\\theta$ in the dephased slice V with $H(\\theta)$ partial Hadamard is a real-analytic manifold of dimension $(m-1)(p-m-1)$; consequently $F_{S,p}$ is non-isolated for $2\\le m\\le p-2$ and isolated for $m\\in\\{1,p-1\\}$.",
+     "boundaries": "m=1 and m=p−1 give dimension 0 (isolated point); m=p (S full) is excluded here and handled in c4. For p=2,3 the range $2\\le m\\le p-2$ is empty. The empty S is excluded.",
+     "nonvacuity": "For every prime p ≥ 2, S = {0} satisfies the hypotheses; for p ≥ 5 any S of size p−2 gives positive dimension p−3 (Corollary 2). The base point θ=0 lies in the zero set since $F_{S,p}$ is partial Hadamard (§1, geometric series), so the chart is nonempty.",
+     "why_useful": "Determines the actual local geometry (not just the linearised dimension) of the partial-Hadamard variety at every proper prime Fourier truncation; this sharp replacement refutes BOP Conjecture 1.14 and confirms the $F_{p-1,p}$ isolation suggestion.",
+     "prerequisites": "Lemma 3 (surjectivity of J, c3); decomposition $\\mathbb R^{S\\times\\mathbb Z/p}=V\\oplus T$ with T the trivial row/column phases; real-analytic implicit-function theorem; BOP's Fourier tangent-space description (Prop. 1.10, Thm. 1.13)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Local geometry of proper prime Fourier truncations",
+     "statement": "Let $\\zeta=e^{2\\pi i/p}$ and, for $\\varnothing\\ne S\\subseteq\\mathbb Z/p$ with $m=|S|$, let $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$ be the row truncation of the prime Fourier matrix. Write $H(\\theta)_{sj}=\\zeta^{sj}e^{i\\theta_{sj}}$ with $\\theta\\in\\mathbb R^{S\\times\\mathbb Z/p}$; fix $s_0\\in S$ and use the dephased slice $V=\\{\\theta:\\theta_{s0}=\\theta_{s_0j}=0\\ \\forall s,j\\}$. A partial Hadamard matrix has unit-modulus entries and pairwise orthogonal rows. Theorem: if $p$ is prime and $S$ is nonempty and proper, then near $\\theta=0$ the set $\\{\\theta\\in V: H(\\theta)\\text{ partial Hadamard}\\}$ is a real-analytic manifold of dimension $D(m,p)=(m-1)(p-m-1)$ (the image of an open subset of $\\mathbb R^D$ under a real-analytic immersion that is a homeomorphism onto its image). Consequently $F_{S,p}$ is non-isolated (up to multiplying rows and columns by unit scalars) when $2\\le m\\le p-2$, and isolated when $m=1$ or $m=p-1$.",
+     "motivation": "Banica–Özteke–Pittau studied isolated partial Hadamard matrices and the defect (the dimension of the tangent space). The defect only bounds the true local dimension; this result determines the actual local geometry of the partial Hadamard variety at every proper prime Fourier truncation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending the Fourier tangent-space description of Banica–Özteke–Pittau (Prop. 1.10, Thm. 1.13 of arXiv:1706.00986) and the defect theory of Tadej–Życzkowski and Banica. It confirms the suggestion on the isolation of $F_{p-1,p}$ and refutes their Conjecture 1.14.",
+     "contribution": "Split the ambient space as $V\\oplus T$, where $T$ consists of the trivial row/column phases. The surjectivity lemma (c3) shows the orthogonality map restricted to $V$ is a regular submersion at $0$. The real-analytic implicit function theorem then gives the manifold structure, with dimension $\\dim V$ minus the real codimension, which is $(m-1)(p-m-1)$. Isolation or non-isolation follows from whether this dimension is zero."
+    },
+    "zh": {
+     "title": "素数阶 Fourier 矩阵真子行截断的局部几何",
+     "statement": "设 $\\zeta=e^{2\\pi i/p}$,对 $\\varnothing\\ne S\\subseteq\\mathbb Z/p$,$m=|S|$,令 $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$ 为素数阶 Fourier 矩阵的行截断。记 $H(\\theta)_{sj}=\\zeta^{sj}e^{i\\theta_{sj}}$,$\\theta\\in\\mathbb R^{S\\times\\mathbb Z/p}$;固定 $s_0\\in S$,取去相位切片 $V=\\{\\theta:\\theta_{s0}=\\theta_{s_0j}=0\\ \\forall s,j\\}$。部分 Hadamard 矩阵指各元素模为 1 且各行两两正交的矩阵。定理:若 $p$ 为素数,$S$ 为非空真子集,则在 $\\theta=0$ 附近,集合 $\\{\\theta\\in V: H(\\theta)\\text{ 为部分 Hadamard}\\}$ 是维数为 $D(m,p)=(m-1)(p-m-1)$ 的实解析流形(即 $\\mathbb R^D$ 的某开子集在实解析浸入下的像,且该浸入是到像的同胚)。因此当 $2\\le m\\le p-2$ 时 $F_{S,p}$ 非孤立(在行、列乘以单位复数的意义下),当 $m=1$ 或 $m=p-1$ 时孤立。",
+     "motivation": "Banica–Özteke–Pittau 研究了孤立部分 Hadamard 矩阵及亏格(defect,即切空间维数)。亏格只给出局部维数的上界;本结果确定了每个素数阶 Fourier 真截断处部分 Hadamard 簇的真实局部几何。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,推广了 Banica–Özteke–Pittau(arXiv:1706.00986 的命题 1.10、定理 1.13)的 Fourier 切空间描述以及 Tadej–Życzkowski 和 Banica 的亏格理论;它证实了关于 $F_{p-1,p}$ 孤立性的建议,并否定了其猜想 1.14。",
+     "contribution": "将环境空间分解为 $V\\oplus T$,其中 $T$ 为平凡的行/列相位。满射引理(c3)表明正交性映射在 $V$ 上限制后于 $0$ 处是正则浸没。由实解析隐函数定理得到流形结构,其维数为 $\\dim V$ 减去实余维数,即 $(m-1)(p-m-1)$。孤立与否由该维数是否为零决定。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main structural theorem and needs the implicit function theorem on top of the Fourier-analytic lemma c3.",
+     "zh": "这是核心结构定理,在傅里叶分析引理 c3 之上还需要隐函数定理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-59bda56c4b5cf897bc1e7c16"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "fourierTrunc p S s j = exp(2πi/p)^(s·j) is exactly F_{S,p}, phaseMatrix is H(θ)_{sj}=ζ^{sj}e^{iθ_{sj}}, and dephasedZeroSet imposes θ_{s,0}=0 and θ_{s0,j}=0 as in the slice V of §3. IsLocalAnalyticManifoldOfDim (analytic immersion φ on open W ⊆ ℝ^D with image U∩Z and continuous left inverse g on U∩Z, hence a homeomorphism) is a standard faithful encoding of 'a neighborhood is a real-analytic manifold of dimension D'; for D=0 it forces U∩Z={0} since 0∈Z, matching the isolated-point reading. Hypotheses p prime, S nonempty, S ≠ univ match '∅≠S⊊Z/pZ', D=(S.card-1)*(p-S.card-1) has no harmful ℕ truncation since 1≤m≤p-1, and the two 'Consequently' clauses (¬IsIsolated for 2≤m≤p-2; IsIsolated for m=1 ∨ m=p-1) are stated exactly."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "d7187e58c7594831be94aae2cb244bc98dae37237a09363280d86b1ab14729bc",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "b4bc61119b5b78782c626f79070e664aa00f9a9317c689bb539c0ae9154c0f8f",
+    "audit_sha256": "c6509959d5e23dbf07df7e2135184062b3809840024874e05ca51e2a3218d95b"
+   }
+  },
+  {
+   "id": "direct-4fcd8a41b7eafc3fe52eee76",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 3914..4104 sha256 5e18173616912f5ea71ab36f14c9774980b3ccacf5e8d99c876357366c9307b8; quote_2: bytes 2361..2506 sha256 49bba041930b8beef0af6826d55b437f00ab2e537cc7c24a9028933223550af3"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Partial Hadamard matrix (BOP Definition 1.1, note §1): unit-modulus entries,\n-- pairwise orthogonal rows.\ndef IsPartialHadamard {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  (∀ s j, ‖H s j‖ = 1) ∧ ∀ s t, s ≠ t → ∑ j, H s j * starRingEnd ℂ (H t j) = 0\n\n-- Isolation (note §1): \"isolation after multiplication of rows and columns by\n-- unit scalars\": every partial Hadamard matrix close enough to H is obtained\n-- from H by multiplying rows and columns by unit scalars.\ndef IsIsolated {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  ∃ ε : ℝ, 0 < ε ∧ ∀ K : ι → κ → ℂ, IsPartialHadamard K → (∀ s j, ‖K s j - H s j‖ < ε) →\n    ∃ a : ι → ℂ, ∃ b : κ → ℂ, (∀ s, ‖a s‖ = 1) ∧ (∀ j, ‖b j‖ = 1) ∧\n      ∀ s j, K s j = a s * b j * H s j\n\n-- Prime Fourier truncation F_{S,p} = (ζ^{sj})_{s ∈ S, j ∈ Z/pZ}, ζ = exp(2πi/p) (note §1).\nnoncomputable def fourierTrunc (p : ℕ) (S : Finset (Fin p)) : S → Fin p → ℂ :=\n  fun s j => Complex.exp (2 * Real.pi * Complex.I / (p : ℂ)) ^ ((s : Fin p).val * j.val)\n\n-- Phase coordinates H(θ)_{sj} = F_{sj} e^{iθ_{sj}} (note §2).\nnoncomputable def phaseMatrix {ι κ : Type} (F : ι → κ → ℂ) (θ : ι → κ → ℝ) : ι → κ → ℂ :=\n  fun s j => F s j * Complex.exp (Complex.I * ((θ s j : ℝ) : ℂ))\n\n-- Zeros of the orthogonality map inside the dephased slice\n-- V = {θ : θ_{s j0} = θ_{s0 j} = 0} (note §3).\ndef dephasedZeroSet {ι κ : Type} [Fintype κ] (F : ι → κ → ℂ) (s0 : ι) (j0 : κ) :\n    Set (ι → κ → ℝ) :=\n  {θ | (∀ s, θ s j0 = 0) ∧ (∀ j, θ s0 j = 0) ∧ IsPartialHadamard (phaseMatrix F θ)}\n\n-- \"a neighborhood of x in Z is a real-analytic manifold of dimension D\":\n-- some neighborhood U ∩ Z is the image of an open W ⊆ ℝ^D under a real-analytic\n-- immersion φ which is a homeomorphism onto U ∩ Z (an analytic chart).\ndef IsLocalAnalyticManifoldOfDim {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    (Z : Set E) (x : E) (D : ℕ) : Prop :=\n  ∃ U ∈ nhds x, ∃ W : Set (Fin D → ℝ), IsOpen W ∧\n    ∃ φ : (Fin D → ℝ) → E, ∃ g : E → (Fin D → ℝ),\n      AnalyticOnNhd ℝ φ W ∧ φ '' W = U ∩ Z ∧ (∀ y ∈ W, g (φ y) = y) ∧\n      ContinuousOn g (U ∩ Z) ∧ ∀ y ∈ W, Function.Injective (fderiv ℝ φ y)\n\n-- Corollary 2 (cor:counterexample): two-row deletions are non-isolated with\n-- local dephased dimension p - 3, and BOP Conjecture 1.14 fails.\ndef wishpool_target_prop : Prop :=\n  (∀ (p : ℕ) (hp : p.Prime), 5 ≤ p → ∀ S : Finset (Fin p), S.card = p - 2 →\n      ¬ IsIsolated (fourierTrunc p S) ∧\n      ∀ s0 : S, IsLocalAnalyticManifoldOfDim\n        (dephasedZeroSet (fourierTrunc p S) s0 ⟨0, hp.pos⟩) 0 (p - 3)) ∧\n  ¬ ∃ ε : ℝ, 0 < ε ∧ ∀ p : ℕ, p.Prime → ∀ S : Finset (Fin p),\n      (1 - ε) * (p : ℝ) ≤ (S.card : ℝ) → IsIsolated (fourierTrunc p S)\n",
+   "target_sha256": "7516f4eca4be9638cff51340ffa2b2cb03f9c9f3e62d27a242d0416b3196fe43",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7516f4eca4be9638cff51340ffa2b2cb03f9c9f3e62d27a242d0416b3196fe43",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:30.833222957Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$, partial Hadamard, isolation up to row/column unit multipliers, dephased slice and local analytic manifold dimension. Conjecture 1.14 (BOP) is the assertion $\\exists\\varepsilon>0\\ \\forall p$ prime $\\forall S\\subseteq\\mathbb Z/p$, $|S|\\ge(1-\\varepsilon)p\\Rightarrow F_{S,p}$ isolated.",
+     "domains": "p prime natural number; S ⊆ Z/p; ε real.",
+     "quantifiers": "(∀ prime p ≥ 5, ∀ S with |S|=p−2: F_{S,p} not isolated and, for every base row s0, its local dephased zero set is an analytic manifold of dimension p−3) ∧ ¬(∃ ε>0 ∀ prime p ∀ S ⊆ Z/p, |S| ≥ (1−ε)p → F_{S,p} isolated).",
+     "assumptions": "p prime, p ≥ 5, |S| = p−2 (deleting two rows of F_p).",
+     "conclusions": "F_{S,p} is a non-isolated partial Hadamard matrix with local dephased dimension p−3; and no ε>0 satisfies BOP Conjecture 1.14 (its negation holds).",
+     "boundaries": "p=2,3 excluded (p−2 ≤ 1 rows: m=1 is isolated, m=0 trivial). The density condition uses ≥ (non-strict), as in the conjecture.",
+     "nonvacuity": "p=5, S={0,1,2}: a 3×5 truncation; dimension 2 by the theorem. For each ε>0 a prime p > max(3,2/ε) gives p−2 > (1−ε)p (proof of Corollary 2).",
+     "why_useful": "Refutes BOP Conjecture 1.14 (also Banica's Conjecture 8.36) and the suggestion that F_{p−2,p} is isolated for large p.",
+     "prerequisites": "Theorem 1 (c1) with m=p−2; infinitude of primes."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-row deletions of prime Fourier matrices are non-isolated",
+     "statement": "Banica–Özteke–Pittau's Conjecture 1.14 asserts: $\\exists\\varepsilon>0\\ \\forall p$ prime $\\forall S\\subseteq\\mathbb Z/p$, $|S|\\ge(1-\\varepsilon)p\\Rightarrow F_{S,p}$ is isolated (as a partial Hadamard matrix, up to multiplying rows and columns by unit scalars), where $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$, $\\zeta=e^{2\\pi i/p}$. Theorem: for every prime $p\\ge5$ and every $S$ with $|S|=p-2$ (two rows of $F_p$ deleted), $F_{S,p}$ is not isolated, and for every base row its local dephased solution set is a real-analytic manifold of dimension $p-3$. Hence the conjecture is false: no such $\\varepsilon>0$ exists.",
+     "motivation": "The conjecture suggested that sufficiently dense truncations of prime Fourier matrices stay rigid, as the full matrix is. The note tests this and shows that rigidity already fails after deleting two rows.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The refuted statement is Conjecture 1.14 of Banica–Özteke–Pittau (arXiv:1706.00986v2), repeated as Conjecture 8.36 in Banica's 'Invitation to Hadamard matrices'.",
+     "contribution": "Apply the manifold theorem (c1) with $m=p-2$, which gives dimension $(p-3)\\cdot 1=p-3>0$ for $p\\ge5$, hence non-isolation. For any $\\varepsilon>0$, choose a prime $p>\\max(3,2/\\varepsilon)$ (there are infinitely many primes); then $p-2>(1-\\varepsilon)p$, so the density hypothesis holds while isolation fails."
+    },
+    "zh": {
+     "title": "素数阶 Fourier 矩阵删去两行后非孤立",
+     "statement": "Banica–Özteke–Pittau 的猜想 1.14 断言:$\\exists\\varepsilon>0\\ \\forall p$ 素数 $\\forall S\\subseteq\\mathbb Z/p$,$|S|\\ge(1-\\varepsilon)p\\Rightarrow F_{S,p}$ 孤立(作为部分 Hadamard 矩阵,在行、列乘以单位复数的意义下),其中 $F_{S,p}=(\\zeta^{sj})_{s\\in S,j\\in\\mathbb Z/p}$,$\\zeta=e^{2\\pi i/p}$。定理:对每个素数 $p\\ge5$ 及每个满足 $|S|=p-2$ 的 $S$(即从 $F_p$ 删去两行),$F_{S,p}$ 非孤立,且对任意基准行,其局部去相位解集是维数为 $p-3$ 的实解析流形。因此该猜想不成立:不存在这样的 $\\varepsilon>0$。",
+     "motivation": "该猜想认为素数阶 Fourier 矩阵足够稠密的截断仍像完整矩阵一样刚性。本文检验了这一点,表明删去两行后刚性即告失效。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。被否定的命题是 Banica–Özteke–Pittau(arXiv:1706.00986v2)的猜想 1.14,在 Banica 的《Invitation to Hadamard matrices》中作为猜想 8.36 重述。",
+     "contribution": "对 $m=p-2$ 应用流形定理(c1):当 $p\\ge5$ 时维数为 $(p-3)\\cdot1=p-3>0$,故非孤立。对任意 $\\varepsilon>0$,取素数 $p>\\max(3,2/\\varepsilon)$(素数有无穷多个),则 $p-2>(1-\\varepsilon)p$,密度条件成立而孤立性不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1, but it is the headline refutation.",
+     "zh": "它是 c1 的简短推论,但是本文的核心反例结论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc476d012168a0fed22e9414"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'Deleting any two rows of F_p' is S.card = p-2 with p prime and 5 ≤ p (exact ℕ subtraction), and the conclusion is non-isolation plus the dimension p-3 slice manifold, exactly as in Corollary 2. The second conjunct negates the literal conjecture displayed in §1, ∃ε>0 ∀p prime ∀S ⊆ Z/p, |S| ≥ (1-ε)p ⇒ F_{S,p} isolated, with the inequality cast to ℝ and non-strict as in the source; inclusion of the empty S or ε ≥ 1 does not distort the statement since the negation holds for every ε>0."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "2be2e5b8012f4b05282072ed92a67260260954d54858f7a130a22e703767be1a",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "7e9406259674df5281ece4c5a0c7690a65384851d4d68ccb530f38235bed480b",
+    "audit_sha256": "f0e0a827a0a9da388d4df0a9d66f51ec1b455ebac7e9dbe82dbb295c3a440319"
+   }
+  },
+  {
+   "id": "direct-59bda56c4b5cf897bc1e7c16",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 5041..5105 sha256 dd8dd68a72f194c8e9f904c703fdc67f78d88954abc9281686d67c3a7547c21e; quote_2: bytes 4928..4986 sha256 1fa4cd2f88607395c907e02892c79f0bbcab251ab70f76a83fbd83db62ccb193"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Prime Fourier truncation F_{S,p} = (ζ^{sj})_{s ∈ S, j ∈ Z/pZ}, ζ = exp(2πi/p) (note §1).\nnoncomputable def fourierTrunc (p : ℕ) (S : Finset (Fin p)) : S → Fin p → ℂ :=\n  fun s j => Complex.exp (2 * Real.pi * Complex.I / (p : ℂ)) ^ ((s : Fin p).val * j.val)\n\n-- Orthogonality differential at H (note eq. (jacobian); BOP Def. 1.4):\n-- (JA)_{st} = i Σ_j H_{sj} conj(H_{tj}) (A_{sj} - A_{tj}); for H = F_{S,p}\n-- the coefficient H_{sj} conj(H_{tj}) equals ζ^{(s-t)j}.\nnoncomputable def orthDiff {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) :\n    (ι → κ → ℝ) →ₗ[ℝ] (ι → ι → ℂ) where\n  toFun A := fun s t => Complex.I * ∑ j, H s j * starRingEnd ℂ (H t j) *\n    (((A s j : ℝ) : ℂ) - ((A t j : ℝ) : ℂ))\n  map_add' A B := by\n    funext s t\n    simp only [Pi.add_apply, Complex.ofReal_add, ← mul_add, ← Finset.sum_add_distrib]\n    congr 1; apply Finset.sum_congr rfl; intro j _; ring\n  map_smul' c A := by\n    funext s t\n    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, RingHom.id_apply,\n      Complex.real_smul, Finset.mul_sum]\n    apply Finset.sum_congr rfl; intro j _; ring\n\n-- Lemma 3 (lem:surjectivity): for p prime and S ⊊ Z/pZ, J : ℝ^{S×Z/p} → ℂ^{pairs s<t}\n-- is surjective.\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ), p.Prime → ∀ S : Finset (Fin p), S ≠ Finset.univ →\n    ∀ y : S → S → ℂ, ∃ A : S → Fin p → ℝ,\n      ∀ s t : S, (s : Fin p) < (t : Fin p) → orthDiff (fourierTrunc p S) A s t = y s t\n",
+   "target_sha256": "a4d2fab2faf630541ba82e64ca512a6c8ab46084c0a7e8c26858fb7d169031c1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a4d2fab2faf630541ba82e64ca512a6c8ab46084c0a7e8c26858fb7d169031c1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:40.172656988Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For p prime, $\\zeta=e^{2\\pi i/p}$, $S\\subseteq\\mathbb Z/p$ with a fixed ordering, J is the real-linear map $\\mathbb R^{S\\times\\mathbb Z/p}\\to\\mathbb C^{\\binom m2}$, $(JA)_{st}=i\\sum_{j=0}^{p-1}\\zeta^{(s-t)j}(A_{sj}-A_{tj})$ for $s<t$ (the differential at 0 of the phase orthogonality map $\\Phi$).",
+     "domains": "p prime; S ⊆ Z/p; A real array on S × Z/p; target values $y_{st}\\in\\mathbb C$ for $s<t$ in S.",
+     "quantifiers": "∀ prime p, ∀ S ≠ Z/p, ∀ y = (y_{st})_{s<t}, ∃ A real with (JA)_{st}=y_{st} for all s<t.",
+     "assumptions": "p prime and S a proper subset of Z/p (S may be empty, where the claim is trivial).",
+     "conclusions": "J is surjective as a real-linear map onto $\\mathbb C^{\\binom m2}$.",
+     "boundaries": "S = Z/p excluded (then J is not surjective for p ≥ 3, as the cycles give consistency conditions). m ≤ 1 has zero-dimensional target. p=2 trivial.",
+     "nonvacuity": "Any p ≥ 5 and S={0,1,2} gives a nontrivial target $\\mathbb C^3$.",
+     "why_useful": "Key regularity input: with $\\mathbb R^{S\\times\\mathbb Z/p}=V\\oplus T$ it makes the restricted map regular so the implicit-function theorem applies (Theorem 1, Corollaries 4–5).",
+     "prerequisites": "Discrete Fourier inversion on Z/p; for prime p addition by d≠0 is a single p-cycle, so the induced step-d graph on a proper S is a forest of paths."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The Fourier orthogonality differential is onto for proper row sets",
+     "statement": "Let $p$ be prime, $\\zeta=e^{2\\pi i/p}$, and $S\\subsetneq\\mathbb Z/p$ with a fixed ordering, $m=|S|$. Define the real-linear map $J:\\mathbb R^{S\\times\\mathbb Z/p}\\to\\mathbb C^{\\binom m2}$ by $(JA)_{st}=i\\sum_{j=0}^{p-1}\\zeta^{(s-t)j}(A_{sj}-A_{tj})$ for $s<t$ in $S$. Then $J$ is surjective: for every family $(y_{st})_{s<t}$ of complex numbers there is a real array $A$ with $(JA)_{st}=y_{st}$ for all $s<t$.",
+     "motivation": "$J$ is the differential at the Fourier point of the map recording row-orthogonality of phase perturbations. Surjectivity is exactly the regularity needed for the implicit function theorem, and it fails for the full set $S=\\mathbb Z/p$ ($p\\ge3$) because cycles impose consistency conditions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on the Fourier-transformed tangent-space description of Banica–Özteke–Pittau.",
+     "contribution": "By Fourier inversion on $\\mathbb Z/p$, prescribing $(JA)_{st}$ translates into prescribing a Fourier coefficient of $A_s-A_t$ at difference $d=s-t$. For prime $p$, adding $d\\ne0$ is a single $p$-cycle, so on a proper subset $S$ the induced step-$d$ graph is a forest of paths. On a path the required values can be solved for one edge at a time, giving surjectivity."
+    },
+    "zh": {
+     "title": "真行集上 Fourier 正交性微分是满射",
+     "statement": "设 $p$ 为素数,$\\zeta=e^{2\\pi i/p}$,$S\\subsetneq\\mathbb Z/p$ 并固定一个顺序,$m=|S|$。定义实线性映射 $J:\\mathbb R^{S\\times\\mathbb Z/p}\\to\\mathbb C^{\\binom m2}$,对 $S$ 中 $s<t$,$(JA)_{st}=i\\sum_{j=0}^{p-1}\\zeta^{(s-t)j}(A_{sj}-A_{tj})$。则 $J$ 是满射:对任意复数族 $(y_{st})_{s<t}$,存在实数组 $A$ 使得对所有 $s<t$ 有 $(JA)_{st}=y_{st}$。",
+     "motivation": "$J$ 是记录相位扰动下行正交性的映射在 Fourier 点处的微分。满射性正是应用隐函数定理所需的正则性;对完整集 $S=\\mathbb Z/p$($p\\ge3$)则不成立,因为圈会带来相容性条件。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,基于 Banica–Özteke–Pittau 的 Fourier 变换切空间描述。",
+     "contribution": "由 $\\mathbb Z/p$ 上的 Fourier 反演,给定 $(JA)_{st}$ 等价于给定 $A_s-A_t$ 在差 $d=s-t$ 处的某个 Fourier 系数。对素数 $p$,加 $d\\ne0$ 是一个 $p$-圈,故在真子集 $S$ 上由步长 $d$ 诱导的图是路的森林。在路上可逐条边求解所需的值,从而得到满射。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained finite Fourier analysis and linear algebra; no analysis needed.",
+     "zh": "属于自包含的有限傅里叶分析与线性代数,无需分析工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "orthDiff (fourierTrunc p S) A s t = i Σ_j ζ^{sj}conj(ζ^{tj})(A_{sj}-A_{tj}) = i Σ_j ζ^{(s-t)j}(A_{sj}-A_{tj}), which is the source's J in eq. (jacobian), on real arrays A : S → Fin p → ℝ. Surjectivity onto ℂ^{binom m 2} is encoded as matching an arbitrary y on all pairs s<t in the order of Fin p, which is exactly the source's choice of an ordering of S; the hypotheses (p prime, S ≠ univ) are those of Lemma 3, with empty S trivially allowed as in the source."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "24a11e0319ebe18182c8ccafa78017ede290f29d39b18ee8f29033e1e35f5ef0",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "0de22bd838ae0260c173beab0a8d64a4a519e8789e8fe28e1adb9a05d50e41fe",
+    "audit_sha256": "d885cd9e12bc626526db61dc6d40237314105f73aa944139d1ec6290d60c5ffd"
+   }
+  },
+  {
+   "id": "direct-9503a13fa21b6afdfdbec777",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 8673..8878 sha256 cdcff486b93d32417c49aa2ab7448804fd7ea62b4a07d5121cfb5efb9b5bf9bd; quote_2: bytes 10808..10915 sha256 55214fe2c980999fde7954404341f7fbc02f7ea483dcc9b34a97d57acd2028e4"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Partial Hadamard matrix (BOP Definition 1.1, note §1): unit-modulus entries,\n-- pairwise orthogonal rows.\ndef IsPartialHadamard {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  (∀ s j, ‖H s j‖ = 1) ∧ ∀ s t, s ≠ t → ∑ j, H s j * starRingEnd ℂ (H t j) = 0\n\n-- Isolation (note §1): \"isolation after multiplication of rows and columns by\n-- unit scalars\": every partial Hadamard matrix close enough to H is obtained\n-- from H by multiplying rows and columns by unit scalars.\ndef IsIsolated {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  ∃ ε : ℝ, 0 < ε ∧ ∀ K : ι → κ → ℂ, IsPartialHadamard K → (∀ s j, ‖K s j - H s j‖ < ε) →\n    ∃ a : ι → ℂ, ∃ b : κ → ℂ, (∀ s, ‖a s‖ = 1) ∧ (∀ j, ‖b j‖ = 1) ∧\n      ∀ s j, K s j = a s * b j * H s j\n\n-- Prime Fourier truncation F_{S,p} = (ζ^{sj})_{s ∈ S, j ∈ Z/pZ}, ζ = exp(2πi/p) (note §1).\nnoncomputable def fourierTrunc (p : ℕ) (S : Finset (Fin p)) : S → Fin p → ℂ :=\n  fun s j => Complex.exp (2 * Real.pi * Complex.I / (p : ℂ)) ^ ((s : Fin p).val * j.val)\n\n-- Orthogonality differential at H (note eq. (jacobian); BOP Def. 1.4):\n-- (JA)_{st} = i Σ_j H_{sj} conj(H_{tj}) (A_{sj} - A_{tj}).\nnoncomputable def orthDiff {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) :\n    (ι → κ → ℝ) →ₗ[ℝ] (ι → ι → ℂ) where\n  toFun A := fun s t => Complex.I * ∑ j, H s j * starRingEnd ℂ (H t j) *\n    (((A s j : ℝ) : ℂ) - ((A t j : ℝ) : ℂ))\n  map_add' A B := by\n    funext s t\n    simp only [Pi.add_apply, Complex.ofReal_add, ← mul_add, ← Finset.sum_add_distrib]\n    congr 1; apply Finset.sum_congr rfl; intro j _; ring\n  map_smul' c A := by\n    funext s t\n    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, RingHom.id_apply,\n      Complex.real_smul, Finset.mul_sum]\n    apply Finset.sum_congr rfl; intro j _; ring\n\n-- Undephased defect (note §4, BOP Def. 1.4 / Prop. 1.5): real dimension of the\n-- kernel of the orthogonality differential.\nnoncomputable def defect {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : ℕ :=\n  Module.finrank ℝ (LinearMap.ker (orthDiff H))\n\n-- Corollary 4 (cor:classification).\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ), p.Prime → ∀ S : Finset (Fin p), S.Nonempty →\n    (IsIsolated (fourierTrunc p S) ↔ (S.card = 1 ∨ S.card = p - 1 ∨ S.card = p)) ∧\n    (IsIsolated (fourierTrunc p S) ↔ defect (fourierTrunc p S) = S.card + p - 1) ∧\n    (S.card < p → defect (fourierTrunc p S) = S.card * (p - S.card + 1)) ∧\n    (S.card = p → defect (fourierTrunc p S) = 2 * p - 1)\n",
+   "target_sha256": "0de293e795608a94692a2a46e6873dbb84ae1d4da0ad5d817d1d0438a91a4a2c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0de293e795608a94692a2a46e6873dbb84ae1d4da0ad5d817d1d0438a91a4a2c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:49.575487176Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F_{S,p}$, partial Hadamard, isolation as in c1. Undephased defect d(H): the real dimension of the kernel of the orthogonality differential $A\\mapsto (i\\sum_j H_{sj}\\overline{H_{tj}}(A_{sj}-A_{tj}))_{s,t}$ on real arrays A (BOP Definition 1.4/Proposition 1.5).",
+     "domains": "p prime; S ⊆ Z/p nonempty, m=|S| ∈ {1,…,p}.",
+     "quantifiers": "∀ prime p, ∀ nonempty S: (isolated ↔ m∈{1,p−1,p}) ∧ (isolated ↔ d = m+p−1) ∧ (m<p → d = m(p−m+1)) ∧ (m=p → d = 2p−1).",
+     "assumptions": "p prime, S nonempty.",
+     "conclusions": "F_{S,p} is isolated iff m ∈ {1,p−1,p}, iff its undephased defect equals m+p−1; the defect is m(p−m+1) for m<p and 2p−1 for m=p.",
+     "boundaries": "m=p (full Fourier matrix) included: isolated (known; Petrescu/Tadej–Życzkowski, BOP Prop. 1.12) with defect 2p−1. m=1: defect p = m+p−1. Empty S excluded.",
+     "nonvacuity": "Every prime p and every nonempty S; e.g. p=5, S={0,1,2} is non-isolated with defect 3·3=9 ≠ 7.",
+     "why_useful": "Gives the complete isolation classification of prime Fourier truncations (answers BOP Conjecture 1.8 on this family) and shows isolation is detected exactly by the minimal defect m+p−1.",
+     "prerequisites": "Lemma 3 (c3) and rank–nullity; Theorem 1 (c1); full prime Fourier rigidity (Tadej–Życzkowski §5.1(i), BOP Prop. 1.12), also reproved directly."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Isolation classification and defect of prime Fourier truncations",
+     "statement": "Let $p$ be prime and $\\varnothing\\ne S\\subseteq\\mathbb Z/p$, $m=|S|$. The undephased defect $d(H)$ of a matrix $H$ is the real dimension of the kernel of the orthogonality differential $A\\mapsto\\big(i\\sum_jH_{sj}\\overline{H_{tj}}(A_{sj}-A_{tj})\\big)_{s,t}$ on real arrays $A$. Theorem: $F_{S,p}$ is isolated (up to unit row/column multipliers) if and only if $m\\in\\{1,p-1,p\\}$, if and only if $d(F_{S,p})=m+p-1$. Moreover $d(F_{S,p})=m(p-m+1)$ for $m<p$ and $d(F_{S,p})=2p-1$ for $m=p$.",
+     "motivation": "Banica–Özteke–Pittau asked (Conjecture 1.8) whether isolation is detected by the defect being minimal. This gives a complete answer on the family of prime Fourier truncations.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The case $m=p$ is classical (Petrescu's 1997 thesis, credited by Tadej–Życzkowski; Banica–Özteke–Pittau Prop. 1.12). The result answers Conjecture 1.8 of Banica–Özteke–Pittau on this family.",
+     "contribution": "Surjectivity of $J$ (c3) and rank–nullity give the defect $m(p-m+1)$ for $m<p$; the full case $m=p$ is handled via the known rigidity of $F_p$. Comparing with the minimal value $m+p-1$ (the trivial deformations) shows equality exactly for $m\\in\\{1,p-1,p\\}$. The manifold theorem (c1) gives non-isolation for the remaining $m$."
+    },
+    "zh": {
+     "title": "素数阶 Fourier 截断的孤立性分类与亏格",
+     "statement": "设 $p$ 为素数,$\\varnothing\\ne S\\subseteq\\mathbb Z/p$,$m=|S|$。矩阵 $H$ 的未去相位亏格 $d(H)$ 定义为正交性微分 $A\\mapsto\\big(i\\sum_jH_{sj}\\overline{H_{tj}}(A_{sj}-A_{tj})\\big)_{s,t}$(作用于实数组 $A$)的核的实维数。定理:$F_{S,p}$ 孤立(在行、列乘以单位复数的意义下)当且仅当 $m\\in\\{1,p-1,p\\}$,当且仅当 $d(F_{S,p})=m+p-1$。并且 $m<p$ 时 $d(F_{S,p})=m(p-m+1)$,$m=p$ 时 $d(F_{S,p})=2p-1$。",
+     "motivation": "Banica–Özteke–Pittau 提出(猜想 1.8)孤立性是否可由亏格最小来判定。本结果在素数阶 Fourier 截断这一族上给出了完整回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。$m=p$ 的情形是经典的(Petrescu 1997 年论文,由 Tadej–Życzkowski 引述;Banica–Özteke–Pittau 命题 1.12)。本结果在该族上回答了 Banica–Özteke–Pittau 的猜想 1.8。",
+     "contribution": "由 $J$ 的满射性(c3)与秩–零度定理得到 $m<p$ 时亏格为 $m(p-m+1)$;完整情形 $m=p$ 利用 $F_p$ 已知的刚性处理。与最小值 $m+p-1$(平凡形变)比较,等号恰在 $m\\in\\{1,p-1,p\\}$ 成立。其余 $m$ 的非孤立性由流形定理(c1)给出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Gives the full classification; it needs the lemma c3 and the manifold theorem c1.",
+     "zh": "给出完整分类,需要引理 c3 和流形定理 c1。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc476d012168a0fed22e9414"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-59bda56c4b5cf897bc1e7c16"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "defect is the finrank of the kernel of the BOP orthogonality differential on real arrays; using all ordered pairs gives the same kernel as s<t because (JA)_{ts}=conj((JA)_{st}) and diagonal entries vanish. The four conjuncts state exactly: isolated ↔ m ∈ {1,p-1,p}; isolated ↔ defect = m+p-1; m<p → defect = m(p-m+1); m=p → defect = 2p-1, under p prime and S nonempty. No ℕ subtraction is truncated because 1 ≤ m ≤ p and p ≥ 2, and the m=p case is included as in the source."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "414e96366652a320545d293352520f91f04f9e0eae3e965b94bc9cc294f0edbc",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "346f9758a888704fa24438ea6d78bc7f87141ec43809f858746b7f01930e5126",
+    "audit_sha256": "d907dfb6a2e4fbee7d92e415fd6d6ec323ea56f9d3e2c6748ba05dbf15cfba06"
+   }
+  },
+  {
+   "id": "direct-c9f22adad7bcd8dd18965f79",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 9929..10068 sha256 af706f478d18f86c35592302ea4a5a3edf8b2e63853babc66dc91b456dcdde88"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Partial Hadamard matrix (BOP Definition 1.1, note §1): unit-modulus entries,\n-- pairwise orthogonal rows.\ndef IsPartialHadamard {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  (∀ s j, ‖H s j‖ = 1) ∧ ∀ s t, s ≠ t → ∑ j, H s j * starRingEnd ℂ (H t j) = 0\n\n-- Prime Fourier truncation F_{S,p} = (ζ^{sj})_{s ∈ S, j ∈ Z/pZ}, ζ = exp(2πi/p) (note §1).\nnoncomputable def fourierTrunc (p : ℕ) (S : Finset (Fin p)) : S → Fin p → ℂ :=\n  fun s j => Complex.exp (2 * Real.pi * Complex.I / (p : ℂ)) ^ ((s : Fin p).val * j.val)\n\n-- Phase coordinates H(θ)_{sj} = F_{sj} e^{iθ_{sj}} (note §2).\nnoncomputable def phaseMatrix {ι κ : Type} (F : ι → κ → ℂ) (θ : ι → κ → ℝ) : ι → κ → ℂ :=\n  fun s j => F s j * Complex.exp (Complex.I * ((θ s j : ℝ) : ℂ))\n\n-- Orthogonality differential at H (note eq. (jacobian); BOP Def. 1.4):\n-- (JA)_{st} = i Σ_j H_{sj} conj(H_{tj}) (A_{sj} - A_{tj}).\nnoncomputable def orthDiff {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) :\n    (ι → κ → ℝ) →ₗ[ℝ] (ι → ι → ℂ) where\n  toFun A := fun s t => Complex.I * ∑ j, H s j * starRingEnd ℂ (H t j) *\n    (((A s j : ℝ) : ℂ) - ((A t j : ℝ) : ℂ))\n  map_add' A B := by\n    funext s t\n    simp only [Pi.add_apply, Complex.ofReal_add, ← mul_add, ← Finset.sum_add_distrib]\n    congr 1; apply Finset.sum_congr rfl; intro j _; ring\n  map_smul' c A := by\n    funext s t\n    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, RingHom.id_apply,\n      Complex.real_smul, Finset.mul_sum]\n    apply Finset.sum_congr rfl; intro j _; ring\n\n-- Corollary 5 (cor:tangents): every A ∈ ker J is the phase velocity at 0 of a\n-- real-analytic curve of partial Hadamard matrices H(θ(t)).\ndef wishpool_target_prop : Prop :=\n  ∀ (p : ℕ), p.Prime → ∀ S : Finset (Fin p), S ≠ Finset.univ →\n    ∀ A : S → Fin p → ℝ, orthDiff (fourierTrunc p S) A = 0 →\n      ∃ ε : ℝ, 0 < ε ∧ ∃ θ : ℝ → (S → Fin p → ℝ),\n        AnalyticOnNhd ℝ θ (Set.Ioo (-ε) ε) ∧ θ 0 = 0 ∧ HasDerivAt θ A 0 ∧\n        ∀ t ∈ Set.Ioo (-ε) ε, IsPartialHadamard (phaseMatrix (fourierTrunc p S) (θ t))\n",
+   "target_sha256": "8eab486eea74c0707d308b661f708c12760e2ddb72662ab7b739ac10ab3fb75c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8eab486eea74c0707d308b661f708c12760e2ddb72662ab7b739ac10ab3fb75c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:24:58.611816604Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "J as in c3 (the differential at 0 of the phase orthogonality map). A real-analytic curve of partial Hadamard matrices with phase velocity A at zero: a real-analytic $\\theta(t)\\in\\mathbb R^{S\\times\\mathbb Z/p}$ near t=0 with $\\theta(0)=0$, $\\theta'(0)=A$, and $H(\\theta(t))=(\\zeta^{sj}e^{i\\theta_{sj}(t)})$ partial Hadamard for all t.",
+     "domains": "p prime; S ⊊ Z/p; A real array on S×Z/p; t in an open interval around 0.",
+     "quantifiers": "∀ prime p, ∀ proper S, ∀ A with JA=0, ∃ ε>0, ∃ θ:(−ε,ε)→ℝ^{S×Z/p} analytic with θ(0)=0, θ'(0)=A, H(θ(t)) partial Hadamard for all |t|<ε.",
+     "assumptions": "p prime, S a proper subset of Z/p, A ∈ ker J.",
+     "conclusions": "Existence of the real-analytic curve with exact velocity A.",
+     "boundaries": "A=0 (constant curve) included; S=Z/p excluded (there ker J = T consists of trivial deformations anyway).",
+     "nonvacuity": "Trivial deformations A_{sj}=a_s+b_j lie in ker J; for p ≥ 5 and |S|=p−2, ker J is strictly larger (defect m(p−m+1) > m+p−1, c4).",
+     "why_useful": "Shows that for proper prime truncations the defect counts genuine deformations: all tangents integrate (addresses the comment after BOP Conjecture 1.8 on this family).",
+     "prerequisites": "Lemma 3 (c3), analytic implicit function theorem; tangent space of the regular level set equals ker J."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "First-order deformations of prime Fourier truncations are integrable",
+     "statement": "Let $p$ be prime, $S\\subsetneq\\mathbb Z/p$, and $J$ as in c3. If $A\\in\\ker J$, then there exist $\\varepsilon>0$ and a real-analytic curve $\\theta:(-\\varepsilon,\\varepsilon)\\to\\mathbb R^{S\\times\\mathbb Z/p}$ with $\\theta(0)=0$ and $\\theta'(0)=A$, such that $H(\\theta(t))=(\\zeta^{sj}e^{i\\theta_{sj}(t)})$ is a partial Hadamard matrix for every $|t|<\\varepsilon$.",
+     "motivation": "Banica–Özteke–Pittau considered whether the defect, a purely infinitesimal quantity, reflects genuine deformations. This shows that for proper prime truncations every tangent vector is realized by an actual analytic family.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it addresses the comment following Conjecture 1.8 of Banica–Özteke–Pittau for this family.",
+     "contribution": "By c3 the orthogonality map is a submersion at $0$, so its zero set is an analytic manifold whose tangent space at $0$ is exactly $\\ker J$ (analytic implicit function theorem). Any $A\\in\\ker J$ is then the velocity of an analytic curve in this manifold."
+    },
+    "zh": {
+     "title": "素数阶 Fourier 截断的一阶形变可积",
+     "statement": "设 $p$ 为素数,$S\\subsetneq\\mathbb Z/p$,$J$ 如 c3。若 $A\\in\\ker J$,则存在 $\\varepsilon>0$ 与实解析曲线 $\\theta:(-\\varepsilon,\\varepsilon)\\to\\mathbb R^{S\\times\\mathbb Z/p}$,满足 $\\theta(0)=0$,$\\theta'(0)=A$,且对每个 $|t|<\\varepsilon$,$H(\\theta(t))=(\\zeta^{sj}e^{i\\theta_{sj}(t)})$ 都是部分 Hadamard 矩阵。",
+     "motivation": "Banica–Özteke–Pittau 考虑过亏格这一纯无穷小量是否反映真实形变。本结果表明对素数阶真截断,每个切向量都由真实的解析族实现。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它针对该族回应了 Banica–Özteke–Pittau 猜想 1.8 之后的评注。",
+     "contribution": "由 c3,正交性映射在 $0$ 处是浸没,故其零点集是以 $\\ker J$ 为 $0$ 处切空间的解析流形(解析隐函数定理)。于是任一 $A\\in\\ker J$ 都是该流形中某条解析曲线的速度。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct consequence of c3 and the implicit function theorem.",
+     "zh": "是 c3 与隐函数定理的直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-59bda56c4b5cf897bc1e7c16"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A ∈ ker J is orthDiff (fourierTrunc p S) A = 0, which is equivalent to the s<t version by conjugate symmetry. The conclusion gives ε>0 and θ analytic on (-ε,ε) with θ 0 = 0, HasDerivAt θ A 0 (the exact phase velocity), and H(θ(t)) partial Hadamard for all such t. That is the source's 'real-analytic curve of partial Hadamard matrices' with phase velocity A at zero, under the hypotheses p prime and S proper."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "d422955bbfc4d486b4413c49f3a0ff9fa872a7b16cbf81acb85a0195207a0f95",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "5bf5de7cdc2d909d43db68ae6204b7cfa7f1d1f68fe3d5fca46f70213e9a22a9",
+    "audit_sha256": "baad63e6814054efeb3c6a478f36fbb58840a46d7fd99e1197d91c7ef29bf8f4"
+   }
+  },
+  {
+   "id": "direct-972565f65171adbd620c4e6d",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "39bb5fe1838c34513887d8983f30d8256f551ba1981f1a5c9e91adc5088b37a9",
+    "bytes": 19703,
+    "locator": "quote_1: bytes 11047..11321 sha256 f0be7746e518b604cc8fd269f7114aa051cb2ef4128c106088665615e76a3778; quote_2: bytes 10499..10807 sha256 ff699ece2485fc6d655662e07e964b5aef7cd14f6c4b260718ea02122d5bf288"
+   },
+   "lean": "import Mathlib\n\nopen Complex\n\n-- Partial Hadamard matrix (BOP Definition 1.1, note §1): unit-modulus entries,\n-- pairwise orthogonal rows.\ndef IsPartialHadamard {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : Prop :=\n  (∀ s j, ‖H s j‖ = 1) ∧ ∀ s t, s ≠ t → ∑ j, H s j * starRingEnd ℂ (H t j) = 0\n\n-- Finite abelian Fourier truncation F_{S,G}(s, χ) = χ(s), columns indexed by the\n-- character group Ĝ = AddChar G ℂ (note §4).\ndef abelianTrunc (G : Type) [AddCommGroup G] (S : Finset G) : S → AddChar G ℂ → ℂ :=\n  fun s χ => χ (s : G)\n\n-- c_d(S): number of cosets of ⟨d⟩ contained entirely in S; C(S) = Σ_{d ≠ 0} c_d(S) (note §4).\nnoncomputable def cosetCount {G : Type} [AddCommGroup G] (S : Finset G) (d : G) : ℕ :=\n  Nat.card {q : G ⧸ AddSubgroup.zmultiples d //\n    ∀ g : G, (QuotientAddGroup.mk g : G ⧸ AddSubgroup.zmultiples d) = q → g ∈ S}\n\nnoncomputable def bigC {G : Type} [AddCommGroup G] [Fintype G] [DecidableEq G]\n    (S : Finset G) : ℕ :=\n  ∑ d ∈ Finset.univ.filter (fun d : G => d ≠ 0), cosetCount S d\n\n-- Phase coordinates H(θ)_{sχ} = F_{sχ} e^{iθ_{sχ}} (note §2, §4).\nnoncomputable def phaseMatrix {ι κ : Type} (F : ι → κ → ℂ) (θ : ι → κ → ℝ) : ι → κ → ℂ :=\n  fun s j => F s j * Complex.exp (Complex.I * ((θ s j : ℝ) : ℂ))\n\n-- Zeros of the orthogonality map inside the dephased slice\n-- V = {θ : θ_{s j0} = θ_{s0 j} = 0} (note §3).\ndef dephasedZeroSet {ι κ : Type} [Fintype κ] (F : ι → κ → ℂ) (s0 : ι) (j0 : κ) :\n    Set (ι → κ → ℝ) :=\n  {θ | (∀ s, θ s j0 = 0) ∧ (∀ j, θ s0 j = 0) ∧ IsPartialHadamard (phaseMatrix F θ)}\n\n-- \"a neighborhood of x in Z is a real-analytic manifold of dimension D\":\n-- some neighborhood U ∩ Z is the image of an open W ⊆ ℝ^D under a real-analytic\n-- immersion φ which is a homeomorphism onto U ∩ Z (an analytic chart).\ndef IsLocalAnalyticManifoldOfDim {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]\n    (Z : Set E) (x : E) (D : ℕ) : Prop :=\n  ∃ U ∈ nhds x, ∃ W : Set (Fin D → ℝ), IsOpen W ∧\n    ∃ φ : (Fin D → ℝ) → E, ∃ g : E → (Fin D → ℝ),\n      AnalyticOnNhd ℝ φ W ∧ φ '' W = U ∩ Z ∧ (∀ y ∈ W, g (φ y) = y) ∧\n      ContinuousOn g (U ∩ Z) ∧ ∀ y ∈ W, Function.Injective (fderiv ℝ φ y)\n\n-- Orthogonality differential at H (note eq. (jacobian); BOP Def. 1.4):\n-- (JA)_{st} = i Σ_j H_{sj} conj(H_{tj}) (A_{sj} - A_{tj}).\nnoncomputable def orthDiff {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) :\n    (ι → κ → ℝ) →ₗ[ℝ] (ι → ι → ℂ) where\n  toFun A := fun s t => Complex.I * ∑ j, H s j * starRingEnd ℂ (H t j) *\n    (((A s j : ℝ) : ℂ) - ((A t j : ℝ) : ℂ))\n  map_add' A B := by\n    funext s t\n    simp only [Pi.add_apply, Complex.ofReal_add, ← mul_add, ← Finset.sum_add_distrib]\n    congr 1; apply Finset.sum_congr rfl; intro j _; ring\n  map_smul' c A := by\n    funext s t\n    simp only [Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, RingHom.id_apply,\n      Complex.real_smul, Finset.mul_sum]\n    apply Finset.sum_congr rfl; intro j _; ring\n\n-- Undephased defect (note §4, BOP Def. 1.4 / Prop. 1.5): real dimension of the\n-- kernel of the orthogonality differential.\nnoncomputable def defect {ι κ : Type} [Fintype κ] (H : ι → κ → ℂ) : ℕ :=\n  Module.finrank ℝ (LinearMap.ker (orthDiff H))\n\n-- Corollary 6 (cor:abelian).  Surjectivity onto C^{unordered pairs} is encoded as\n-- hitting every family y with y_{ts} = conj y_{st} (J automatically has this symmetry).\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G],\n    2 ≤ Fintype.card G → ∀ S : Finset G, S.Nonempty →\n      defect (abelianTrunc G S) =\n          S.card * (Fintype.card G - S.card + 1) + bigC S ∧\n      ((∀ y : S → S → ℂ, (∀ s t : S, s ≠ t → y t s = starRingEnd ℂ (y s t)) →\n          ∃ A : S → AddChar G ℂ → ℝ,\n            ∀ s t : S, s ≠ t → orthDiff (abelianTrunc G S) A s t = y s t) ↔\n        bigC S = 0) ∧\n      (bigC S = 0 → ∀ s0 : S, IsLocalAnalyticManifoldOfDim\n          (dephasedZeroSet (abelianTrunc G S) s0 (1 : AddChar G ℂ)) 0\n          ((S.card - 1) * (Fintype.card G - S.card - 1)))\n",
+   "target_sha256": "ea3fe5e5e0e0edf2cba65e740a4b58226a909859cfc0f905d04fbce35c59a744",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ea3fe5e5e0e0edf2cba65e740a4b58226a909859cfc0f905d04fbce35c59a744",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:25:07.798269408Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "G finite abelian group, N=|G|, $\\widehat G$ its character group; $F_{S,G}(s,\\chi)=\\chi(s)$ for $s\\in S$, $\\chi\\in\\widehat G$. For $d\\ne0$, $c_d(S)$ = number of cosets of the cyclic subgroup $\\langle d\\rangle$ contained entirely in S; $C(S)=\\sum_{d\\ne0}c_d(S)$ (d and −d both counted). Undephased defect d(H): real dimension of the kernel of the orthogonality differential $A\\mapsto(i\\sum_\\chi H_{s\\chi}\\overline{H_{t\\chi}}(A_{s\\chi}-A_{t\\chi}))_{s,t}$. Surjectivity of the orthogonality differential: onto $\\mathbb C^{\\binom m2}$ (unordered row pairs). Local dephased space and analytic manifold dimension as in c1, with the slice fixed by a base row $s_0$ and the trivial character as base column.",
+     "domains": "G finite additive abelian group with N ≥ 2; S ⊆ G nonempty, m=|S|; real arrays on S×Ĝ.",
+     "quantifiers": "∀ G, N ≥ 2, ∀ nonempty S: d(F_{S,G}) = m(N−m+1)+C(S) ∧ (J surjective ↔ C(S)=0) ∧ (C(S)=0 → ∀ base row s0, local dephased zero set at 0 is an analytic manifold of dimension (m−1)(N−m−1)).",
+     "assumptions": "G finite abelian, |G| ≥ 2, S nonempty.",
+     "conclusions": "The defect formula; surjectivity iff C(S)=0; in the regular case the local dephased space is an analytic manifold of dimension (m−1)(N−m−1).",
+     "boundaries": "S=G gives C(G)=Σ_{d≠0}[G:⟨d⟩] (Banica's square formula) and is never regular. When C(S)=0, S is proper (m ≤ N−1), so (m−1)(N−m−1) ≥ 0. When C(S)>0 only a tangent count is asserted.",
+     "nonvacuity": "G=Z/4, S={0,2}: C(S)=c_2=1, defect 7. G=Z/8, S={0,1,2}: C(S)=0, dimension (3−1)(8−3−1)=8 (note §4).",
+     "why_useful": "Answers Banica's Exercise 8.39 (defects of Fourier truncations) for all finite abelian groups and row sets, and gives an exact regularity criterion with the analytic dimension.",
+     "prerequisites": "Character orthogonality/Fourier inversion on finite abelian groups; component count of step-d graphs (paths and complete cycles); rank–nullity; the analytic level-set argument of §3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Defect and regularity of row truncations of abelian Fourier matrices",
+     "statement": "Let $G$ be a finite abelian group, $N=|G|\\ge2$, $\\varnothing\\ne S\\subseteq G$, $m=|S|$, with columns indexed by the character group $\\widehat G$ and $F_{S,G}(s,\\chi)=\\chi(s)$. For $d\\ne0$ let $c_d(S)$ be the number of cosets of $\\langle d\\rangle$ contained entirely in $S$, and $C(S)=\\sum_{d\\ne0}c_d(S)$. The defect $d(H)$ is the real dimension of the kernel of the orthogonality differential $A\\mapsto\\big(i\\sum_\\chi H_{s\\chi}\\overline{H_{t\\chi}}(A_{s\\chi}-A_{t\\chi})\\big)_{s,t}$. Theorem: $d(F_{S,G})=m(N-m+1)+C(S)$; the orthogonality differential is surjective (onto $\\mathbb C^{\\binom m2}$) if and only if $C(S)=0$; and in that case, for any base row, the local dephased solution space at the Fourier point is a real-analytic manifold of dimension $(m-1)(N-m-1)$.",
+     "motivation": "Banica computed the defect of full generalized Fourier matrices and posed the truncated case as an exercise. This gives the defect of every row truncation, with an exact regularity criterion.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it answers Banica's Exercise 8.39 and generalizes Banica's square formula for the defect (The defect of generalized Fourier matrices, Thm. 4.2) within the Banica–Özteke–Pittau framework.",
+     "contribution": "Character orthogonality turns the kernel computation into counting components of step-$d$ graphs on $S$, which are paths or complete cycles; each complete cycle (a coset of $\\langle d\\rangle$ inside $S$) adds one to the defect, giving $C(S)$. Rank–nullity yields the formula, and surjectivity holds exactly when no such cycles exist. In the regular case the analytic level-set argument used for c1 gives the dimension."
+    },
+    "zh": {
+     "title": "有限阿贝尔群 Fourier 矩阵行截断的亏格与正则性",
+     "statement": "设 $G$ 为有限阿贝尔群,$N=|G|\\ge2$,$\\varnothing\\ne S\\subseteq G$,$m=|S|$,列由特征群 $\\widehat G$ 指标,$F_{S,G}(s,\\chi)=\\chi(s)$。对 $d\\ne0$,令 $c_d(S)$ 为完全含于 $S$ 的 $\\langle d\\rangle$ 陪集个数,$C(S)=\\sum_{d\\ne0}c_d(S)$。亏格 $d(H)$ 为正交性微分 $A\\mapsto\\big(i\\sum_\\chi H_{s\\chi}\\overline{H_{t\\chi}}(A_{s\\chi}-A_{t\\chi})\\big)_{s,t}$ 的核的实维数。定理:$d(F_{S,G})=m(N-m+1)+C(S)$;正交性微分(到 $\\mathbb C^{\\binom m2}$)为满射当且仅当 $C(S)=0$;此时对任意基准行,Fourier 点处的局部去相位解空间是维数为 $(m-1)(N-m-1)$ 的实解析流形。",
+     "motivation": "Banica 计算了完整广义 Fourier 矩阵的亏格,并将截断情形作为习题提出。本结果给出每个行截断的亏格及精确的正则性判据。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;它回答了 Banica 的习题 8.39,并在 Banica–Özteke–Pittau 的框架内推广了 Banica 的亏格平方公式(The defect of generalized Fourier matrices,定理 4.2)。",
+     "contribution": "由特征正交性,核的计算化为统计 $S$ 上步长 $d$ 图的连通分支,它们是路或完整圈;每个完整圈(即含于 $S$ 的 $\\langle d\\rangle$ 陪集)使亏格增加 1,从而得到 $C(S)$。秩–零度定理给出公式,满射恰当不存在这样的圈时成立。正则情形下,由 c1 所用的解析水平集论证得到维数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Works for arbitrary finite abelian groups with a more delicate combinatorial count.",
+     "zh": "适用于任意有限阿贝尔群,涉及更精细的组合计数。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "abelianTrunc G S s χ = χ s with columns AddChar G ℂ is F_{S,G} indexed by Ĝ. cosetCount counts the q ∈ G/⟨d⟩ all of whose representatives lie in S, i.e. the cosets of ⟨d⟩ contained in S, and bigC sums over all d ≠ 0 as in C(S). This reproduces the source's checks (Z/4, S={0,2}: C=1, defect 7). The defect identity, the surjectivity ↔ C(S)=0 equivalence (a conjugate-symmetric target family on s ≠ t is equivalent to ℂ^{binom m 2}), and the regular-case dimension (m-1)(N-m-1) are stated under exactly 'G finite abelian, N ≥ 2, S nonempty'. The ℕ subtractions are exact because C(S)=0 forces S ≠ G."
+   },
+   "provenance": {
+    "whole_key": "9386067182d04977c3813297e59462102ff8898e39ab993028a179860d5c23e9",
+    "child_key": "b9ca868d0053e419c2da2aba7a96eecf2f0b3ef26770237b35ab613395ba7316",
+    "whole_proposal_sha256": "1bda7f1476446fa7444c989a6ab5491c7e7236d424fbb1b9e34d2ce084e8ce4d",
+    "whole_audit_sha256": "7376e557bcb2ba0bfbc7af007a942d9f363b49bac0610a2e449e090e5132835d",
+    "proposal_sha256": "75f21f61933d0fd707937464385f4158127fcb8fb165026ce4d4d64ed0b039f0",
+    "audit_sha256": "d5bd2123e04affc21b1d108ded6ce0a27e65966217b4cd6783601f75b33ffad2"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,272 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "b164660-chebfloor",
+ "version": 1,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23884882-oeis-a164660-final-formula-29-may-2016-chebyshev-numerators-and-floor",
+  "revision": "7fbd342d35d6cb2aa94871cc138bcc9a54130497",
+  "tree": "7849b84f6b2feb54c72cbf8333469b74f9a30612"
+ },
+ "archive_sha256": "b330f3067e11838d06d009d798130be5e471e606927578ba408ea77e0c20070d",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23884882\", \"current_version\": 1, \"doi\": \"10.5281/zenodo.23884883\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12455, \"sha256\": \"b330f3067e11838d06d009d798130be5e471e606927578ba408ea77e0c20070d\", \"url\": \"/api/v1/collected-papers/b164660-chebfloor/files/source?version=1\"}, \"work\": \"b164660-chebfloor\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a7c3452dd13af518b5c69e24",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "28c5b14de610f483faf71e3e9a843abded3689f347b7c22e577cf68bbb135455",
+    "bytes": 15289,
+    "locator": "quote_1: bytes 3141..3524 sha256 5df960fd65eecc2cb65e33cf61b2b3f8a36f787e111384b683c742ba8ec5ce58"
+   },
+   "lean": "import Mathlib\n\n-- Chebyshev polynomials as defined in the source (Section 1):\n-- T_0 = 1, T_1 = x, T_{m+1} = 2 x T_m - T_{m-1}.\nnoncomputable def chebT : ℕ → Polynomial ℚ\n  | 0 => 1\n  | 1 => Polynomial.X\n  | (m + 2) => 2 * Polynomial.X * chebT (m + 1) - chebT m\n\n-- I_m = ∫_0^1 T_m(x) dx = ∑_{j=1}^{m+1} [x^{j-1}] T_m(x) / j  (source eq. (def)).\nnoncomputable def chebI (m : ℕ) : ℚ :=\n  ∑ j ∈ Finset.Icc 1 (m + 1), (chebT m).coeff (j - 1) / (j : ℚ)\n\n-- a(m) = num(I_m), reduced numerator with positive denominator (A164660).\nnoncomputable def seqA (m : ℕ) : ℤ := (chebI m).num\n\n-- rad(n) = ∏_{p ∣ n} p, with rad(1) = 1.\ndef radical (n : ℕ) : ℕ := ∏ p ∈ n.primeFactors, p\n\n-- The floor product ∏_{k=1}^n (1 - 2(⌊k^n/n⌋ - ⌊(k^n-1)/n⌋)), rational division.\nnoncomputable def floorProduct (n : ℕ) : ℤ :=\n  ∏ k ∈ Finset.Icc 1 n,\n    (1 - 2 * (⌊((k : ℚ) ^ n) / (n : ℚ)⌋ - ⌊((k : ℚ) ^ n - 1) / (n : ℚ)⌋))\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    seqA (n + 1) = floorProduct n ∧\n    floorProduct n = (-1 : ℤ) ^ (n / radical n) ∧\n    (-1 : ℤ) ^ (n / radical n) = (if 4 ∣ n then 1 else -1)\n",
+   "target_sha256": "156eb29dfa4158205c94b86c827d8d7207a88a03e20bf13a14d705ce54d9bc60",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "156eb29dfa4158205c94b86c827d8d7207a88a03e20bf13a14d705ce54d9bc60",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:34.250487399Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_m$: Chebyshev polynomials with $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$. $I_m=\\int_0^1T_m(x)dx=\\sum_{j=1}^{m+1}[x^{j-1}]T_m(x)/j$ (rational). $a(m)=\\num(I_m)$, the numerator of the reduced fraction with positive denominator (OEIS A164660). $\\rad(n)=\\prod_{p\\mid n}p$, $\\rad(1)=1$. The floor product is $\\prod_{k=1}^n(1-2(\\lfloor k^n/n\\rfloor-\\lfloor (k^n-1)/n\\rfloor))$ with rational division inside the floors.",
+     "domains": "$n$ is a positive integer; $k$ ranges over integers $1\\le k\\le n$; values are integers; $I_m$ rational.",
+     "quantifiers": "For all integers $n\\ge1$: the three equalities hold.",
+     "assumptions": "$n\\ge1$ only.",
+     "conclusions": "$a(n+1)$ equals the floor product, the floor product equals $(-1)^{n/\\rad(n)}$, and this equals $1$ if $4\\mid n$ and $-1$ otherwise.",
+     "boundaries": "$n=1$ is included (single factor $-1$, $a(2)=-1$, $1/\\rad(1)=1$). $n=0$ excluded.",
+     "nonvacuity": "Hypothesis $n\\ge1$ is satisfied by every positive integer; e.g. $n=4$: $a(5)=1$ ($I_5=1/6$), and $4/\\rad(4)=2$ gives $+1$.",
+     "why_useful": "Proves Browne's final FORMULA in OEIS A164660 (29 May 2016) in full, including both equalities and $n=1$.",
+     "prerequisites": "Proposition 2 (closed form of $I_m$ and its numerator), Proposition 3 with $r=n$, $s=0$, and $D_n(n)=\\rad(n)$ since $e_p\\le n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Browne's A164660 identity: Chebyshev numerator equals a floor product equals $(-1)^{n/\\mathrm{rad}(n)}$",
+     "statement": "Let $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$ be the Chebyshev polynomials, $I_m=\\int_0^1T_m(x)\\,dx=\\sum_{j=1}^{m+1}[x^{j-1}]T_m(x)/j\\in\\mathbb{Q}$, and $a(m)$ the numerator of $I_m$ in lowest terms with positive denominator (OEIS A164660). Let $\\mathrm{rad}(n)=\\prod_{p\\mid n}p$ (with $\\mathrm{rad}(1)=1$). For every integer $n\\ge1$, $a(n+1)=\\prod_{k=1}^{n}\\bigl(1-2(\\lfloor k^n/n\\rfloor-\\lfloor (k^n-1)/n\\rfloor)\\bigr)=(-1)^{n/\\mathrm{rad}(n)}$, and this common value is $1$ if $4\\mid n$ and $-1$ otherwise. Floors use rational division (the subtraction of 1 precedes the division by $n$).",
+     "motivation": "This is the final FORMULA of OEIS A164660 (29 May 2016), a conjectured link between an analytic sequence (integrals of Chebyshev polynomials) and an arithmetic floor product.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The identity was conjectured by Anthony Browne in OEIS A164660 (29 May 2016); the sequence is due to Wolfdieter Lang. The proof uses the classical nilpotent-residue count (Finch) and $T_m(\\cos\\theta)=\\cos(m\\theta)$ (DLMF 18.5.1). The note mentions an earlier complete Lean proof.",
+     "contribution": "The closed form of $I_{n+1}$ gives $a(n+1)=\\pm1$ according to $n \\bmod 4$. The floor product is the product over a window of $n$ integers of $-1$ at each root of $k^n\\equiv0 \\pmod n$; the number of such roots is $n/\\mathrm{rad}(n)$ since $n\\mid k^n$ iff $\\mathrm{rad}(n)\\mid k$. Its parity is odd exactly when $4\\nmid n$, matching $a(n+1)$."
+    },
+    "zh": {
+     "title": "Browne 关于 A164660 的恒等式：切比雪夫数列分子等于下取整乘积等于 $(-1)^{n/\\mathrm{rad}(n)}$",
+     "statement": "设 $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$ 为切比雪夫多项式，$I_m=\\int_0^1T_m(x)\\,dx=\\sum_{j=1}^{m+1}[x^{j-1}]T_m(x)/j\\in\\mathbb{Q}$，$a(m)$ 为 $I_m$ 既约分数（分母为正）的分子（OEIS A164660）。记 $\\mathrm{rad}(n)=\\prod_{p\\mid n}p$（$\\mathrm{rad}(1)=1$）。对每个整数 $n\\ge1$，$a(n+1)=\\prod_{k=1}^{n}\\bigl(1-2(\\lfloor k^n/n\\rfloor-\\lfloor (k^n-1)/n\\rfloor)\\bigr)=(-1)^{n/\\mathrm{rad}(n)}$，且该共同值当 $4\\mid n$ 时为 $1$，否则为 $-1$。取整内的除法为有理数除法（先减 1 再除以 $n$）。",
+     "motivation": "这是 OEIS A164660 的最后一条公式（2016 年 5 月 29 日），猜想把分析型数列（切比雪夫多项式的积分）与算术型的下取整乘积联系起来。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该恒等式由 Anthony Browne 在 OEIS A164660 中猜想（2016 年 5 月 29 日）；该数列来自 Wolfdieter Lang。证明用到经典的幂零剩余计数（Finch）以及 $T_m(\\cos\\theta)=\\cos(m\\theta)$（DLMF 18.5.1）。文中提到此前已有完整的 Lean 证明。",
+     "contribution": "$I_{n+1}$ 的闭式给出 $a(n+1)=\\pm1$，取决于 $n \\bmod 4$。下取整乘积是在 $n$ 个连续整数窗口上，对同余式 $k^n\\equiv0 \\pmod n$ 的每个解贡献因子 $-1$；由于 $n\\mid k^n$ 当且仅当 $\\mathrm{rad}(n)\\mid k$，解的个数为 $n/\\mathrm{rad}(n)$，其奇偶性恰在 $4\\nmid n$ 时为奇，与 $a(n+1)$ 吻合。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result, but it needs the closed form (c2) and the root-count proposition (c3) as inputs.",
+     "zh": "这是主要结果，但需要用到闭式（c2）和根计数命题（c3）。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-86f91ca38dcf37fd334693a7"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-3ef8eba94091a3cfbfb9a4fe"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "chebT follows the source recurrence (T_0=1, T_1=X, T_{m+2}=2X T_{m+1}-T_m) over ℚ. seqA is Mathlib's reduced numerator with positive denominator, matching `a(m)=num(I_m)`. floorProduct casts k to ℚ and uses `⌊((k:ℚ)^n - 1)/(n:ℚ)⌋`, so the subtraction comes before rational division, as the source requires. The index set is Icc 1 n. radical is the product over primeFactors, which gives rad(1)=1. `n / radical n` is ℕ division, but it is exact because rad(n) ∣ n. The three conjuncts reproduce the chain of equalities, including the case split `if 4 ∣ n then 1 else -1`, for every n ≥ 1, which includes the boundary n=1. The hypothesis is non-vacuous and nothing is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "800a76655acb072dc6be6997da220fce94b182b847ed9945ea637c8d29cc2769",
+    "child_key": "c07cfe6f39b331a46c765fecc4f1be063014d492e479fe6bc637135aedb77427",
+    "whole_proposal_sha256": "5ec1df86b3fc1fa769b387c61a425c01258a1a1fa5b7e1517b09e894e8453984",
+    "whole_audit_sha256": "a85ce9d38e97e78184248238682bc00dfc065f989b738b20442a91100d08a04a",
+    "proposal_sha256": "fe0ba53037beefc9ef5202251dabec5a2eb6ffa42d4bd50dd5221cfa05599df1",
+    "audit_sha256": "fdb29e71463554850fb612026f1935ff1154f6f9f5d30d69f29c2fa397068227"
+   }
+  },
+  {
+   "id": "direct-86f91ca38dcf37fd334693a7",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "28c5b14de610f483faf71e3e9a843abded3689f347b7c22e577cf68bbb135455",
+    "bytes": 15289,
+    "locator": "quote_1: bytes 3636..4189 sha256 ff0130e2e292bddc1c2d07dcafc9ced53635d1820b76906fcad74a7b8b637f13"
+   },
+   "lean": "import Mathlib\n\n-- Chebyshev polynomials as defined in the source (Section 1):\n-- T_0 = 1, T_1 = x, T_{m+1} = 2 x T_m - T_{m-1}.\nnoncomputable def chebT : ℕ → Polynomial ℚ\n  | 0 => 1\n  | 1 => Polynomial.X\n  | (m + 2) => 2 * Polynomial.X * chebT (m + 1) - chebT m\n\n-- I_m = ∫_0^1 T_m(x) dx = ∑_{j=1}^{m+1} [x^{j-1}] T_m(x) / j  (source eq. (def)).\nnoncomputable def chebI (m : ℕ) : ℚ :=\n  ∑ j ∈ Finset.Icc 1 (m + 1), (chebT m).coeff (j - 1) / (j : ℚ)\n\n-- a(m) = num(I_m) (A164660), d(m) = den(I_m) (A164661); reduced, positive denominator.\nnoncomputable def seqA (m : ℕ) : ℤ := (chebI m).num\nnoncomputable def seqD (m : ℕ) : ℕ := (chebI m).den\n\ndef wishpool_target_prop : Prop :=\n  -- integral values\n  (chebI 0 = 1 ∧ chebI 1 = 1 / 2 ∧\n    ∀ m : ℕ, 2 ≤ m →\n      (Even m → chebI m = -1 / ((m : ℚ) ^ 2 - 1)) ∧\n      (m % 4 = 1 → chebI m = 1 / ((m : ℚ) + 1)) ∧\n      (m % 4 = 3 → chebI m = -1 / ((m : ℚ) - 1))) ∧\n  -- numerators\n  (seqA 0 = 1 ∧\n    ∀ m : ℕ, 1 ≤ m →\n      (m % 4 = 1 → seqA m = 1) ∧ (m % 4 ≠ 1 → seqA m = -1)) ∧\n  -- denominators\n  (seqD 0 = 1 ∧\n    ∀ m : ℕ,\n      (2 ≤ m → Even m → (seqD m : ℤ) = (m : ℤ) ^ 2 - 1) ∧\n      (m % 4 = 1 → (seqD m : ℤ) = (m : ℤ) + 1) ∧\n      (m % 4 = 3 → (seqD m : ℤ) = (m : ℤ) - 1))\n",
+   "target_sha256": "5f65feb4d978ea63aa075cfe5744c1e6bc7d9a4d2a8e0b6a2f488e1d62af9fed",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5f65feb4d978ea63aa075cfe5744c1e6bc7d9a4d2a8e0b6a2f488e1d62af9fed",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:43.681094372Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_m$ by $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$; $I_m=\\int_0^1T_m=\\sum_{j=1}^{m+1}[x^{j-1}]T_m/j$; $a(m)=\\num(I_m)$, $d(m)=\\den(I_m)$ for the reduced fraction with positive denominator.",
+     "domains": "$m$ a nonnegative integer; $I_m\\in\\mathbb{Q}$; $a(m)\\in\\mathbb{Z}$, $d(m)$ a positive integer.",
+     "quantifiers": "Values at $m=0,1$; for all $m\\ge2$ the three-branch formula for $I_m$; for all $m\\ge1$ the numerator description; for all $m$ in the respective branches the denominator formula.",
+     "assumptions": "None beyond the branch conditions ($m\\ge2$ for the $I_m$ formula; $m\\ge1$ for the numerator dichotomy; $m\\ge2$ even, or $m\\equiv1,3\\pmod 4$ for the denominators).",
+     "conclusions": "$I_0=1$, $I_1=1/2$; for $m\\ge2$: $I_m=-1/(m^2-1)$ if $m$ even, $1/(m+1)$ if $m\\equiv1$, $-1/(m-1)$ if $m\\equiv3\\pmod4$. $a(0)=1$; for $m\\ge1$, $a(m)=1$ iff $m\\equiv1\\pmod4$, else $a(m)=-1$. $d(0)=1$; $d(m)=m^2-1$ ($m\\ge2$ even), $m+1$ ($m\\equiv1\\pmod4$, including $m=1$), $m-1$ ($m\\equiv3\\pmod4$).",
+     "boundaries": "$m=0,1$ handled separately; $m=1$ falls into the $m\\equiv1$ branch for $a$ and $d$. $m=0$ is excluded from the even denominator branch.",
+     "nonvacuity": "Every branch is inhabited: $m=2$ ($I_2=-1/3$), $m=5$ ($I_5=1/6$), $m=3$ ($I_3=-1/2$); $T_7=64x^7-112x^5+56x^3-7x$ gives $I_7=-1/6$ as in the source table.",
+     "why_useful": "Proves the rational-integral conjecture preceding Browne's formula in A164660, gives A164661 in full, and supplies the sign $a(n+1)$ needed for Theorem 1.",
+     "prerequisites": "$T_m(\\cos\\theta)=\\cos(m\\theta)$ (DLMF 18.5.1), substitution $x=\\cos\\theta$, product-to-sum; the equality of the integral with the coefficient sum."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed form of $\\int_0^1 T_m$, with numerators A164660 and denominators A164661",
+     "statement": "Let $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$, $I_m=\\int_0^1T_m(x)\\,dx=\\sum_{j=1}^{m+1}[x^{j-1}]T_m(x)/j\\in\\mathbb{Q}$, and let $a(m)$, $d(m)$ be the numerator and denominator of $I_m$ in lowest terms (positive denominator). Then $I_0=1$, $I_1=1/2$, and for $m\\ge2$: $I_m=-1/(m^2-1)$ if $m$ is even, $I_m=1/(m+1)$ if $m\\equiv1 \\pmod 4$, $I_m=-1/(m-1)$ if $m\\equiv3\\pmod 4$. Consequently $a(0)=1$ and, for $m\\ge1$, $a(m)=1$ exactly when $m\\equiv1\\pmod4$ and $a(m)=-1$ otherwise. Also $d(0)=1$, $d(m)=m^2-1$ for even $m\\ge2$, $d(m)=m+1$ for $m\\equiv1\\pmod4$ (including $m=1$), $d(m)=m-1$ for $m\\equiv3\\pmod4$.",
+     "motivation": "It settles the rational-integral conjecture that precedes Browne's formula in A164660 and determines the denominator sequence A164661. It also supplies the sign $a(n+1)$ needed for the main identity.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The sequences A164660 and A164661 are due to Wolfdieter Lang. The proof uses the trigonometric representation of Chebyshev polynomials (DLMF 18.5.1).",
+     "contribution": "Substituting $x=\\cos\\theta$ and $T_m(\\cos\\theta)=\\cos(m\\theta)$ turns the integral into $\\int_0^{\\pi/2}\\cos(m\\theta)\\sin\\theta\\,d\\theta$. Product-to-sum then gives the stated values by parity and residue of $m$ mod 4. The numerators and denominators are read off from these reduced fractions."
+    },
+    "zh": {
+     "title": "$\\int_0^1 T_m$ 的闭式，及其分子（A164660）与分母（A164661）",
+     "statement": "设 $T_0=1$, $T_1=x$, $T_{m+1}=2xT_m-T_{m-1}$，$I_m=\\int_0^1T_m(x)\\,dx=\\sum_{j=1}^{m+1}[x^{j-1}]T_m(x)/j\\in\\mathbb{Q}$，$a(m)$、$d(m)$ 分别为 $I_m$ 既约分数（分母为正）的分子与分母。则 $I_0=1$，$I_1=1/2$，且对 $m\\ge2$：$m$ 为偶数时 $I_m=-1/(m^2-1)$；$m\\equiv1\\pmod4$ 时 $I_m=1/(m+1)$；$m\\equiv3\\pmod4$ 时 $I_m=-1/(m-1)$。因此 $a(0)=1$，且对 $m\\ge1$，$a(m)=1$ 当且仅当 $m\\equiv1\\pmod4$，否则 $a(m)=-1$。另外 $d(0)=1$；偶数 $m\\ge2$ 时 $d(m)=m^2-1$；$m\\equiv1\\pmod4$ 时 $d(m)=m+1$（含 $m=1$）；$m\\equiv3\\pmod4$ 时 $d(m)=m-1$。",
+     "motivation": "它解决了 A164660 中先于 Browne 公式的有理积分猜想，并确定了分母数列 A164661，同时给出主恒等式所需的符号 $a(n+1)$。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。数列 A164660 与 A164661 来自 Wolfdieter Lang。证明用到切比雪夫多项式的三角表示（DLMF 18.5.1）。",
+     "contribution": "代入 $x=\\cos\\theta$ 并利用 $T_m(\\cos\\theta)=\\cos(m\\theta)$，积分化为 $\\int_0^{\\pi/2}\\cos(m\\theta)\\sin\\theta\\,d\\theta$。再用积化和差，按 $m$ 的奇偶性及模 4 的余数得到上述取值。分子与分母即由这些既约分数读出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary computation with no dependence on the other targets; a good entry point.",
+     "zh": "自成一体的初等计算，不依赖其他目标，是很好的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement gives I_0=1 and I_1=1/2, and for m ≥ 2 the three branches: Even m gives -1/(m^2-1); m%4=1 gives 1/(m+1); m%4=3 gives -1/(m-1). The arithmetic is done in ℚ after casting, so ℕ subtraction cannot truncate. The numerator dichotomy is stated for m ≥ 1 as two implications, which is equivalent to the source's 'a(m)=1 exactly when m≡1 (mod 4), and a(m)=-1 otherwise'. The denominators are compared in ℤ: the even branch is guarded by 2 ≤ m, and the odd branches are left unguarded so that they include m=1, as the source says explicitly ('The odd branches include m=1 in the second case'). d(0)=1 is included. I checked the encoding by hand on I_1=1/2 (a=1, d=2), I_3=-1/2 (a=-1, d=2), I_2=-1/3 and I_5=1/6, and it agrees."
+   },
+   "provenance": {
+    "whole_key": "800a76655acb072dc6be6997da220fce94b182b847ed9945ea637c8d29cc2769",
+    "child_key": "e9d4b4a2a295df4d35e9c4afe28750541c7a1a4dfe9cc423dd5c15406419b8f0",
+    "whole_proposal_sha256": "5ec1df86b3fc1fa769b387c61a425c01258a1a1fa5b7e1517b09e894e8453984",
+    "whole_audit_sha256": "a85ce9d38e97e78184248238682bc00dfc065f989b738b20442a91100d08a04a",
+    "proposal_sha256": "db9e9eadc9f90440f0d8e9cdce297cae7690c0e487ce595b6364531d5494ca54",
+    "audit_sha256": "49be542df9551295a8fb23380f06de9b2de64eb91f4292ce419ae907fa074d52"
+   }
+  },
+  {
+   "id": "direct-3ef8eba94091a3cfbfb9a4fe",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v1/manuscript/note.tex",
+    "sha256": "28c5b14de610f483faf71e3e9a843abded3689f347b7c22e577cf68bbb135455",
+    "bytes": 15289,
+    "locator": "quote_1: bytes 5660..6337 sha256 2ac926babe28a21f9cd5d820b9fdfa61b16d36b955f75fab4480cafcdbcf85fb"
+   },
+   "lean": "import Mathlib\n\n-- Chebyshev polynomials as defined in the source (Section 1):\n-- T_0 = 1, T_1 = x, T_{m+1} = 2 x T_m - T_{m-1}.\nnoncomputable def chebT : ℕ → Polynomial ℚ\n  | 0 => 1\n  | 1 => Polynomial.X\n  | (m + 2) => 2 * Polynomial.X * chebT (m + 1) - chebT m\n\n-- I_m = ∑_{j=1}^{m+1} [x^{j-1}] T_m(x) / j  (source eq. (def)).\nnoncomputable def chebI (m : ℕ) : ℚ :=\n  ∑ j ∈ Finset.Icc 1 (m + 1), (chebT m).coeff (j - 1) / (j : ℚ)\n\n-- a(m) = num(I_m) (A164660).\nnoncomputable def seqA (m : ℕ) : ℤ := (chebI m).num\n\n-- rad(n) = ∏_{p ∣ n} p.\ndef radical (n : ℕ) : ℕ := ∏ p ∈ n.primeFactors, p\n\n-- D_r(n) = ∏_{p ∣ n} p^{⌈e_p / r⌉}, e_p = v_p(n)  (Proposition 3).\nnoncomputable def capD (r n : ℕ) : ℕ :=\n  ∏ p ∈ n.primeFactors, p ^ ⌈((n.factorization p : ℚ) / (r : ℚ))⌉₊\n\n-- C_r(n) = n / D_r(n)  (exact division: D_r(n) ∣ n for r ≥ 1).\nnoncomputable def capC (r n : ℕ) : ℕ := n / capD r n\n\n-- ⌊k^r/n⌋ - ⌊(k^r - 1)/n⌋ with rational division (subtraction before division).\nnoncomputable def ind (r n : ℕ) (k : ℤ) : ℤ :=\n  ⌊((k : ℚ) ^ r) / (n : ℚ)⌋ - ⌊((k : ℚ) ^ r - 1) / (n : ℚ)⌋\n\ndef wishpool_target_prop : Prop :=\n  ∀ n r : ℕ, 1 ≤ n → 1 ≤ r →\n    (∀ s : ℤ,\n      (∑ k ∈ Finset.Icc (s + 1) (s + n), ind r n k) = (capC r n : ℤ) ∧\n      (∏ k ∈ Finset.Icc (s + 1) (s + n), (1 - 2 * ind r n k)) = (-1 : ℤ) ^ capC r n) ∧\n    (1 < n →\n      (capC r n = n / radical n ↔\n        n.primeFactors.sup (fun p => n.factorization p) ≤ r)) ∧\n    (n = 1 → capC r n = n / radical n) ∧\n    (2 ≤ r → ∀ s : ℤ,\n      (∏ k ∈ Finset.Icc (s + 1) (s + n), (1 - 2 * ind r n k)) = seqA (n + 1))\n",
+   "target_sha256": "652ac340e9b14469b6f2afa588dd28cc5d51130850123b14e7bc0605f3a50cd4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "652ac340e9b14469b6f2afa588dd28cc5d51130850123b14e7bc0605f3a50cd4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:03:53.474406293Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$e_p=v_p(n)$; $D_r(n)=\\prod_{p\\mid n}p^{\\lceil e_p/r\\rceil}$; $C_r(n)=n/D_r(n)$ (an integer since $\\lceil e_p/r\\rceil\\le e_p$); $\\rad(n)=\\prod_{p\\mid n}p$; $a(m)$ the reduced numerator of $I_m=\\int_0^1T_m$ as in c1. Floors use rational division.",
+     "domains": "$n,r$ positive integers; $s$ any integer; $k$ ranges over integers $s+1\\le k\\le s+n$.",
+     "quantifiers": "For all $n,r\\ge1$: (i) for all integers $s$, the sum equals $C_r(n)$ and the product equals $(-1)^{C_r(n)}$; (ii) if $n>1$, $C_r(n)=n/\\rad(n)$ iff $r\\ge\\max_{p\\mid n}e_p$; (iii) if $n=1$, $C_r(n)=n/\\rad(n)$; (iv) if $r\\ge2$, for all $s$ the product equals $a(n+1)$.",
+     "assumptions": "$n\\ge1$, $r\\ge1$; additionally $n>1$, $n=1$, or $r\\ge2$ for the respective parts.",
+     "conclusions": "Sum of floor-difference indicators over any $n$ consecutive integers is $C_r(n)$; the corresponding product is $(-1)^{C_r(n)}$; sharp threshold for $C_r(n)=n/\\rad(n)$; for $r\\ge2$ the product is $a(n+1)$ regardless of the shift $s$.",
+     "boundaries": "$s$ may be negative or zero (windows may contain $0$ and negative $k$); $n=1$ treated separately; $r=1$ allowed in (i)-(iii) but excluded from (iv) (for $r=1$ the product is always $-1$, failing at $n=4$).",
+     "nonvacuity": "All hypotheses satisfiable: e.g. $n=16$, $r=2$: $C_2(16)=4$; $r=4$: $C_4(16)=8$; both products are $+1=a(17)$ (source remarks).",
+     "why_useful": "Gives the exact root count of $k^r\\equiv0\\pmod n$ for every $r$, recovering A000188-A000190 and Browne's A003557/A007947 floor sums, sharpens Bottomley's comment, and generalizes Theorem 1 to any exponent $r\\ge2$ and any shifted window.",
+     "prerequisites": "Indicator identity $\\lfloor t/n\\rfloor-\\lfloor (t-1)/n\\rfloor=[n\\mid t]$; $n\\mid k^r\\iff D_r(n)\\mid k$; counting multiples in a window; $2$-adic valuation of $C_r(n)$; Proposition 2 for $a(n+1)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Root count of $k^r\\equiv0 \\pmod n$ on shifted windows, floor-product sign, and exponent threshold",
+     "statement": "Let $n,r\\ge1$, $n=\\prod_{p\\mid n}p^{e_p}$, $D_r(n)=\\prod_{p\\mid n}p^{\\lceil e_p/r\\rceil}$, $C_r(n)=n/D_r(n)$, $\\mathrm{rad}(n)=\\prod_{p\\mid n}p$, and $a(m)$ the reduced numerator (positive denominator) of $\\int_0^1T_m$, $T_m$ the Chebyshev polynomial. Floors use rational division. (i) For every integer $s$, $\\sum_{k=s+1}^{s+n}(\\lfloor k^r/n\\rfloor-\\lfloor (k^r-1)/n\\rfloor)=C_r(n)$ and $\\prod_{k=s+1}^{s+n}\\bigl(1-2(\\lfloor k^r/n\\rfloor-\\lfloor (k^r-1)/n\\rfloor)\\bigr)=(-1)^{C_r(n)}$. (ii) If $n>1$, then $C_r(n)=n/\\mathrm{rad}(n)$ iff $r\\ge\\max_{p\\mid n}e_p$. (iii) If $n=1$, $C_r(n)=n/\\mathrm{rad}(n)$. (iv) If $r\\ge2$, the product in (i) equals $a(n+1)$ for every $s$.",
+     "motivation": "It gives the exact number of solutions of $k^r\\equiv0 \\pmod n$ for every exponent $r$, and shows that Browne's identity is not special to the exponent $n$ or to the window $1,\\dots,n$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It builds on the classical nilpotent-residue count (Finch), Browne's floor sums in A003557 and A007947, the prime-power root-count sequences A000188–A000190, and the closed form for $a(m)$ (c2).",
+     "contribution": "The difference $\\lfloor t/n\\rfloor-\\lfloor (t-1)/n\\rfloor$ is the indicator of $n\\mid t$, and $n\\mid k^r$ iff $D_r(n)\\mid k$. So any window of $n$ consecutive integers contains exactly $n/D_r(n)$ roots, and the product is $(-1)^{C_r(n)}$. The threshold follows by comparing $\\lceil e_p/r\\rceil$ with $1$. For $r\\ge2$ a $2$-adic valuation argument shows $C_r(n)$ is even exactly when $4\\mid n$, matching $a(n+1)$."
+    },
+    "zh": {
+     "title": "$k^r\\equiv0 \\pmod n$ 在平移窗口上的根数、下取整乘积的符号及指数阈值",
+     "statement": "设 $n,r\\ge1$，$n=\\prod_{p\\mid n}p^{e_p}$，$D_r(n)=\\prod_{p\\mid n}p^{\\lceil e_p/r\\rceil}$，$C_r(n)=n/D_r(n)$，$\\mathrm{rad}(n)=\\prod_{p\\mid n}p$，$a(m)$ 为 $\\int_0^1T_m$（$T_m$ 为切比雪夫多项式）的既约分子（分母为正）。取整内为有理数除法。(i) 对每个整数 $s$，$\\sum_{k=s+1}^{s+n}(\\lfloor k^r/n\\rfloor-\\lfloor (k^r-1)/n\\rfloor)=C_r(n)$，且 $\\prod_{k=s+1}^{s+n}\\bigl(1-2(\\lfloor k^r/n\\rfloor-\\lfloor (k^r-1)/n\\rfloor)\\bigr)=(-1)^{C_r(n)}$。(ii) 若 $n>1$，则 $C_r(n)=n/\\mathrm{rad}(n)$ 当且仅当 $r\\ge\\max_{p\\mid n}e_p$。(iii) 若 $n=1$，则 $C_r(n)=n/\\mathrm{rad}(n)$。(iv) 若 $r\\ge2$，则对每个 $s$，(i) 中的乘积等于 $a(n+1)$。",
+     "motivation": "它给出了对任意指数 $r$，同余式 $k^r\\equiv0 \\pmod n$ 解数的精确值，并说明 Browne 恒等式并不依赖于指数取 $n$ 或窗口取 $1,\\dots,n$。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它建立在经典的幂零剩余计数（Finch）、Browne 在 A003557 与 A007947 中的下取整和、素数幂根数数列 A000188–A000190，以及 $a(m)$ 的闭式（c2）之上。",
+     "contribution": "差 $\\lfloor t/n\\rfloor-\\lfloor (t-1)/n\\rfloor$ 是 $n\\mid t$ 的指示函数，而 $n\\mid k^r$ 当且仅当 $D_r(n)\\mid k$。因此任意 $n$ 个连续整数的窗口恰含 $n/D_r(n)$ 个根，乘积为 $(-1)^{C_r(n)}$。阈值由比较 $\\lceil e_p/r\\rceil$ 与 $1$ 得出。对 $r\\ge2$，通过 2-adic 赋值论证知 $C_r(n)$ 为偶数当且仅当 $4\\mid n$，与 $a(n+1)$ 吻合。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement, bundling four parts and requiring prime-factorization and 2-adic bookkeeping plus c2.",
+     "zh": "这是最一般的陈述，包含四个部分，需要素因子分解、2-adic 计算，并依赖 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-86f91ca38dcf37fd334693a7"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "capD uses `p ^ ⌈(n.factorization p : ℚ)/(r:ℚ)⌉₊` over n.primeFactors, which is exactly D_r(n)=∏ p^{⌈e_p/r⌉}, because the argument is nonnegative and so Nat.ceil equals the ceiling. capC = n / capD is exact ℕ division for r ≥ 1. The window is `Finset.Icc (s+1) (s+n)` over ℤ for an arbitrary s : ℤ, and ind casts the integer k to ℚ before taking floors with rational division. This correctly covers k ≤ 0, which the source explicitly addresses. The four conjuncts match the source in order: the sum and product identities for every s; for n>1, the sharp equivalence C_r(n)=n/rad(n) ↔ max_p e_p ≤ r, encoded with `primeFactors.sup factorization`; the n=1 case; and for r ≥ 2, product = a(n+1) for every s. The quantifier structure ∀ n r ≥ 1 is the source's, and all hypotheses are satisfiable (for example n=16, r=2)."
+   },
+   "provenance": {
+    "whole_key": "800a76655acb072dc6be6997da220fce94b182b847ed9945ea637c8d29cc2769",
+    "child_key": "dc266cad63873499296663376a3b863c8699a169e5224956309dda3118384912",
+    "whole_proposal_sha256": "5ec1df86b3fc1fa769b387c61a425c01258a1a1fa5b7e1517b09e894e8453984",
+    "whole_audit_sha256": "a85ce9d38e97e78184248238682bc00dfc065f989b738b20442a91100d08a04a",
+    "proposal_sha256": "42d07e08b16b1448280fd85bc45874a0eb4d40489064d02b7bcee645308dfcea",
+    "audit_sha256": "83941af5a38291f26160cecbc26d0b02fa87df43fb5f535bc4520c22d6a162d2"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

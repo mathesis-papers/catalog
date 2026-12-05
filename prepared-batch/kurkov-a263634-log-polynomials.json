@@ -1,0 +1,1128 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kurkov-a263634-log-polynomials",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24412936-an-alternative-proof-of-kurkov-s-logarithmic-polynomial-recursion-and-its",
+  "revision": "bd2de67745cbbbf354ed33580a5eb7aa83d6560d",
+  "tree": "2c56abf7f946a8ed0dcac37fa72ffdb97d0fe3d7"
+ },
+ "archive_sha256": "6e9af6eea9f7424e9293a59d7bce6d86285806c7fd2fb415e6877506ded4d0f7",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24412936\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24412937\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17287, \"sha256\": \"6e9af6eea9f7424e9293a59d7bce6d86285806c7fd2fb415e6877506ded4d0f7\", \"url\": \"/api/v1/collected-papers/kurkov-a263634-log-polynomials/files/source?version=2\"}, \"work\": \"kurkov-a263634-log-polynomials\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f1a668126997638d785510cb",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 3437..3607 sha256 8cbb1db9815b97b6b8ed6bf39d7de874aa06a59eae86ab1497c9d7fd44e746ef; quote_2: bytes 3696..3958 sha256 06fee5318cd1d785826d73509592554f74766e8fbcaf53166999a75577eb5688"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (note.tex, eq:log): log F = ∑_{m≥1} (-1)^{m-1} (F-1)^m / m and\n-- log F = ∑_{n≥1} L_n t^n / n!.  Since (F-1)^m has order ≥ m, the coefficient of t^n\n-- is the finite sum over 1 ≤ m ≤ n.  L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source (note.tex, eq:rec): R(1,k) = x_k and, for n ≥ 2,\n-- R(n,k) = R(n-1,k+1) - ∑_{j=1}^{n-1} C(n-2,j-1) R(j,k) R(n-j,1).\n-- Here the source index n = m+2 and source j = i+1 with i ∈ {0,…,m}.\n-- The value at n = 0 is a junk value never used.\nnoncomputable def kurkovR {A : Type*} [CommRing A] (x : ℕ → A) : ℕ → ℕ → A\n  | 0, _ => 0\n  | 1, k => x k\n  | (m + 2), k =>\n      kurkovR x (m + 1) (k + 1) -\n        ∑ i : Fin (m + 1),\n          (Nat.choose m i : A) * kurkovR x (i + 1) k * kurkovR x (m + 1 - i) 1\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- Theorem (thm:main): for every commutative ℚ-algebra A, every x_1,x_2,… ∈ A and all n,k ≥ 1,\n-- R(n,k) = (n-1)! [t^{n-1}] F^{(k)}(t)/F(t), and R(n,1) = L_n.\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (x : ℕ → A),\n    (∀ n k : ℕ, 1 ≤ n → 1 ≤ k →\n      kurkovR x n k =\n        algebraMap ℚ A (Nat.factorial (n - 1) : ℚ) *\n          PowerSeries.coeff (n - 1)\n            ((⇑(PowerSeries.derivative (R := A)))^[k] (kurkovF x) *\n              PowerSeries.invOfUnit (kurkovF x) 1)) ∧\n    (∀ n : ℕ, 1 ≤ n → kurkovR x n 1 = kurkovL x n)\n",
+   "target_sha256": "c206a90748dc2fb2a381a45abcac754fa72b49ebcd7c46b57fbf5982db5976c5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c206a90748dc2fb2a381a45abcac754fa72b49ebcd7c46b57fbf5982db5976c5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:48:16.991048796Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(t)=1+\\sum_{i\\ge1}x_i t^i/i!$ (formal power series). $L_n$ is defined by $\\log F(t)=\\sum_{n\\ge1}L_n t^n/n!$, where $\\log F=\\sum_{m\\ge1}(-1)^{m-1}(F-1)^m/m$ formally (each coefficient a finite sum), $L_0=0$. The array: $R(1,k)=x_k$ and for $n\\ge2$, $R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$. $F^{(k)}$ is the $k$-th formal derivative in $t$; $1/F$ is the formal inverse (exists since $F(0)=1$).",
+     "domains": "$A$ any commutative $\\mathbb Q$-algebra (the source works in $\\mathbb Q[x_1,x_2,\\dots]$ and states validity after substitution into any commutative $\\mathbb Q$-algebra); $x_i\\in A$ for $i\\ge1$; $n,k$ positive integers; $t$ formal variable.",
+     "quantifiers": "For every commutative $\\mathbb Q$-algebra $A$ and every sequence $(x_i)_{i\\ge1}$ in $A$: for all $n,k\\ge1$, the identity holds; and for all $n\\ge1$, $R(n,1)=L_n$.",
+     "assumptions": "None beyond $n,k\\ge1$ and $A$ commutative $\\mathbb Q$-algebra.",
+     "conclusions": "$R(n,k)=(n-1)!\\,[t^{n-1}]\\,F^{(k)}(t)/F(t)$ for all $n,k\\ge1$, and $R(n,1)=L_n$ for all $n\\ge1$.",
+     "boundaries": "$n=1$: $R(1,k)=x_k=[t^0]F^{(k)}/F$. Indices $n=0$ or $k=0$ are not covered (R is only defined for $n,k\\ge1$).",
+     "nonvacuity": "No hypotheses; source examples: $R(2,k)=x_{k+1}-x_kx_1$, $R(3,k)=x_{k+2}-2x_1x_{k+1}+2x_1^2x_k-x_2x_k$, $L_2=x_2-x_1^2$, $L_3=x_3-3x_1x_2+2x_1^3$.",
+     "why_useful": "Proves Kurkov's conjecture in OEIS A263634 and describes every column of the array as coefficients of $F^{(k)}/F$, i.e. as mixed cumulants $\\kappa(Z^k,Z,\\dots,Z)$.",
+     "prerequisites": "Formal product rule $Q_k'=Q_{k+1}-Q_kQ_1$ for $Q_k=F^{(k)}/F$; $(\\log F)'=F'/F$; induction on $n$ simultaneously over $k$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's recursive array equals coefficients of F^(k)/F",
+     "statement": "Let $A$ be any commutative $\\mathbb Q$-algebra and $(x_i)_{i\\ge1}$ a sequence in $A$. Put $F(t)=1+\\sum_{i\\ge1}x_it^i/i!$, a formal power series (invertible since $F(0)=1$), and define $L_n$ by $\\log F(t)=\\sum_{n\\ge1}L_nt^n/n!$, with $\\log F=\\sum_{m\\ge1}(-1)^{m-1}(F-1)^m/m$ formally. Define the array by $R(1,k)=x_k$ and, for $n\\ge2$, $R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$. Then for all $n,k\\ge1$, $R(n,k)=(n-1)!\\,[t^{n-1}]\\,F^{(k)}(t)/F(t)$, where $F^{(k)}$ is the $k$-th formal derivative. In particular $R(n,1)=L_n$ for all $n\\ge1$.",
+     "motivation": "Kurkov's array in OEIS A263634 is defined by a quadratic recursion that is hard to interpret directly. The quotient formula identifies every column with coefficients of $F^{(k)}/F$, i.e. with mixed cumulants, and settles the conjecture that the first column is the logarithmic polynomials (cumulants in terms of moments).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The statement for the first column is a conjecture of Mikhail Kurkov (OEIS A263634, 30 March 2025). The paper notes that the quotient method appears in xpaul (2019), that IV_ (2020) connected the first column to logarithmic polynomials, and that the array is a specialization of the Leonov–Shiryaev product-cumulant theorem (1959).",
+     "contribution": "The proof sets $Q_k=F^{(k)}/F$ and uses the product rule to get $Q_k'=Q_{k+1}-Q_kQ_1$. Differentiating the quotients then yields Kurkov's recurrence directly, with an induction on $n$ carried out simultaneously for all $k$. Since $Q_1=(\\log F)'$, the case $k=1$ gives $R(n,1)=L_n$. The argument is purely formal, hence valid over any commutative $\\mathbb Q$-algebra."
+    },
+    "zh": {
+     "title": "Kurkov 递推数组等于 F^(k)/F 的系数",
+     "statement": "设 $A$ 为任意交换 $\\mathbb Q$-代数，$(x_i)_{i\\ge1}$ 为 $A$ 中序列。令 $F(t)=1+\\sum_{i\\ge1}x_it^i/i!$（形式幂级数，因 $F(0)=1$ 而可逆），并由 $\\log F(t)=\\sum_{n\\ge1}L_nt^n/n!$ 定义 $L_n$，其中形式地 $\\log F=\\sum_{m\\ge1}(-1)^{m-1}(F-1)^m/m$。定义数组：$R(1,k)=x_k$，且对 $n\\ge2$，$R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$。则对所有 $n,k\\ge1$，$R(n,k)=(n-1)!\\,[t^{n-1}]\\,F^{(k)}(t)/F(t)$，其中 $F^{(k)}$ 为 $k$ 阶形式导数。特别地，对所有 $n\\ge1$ 有 $R(n,1)=L_n$。",
+     "motivation": "OEIS A263634 中 Kurkov 的数组由二次递推定义，难以直接理解。该商公式把每一列都等同于 $F^{(k)}/F$ 的系数，即混合累积量，并解决了“第一列是对数多项式（由矩表示累积量）”的猜想。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。第一列的结论是 Mikhail Kurkov 的猜想（OEIS A263634，2025 年 3 月 30 日）。论文指出商方法见于 xpaul（2019），IV_（2020）将第一列与对数多项式联系起来，且该数组是 Leonov–Shiryaev 乘积累积量定理（1959）的特例。",
+     "contribution": "证明令 $Q_k=F^{(k)}/F$，由乘积法则得 $Q_k'=Q_{k+1}-Q_kQ_1$。对这些商求导即可直接得到 Kurkov 递推，并对 $n$ 做归纳（同时对所有 $k$）。由于 $Q_1=(\\log F)'$，取 $k=1$ 即得 $R(n,1)=L_n$。论证完全是形式的，因此在任意交换 $\\mathbb Q$-代数上成立。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the paper's main result, with a short self-contained formal-power-series proof that most other targets build on.",
+     "zh": "这是论文的主要结果，证明只需简短自足的形式幂级数论证，其他多个目标都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kurkovR` reproduces eq:rec. With source n=m+2 and j=i+1 for i∈Fin(m+1), the term binom(n-2,j-1) becomes `Nat.choose m i` and R(n-j,1) becomes `kurkovR x (m+1-i) 1`; also R(1,k)=x_k. `kurkovF` is 1+∑_{i≥1}x_i t^i/i!, `derivative^[k] F * invOfUnit F 1` is F^{(k)}/F (a true inverse since F(0)=1), and `kurkovL` is n! times the formal-log coefficient ∑_{m≤n}(-1)^{m-1}/m [t^n](F-1)^m. Both conclusions, the all-column identity for n,k≥1 and R(n,1)=L_n for n≥1, are stated over arbitrary commutative ℚ-algebras, which matches the substitution clause; the ℕ subtractions are guarded by 1≤n."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "527d3cfb07980524ee64f203e39191eb9038670b55814113cf747a4c5aef94eb",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "5c734bb251c81373e9c36c222df4b91e3494aade5a42f1ad9f08671d5115fd0c",
+    "audit_sha256": "63d97f0439b902feb85de5dff3d8b7b12fc5cad879e04e5d58ed8b9c6ee48ae0"
+   }
+  },
+  {
+   "id": "direct-7bfbd83b28feebe405ba2955",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 6420..6793 sha256 6c599d92bfa7e565519bbfc91de1e02a002a495fce28990a30ab3e6d288297c3"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log), over A = ℚ[x_1,x_2,…] (variables X i, i ≥ 1; X 0 is unused):\n-- F(t) = 1 + ∑_{i≥1} x_i t^i / i!.\nnoncomputable def kurkovF : PowerSeries (MvPolynomial ℕ ℚ) :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else MvPolynomial.C (1 / (Nat.factorial i : ℚ)) * MvPolynomial.X i\n\n-- Source (note.tex, eq:log): log F = ∑_{m≥1} (-1)^{m-1} (F-1)^m / m = ∑_{n≥1} L_n t^n / n!.\n-- The coefficient of t^n only involves 1 ≤ m ≤ n since (F-1)^m has order ≥ m.  L_0 = 0.\nnoncomputable def kurkovL (n : ℕ) : MvPolynomial ℕ ℚ :=\n  if n = 0 then 0 else\n  MvPolynomial.C (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      MvPolynomial.C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * PowerSeries.coeff n ((kurkovF - 1) ^ m)\n\n-- Exponent vectors (a_1,…,a_n) with a_i ≥ 0 and ∑ i a_i = n (partitions of n, written\n-- by multiplicities), as finitely supported functions supported in {1,…,n}.\ndef IsPartitionVector (n : ℕ) (a : ℕ →₀ ℕ) : Prop :=\n  a.support ⊆ Finset.Icc 1 n ∧ ∑ i ∈ Finset.Icc 1 n, i * a i = n\n\n-- Corollary (cor:coeff), for n ≥ 1:\n-- (1) [x^a] L_n = (-1)^{m-1} (m-1)! n! / ∏ a_i! (i!)^{a_i}, m = ∑ a_i, for every partition vector a;\n-- (2) every partition contributes exactly one nonzero monomial (support of L_n = partition vectors);\n-- (3) L_n has p(n) terms;  (4) L_n(1,…,1) = 0 for n > 1 and L_1(1) = 1.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (∀ a : ℕ →₀ ℕ, IsPartitionVector n a →\n      (kurkovL n).coeff a =\n        ((-1 : ℚ) ^ ((∑ i ∈ Finset.Icc 1 n, a i) - 1) *\n            (Nat.factorial ((∑ i ∈ Finset.Icc 1 n, a i) - 1) : ℚ) * (Nat.factorial n : ℚ)) /\n          ∏ i ∈ Finset.Icc 1 n,\n            ((Nat.factorial (a i) : ℚ) * (Nat.factorial i : ℚ) ^ (a i))) ∧\n    (∀ a : ℕ →₀ ℕ, (kurkovL n).coeff a ≠ 0 ↔ IsPartitionVector n a) ∧\n    (kurkovL n).support.card = Fintype.card (Nat.Partition n) ∧\n    MvPolynomial.eval (fun _ => (1 : ℚ)) (kurkovL n) = if n = 1 then 1 else 0\n",
+   "target_sha256": "483814ca0b307491c0555d19540d0e2df44d92d067af28b3c45536d249495445",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "483814ca0b307491c0555d19540d0e2df44d92d067af28b3c45536d249495445",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:48:25.742282569Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_n\\in\\mathbb Q[x_1,x_2,\\dots]$ defined by $\\log(1+\\sum_{i\\ge1}x_it^i/i!)=\\sum_{n\\ge1}L_nt^n/n!$ with the formal logarithm $\\sum_{m\\ge1}(-1)^{m-1}(F-1)^m/m$. $p(n)$ is the number of integer partitions of $n$.",
+     "domains": "$n\\ge1$ integer; exponent vectors $(a_1,\\dots,a_n)\\in\\mathbb Z_{\\ge0}^n$; coefficients in $\\mathbb Q$.",
+     "quantifiers": "For every $n\\ge1$: for every $(a_i)$ with $\\sum ia_i=n$ the coefficient formula holds; the monomials with nonzero coefficient are exactly those exponent vectors; the number of terms is $p(n)$; $L_n(1,\\dots,1)=[n=1]$.",
+     "assumptions": "$a_i\\ge0$, $\\sum_{i=1}^n ia_i=n$, $m=\\sum a_i$.",
+     "conclusions": "$[x_1^{a_1}\\cdots x_n^{a_n}]L_n=(-1)^{m-1}(m-1)!\\,n!/\\prod_i a_i!(i!)^{a_i}$; each partition contributes exactly one nonzero monomial (support of $L_n$ = partition exponent vectors); $L_n$ has $p(n)$ terms; $L_n(1,\\dots,1)=0$ for $n>1$ and $L_1(1)=1$.",
+     "boundaries": "$n=1$: $L_1=x_1$, coefficient 1, one term, value 1. $n=0$ excluded. $m\\ge1$ automatically since $n\\ge1$.",
+     "nonvacuity": "Every partition of $n$ gives an admissible $(a_i)$; e.g. $L_3=x_3-3x_1x_2+2x_1^3$ in the source, with 3 = p(3) terms.",
+     "why_useful": "Gives the explicit classical coefficient formula of the cumulant polynomials (A127671) and the row count / row sum data of A263634.",
+     "prerequisites": "Multinomial expansion of $(F-1)^m$; integer partitions; $F=e^t$ when all $x_i=1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Coefficients, term count and row sums of the logarithmic polynomials",
+     "statement": "Let $L_n\\in\\mathbb Q[x_1,x_2,\\dots]$ be defined by $\\log(1+\\sum_{i\\ge1}x_it^i/i!)=\\sum_{n\\ge1}L_nt^n/n!$ (formal logarithm). For $n\\ge1$ and $a_1,\\dots,a_n\\ge0$ with $\\sum_i ia_i=n$ and $m=\\sum_i a_i$, $[x_1^{a_1}\\cdots x_n^{a_n}]L_n=\\dfrac{(-1)^{m-1}(m-1)!\\,n!}{\\prod_i a_i!\\,(i!)^{a_i}}$. A monomial has nonzero coefficient exactly when its exponent vector satisfies $\\sum ia_i=n$, so every partition of $n$ contributes exactly one monomial and $L_n$ has $p(n)$ terms. Moreover $L_n(1,\\dots,1)=0$ for $n>1$ and $L_1(1)=1$.",
+     "motivation": "This is the classical explicit expansion of cumulants in terms of moments (OEIS A127671). It gives the row lengths and row sums of the array A263634 and shows that the polynomials are sparse and indexed by partitions.",
+     "credit": "Rederived by Haobo Ma and Wenlin Zhang; the paper presents it as a classical formula recorded in OEIS A127671 (cumulant expansion numbers), related to A263634.",
+     "contribution": "Expand $(F-1)^m$ by the multinomial theorem and collect the coefficient of $t^n$. Each exponent vector (partition) arises from exactly one $m$, which gives the closed form and shows nonzero coefficients occur exactly at partitions. Setting all $x_i=1$ gives $F=e^t$, so $\\log F=t$, which yields the row sums."
+    },
+    "zh": {
+     "title": "对数多项式的系数、项数与行和",
+     "statement": "设 $L_n\\in\\mathbb Q[x_1,x_2,\\dots]$ 由 $\\log(1+\\sum_{i\\ge1}x_it^i/i!)=\\sum_{n\\ge1}L_nt^n/n!$（形式对数）定义。对 $n\\ge1$ 及 $a_1,\\dots,a_n\\ge0$，若 $\\sum_i ia_i=n$，$m=\\sum_i a_i$，则 $[x_1^{a_1}\\cdots x_n^{a_n}]L_n=\\dfrac{(-1)^{m-1}(m-1)!\\,n!}{\\prod_i a_i!\\,(i!)^{a_i}}$。单项式系数非零当且仅当其指数向量满足 $\\sum ia_i=n$，故 $n$ 的每个分拆恰贡献一个单项式，$L_n$ 恰有 $p(n)$ 项。此外，当 $n>1$ 时 $L_n(1,\\dots,1)=0$，且 $L_1(1)=1$。",
+     "motivation": "这是用矩表示累积量的经典显式展开（OEIS A127671）。它给出数组 A263634 的行长与行和，并表明这些多项式是稀疏的，由分拆参数化。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新推导；论文将其视为 OEIS A127671（累积量展开数）中记录的经典公式，与 A263634 相关。",
+     "contribution": "用多项式定理展开 $(F-1)^m$ 并收集 $t^n$ 的系数。每个指数向量（分拆）恰来自唯一的 $m$，由此得到闭式并说明非零系数恰在分拆处出现。令所有 $x_i=1$ 则 $F=e^t$，$\\log F=t$，由此得到行和。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained combinatorial computation, but with several bundled claims to formalize.",
+     "zh": "这是自足的组合计算，但捆绑了多个需要形式化的断言。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsPartitionVector n a` (support ⊆ {1..n}, ∑ i·a_i = n) is exactly the source's exponent vectors. The coefficient formula is eq:coeff with m=∑a_i≥1, so `m-1` is exact. 'Every partition contributes exactly one nonzero monomial' is encoded as `coeff a ≠ 0 ↔ IsPartitionVector n a`, the count is `support.card = Fintype.card (Nat.Partition n)` = p(n), and `eval 1 = if n = 1 then 1 else 0` for n≥1 is the row-sum clause. The setting ℚ[x_1,…] (`MvPolynomial ℕ ℚ`, X 0 unused) is the corollary's ring."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "b94a10153d01d7c67fddc326781669f768c7c4d4e1edd81548acb67c4828f4d7",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "c112dff0e2676d73fce8b2b46bd0488672b607d0cb8113d209d74352658ecc90",
+    "audit_sha256": "ad0bc7431aa8dc33d561adafa84c048bca1d67432e031755f2c3b80c0178ada7"
+   }
+  },
+  {
+   "id": "direct-b870b14ea46534cce1939f5e",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 7858..8111 sha256 91332d2a260b42da8be4ee7e0f4b66e18af08c52ba42320fcd520cbf06a0a9b3"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- A = ℚ[x_1,x_2,…]; the variable x_i is `MvPolynomial.X i` for i ≥ 1, and the source sets x_0 = 1.\nnoncomputable def kurkovx (i : ℕ) : MvPolynomial ℕ ℚ :=\n  if i = 0 then 1 else MvPolynomial.X i\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  ( = ∑_{i≥0} x_i t^i/i! with x_0 = 1).\nnoncomputable def kurkovF : PowerSeries (MvPolynomial ℕ ℚ) :=\n  PowerSeries.mk fun i => MvPolynomial.C (1 / (Nat.factorial i : ℚ)) * kurkovx i\n\n-- Source (note.tex, eq:log): log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m = ∑_{n≥1} L_n t^n/n!; the\n-- coefficient of t^n only involves 1 ≤ m ≤ n.  L_0 = 0.\nnoncomputable def kurkovL (n : ℕ) : MvPolynomial ℕ ℚ :=\n  if n = 0 then 0 else\n  MvPolynomial.C (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      MvPolynomial.C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * PowerSeries.coeff n ((kurkovF - 1) ^ m)\n\n-- Source (cor:appell): F(t) e^{zt} = ∑_{n≥0} P_n(z) t^n / n!, with P_n(z) ∈ A[z].\n-- e^{zt} is `rescale z (exp)`, F is mapped coefficientwise into A[z].\nnoncomputable def kurkovP (n : ℕ) : Polynomial (MvPolynomial ℕ ℚ) :=\n  (Nat.factorial n : Polynomial (MvPolynomial ℕ ℚ)) *\n    PowerSeries.coeff n\n      (PowerSeries.map Polynomial.C kurkovF *\n        PowerSeries.rescale Polynomial.X (PowerSeries.exp (Polynomial (MvPolynomial ℕ ℚ))))\n\n-- Corollary (cor:appell): for all n ≥ 0,\n--   x_{n+1} = ∑_{j=0}^n C(n,j) L_{j+1} x_{n-j},\n--   P_{n+1}(z) = z P_n(z) + ∑_{j=0}^n C(n,j) L_{j+1} P_{n-j}(z).\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ,\n    kurkovx (n + 1) =\n      ∑ j ∈ Finset.range (n + 1), (Nat.choose n j : MvPolynomial ℕ ℚ) * kurkovL (j + 1) *\n        kurkovx (n - j)) ∧\n  (∀ n : ℕ,\n    kurkovP (n + 1) =\n      Polynomial.X * kurkovP n +\n        ∑ j ∈ Finset.range (n + 1),\n          Polynomial.C ((Nat.choose n j : MvPolynomial ℕ ℚ) * kurkovL (j + 1)) * kurkovP (n - j))\n",
+   "target_sha256": "0122e4e345d2f1b13e593e3a5a62b7370c7124b2587280ca6765b2d60ba718ce",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0122e4e345d2f1b13e593e3a5a62b7370c7124b2587280ca6765b2d60ba718ce",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:48:35.606224094Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F$ and $L_n$ as in c1 over $A=\\mathbb Q[x_1,x_2,\\dots]$, with $x_0=1$. $P_n(z)\\in A[z]$ defined by $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$.",
+     "domains": "$n\\ge0$ integer; $x_i$ indeterminates; $z$ polynomial variable.",
+     "quantifiers": "For every $n\\ge0$ both identities hold.",
+     "assumptions": "$x_0=1$ (convention).",
+     "conclusions": "$x_{n+1}=\\sum_{j=0}^n\\binom nj L_{j+1}x_{n-j}$ and $P_{n+1}(z)=zP_n(z)+\\sum_{j=0}^n\\binom nj L_{j+1}P_{n-j}(z)$.",
+     "boundaries": "$n=0$ included (source: 'These identities include $n=0$'): $x_1=L_1$, $P_1=zP_0+L_1P_0$.",
+     "nonvacuity": "No hypotheses; e.g. $n=1$: $x_2=L_1x_1+L_2=x_1^2+x_2-x_1^2$.",
+     "why_useful": "The classical moment-cumulant recurrence and the Appell raising-operator recurrence expressed through $L_n$; used for the matrix formula $S^{-1}MS$.",
+     "prerequisites": "$F'=(\\log F)'F$ and $\\partial_t(F e^{zt})=(z+(\\log F)')Fe^{zt}$; Novak (2012), Copeland (2015)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Moment recurrence and Appell recurrence through L_n",
+     "statement": "Work over $\\mathbb Q[x_1,x_2,\\dots]$ with $x_0=1$, $F(t)=\\sum_{i\\ge0}x_it^i/i!$, and $L_n$ the logarithmic polynomials. Define $P_n(z)$ by $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$. Then for every $n\\ge0$: $x_{n+1}=\\sum_{j=0}^n\\binom nj L_{j+1}x_{n-j}$ and $P_{n+1}(z)=zP_n(z)+\\sum_{j=0}^n\\binom nj L_{j+1}P_{n-j}(z)$.",
+     "motivation": "The first identity is the classical moment–cumulant recurrence; the second is the raising-operator recurrence for the Appell sequence generated by $F$. Together they express both in terms of $L_n$ and feed the matrix formula for A263634.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang. The paper cites prior formulas of Novak (2012), Copeland (2015) and Anshelevich (2004).",
+     "contribution": "From $F'=(\\log F)'F$ one gets $x_{n+1}$ by comparing coefficients, which is the moment recurrence. For the Appell case, $\\partial_t(Fe^{zt})=(z+(\\log F)')Fe^{zt}$, and extracting the coefficient of $t^n/n!$ gives the second identity. Both hold including $n=0$."
+    },
+    "zh": {
+     "title": "通过 L_n 表示的矩递推与 Appell 递推",
+     "statement": "在 $\\mathbb Q[x_1,x_2,\\dots]$ 上取 $x_0=1$，$F(t)=\\sum_{i\\ge0}x_it^i/i!$，$L_n$ 为对数多项式。由 $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$ 定义 $P_n(z)$。则对每个 $n\\ge0$：$x_{n+1}=\\sum_{j=0}^n\\binom nj L_{j+1}x_{n-j}$，且 $P_{n+1}(z)=zP_n(z)+\\sum_{j=0}^n\\binom nj L_{j+1}P_{n-j}(z)$。",
+     "motivation": "第一个等式是经典的矩–累积量递推；第二个是由 $F$ 生成的 Appell 序列的升算子递推。二者都用 $L_n$ 表示，并为 A263634 的矩阵公式提供输入。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新证明。论文引用了 Novak（2012）、Copeland（2015）和 Anshelevich（2004）的已有公式。",
+     "contribution": "由 $F'=(\\log F)'F$ 比较系数得到 $x_{n+1}$ 的公式，即矩递推。对 Appell 情形，$\\partial_t(Fe^{zt})=(z+(\\log F)')Fe^{zt}$，提取 $t^n/n!$ 的系数即得第二个等式。两者对 $n=0$ 也成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short generating-function argument; a natural second target after the main identity.",
+     "zh": "生成函数论证简短，是主恒等式之后自然的第二个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kurkovx` builds in x_0=1, so F=∑x_i t^i/i! agrees with 1+∑_{i≥1}. `kurkovP n` = n![t^n](F·e^{zt}), where e^{zt} is `rescale X exp`, which is the source's definition of P_n. Both eq:moment and eq:appell are stated for every n≥0 ('These identities include n=0'), with j∈range(n+1), so n-j is exact."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "4092bc1884fd4fcf1a770a53f06c33282c6a37e3766f0d8e9a4fc984f63e4545",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "83c86231003317f646b19080b0923777cca8359dbc95621857f1790111f32fc1",
+    "audit_sha256": "a93e623cfd808f1097022c87d38d8c1262e7512345b0b9a4a646a7ad79f803ed"
+   }
+  },
+  {
+   "id": "direct-f073ddcb1e4639804d2accd3",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 7456..7634 sha256 dfc613febd9b1e96f3214d380a68c1be63b9485beb834521fb76a96f05122578"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!, for x_i in a commutative ℚ-algebra\n-- (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (note.tex, eq:log): log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m = ∑_{n≥1} L_n t^n/n!; the\n-- coefficient of t^n only involves 1 ≤ m ≤ n.  L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source (eq:stirling): substituting x_i = z for all i ≥ 1,\n-- L_n(z,z,…) = ∑_{m=1}^n (-1)^{m-1} (m-1)! S(n,m) z^m, S = Stirling numbers of the second kind.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    kurkovL (fun _ => (Polynomial.X : Polynomial ℚ)) n =\n      ∑ m ∈ Finset.Icc 1 n,\n        Polynomial.C ((-1 : ℚ) ^ (m - 1) * (Nat.factorial (m - 1) : ℚ) *\n          (Nat.stirlingSecond n m : ℚ)) * Polynomial.X ^ m\n",
+   "target_sha256": "11fa64ff8de3b43669612544093a4192dff20a442563bf92fa9b01cb74b94953",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "11fa64ff8de3b43669612544093a4192dff20a442563bf92fa9b01cb74b94953",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:48:44.643618826Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_n$ as in c1 (formal log coefficients of $1+\\sum_{i\\ge1}x_it^i/i!$). $\\{n\\brace m\\}$ is the Stirling number of the second kind.",
+     "domains": "$n\\ge1$; $z$ an indeterminate (polynomial identity in $\\mathbb Q[z]$).",
+     "quantifiers": "For every $n\\ge1$.",
+     "assumptions": "Substitution $x_i=z$ for all $i\\ge1$.",
+     "conclusions": "$L_n(z,z,\\dots)=\\sum_{m=1}^n(-1)^{m-1}(m-1)!\\{n\\brace m\\}z^m$.",
+     "boundaries": "$n=1$: $L_1=z$. $n=0$ not covered.",
+     "nonvacuity": "No hypotheses; $n=2$: $z-z^2$.",
+     "why_useful": "Gives the signed A028246 specialization mentioned in A263634.",
+     "prerequisites": "Corollary c2 (coefficient formula) and counting set partitions with $m$ blocks."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Constant specialization of L_n and Stirling numbers",
+     "statement": "Let $L_n$ be the logarithmic polynomials, $\\log(1+\\sum_{i\\ge1}x_it^i/i!)=\\sum_{n\\ge1}L_nt^n/n!$. Substituting $x_i=z$ for all $i\\ge1$ (with $z$ an indeterminate) gives, for every $n\\ge1$, $L_n(z,z,\\dots)=\\sum_{m=1}^n(-1)^{m-1}(m-1)!\\left\\{{n\\atop m}\\right\\}z^m$, where $\\left\\{{n\\atop m}\\right\\}$ is the Stirling number of the second kind.",
+     "motivation": "It identifies a natural specialization of the array with the signed triangle A028246 mentioned in the OEIS entry A263634.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the identity is from a comment in A263634 (6 November 2015).",
+     "contribution": "With $x_i=z$ one has $F=1+z(e^t-1)$, and $\\log(1+z(e^t-1))=\\sum_m(-1)^{m-1}z^m(e^t-1)^m/m$. Since $(e^t-1)^m/m!=\\sum_n\\left\\{{n\\atop m}\\right\\}t^n/n!$ counts set partitions into $m$ blocks, coefficient extraction gives the formula. Equivalently it follows from the partition coefficient formula."
+    },
+    "zh": {
+     "title": "L_n 的常数特化与 Stirling 数",
+     "statement": "设 $L_n$ 为对数多项式，$\\log(1+\\sum_{i\\ge1}x_it^i/i!)=\\sum_{n\\ge1}L_nt^n/n!$。令所有 $i\\ge1$ 的 $x_i=z$（$z$ 为未定元），则对每个 $n\\ge1$，$L_n(z,z,\\dots)=\\sum_{m=1}^n(-1)^{m-1}(m-1)!\\left\\{{n\\atop m}\\right\\}z^m$，其中 $\\left\\{{n\\atop m}\\right\\}$ 为第二类 Stirling 数。",
+     "motivation": "它把该数组的一个自然特化与 OEIS 条目 A263634 中提到的带符号三角形 A028246 对应起来。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新证明；该恒等式来自 A263634 中的一条评论（2015 年 11 月 6 日）。",
+     "contribution": "取 $x_i=z$ 时 $F=1+z(e^t-1)$，且 $\\log(1+z(e^t-1))=\\sum_m(-1)^{m-1}z^m(e^t-1)^m/m$。由于 $(e^t-1)^m/m!=\\sum_n\\left\\{{n\\atop m}\\right\\}t^n/n!$ 计数分成 $m$ 块的集合分拆，提取系数即得公式。它也可由分拆系数公式推出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary and short, though it needs Stirling-number generating functions.",
+     "zh": "初等且简短，但需要 Stirling 数的生成函数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-7bfbd83b28feebe405ba2955"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The substitution x_i=z is `kurkovL (fun _ => X)` over ℚ[z], and the x_0 value is ignored by F. The right-hand side ∑_{m=1}^n(-1)^{m-1}(m-1)!S(n,m)z^m uses Mathlib's `Nat.stirlingSecond`, as in eq:stirling. The statement is quantified over n≥1, and `m-1` is exact."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "8d99d2d5d9ca962d22154249affc78a644524f3d67a3c5e36a92fcf198f3936c",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "5e52dccf91b569fb990c7a2968f3fbcf24f4b731ec6c5296a0c6ee590824f75b",
+    "audit_sha256": "4b8fa36dc08cb94a6d47c583d8f826aaa21d610f6bfd25a49785e8f95b64489a"
+   }
+  },
+  {
+   "id": "direct-83d17df0354e435ae3cfa710",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 9540..9924 sha256 91f3fa3df358f35f527bd73aa8fcffbe4a5301452186cd27f1fe99ec493bf3e0"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!, for x_i in a commutative ℚ-algebra\n-- (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (note.tex, eq:log): log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m = ∑_{n≥1} L_n t^n/n!; the\n-- coefficient of t^n only involves 1 ≤ m ≤ n.  L_0 = 0.  L_n depends only on x_1,…,x_n.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- n! [t^n] exp(G) for a series G with vanishing t^0 coefficient, using the formal exponential\n-- ∑_{m≥0} G^m/m!; only m ≤ n contribute to the coefficient of t^n.\nnoncomputable def expCoeffFact {A : Type*} [CommRing A] [Algebra ℚ A]\n    (G : PowerSeries A) (n : ℕ) : A :=\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.range (n + 1),\n      algebraMap ℚ A (1 / (Nat.factorial m : ℚ)) * PowerSeries.coeff n (G ^ m)\n\n-- Source: ∑ C_n(a) t^n/n! = exp(∑_{i≥1} a_i t^i / i)   (cycle-index family).\nnoncomputable def famC {A : Type*} [CommRing A] [Algebra ℚ A] (a : ℕ → A) (n : ℕ) : A :=\n  expCoeffFact (PowerSeries.mk fun i =>\n    if i = 0 then 0 else algebraMap ℚ A (1 / (i : ℚ)) * a i) n\n\n-- Source: ∑ B_n(b) t^n/n! = exp(∑_{i≥1} b_i t^i / i!)   (Bell family).\nnoncomputable def famB {A : Type*} [CommRing A] [Algebra ℚ A] (b : ℕ → A) (n : ℕ) : A :=\n  expCoeffFact (PowerSeries.mk fun i =>\n    if i = 0 then 0 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * b i) n\n\n-- Source: ∑ H_n(c) t^n/n! = exp(∑_{i≥1} c_i t^i)   (refined Lah family).\nnoncomputable def famH {A : Type*} [CommRing A] [Algebra ℚ A] (c : ℕ → A) (n : ℕ) : A :=\n  expCoeffFact (PowerSeries.mk fun i => if i = 0 then 0 else c i) n\n\n-- Source (eq:families) and the inverse substitutions: for every commutative ℚ-algebra A,\n-- all sequences a, b, c, x in A and all n ≥ 1,\n--   L_n(C_1,…,C_n) = (n-1)! a_n,  L_n(B_1,…,B_n) = b_n,  L_n(H_1,…,H_n) = n! c_n,\n--   x_n = C_n(L_1/0!,…,L_n/(n-1)!) = B_n(L_1,…,L_n) = H_n(L_1/1!,…,L_n/n!).\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (a b c x : ℕ → A) (n : ℕ), 1 ≤ n →\n    kurkovL (famC a) n = algebraMap ℚ A (Nat.factorial (n - 1) : ℚ) * a n ∧\n    kurkovL (famB b) n = b n ∧\n    kurkovL (famH c) n = algebraMap ℚ A (Nat.factorial n : ℚ) * c n ∧\n    x n = famC (fun i => algebraMap ℚ A (1 / (Nat.factorial (i - 1) : ℚ)) * kurkovL x i) n ∧\n    x n = famB (fun i => kurkovL x i) n ∧\n    x n = famH (fun i => algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * kurkovL x i) n\n",
+   "target_sha256": "301a35f7b324ebadedf6ef60599f0ccd4b4fc2044d7fdf128315ae1ca7e23937",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "301a35f7b324ebadedf6ef60599f0ccd4b4fc2044d7fdf128315ae1ca7e23937",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:48:54.543761351Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\sum_{n\\ge0}C_n(a)t^n/n!=\\exp(\\sum_{i\\ge1}a_it^i/i)$, $\\sum B_n(b)t^n/n!=\\exp(\\sum_{i\\ge1}b_it^i/i!)$, $\\sum H_n(c)t^n/n!=\\exp(\\sum_{i\\ge1}c_it^i)$ (formal exponential). $L_n$ as in c1.",
+     "domains": "Sequences $a,b,c,x$ in a commutative $\\mathbb Q$-algebra (the source treats them as indeterminates); $n\\ge1$.",
+     "quantifiers": "For all sequences $a,b,c,x$ and every $n\\ge1$.",
+     "assumptions": "None.",
+     "conclusions": "$L_n(C_1,\\dots,C_n)=(n-1)!a_n$, $L_n(B_1,\\dots,B_n)=b_n$, $L_n(H_1,\\dots,H_n)=n!c_n$, and $x_n=C_n(L_1/0!,\\dots,L_n/(n-1)!)=B_n(L_1,\\dots,L_n)=H_n(L_1/1!,\\dots,L_n/n!)$.",
+     "boundaries": "$n=1$: $C_1=a_1$, $L_1=x_1$. $n=0$ excluded.",
+     "nonvacuity": "No hypotheses; identities among explicit polynomials.",
+     "why_useful": "Proves the source's six substitutions A--F with their factorial conventions (A036039, A036040, A130561).",
+     "prerequisites": "$\\log\\exp G=G$ and $\\exp\\log F=F$ formally."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cycle-index, Bell and Lah substitutions into L_n and their inverses",
+     "statement": "For sequences $a,b,c$ in a commutative $\\mathbb Q$-algebra define $C_n(a),B_n(b),H_n(c)$ by $\\sum_{n\\ge0}C_n(a)t^n/n!=\\exp(\\sum_{i\\ge1}a_it^i/i)$, $\\sum B_n(b)t^n/n!=\\exp(\\sum_{i\\ge1}b_it^i/i!)$ and $\\sum H_n(c)t^n/n!=\\exp(\\sum_{i\\ge1}c_it^i)$. Then for all $n\\ge1$: $L_n(C_1,\\dots,C_n)=(n-1)!\\,a_n$, $L_n(B_1,\\dots,B_n)=b_n$, $L_n(H_1,\\dots,H_n)=n!\\,c_n$. Conversely, for any sequence $x$: $x_n=C_n(L_1/0!,\\dots,L_n/(n-1)!)=B_n(L_1,\\dots,L_n)=H_n(L_1/1!,\\dots,L_n/n!)$.",
+     "motivation": "The logarithmic polynomials invert the exponential (cycle-index, Bell, Lah-type) polynomials. This accounts for several substitution comments in OEIS A263634 together with their factorial normalizations.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the substitutions come from A263634 comments (8–12 September 2016), related to A036039, A036040 and A130561.",
+     "contribution": "Each family is the coefficient sequence of the formal exponential of an explicit series $G$ with $G(0)=0$. Taking formal logarithms gives $\\log\\exp G=G$, which reads off the first identities. The inverse substitutions follow from $\\exp(\\log F)=F$."
+    },
+    "zh": {
+     "title": "循环指标、Bell 与 Lah 代入 L_n 及其逆",
+     "statement": "对交换 $\\mathbb Q$-代数中的序列 $a,b,c$，定义 $C_n(a),B_n(b),H_n(c)$：$\\sum_{n\\ge0}C_n(a)t^n/n!=\\exp(\\sum_{i\\ge1}a_it^i/i)$，$\\sum B_n(b)t^n/n!=\\exp(\\sum_{i\\ge1}b_it^i/i!)$，$\\sum H_n(c)t^n/n!=\\exp(\\sum_{i\\ge1}c_it^i)$。则对所有 $n\\ge1$：$L_n(C_1,\\dots,C_n)=(n-1)!\\,a_n$，$L_n(B_1,\\dots,B_n)=b_n$，$L_n(H_1,\\dots,H_n)=n!\\,c_n$。反之，对任意序列 $x$：$x_n=C_n(L_1/0!,\\dots,L_n/(n-1)!)=B_n(L_1,\\dots,L_n)=H_n(L_1/1!,\\dots,L_n/n!)$。",
+     "motivation": "对数多项式是指数型（循环指标、Bell、Lah 类）多项式的逆。这解释了 OEIS A263634 中若干代入评论及其阶乘规范化。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；这些代入来自 A263634 的评论（2016 年 9 月 8–12 日），与 A036039、A036040、A130561 相关。",
+     "contribution": "每个族都是某个满足 $G(0)=0$ 的显式级数 $G$ 的形式指数的系数序列。取形式对数得 $\\log\\exp G=G$，由此读出前面的等式。逆代入则由 $\\exp(\\log F)=F$ 得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Routine formal exp/log manipulations, but with several normalizations to track.",
+     "zh": "是常规的形式 exp/log 运算，但需要仔细处理多个规范化因子。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`expCoeffFact` computes n![t^n]exp G for G(0)=0 (terms with m>n vanish). `famC`/`famB`/`famH` use a_i t^i/i, b_i t^i/i! and c_i t^i, as in the source. The six identities follow the source's factorial conventions. For example, the argument i↦L_i/(i-1)! fed to famC gives ∑L_i t^i/i! = log F, so its exponential coefficient recovers x_n. Index-0 entries are zeroed or ignored."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "2e44ed5557005287160e792ff1bc32881a54065c63460f49d093d85d210ad8c4",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "3c687672f24f2b970272dfbabd9a1de0592433baa2980a1284781df629505033",
+    "audit_sha256": "fa7ec2df924689199681803914a8c9458b83edafa63910cb42e7554110c78653"
+   }
+  },
+  {
+   "id": "direct-464d14932c837dfd5350fb6b",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 11449..11541 sha256 a726fbcec69b638e20725c00608c223afdb2e5c1257f3c8f39d80276bf52bf7c; quote_2: bytes 11629..11691 sha256 cbdcfad6fda2c0c274c6f1946ec67192f2ab6fdd3c150eb19d70e35cded2fa46"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log) for a power series F with F(0) = 1 over a ℚ-algebra A\n-- (here A = ℝ): x_i = i! [t^i] F, and log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m = ∑_{n≥1} L_n t^n/n!.\n-- The coefficient of t^n only involves 1 ≤ m ≤ n.  L_0 = 0.\nnoncomputable def logPolyOf (F : PowerSeries ℝ) (n : ℕ) : ℝ :=\n  if n = 0 then 0 else\n  (Nat.factorial n : ℝ) *\n    ∑ m ∈ Finset.Icc 1 n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * PowerSeries.coeff n ((F - 1) ^ m)\n\n-- Source (eq:canonical): F(t) = e^{bt} ∏_{j=1}^d (1 - t/ρ_j) e^{t/ρ_j}, ρ_j ∈ ℝ \\ {0},\n-- as a formal power series (e^{ct} = `rescale c (exp ℝ)`).\nnoncomputable def canonicalF (b : ℝ) (d : ℕ) (ρ : Fin d → ℝ) : PowerSeries ℝ :=\n  PowerSeries.rescale b (PowerSeries.exp ℝ) *\n    ∏ j : Fin d,\n      ((1 - PowerSeries.C (1 / ρ j) * PowerSeries.X) *\n        PowerSeries.rescale (1 / ρ j) (PowerSeries.exp ℝ))\n\n-- Source (eq:normalization): L_1 = b and L_n = -(n-1)! ∑_{j=1}^d ρ_j^{-n} for n ≥ 2.\ndef wishpool_target_prop : Prop :=\n  ∀ (b : ℝ) (d : ℕ) (ρ : Fin d → ℝ), (∀ j, ρ j ≠ 0) →\n    logPolyOf (canonicalF b d ρ) 1 = b ∧\n    ∀ n : ℕ, 2 ≤ n →\n      logPolyOf (canonicalF b d ρ) n =\n        -((Nat.factorial (n - 1) : ℝ) * ∑ j : Fin d, (ρ j)⁻¹ ^ n)\n",
+   "target_sha256": "94be8160ea41eca2014f71ccd60c938d87d75d2961d257c1ca077e8a52c9c8cc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "94be8160ea41eca2014f71ccd60c938d87d75d2961d257c1ca077e8a52c9c8cc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:03.870769844Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(t)=e^{bt}\\prod_{j=1}^d(1-t/\\rho_j)e^{t/\\rho_j}$ as a formal power series; $x_i=i![t^i]F$ and $L_n$ defined by $\\log F=\\sum L_nt^n/n!$ (formal log as in c1).",
+     "domains": "$b\\in\\mathbb R$, $d\\in\\mathbb N$, $\\rho_1,\\dots,\\rho_d\\in\\mathbb R\\setminus\\{0\\}$, $n\\ge2$.",
+     "quantifiers": "For all $b,d,\\rho$ with $\\rho_j\\ne0$: $L_1=b$ and for all $n\\ge2$ the formula.",
+     "assumptions": "$\\rho_j\\ne0$ for all $j$.",
+     "conclusions": "$L_1=b$ and $L_n=-(n-1)!\\sum_{j=1}^d\\rho_j^{-n}$ for $n\\ge2$ (so $c_n=-L_n/(n-1)!$, not $c_n=-L_n$).",
+     "boundaries": "$d=0$ allowed ($F=e^{bt}$, $L_n=0$ for $n\\ge2$). The infinite-product extension in the source is not encoded.",
+     "nonvacuity": "Source instance $d=1,\\rho_1=1,b=0$ gives $L_3=-2$.",
+     "why_useful": "Corrects the factorial normalization in the 17 May 2020 A263634 comment.",
+     "prerequisites": "$\\log((1-t/\\rho)e^{t/\\rho})=-\\sum_{n\\ge2}(t/\\rho)^n/n$; additivity of formal log."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Power-sum formula for L_n of canonical products, with corrected factorial",
+     "statement": "Let $b\\in\\mathbb R$, $d\\ge0$, and $\\rho_1,\\dots,\\rho_d\\in\\mathbb R\\setminus\\{0\\}$. Let $F(t)=e^{bt}\\prod_{j=1}^d(1-t/\\rho_j)e^{t/\\rho_j}$ as a formal power series, with $x_i=i![t^i]F$ and $L_n$ defined by $\\log F=\\sum_n L_nt^n/n!$. Then $L_1=b$ and, for all $n\\ge2$, $L_n=-(n-1)!\\sum_{j=1}^d\\rho_j^{-n}$. (So with $c_n=\\sum_j\\rho_j^{-n}$ one has $c_n=-L_n/(n-1)!$, not $c_n=-L_n$.) The case $d=0$ gives $F=e^{bt}$.",
+     "motivation": "For Laguerre–Pólya-type functions the logarithmic polynomials are power sums of the reciprocal zeros. A comment in A263634 (17 May 2020) stated this with a wrong factorial normalization, which the paper corrects.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a correction of the 17 May 2020 comment in OEIS A263634.",
+     "contribution": "Formal logarithm is additive on products of series with constant term 1. Here $\\log e^{bt}=bt$ and $\\log((1-t/\\rho)e^{t/\\rho})=-\\sum_{n\\ge2}(t/\\rho)^n/n$. Summing over $j$ and multiplying the coefficient of $t^n$ by $n!$ gives $-(n-1)!\\sum_j\\rho_j^{-n}$."
+    },
+    "zh": {
+     "title": "典范乘积的 L_n 的幂和公式（修正阶乘因子）",
+     "statement": "设 $b\\in\\mathbb R$，$d\\ge0$，$\\rho_1,\\dots,\\rho_d\\in\\mathbb R\\setminus\\{0\\}$。令 $F(t)=e^{bt}\\prod_{j=1}^d(1-t/\\rho_j)e^{t/\\rho_j}$（形式幂级数），$x_i=i![t^i]F$，$L_n$ 由 $\\log F=\\sum_n L_nt^n/n!$ 定义。则 $L_1=b$，且对所有 $n\\ge2$，$L_n=-(n-1)!\\sum_{j=1}^d\\rho_j^{-n}$。（因此取 $c_n=\\sum_j\\rho_j^{-n}$，有 $c_n=-L_n/(n-1)!$，而不是 $c_n=-L_n$。）$d=0$ 时 $F=e^{bt}$。",
+     "motivation": "对 Laguerre–Pólya 型函数，对数多项式是零点倒数的幂和。A263634 中一条评论（2020 年 5 月 17 日）给出的阶乘规范化有误，论文对其作了修正。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，作为对 OEIS A263634 中 2020 年 5 月 17 日评论的修正。",
+     "contribution": "形式对数对常数项为 1 的级数乘积是可加的。这里 $\\log e^{bt}=bt$，$\\log((1-t/\\rho)e^{t/\\rho})=-\\sum_{n\\ge2}(t/\\rho)^n/n$。对 $j$ 求和并将 $t^n$ 的系数乘以 $n!$，得 $-(n-1)!\\sum_j\\rho_j^{-n}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete and approachable once formal-log additivity is available.",
+     "zh": "一旦有形式对数的可加性，结论具体且易于处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`canonicalF b d ρ` = e^{bt}∏_j(1-t/ρ_j)e^{t/ρ_j} is eq:canonical as a formal series, with the hypothesis ρ_j≠0. `logPolyOf` is the same formal-log coefficient. The conclusions L_1=b and L_n=-(n-1)!∑ρ_j^{-n} for n≥2 are eq:normalization verbatim, and the formula is correct since log((1-u)e^u)=-∑_{n≥2}u^n/n."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "72f114bc3d532f59494228996a069596035d25aa90d8e8785114812793ce56b1",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "144fe89b51eaeb20be5d2b505119ce173c87d5b801d2913562a29e37fc76c7da",
+    "audit_sha256": "8372f2d8a5c25f8c4407ab6699089cd450e044c7a169425ccb99a64b74e0d897"
+   }
+  },
+  {
+   "id": "direct-6384e6bc8206da524d58cf1d",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 12514..12761 sha256 32ffc3e04752cb832065e6c36ac2cfe93d7aa3f6c9f4c0998f821025fbbb805e"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (cor:appell): F(t) e^{zt} = ∑_{n≥0} P_n(z) t^n/n!, for a real power series F,\n-- with P_n(z) ∈ ℝ[z]; e^{zt} is `rescale z (exp)`.\nnoncomputable def appellP (F : PowerSeries ℝ) (n : ℕ) : Polynomial ℝ :=\n  (Nat.factorial n : Polynomial ℝ) *\n    PowerSeries.coeff n\n      (PowerSeries.map Polynomial.C F *\n        PowerSeries.rescale Polynomial.X (PowerSeries.exp (Polynomial ℝ)))\n\n-- Source (eq:multiplicity): if F(t) = e^{βt} p(t) with p(0) = 1 and deg p = d, then\n-- P_n(z) = p(D)(z+β)^n, where p(D) = ∑_k p_k D^k with D = d/dz; and for n > d the zero\n-- z = -β of P_n has multiplicity exactly n - d.\ndef wishpool_target_prop : Prop :=\n  ∀ (β : ℝ) (p : Polynomial ℝ), p.coeff 0 = 1 →\n    (∀ n : ℕ,\n      appellP (PowerSeries.rescale β (PowerSeries.exp ℝ) * (p : PowerSeries ℝ)) n =\n        ∑ k ∈ Finset.range (p.natDegree + 1),\n          Polynomial.C (p.coeff k) *\n            (⇑Polynomial.derivative)^[k] ((Polynomial.X + Polynomial.C β) ^ n)) ∧\n    (∀ n : ℕ, p.natDegree < n →\n      (appellP (PowerSeries.rescale β (PowerSeries.exp ℝ) * (p : PowerSeries ℝ)) n).rootMultiplicity\n          (-β) = n - p.natDegree)\n",
+   "target_sha256": "f10ab31f9c4ace2fde8e83086b53c6658c25809081e4234750918f00fd888df3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f10ab31f9c4ace2fde8e83086b53c6658c25809081e4234750918f00fd888df3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:13.234644151Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P_n(z)$ defined by $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$; $D=d/dz$; $p(D)=\\sum_kp_kD^k$.",
+     "domains": "$\\beta\\in\\mathbb R$, $p\\in\\mathbb R[t]$, $n\\in\\mathbb N$ (real setting of the section).",
+     "quantifiers": "For all $\\beta$ and $p$ with $p(0)=1$: for all $n$, $P_n=p(D)(z+\\beta)^n$; for all $n>d=\\deg p$, the multiplicity of $-\\beta$ as a root of $P_n$ is $n-d$.",
+     "assumptions": "$p(0)=1$, $d=\\deg p$; for the multiplicity, $n>d$.",
+     "conclusions": "$P_n(z)=p(D)(z+\\beta)^n$ and $\\operatorname{mult}_{-\\beta}P_n=n-d$ for $n>d$.",
+     "boundaries": "$d=0$ ($p=1$): $P_n=(z+\\beta)^n$, multiplicity $n$. $\\beta=0$ included (source says the algebraic argument covers it). $n\\le d$ not asserted.",
+     "nonvacuity": "Source instance $p=1-t$, $\\beta=0$: $P_3=(z+1)^2(z-2)$.",
+     "why_useful": "Shows universal simplicity of Appell zeros fails and recovers the exponential-polynomial exception of Craven-Csordas (1994, Prop. 4.1(2)).",
+     "prerequisites": "Coefficient extraction of $e^{(z+\\beta)t}p(t)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Appell polynomials of e^{βt}p(t) and the multiplicity of the zero at -β",
+     "statement": "Let $\\beta\\in\\mathbb R$ and $p\\in\\mathbb R[t]$ with $p(0)=1$ and $\\deg p=d$. Let $F(t)=e^{\\beta t}p(t)$ and define $P_n(z)$ by $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$. Then $P_n(z)=p(D)(z+\\beta)^n$ for all $n$, where $D=d/dz$ and $p(D)=\\sum_kp_kD^k$. Moreover, for every $n>d$, $z=-\\beta$ is a root of $P_n$ of multiplicity exactly $n-d$.",
+     "motivation": "It shows that Appell zeros need not be simple in general, and recovers the exponential-polynomial exception to simplicity known from the work of Craven and Csordas.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the paper says it matches Craven and Csordas (1994), Proposition 4.1(2), in the Laguerre–Pólya case.",
+     "contribution": "Since $F(t)e^{zt}=p(t)e^{(z+\\beta)t}$, coefficient extraction gives $P_n=p(D)(z+\\beta)^n$. Writing this as $\\sum_k p_k\\frac{n!}{(n-k)!}(z+\\beta)^{n-k}$, the lowest power of $(z+\\beta)$ is $n-d$ (the term $k=d$ has nonzero coefficient), so the multiplicity at $-\\beta$ is exactly $n-d$."
+    },
+    "zh": {
+     "title": "e^{βt}p(t) 的 Appell 多项式及 -β 处零点的重数",
+     "statement": "设 $\\beta\\in\\mathbb R$，$p\\in\\mathbb R[t]$ 满足 $p(0)=1$，$\\deg p=d$。令 $F(t)=e^{\\beta t}p(t)$，由 $F(t)e^{zt}=\\sum_{n\\ge0}P_n(z)t^n/n!$ 定义 $P_n(z)$。则对所有 $n$，$P_n(z)=p(D)(z+\\beta)^n$，其中 $D=d/dz$，$p(D)=\\sum_kp_kD^k$。此外，对每个 $n>d$，$z=-\\beta$ 是 $P_n$ 的恰好 $n-d$ 重根。",
+     "motivation": "它表明 Appell 零点一般不必是单根，并恢复了 Craven 与 Csordas 工作中已知的关于单根性的指数多项式例外。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；论文称其在 Laguerre–Pólya 情形下与 Craven 和 Csordas（1994）命题 4.1(2) 一致。",
+     "contribution": "因为 $F(t)e^{zt}=p(t)e^{(z+\\beta)t}$，提取系数得 $P_n=p(D)(z+\\beta)^n$。将其写成 $\\sum_k p_k\\frac{n!}{(n-k)!}(z+\\beta)^{n-k}$，$(z+\\beta)$ 的最低次幂为 $n-d$（$k=d$ 项系数非零），所以在 $-\\beta$ 处的重数恰为 $n-d$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained, but the multiplicity statement needs careful polynomial-root bookkeeping.",
+     "zh": "自足，但重数的论述需要仔细处理多项式根。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F=`rescale β exp * ↑p` is e^{βt}p(t), and the hypothesis p(0)=1 forces p≠0, so natDegree p = deg p = d. The first clause, ∑_{k≤d}p_kD^k(z+β)^n, is p(D)(z+β)^n for every n. The second clause, `rootMultiplicity (-β) = n - natDegree p` for n>d, is 'multiplicity exactly n-d', and it holds for arbitrary real p and β (including β=0), as the source asserts."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "f5c4a27857934808c75665160819dabc30c21b34880fe2c43b6e16409677abf4",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "eb638f7a3224f1cb1f1c497de0c8d78857d8ab766f259c08323be1e6dfa29f53",
+    "audit_sha256": "d4c69ac1a9a8c8ca9ddcc1cda2fc774ee5204e295fd52aaa2658db04d2e1f89b"
+   }
+  },
+  {
+   "id": "direct-392e812a27fa560e76a78020",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 12235..12411 sha256 0a2383afd08dfbf3a8465242243ef037db8e75173481278ec4b1b8f4ceb39b85"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log) for a power series F with F(0) = 1 over ℝ:\n-- log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m = ∑_{n≥1} L_n t^n/n!  (coefficient of t^n uses m ≤ n).\nnoncomputable def logPolyOf (F : PowerSeries ℝ) (n : ℕ) : ℝ :=\n  if n = 0 then 0 else\n  (Nat.factorial n : ℝ) *\n    ∑ m ∈ Finset.Icc 1 n, ((-1 : ℝ) ^ (m - 1) / (m : ℝ)) * PowerSeries.coeff n ((F - 1) ^ m)\n\n-- Source (cor:appell): F(t) e^{zt} = ∑_{n≥0} P_n(z) t^n/n!, P_n(z) ∈ ℝ[z].\nnoncomputable def appellP (F : PowerSeries ℝ) (n : ℕ) : Polynomial ℝ :=\n  (Nat.factorial n : Polynomial ℝ) *\n    PowerSeries.coeff n\n      (PowerSeries.map Polynomial.C F *\n        PowerSeries.rescale Polynomial.X (PowerSeries.exp (Polynomial ℝ)))\n\n-- Source (Section 3): for F(t) = (1-t)e^t (d = 1, ρ_1 = 1, b = 0 in eq:canonical) one has\n-- L_3 = -2 while c_3 = ρ_1^{-3} = 1, so c_3 ≠ -L_3 (refuting c_n = -L_n);\n-- P_n(z) = (z+1)^n - n(z+1)^{n-1} (n ≥ 1) and P_3(z) = (z+1)^2(z-2), a double Appell zero at -1.\ndef wishpool_target_prop : Prop :=\n  let F : PowerSeries ℝ := (1 - PowerSeries.X) * PowerSeries.exp ℝ\n  logPolyOf F 3 = -2 ∧ ((1 : ℝ)⁻¹ ^ 3 ≠ -logPolyOf F 3) ∧\n  (∀ n : ℕ, 1 ≤ n →\n    appellP F n = (Polynomial.X + 1) ^ n - (n : Polynomial ℝ) * (Polynomial.X + 1) ^ (n - 1)) ∧\n  appellP F 3 = (Polynomial.X + 1) ^ 2 * (Polynomial.X - 2) ∧\n  (appellP F 3).rootMultiplicity (-1) = 2\n",
+   "target_sha256": "eb71936d07f796245777be4724d189c028fb84923b96fa0458664c5f6c81b2a9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eb71936d07f796245777be4724d189c028fb84923b96fa0458664c5f6c81b2a9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:49:21.882662149Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_n$ via the formal log of $F$; $c_n=\\sum_j\\rho_j^{-n}$ (here $\\rho_1=1$); $P_n$ via $F(t)e^{zt}=\\sum P_n(z)t^n/n!$.",
+     "domains": "Real power series / real polynomials in $z$; $n\\ge1$ for the general $P_n$ formula.",
+     "quantifiers": "Concrete instance; $\\forall n\\ge1$ for the $P_n$ formula.",
+     "assumptions": "$F=(1-t)e^t$.",
+     "conclusions": "$L_3=-2$, $c_3=1\\ne-L_3$ (refuting $c_n=-L_n$), $P_n=(z+1)^n-n(z+1)^{n-1}$ for $n\\ge1$, $P_3=(z+1)^2(z-2)$, so $-1$ is a double zero of $P_3$ (refuting universal simplicity).",
+     "boundaries": "$n=0$ excluded from the $P_n$ formula ($n-1$ would be negative).",
+     "nonvacuity": "Concrete statement, no hypotheses.",
+     "why_useful": "Explicit refutation of both the normalization and the universal simplicity claims in the 17 May 2020 A263634 comment.",
+     "prerequisites": "c6, c7."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexample F=(1−t)e^t: a double Appell zero and the factorial correction",
+     "statement": "Let $F(t)=(1-t)e^t$ (the case $d=1$, $\\rho_1=1$, $b=0$ of the canonical product) with $L_n$ its logarithmic polynomials and $P_n(z)$ defined by $F(t)e^{zt}=\\sum_nP_n(z)t^n/n!$. Then $L_3=-2$, while $c_3=\\rho_1^{-3}=1\\ne -L_3$. For all $n\\ge1$, $P_n(z)=(z+1)^n-n(z+1)^{n-1}$; in particular $P_3(z)=(z+1)^2(z-2)$, so $-1$ is a double zero of $P_3$.",
+     "motivation": "It gives an explicit counterexample to both the uncorrected normalization $c_n=-L_n$ and the claim that Appell zeros are always simple, as asserted in a 17 May 2020 comment in A263634.",
+     "credit": "Computed by Haobo Ma and Wenlin Zhang as a counterexample to the claims in the 17 May 2020 comment of OEIS A263634.",
+     "contribution": "Here $\\log F=\\log(1-t)+t=-\\sum_{n\\ge2}t^n/n$, so $L_3=-2!=-2$. Also $F(t)e^{zt}=(1-t)e^{(z+1)t}$ gives $P_n=(z+1)^n-n(z+1)^{n-1}$, and for $n=3$ this factors as $(z+1)^2(z-2)$."
+    },
+    "zh": {
+     "title": "反例 F=(1−t)e^t：二重 Appell 零点与阶乘修正",
+     "statement": "设 $F(t)=(1-t)e^t$（典范乘积中 $d=1$，$\\rho_1=1$，$b=0$ 的情形），$L_n$ 为其对数多项式，$P_n(z)$ 由 $F(t)e^{zt}=\\sum_nP_n(z)t^n/n!$ 定义。则 $L_3=-2$，而 $c_3=\\rho_1^{-3}=1\\ne -L_3$。对所有 $n\\ge1$，$P_n(z)=(z+1)^n-n(z+1)^{n-1}$；特别地 $P_3(z)=(z+1)^2(z-2)$，故 $-1$ 是 $P_3$ 的二重零点。",
+     "motivation": "它给出显式反例，同时否定了未修正的规范化 $c_n=-L_n$ 和“Appell 零点总是单根”的断言（见 A263634 中 2020 年 5 月 17 日的评论）。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 计算，作为对 OEIS A263634 中 2020 年 5 月 17 日评论所述断言的反例。",
+     "contribution": "此时 $\\log F=\\log(1-t)+t=-\\sum_{n\\ge2}t^n/n$，故 $L_3=-2!=-2$。又 $F(t)e^{zt}=(1-t)e^{(z+1)t}$ 给出 $P_n=(z+1)^n-n(z+1)^{n-1}$，当 $n=3$ 时分解为 $(z+1)^2(z-2)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A concrete explicit computation with no heavy theory; a good entry point for newcomers.",
+     "zh": "是具体的显式计算，不依赖深入理论，适合作为新手的入口。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-464d14932c837dfd5350fb6b"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-6384e6bc8206da524d58cf1d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "F=(1-X)·exp is the source instance (1-t)e^t. The statement asserts L_3=-2, c_3=1≠-L_3, P_n=(z+1)^n-n(z+1)^{n-1} for n≥1, P_3=(z+1)^2(z-2) and root multiplicity 2 at -1, exactly as displayed. Restricting the P_n formula to n≥1 is forced by the (z+1)^{n-1} term."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "88d533bcdc937a316a58531798e0a2f3285fe02e7234f3994bfcb9713fc57245",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "1a914afec6f91897013eb6545f4c48f4aaf85dd922cdf19142684b2385b55377",
+    "audit_sha256": "05bb9c1025af9261a0bc61b5a96b38cfac321fdd1b8160962b905e6433281d11"
+   }
+  },
+  {
+   "id": "direct-d62a9f756e5cce3a8695f12d",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 8462..8599 sha256 2100551512d2b03ac205b37b963e2a68c3bb11527f77d2ae14ad31cd2954e5f1"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (note.tex, eq:rec): R(1,k) = x_k and, for n ≥ 2,\n-- R(n,k) = R(n-1,k+1) - ∑_{j=1}^{n-1} C(n-2,j-1) R(j,k) R(n-j,1).\n-- Source index n = m+2 and source j = i+1 with i ∈ {0,…,m}; the value at n = 0 is junk.\nnoncomputable def kurkovR {A : Type*} [CommRing A] (x : ℕ → A) : ℕ → ℕ → A\n  | 0, _ => 0\n  | 1, k => x k\n  | (m + 2), k =>\n      kurkovR x (m + 1) (k + 1) -\n        ∑ i : Fin (m + 1),\n          (Nat.choose m i : A) * kurkovR x (i + 1) k * kurkovR x (m + 1 - i) 1\ntermination_by n => n\ndecreasing_by all_goals omega\n\n-- Source: I_m = m! [t^m] F^{-1} (reciprocal polynomials of A133314); F^{-1} = invOfUnit F 1\n-- since the coefficient of t^0 in F is 1.\nnoncomputable def kurkovI {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (m : ℕ) : A :=\n  (Nat.factorial m : A) * PowerSeries.coeff m (PowerSeries.invOfUnit (kurkovF x) 1)\n\n-- Source (eq:inverse): R(n,k) = ∑_{r=0}^{n-1} C(n-1,r) x_{k+r} I_{n-1-r}, for n,k ≥ 1,\n-- over any commutative ℚ-algebra (Theorem 1 substitution clause).\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (x : ℕ → A),\n    ∀ n k : ℕ, 1 ≤ n → 1 ≤ k →\n      kurkovR x n k =\n        ∑ r ∈ Finset.range n,\n          (Nat.choose (n - 1) r : A) * x (k + r) * kurkovI x (n - 1 - r)\n",
+   "target_sha256": "dc94dc075ce2c78b4134946ec4de6f843f009375199e16dae73c0e0a7bf424ca",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "dc94dc075ce2c78b4134946ec4de6f843f009375199e16dae73c0e0a7bf424ca",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:20.850683275Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(t)=1+\\sum_{i\\ge1}x_it^i/i!$; $F^{-1}$ its formal inverse (exists since $F(0)=1$); $I_m=m![t^m]F^{-1}$ (reciprocal polynomials, A133314). $R(n,k)$ is Kurkov's array: $R(1,k)=x_k$, $R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$ for $n\\ge2$.",
+     "domains": "$x_i$ in a commutative $\\mathbb Q$-algebra $A$ (source: $\\mathbb Q[x_1,x_2,\\ldots]$, with Theorem 1's substitution clause); $n,k\\ge1$ integers.",
+     "quantifiers": "For every commutative $\\mathbb Q$-algebra $A$, every sequence $x$ in $A$, and all $n,k\\ge1$.",
+     "assumptions": "None beyond $n,k\\ge1$.",
+     "conclusions": "$R(n,k)=\\sum_{r=0}^{n-1}\\binom{n-1}{r}x_{k+r}I_{n-1-r}$.",
+     "boundaries": "$n=1$: $R(1,k)=x_kI_0=x_k$. $n=0$ or $k=0$ not covered.",
+     "nonvacuity": "No hypotheses; $n=2$: $x_{k+1}+x_kI_1=x_{k+1}-x_kx_1=R(2,k)$ (source example).",
+     "why_useful": "Expresses every column of Kurkov's array linearly in the $x_i$ with coefficients the reciprocal polynomials $I_m$ (source's reciprocal comment).",
+     "prerequisites": "Theorem 1 (c1) and multiplication of $F^{(k)}$ by $F^{-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Columns of Kurkov's array via reciprocal polynomials",
+     "statement": "Let $A$ be a commutative $\\mathbb Q$-algebra, $(x_i)_{i\\ge1}$ in $A$, $F(t)=1+\\sum_{i\\ge1}x_it^i/i!$, and let $I_m=m![t^m]F(t)^{-1}$. With $R(n,k)$ Kurkov's array ($R(1,k)=x_k$; $R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$), for all $n,k\\ge1$: $R(n,k)=\\sum_{r=0}^{n-1}\\binom{n-1}{r}x_{k+r}I_{n-1-r}$.",
+     "motivation": "It expresses each column of the array linearly in the $x_i$, with coefficients the reciprocal polynomials $I_m$ (OEIS A133314).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the quotient identity of the main theorem; it proves a reciprocal comment in A263634 (2015–2016).",
+     "contribution": "By the main theorem $R(n,k)=(n-1)![t^{n-1}]F^{(k)}\\cdot F^{-1}$. Expanding the coefficient of a product by the Leibniz rule, with $[t^r]F^{(k)}=x_{k+r}/r!$ and $[t^s]F^{-1}=I_s/s!$, gives the binomial sum."
+    },
+    "zh": {
+     "title": "通过倒数多项式表示 Kurkov 数组的各列",
+     "statement": "设 $A$ 为交换 $\\mathbb Q$-代数，$(x_i)_{i\\ge1}\\subset A$，$F(t)=1+\\sum_{i\\ge1}x_it^i/i!$，$I_m=m![t^m]F(t)^{-1}$。设 $R(n,k)$ 为 Kurkov 数组（$R(1,k)=x_k$；$R(n,k)=R(n-1,k+1)-\\sum_{j=1}^{n-1}\\binom{n-2}{j-1}R(j,k)R(n-j,1)$），则对所有 $n,k\\ge1$：$R(n,k)=\\sum_{r=0}^{n-1}\\binom{n-1}{r}x_{k+r}I_{n-1-r}$。",
+     "motivation": "它把数组的每一列表示为 $x_i$ 的线性组合，系数是倒数多项式 $I_m$（OEIS A133314）。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 利用主定理的商恒等式证明；它证明了 A263634 中的一条倒数评论（2015–2016）。",
+     "contribution": "由主定理，$R(n,k)=(n-1)![t^{n-1}]F^{(k)}\\cdot F^{-1}$。用 Leibniz 法则展开乘积的系数，并利用 $[t^r]F^{(k)}=x_{k+r}/r!$ 与 $[t^s]F^{-1}=I_s/s!$，即得该二项和。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the main identity.",
+     "zh": "是主恒等式的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f1a668126997638d785510cb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kurkovR` is the same faithful encoding of eq:rec as in c1, and `kurkovI m` = m![t^m]F^{-1}, which matches the source's I_m. The right-hand side ∑_{r∈range n} C(n-1,r)x_{k+r}I_{n-1-r} is eq:inverse with r=0..n-1. The subtractions are exact for n≥1, and k+r≥1, so the ignored x_0 never enters."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "258dcd09f4f6d00cf6f052568e64d25f0b4323359fb3b9207542963c9afeec22",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "2b434011ae6f123b97446086e1e30580da4c6f06944fa9f8155b5bef652bcb92",
+    "audit_sha256": "a06e449d4618661f49655bc9764276b553284d8775a8cfb6aa5b00550b853364"
+   }
+  },
+  {
+   "id": "direct-6b39c6df121e8f3be0d0c753",
+   "candidate": "c10",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 8847..9068 sha256 a7fe873cf27585f37fd4c934e062297b0548c4b34ecffc1286717b3dec6c437c"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source: n! [t^n] G(t) e^{zt}, a polynomial in z; e^{zt} is `rescale X exp`.\nnoncomputable def appellOf {A : Type*} [CommRing A] [Algebra ℚ A] (G : PowerSeries A) (n : ℕ) :\n    Polynomial A :=\n  (Nat.factorial n : Polynomial A) *\n    PowerSeries.coeff n\n      (PowerSeries.map Polynomial.C G *\n        PowerSeries.rescale Polynomial.X (PowerSeries.exp (Polynomial A)))\n\n-- Source: T_G(z^n) = n! [t^n] G(t) e^{zt}, extended linearly to A[z].\nnoncomputable def umbralT {A : Type*} [CommRing A] [Algebra ℚ A] (G : PowerSeries A)\n    (p : Polynomial A) : Polynomial A :=\n  p.sum fun n a => Polynomial.C a * appellOf G n\n\n-- Source: for any G(0) = 1 (and H(0) = 1), T_G T_H = T_{GH}; hence T_F T_{F^{-1}} is the identity\n-- (and T_{F^{-1}} T_F likewise), i.e. T_F^{-1} = T_{F^{-1}}.\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A],\n    (∀ G H : PowerSeries A, PowerSeries.constantCoeff G = 1 → PowerSeries.constantCoeff H = 1 →\n      ∀ p : Polynomial A, umbralT G (umbralT H p) = umbralT (G * H) p) ∧\n    (∀ (x : ℕ → A) (p : Polynomial A),\n      umbralT (kurkovF x) (umbralT (PowerSeries.invOfUnit (kurkovF x) 1) p) = p ∧\n      umbralT (PowerSeries.invOfUnit (kurkovF x) 1) (umbralT (kurkovF x) p) = p)\n",
+   "target_sha256": "fe227e6aa0de1fe1d4e206c0ee359741247d4c980838810b88aa5ae131aaa30e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fe227e6aa0de1fe1d4e206c0ee359741247d4c980838810b88aa5ae131aaa30e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:30.592277829Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a power series $G$ with $G(0)=1$, $T_G$ is the linear map on $A[z]$ with $T_G(z^n)=n![t^n]G(t)e^{zt}$. $F=1+\\sum_{i\\ge1}x_it^i/i!$ and $F^{-1}$ its formal inverse.",
+     "domains": "$A$ a commutative $\\mathbb Q$-algebra (source: $\\mathbb Q[x_1,\\ldots]$); $G,H\\in A[[t]]$; polynomials $p\\in A[z]$; $x$ a sequence in $A$.",
+     "quantifiers": "For all $G,H$ with $G(0)=H(0)=1$ and all $p$: $T_G(T_Hp)=T_{GH}p$. For all $x$ and all $p$: $T_F(T_{F^{-1}}p)=p$ and $T_{F^{-1}}(T_Fp)=p$.",
+     "assumptions": "$G(0)=1$, $H(0)=1$ (source's 'For any $G(0)=1$').",
+     "conclusions": "$T_GT_H=T_{GH}$; hence $T_FT_{F^{-1}}=\\mathrm{id}$ (and $T_{F^{-1}}T_F=\\mathrm{id}$), i.e. $T_F^{-1}=T_{F^{-1}}$ (coverage table).",
+     "boundaries": "$G=H=1$: $T_1(z^n)=z^n$, identity. $p=0$ trivial.",
+     "nonvacuity": "Hypotheses satisfied by $G=F$, $H=F^{-1}$ for any $x$, as in the source.",
+     "why_useful": "Proves the source's umbral inverse claim $T_F^{-1}=T_{F^{-1}}$ (reciprocal comments, A263634).",
+     "prerequisites": "$T_G(e^{zs})=G(s)e^{zs}$ on generating functions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Umbral operators compose multiplicatively; T_F is inverted by T_{1/F}",
+     "statement": "Let $A$ be a commutative $\\mathbb Q$-algebra. For $G\\in A[[t]]$ with $G(0)=1$, let $T_G:A[z]\\to A[z]$ be the $A$-linear map with $T_G(z^n)=n![t^n]\\,G(t)e^{zt}$. Then for all $G,H$ with $G(0)=H(0)=1$ and all $p\\in A[z]$, $T_G(T_Hp)=T_{GH}\\,p$. Consequently, for $F=1+\\sum_{i\\ge1}x_it^i/i!$ with inverse $F^{-1}$, $T_F(T_{F^{-1}}p)=p$ and $T_{F^{-1}}(T_Fp)=p$, i.e. $T_F^{-1}=T_{F^{-1}}$.",
+     "motivation": "$T_F$ sends monomials to the Appell polynomials of $F$, so this says that the Appell map of a series is inverted by the Appell map of its reciprocal. It proves an umbral-inverse comment in A263634.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a proof of an umbral comment in OEIS A263634.",
+     "contribution": "On generating functions $T_G(e^{zs})=G(s)e^{zs}$. Applying $T_H$ and then $T_G$ to $e^{zs}$ gives $G(s)H(s)e^{zs}$, so $T_GT_H=T_{GH}$ on the monomial basis and hence everywhere. Taking $G=F$, $H=F^{-1}$ gives $T_1=\\mathrm{id}$."
+    },
+    "zh": {
+     "title": "umbral 算子的乘法复合；T_F 的逆为 T_{1/F}",
+     "statement": "设 $A$ 为交换 $\\mathbb Q$-代数。对 $G\\in A[[t]]$，$G(0)=1$，令 $T_G:A[z]\\to A[z]$ 为满足 $T_G(z^n)=n![t^n]\\,G(t)e^{zt}$ 的 $A$-线性映射。则对所有 $G(0)=H(0)=1$ 的 $G,H$ 及所有 $p\\in A[z]$，$T_G(T_Hp)=T_{GH}\\,p$。因此对 $F=1+\\sum_{i\\ge1}x_it^i/i!$ 及其逆 $F^{-1}$，$T_F(T_{F^{-1}}p)=p$ 且 $T_{F^{-1}}(T_Fp)=p$，即 $T_F^{-1}=T_{F^{-1}}$。",
+     "motivation": "$T_F$ 把单项式映为 $F$ 的 Appell 多项式，因此该结论说明级数的 Appell 映射被其倒数的 Appell 映射所逆。它证明了 A263634 中关于 umbral 逆的评论。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，是对 OEIS A263634 中一条 umbral 评论的证明。",
+     "contribution": "在生成函数上 $T_G(e^{zs})=G(s)e^{zs}$。先后对 $e^{zs}$ 作用 $T_H$ 与 $T_G$ 得 $G(s)H(s)e^{zs}$，所以在单项式基上 $T_GT_H=T_{GH}$，从而处处成立。取 $G=F$，$H=F^{-1}$，得 $T_1=\\mathrm{id}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Clean algebraic statement with no dependence on other targets; needs care with the formal generating-function argument.",
+     "zh": "代数陈述清晰，不依赖其他目标；形式生成函数论证需要谨慎处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`appellOf G n` = n![t^n]G(t)e^{zt}, and `umbralT G` is its linear extension via `Polynomial.sum`, which is the source's T_G. The statement gives T_G∘T_H=T_{GH} under G(0)=H(0)=1, and T_F∘T_{F^{-1}} = T_{F^{-1}}∘T_F = id with F^{-1}=`invOfUnit F 1`. This is the umbral-inverse claim (the coverage table's T_F^{-1}=T_{F^{-1}}); the extra hypothesis H(0)=1 matches the source's 'for any G(0)=1' and is not a strengthening."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "3fd4a2d3f272eb556906ee15d295a1f05b85d8de7acfc5d51fbfd7a041116940",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "34a98ceadb38b5fb7db96f829dae1df2e25c0bd0ef3dd9828b9496a739bdc6c4",
+    "audit_sha256": "a07adfc1f20a6d345ceeaf01f21e4b25049806841ab20b16406efdc273c4f04b"
+   }
+  },
+  {
+   "id": "direct-50e1d68c21d12ee375130628",
+   "candidate": "c11",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 10255..10359 sha256 501ff94d57375c7dc63a3a9a67f5291fe996155da8b1f31a7fbc76a216037479; quote_2: bytes 10491..10731 sha256 42c257a636dfb25c7275df59fd85ec905f283bb82af7e36d85f16f557ae747b9"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (eq:log): L_n = n! [t^n] log F with log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m; L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source: I_m = m! [t^m] F^{-1}.\nnoncomputable def kurkovI {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (m : ℕ) : A :=\n  (Nat.factorial m : A) * PowerSeries.coeff m (PowerSeries.invOfUnit (kurkovF x) 1)\n\n-- Source convention x_0 = 1.\ndef kurkovx0 {A : Type*} [CommRing A] (x : ℕ → A) (i : ℕ) : A :=\n  if i = 0 then 1 else x i\n\n-- Source: S_{n,k} = C(n,k) x_{n-k} for 0 ≤ k ≤ n (and 0 for k > n).\ndef Smat {A : Type*} [CommRing A] (x : ℕ → A) (n k : ℕ) : A :=\n  if k ≤ n then (Nat.choose n k : A) * kurkovx0 x (n - k) else 0\n\n-- Source: S^{-1}_{n,k} = C(n,k) I_{n-k} for k ≤ n (and 0 for k > n).\nnoncomputable def SinvMat {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n k : ℕ) : A :=\n  if k ≤ n then (Nat.choose n k : A) * kurkovI x (n - k) else 0\n\n-- Source: P_n = ∑_{k=0}^n S_{n,k} z^k.\nnoncomputable def Ppoly {A : Type*} [CommRing A] (x : ℕ → A) (n : ℕ) : Polynomial A :=\n  ∑ k ∈ Finset.range (n + 1), Polynomial.C (Smat x n k) * Polynomial.X ^ k\n\n-- Source: 𝓡 = z + ∑_{j≥0} (L_{j+1}/j!) D^j (finite on each polynomial: D^j p = 0 for j > deg p).\nnoncomputable def raisingOp {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A)\n    (p : Polynomial A) : Polynomial A :=\n  Polynomial.X * p +\n    ∑ j ∈ Finset.range (p.natDegree + 1),\n      Polynomial.C (algebraMap ℚ A (1 / (Nat.factorial j : ℚ)) * kurkovL x (j + 1)) *\n        (⇑Polynomial.derivative)^[j] p\n\n-- Source matrix formula: 𝓡 P_n = P_{n+1}; S^{-1} (entries C(n,k) I_{n-k}) is a two-sided inverse\n-- of S; and (S^{-1} M S)_{n,k} = 1 if k = n+1, C(n,k) L_{n+1-k} if k ≤ n, 0 otherwise, where\n-- M_{a,b} = 1 iff b = a+1, so (M S)_{a,k} = S_{a+1,k}.  Rows of S and S^{-1} are supported on\n-- indices ≤ n, so the sums over range (n+1) are the full matrix-product sums.\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (x : ℕ → A),\n    (∀ n : ℕ, raisingOp x (Ppoly x n) = Ppoly x (n + 1)) ∧\n    (∀ n k : ℕ,\n      ∑ a ∈ Finset.range (n + 1), Smat x n a * SinvMat x a k = if n = k then 1 else 0) ∧\n    (∀ n k : ℕ,\n      ∑ a ∈ Finset.range (n + 1), SinvMat x n a * Smat x a k = if n = k then 1 else 0) ∧\n    (∀ n k : ℕ,\n      ∑ a ∈ Finset.range (n + 1), SinvMat x n a * Smat x (a + 1) k =\n        if k = n + 1 then 1\n        else if k ≤ n then (Nat.choose n k : A) * kurkovL x (n + 1 - k) else 0)\n",
+   "target_sha256": "fe1b5405b1055ddead3ce8e86e5a549f3fa8df27b1ae48cfd9326d74c4eed5bc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fe1b5405b1055ddead3ce8e86e5a549f3fa8df27b1ae48cfd9326d74c4eed5bc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:39.302082593Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$x_0=1$; $S_{n,k}=\\binom nk x_{n-k}$ ($0\\le k\\le n$, zero otherwise); $M_{n,k}=[k=n+1]$; $I_m=m![t^m]F^{-1}$; $L_n$ the logarithmic polynomials; $P_n=\\sum_{k=0}^nS_{n,k}z^k$; $\\mathcal R=z+\\sum_{j\\ge0}(L_{j+1}/j!)D^j$, $D=d/dz$.",
+     "domains": "$x_i$ in a commutative $\\mathbb Q$-algebra $A$; matrices indexed by $\\mathbb N\\times\\mathbb N$ (row-finite); $n,k\\ge0$.",
+     "quantifiers": "For every $A$ and $x$: for all $n$, $\\mathcal RP_n=P_{n+1}$; for all $n,k$, $(SS^{-1})_{n,k}=(S^{-1}S)_{n,k}=\\delta_{nk}$; for all $n,k$, $(S^{-1}MS)_{n,k}$ equals $1$ if $k=n+1$, $\\binom nkL_{n+1-k}$ if $k\\le n$, $0$ otherwise.",
+     "assumptions": "$x_0=1$ (source convention).",
+     "conclusions": "$\\mathcal RP_n=P_{n+1}$; $S^{-1}_{n,k}=\\binom nkI_{n-k}$ is a two-sided inverse of $S$; the matrix of $\\mathcal R$ is $S^{-1}MS$ with first superdiagonal $1$ and entries $\\binom nkL_{n+1-k}$ for $k\\le n$.",
+     "boundaries": "$n=0$: $(S^{-1}MS)_{0,0}=L_1$, $(S^{-1}MS)_{0,1}=1$. Entries with $k>n+1$ are $0$.",
+     "nonvacuity": "No hypotheses besides the convention $x_0=1$.",
+     "why_useful": "Proves the source's matrix comment (production matrix $S^{-1}MS$) for A263634.",
+     "prerequisites": "Appell recurrence c3, $D^jP_n=\\frac{n!}{(n-j)!}P_{n-j}$, $FF^{-1}=1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Production-matrix formula S^{-1}MS with entries C(n,k)L_{n+1-k}",
+     "statement": "Over a commutative $\\mathbb Q$-algebra $A$, set $x_0=1$, $F=\\sum_{i\\ge0}x_it^i/i!$, $I_m=m![t^m]F^{-1}$, and $P_n=\\sum_{k=0}^nS_{n,k}z^k$ with $S_{n,k}=\\binom nk x_{n-k}$ ($0\\le k\\le n$, else $0$). Let $M_{n,k}=1$ if $k=n+1$ and $0$ otherwise, and $\\mathcal R=z+\\sum_{j\\ge0}(L_{j+1}/j!)D^j$ with $D=d/dz$. Then (i) $\\mathcal RP_n=P_{n+1}$ for all $n\\ge0$; (ii) $S$ has two-sided inverse $S^{-1}_{n,k}=\\binom nkI_{n-k}$; (iii) the matrix $S^{-1}MS$ has entry $1$ at $k=n+1$, entry $\\binom nkL_{n+1-k}$ for $k\\le n$, and $0$ otherwise.",
+     "motivation": "It identifies the production matrix of the Appell sequence of $F$ in terms of the logarithmic polynomials, which gives the matrix comment on OEIS A263634.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it proves a matrix comment in A263634 and cross-references A007318, A129185 and A133314.",
+     "contribution": "The Appell recurrence together with $D^jP_n=\\frac{n!}{(n-j)!}P_{n-j}$ gives $\\mathcal RP_n=P_{n+1}$, which in the monomial basis reads $S\\mathcal R=MS$. The inverse of $S$ comes from $FF^{-1}=1$ by coefficient extraction. Combining them, the matrix of $\\mathcal R$ is $S^{-1}MS$ with the stated entries."
+    },
+    "zh": {
+     "title": "产生矩阵公式 S^{-1}MS，元素为 C(n,k)L_{n+1-k}",
+     "statement": "设 $A$ 为交换 $\\mathbb Q$-代数，取 $x_0=1$，$F=\\sum_{i\\ge0}x_it^i/i!$，$I_m=m![t^m]F^{-1}$，$P_n=\\sum_{k=0}^nS_{n,k}z^k$，其中 $S_{n,k}=\\binom nk x_{n-k}$（$0\\le k\\le n$，其余为 $0$）。令 $M_{n,k}$ 在 $k=n+1$ 时为 $1$，否则为 $0$；$\\mathcal R=z+\\sum_{j\\ge0}(L_{j+1}/j!)D^j$，$D=d/dz$。则 (i) 对所有 $n\\ge0$，$\\mathcal RP_n=P_{n+1}$；(ii) $S$ 有双侧逆 $S^{-1}_{n,k}=\\binom nkI_{n-k}$；(iii) 矩阵 $S^{-1}MS$ 在 $k=n+1$ 处为 $1$，在 $k\\le n$ 处为 $\\binom nkL_{n+1-k}$，其余为 $0$。",
+     "motivation": "它用对数多项式刻画 $F$ 的 Appell 序列的产生矩阵，给出 OEIS A263634 的矩阵评论。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明；它证明了 A263634 中的一条矩阵评论，并与 A007318、A129185、A133314 相互参照。",
+     "contribution": "Appell 递推与 $D^jP_n=\\frac{n!}{(n-j)!}P_{n-j}$ 给出 $\\mathcal RP_n=P_{n+1}$，在单项式基下即 $S\\mathcal R=MS$。$S$ 的逆由 $FF^{-1}=1$ 提取系数得到。两者结合，$\\mathcal R$ 的矩阵即为具有所述元素的 $S^{-1}MS$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Bundles an operator identity, an infinite matrix inverse and explicit entries, so it is the most involved to formalize.",
+     "zh": "同时包含算子恒等式、无穷矩阵求逆与显式元素，形式化最为复杂。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b870b14ea46534cce1939f5e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "S_{n,k}=C(n,k)x_{n-k} (with x_0=1), S^{-1}_{n,k}=C(n,k)I_{n-k} and M_{a,b}=[b=a+1] are encoded as lower-triangular ℕ×ℕ arrays, and (MS)_{a,k}=S_{a+1,k}. Truncating the products to range(n+1) is exact because row n of S and S^{-1} vanishes beyond n. The statement asserts 𝓡P_n=P_{n+1}, that S^{-1} is a two-sided inverse, and that (S^{-1}MS)_{n,k} is 1 on the superdiagonal, C(n,k)L_{n+1-k} for k≤n and 0 otherwise. These are the source's conclusions, and the entries agree with the action of 𝓡 on z^n. The operator 𝓡 truncates at j≤deg p, which is exact since higher derivatives vanish."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "6642cb82017c49b7c818bb07c9f2519f1a20791cdf62678bd6993021fa1684f5",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "07d5ff54bba3acbf22804e5e892db64c733814f2b756256cfe5e4983abfb9a3a",
+    "audit_sha256": "c6603db8f32f32312057c49e8eea32324a199d46d7231f10716351efaa9136ee"
+   }
+  },
+  {
+   "id": "direct-726e978c99cf3f8c77f2ae34",
+   "candidate": "c12",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 10781..10914 sha256 7d6e5b75d67613d5940587531192c07b8ac11be64c30afee701ca74561a39467; quote_2: bytes 11082..11196 sha256 9252ba84be1128b913a907ad31e8ef4944711f486da20f16693452e29172737d"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (eq:log): L_n = n! [t^n] log F with log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m; L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source: the row polynomials T_n(w) of A130850 are characterised by\n--   ∑_{n≥0} T_n(w) t^n/n! = w / ((1+w) e^{-wt} - 1),\n-- an identity in ℚ(w)[[t]] (the denominator has t^0-coefficient w ≠ 0).  We state it as\n--   (∑ T_n(w) t^n/n!) · ((1+w) e^{-wt} - 1) = w  in (RatFunc ℚ)[[t]].\nnoncomputable def IsA130850Rows (T : ℕ → Polynomial ℚ) : Prop :=\n  PowerSeries.map (algebraMap (Polynomial ℚ) (RatFunc ℚ))\n      (PowerSeries.mk fun n => Polynomial.C (1 / (Nat.factorial n : ℚ)) * T n) *\n    (PowerSeries.C (1 + RatFunc.X) *\n        PowerSeries.rescale (-RatFunc.X) (PowerSeries.exp (RatFunc ℚ)) - 1) =\n    PowerSeries.C (RatFunc.X : RatFunc ℚ)\n\n-- Source: on substituting x_i = z^{i-1} (i ≥ 1), L_{n+1}(1,z,z^2,…) = (-1)^n T_n(-z) for all n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ T : ℕ → Polynomial ℚ, IsA130850Rows T →\n    ∀ n : ℕ,\n      kurkovL (fun i => (Polynomial.X : Polynomial ℚ) ^ (i - 1)) (n + 1) =\n        (-1 : Polynomial ℚ) ^ n * (T n).comp (-Polynomial.X)\n",
+   "target_sha256": "c85612696bc18d8351923788d6c7e60b09441dab7702ac73dfbc76945c2c1706",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c85612696bc18d8351923788d6c7e60b09441dab7702ac73dfbc76945c2c1706",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:47.737306117Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_n$ the logarithmic polynomials. $T_n(w)\\in\\mathbb Q[w]$ the row polynomials of A130850, defined by $\\sum_{n\\ge0}T_n(w)t^n/n!=w/((1+w)e^{-wt}-1)$ in $\\mathbb Q(w)[[t]]$.",
+     "domains": "$n\\ge0$; $z,w$ indeterminates; polynomials over $\\mathbb Q$.",
+     "quantifiers": "For every family $(T_n)$ of polynomials with the stated exponential generating function, and every $n\\ge0$.",
+     "assumptions": "$(T_n)$ has the source generating function; substitution $x_i=z^{i-1}$ for $i\\ge1$.",
+     "conclusions": "$L_{n+1}(1,z,z^2,\\ldots)=(-1)^nT_n(-z)$ in $\\mathbb Q[z]$.",
+     "boundaries": "$n=0$: $L_1=x_1=1=T_0$. $n=1$: $L_2=z-1=-T_1(-z)$ with $T_1=1+w$.",
+     "nonvacuity": "The generating function is $1/(1+(1+w)(e^{-wt}-1)/w)$ and $(e^{-wt}-1)/w$ has polynomial coefficients, so polynomial $T_n$ exist (A130850 rows), satisfying the hypothesis.",
+     "why_useful": "Proves the signed A130850 specialization in the 14 November 2016 A263634 comment.",
+     "prerequisites": "Logarithmic derivative $z/(1+(z-1)e^{-zt})$ of $F$ under $x_i=z^{i-1}$; Theorem 1 ($(\\log F)'=F'/F$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Specialization to the A130850 row polynomials",
+     "statement": "Let $T_n(w)\\in\\mathbb Q[w]$ be the polynomials with $\\sum_{n\\ge0}T_n(w)t^n/n!=\\dfrac{w}{(1+w)e^{-wt}-1}$ (in $\\mathbb Q(w)[[t]]$). Let $L_n$ be the logarithmic polynomials and substitute $x_i=z^{i-1}$ for $i\\ge1$. Then for every $n\\ge0$, $L_{n+1}(1,z,z^2,\\dots)=(-1)^nT_n(-z)$ in $\\mathbb Q[z]$.",
+     "motivation": "It identifies a natural geometric specialization of the logarithmic polynomials with the signed row polynomials of OEIS A130850.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as a proof of the 14 November 2016 comment in OEIS A263634.",
+     "contribution": "Under $x_i=z^{i-1}$, $F=1+(e^{zt}-1)/z$ and $(\\log F)'=F'/F=z/(1+(z-1)e^{-zt})$, using the logarithmic derivative from the main theorem. Substituting $w=-z$ and comparing with the generating function of $T_n$, then differentiating coefficients, gives $L_{n+1}=(-1)^nT_n(-z)$."
+    },
+    "zh": {
+     "title": "特化为 A130850 的行多项式",
+     "statement": "设 $T_n(w)\\in\\mathbb Q[w]$ 满足 $\\sum_{n\\ge0}T_n(w)t^n/n!=\\dfrac{w}{(1+w)e^{-wt}-1}$（在 $\\mathbb Q(w)[[t]]$ 中）。设 $L_n$ 为对数多项式，并代入 $x_i=z^{i-1}$（$i\\ge1$）。则对每个 $n\\ge0$，在 $\\mathbb Q[z]$ 中 $L_{n+1}(1,z,z^2,\\dots)=(-1)^nT_n(-z)$。",
+     "motivation": "它把对数多项式的一个自然的几何型特化与 OEIS A130850 的带符号行多项式对应起来。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，是对 OEIS A263634 中 2016 年 11 月 14 日评论的证明。",
+     "contribution": "在 $x_i=z^{i-1}$ 下，$F=1+(e^{zt}-1)/z$，利用主定理中的对数导数，$(\\log F)'=F'/F=z/(1+(z-1)e^{-zt})$。代入 $w=-z$ 并与 $T_n$ 的生成函数比较，再逐项取系数，即得 $L_{n+1}=(-1)^nT_n(-z)$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires rational-function generating functions and sign bookkeeping on top of the logarithmic-derivative identity.",
+     "zh": "需要处理有理函数生成函数和符号，并建立在对数导数恒等式之上。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f1a668126997638d785510cb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsA130850Rows T` clears the denominator of ∑T_n t^n/n! = w/((1+w)e^{-wt}-1) in ℚ(w)[[t]]. This is equivalent to the source's definition because the denominator has t^0-coefficient w≠0. The hypothesis is satisfiable by the actual A130850 rows, so the universally quantified statement is not vacuous. Under x_i=z^{i-1}, F'/F=z/(1+(z-1)e^{-zt}), and replacing z by -w and t by -t gives the T generating function; hence L_{n+1}(1,z,…)=(-1)^nT_n(-z) for all n≥0, which matches the Lean conclusion `(-1)^n * (T n).comp (-X)`."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "b0e4695c95e2a3d94873328fbbc023166d66167cff96af6bd85dbe9c11eb5a33",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "075bbbacc6f4f6709fe4cc40cf49db32be8919756ab4283ffa2be538b0e629fc",
+    "audit_sha256": "544f4b0ceaf479f90a83adefe9fea7cfb54094f4a4c39a2952904301f14cbb9a"
+   }
+  },
+  {
+   "id": "direct-d49a621cd8ffc407021143f1",
+   "candidate": "c13",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 8705..8846 sha256 44c201bc4ddfc2e8278c1d820acf832df80eab1c057914c8a4bd560470a48184"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (eq:log): L_n = n! [t^n] log F with log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m; L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source: U_n(z) has generating function F^{-1} e^{zt}: ∑ U_n(z) t^n/n! = F(t)^{-1} e^{zt}.\nnoncomputable def recipU {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) :\n    Polynomial A :=\n  (Nat.factorial n : Polynomial A) *\n    PowerSeries.coeff n\n      (PowerSeries.map Polynomial.C (PowerSeries.invOfUnit (kurkovF x) 1) *\n        PowerSeries.rescale Polynomial.X (PowerSeries.exp (Polynomial A)))\n\n-- Source: U_{n+1} = z U_n - ∑_{j=0}^n C(n,j) L_{j+1} U_{n-j}, for all n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ),\n    recipU x (n + 1) =\n      Polynomial.X * recipU x n -\n        ∑ j ∈ Finset.range (n + 1),\n          Polynomial.C ((Nat.choose n j : A) * kurkovL x (j + 1)) * recipU x (n - j)\n",
+   "target_sha256": "011cd93e165374b8f73a53f88c21ab7c4e2d9694fffc7461fa1740f4f26e24dc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "011cd93e165374b8f73a53f88c21ab7c4e2d9694fffc7461fa1740f4f26e24dc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:55:56.883909522Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F=1+\\sum_{i\\ge1}x_it^i/i!$; $L_n$ logarithmic polynomials; $U_n(z)$ defined by $\\sum_{n\\ge0}U_n(z)t^n/n!=F(t)^{-1}e^{zt}$.",
+     "domains": "$x_i$ in a commutative $\\mathbb Q$-algebra $A$; $U_n\\in A[z]$; $n\\ge0$.",
+     "quantifiers": "For all $A$, $x$ and all $n\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$U_{n+1}(z)=zU_n(z)-\\sum_{j=0}^n\\binom njL_{j+1}U_{n-j}(z)$.",
+     "boundaries": "$n=0$ included: $U_1=z-L_1$.",
+     "nonvacuity": "No hypotheses.",
+     "why_useful": "Raising-operator recurrence for the reciprocal Appell family (e.g. A154921 for $F=2-e^t$).",
+     "prerequisites": "$\\partial_t(F^{-1}e^{zt})=(z-(\\log F)')F^{-1}e^{zt}$; as in c3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Appell recurrence for the reciprocal series",
+     "statement": "Let $A$ be a commutative $\\mathbb Q$-algebra, $F=1+\\sum_{i\\ge1}x_it^i/i!$ and $L_n$ its logarithmic polynomials. Define $U_n(z)\\in A[z]$ by $\\sum_{n\\ge0}U_n(z)t^n/n!=F(t)^{-1}e^{zt}$. Then for every $n\\ge0$, $U_{n+1}(z)=zU_n(z)-\\sum_{j=0}^n\\binom nj L_{j+1}U_{n-j}(z)$.",
+     "motivation": "It gives the raising-operator recurrence for the Appell family of the reciprocal series, for example A154921 for $F=2-e^t$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, by the same method as the Appell recurrence for $F$.",
+     "contribution": "Differentiating $F^{-1}e^{zt}$ in $t$ gives $\\partial_t(F^{-1}e^{zt})=(z-(\\log F)')F^{-1}e^{zt}$. Comparing coefficients of $t^n/n!$ yields the recurrence, with the sign of the sum reversed relative to the Appell recurrence for $F$."
+    },
+    "zh": {
+     "title": "倒数级数的 Appell 递推",
+     "statement": "设 $A$ 为交换 $\\mathbb Q$-代数，$F=1+\\sum_{i\\ge1}x_it^i/i!$，$L_n$ 为其对数多项式。由 $\\sum_{n\\ge0}U_n(z)t^n/n!=F(t)^{-1}e^{zt}$ 定义 $U_n(z)\\in A[z]$。则对每个 $n\\ge0$，$U_{n+1}(z)=zU_n(z)-\\sum_{j=0}^n\\binom nj L_{j+1}U_{n-j}(z)$。",
+     "motivation": "它给出倒数级数的 Appell 族的升算子递推，例如 $F=2-e^t$ 对应 A154921。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 用与 $F$ 的 Appell 递推相同的方法证明。",
+     "contribution": "对 $F^{-1}e^{zt}$ 关于 $t$ 求导，得 $\\partial_t(F^{-1}e^{zt})=(z-(\\log F)')F^{-1}e^{zt}$。比较 $t^n/n!$ 的系数即得递推，其中求和项的符号与 $F$ 的 Appell 递推相反。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct variant of the Appell recurrence with a sign change.",
+     "zh": "是 Appell 递推的直接变体，仅符号不同。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b870b14ea46534cce1939f5e"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`recipU x n` = n![t^n]F^{-1}e^{zt}, which is the source's U_n. The recurrence U_{n+1}=zU_n-∑_{j=0}^n C(n,j)L_{j+1}U_{n-j} is stated for all n≥0 over any commutative ℚ-algebra. Its sign is right because ∂_t(F^{-1}e^{zt})=(z-F'/F)F^{-1}e^{zt}."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "1c2d863b752dc7b218a098dc504bd28158bb407b81c47b87ac75d7d9dea403ab",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "16a85cc6644202c049866e625b11317404d00e32f0376418009ecc32a151c912",
+    "audit_sha256": "7078ab200a8e1c2e3dd16e709700e6125d708e841d8640dad01dc529ab45f45f"
+   }
+  },
+  {
+   "id": "direct-b526a4baf288c54f2414c7e5",
+   "candidate": "c14",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/kurkov-logarithmic-polynomials/note.tex",
+    "sha256": "04501ae70d6b4531c95cd062037bad27b41523793900fffa9a7005c54983d50e",
+    "bytes": 19151,
+    "locator": "quote_1: bytes 10015..10183 sha256 5c49bc51544c4e54655e9e22b2d29b076f69a26a40fff2281dcbd2ddbd5bccd4"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Source (note.tex, eq:log): F(t) = 1 + ∑_{i≥1} x_i t^i / i!  (the value x 0 is ignored).\nnoncomputable def kurkovF {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i =>\n    if i = 0 then 1 else algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i\n\n-- Source (eq:log): L_n = n! [t^n] log F with log F = ∑_{m≥1} (-1)^{m-1}(F-1)^m/m; L_0 = 0.\nnoncomputable def kurkovL {A : Type*} [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ) : A :=\n  if n = 0 then 0 else\n  algebraMap ℚ A (Nat.factorial n : ℚ) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *\n        PowerSeries.coeff n ((kurkovF x - 1) ^ m)\n\n-- Source (A263916 Faber convention): -log(1 + ∑_{i≥1} b_i t^i) = ∑_{n≥1} Φ_n(b) t^n / n,\n-- so Φ_n(b) = -n [t^n] ∑_{m≥1} (-1)^{m-1} (B-1)^m / m with B = 1 + ∑_{i≥1} b_i t^i\n-- (only 1 ≤ m ≤ n contribute); b 0 is ignored.\nnoncomputable def faberB {A : Type*} [CommRing A] (b : ℕ → A) : PowerSeries A :=\n  PowerSeries.mk fun i => if i = 0 then 1 else b i\n\nnoncomputable def faberPhi {A : Type*} [CommRing A] [Algebra ℚ A] (b : ℕ → A) (n : ℕ) : A :=\n  -((n : A) *\n    ∑ m ∈ Finset.Icc 1 n,\n      algebraMap ℚ A ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * PowerSeries.coeff n ((faberB b - 1) ^ m))\n\n-- Source: L_n = -(n-1)! Φ_n(x_1/1!, …, x_n/n!) for n ≥ 1.\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [CommRing A] [Algebra ℚ A] (x : ℕ → A) (n : ℕ), 1 ≤ n →\n    kurkovL x n =\n      -((Nat.factorial (n - 1) : A) *\n        faberPhi (fun i => algebraMap ℚ A (1 / (Nat.factorial i : ℚ)) * x i) n)\n",
+   "target_sha256": "27f4c05f3869af9209caf70d9edccfebda3d8a0c1b220bbcfee8e21c827f66d8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "27f4c05f3869af9209caf70d9edccfebda3d8a0c1b220bbcfee8e21c827f66d8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:56:06.031063021Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Phi_n(b)$ defined by $-\\log(1+\\sum_{i\\ge1}b_it^i)=\\sum_{n\\ge1}\\Phi_n(b)t^n/n$ (formal log). $L_n$ the logarithmic polynomials.",
+     "domains": "$x_i,b_i$ in a commutative $\\mathbb Q$-algebra; $n\\ge1$.",
+     "quantifiers": "For all $A$, $x$ and $n\\ge1$.",
+     "assumptions": "None.",
+     "conclusions": "$L_n=-(n-1)!\\,\\Phi_n(x_1/1!,\\ldots,x_n/n!)$.",
+     "boundaries": "$n=1$: $\\Phi_1=-b_1$, $L_1=x_1$.",
+     "nonvacuity": "No hypotheses.",
+     "why_useful": "Links A263634 to the Faber polynomials of A263916.",
+     "prerequisites": "Coefficient comparison of formal logarithms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Relation between L_n and the Faber polynomials",
+     "statement": "Over a commutative $\\mathbb Q$-algebra, define $\\Phi_n(b)$ by $-\\log(1+\\sum_{i\\ge1}b_it^i)=\\sum_{n\\ge1}\\Phi_n(b)t^n/n$ (formal logarithm). Then for every sequence $x$ and every $n\\ge1$, $L_n=-(n-1)!\\,\\Phi_n(x_1/1!,\\dots,x_n/n!)$, where $L_n$ is the $n$th logarithmic polynomial of $x$.",
+     "motivation": "It links A263634 with the Faber polynomials of A263916 by a simple rescaling.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the relation to the Faber convention of OEIS A263916 is from the A263634 comments.",
+     "contribution": "Put $b_i=x_i/i!$, so $1+\\sum b_it^i=F(t)$. Comparing coefficients of $t^n$ in $\\log F=\\sum L_nt^n/n!$ and $-\\log F=\\sum\\Phi_nt^n/n$ gives $L_n/n!=-\\Phi_n/n$, i.e. $L_n=-(n-1)!\\Phi_n$."
+    },
+    "zh": {
+     "title": "L_n 与 Faber 多项式的关系",
+     "statement": "在交换 $\\mathbb Q$-代数上，由 $-\\log(1+\\sum_{i\\ge1}b_it^i)=\\sum_{n\\ge1}\\Phi_n(b)t^n/n$（形式对数）定义 $\\Phi_n(b)$。则对任意序列 $x$ 及每个 $n\\ge1$，$L_n=-(n-1)!\\,\\Phi_n(x_1/1!,\\dots,x_n/n!)$，其中 $L_n$ 为 $x$ 的第 $n$ 个对数多项式。",
+     "motivation": "它通过简单的重新标度，把 A263634 与 A263916 的 Faber 多项式联系起来。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 重新证明；与 OEIS A263916 的 Faber 约定的关系来自 A263634 的评论。",
+     "contribution": "令 $b_i=x_i/i!$，则 $1+\\sum b_it^i=F(t)$。比较 $\\log F=\\sum L_nt^n/n!$ 与 $-\\log F=\\sum\\Phi_nt^n/n$ 中 $t^n$ 的系数，得 $L_n/n!=-\\Phi_n/n$，即 $L_n=-(n-1)!\\Phi_n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Essentially a rescaling of the definition, so easy but low in content.",
+     "zh": "本质上是对定义的重新标度，容易但内容较少。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`faberPhi b n` = -n[t^n]log(1+∑_{i≥1}b_it^i), which is the A263916 convention -log B=∑Φ_n t^n/n. Substituting b_i=x_i/i! gives B=F, hence Φ_n=-L_n/(n-1)!. The Lean conclusion L_n=-(n-1)!Φ_n(x_i/i!) for n≥1 is exactly the source relation."
+   },
+   "provenance": {
+    "whole_key": "00a4a8fb13e9b4f971390a91e3712542d2a8951e4e25357b7dc44a114e01b39c",
+    "child_key": "6f30fbfa45d14de10649acd7746a6f4470fe713f113304bd5b6ff68cd31d5e78",
+    "whole_proposal_sha256": "c3bbecc0c10a934cf64dea191be45e50d0328d2cb6ab718820a66880321e0577",
+    "whole_audit_sha256": "adebe9d9e049b7792b900353da487685cc4bb657e5ea14d9a2b7bdad1da433ac",
+    "proposal_sha256": "0e8e5e4187b8479b7a5f27beb3f651dd7561a772f09c14dbefbcdfe92c82b629",
+    "audit_sha256": "dd762cea0894fabef101a1676db029e2b80eb7b51346a83c64161eca024a30c9"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

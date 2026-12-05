@@ -1,0 +1,337 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "karp1203",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24645461-fixed-ratio-stability-after-principia-s-counterexample-to-karp-s-conjecture",
+  "revision": "721466a3033d1fe604ff72d63b236b53110db04e",
+  "tree": "0c266ae203dae62894b740a19f21b66882f22c47"
+ },
+ "archive_sha256": "cbcfe8c28d980969c3b77c8cad3204925b190d7c3655f6504cd813c743e10172",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24645461\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24645462\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8343, \"sha256\": \"cbcfe8c28d980969c3b77c8cad3204925b190d7c3655f6504cd813c743e10172\", \"url\": \"/api/v1/collected-papers/karp1203/files/source?version=2\"}, \"work\": \"karp1203\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-0562d61d1109dcdacec52ddb",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "830ab233e8ef9f733de13fbf6152c3e8b4b4d46caa2538a871fb7583398ab458",
+    "bytes": 11352,
+    "locator": "quote_1: bytes 3203..3778 sha256 fa76d615fd6a53129014ae2956c3e83eb3623edb51cc687098688939c3a6e0b5; quote_2: bytes 2042..2172 sha256 c94569fed437ad6bc3ca6eacce23a5335a253073136b3b9f342eabcb9ff5f881"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Karp's polynomial, note.tex Eq. (eq:Q):\n-- Q_n^{α,β}(x) = ∑_{k=0}^n C(n,k) f_k f_{n-k} [(x+α)_k (x+β)_{n-k} - (x+α+β)_k (x)_{n-k}],\n-- with (x)_r = x(x+1)⋯(x+r-1) the rising factorial (Mathlib `ascPochhammer`).\nnoncomputable def karpQ (n : ℕ) (α β : ℝ) (f : ℕ → ℝ) : ℝ[X] :=\n  ∑ k ∈ Finset.range (n + 1),\n    C ((n.choose k : ℝ) * f k * f (n - k)) *\n      ((ascPochhammer ℝ k).comp (X + C α) * (ascPochhammer ℝ (n - k)).comp (X + C β) -\n        (ascPochhammer ℝ k).comp (X + C (α + β)) * (ascPochhammer ℝ (n - k)))\n\n-- Number of complex zeros with positive real part, counted with multiplicity.\nnoncomputable def rhpCount (P : ℝ[X]) : ℕ :=\n  Multiset.card ((P.map (algebraMap ℝ ℂ)).roots.filter (fun z => 0 < z.re))\n\n-- The input sequence of Theorem 1: f_k = t^{(k-m)^2} (only 0 ≤ k ≤ 2m is used by karpQ).\nnoncomputable def sqSeq (m : ℕ) (t : ℝ) (k : ℕ) : ℝ := t ^ (((k : ℤ) - m) ^ 2)\n\n-- The same sequence as a two-sided sequence, zero outside 0 ≤ k ≤ 2m (for the Toeplitz matrix).\nnoncomputable def sqSeqZ (m : ℕ) (t : ℝ) (k : ℤ) : ℝ :=\n  if 0 ≤ k ∧ k ≤ 2 * (m : ℤ) then t ^ ((k - m) ^ 2) else 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 2 ≤ m →\n    (∀ a b : ℝ, 0 < a → 0 < b →\n      ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < 1 → t < t₀ →\n        let P := karpQ (2 * m) (a / t) (b / t) (sqSeq m t)\n        P.natDegree = 2 * m - 2 ∧\n        (∀ i, i ≤ 2 * m - 2 → 0 < P.coeff i) ∧\n        (∀ z ∈ (P.map (algebraMap ℝ ℂ)).roots, z.re ≠ 0) ∧\n        rhpCount P =\n          ((Finset.Ico 1 m).filter (fun j : ℕ =>\n            Real.sin (Real.pi * j / m) ^ 2 < a * b / (a * b + 2 * (a + b) ^ 2))).card) ∧\n    (∀ t : ℝ, 0 < t → t < 1 / 3 →\n      ∀ r : ℕ, ∀ I J : Fin r → ℤ, StrictMono I → StrictMono J →\n        0 ≤ Matrix.det (fun p q : Fin r => sqSeqZ m t (J q - I p)))\n",
+   "target_sha256": "ba0a1084f91cf69a006698128e988ebd32cd9d0131a8e86e2292f301a8226ed3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ba0a1084f91cf69a006698128e988ebd32cd9d0131a8e86e2292f301a8226ed3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:27:36.830744235Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Rising factorial $(x)_r=\\prod_{j=0}^{r-1}(x+j)$, $(x)_0=1$. Karp's polynomial $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}]$. A sequence is $PF_\\infty$ if its (two-sided, zero-extended) Toeplitz matrix $(f_{j-i})_{i,j\\in\\mathbb Z}$ has all minors nonnegative. The input is $f_k=t^{(k-m)^2}$ for $0\\le k\\le2m$ (zero outside for the Toeplitz matrix).",
+     "domains": "$m\\in\\mathbb N$, $m\\ge2$; $a,b\\in\\mathbb R_{>0}$; $t\\in(0,1)$ real; $Q$ has real coefficients and zeros are taken in $\\mathbb C$; $j$ ranges over integers $1\\le j<m$; minors: size $r\\in\\mathbb N$, strictly increasing row and column index tuples in $\\mathbb Z$.",
+     "quantifiers": "For all $m\\ge2$: (i) for all $a,b>0$ there exists $t_0>0$ such that for all $t$ with $0<t<\\min(1,t_0)$ the stated degree, positivity, no-imaginary-zero and count properties hold; (ii) for all $0<t<1/3$ all Toeplitz minors of $(f_k)$ are nonnegative.",
+     "assumptions": "$m\\ge2$ integer, $a,b>0$, $n=2m$, $\\alpha=a/t$, $\\beta=b/t$, $f_k=t^{(k-m)^2}$; $t$ sufficiently small (depending on $m,a,b$) for the root statements; $0<t<1/3$ for the $PF_\\infty$ statement.",
+     "conclusions": "For all sufficiently small $t>0$: $\\deg Q_{2m}^{a/t,b/t}=2m-2$, every coefficient in degrees $0,\\dots,2m-2$ is strictly positive, no zero lies on the imaginary axis, and the number of zeros with positive real part, counted with multiplicity, equals $\\#\\{1\\le j<m:\\sin^2(\\pi j/m)<ab/(ab+2(a+b)^2)\\}$. Moreover for $0<t<1/3$ the sequence $(f_k)$ is $PF_\\infty$.",
+     "boundaries": "The inequality in the count is strict: at equality $\\sin^2(\\pi j/m)=ab/(ab+2(a+b)^2)$ the limiting root is purely imaginary, and the proof shows it moves into the left half-plane (real part tending to $-(m-1)/2$ in the $x$ variable), so it is not counted. $m=2$ is included. $t\\to0$ only; no explicit $t_0$.",
+     "nonvacuity": "Any $m\\ge2$, $a,b>0$ satisfies the hypotheses; e.g. the source's instance $m=10$, $a=b=1$, $t=1/1000$ (shifts 1000). The count is nonzero for $a=b$ and $m\\ge10$, and zero for $m\\le9$, so the statement is not trivially constant.",
+     "why_useful": "Gives an exact right-half-plane root count for a family of $PF_\\infty$ inputs whose Karp polynomials have positive coefficients, for any fixed shift ratio, including the critical ratio. It shows Karp's Conjecture 2 fails even for $PF_\\infty$ inputs at large shifts (the paper cites this for MathDB 323157 Tasks 3 and 5).",
+     "prerequisites": "The Aissen–Schoenberg–Whitney criterion (a finite positive sequence whose generating polynomial has only real negative zeros is $PF_\\infty$); continuity of polynomial roots and the implicit function theorem at simple roots; roots of unity for $(y+p)^m-y^m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact right-half-plane root count for the fixed-ratio centered-square family",
+     "statement": "Let $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$, where $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ is the rising factorial. Fix an integer $m\\ge2$ and reals $a,b>0$. For $0<t<1$ put $n=2m$, $\\alpha=a/t$, $\\beta=b/t$ and $f_k=t^{(k-m)^2}$ for $0\\le k\\le 2m$. Then for all sufficiently small $t>0$ (depending on $m,a,b$): $Q_{2m}^{a/t,b/t}$ has degree $2m-2$, all its coefficients (degrees $0,\\dots,2m-2$) are strictly positive, it has no zero on the imaginary axis, and the number of its zeros with $\\Re x>0$, counted with multiplicity, equals $\\#\\{1\\le j<m:\\ \\sin^2(\\pi j/m)<ab/(ab+2(a+b)^2)\\}$. The inequality is strict, so at equality the limiting root is not counted (it moves into the left half-plane). Moreover, for $0<t<1/3$ the sequence $(f_k)$ is $PF_\\infty$, i.e. every minor of its zero-extended Toeplitz matrix $(f_{j-i})_{i,j\\in\\mathbb Z}$ is nonnegative.",
+     "motivation": "Karp's Conjecture 2 asserts Hurwitz stability of $Q_n^{\\alpha,\\beta}$ for strictly log-concave inputs. Principia Math In Progress refuted it with one instance; this result gives an exact description for a whole family at large shifts of any fixed ratio, showing failure occurs even for $PF_\\infty$ inputs whose polynomials have only positive coefficients.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It extends the counterexample of Principia Math In Progress (MathDB 323157, Task 1) to Karp's Conjecture 2 (Karp, arXiv:1203.1482v1), and uses the Aissen–Schoenberg–Whitney criterion for $PF_\\infty$.",
+     "contribution": "As $t\\to0$ the polynomial is rescaled so that its roots split into limiting clusters governed by roots of unity via $(y+p)^m-y^m$. Roots that stay off the imaginary axis are tracked by continuity of roots and the implicit function theorem at simple roots, which gives the right-half-plane count. At the critical ratio a limiting root lies on the imaginary axis, and a finer expansion shows it moves left. $PF_\\infty$ follows from the Aissen–Schoenberg–Whitney criterion."
+    },
+    "zh": {
+     "title": "固定比例中心平方族的右半平面零点个数的精确计数",
+     "statement": "设 $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$,其中 $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ 为上升阶乘。固定整数 $m\\ge2$ 与实数 $a,b>0$。对 $0<t<1$,令 $n=2m$,$\\alpha=a/t$,$\\beta=b/t$,并令 $f_k=t^{(k-m)^2}$($0\\le k\\le 2m$)。则对所有充分小的 $t>0$(依赖于 $m,a,b$):$Q_{2m}^{a/t,b/t}$ 的次数为 $2m-2$,其(0 至 $2m-2$ 次)所有系数严格为正,在虚轴上没有零点,且其满足 $\\Re x>0$ 的零点个数(计重数)等于 $\\#\\{1\\le j<m:\\ \\sin^2(\\pi j/m)<ab/(ab+2(a+b)^2)\\}$。该不等式为严格不等式,故等号成立时极限根不被计入(它移入左半平面)。此外,当 $0<t<1/3$ 时序列 $(f_k)$ 是 $PF_\\infty$ 的,即其零延拓 Toeplitz 矩阵 $(f_{j-i})_{i,j\\in\\mathbb Z}$ 的所有子式均非负。",
+     "motivation": "Karp 的猜想 2 断言对严格对数凹输入,$Q_n^{\\alpha,\\beta}$ 是 Hurwitz 稳定的。Principia Math In Progress 用一个实例否定了该猜想;本结果对任意固定比例的大平移下的整个族给出精确刻画,表明即使输入是 $PF_\\infty$ 且多项式系数全为正,稳定性仍可能失败。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它推广了 Principia Math In Progress 对 Karp 猜想 2(Karp,arXiv:1203.1482v1)的反例(MathDB 323157,Task 1),并使用了 $PF_\\infty$ 的 Aissen–Schoenberg–Whitney 判别准则。",
+     "contribution": "当 $t\\to0$ 时对多项式作适当缩放,其根分裂为若干极限簇,由 $(y+p)^m-y^m$ 的单位根决定。不在虚轴上的根借助根的连续性及单根处的隐函数定理加以追踪,从而得到右半平面零点个数。在临界比例下有一个极限根落在虚轴上,更精细的展开表明它向左移动。$PF_\\infty$ 性质由 Aissen–Schoenberg–Whitney 准则得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main theorem of the note; it needs root perturbation and asymptotic analysis, so it is best approached after the explicit instance c3.",
+     "zh": "本文的主定理;需要根的扰动与渐近分析,宜在显式实例 c3 之后再处理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`karpQ` reproduces Eq. (eq:Q) term by term: `(ascPochhammer ℝ k).comp (X + C α)` is $(x+\\alpha)_k$, the last factor `ascPochhammer ℝ (n - k)` is $(x)_{n-k}$, and `n - k` is exact because k ranges over `range (n+1)`. `sqSeq m t k = t ^ (((k:ℤ)-m)^2)` is $t^{(k-m)^2}$. The quantifier order ∀m≥2 ∀a,b>0 ∃t₀>0 ∀t∈(0,min(1,t₀)) matches 'for all sufficiently small t>0 (depending on m,a,b)'. The four conclusions match the source exactly: degree `2*m-2` (no truncation problem since m≥2), positive coefficients in degrees 0..2m-2, no zero with `re = 0` among the complex roots, and the multiplicity count `rhpCount` equal to the cardinality of `(Ico 1 m).filter (sin(π j/m)^2 < ab/(ab+2(a+b)^2))`, with the strict inequality as in Eq. (eq:count), so the critical case is not counted. The PF∞ clause for 0<t<1/3 uses the source's own parenthetical definition, all minors of the zero-extended Toeplitz matrix. Indexing by `f(J q − I p)` instead of $f_{i-j}$ gives the transpose, which has the same set of minors. The hypotheses are satisfiable, and the count is 0 or positive depending on (m,a,b), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "a9cbc4d06a36bf992ad61171b7f5965cb6815feed117e5dde7a109bf69283230",
+    "child_key": "80de8f52d0e9951dc5640cd39f54dc0ded21f38857294c34ecd6095962855c12",
+    "whole_proposal_sha256": "b0c6e5edbc884333ac3c909e715fc9ddae3a47658d8bbb29027547207bcb8726",
+    "whole_audit_sha256": "eb07024a14cb204efab62b6f34d07b18aa8ceed0d191bd2fd9943c681c2a5a7a",
+    "proposal_sha256": "3aefe71f1e830efca1d17a50a57c02e144711ee00f2606da87313e42ac1a90cf",
+    "audit_sha256": "a0072a739bb3dde0c1abbecb7e8fce070093ef918e5d52f64935bdd0ccd7b3dd"
+   }
+  },
+  {
+   "id": "direct-9984ae665c98e7f76c014062",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "830ab233e8ef9f733de13fbf6152c3e8b4b4d46caa2538a871fb7583398ab458",
+    "bytes": 11352,
+    "locator": "quote_1: bytes 7221..7493 sha256 6718c0689498d278933305c2283bb3ff8107ded5fadfc307dd3d887becb86fdc"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Karp's polynomial, note.tex Eq. (eq:Q):\n-- Q_n^{α,β}(x) = ∑_{k=0}^n C(n,k) f_k f_{n-k} [(x+α)_k (x+β)_{n-k} - (x+α+β)_k (x)_{n-k}],\n-- with (x)_r = x(x+1)⋯(x+r-1) the rising factorial (Mathlib `ascPochhammer`).\nnoncomputable def karpQ (n : ℕ) (α β : ℝ) (f : ℕ → ℝ) : ℝ[X] :=\n  ∑ k ∈ Finset.range (n + 1),\n    C ((n.choose k : ℝ) * f k * f (n - k)) *\n      ((ascPochhammer ℝ k).comp (X + C α) * (ascPochhammer ℝ (n - k)).comp (X + C β) -\n        (ascPochhammer ℝ k).comp (X + C (α + β)) * (ascPochhammer ℝ (n - k)))\n\n-- Number of complex zeros with positive real part, counted with multiplicity.\nnoncomputable def rhpCount (P : ℝ[X]) : ℕ :=\n  Multiset.card ((P.map (algebraMap ℝ ℂ)).roots.filter (fun z => 0 < z.re))\n\n-- Hurwitz stability: nonzero polynomial all of whose complex zeros have negative real part.\ndef IsHurwitz (P : ℝ[X]) : Prop :=\n  P ≠ 0 ∧ ∀ z : ℂ, (P.map (algebraMap ℝ ℂ)).eval z = 0 → z.re < 0\n\n-- The input sequence of Theorem 1: f_k = t^{(k-m)^2}.\nnoncomputable def sqSeq (m : ℕ) (t : ℝ) (k : ℕ) : ℝ := t ^ (((k : ℤ) - m) ^ 2)\n\n-- The family member at shifts (a/t, b/t), n = 2m.\nnoncomputable def famQ (m : ℕ) (a b t : ℝ) : ℝ[X] := karpQ (2 * m) (a / t) (b / t) (sqSeq m t)\n\ndef wishpool_target_prop : Prop :=\n  -- (i) eventual Hurwitz stability iff ab/(ab+2(a+b)^2) ≤ sin^2(π/m)\n  (∀ m : ℕ, 2 ≤ m → ∀ a b : ℝ, 0 < a → 0 < b →\n    ((∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → IsHurwitz (famQ m a b t)) ↔\n      a * b / (a * b + 2 * (a + b) ^ 2) ≤ Real.sin (Real.pi / m) ^ 2)) ∧\n  -- (ii) equal shifts maximize the right-half-plane count\n  (∀ m : ℕ, 2 ≤ m → ∀ a b : ℝ, 0 < a → 0 < b →\n    ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ →\n      rhpCount (famQ m a b t) ≤ rhpCount (famQ m 1 1 t)) ∧\n  -- (iii) for equal shifts, eventual stability holds exactly for m ≤ 9\n  (∀ m : ℕ, 2 ≤ m → ∀ a : ℝ, 0 < a →\n    ((∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ → IsHurwitz (famQ m a a t)) ↔ m ≤ 9))\n",
+   "target_sha256": "3f2a3efedabadf556a8e34f5644fa716948b4e9f4229be231cd5cc285cab3a25",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3f2a3efedabadf556a8e34f5644fa716948b4e9f4229be231cd5cc285cab3a25",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:27:47.503411032Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Family of Theorem 1: $Q_{2m}^{a/t,b/t}$ with $f_k=t^{(k-m)^2}$ ($0\\le k\\le 2m$), Karp's $Q$ as in Eq. (eq:Q). Hurwitz stable: nonzero with all complex zeros having strictly negative real part. Right-half-plane roots: zeros with $\\Re x>0$, counted with multiplicity.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge2$; $a,b>0$ real; $t>0$ real.",
+     "quantifiers": "(i) For all $m\\ge2$ and $a,b>0$: [there is $t_0>0$ with $Q$ Hurwitz for all $0<t<t_0$] iff $ab/(ab+2(a+b)^2)\\le\\sin^2(\\pi/m)$. (ii) For all $m\\ge2$, $a,b>0$ there is $t_0>0$ such that for all $0<t<t_0$ the RHP count at shifts $(a/t,b/t)$ is at most that at equal shifts $(1/t,1/t)$. (iii) For all $m\\ge2$, $a>0$: [eventual Hurwitz stability at shifts $(a/t,a/t)$] iff $m\\le9$.",
+     "assumptions": "$m\\ge2$, $a,b>0$; the family of Theorem 1; 'sufficiently large shifts' means $t$ sufficiently small.",
+     "conclusions": "(i) Eventual (as $t\\to0^+$) Hurwitz stability holds exactly when $ab/(ab+2(a+b)^2)\\le\\sin^2(\\pi/m)$. (ii) Equal shifts maximize the eventual right-half-plane root count over all positive ratios. (iii) For equal shifts the family is eventually stable for $2\\le m\\le9$ and eventually unstable for $m\\ge10$ (i.e. $n\\ge20$).",
+     "boundaries": "Equality $ab/(ab+2(a+b)^2)=\\sin^2(\\pi/m)$ is included on the stable side (the critical roots move left). The equal-shift value is $1/9$; $m=10$ is the first unstable case since $\\sin(\\pi/10)<1/3<\\sin(\\pi/9)$.",
+     "nonvacuity": "Both sides occur: $a=b$, $m=9$ is stable and $a=b$, $m=10$ is unstable (the source's integer certificate at $m=10$, shifts 1000).",
+     "why_useful": "Characterizes exactly which fixed ratios give eventual stability, and identifies $n=20$ as where instability starts in the family (abstract: 'instability in the family is possible exactly from $n=20$ onwards').",
+     "prerequisites": "Theorem 1 (c1); monotonicity of $\\sin$ on $[0,\\pi/2]$; $ab/(a+b)^2\\le1/4$; $\\sin(\\pi/10)=(\\sqrt5-1)/4$; the triple-angle identity $\\sin(3\\theta)=3\\sin\\theta-4\\sin^3\\theta$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fixed-ratio Hurwitz criterion, equal shifts maximal, onset at m = 10",
+     "statement": "For the family of c1 ($n=2m$, $f_k=t^{(k-m)^2}$, shifts $a/t,b/t$, $m\\ge2$, $a,b>0$): (i) $Q_{2m}^{a/t,b/t}$ is Hurwitz stable (nonzero, all zeros with $\\Re x<0$) for all sufficiently small $t>0$ if and only if $ab/(ab+2(a+b)^2)\\le\\sin^2(\\pi/m)$; the equality case lies on the stable side. (ii) For sufficiently small $t$, the number of zeros with $\\Re x>0$ is at most the number at equal shifts $(1/t,1/t)$, i.e. equal shifts maximize the count over all positive ratios. (iii) For equal shifts $(a/t,a/t)$, $a>0$, the family is eventually Hurwitz stable if and only if $m\\le9$; instability begins at $m=10$, i.e. $n=20$.",
+     "motivation": "Once the root count of c1 is known, one wants the resulting stability criterion, which ratios are worst, and the smallest size at which Karp's Conjecture 2 can fail within this family.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), as a consequence of their root count in c1.",
+     "contribution": "Stability means the count in c1 is zero, which only requires checking $j=1$ (the smallest sine), giving the criterion in (i). Since $ab/(a+b)^2\\le1/4$, the threshold $ab/(ab+2(a+b)^2)$ is largest at $a=b$, where it equals $1/9$, proving (ii). Then $\\sin^2(\\pi/m)\\ge1/9$ iff $m\\le9$, using $\\sin(\\pi/10)<1/3<\\sin(\\pi/9)$ via $\\sin(\\pi/10)=(\\sqrt5-1)/4$ and the triple-angle identity."
+    },
+    "zh": {
+     "title": "固定比例的 Hurwitz 判别准则、等平移最大化与 m = 10 的起始点",
+     "statement": "对 c1 中的族($n=2m$,$f_k=t^{(k-m)^2}$,平移量 $a/t,b/t$,$m\\ge2$,$a,b>0$):(i) $Q_{2m}^{a/t,b/t}$ 对所有充分小的 $t>0$ 是 Hurwitz 稳定的(非零且所有零点满足 $\\Re x<0$)当且仅当 $ab/(ab+2(a+b)^2)\\le\\sin^2(\\pi/m)$;等号情形属于稳定一侧。(ii) 对充分小的 $t$,满足 $\\Re x>0$ 的零点个数不超过等平移 $(1/t,1/t)$ 时的个数,即等平移在所有正比例中使该个数最大。(iii) 对等平移 $(a/t,a/t)$($a>0$),该族最终 Hurwitz 稳定当且仅当 $m\\le9$;不稳定性自 $m=10$,即 $n=20$ 开始。",
+     "motivation": "在得到 c1 的零点计数之后,自然要问由此得到的稳定性判别准则、哪些比例最坏,以及该族中 Karp 猜想 2 可能失败的最小规模。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),作为其 c1 中零点计数的推论。",
+     "contribution": "稳定等价于 c1 中的计数为零,而这只需检查 $j=1$(最小的正弦值),由此得 (i)。由于 $ab/(a+b)^2\\le1/4$,阈值 $ab/(ab+2(a+b)^2)$ 在 $a=b$ 时最大,等于 $1/9$,这证明 (ii)。再由 $\\sin(\\pi/10)=(\\sqrt5-1)/4$ 及三倍角公式得 $\\sin(\\pi/10)<1/3<\\sin(\\pi/9)$,故 $\\sin^2(\\pi/m)\\ge1/9$ 当且仅当 $m\\le9$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1 once the count is available, with elementary trigonometric inequalities.",
+     "zh": "在得到 c1 的计数后是一个简短的推论,只涉及初等三角不等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-0562d61d1109dcdacec52ddb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source's 'at sufficiently large shifts of fixed ratio, Hurwitz stability holds exactly when ab/(ab+2(a+b)^2) ≤ sin^2(π/m)' is encoded as eventual stability (∃t₀>0 ∀t∈(0,t₀), `IsHurwitz (famQ m a b t)`) ↔ the non-strict inequality with `Real.sin (Real.pi / m) ^ 2`. Because Theorem 1 makes the root count eventually constant, this matches both directions, and equality falls on the stable side, as in the source. `IsHurwitz` requires P ≠ 0 and every complex zero to have negative real part, which is the standard notion. Part (iii), eventual stability at shifts (a,a) ↔ m ≤ 9, is exactly 'for equal shifts, instability begins at m = 10', with the abstract's 'exactly from n = 20 onwards'. Both sides of each iff are realised (m=9 and m=10 at equal shifts), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "a9cbc4d06a36bf992ad61171b7f5965cb6815feed117e5dde7a109bf69283230",
+    "child_key": "3f0844ac71613f6c74f1033fa173b7ce1160a38a1cba87e21e03ac5eb8aef1aa",
+    "whole_proposal_sha256": "b0c6e5edbc884333ac3c909e715fc9ddae3a47658d8bbb29027547207bcb8726",
+    "whole_audit_sha256": "eb07024a14cb204efab62b6f34d07b18aa8ceed0d191bd2fd9943c681c2a5a7a",
+    "proposal_sha256": "28935d8978fbcee5bceb43ff01d5a988a57cfba6ed167cdb5fcc2a1fc4a70f13",
+    "audit_sha256": "6f008989c87ee2ecc783cded676286c5e1e9dc68578478daadf2644c4f547686"
+   }
+  },
+  {
+   "id": "direct-05e24b46991e4a639a850d94",
+   "candidate": "c3",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "830ab233e8ef9f733de13fbf6152c3e8b4b4d46caa2538a871fb7583398ab458",
+    "bytes": 11352,
+    "locator": "quote_1: bytes 7997..8113 sha256 14b3d0baf786c74e4b425f822fc8673facf1905bd9d2dbdff7c9012deeed5b18; quote_2: bytes 8263..8381 sha256 124f15b91109254cf736d70322ac3a6ee214c01d9d01307fb69185974899fc13; quote_3: bytes 8414..8504 sha256 0d8cb421ed32283dd650a349e269fe40c2b44fc940e5e220a99886d14713c54c; quote_4: bytes 8950..9053 sha256 da8c68a0db4c01df5e4bff33d11f21de0068bbb23ba30e90dca3e32156eb0411"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Karp's polynomial, note.tex Eq. (eq:Q):\n-- Q_n^{α,β}(x) = ∑_{k=0}^n C(n,k) f_k f_{n-k} [(x+α)_k (x+β)_{n-k} - (x+α+β)_k (x)_{n-k}],\n-- with (x)_r = x(x+1)⋯(x+r-1) the rising factorial (Mathlib `ascPochhammer`).\nnoncomputable def karpQ (n : ℕ) (α β : ℝ) (f : ℕ → ℝ) : ℝ[X] :=\n  ∑ k ∈ Finset.range (n + 1),\n    C ((n.choose k : ℝ) * f k * f (n - k)) *\n      ((ascPochhammer ℝ k).comp (X + C α) * (ascPochhammer ℝ (n - k)).comp (X + C β) -\n        (ascPochhammer ℝ k).comp (X + C (α + β)) * (ascPochhammer ℝ (n - k)))\n\n-- Section \"An exact instance\": m = 10, t = 1/1000, f_k = t^{(k-10)^2}, α = β = 1000.\n-- P = D^200 Q_20^{D,D} is a positive multiple of Q, so degree, coefficient signs and\n-- zeros are those of Q.\nnoncomputable def instQ : ℝ[X] :=\n  karpQ 20 1000 1000 (fun k => (1 / 1000 : ℝ) ^ (((k : ℤ) - 10) ^ 2))\n\ndef wishpool_target_prop : Prop :=\n  instQ.natDegree = 18 ∧\n  (∀ j, j ≤ 18 → 0 < instQ.coeff j) ∧\n  ∃ z : ℂ, (instQ.map (algebraMap ℝ ℂ)).eval z = 0 ∧ 0 < z.re\n",
+   "target_sha256": "e98c930fd1bdf7b9ef022ddb3447063027935c5daefa8df488e46158daecc826",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e98c930fd1bdf7b9ef022ddb3447063027935c5daefa8df488e46158daecc826",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:27:58.074146472Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Karp's $Q_n^{\\alpha,\\beta}$ (Eq. (eq:Q)) with $n=20$, $\\alpha=\\beta=1000$ and $f_k=(1/1000)^{(k-10)^2}$, $0\\le k\\le20$. $P=1000^{200}Q_{20}^{1000,1000}$, an integer polynomial.",
+     "domains": "Polynomial with real (in fact rational) coefficients; zeros in $\\mathbb C$.",
+     "quantifiers": "Closed statement about one explicit polynomial; existential over the zero $z\\in\\mathbb C$.",
+     "assumptions": "None beyond the explicit parameter choice.",
+     "conclusions": "$\\deg Q_{20}^{1000,1000}=18$, all coefficients $[x^j]Q$ for $0\\le j\\le18$ are strictly positive, and $Q$ has a zero with strictly positive real part. Since $f$ is strictly log-concave ($f_{k-1}f_{k+1}=t^2f_k^2$), this refutes Karp's Conjecture 2 at $n=20$.",
+     "boundaries": "Not applicable (single instance). The root is in the open right half-plane.",
+     "nonvacuity": "Concrete closed proposition; the source certifies it via the exact sign $\\Re(P'(x_0)\\overline{P(x_0)})<0$ at $x_0=20+750i$ (verify.py).",
+     "why_useful": "A finite, machine-checkable counterexample to Karp's Conjecture 2 with $PF_\\infty$ input and a positive-coefficient polynomial. It is the concrete instance of Theorem 1 at $m=10$ and equal shifts.",
+     "prerequisites": "Exact integer polynomial arithmetic; the logarithmic-derivative argument $P'/P=\\sum_\\rho(x_0-\\rho)^{-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit counterexample to Karp's Conjecture 2 at n = 20, shifts 1000",
+     "statement": "Let $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$, where $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ is the rising factorial, with $n=20$, $\\alpha=\\beta=1000$ and $f_k=(1/1000)^{(k-10)^2}$ for $0\\le k\\le20$. Then $Q_{20}^{1000,1000}$ has degree $18$, its coefficients of $x^j$ for $0\\le j\\le18$ are all strictly positive, and it has a zero with strictly positive real part. Since $f_{k-1}f_{k+1}=t^2f_k^2<f_k^2$ ($t=1/1000$), $f$ is strictly log-concave, so Karp's Conjecture 2 fails at $n=20$.",
+     "motivation": "This is a finite, exactly checkable counterexample to Karp's Conjecture 2 with a $PF_\\infty$ input and positive coefficients, the concrete instance of the family at $m=10$ and equal shifts.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on the counterexample of Principia Math In Progress (MathDB 323157, Task 1) to Karp's Conjecture 2.",
+     "contribution": "The positive multiple $P=D^{200}Q_{20}^{D,D}$ with $D=1000$ is an integer polynomial, computed exactly by integer arithmetic; degree and coefficient positivity are read off. At $x_0=20+750i$ exact Gaussian-integer evaluation gives $\\Re(P'(x_0)\\overline{P(x_0)})<0$. Since $P'/P=\\sum_\\rho(x_0-\\rho)^{-1}$, if all zeros had negative real part every term would have positive real part, a contradiction; so some zero lies in the right half-plane (with its conjugate)."
+    },
+    "zh": {
+     "title": "n = 20、平移 1000 时 Karp 猜想 2 的显式反例",
+     "statement": "设 $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$,其中 $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ 为上升阶乘,取 $n=20$,$\\alpha=\\beta=1000$,$f_k=(1/1000)^{(k-10)^2}$($0\\le k\\le20$)。则 $Q_{20}^{1000,1000}$ 的次数为 $18$,其 $x^j$($0\\le j\\le18$)的系数全部严格为正,并且它有一个实部严格为正的零点。由于 $f_{k-1}f_{k+1}=t^2f_k^2<f_k^2$($t=1/1000$),$f$ 严格对数凹,故 Karp 猜想 2 在 $n=20$ 时不成立。",
+     "motivation": "这是 Karp 猜想 2 的一个有限且可精确验证的反例,输入为 $PF_\\infty$ 且系数全为正,是该族在 $m=10$、等平移时的具体实例。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),建立在 Principia Math In Progress 对 Karp 猜想 2 的反例(MathDB 323157,Task 1)之上。",
+     "contribution": "取 $D=1000$,正倍数 $P=D^{200}Q_{20}^{D,D}$ 是整系数多项式,可用整数运算精确算出,次数与系数正性可直接读出。在 $x_0=20+750i$ 处用高斯整数精确求值,得 $\\Re(P'(x_0)\\overline{P(x_0)})<0$。由于 $P'/P=\\sum_\\rho(x_0-\\rho)^{-1}$,若所有零点实部为负,则每一项实部为正,矛盾;故存在右半平面的零点(及其共轭)。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A single explicit, self-contained polynomial whose claim is settled by exact finite computation.",
+     "zh": "一个显式、自足的多项式,其结论可通过精确的有限计算确定。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`instQ = karpQ 20 1000 1000 (fun k => (1/1000)^((k-10)^2))` is $Q_{20}^{D,D}$ with $f_k=t^{(k-10)^2}$ at t=1/1000. The source's integer polynomial P has weight $D^{200-2(k-10)^2}=D^{200}f_kf_{20-k}$, so P = D^{200}Q. Degree, coefficient signs and zeros therefore transfer exactly. The three conjuncts are the source's certificate (eq:cert): degree 18, positive coefficients in degrees 0..18, and the consequence the note derives from it (a zero in the open right half-plane; the conjugate partner follows from the real coefficients). This is a closed, nontrivial proposition, and labelling it other_result (an exact instance proved in the note) is appropriate."
+   },
+   "provenance": {
+    "whole_key": "a9cbc4d06a36bf992ad61171b7f5965cb6815feed117e5dde7a109bf69283230",
+    "child_key": "68f5af6f61dc123246b8fde1909f5a524ac95f66d162ca071f6c80db906b1dee",
+    "whole_proposal_sha256": "b0c6e5edbc884333ac3c909e715fc9ddae3a47658d8bbb29027547207bcb8726",
+    "whole_audit_sha256": "eb07024a14cb204efab62b6f34d07b18aa8ceed0d191bd2fd9943c681c2a5a7a",
+    "proposal_sha256": "d437d0d49deb2cb190dce65efc5cc24ee8b0e4886ab95c0bde1e473a29c44541",
+    "audit_sha256": "92ff92659d0d885e9fb560a391a49fd9deb6992cc38750003eb9ea901a355552"
+   }
+  },
+  {
+   "id": "direct-41e2f557a027136e204f8036",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "830ab233e8ef9f733de13fbf6152c3e8b4b4d46caa2538a871fb7583398ab458",
+    "bytes": 11352,
+    "locator": "quote_1: bytes 9736..9877 sha256 b7309916c2d09bb5df4475b8edd6ed3931ad0a7af40722da7e2250ca1c889872; quote_2: bytes 2188..2438 sha256 8520d6042e47e86bfc383c9588d66d02c0819c422605354ed0449756c340a3a6"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- Karp's polynomial, note.tex Eq. (eq:Q):\n-- Q_n^{α,β}(x) = ∑_{k=0}^n C(n,k) f_k f_{n-k} [(x+α)_k (x+β)_{n-k} - (x+α+β)_k (x)_{n-k}],\n-- with (x)_r = x(x+1)⋯(x+r-1) the rising factorial (Mathlib `ascPochhammer`).\nnoncomputable def karpQ (n : ℕ) (α β : ℝ) (f : ℕ → ℝ) : ℝ[X] :=\n  ∑ k ∈ Finset.range (n + 1),\n    C ((n.choose k : ℝ) * f k * f (n - k)) *\n      ((ascPochhammer ℝ k).comp (X + C α) * (ascPochhammer ℝ (n - k)).comp (X + C β) -\n        (ascPochhammer ℝ k).comp (X + C (α + β)) * (ascPochhammer ℝ (n - k)))\n\n-- Open: Karp's Conjecture 2 restricted to unit shifts α = β = 1, under Karp's standing\n-- assumptions and strict log-concavity alone (note.tex, Scope paragraph).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 3 ≤ n → ∀ f : ℕ → ℝ,\n    (∀ k, 0 ≤ f k) →\n    (∃ k, f k ≠ 0) →\n    (∀ N : ℕ, 0 < N → f N = 0 → ∀ k, N < k → f k = 0) →\n    (∀ k, 1 ≤ k → k < n → f (k - 1) * f (k + 1) < f k ^ 2) →\n    ∀ z : ℂ, ((karpQ n 1 1 f).map (algebraMap ℝ ℂ)).eval z = 0 → z.re < 0\n",
+   "target_sha256": "d917857c734758fd6cdf18a5b3b4aed393678059b8637b7b96b4da6887e215c1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d917857c734758fd6cdf18a5b3b4aed393678059b8637b7b96b4da6887e215c1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:28:08.465071561Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "Karp's $Q_n^{\\alpha,\\beta}$ (Eq. (eq:Q)) at $\\alpha=\\beta=1$; rising factorial $(x)_r$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge3$; $f:\\mathbb N\\to\\mathbb R$; $z\\in\\mathbb C$.",
+     "quantifiers": "For all $n\\ge3$, for all sequences $f$ satisfying the hypotheses, for all complex zeros $z$ of $Q_n^{1,1}$: $\\Re z<0$.",
+     "assumptions": "Karp's standing assumptions: $f_k\\ge0$ for all $k$, not all zero, and if $f_N=0$ for some $N>0$ then $f_k=0$ for all $k>N$. Strict log-concavity $f_k^2>f_{k-1}f_{k+1}$ for $1\\le k<n$.",
+     "conclusions": "Open: is every zero of $Q_n^{1,1}$ in the open left half-plane (i.e. is Karp's Conjecture 2 true at unit shifts with strict log-concavity alone)?",
+     "boundaries": "Strict inequalities in both the log-concavity hypothesis and the conclusion. Zeros on the imaginary axis would count as failure.",
+     "nonvacuity": "Hypotheses are satisfiable, e.g. $f_k=t^{(k-m)^2}$ from Theorem 1 (strictly log-concave). Zweiman proves the conclusion for positive $PF_\\infty$ inputs, so the open part concerns strictly log-concave non-$PF_\\infty$ inputs.",
+     "why_useful": "This is the unit-shift case of Karp's Conjecture 2. The known counterexamples (Principia; this note) need large or unequal shifts, and the note explicitly leaves this case open.",
+     "prerequisites": "Karp's Theorem 1 (coefficient positivity of $Q_n^{1,1}(x-1)$ under strict log-concavity); Zweiman's Theorem 1.3 / Corollary 1.5 ($PF_\\infty$ case)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Karp's Conjecture 2 at unit shifts under strict log-concavity alone",
+     "statement": "Open question. Let $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$, where $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ is the rising factorial. Let $n\\ge3$ and let $f_k\\ge0$ be not all zero, with $f_N=0$ for some $N>0$ implying $f_k=0$ for all $k>N$, and strictly log-concave: $f_k^2>f_{k-1}f_{k+1}$ for $1\\le k<n$. Is every complex zero of $Q_n^{1,1}$ in the open left half-plane $\\Re z<0$?",
+     "motivation": "This is the unit-shift case of Karp's Conjecture 2. The known counterexamples need large or unequal shifts, so it is not decided whether the conjecture survives at shifts $\\alpha=\\beta=1$.",
+     "credit": "The conjecture is due to D. B. Karp (arXiv:1203.1482v1, Conjecture 2). The note records that the unit-shift case under strict log-concavity alone remains open.",
+     "contribution": "Known: Zweiman proves the conclusion for positive $PF_\\infty$ inputs, and Karp shows $Q_n^{1,1}(x-1)$ has positive coefficients under strict log-concavity. The counterexamples of Principia and of this note use large shifts. Open: whether the conjecture holds at unit shifts for strictly log-concave inputs that are not $PF_\\infty$."
+    },
+    "zh": {
+     "title": "仅在严格对数凹条件下单位平移时的 Karp 猜想 2",
+     "statement": "开放问题。设 $Q_n^{\\alpha,\\beta}(x)=\\sum_{k=0}^n\\binom nk f_kf_{n-k}\\big[(x+\\alpha)_k(x+\\beta)_{n-k}-(x+\\alpha+\\beta)_k(x)_{n-k}\\big]$,其中 $(x)_r=\\prod_{j=0}^{r-1}(x+j)$ 为上升阶乘。设 $n\\ge3$,$f_k\\ge0$ 且不全为零,若对某个 $N>0$ 有 $f_N=0$ 则对所有 $k>N$ 有 $f_k=0$,并且 $f$ 严格对数凹:对 $1\\le k<n$ 有 $f_k^2>f_{k-1}f_{k+1}$。问:$Q_n^{1,1}$ 的每个复零点是否都在开左半平面 $\\Re z<0$ 内?",
+     "motivation": "这是 Karp 猜想 2 的单位平移情形。已知反例都需要大的或不相等的平移,因此该猜想在 $\\alpha=\\beta=1$ 时是否成立尚未确定。",
+     "credit": "该猜想由 D. B. Karp 提出(arXiv:1203.1482v1,猜想 2)。本文指出仅在严格对数凹条件下的单位平移情形仍然未解决。",
+     "contribution": "已知:Zweiman 对正的 $PF_\\infty$ 输入证明了该结论;Karp 证明在严格对数凹下 $Q_n^{1,1}(x-1)$ 的系数为正。Principia 与本文的反例都使用大平移。未解决:对非 $PF_\\infty$ 的严格对数凹输入,该猜想在单位平移下是否成立。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open question with no known approach; the known counterexamples do not apply at unit shifts.",
+     "zh": "一个尚无已知方法的开放问题;已知反例在单位平移下不适用。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement is Karp's Conjecture 2 as the note states it, specialised to α=β=1. The standing assumptions are encoded faithfully: `∀ k, 0 ≤ f k`, `∃ k, f k ≠ 0`, and 'no positive entry after an index N>0 with f_N=0' as `∀ N, 0 < N → f N = 0 → ∀ k > N, f k = 0`. Strict log-concavity `f (k-1) * f (k+1) < f k ^ 2` for 1 ≤ k < n has no ℕ-subtraction problem because k ≥ 1. The conclusion is strict negativity of the real part of every complex zero, with n ≥ 3. Karp's Theorem 1 (positive coefficients of Q_n^{1,1}(x−1)) makes Q nonzero under the hypotheses, so the proposition is not trivially false, and it is not trivially true. This is exactly the unit-shift case the note explicitly leaves unresolved."
+   },
+   "provenance": {
+    "whole_key": "a9cbc4d06a36bf992ad61171b7f5965cb6815feed117e5dde7a109bf69283230",
+    "child_key": "fe26540b5b85bea33077dd9cd8a9a55fb573b9d06af959387a22a99b5a913dba",
+    "whole_proposal_sha256": "b0c6e5edbc884333ac3c909e715fc9ddae3a47658d8bbb29027547207bcb8726",
+    "whole_audit_sha256": "eb07024a14cb204efab62b6f34d07b18aa8ceed0d191bd2fd9943c681c2a5a7a",
+    "proposal_sha256": "fd088a1c4f4c7b171abd56fd4ffeac69d5bfd9a3587dc2107eb324ccbd246665",
+    "audit_sha256": "5ed927c422d70904575732045abe67814b6dfcd9ccb63c65030862fb5c184212"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

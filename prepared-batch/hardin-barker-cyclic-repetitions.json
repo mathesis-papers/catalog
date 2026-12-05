@@ -1,0 +1,510 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin-barker-cyclic-repetitions",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24410604-barker-and-hardin-s-cyclic-repetition-formulas-and-an-extension-of-fried-s",
+  "revision": "0f2bc768317a812cb9677735b9f4a21cb724d97c",
+  "tree": "5634bd29c24cd419bbbdea38522b2fbff7d804f6"
+ },
+ "archive_sha256": "75f286e2423ed80f627ff5bcb4c7b1b26a1b9192c24af5c30b2a4a328d3039d5",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24410604\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24410605\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20993, \"sha256\": \"75f286e2423ed80f627ff5bcb4c7b1b26a1b9192c24af5c30b2a4a328d3039d5\", \"url\": \"/api/v1/collected-papers/hardin-barker-cyclic-repetitions/files/source?version=2\"}, \"work\": \"hardin-barker-cyclic-repetitions\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ca4ef6f80e486a0fdc1e28c0",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 3226..3576 sha256 bd5cf4465f45a829ecb52428c1e8be9bbfc9b0a6ac8b625504ecc9565361949f; quote_2: bytes 1677..1977 sha256 3c159c9008fb7fc3f4cab0c96112ad167dd54f446075ea399f194fd72ba616d4"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 1: a word over `𝒜_q = {0,…,q-1}` is admissible if each event label after\nthe first is the preceding label plus one modulo `q`. -/\ndef cycAdmissible (q : ℕ) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => b.val = (a.val + 1) % q) (eventLabels l)\n\n/-- Section 1: `a_q(n)`, the number of admissible words of length `n` (with `a_q(0) = 1`). -/\nnoncomputable def aCyc (q n : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q => cycAdmissible q (List.ofFn w))).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ q : ℕ, 2 ≤ q →\n    aCyc q 0 = 1 ∧ aCyc q 1 = q ∧ aCyc q 2 = q ^ 2 ∧\n    (∀ n : ℕ, (aCyc q (n + 3) : ℤ) =\n        (2 * (q : ℤ) - 3) * aCyc q (n + 2) + (-(q : ℤ) ^ 2 + 4 * q - 2) * aCyc q (n + 1)\n          - (q : ℤ) * ((q : ℤ) - 1) * aCyc q n) ∧\n    (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (aCyc q n : ℚ)) *\n        ((1 - ((q : PowerSeries ℚ) - 1) * PowerSeries.X) *\n          (1 - ((q : PowerSeries ℚ) - 2) * PowerSeries.X - (q : PowerSeries ℚ) * PowerSeries.X ^ 2))\n      = (q : PowerSeries ℚ) * PowerSeries.X *\n          (1 - ((q : PowerSeries ℚ) - 3) * PowerSeries.X - ((q : PowerSeries ℚ) - 1) * PowerSeries.X ^ 2))\n",
+   "target_sha256": "90a315ad5959d371ab20318e12e90d82545560c0620cc01495afdd10007e3c3e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "90a315ad5959d371ab20318e12e90d82545560c0620cc01495afdd10007e3c3e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:52:53.622528098Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_q=\\{0,\\dots,q-1\\}$. For a word $w=(w_1,\\dots,w_n)$ over $\\mathcal A_q$, an equality event is an index $i<n$ with $w_i=w_{i+1}$, with label $w_i$; the labels are listed in increasing order of $i$, overlapping pairs retained. $w$ is admissible if each label after the first equals the preceding label plus one modulo $q$ (empty or singleton label lists qualify). $a_q(n)$ is the number of admissible words of length $n$, $a_q(0)=1$ (empty word). $S_q(x)=\\sum_{n\\ge1}a_q(n)x^n$ as a formal power series.",
+     "domains": "$q\\in\\mathbb N$, $n\\in\\mathbb N$; words are functions $\\{1..n\\}\\to\\mathcal A_q$; the generating function identity is in $\\mathbb Q[[x]]$; the recurrence is an identity of integers.",
+     "quantifiers": "For every integer $q\\ge2$: the GF identity holds, $a_q(0)=1,a_q(1)=q,a_q(2)=q^2$, and for all $n\\ge0$ the recurrence holds.",
+     "assumptions": "$q\\ge2$.",
+     "conclusions": "$S_q(x)=\\frac{qx(1-(q-3)x-(q-1)x^2)}{(1-(q-1)x)(1-(q-2)x-qx^2)}$; $a_q(0)=1$, $a_q(1)=q$, $a_q(2)=q^2$; $a_q(n+3)=(2q-3)a_q(n+2)+(-q^2+4q-2)a_q(n+1)-q(q-1)a_q(n)$ for $n\\ge0$.",
+     "boundaries": "$n=0$ included in the recurrence (uses $a_q(0)=1$). $q=2$ included. The GF has zero constant term.",
+     "nonvacuity": "Every $q\\ge2$ is allowed; e.g. $q=8$ gives A268943 with values $8,64,504,3928,30344$ (source).",
+     "why_useful": "Uniform enumeration in $q$; specializes to Barker's conjectures for $q=8$, Hardin's column recurrences of A268944, and the binary sequence A027383.",
+     "prerequisites": "Three-state transfer decomposition ($U$: no event; $A$: first event label is successor of the first letter; $B$: other eventful words) with $U_{n+1}=(q-1)U_n$, $A_{n+1}=B_n$, $B_{n+1}=U_n+qA_n+(q-2)B_n$; formal power series algebra."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generating function and recurrence for cyclic-successor event words",
+     "statement": "Let $\\mathcal A_q=\\{0,\\dots,q-1\\}$. For a word $w=(w_1,\\dots,w_n)$ over $\\mathcal A_q$, an equality event is an index $i<n$ with $w_i=w_{i+1}$, with label $w_i$; labels are listed in increasing order of $i$, keeping overlapping pairs (so $000$ has labels $0,0$). The word is admissible if each label after the first equals the preceding label plus one modulo $q$ (empty or one-element label lists qualify). Let $a_q(n)$ be the number of admissible words of length $n$, with $a_q(0)=1$, and $S_q(x)=\\sum_{n\\ge1}a_q(n)x^n$. For every integer $q\\ge2$: $S_q(x)=\\frac{qx(1-(q-3)x-(q-1)x^2)}{(1-(q-1)x)(1-(q-2)x-qx^2)}$ in $\\mathbb Q[[x]]$; $a_q(0)=1$, $a_q(1)=q$, $a_q(2)=q^2$; and for all $n\\ge0$, $a_q(n+3)=(2q-3)a_q(n+2)+(-q^2+4q-2)a_q(n+1)-q(q-1)a_q(n)$.",
+     "motivation": "Hardin's OEIS arrays A268943/A268944 count words whose equality-event labels must advance cyclically. A uniform formula in the alphabet size $q$ settles the conjectured and empirical statements for particular $q$ at once.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends Fried's repetition-word enumeration (arXiv:2410.07237v3, Theorem 10). The sequences are R. H. Hardin's OEIS A268943/A268944.",
+     "contribution": "The proof splits words into three states: $U$ (no event), $A$ (first event label is the successor of the first letter) and $B$ (other eventful words). These satisfy $U_{n+1}=(q-1)U_n$, $A_{n+1}=B_n$, $B_{n+1}=U_n+qA_n+(q-2)B_n$. Solving this transfer system gives the rational generating function, and the order-three recurrence follows from its denominator."
+    },
+    "zh": {
+     "title": "循环后继型事件字的生成函数与递推",
+     "statement": "设 $\\mathcal A_q=\\{0,\\dots,q-1\\}$。对 $\\mathcal A_q$ 上的字 $w=(w_1,\\dots,w_n)$,称满足 $w_i=w_{i+1}$ 的下标 $i<n$ 为一个相等事件,其标签为 $w_i$;标签按 $i$ 递增列出,保留重叠的相邻对(例如 $000$ 的标签为 $0,0$)。若除第一个标签外每个标签都等于前一个标签加一再模 $q$,则称该字为可容许字(标签列表为空或仅一个元素时自动满足)。记 $a_q(n)$ 为长度为 $n$ 的可容许字个数,$a_q(0)=1$,并令 $S_q(x)=\\sum_{n\\ge1}a_q(n)x^n$。对每个整数 $q\\ge2$:在 $\\mathbb Q[[x]]$ 中 $S_q(x)=\\frac{qx(1-(q-3)x-(q-1)x^2)}{(1-(q-1)x)(1-(q-2)x-qx^2)}$;$a_q(0)=1$,$a_q(1)=q$,$a_q(2)=q^2$;且对所有 $n\\ge0$,$a_q(n+3)=(2q-3)a_q(n+2)+(-q^2+4q-2)a_q(n+1)-q(q-1)a_q(n)$。",
+     "motivation": "Hardin 的 OEIS 数组 A268943/A268944 统计相等事件标签须循环递进的字。关于字母表大小 $q$ 的统一公式可一次性解决各个具体 $q$ 的猜想与经验结论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它推广了 Fried 的重复字计数(arXiv:2410.07237v3,定理 10)。这些数列由 R. H. Hardin 在 OEIS A268943/A268944 中给出。",
+     "contribution": "证明把字分为三种状态:$U$(无事件)、$A$(首个事件标签为首字母的后继)、$B$(其余有事件的字),满足 $U_{n+1}=(q-1)U_n$,$A_{n+1}=B_n$,$B_{n+1}=U_n+qA_n+(q-2)B_n$。解此转移系统得到有理生成函数,再由其分母得到三阶递推。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and the base result; the other cyclic-case statements specialize it.",
+     "zh": "它自成一体,是基础结果,其余循环情形的结论都是它的特例。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`eventLabels` adds `a` exactly when two consecutive letters `a :: b :: t` are equal, in order and keeping overlaps (000 gives [0,0]), which is the source's 'index i<n with w_i=w_{i+1}; its label is w_i ... retaining overlapping pairs'. `cycAdmissible` is `List.IsChain (fun a b => b.val = (a.val+1) % q)`, i.e. each label after the first is the preceding one plus one mod q, and it holds trivially for empty or singleton lists, as in the source. `aCyc q n` counts all `Fin n → Fin q` words, so `aCyc q 0 = 1` is a real statement. The recurrence is in ℤ for every n ≥ 0 with coefficients (2q-3), (-q^2+4q-2), -q(q-1). I spot-checked it at q=2 (gives a(3)=6) and at q=8 (gives 13, -34, -56). The GF is S_q·(1-(q-1)X)(1-(q-2)X-qX^2) = qX(1-(q-3)X-(q-1)X^2) in ℚ[[X]], with the constant term forced to 0. That is equivalent to the quotient form because the denominator has constant coefficient 1. The hypothesis is q ≥ 2, exactly as in the source, and it is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "c878432596b6329c8f4d631646848c558ae60d9e6c9e3d62a5f8866ebe74f75c",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "a5c0d93c9bcae4bb3b020969153f284c24fe1e2054c790142bc0b39be96b4043",
+    "audit_sha256": "2769485dbcca50be80e6e7f9b4c3077a7101c19bfaf972ea693c18ac307c9606"
+   }
+  },
+  {
+   "id": "direct-4be7956fab3f502815b8c125",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 5783..6156 sha256 51b090195165e0a9f01355fda3df54d85f9b6b2e45c458f5e06cc359aef83b88"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 1: a word over `𝒜_q = {0,…,q-1}` is admissible if each event label after\nthe first is the preceding label plus one modulo `q`. -/\ndef cycAdmissible (q : ℕ) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => b.val = (a.val + 1) % q) (eventLabels l)\n\n/-- Section 1: `a_q(n)`, the number of admissible words of length `n` (with `a_q(0) = 1`).\nFor `q = 8` this is OEIS A268943. -/\nnoncomputable def aCyc (q n : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q => cycAdmissible q (List.ofFn w))).card\n\ndef wishpool_target_prop : Prop :=\n  (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (aCyc 8 n : ℚ)) *\n      ((1 - 7 * PowerSeries.X) * (1 - 6 * PowerSeries.X - 8 * PowerSeries.X ^ 2))\n    = 8 * PowerSeries.X * (1 - 5 * PowerSeries.X - 7 * PowerSeries.X ^ 2)) ∧\n  (∀ n : ℕ, 1 ≤ n →\n    (aCyc 8 n : ℝ) =\n      (-272 * (7 : ℝ) ^ n + (153 - 37 * Real.sqrt 17) * (3 - Real.sqrt 17) ^ n\n        + (153 + 37 * Real.sqrt 17) * (3 + Real.sqrt 17) ^ n) / 34) ∧\n  (∀ n : ℕ, (aCyc 8 (n + 3) : ℤ) =\n      13 * aCyc 8 (n + 2) - 34 * aCyc 8 (n + 1) - 56 * aCyc 8 n)\n",
+   "target_sha256": "a6293d49f527b5634bcb42b746a7876a7f3990845964ee4bca6ac7ad45cdee4e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a6293d49f527b5634bcb42b746a7876a7f3990845964ee4bca6ac7ad45cdee4e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:01.896687402Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_8(n)$ is the number of admissible words of length $n$ over $\\{0,\\dots,7\\}$: the labels $w_i$ of equality events ($w_i=w_{i+1}$), listed in order with overlaps retained, must each be the preceding label plus one mod 8. $a_8(0)=1$. $S_8(x)=\\sum_{n\\ge1}a_8(n)x^n$.",
+     "domains": "$n\\in\\mathbb N$; GF in $\\mathbb Q[[x]]$; radical formula in $\\mathbb R$; recurrence in $\\mathbb Z$.",
+     "quantifiers": "GF identity (single statement); for all $n\\ge1$ the radical formula; for all $n\\ge0$ the recurrence.",
+     "assumptions": "None beyond $n\\ge1$ for the radical formula and $n\\ge0$ for the recurrence.",
+     "conclusions": "$S_8(x)=\\frac{8x(1-5x-7x^2)}{(1-7x)(1-6x-8x^2)}$; $a_8(n)=\\frac{-272\\cdot7^n+(153-37\\sqrt{17})(3-\\sqrt{17})^n+(153+37\\sqrt{17})(3+\\sqrt{17})^n}{34}$ for $n\\ge1$; $a_8(n+3)=13a_8(n+2)-34a_8(n+1)-56a_8(n)$ for $n\\ge0$.",
+     "boundaries": "The radical formula is asserted for $n\\ge1$ (the proof notes it also gives 1 at $n=0$, not part of the asserted statement). The recurrence includes $n=0$.",
+     "nonvacuity": "Concrete sequence; first values $8,64,504,3928,30344$ (source).",
+     "why_useful": "Proves both of Colin Barker's conjectured formulas and the empirical recurrence in OEIS A268943.",
+     "prerequisites": "Theorem (c1) at $q=8$; factorization $t^3-13t^2+34t+56=(t-7)(t^2-6t-8)$; induction on the order-three recurrence."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's conjectured generating function and radical formula for A268943 ($q=8$)",
+     "statement": "With $a_8(n)$ the number of admissible words of length $n$ over $\\{0,\\dots,7\\}$ (equality-event labels, listed in order with overlaps kept, each advance by $+1$ mod 8; $a_8(0)=1$) and $S_8(x)=\\sum_{n\\ge1}a_8(n)x^n$: $S_8(x)=\\frac{8x(1-5x-7x^2)}{(1-7x)(1-6x-8x^2)}$; for $n\\ge1$, $a_8(n)=\\frac{-272\\cdot7^n+(153-37\\sqrt{17})(3-\\sqrt{17})^n+(153+37\\sqrt{17})(3+\\sqrt{17})^n}{34}$; and for $n\\ge0$, $a_8(n+3)=13a_8(n+2)-34a_8(n+1)-56a_8(n)$.",
+     "motivation": "These are the formulas conjectured for OEIS A268943, whose first values are $8,64,504,3928,30344$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The two formulas were conjectured by Colin Barker (17 January 2019) in OEIS A268943; the sequence was introduced by R. H. Hardin.",
+     "contribution": "Specialize the general theorem to $q=8$. The characteristic polynomial factors as $t^3-13t^2+34t+56=(t-7)(t^2-6t-8)$, with roots $7$ and $3\\pm\\sqrt{17}$. The radical expression is matched on the initial values and then proved by induction on the order-three recurrence."
+    },
+    "zh": {
+     "title": "Barker 猜想的 A268943($q=8$)生成函数与根式公式",
+     "statement": "设 $a_8(n)$ 为 $\\{0,\\dots,7\\}$ 上长度为 $n$ 的可容许字个数(相等事件标签按顺序列出并保留重叠,每个标签比前一个加 $1$ 模 $8$;$a_8(0)=1$),$S_8(x)=\\sum_{n\\ge1}a_8(n)x^n$。则 $S_8(x)=\\frac{8x(1-5x-7x^2)}{(1-7x)(1-6x-8x^2)}$;对 $n\\ge1$,$a_8(n)=\\frac{-272\\cdot7^n+(153-37\\sqrt{17})(3-\\sqrt{17})^n+(153+37\\sqrt{17})(3+\\sqrt{17})^n}{34}$;对 $n\\ge0$,$a_8(n+3)=13a_8(n+2)-34a_8(n+1)-56a_8(n)$。",
+     "motivation": "这些是 OEIS A268943 上被猜想的公式,其前几项为 $8,64,504,3928,30344$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这两个公式由 Colin Barker 于 2019 年 1 月 17 日在 OEIS A268943 中猜想;该数列由 R. H. Hardin 引入。",
+     "contribution": "把一般定理特化到 $q=8$。特征多项式分解为 $t^3-13t^2+34t+56=(t-7)(t^2-6t-8)$,根为 $7$ 与 $3\\pm\\sqrt{17}$。根式表达式先与初值吻合,再对三阶递推用归纳法证明。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of c1 at $q=8$ that needs only a computation with the recurrence.",
+     "zh": "它是 c1 在 $q=8$ 时的直接推论,只需对递推做计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ca4ef6f80e486a0fdc1e28c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "This uses the same faithful encoding with q = 8. The GF is written with cleared unit denominators: (1-7X)(1-6X-8X^2) times S_8 equals 8X(1-5X-7X^2), which is the source's display. The radical formula is over ℝ with `Real.sqrt 17` and is stated for n ≥ 1, as the corollary says ('For n≥1'). The recurrence a_8(n+3)=13a_8(n+2)-34a_8(n+1)-56a_8(n) is in ℤ for all n ≥ 0, matching the source and its n=0 boundary. The source identifies the sequence with A268943, which is external data and is reasonably left out of the Lean statement."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "9268faa3ccf361eed62a93f51ba2e3e11acd2015876426ce8bc3339bc8c0b6da",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "2478432bd374a1af4ebc069c027112caae236f0b72ef4024b9ff25934da0b114",
+    "audit_sha256": "9eaca1bf8964f95d3718c0f6a55c3e8c3eb64a3279a7e89d569b9ba567a68843"
+   }
+  },
+  {
+   "id": "direct-fc6696a91d97c74cd127f173",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 8103..8643 sha256 3c750f9edb0471cd7f09c736d33649a8ffc707600c0e656b567713ce9eb0bb59"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 1: a word over `𝒜_q = {0,…,q-1}` is admissible if each event label after\nthe first is the preceding label plus one modulo `q`. -/\ndef cycAdmissible (q : ℕ) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => b.val = (a.val + 1) % q) (eventLabels l)\n\n/-- Section 1: `a_q(n)`, the number of admissible words of length `n` (with `a_q(0) = 1`). -/\nnoncomputable def aCyc (q n : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q => cycAdmissible q (List.ofFn w))).card\n\n/-- Corollary (binary case): every substring (contiguous factor) of the binary word has\n(number of ones) − (number of zeros) between −2 and 2. Substrings are `(l.drop i).take k`. -/\ndef balancedSubstrings (l : List (Fin 2)) : Prop :=\n  ∀ i k : ℕ, |((((l.drop i).take k).count 1 : ℕ) : ℤ) - (((l.drop i).take k).count 0 : ℕ)| ≤ 2\n\ndef wishpool_target_prop : Prop :=\n  -- generating function: S_2(x) = (4x+6x^2)/(1-2x^2) - 2x/(1-x), cleared of denominators\n  (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (aCyc 2 n : ℚ)) *\n      ((1 - 2 * PowerSeries.X ^ 2) * (1 - PowerSeries.X))\n    = (4 * PowerSeries.X + 6 * PowerSeries.X ^ 2) * (1 - PowerSeries.X)\n        - 2 * PowerSeries.X * (1 - 2 * PowerSeries.X ^ 2)) ∧\n  (∀ m : ℕ, (aCyc 2 (2 * m) : ℤ) = 3 * 2 ^ m - 2) ∧\n  (∀ m : ℕ, (aCyc 2 (2 * m + 1) : ℤ) = 2 ^ (m + 2) - 2) ∧\n  (∀ n : ℕ, aCyc 2 n = ∑ j ∈ Finset.range (n + 1), 2 ^ (min j (n - j))) ∧\n  (∀ n : ℕ, aCyc 2 (n + 2) = 2 * aCyc 2 n + 2) ∧\n  (∀ n : ℕ, 1 ≤ n → (aCyc 2 n : ℤ) - aCyc 2 (n - 1) = 2 ^ (n / 2)) ∧\n  (∀ (n : ℕ) (w : Fin n → Fin 2),\n      cycAdmissible 2 (List.ofFn w) ↔ balancedSubstrings (List.ofFn w))\n",
+   "target_sha256": "ddb8dafc7627851a2055509ddd83e482f2f0fd035f3d712cf9184ab5f8fb856a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ddb8dafc7627851a2055509ddd83e482f2f0fd035f3d712cf9184ab5f8fb856a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:11.425981214Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_2(n)$: number of binary words of length $n$ whose equality-event labels alternate (each next label is previous $+1$ mod 2); $a_2(0)=1$. A substring is a contiguous factor $w_{i+1}\\dots w_{i+k}$.",
+     "domains": "$m,n\\in\\mathbb N$; words $\\{1..n\\}\\to\\{0,1\\}$; GF in $\\mathbb Q[[x]]$.",
+     "quantifiers": "GF identity; $\\forall m\\ge0$ parity formulas; $\\forall n\\ge0$ sum formula and $a_2(n+2)=2a_2(n)+2$; $\\forall n\\ge1$ difference formula; $\\forall n$, $\\forall$ binary words $w$ of length $n$: $w$ admissible iff every substring has (#ones − #zeros) $\\in[-2,2]$.",
+     "assumptions": "$q=2$; $m\\ge0$, $n\\ge0$ or $n\\ge1$ as indicated.",
+     "conclusions": "$S_2(x)=\\frac{4x+6x^2}{1-2x^2}-\\frac{2x}{1-x}$; $a_2(2m)=3\\cdot2^m-2$; $a_2(2m+1)=2^{m+2}-2$; $a_2(n)=\\sum_{j=0}^n2^{\\min(j,n-j)}$; $a_2(n+2)=2a_2(n)+2$; $a_2(n)-a_2(n-1)=2^{\\lfloor n/2\\rfloor}$ ($n\\ge1$); and the counted words are exactly the balanced ones.",
+     "boundaries": "$m=0$ included (even formula gives the empty-word value 1, as the source notes). Empty substrings are trivially balanced. $n=0$ included in sum formula and $a_2(n+2)$ recurrence.",
+     "nonvacuity": "Concrete sequence $1,2,4,6,10,14,\\dots$ (A027383); e.g. $0011$ is admissible and balanced, $000$ is neither.",
+     "why_useful": "Recovers the OEIS A027383 formulas and proves its balanced-substring interpretation equivalent to the binary event rule.",
+     "prerequisites": "Theorem (c1) at $q=2$; geometric series expansion; lattice-path argument for the substring characterization."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binary case: A027383 formulas and balanced-substring characterization",
+     "statement": "Take $q=2$ in the setting of c1, so $a_2(n)$ counts binary words whose equality-event labels alternate ($a_2(0)=1$). Then $S_2(x)=\\frac{4x+6x^2}{1-2x^2}-\\frac{2x}{1-x}$; for $m\\ge0$, $a_2(2m)=3\\cdot2^m-2$ and $a_2(2m+1)=2^{m+2}-2$; for $n\\ge0$, $a_2(n)=\\sum_{j=0}^n2^{\\min(j,n-j)}$ and $a_2(n+2)=2a_2(n)+2$; for $n\\ge1$, $a_2(n)-a_2(n-1)=2^{\\lfloor n/2\\rfloor}$. Moreover a binary word is admissible exactly when every substring (contiguous factor) has (number of ones) $-$ (number of zeros) in $[-2,2]$.",
+     "motivation": "The binary column coincides with OEIS A027383, so this ties the cyclic-event rule to a known sequence and to a natural balance condition on substrings.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The word count was previously proved by Fried (arXiv 2024, Theorem 10; JIS 2025, Theorem 4); the formulas are those of OEIS A027383.",
+     "contribution": "The generating function is c1 at $q=2$, and expanding geometric series gives the closed forms and recurrences. For the characterization, a lattice-path argument on the running difference of ones and zeros shows that the balance condition is equivalent to the alternation of event labels."
+    },
+    "zh": {
+     "title": "二元情形:A027383 的公式与平衡子串刻画",
+     "statement": "在 c1 的设定中取 $q=2$,则 $a_2(n)$ 为事件标签交替出现的二元字个数($a_2(0)=1$)。有 $S_2(x)=\\frac{4x+6x^2}{1-2x^2}-\\frac{2x}{1-x}$;对 $m\\ge0$,$a_2(2m)=3\\cdot2^m-2$,$a_2(2m+1)=2^{m+2}-2$;对 $n\\ge0$,$a_2(n)=\\sum_{j=0}^n2^{\\min(j,n-j)}$ 且 $a_2(n+2)=2a_2(n)+2$;对 $n\\ge1$,$a_2(n)-a_2(n-1)=2^{\\lfloor n/2\\rfloor}$。此外,二元字可容许当且仅当其每个子串(连续因子)中 1 的个数减 0 的个数落在 $[-2,2]$ 内。",
+     "motivation": "二元列与 OEIS A027383 一致,因此这把循环事件规则与一个已知数列及子串上的自然平衡条件联系起来。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该字数此前由 Fried 证明(arXiv 2024,定理 10;JIS 2025,定理 4);公式来自 OEIS A027383。",
+     "contribution": "生成函数即 c1 在 $q=2$ 的情形,展开几何级数得到闭式与递推。对于刻画部分,用关于 1 与 0 个数之差的格路论证,说明平衡条件等价于事件标签交替。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs c1 plus an elementary lattice-path argument; more work than a direct corollary but still accessible.",
+     "zh": "需要 c1 加上初等的格路论证,比直接推论多一些工作但仍易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ca4ef6f80e486a0fdc1e28c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With q = 2 the cleared GF identity S_2·(1-2X^2)(1-X) = (4X+6X^2)(1-X) - 2X(1-2X^2) is equivalent to the displayed difference of fractions. The parity formulas (in ℤ, all m ≥ 0), the sum formula (ℕ subtraction n-j with j ≤ n, so exact), a_2(n+2)=2a_2(n)+2 for n ≥ 0, and the difference formula for n ≥ 1 (with n/2 as floor) all reproduce the source's ranges, including m=0 and n=0. `balancedSubstrings` quantifies over every contiguous factor `(l.drop i).take k`, with |#1 - #0| ≤ 2 in ℤ. The iff is stated for every word of every length, which is the source's 'precisely those' characterization. The sentence that these are A027383's formulas is an external identification and is correctly not encoded."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "93ffc5aa49203d2f89783f55680dd6b4eb0926053df9196e56af6740d8370967",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "dcbd4371111e90549f4992268a27ad56592e6b2b62d0dd84df8b2c7096f11d20",
+    "audit_sha256": "fa41036eccd54c091b9843e2d6fb9259b5d967b24ee42bfb405bc8511d4b19b2"
+   }
+  },
+  {
+   "id": "direct-0b4d0504c122916d81427064",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 9803..10170 sha256 15c40a9959c8b64b1edd80189cdf50872c39304b3b090c906bee6aa656503c8a; quote_2: bytes 10210..10370 sha256 bc7003a11f78b99a9a86acb4201669483bbf424573a517eb90456e7bcb3aeedf; quote_3: bytes 10550..10643 sha256 2ecd3796b22913b0a33a52b618cafd12245d158a22093aca73423c53e36c9846; quote_4: bytes 10832..10981 sha256 918ff62e62d38dc3b81bfb86c1351df8f3a7254199cf8e58bd644bfffe9526b5; quote_5: bytes 11159..11309 sha256 5324d5e6424af3b47012095f24f677bc39b0acb0b1b206b183f3246ec7bc3760"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 4: a word is `R`-admissible if successive equality-event labels are related\nby `R` (each label after the first is `R`-related from the preceding one). The relation\n`R ⊆ 𝒜_q × 𝒜_q` is encoded as a Boolean-valued function. -/\ndef relAdmissible (q : ℕ) (R : Fin q → Fin q → Bool) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => R a b = true) (eventLabels l)\n\n/-- Section 4: `a_R(n)`, the number of `R`-admissible words of length `n` (with `a_R(0) = 1`). -/\nnoncomputable def aRel (q : ℕ) (R : Fin q → Fin q → Bool) (n : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q => relAdmissible q R (List.ofFn w))).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ q : ℕ, 2 ≤ q →\n  ∀ (R : Fin q → Fin q → Bool) (d : ℕ),\n    (∀ b : Fin q, R b b = false) →\n    (∀ r : Fin q, (Finset.univ.filter (fun b : Fin q => R b r = true)).card = d) →\n    -- general generating function (eq. relation)\n    (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (aRel q R n : ℚ)) *\n        ((1 - ((q : PowerSeries ℚ) - 1) * PowerSeries.X) *\n          (1 - ((q : PowerSeries ℚ) - 2) * PowerSeries.X\n             - ((q : PowerSeries ℚ) + (d : PowerSeries ℚ) - 1) * PowerSeries.X ^ 2))\n      = (q : PowerSeries ℚ) * PowerSeries.X *\n          (1 - ((q : PowerSeries ℚ) - 3) * PowerSeries.X\n             - ((q : PowerSeries ℚ) + (d : PowerSeries ℚ) - 2) * PowerSeries.X ^ 2)) ∧\n    -- the case d = q - 1 (Fried's unequal-label rule)\n    (d = q - 1 →\n      ((1 + PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (aRel q R n : ℚ))) *\n          (1 - (2 * (q : PowerSeries ℚ) - 3) * PowerSeries.X\n             + ((q : PowerSeries ℚ) - 1) * ((q : PowerSeries ℚ) - 4) * PowerSeries.X ^ 2\n             + 2 * ((q : PowerSeries ℚ) - 1) ^ 2 * PowerSeries.X ^ 3)\n        = 1 - ((q : PowerSeries ℚ) - 3) * PowerSeries.X\n            - 2 * ((q : PowerSeries ℚ) - 2) * PowerSeries.X ^ 2\n            - ((q : PowerSeries ℚ) - 2) * PowerSeries.X ^ 3) ∧\n      (∀ n : ℕ, 1 ≤ n → (aRel q R (n + 3) : ℤ) =\n          (2 * (q : ℤ) - 3) * aRel q R (n + 2) + (-(q : ℤ) ^ 2 + 5 * q - 4) * aRel q R (n + 1)\n            - 2 * ((q : ℤ) - 1) ^ 2 * aRel q R n) ∧\n      (aRel q R 1 : ℤ) = q ∧ (aRel q R 2 : ℤ) = (q : ℤ) ^ 2 ∧\n      (aRel q R 3 : ℤ) = (q : ℤ) ^ 3 - q ∧\n      (let k : ℤ := (q : ℤ) - 1\n       (aRel q R 4 : ℤ) = k ^ 4 + 4 * k ^ 3 + 4 * k ^ 2 + k ∧\n       (aRel q R 5 : ℤ) = k ^ 5 + 5 * k ^ 4 + 7 * k ^ 3 + 2 * k ^ 2 - k ∧\n       (aRel q R 6 : ℤ) = k ^ 6 + 6 * k ^ 5 + 11 * k ^ 4 + 4 * k ^ 3 - k ^ 2 + k ∧\n       (aRel q R 7 : ℤ) = k ^ 7 + 7 * k ^ 6 + 16 * k ^ 5 + 8 * k ^ 4 - k ^ 3 - k))\n",
+   "target_sha256": "3fccd9d0cb838a770a2b83556eac6c3855300234a38f81076e093361a878ac6c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3fccd9d0cb838a770a2b83556eac6c3855300234a38f81076e093361a878ac6c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:22.067038463Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R\\subseteq\\mathcal A_q\\times\\mathcal A_q$ with no loops and constant indegree $d$: for each $r$, exactly $d$ letters $b$ with $(b,r)\\in R$. A word is $R$-admissible if successive equality-event labels $\\ell_j,\\ell_{j+1}$ satisfy $(\\ell_j,\\ell_{j+1})\\in R$. $a_R(n)$ counts $R$-admissible words of length $n$, $a_R(0)=1$; $S_R(x)=\\sum_{n\\ge1}a_R(n)x^n$. $b_q(n)=a_R(n)$ when $d=q-1$.",
+     "domains": "$q\\ge2$ integer, $d\\in\\mathbb N$, $R$ any relation on $\\mathcal A_q$; GF in $\\mathbb Q[[x]]$; recurrences and polynomials in $\\mathbb Z$, $k=q-1\\ge1$.",
+     "quantifiers": "For all $q\\ge2$, all loopless $R$ with constant indegree $d$: the GF identity; and if $d=q-1$: Fried's GF, the recurrence for all $n\\ge1$, initial values $b_q(1..3)$, and rows $b_{k+1}(4..7)$.",
+     "assumptions": "$q\\ge2$; $R$ loopless; every letter has exactly $d$ $R$-predecessors (this forces $0\\le d\\le q-1$). For the Fried part, $d=q-1$.",
+     "conclusions": "$S_R(x)=\\frac{qx(1-(q-3)x-(q+d-2)x^2)}{(1-(q-1)x)(1-(q-2)x-(q+d-1)x^2)}$; at $d=q-1$: $1+S_R=\\frac{1-(q-3)x-2(q-2)x^2-(q-2)x^3}{1-(2q-3)x+(q-1)(q-4)x^2+2(q-1)^2x^3}$, $b_q(n+3)=(2q-3)b_q(n+2)+(-q^2+5q-4)b_q(n+1)-2(q-1)^2b_q(n)$ ($n\\ge1$), $b_q(1)=q$, $b_q(2)=q^2$, $b_q(3)=q^3-q$, and with $k=q-1$ the four displayed polynomials for $b_{k+1}(4),\\dots,b_{k+1}(7)$.",
+     "boundaries": "$d=0$ included (only words with at most one event). The Fried recurrence is asserted only for $n\\ge1$ (it fails at $n=0$ because of the empty-word convention).",
+     "nonvacuity": "$d=1$ with the cyclic-successor relation gives Theorem 1; $d=q-1$ with inequality gives Fried's case (source).",
+     "why_useful": "Shows the count depends only on the indegree of the label relation; reproves Fried's Theorem 4, the seven column recurrences and seven row formulas of OEIS A269467.",
+     "prerequisites": "Three-state decomposition adapted to $R$: $A_{n+1}=(d-1)A_n+dB_n$, $B_{n+1}=U_n+(q-d+1)A_n+(q-d-1)B_n$; Fried's Theorem 4 for comparison."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Loopless constant-indegree relations: the count depends only on $d$; Fried's case $d=q-1$",
+     "statement": "Let $R\\subseteq\\mathcal A_q\\times\\mathcal A_q$ be a relation with no loops ($(b,b)\\notin R$) such that for each $r\\in\\mathcal A_q$ exactly $d$ letters $b$ satisfy $(b,r)\\in R$ (so $0\\le d\\le q-1$). A word is $R$-admissible if successive equality-event labels $\\ell_j,\\ell_{j+1}$ satisfy $(\\ell_j,\\ell_{j+1})\\in R$. Let $a_R(n)$ count $R$-admissible words of length $n$ over $\\mathcal A_q$, with $a_R(0)=1$, and $S_R(x)=\\sum_{n\\ge1}a_R(n)x^n$. Then for every $q\\ge2$ and every such $R$: $S_R(x)=\\frac{qx(1-(q-3)x-(q+d-2)x^2)}{(1-(q-1)x)(1-(q-2)x-(q+d-1)x^2)}$. If $d=q-1$ (write $b_q(n)=a_R(n)$), then $1+S_R(x)=\\frac{1-(q-3)x-2(q-2)x^2-(q-2)x^3}{1-(2q-3)x+(q-1)(q-4)x^2+2(q-1)^2x^3}$; $b_q(1)=q$, $b_q(2)=q^2$, $b_q(3)=q^3-q$; $b_q(n+3)=(2q-3)b_q(n+2)+(-q^2+5q-4)b_q(n+1)-2(q-1)^2b_q(n)$ for $n\\ge1$; and with $k=q-1$, $b_{k+1}(4)=k^4+4k^3+4k^2+k$, $b_{k+1}(5)=k^5+5k^4+7k^3+2k^2-k$, $b_{k+1}(6)=k^6+6k^5+11k^4+4k^3-k^2+k$, $b_{k+1}(7)=k^7+7k^6+16k^5+8k^4-k^3-k$.",
+     "motivation": "It shows that the enumeration is insensitive to the fine structure of the label rule and depends only on the common indegree; the cyclic successor rule is $d=1$ and Fried's unequal-label rule is $d=q-1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The case $d=q-1$ reproves Fried's enumeration (JIS 2025, Theorem 4; arXiv:2410.07237v3, Theorem 10) and Fried's proof of Hardin's A269467 formulas.",
+     "contribution": "The three-state decomposition of c1 is adapted to $R$, giving $A_{n+1}=(d-1)A_n+dB_n$ and $B_{n+1}=U_n+(q-d+1)A_n+(q-d-1)B_n$ with $U_{n+1}=(q-1)U_n$. Solving yields the general rational function, which at $d=q-1$ gives Fried's generating function, recurrence, initial values and the row polynomials."
+    },
+    "zh": {
+     "title": "无环常入度关系:计数只依赖于 $d$;Fried 情形 $d=q-1$",
+     "statement": "设 $R\\subseteq\\mathcal A_q\\times\\mathcal A_q$ 为无环关系($(b,b)\\notin R$),且对每个 $r\\in\\mathcal A_q$ 恰有 $d$ 个字母 $b$ 使 $(b,r)\\in R$(从而 $0\\le d\\le q-1$)。若相继的相等事件标签 $\\ell_j,\\ell_{j+1}$ 都满足 $(\\ell_j,\\ell_{j+1})\\in R$,则称该字为 $R$-可容许字。令 $a_R(n)$ 为 $\\mathcal A_q$ 上长度为 $n$ 的 $R$-可容许字个数,$a_R(0)=1$,$S_R(x)=\\sum_{n\\ge1}a_R(n)x^n$。则对每个 $q\\ge2$ 及每个这样的 $R$:$S_R(x)=\\frac{qx(1-(q-3)x-(q+d-2)x^2)}{(1-(q-1)x)(1-(q-2)x-(q+d-1)x^2)}$。若 $d=q-1$(记 $b_q(n)=a_R(n)$),则 $1+S_R(x)=\\frac{1-(q-3)x-2(q-2)x^2-(q-2)x^3}{1-(2q-3)x+(q-1)(q-4)x^2+2(q-1)^2x^3}$;$b_q(1)=q$,$b_q(2)=q^2$,$b_q(3)=q^3-q$;对 $n\\ge1$,$b_q(n+3)=(2q-3)b_q(n+2)+(-q^2+5q-4)b_q(n+1)-2(q-1)^2b_q(n)$;且令 $k=q-1$,有 $b_{k+1}(4)=k^4+4k^3+4k^2+k$,$b_{k+1}(5)=k^5+5k^4+7k^3+2k^2-k$,$b_{k+1}(6)=k^6+6k^5+11k^4+4k^3-k^2+k$,$b_{k+1}(7)=k^7+7k^6+16k^5+8k^4-k^3-k$。",
+     "motivation": "它表明该计数不依赖于标签规则的细节,只依赖于共同的入度;循环后继规则对应 $d=1$,Fried 的不等标签规则对应 $d=q-1$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。$d=q-1$ 的情形重新证明了 Fried 的计数(JIS 2025,定理 4;arXiv:2410.07237v3,定理 10)以及 Fried 对 Hardin 的 A269467 公式的证明。",
+     "contribution": "把 c1 的三状态分解适配到 $R$,得到 $A_{n+1}=(d-1)A_n+dB_n$、$B_{n+1}=U_n+(q-d+1)A_n+(q-d-1)B_n$,以及 $U_{n+1}=(q-1)U_n$。求解得一般有理函数,在 $d=q-1$ 时给出 Fried 的生成函数、递推、初值与行多项式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most general statement, with a modified transfer system and many parts (generating function, recurrence, row polynomials) to verify.",
+     "zh": "它是最一般的命题,转移系统需要修改,且包含生成函数、递推、行多项式等多个部分。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R is any Boolean relation on Fin q. It is loopless (`R b b = false`) and has constant indegree d in the source's sense: `card {b | R b r} = d` for every r, which matches 'exactly d letters b with (b,r)∈R'. The admissibility chain `R a b` on consecutive labels uses the same direction as in the source's proof. The bound d ≤ q-1 follows automatically, so leaving it out does not weaken the statement. The general GF has denominator factor (q+d-1) and numerator factor (q+d-2), as displayed. The d = q-1 branch gives: Fried's 1+S_R form (I checked algebraically that it agrees with the general formula at d=q-1); the recurrence with coefficients (2q-3), (-q^2+5q-4), -2(q-1)^2 only for n ≥ 1, as in the source; the initial values q, q^2, q^3-q; and the four row polynomials in k=q-1. I checked the polynomials at k=1 (values 10, 14, 22, 30) and checked b_3(4)=66 against the GF. The hypotheses are satisfiable, for example by the inequality relation or the cyclic successor relation."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "f6434a2f5dd6cda401692a94fbe8d4a641deabd58fa307af965a91c139ed8ace",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "1588ee6b58b98db5c87c327b839a6e9bd7ee31e3ca84ef80fb3754686ec8be6f",
+    "audit_sha256": "e0904da73646499f756f99d265583081440300db9c29ceb6a16045b3c486ac13"
+   }
+  },
+  {
+   "id": "direct-16595078cf7a6bbb2350780a",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 12725..13063 sha256 c562957b7e8cf377bca5179ccde82f2776710806aeb1acece251c650632cd890"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). Its length is the number of equality events. -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 4: a word is `R`-admissible if successive equality-event labels are related\nby `R`. The relation `R ⊆ 𝒜_q × 𝒜_q` is encoded as a Boolean-valued function. -/\ndef relAdmissible (q : ℕ) (R : Fin q → Fin q → Bool) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => R a b = true) (eventLabels l)\n\n/-- Corollary (events): `c_R(n, r)`, the number of `R`-admissible words of length `n`\nwith exactly `r` equality events. -/\nnoncomputable def cRel (q : ℕ) (R : Fin q → Fin q → Bool) (n r : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q =>\n    relAdmissible q R (List.ofFn w) ∧ (eventLabels (List.ofFn w)).length = r)).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ q : ℕ, 2 ≤ q →\n  ∀ (R : Fin q → Fin q → Bool) (d : ℕ),\n    (∀ b : Fin q, R b b = false) →\n    (∀ r : Fin q, (Finset.univ.filter (fun b : Fin q => R b r = true)).card = d) →\n    ∀ r : ℕ, 1 ≤ r →\n      -- (eq. events), cleared of its (invertible) denominator; `d ^ 0 = 1` also for `d = 0`\n      (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (cRel q R n r : ℚ)) *\n          ((1 + PowerSeries.X) ^ (r - 1) * (1 - ((q : PowerSeries ℚ) - 1) * PowerSeries.X) ^ (r + 1))\n        = (q : PowerSeries ℚ) * (d : PowerSeries ℚ) ^ (r - 1) * PowerSeries.X ^ (2 * r)) ∧\n      (∀ n : ℕ, n < 2 * r → cRel q R n r = 0) ∧\n      cRel q R (2 * r) r = q * d ^ (r - 1)\n",
+   "target_sha256": "9210aad2c3f33f9a6e406237df45ff3ffff5d54c02f48af8f547c45c7f887ff3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9210aad2c3f33f9a6e406237df45ff3ffff5d54c02f48af8f547c45c7f887ff3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:32.023046453Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c4: $R$ loopless on $\\mathcal A_q$ with constant indegree $d$; $R$-admissible words. $c_R(n,r)$ is the number of $R$-admissible words of length $n$ with exactly $r$ equality events (indices $i<n$ with $w_i=w_{i+1}$).",
+     "domains": "$q\\ge2$, $d,r,n\\in\\mathbb N$; GF in $\\mathbb Q[[x]]$.",
+     "quantifiers": "For all $q\\ge2$, loopless $R$ with indegree $d$, and all $r\\ge1$: the GF identity, $c_R(n,r)=0$ for all $n<2r$, and $c_R(2r,r)=qd^{r-1}$.",
+     "assumptions": "$q\\ge2$; $R$ loopless with constant indegree $d$; $r\\ge1$.",
+     "conclusions": "$\\sum_{n\\ge1}c_R(n,r)x^n=\\frac{qd^{r-1}x^{2r}}{(1+x)^{r-1}(1-(q-1)x)^{r+1}}$ with $d^0=1$; $c_R(n,r)=0$ for $n<2r$; $c_R(2r,r)=qd^{r-1}$.",
+     "boundaries": "$r=0$ excluded. $d=0$ included with $0^0=1$ (so for $d=0$, only $r=1$ gives nonzero counts).",
+     "nonvacuity": "Any $q\\ge2$ with e.g. the cyclic-successor relation ($d=1$) or inequality ($d=q-1$); for $r=1$, $c_R(2,1)=q$ (words $aa$).",
+     "why_useful": "Refines the enumeration of c4 by number of equality events.",
+     "prerequisites": "The transfer equations of c4 with a marking variable $y$ for events; geometric expansion in $y$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generating function by number of equality events",
+     "statement": "Let $R$ be a loopless relation on $\\mathcal A_q$ ($q\\ge2$) in which every letter $r$ has exactly $d$ letters $b$ with $(b,r)\\in R$, and call a word $R$-admissible if successive equality-event labels are related by $R$ (as in c4). Let $c_R(n,r)$ be the number of $R$-admissible words of length $n$ with exactly $r$ equality events. For every $r\\ge1$: $\\sum_{n\\ge1}c_R(n,r)x^n=\\frac{q\\,d^{r-1}x^{2r}}{(1+x)^{r-1}(1-(q-1)x)^{r+1}}$, with $d^0=1$ (also when $d=0$). In particular $c_R(n,r)=0$ for $n<2r$ and $c_R(2r,r)=q\\,d^{r-1}$.",
+     "motivation": "It refines the total count of c4 by the number of equality events.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the paper does not attribute it to earlier work.",
+     "contribution": "The transfer equations of c4 are marked with a variable $y$ recording equality events. Expanding in powers of $y$ and using geometric series gives the coefficient of $y^r$, hence the stated generating function and the vanishing and leading-coefficient consequences."
+    },
+    "zh": {
+     "title": "按相等事件个数分级的生成函数",
+     "statement": "设 $R$ 为 $\\mathcal A_q$($q\\ge2$)上的无环关系,且每个字母 $r$ 恰有 $d$ 个字母 $b$ 满足 $(b,r)\\in R$;若相继的相等事件标签由 $R$ 相关联,则称该字为 $R$-可容许字(同 c4)。令 $c_R(n,r)$ 为长度为 $n$、恰有 $r$ 个相等事件的 $R$-可容许字个数。对每个 $r\\ge1$:$\\sum_{n\\ge1}c_R(n,r)x^n=\\frac{q\\,d^{r-1}x^{2r}}{(1+x)^{r-1}(1-(q-1)x)^{r+1}}$,其中 $d^0=1$(包括 $d=0$ 的情形)。特别地,当 $n<2r$ 时 $c_R(n,r)=0$,且 $c_R(2r,r)=q\\,d^{r-1}$。",
+     "motivation": "它按相等事件个数细化了 c4 的总计数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;论文未将其归功于更早的工作。",
+     "contribution": "在 c4 的转移方程中引入记录相等事件个数的变量 $y$。按 $y$ 的幂展开并使用几何级数,得到 $y^r$ 的系数,从而得到所述生成函数及其零值与首项系数推论。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Builds on the transfer system of c4 with one extra marking variable.",
+     "zh": "它建立在 c4 的转移系统上,只多一个标记变量。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-0b4d0504c122916d81427064"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cRel q R n r` counts R-admissible words of length n with exactly r equality events. The number of events is the length of `eventLabels`, which keeps one label per event, overlaps included. The GF identity is multiplied by the unit (1+X)^(r-1)(1-(q-1)X)^(r+1). The ℕ subtraction r-1 is safe because r ≥ 1, and Lean's `0^0 = 1` matches the source's convention d^0=1 including d=0. The two coefficient consequences are stated exactly: c_R(n,r)=0 for n<2r, and c_R(2r,r)=q·d^(r-1). I checked r=1 against the direct count q(n-1)(q-1)^(n-2) and r=2 at n=4 (count qd). The hypotheses are the same as in c4 plus r ≥ 1, as in the source."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "ef8148702e89736254643812e550bbbb703052db44aa94d232a5a786974e78ba",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "8c60ed079928fabc4ea9a783c5013e2202318171667b7fa8dc0e05b93585a8ef",
+    "audit_sha256": "6fc907b18cda018a9363669e0d7acb08bfb074299d1cfc6a7b5208f8e004fdda"
+   }
+  },
+  {
+   "id": "direct-e0e74fd27b5ce311204d2978",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hardin-barker-cyclic-repetitions-v2/note.tex",
+    "sha256": "be0e37ddb0ab257065cb75b334c08491a7929a83a356611b951d13f66d7b2406",
+    "bytes": 18249,
+    "locator": "quote_1: bytes 7552..7714 sha256 f0b36347f753b6b4db41adfff7ab8f2ccf5a9b58ab039b749acaab5864130f76; quote_2: bytes 7754..7923 sha256 58310c04b4269ffb7f0c55cb42b4b72589b2332acb28d2f478a226691c1ad715"
+   },
+   "lean": "import Mathlib\n\n/-- Section 1: the list of labels of the equality events of a word, i.e. the letters\n`w_i` at indices `i < n` with `w_i = w_{i+1}`, listed in increasing order of `i`\n(overlapping pairs retained). -/\ndef eventLabels {α : Type} [DecidableEq α] : List α → List α\n  | a :: b :: t => if a = b then a :: eventLabels (b :: t) else eventLabels (b :: t)\n  | _ => []\n\n/-- Section 1: a word over `𝒜_q = {0,…,q-1}` is admissible if each event label after\nthe first is the preceding label plus one modulo `q`. -/\ndef cycAdmissible (q : ℕ) (l : List (Fin q)) : Prop :=\n  List.IsChain (fun a b : Fin q => b.val = (a.val + 1) % q) (eventLabels l)\n\n/-- Section 1: `a_q(n)`, the number of admissible words of length `n`;\nHardin's table A268944 is `T(n,k) = a_{k+1}(n)`. -/\nnoncomputable def aCyc (q n : ℕ) : ℕ := by\n  classical\n  exact (Finset.univ.filter (fun w : Fin n → Fin q => cycAdmissible q (List.ofFn w))).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ q : ℕ, 2 ≤ q →\n    let Q : ℤ := q\n    (aCyc q 1 : ℤ) = Q ∧\n    (aCyc q 2 : ℤ) = Q ^ 2 ∧\n    (aCyc q 3 : ℤ) = Q ^ 3 - Q ∧\n    (aCyc q 4 : ℤ) = Q ^ 4 - 3 * Q ^ 2 + 3 * Q ∧\n    (aCyc q 5 : ℤ) = Q ^ 5 - 6 * Q ^ 3 + 11 * Q ^ 2 - 7 * Q ∧\n    (aCyc q 6 : ℤ) = Q ^ 6 - 10 * Q ^ 4 + 26 * Q ^ 3 - 30 * Q ^ 2 + 15 * Q ∧\n    (aCyc q 7 : ℤ) = Q ^ 7 - 15 * Q ^ 5 + 50 * Q ^ 4 - 81 * Q ^ 3 + 73 * Q ^ 2 - 31 * Q\n",
+   "target_sha256": "0a94acafb1b0fe230ace525940aa491d1ac1839bd94e135280263702bdd8b7bf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0a94acafb1b0fe230ace525940aa491d1ac1839bd94e135280263702bdd8b7bf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:45.045960851Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_q(n)$ as in c1 (cyclic-successor admissible words over $q$ letters).",
+     "domains": "$q\\in\\mathbb N$, $q\\ge2$; identities in $\\mathbb Z$.",
+     "quantifiers": "For all $q\\ge2$, the seven identities for $n=1,\\dots,7$.",
+     "assumptions": "$q\\ge2$.",
+     "conclusions": "$a_q(1)=q$, $a_q(2)=q^2$, $a_q(3)=q^3-q$, $a_q(4)=q^4-3q^2+3q$, $a_q(5)=q^5-6q^3+11q^2-7q$, $a_q(6)=q^6-10q^4+26q^3-30q^2+15q$, $a_q(7)=q^7-15q^5+50q^4-81q^3+73q^2-31q$.",
+     "boundaries": "$q=2$ included (gives $2,4,6,10,14,22,30$).",
+     "nonvacuity": "Holds for each $q\\ge2$; e.g. $q=8$: $8,64,504,\\dots$ (source).",
+     "why_useful": "Proves the seven empirical row polynomials of OEIS A268944 (with $q=k+1$).",
+     "prerequisites": "Recurrence and initial values of c1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row polynomials $a_q(1),\\dots,a_q(7)$ of Hardin's table A268944",
+     "statement": "With $a_q(n)$ as in c1, for every $q\\ge2$: $a_q(1)=q$, $a_q(2)=q^2$, $a_q(3)=q^3-q$, $a_q(4)=q^4-3q^2+3q$, $a_q(5)=q^5-6q^3+11q^2-7q$, $a_q(6)=q^6-10q^4+26q^3-30q^2+15q$, $a_q(7)=q^7-15q^5+50q^4-81q^3+73q^2-31q$.",
+     "motivation": "They are the seven empirical row polynomials of Hardin's OEIS table A268944 (after $q=k+1$).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the formulas are R. H. Hardin's empirical ones in OEIS A268944.",
+     "contribution": "They follow by successive substitution in the recurrence of c1, starting from $1,q,q^2$; replacing $q$ by $k+1$ then matches the table."
+    },
+    "zh": {
+     "title": "Hardin 表 A268944 的行多项式 $a_q(1),\\dots,a_q(7)$",
+     "statement": "设 $a_q(n)$ 如 c1。对每个 $q\\ge2$:$a_q(1)=q$,$a_q(2)=q^2$,$a_q(3)=q^3-q$,$a_q(4)=q^4-3q^2+3q$,$a_q(5)=q^5-6q^3+11q^2-7q$,$a_q(6)=q^6-10q^4+26q^3-30q^2+15q$,$a_q(7)=q^7-15q^5+50q^4-81q^3+73q^2-31q$。",
+     "motivation": "(取 $q=k+1$ 后)它们就是 Hardin 的 OEIS 表 A268944 中七个经验行多项式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;这些公式是 R. H. Hardin 在 OEIS A268944 中给出的经验公式。",
+     "contribution": "从 $1,q,q^2$ 出发,在 c1 的递推中逐步代入即得;再把 $q$ 换成 $k+1$ 便与该表吻合。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite algebraic check once the recurrence of c1 is available.",
+     "zh": "一旦有了 c1 的递推,这只是有限的代数验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ca4ef6f80e486a0fdc1e28c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The seven row polynomials in q come from the source's displayed table. They are stated in ℤ for every q ≥ 2 using the same faithful aCyc definition. I checked them at q=2 (values 2, 4, 6, 10, 14, 22, 30, which is A027383) and at q=8 (rows 4 and 5 give 3928 and 30344, which the source lists). The table is not a numbered claim, but it is a proved result of the paper, so it is right to include it as a separate other_result target. The renaming q=k+1 used for A268944 is cosmetic."
+   },
+   "provenance": {
+    "whole_key": "e421316454bd5147319f360a363dbecd88ff5804656eeca83871f7068a6f0c53",
+    "child_key": "131c7a8cc21e4cd85ef69d302afd8141dc161946663b37a439f7023d39aab2b8",
+    "whole_proposal_sha256": "4fb3af36d761cb7593394bcce6449dfc7a09a98e5f04965948020056dcbef55e",
+    "whole_audit_sha256": "9596d3a443b38e556cc8f01fb80d02d5a49fc9786519c945696e5a6dc192d1bc",
+    "proposal_sha256": "23513e1df67fdf654484f57a6a85f430a953e48abc61047df916073a79afc584",
+    "audit_sha256": "2130b0d821b4db9656a0b711ffafb6515299c215929920e0531255bb12af289b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

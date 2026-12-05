@@ -315,3 +315,21 @@ fn export_binds_checked_audited_entries_to_the_paper_and_the_bank_accepts_them()
         .iter()
         .any(|r| r == "lean_changed_after_check"));
 }
+
+#[test]
+fn the_edition_archive_is_found_only_where_its_digest_matches() {
+    let tmp = tempfile::tempdir().unwrap();
+    let repo = tmp.path();
+    let edition = b"edition".to_vec();
+    let work = json!({"current_version":3,"source":{"sha256":sha(&edition)}});
+    assert!(edition_archive(repo, &work).is_none());
+    put(&repo.join("source.archive"), b"older edition");
+    assert!(edition_archive(repo, &work).is_none());
+    put(
+        &repo.join("versions/v3/publication/source.archive"),
+        &edition,
+    );
+    assert_eq!(edition_archive(repo, &work), Some(edition.clone()));
+    put(&repo.join("versions/v3/source.archive"), &edition);
+    assert_eq!(edition_archive(repo, &work), Some(edition));
+}

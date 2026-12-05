@@ -1,0 +1,681 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bouafia-diversity-negative-type",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24212420-negative-answers-to-bouafia-s-open-problem-arxiv-2605-03681v1-section-4-1-p",
+  "revision": "a8ebd4ab37ae7a8ae034c990122a5905901d8a24",
+  "tree": "d214e799ac934e9dee84b0f890f9daf411f8db96"
+ },
+ "archive_sha256": "9d497ce78b9b00a1fd94d95b5ce5f312b9075298be6dfa034411e03c7104d907",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24212420\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24212421\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 122736, \"sha256\": \"9d497ce78b9b00a1fd94d95b5ce5f312b9075298be6dfa034411e03c7104d907\", \"url\": \"/api/v1/collected-papers/bouafia-diversity-negative-type/files/source?version=2\"}, \"work\": \"bouafia-diversity-negative-type\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-b26293f55aaa994a11d8c9eb",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 4631..4711 sha256 722072e0ab7c2f928972ae7dce519b7df0ed72a7da8986e96745815f281e10be; quote_2: bytes 4755..4997 sha256 d74c0402677b03df4c1c7239757b4b7111c4a0c9b4aecfcfecaf673908e22a9a; quote_3: bytes 5054..5148 sha256 18e6629913747e1fb18c9f018a0ed1f4d00acf183025b53d987e3f52e24f1e2c; quote_4: bytes 5203..5252 sha256 ea8b083aca343ece3decbf65c67512389c527d6b77055db08d1afe15e6b05479; quote_5: bytes 2407..2639 sha256 696b5543a29535d974394bf6644272a9d9bd10cfdb14e05f80ac53172d881396"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Generic deletion (peeling) run with a given solver: returns the list of active\nsets at which a solve was made and the normalized output `w / ∑ w` at the first\nnonnegative solve; otherwise replace `A` by `{i | w i > 0}` (note.tex, Section 1).\n`fuel` bounds the number of solves. -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- The deletion procedure for the similarity matrix `Z` (starting from `A = X`).\n`n+1` solves always suffice, since each nonterminal step strictly shrinks `A`. -/\nnoncomputable def deletion {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) :\n    List (Finset (Fin n)) × (Fin n → ℝ) :=\n  peel (solveOn Z) (n + 1) Finset.univ\n\n/-- Hamming distance matrix `H` of the five binary points, eq. (eq:H). -/\ndef hamH : Matrix (Fin 5) (Fin 5) ℝ :=\n  !![0, 3, 2, 3, 3;\n     3, 0, 3, 2, 4;\n     2, 3, 0, 3, 1;\n     3, 2, 3, 0, 2;\n     3, 4, 1, 2, 0]\n\n/-- The metric `d(i,j) = c H_{ij}` with `c = log(20/19)`. -/\nnoncomputable def dfive : Matrix (Fin 5) (Fin 5) ℝ :=\n  fun i j => Real.log (20 / 19) * hamH i j\n\n/-- `Z_{ij} = e^{-d(i,j)}` (so `Z_{ij} = (19/20)^{H_{ij}}`). -/\nnoncomputable def Zfive : Matrix (Fin 5) (Fin 5) ℝ :=\n  fun i j => Real.exp (-dfive i j)\n\n/-- Theorem `thm:counterexample`. -/\ndef wishpool_target_prop : Prop :=\n  -- negative type (Bouafia's definition): an embedding with ‖φ i - φ j‖ = √d(i,j)\n  (∃ m : ℕ, ∃ φ : Fin 5 → EuclideanSpace ℝ (Fin m),\n      ∀ i j, dist (φ i) (φ j) = Real.sqrt (dfive i j)) ∧\n  -- all nonempty principal submatrices of Z are positive definite\n  (∀ A : Finset (Fin 5), A.Nonempty →\n      (Zfive.submatrix (fun k : A => (k : Fin 5)) (fun k : A => (k : Fin 5))).PosDef) ∧\n  -- deletion stops after two solves (active sets X, then {0,1,4}) with the displayed p\n  deletion Zfive =\n    ([Finset.univ, {0, 1, 4}],\n      ![15961 / 61601, 22820 / 61601, 0, 0, 22820 / 61601]) ∧\n  -- the competitor p' and the exact energy gap\n  (let p : Fin 5 → ℝ := ![15961 / 61601, 22820 / 61601, 0, 0, 22820 / 61601]\n   let p' : Fin 5 → ℝ :=\n     ![15945039 / 61601000, 22797180 / 61601000, 0, 61601 / 61601000, 22797180 / 61601000]\n   p ∈ simplex 5 ∧ p' ∈ simplex 5 ∧\n   p' = (999 / 1000 : ℝ) • p + (1 / 1000 : ℝ) • Pi.single 3 1 ∧\n   energy Zfive p - energy Zfive p' = 1707687919 / 246404000000000 ∧\n   0 < energy Zfive p - energy Zfive p')\n",
+   "target_sha256": "a85ec48054691d29a8a143e9fb74f16789db8e71c9f2cea469c1cd1fad8f85a1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a85ec48054691d29a8a143e9fb74f16789db8e71c9f2cea469c1cd1fad8f85a1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:53.040696412Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H$ is the $5\\times5$ Hamming distance matrix of $b_0=(0,0,0,0,0)$, $b_1=(1,1,0,0,1)$, $b_2=(0,0,1,0,1)$, $b_3=(0,1,0,1,1)$, $b_4=(0,0,1,1,1)$, displayed as eq. (eq:H). $d(i,j)=cH_{ij}$ with $c=\\log(20/19)$, $Z_{ij}=e^{-d(i,j)}=(19/20)^{H_{ij}}$, $E(p)=p^TZp$, $\\Delta_X$ the probability simplex. Negative type (Bouafia's definition, p.4): there is a map $\\varphi$ into a Euclidean space with $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$. Deletion procedure: start with $A=X$; solve $Z_Aw_A=\\mathbf 1_A$, extend by zero; if some coordinate is negative replace $A$ by $\\{i:w_i>0\\}$ and repeat; at the first nonnegative solve return $p=w/\\sum_iw_i$.",
+     "domains": "Indices $i,j\\in\\{0,\\dots,4\\}$; all vectors and matrices real.",
+     "quantifiers": "A closed statement about the fixed data; principal-submatrix claim quantified over all nonempty $A\\subseteq\\{0,\\dots,4\\}$.",
+     "assumptions": "None beyond the fixed data.",
+     "conclusions": "(i) $d$ is of negative type; (ii) every nonempty principal submatrix of $Z$ is positive definite; (iii) deletion makes exactly two solves (on $X$, then on $\\{0,1,4\\}$) and returns $p=\\frac1{61601}(15961,22820,0,0,22820)$; (iv) $p'=\\frac{999}{1000}p+\\frac1{1000}e_3=\\frac1{61601000}(15945039,22797180,0,61601,22797180)$ is a probability and $E(p)-E(p')=\\frac{1707687919}{246404000000000}>0$, so $p$ is not diversity-maximizing.",
+     "boundaries": "No boundary cases; the competitor is at the specific $\\varepsilon=1/1000$.",
+     "nonvacuity": "No hypotheses; the statement is a concrete assertion about explicit data whose truth is verified in the proof (eqs. (eq:w0), (eq:w1), (eq:expansion)).",
+     "why_useful": "Answers the negative-type part of Bouafia's Open problem negatively: deletion does not compute the diversity-maximizing measure for all finite negative-type metric spaces.",
+     "prerequisites": "Hamming = squared Euclidean distance for binary vectors; tensor product of $\\begin{pmatrix}1&q\\\\q&1\\end{pmatrix}$ is positive definite; explicit rational solves; bilinear expansion (eq:expansion)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "An exact five-point negative-type counterexample to negative-weight deletion",
+     "statement": "Let $b_0=(0,0,0,0,0)$, $b_1=(1,1,0,0,1)$, $b_2=(0,0,1,0,1)$, $b_3=(0,1,0,1,1)$, $b_4=(0,0,1,1,1)$, let $H$ be the $5\\times5$ Hamming distance matrix of these points, $c=\\log(20/19)$, $d(i,j)=cH_{ij}$, and $Z_{ij}=e^{-d(i,j)}=(19/20)^{H_{ij}}$. Then: (i) $d$ is of negative type, i.e. there are a Euclidean space and a map $\\varphi$ with $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$; (ii) every nonempty principal submatrix of $Z$ is positive definite; (iii) the deletion procedure (start with $A=X$, solve $Z_Aw_A=\\mathbf 1_A$ and extend by zero; if some coordinate is negative replace $A$ by $\\{i:w_i>0\\}$ and repeat; at the first nonnegative solve return $p=w/\\sum_i w_i$) makes exactly two solves, on $X$ and then on $\\{0,1,4\\}$, and returns $p=\\frac1{61601}(15961,22820,0,0,22820)$; (iv) with $E(p)=p^TZp$ and $p'=\\frac{999}{1000}p+\\frac1{1000}e_3=\\frac1{61601000}(15945039,22797180,0,61601,22797180)$, both probability vectors, $E(p)-E(p')=\\frac{1707687919}{246404000000000}>0$. So $p$ is not diversity-maximizing (a minimizer of $E$ on the simplex).",
+     "motivation": "Bouafia's Open problem (arXiv:2605.03681v1, Section 4.1, p. 18) asked whether the irreversible negative-weight deletion algorithm computes the diversity-maximizing measure for all finite metric spaces of negative type. This is a concrete, exactly checkable answer to that part of the question.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The question is P. Bouafia's (arXiv:2605.03681v1, Section 4.1, p. 18); the deletion procedure is Bouafia's Algorithm 1 with the stopping condition $w\\geq0$ as in the proof of his Theorem 4.",
+     "contribution": "The note takes explicit binary points whose Hamming distance is a squared Euclidean distance, giving negative type, and uses a tensor-product argument for positive definiteness of $Z$. It solves the two rational linear systems exactly to find the deletion output, then expands $E$ bilinearly along the segment toward $e_3$ to show a strict decrease. This answers the negative-type part of the problem negatively."
+    },
+    "zh": {
+     "title": "五点负型反例：负权重删除算法失效",
+     "statement": "设 $b_0=(0,0,0,0,0)$，$b_1=(1,1,0,0,1)$，$b_2=(0,0,1,0,1)$，$b_3=(0,1,0,1,1)$，$b_4=(0,0,1,1,1)$，$H$ 为这些点的 $5\\times5$ Hamming 距离矩阵，$c=\\log(20/19)$，$d(i,j)=cH_{ij}$，$Z_{ij}=e^{-d(i,j)}=(19/20)^{H_{ij}}$。则：(i) $d$ 为负型，即存在欧氏空间及映射 $\\varphi$ 使 $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$；(ii) $Z$ 的每个非空主子矩阵正定；(iii) 删除算法（从 $A=X$ 出发，解 $Z_Aw_A=\\mathbf 1_A$ 并补零；若有负坐标，则令 $A$ 为 $\\{i:w_i>0\\}$ 并重复；在第一次得到非负解时返回 $p=w/\\sum_i w_i$）恰好求解两次，先在 $X$ 上、再在 $\\{0,1,4\\}$ 上，返回 $p=\\frac1{61601}(15961,22820,0,0,22820)$；(iv) 记 $E(p)=p^TZp$，$p'=\\frac{999}{1000}p+\\frac1{1000}e_3=\\frac1{61601000}(15945039,22797180,0,61601,22797180)$（二者均为概率向量），则 $E(p)-E(p')=\\frac{1707687919}{246404000000000}>0$。因此 $p$ 不是多样性最大化测度（即 $E$ 在单纯形上的极小点）。",
+     "motivation": "Bouafia 的公开问题（arXiv:2605.03681v1，第4.1节，第18页）询问不可逆的负权重删除算法是否对所有有限负型度量空间都能算出使多样性最大的测度。本例对该问题的负型部分给出了具体且可精确验证的回答。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang（本文）证明。问题由 P. Bouafia 提出（arXiv:2605.03681v1，第4.1节，第18页）；删除过程即 Bouafia 的算法1，停止条件取 $w\\geq0$（如其定理4的证明）。",
+     "contribution": "本文取显式二进制点，其 Hamming 距离是欧氏距离的平方，从而为负型，并用张量积论证 $Z$ 的正定性。通过精确求解两个有理线性方程组得到删除输出，再沿指向 $e_3$ 的线段对 $E$ 作双线性展开，证明其严格下降。这否定地回答了该问题的负型部分。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A fully explicit, finite, exact-arithmetic check on five points; no machinery needed, and it is the paper's main result.",
+     "zh": "这是五个点上完全显式、有限的精确算术验证，无需额外工具，也是本文的主要结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The data match the source exactly: `hamH` is eq. (eq:H), `dfive = log(20/19) * H`, `Zfive = exp(-d)` = (19/20)^H. Negative type is Bouafia's sqrt-embedding definition as quoted in the proof (`dist (φ i) (φ j) = √(d i j)` in `EuclideanSpace`). Every nonempty principal submatrix is `PosDef`. The deletion loop `peel` solves Z_A w = 1 with a genuine inverse (PD is part of the target), extends by zero, keeps {i : w_i > 0} and normalizes at the first solve with w ≥ 0, which is the Section 1 procedure with the w ≥ 0 stopping rule. The trace `[univ, {0,1,4}]` encodes 'stops after two solves', and fuel n+1 can never force an early stop because each non-stopping step removes a negative coordinate. The competitor, its identity with (999/1000)p + (1/1000)e_3, membership of both vectors in the simplex, and the exact gap 1707687919/246404000000000 > 0 are all stated, so the conclusion is neither weaker nor stronger than Theorem 1."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "967ee4e37b80cd74418eec96c36a8bcd8de5c0d14c14a4a5d0f3c0fa3c28b649",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "d3112e2fec9d4f42d3e3856fc1dac3ce1c5a05663ac4665ceca36fac62da60c9",
+    "audit_sha256": "a4870fb67a43c7efa9ff960823dd8421f1c0f2dcf2d87a22c407cb0096dd1c85"
+   }
+  },
+  {
+   "id": "direct-eb0dcb1f000dfbe52028a586",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 7993..8177 sha256 a73db0f7bcdfb8e34def67ed9757617b23ba876e63afe557a78985a9e48068f9"
+   },
+   "lean": "import Mathlib\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- Proposition `prop:kkt`: for symmetric positive definite `Z` and `p ∈ Δ_X`,\n`p` minimizes `E` on `Δ_X` iff `(Zp)_i = E(p)` when `p_i > 0` and `(Zp)_j ≥ E(p)` for all `j`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (Z : Matrix (Fin n) (Fin n) ℝ), Z.PosDef →\n    ∀ p ∈ simplex n,\n      ((∀ r ∈ simplex n, energy Z p ≤ energy Z r) ↔\n        ((∀ i, 0 < p i → Z.mulVec p i = energy Z p) ∧\n         (∀ j, energy Z p ≤ Z.mulVec p j)))\n",
+   "target_sha256": "39a8b3fb5774e497d72c0e6f1f26b842833f00401bb1c0e34f3ea2b5df9a0eee",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "39a8b3fb5774e497d72c0e6f1f26b842833f00401bb1c0e34f3ea2b5df9a0eee",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:02.802460938Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$E(p)=p^TZp$; $\\Delta_X=\\{p\\in\\mathbb R^X: p_i\\geq0,\\ \\sum_ip_i=1\\}$; 'minimizes $E$' means $E(p)\\leq E(r)$ for all $r\\in\\Delta_X$.",
+     "domains": "$X$ a finite index set (encoded as $\\mathrm{Fin}\\,n$, $n\\in\\mathbb N$); $Z$ a real $X\\times X$ matrix; $p\\in\\mathbb R^X$.",
+     "quantifiers": "For all $n$, all $Z$ symmetric positive definite, all $p\\in\\Delta_X$: [$\\forall r\\in\\Delta_X, E(p)\\le E(r)$] iff [$\\forall i$ with $p_i>0$, $(Zp)_i=E(p)$, and $\\forall j$, $(Zp)_j\\ge E(p)$].",
+     "assumptions": "$Z$ real symmetric positive definite; $p\\in\\Delta_X$.",
+     "conclusions": "$p$ minimizes $E$ on $\\Delta_X$ if and only if $(Zp)_i=E(p)$ whenever $p_i>0$ and $(Zp)_j\\geq E(p)$ for all $j$.",
+     "boundaries": "$n=0$ is vacuous since $\\Delta_X$ is empty; the inequality $(Zp)_j\\geq E(p)$ is non-strict.",
+     "nonvacuity": "The five-point $Z$ of Theorem 1 is symmetric positive definite and $p_*$ of Corollary cor:optimizer lies in $\\Delta_X$.",
+     "why_useful": "Gives a polynomial-time optimality test for the deletion output and identifies the missing condition at deleted points; used to certify the unique optimizer $p_*$.",
+     "prerequisites": "One-sided directional derivatives along $e_j-p$; identity $E(r)-E(p)=2(r-p)^TZp+(r-p)^TZ(r-p)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "KKT criterion for minimizing $p^TZp$ on the simplex",
+     "statement": "Let $X$ be a finite index set, $Z$ a real symmetric positive definite $X\\times X$ matrix, $\\Delta_X=\\{p\\in\\mathbb R^X:p_i\\ge0,\\ \\sum_ip_i=1\\}$ and $E(p)=p^TZp$. For $p\\in\\Delta_X$, $p$ minimizes $E$ on $\\Delta_X$ (i.e. $E(p)\\le E(r)$ for all $r\\in\\Delta_X$) if and only if $(Zp)_i=E(p)$ whenever $p_i>0$, and $(Zp)_j\\ge E(p)$ for all $j$.",
+     "motivation": "It gives a simple test of whether the output of the deletion algorithm is diversity-maximizing, and it shows which condition is missing at deleted points. It is used to certify the unique optimizer of the five-point example.",
+     "credit": "Proved in this note by Ma and Zhang; the note describes it as the finite positive-definite case of Bouafia's Proposition 3 (arXiv:2605.03681v1, p. 8).",
+     "contribution": "Since $Z$ is positive definite, $E$ is convex, so one-sided directional derivatives along $e_j-p$ characterize minimality. The proof uses the identity $E(r)-E(p)=2(r-p)^TZp+(r-p)^TZ(r-p)$, whose last term is nonnegative, to get sufficiency, and the directional derivatives for necessity."
+    },
+    "zh": {
+     "title": "单纯形上极小化 $p^TZp$ 的 KKT 判据",
+     "statement": "设 $X$ 为有限指标集，$Z$ 为实对称正定 $X\\times X$ 矩阵，$\\Delta_X=\\{p\\in\\mathbb R^X:p_i\\ge0,\\ \\sum_ip_i=1\\}$，$E(p)=p^TZp$。对 $p\\in\\Delta_X$，$p$ 在 $\\Delta_X$ 上极小化 $E$（即对所有 $r\\in\\Delta_X$ 有 $E(p)\\le E(r)$）当且仅当：当 $p_i>0$ 时 $(Zp)_i=E(p)$，且对所有 $j$ 有 $(Zp)_j\\ge E(p)$。",
+     "motivation": "它给出检验删除算法输出是否使多样性最大的简单判据，并指出被删除点处缺失的条件。它被用来证明五点例子的唯一最优解。",
+     "credit": "由 Ma 和 Zhang 在本文中证明；本文称其为 Bouafia 命题3（arXiv:2605.03681v1，第8页）的有限正定情形。",
+     "contribution": "由于 $Z$ 正定，$E$ 为凸函数，因此沿 $e_j-p$ 方向的单侧方向导数可刻画极小性。证明利用恒等式 $E(r)-E(p)=2(r-p)^TZp+(r-p)^TZ(r-p)$（末项非负）得到充分性，并用方向导数得到必要性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A standard, self-contained convex-optimization lemma; it is the tool behind the optimizer in the five-point example.",
+     "zh": "这是标准且自足的凸优化引理，是五点例子中最优解证明所用的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Over ℝ, Mathlib `Matrix.PosDef` includes `IsHermitian`, i.e. symmetry, so the hypothesis is exactly 'symmetric positive definite'. Minimality is quantified over the whole simplex, and the right side is `(Zp)_i = E(p)` for p_i > 0 together with `E(p) ≤ (Zp)_j` for all j. That is the source's biconditional, with the same quantifiers and a non-strict inequality. The proof's strict-uniqueness remark is not part of the displayed proposition, so leaving it out is correct, and the n = 0 case is vacuous as in the source."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "9b08b98d456c98f2f1892f0127e90f7e2a0fc7cbb6ac7c4c464f63941ba4fd03",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "3b8164f58a88746f33e8d82fa02d92c7a4764d4d1f0d4812f35ea74ff8edd8e9",
+    "audit_sha256": "832f9355aed05092f5fc332f9c2a083346757322cb59a835c759de612e64b042"
+   }
+  },
+  {
+   "id": "direct-44dc43ca43c6fdcd710077bf",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 8829..9121 sha256 c435179517d7ac911ae0dfe92872fb37bb67a51ea0fc4620977ac275028a795a"
+   },
+   "lean": "import Mathlib\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Hamming distance matrix `H` of the five binary points, eq. (eq:H). -/\ndef hamH : Matrix (Fin 5) (Fin 5) ℝ :=\n  !![0, 3, 2, 3, 3;\n     3, 0, 3, 2, 4;\n     2, 3, 0, 3, 1;\n     3, 2, 3, 0, 2;\n     3, 4, 1, 2, 0]\n\n/-- `Z_{ij} = e^{-c H_{ij}}` with `c = log(20/19)`, i.e. `Z_{ij} = (19/20)^{H_{ij}}`. -/\nnoncomputable def Zfive : Matrix (Fin 5) (Fin 5) ℝ :=\n  fun i j => Real.exp (-(Real.log (20 / 19) * hamH i j))\n\n/-- Corollary `cor:optimizer`. -/\ndef wishpool_target_prop : Prop :=\n  let ps : Fin 5 → ℝ :=\n    ![333299 / 1290598, 456400 / 1290598, 0, 44499 / 1290598, 456400 / 1290598]\n  -- p_* is a diversity-maximizing (energy-minimizing) probability\n  (ps ∈ simplex 5 ∧ ∀ r ∈ simplex 5, energy Zfive ps ≤ energy Zfive r) ∧\n  -- and it is the unique one\n  (∀ r ∈ simplex 5, (∀ s ∈ simplex 5, energy Zfive r ≤ energy Zfive s) → r = ps) ∧\n  energy Zfive ps = 9232505841 / 10324784000 ∧\n  -- index 3 has negative initial weight but positive optimal mass\n  solveOn Zfive Finset.univ 3 < 0 ∧ 0 < ps 3\n",
+   "target_sha256": "79a351469aab11a72eaa99a813c1c97307c38c8d6ece37ff75bf7a13ab5b025d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "79a351469aab11a72eaa99a813c1c97307c38c8d6ece37ff75bf7a13ab5b025d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:12.674834889Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same five-point data as c1: $Z_{ij}=(19/20)^{H_{ij}}=e^{-\\log(20/19)H_{ij}}$, $E(p)=p^TZp$, $\\Delta_X$ the simplex. A diversity-maximizing probability is a minimizer of $E$ on $\\Delta_X$. The initial weight is the solution $w^{(0)}$ of $Zw=\\mathbf 1$.",
+     "domains": "Indices $0,\\dots,4$; real vectors.",
+     "quantifiers": "Minimality: for all $r\\in\\Delta_X$, $E(p_*)\\le E(r)$; uniqueness: every minimizer $r\\in\\Delta_X$ equals $p_*$.",
+     "assumptions": "None (concrete data).",
+     "conclusions": "$p_*=\\frac1{1290598}(333299,456400,0,44499,456400)$ lies in $\\Delta_X$, minimizes $E$, is the unique minimizer, $E(p_*)=\\frac{9232505841}{10324784000}$; and $w^{(0)}_3<0$ while $(p_*)_3>0$.",
+     "boundaries": "None.",
+     "nonvacuity": "No hypotheses; concrete verified statement (proof via $Zp_*-E(p_*)\\mathbf1=(0,0,\\frac{3910959}{516239200},0,0)$).",
+     "why_useful": "Shows that permanent exclusion of initially negative coordinates is invalid for general negative-type metrics: the optimum restores a point deleted by the first solve.",
+     "prerequisites": "Proposition prop:kkt with its strict uniqueness; Theorem thm:counterexample (initial weighting $w^{(0)}$, eq. (eq:w0))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The unique maximizer of the five-point example restores a deleted point",
+     "statement": "In the five-point example of the first target ($Z_{ij}=(19/20)^{H_{ij}}$, $E(p)=p^TZp$), the probability vector $p_*=\\frac1{1290598}(333299,456400,0,44499,456400)$ lies in $\\Delta_X$, minimizes $E$ on $\\Delta_X$ with $E(p_*)=\\frac{9232505841}{10324784000}$, and is the unique minimizer. Moreover the first solve $w^{(0)}=Z^{-1}\\mathbf 1$ has $w^{(0)}_3<0$ while $(p_*)_3>0$.",
+     "motivation": "It shows that permanently excluding coordinates that are negative in the first solve is invalid for general negative-type metrics: the true optimum puts positive mass back on a point the algorithm deleted.",
+     "credit": "Proved by Ma and Zhang (this note).",
+     "contribution": "The proof checks the KKT criterion exactly: $Zp_*-E(p_*)\\mathbf 1=(0,0,\\frac{3910959}{516239200},0,0)$, which is zero on the support and positive at the zero coordinate 2. Strict positive definiteness gives uniqueness. The sign of the initial weight at index 3 comes from the explicit first solve."
+    },
+    "zh": {
+     "title": "五点例子的唯一最大化测度恢复被删除的点",
+     "statement": "在第一个目标的五点例子中（$Z_{ij}=(19/20)^{H_{ij}}$，$E(p)=p^TZp$），概率向量 $p_*=\\frac1{1290598}(333299,456400,0,44499,456400)$ 属于 $\\Delta_X$，在 $\\Delta_X$ 上极小化 $E$，且 $E(p_*)=\\frac{9232505841}{10324784000}$，并且是唯一极小点。此外，第一次求解 $w^{(0)}=Z^{-1}\\mathbf 1$ 满足 $w^{(0)}_3<0$，而 $(p_*)_3>0$。",
+     "motivation": "这说明对一般负型度量，永久排除第一次求解中为负的坐标是不合理的：真正的最优解会在算法已删除的点上重新分配正质量。",
+     "credit": "由 Ma 和 Zhang（本文）证明。",
+     "contribution": "证明精确验证 KKT 判据：$Zp_*-E(p_*)\\mathbf 1=(0,0,\\frac{3910959}{516239200},0,0)$，在支撑集上为零，在零坐标2处为正。严格正定性给出唯一性。指标3处初始权重的符号来自显式的第一次求解。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the five-point setup of c1 and the KKT criterion of c2; a direct exact computation once those are in hand.",
+     "zh": "需要 c1 的五点设定和 c2 的 KKT 判据；有了它们后是直接的精确计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b26293f55aaa994a11d8c9eb"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-eb0dcb1f000dfbe52028a586"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement asserts that p_* (with the exact rationals from the source) lies in the simplex, minimizes E, and is the unique minimizer. It also asserts E(p_*) = 9232505841/10324784000, which is the whole displayed content of the corollary. 'Index 3, whose initial weight is negative' is encoded as `solveOn Zfive univ 3 < 0`, i.e. the third coordinate of Z^{-1}1 = w^{(0)} (whose source value −21051416000/558104619267 is indeed negative), together with `0 < ps 3`. The indexing is 0-based as in the source, and Zfive is the same matrix as in c1."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "149a7bfb2cd600439365b78068a6eb501fa0f5342d427cf0801d546210f1d074",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "f61910e90c1f9f45923b4ba3bccca3d56be01ed3ab2c9ccaab01d2dbe41a7411",
+    "audit_sha256": "38d94942126ff4c161cf0e438ecb5556415ada5e3e18f33f2206afd7ac743efa"
+   }
+  },
+  {
+   "id": "direct-fa703409d0435a8228c1c875",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 10362..10836 sha256 f6243405830ae2430544a449b837092f1d495c4cfd83f9c551f021bffde16a23; quote_2: bytes 10166..10279 sha256 cebf831bc3cc763454de0b711c25bcb741dc3767cc5eb3e40896273c4d9529fa"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Generic deletion (peeling) run: list of active sets at which a solve was made,\nand the normalized output `w / ∑ w` at the first nonnegative solve; otherwise\nreplace `A` by `{i | w i > 0}` (note.tex, Section 1). -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- The deletion procedure for similarity matrix `Z`, starting from `A = X`. -/\nnoncomputable def deletion {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) :\n    List (Finset (Fin n)) × (Fin n → ℝ) :=\n  peel (solveOn Z) (n + 1) Finset.univ\n\n/-- Huntsman's integer coordinates `a_i ∈ ℤ^4`, `i = 0,…,7` (note.tex, Section 4). -/\ndef huntA : Fin 8 → Fin 4 → ℝ :=\n  ![![-1, -1, 1, 2], ![1, 0, 2, 1], ![-2, 0, 1, 1], ![-2, 0, 2, -3],\n    ![1, -2, -2, -1], ![-1, 0, -2, 0], ![0, 1, 0, 1], ![-1, -2, 1, 0]]\n\n/-- `D_{ij} = ‖a_i - a_j‖_2`. -/\nnoncomputable def huntD : Matrix (Fin 8) (Fin 8) ℝ :=\n  fun i j => Real.sqrt (∑ k, (huntA i k - huntA j k) ^ 2)\n\n/-- `Z_{ij} = exp(-D_{ij}/1000)`, the similarity of the points `a_i/1000`. -/\nnoncomputable def Zeuc : Matrix (Fin 8) (Fin 8) ℝ :=\n  fun i j => Real.exp (-(huntD i j / 1000))\n\n/-- Theorem `thm:euclidean`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ A : Finset (Fin 8), A.Nonempty →\n      (Zeuc.submatrix (fun k : A => (k : Fin 8)) (fun k : A => (k : Fin 8))).PosDef) ∧\n  -- first step removes exactly 6,7; the second solve (on {0,…,5}) is the stopping one\n  (deletion Zeuc).1 = [Finset.univ, {0, 1, 2, 3, 4, 5}] ∧\n  (let p := (deletion Zeuc).2\n   (∀ i, p i ≠ 0 → i ∈ ({0, 1, 2, 3, 4, 5} : Finset (Fin 8))) ∧\n   p ∈ simplex 8 ∧\n   (let p' : Fin 8 → ℝ := (999 / 1000 : ℝ) • p + (1 / 1000 : ℝ) • Pi.single 6 1\n    (57 : ℝ) / 10 ^ 9 < energy Zeuc p - energy Zeuc p' ∧\n    energy Zeuc p - energy Zeuc p' < (59 : ℝ) / 10 ^ 9))\n",
+   "target_sha256": "09027f4ede559dedfd80a3a0983baf205c6c983f777fac15d20b9398f85a93fa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "09027f4ede559dedfd80a3a0983baf205c6c983f777fac15d20b9398f85a93fa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:23.199562796Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_0,\\dots,a_7\\in\\mathbb Z^4$ are Huntsman's coordinates in the table of Section 4; $D_{ij}=\\|a_i-a_j\\|_2$; $Z_{ij}=\\exp(-D_{ij}/1000)$ (similarity of the points $a_i/1000$); $E(p)=p^TZp$; deletion procedure as in c1.",
+     "domains": "Indices $0,\\dots,7$; real matrices/vectors.",
+     "quantifiers": "Positive definiteness for every nonempty $A\\subseteq\\{0,\\dots,7\\}$; otherwise concrete.",
+     "assumptions": "None (concrete data).",
+     "conclusions": "(i) every nonempty principal submatrix of $Z$ is PD; (ii) deletion's active sets are $X$ then $\\{0,\\dots,5\\}$ (removes exactly $6,7$ at the first step and stops at the second solve); (iii) the output $p$ is a probability supported on $\\{0,\\dots,5\\}$; (iv) with $p'=\\frac{999}{1000}p+\\frac1{1000}e_6$: $57\\cdot10^{-9}<E(p)-E(p')<59\\cdot10^{-9}$.",
+     "boundaries": "Strict inequalities in the energy gap.",
+     "nonvacuity": "No hypotheses; concrete statement certified by the rational interval enclosures in the proof and euclidean_checks.py.",
+     "why_useful": "Answers the Euclidean part of Bouafia's Open problem negatively ($X\\subset\\mathbb R^4$ with ordinary Euclidean distance).",
+     "prerequisites": "Interval Gaussian elimination enclosures of both solves; Schur-pivot positive definiteness; bilinear expansion (eq:expansion) with index 6."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Huntsman's eight points in $\\mathbb R^4$ at scale $1/1000$: a Euclidean counterexample",
+     "statement": "Let $a_0,\\dots,a_7\\in\\mathbb Z^4$ be Huntsman's integer coordinates, $D_{ij}=\\|a_i-a_j\\|_2$, and $Z_{ij}=\\exp(-D_{ij}/1000)$ (the similarity matrix of the points $a_i/1000$ with ordinary Euclidean distance). Then (i) every nonempty principal submatrix of $Z$ is positive definite; (ii) the deletion procedure removes exactly indices $6,7$ at the first step and stops at the second solve, returning a probability $p$ supported on $\\{0,\\dots,5\\}$; (iii) for $p'=\\frac{999}{1000}p+\\frac1{1000}e_6$, $E(p)=p^TZp$ satisfies $57\\cdot10^{-9}<E(p)-E(p')<59\\cdot10^{-9}$.",
+     "motivation": "It answers the Euclidean part of Bouafia's Open problem (arXiv:2605.03681v1, Section 4.1, p. 18): deletion can fail for a finite subset of $\\mathbb R^n$ with the ordinary Euclidean metric.",
+     "credit": "Proved by Ma and Zhang (this note), extending Huntsman's distance-objective counterexample (arXiv:2509.19565v3, Appendix G.3, Theorem 4), whose integer coordinates are used. The question is Bouafia's.",
+     "contribution": "The proof certifies both linear solves with rational interval enclosures from interval Gaussian elimination, and positive definiteness by positive Schur pivots. It then expands $E$ bilinearly along the segment toward $e_6$, bounding the strict energy gap between $57\\cdot10^{-9}$ and $59\\cdot10^{-9}$."
+    },
+    "zh": {
+     "title": "Huntsman 的 $\\mathbb R^4$ 中八点在尺度 $1/1000$ 下的欧氏反例",
+     "statement": "设 $a_0,\\dots,a_7\\in\\mathbb Z^4$ 为 Huntsman 的整数坐标，$D_{ij}=\\|a_i-a_j\\|_2$，$Z_{ij}=\\exp(-D_{ij}/1000)$（即点 $a_i/1000$ 在通常欧氏距离下的相似度矩阵）。则 (i) $Z$ 的每个非空主子矩阵正定；(ii) 删除算法在第一步恰好删除指标 $6,7$，并在第二次求解时停止，返回支撑在 $\\{0,\\dots,5\\}$ 上的概率向量 $p$；(iii) 对 $p'=\\frac{999}{1000}p+\\frac1{1000}e_6$，$E(p)=p^TZp$ 满足 $57\\cdot10^{-9}<E(p)-E(p')<59\\cdot10^{-9}$。",
+     "motivation": "它回答了 Bouafia 公开问题（arXiv:2605.03681v1，第4.1节，第18页）的欧氏部分：对 $\\mathbb R^n$ 的有限子集，在通常欧氏度量下删除算法也可能失效。",
+     "credit": "由 Ma 和 Zhang（本文）证明，推广了 Huntsman 的距离目标反例（arXiv:2509.19565v3，附录 G.3，定理4），并使用其整数坐标。问题由 Bouafia 提出。",
+     "contribution": "证明用区间高斯消元得到的有理区间包络来验证两次线性求解，并用正的 Schur 主元验证正定性。随后沿指向 $e_6$ 的线段对 $E$ 作双线性展开，将严格的能量差界定在 $57\\cdot10^{-9}$ 与 $59\\cdot10^{-9}$ 之间。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained but relies on heavy certified numerics on eight points; harder to check by hand than c1.",
+     "zh": "自足，但依赖八点上繁重的严格数值验证，手工验证比 c1 难。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`huntA` reproduces Huntsman's table row by row, `huntD` is the Euclidean norm of a_i − a_j, and `Zeuc = exp(-D/1000)` is exactly the similarity matrix of the points a_i/1000. The target asserts PD of every nonempty principal submatrix, the active-set trace `[univ, {0,…,5}]`, support and simplex membership of the output, and the strict two-sided bounds 57/10^9 < E(p) − E(p') < 59/10^9 with p' = (999/1000)p + (1/1000)e_6. Together these match Theorem thm:euclidean."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "e05e8ac7562269999bf43e100972818af87d99023541f30d51dff9d933fdbe3e",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "3048087da60b981cbfea094734162f295ce77c70de1392f54dbdf15fe0c274c8",
+    "audit_sha256": "9ab0a967ad77268b6598766a6b9252570da26355bf066fd0cfb76f3a53801a17"
+   }
+  },
+  {
+   "id": "direct-7d9390c7cf2dd5733be471f4",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 13264..13675 sha256 b899086abd37c5e8728331c06a86e935f3fc9fe696bb926d974b0cfe1582585f; quote_2: bytes 13861..14000 sha256 0587c71c3a26e1317f706b4e4676141177160729285bcb649c5bce29a199f4dd"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- `p` is a probability that is not energy-minimizing (\"suboptimal\"). -/\ndef Suboptimal {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : Prop :=\n  p ∈ simplex n ∧ ∃ r ∈ simplex n, energy Z r < energy Z p\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Stationary solve for `p^T D p` on the active set `A` (proof of `prop:transfer` at\n`t = 0`): the bordered system `D_A u_A - c 1 = 0`, `1^T u_A = 1`, extended by zero. -/\nnoncomputable def distStat {n : ℕ} (D : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  let M : Matrix (Option A) (Option A) ℝ := fun a b =>\n    match a, b with\n    | none, none => 0\n    | none, some _ => 1\n    | some _, none => -1\n    | some i, some j => D i j\n  let rhs : Option A → ℝ := fun a =>\n    match a with\n    | none => 1\n    | some _ => 0\n  fun i => if h : i ∈ A then (M⁻¹.mulVec rhs) (some ⟨i, h⟩) else 0\n\n/-- Generic deletion (peeling) run: list of active sets at which a solve was made,\nand the normalized output `w / ∑ w` at the first nonnegative solve; otherwise\nreplace `A` by `{i | w i > 0}` (note.tex, Section 1). -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- Proposition `prop:transfer`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (D : Matrix (Fin n) (Fin n) ℝ),\n    -- finite symmetric distance matrix\n    (∀ i j, D i j = D j i) → (∀ i, D i i = 0) → (∀ i j, 0 ≤ D i j) →\n    -- strictly negative definite on 1^⊥\n    (∀ v : Fin n → ℝ, v ≠ 0 → ∑ i, v i = 0 → dotProduct v (D.mulVec v) < 0) →\n    let run := peel (distStat D) (n + 1) Finset.univ\n    let u := run.2\n    -- no zero coordinates in any active solve\n    (∀ A ∈ run.1, ∀ i ∈ A, distStat D A i ≠ 0) →\n    -- stops at a positive probability u\n    u ∈ simplex n →\n    (∀ A ∈ run.1.getLast?, ∀ i ∈ A, 0 < u i) →\n    -- strict marginal gap at a deleted index\n    (∃ j, u j = 0 ∧ dotProduct u (D.mulVec u) < D.mulVec u j) →\n    ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ →\n      let Zt : Matrix (Fin n) (Fin n) ℝ := fun i j => Real.exp (-(t * D i j))\n      let ex := peel (solveOn Zt) (n + 1) Finset.univ\n      ex.1 = run.1 ∧ Suboptimal Zt ex.2\n",
+   "target_sha256": "5902f8619def62343a80a97a2a696ebe0ef7190ebe539a30be7626f35b2a31f9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5902f8619def62343a80a97a2a696ebe0ef7190ebe539a30be7626f35b2a31f9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:34.315068608Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Stationary solve for $p^TDp$ on active set $A$: the unique $(u_A,c_A)$ with $D_Au_A-c_A\\mathbf 1=0$, $\\mathbf1^Tu_A=1$ (the bordered system of the proof at $t=0$, $B(0)=D$), extended by zero. Distance-objective deletion: start at $A=X$, compute $u$; if some coordinate negative, replace $A$ by $\\{i:u_i>0\\}$; stop at the first nonnegative solve. Exponential deletion: as in c1 with $Z(t)_{ij}=e^{-tD_{ij}}$. Suboptimal: the output is a probability $p$ with some $r\\in\\Delta_X$ having $E_t(r)<E_t(p)$.",
+     "domains": "$n\\in\\mathbb N$, $D\\in\\mathbb R^{n\\times n}$, $t\\in\\mathbb R$.",
+     "quantifiers": "For all $n$ and $D$ satisfying the hypotheses, there is $t_0>0$ such that for all $t\\in(0,t_0)$: exponential deletion has the same active-set sequence and is suboptimal.",
+     "assumptions": "$D$ symmetric, zero diagonal, nonnegative entries; $v^TDv<0$ for all nonzero $v$ with $\\sum v_i=0$; in the distance-objective deletion run: every active solve has no zero coordinate on its active set; the output $u$ is a probability positive on the terminal active set; some deleted index $j$ ($u_j=0$) has $(Du)_j>u^TDu$.",
+     "conclusions": "There is $t_0>0$ such that for every $0<t<t_0$, deletion for $Z(t)$ has the same sequence of active sets as distance deletion and returns a probability that does not minimize $E_t$ on $\\Delta_X$.",
+     "boundaries": "$t$ strictly positive; the marginal gap is strict (Corollary cor:family shows strictness is essential).",
+     "nonvacuity": "Corollary cor:smallscale verifies all hypotheses for Huntsman's eight points (seven positive Schur pivots, signs, $(Du)_6-u^TDu\\in(0.03024,0.03025)$).",
+     "why_useful": "Transfers distance-objective counterexamples (as in Huntsman) to the exponential-similarity setting of Bouafia's problem at all sufficiently small scales.",
+     "prerequisites": "Continuity of $B(t)=(\\mathbf1\\mathbf1^T-Z(t))/t$ at $0$; invertibility of bordered matrix; continuity of matrix inversion; prior weighting-limit results of Roff–Willerton (Theorem 4.11) and Huntsman–Thomas–Ukawu."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Transfer from the distance objective to exponential similarity at small scales",
+     "statement": "Let $D$ be a finite symmetric distance matrix (zero diagonal, nonnegative entries) that is strictly negative definite on $\\mathbf 1^\\perp$. Run deletion with the stationary solves for $p^TDp$ (on active set $A$: the unique $(u_A,c_A)$ with $D_Au_A-c_A\\mathbf 1=0$, $\\mathbf 1^Tu_A=1$, extended by zero; replace $A$ by $\\{i:u_i>0\\}$ while some coordinate is negative; stop at the first nonnegative solve). Suppose no active solve has a zero coordinate on its active set, the run stops at a probability $u$ positive on the terminal active set, and some deleted index $j$ has $(Du)_j>u^TDu$. Then there is $t_0>0$ such that for every $0<t<t_0$, deletion for $Z(t)_{ij}=e^{-tD_{ij}}$ has the same sequence of active sets, and its output is a probability $p$ that is not a minimizer of $E_t(p)=p^TZ(t)p$ on $\\Delta_X$.",
+     "motivation": "Huntsman's counterexample concerns the distance objective $p^TDp$; this transfer principle carries such counterexamples to the exponential-similarity setting of Bouafia's problem at all sufficiently small scales.",
+     "credit": "Proved by Ma and Zhang (this note). It builds on the prior convergence of exponential weightings to normalized distance weightings by Roff and Willerton (arXiv:2607.05349, Theorem 4.11) and Huntsman, Thomas and Ukawu.",
+     "contribution": "The weighting for $Z(t)$ is written through the bordered system with $B_A(t)=(\\mathbf 1\\mathbf 1^T-Z_A(t))/t$, which extends continuously to $t=0$ with $B_A(0)=D_A$. Invertibility of the bordered matrix and continuity of inversion then keep the signs of the solves, hence the active sets, unchanged for small $t$. The strict marginal gap persists by continuity and yields suboptimality via the KKT criterion."
+    },
+    "zh": {
+     "title": "从距离目标到小尺度指数相似度的传递原理",
+     "statement": "设 $D$ 为有限对称距离矩阵（对角为零，元素非负），在 $\\mathbf 1^\\perp$ 上严格负定。用 $p^TDp$ 的驻点求解运行删除算法（在活动集 $A$ 上：唯一的 $(u_A,c_A)$ 满足 $D_Au_A-c_A\\mathbf 1=0$，$\\mathbf 1^Tu_A=1$，并补零；当有负坐标时将 $A$ 替换为 $\\{i:u_i>0\\}$；在第一次非负解处停止）。假设没有任何活动求解在其活动集上含零坐标，运行停止于在终止活动集上为正的概率向量 $u$，且存在被删除指标 $j$ 使 $(Du)_j>u^TDu$。则存在 $t_0>0$，使得对每个 $0<t<t_0$，对 $Z(t)_{ij}=e^{-tD_{ij}}$ 的删除算法具有相同的活动集序列，其输出是一个概率向量 $p$，且不是 $E_t(p)=p^TZ(t)p$ 在 $\\Delta_X$ 上的极小点。",
+     "motivation": "Huntsman 的反例针对距离目标 $p^TDp$；该传递原理把这类反例带到 Bouafia 问题的指数相似度设定中，对所有足够小的尺度成立。",
+     "credit": "由 Ma 和 Zhang（本文）证明。它基于 Roff 与 Willerton（arXiv:2607.05349，定理4.11）以及 Huntsman、Thomas 和 Ukawu 关于指数权重收敛到归一化距离权重的已有结果。",
+     "contribution": "$Z(t)$ 的权重通过带边系统表示，其中 $B_A(t)=(\\mathbf 1\\mathbf 1^T-Z_A(t))/t$ 在 $t=0$ 处连续延拓，$B_A(0)=D_A$。带边矩阵的可逆性与求逆的连续性使得小 $t$ 时各次求解的符号、从而活动集保持不变。严格的边际差由连续性保持，并通过 KKT 判据给出次优性。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most technical statement: it needs perturbation arguments and the KKT criterion for general data, though it is not tied to explicit numbers.",
+     "zh": "这是技术性最强的命题：需要摄动论证以及一般数据下的 KKT 判据，尽管不依赖具体数值。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-eb0dcb1f000dfbe52028a586"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`distStat` is exactly the source's bordered system at t = 0 ([D_A, −1; 1^T, 0](u, c) = (0, 1)), extended by zero. Strict negativity on 1^⊥ makes it invertible on every subset, so the Mathlib inverse is genuine. Each hypothesis is represented: no zero coordinate in any active solve (over all sets in the trace), a terminal output that is a probability positive on the last active set, and a deleted index j (u_j = 0, which given terminal positivity is the same as j having been deleted) with u^T D u < (Du)_j. The conclusion ∃ t₀ > 0 ∀ t ∈ (0, t₀) gives the same active-set list and a `Suboptimal` output for Z(t) = e^{-tD}, which is the source's conclusion including 'with the same sequence of active sets'."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "b81a596985d9bfc645afc6d2574354b5270f266e2df1077adcfa80fcbed46e79",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "7c6c613a3c751a9cf9cc1857375a4406e69e97155e4db94517da903310cd0cb1",
+    "audit_sha256": "655066a6a09a3bb98fdc36a8dae606f439e523ec686cf2d9c103d57d3a4384c3"
+   }
+  },
+  {
+   "id": "direct-a72948a27c39907b0e1621b8",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 14923..15057 sha256 745a5ad0f13b2e454acfcbfc8e3133b0b90629f4b25de24e3aa4745530bc8d27"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- `p` is a probability that is not energy-minimizing (\"suboptimal\"). -/\ndef Suboptimal {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : Prop :=\n  p ∈ simplex n ∧ ∃ r ∈ simplex n, energy Z r < energy Z p\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Generic deletion (peeling) run: list of active sets at which a solve was made,\nand the normalized output `w / ∑ w` at the first nonnegative solve; otherwise\nreplace `A` by `{i | w i > 0}` (note.tex, Section 1). -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- The deletion procedure for similarity matrix `Z`, starting from `A = X`. -/\nnoncomputable def deletion {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) :\n    List (Finset (Fin n)) × (Fin n → ℝ) :=\n  peel (solveOn Z) (n + 1) Finset.univ\n\n/-- Huntsman's integer coordinates `a_i ∈ ℤ^4`, `i = 0,…,7` (note.tex, Section 4). -/\ndef huntA : Fin 8 → Fin 4 → ℝ :=\n  ![![-1, -1, 1, 2], ![1, 0, 2, 1], ![-2, 0, 1, 1], ![-2, 0, 2, -3],\n    ![1, -2, -2, -1], ![-1, 0, -2, 0], ![0, 1, 0, 1], ![-1, -2, 1, 0]]\n\n/-- `D_{ij} = ‖a_i - a_j‖_2`. -/\nnoncomputable def huntD : Matrix (Fin 8) (Fin 8) ℝ :=\n  fun i j => Real.sqrt (∑ k, (huntA i k - huntA j k) ^ 2)\n\n/-- Corollary `cor:smallscale`: for all sufficiently small `t > 0`, deletion for\n`Z(t)_{ij} = exp(-t D_{ij})` returns a suboptimal probability. -/\ndef wishpool_target_prop : Prop :=\n  ∃ t₀ : ℝ, 0 < t₀ ∧ ∀ t : ℝ, 0 < t → t < t₀ →\n    Suboptimal (fun i j => Real.exp (-(t * huntD i j)))\n      (deletion (fun i j => Real.exp (-(t * huntD i j)) : Matrix (Fin 8) (Fin 8) ℝ)).2\n",
+   "target_sha256": "d267776da0bca88a7ff631fd8c76b11f7324e94ca901801776ee953def393025",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d267776da0bca88a7ff631fd8c76b11f7324e94ca901801776ee953def393025",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:45.191791771Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D_{ij}=\\|a_i-a_j\\|_2$ for Huntsman's coordinates (Section 4 table); $Z(t)_{ij}=e^{-tD_{ij}}$; deletion and suboptimality as in c1/c5.",
+     "domains": "$t\\in\\mathbb R$; indices $0,\\dots,7$.",
+     "quantifiers": "$\\exists t_0>0\\ \\forall t\\in(0,t_0)$.",
+     "assumptions": "None.",
+     "conclusions": "There is $t_0>0$ such that for every $0<t<t_0$, the deletion output for $Z(t)$ is a probability that is not a minimizer of $E_t$ on $\\Delta_X$.",
+     "boundaries": "$t>0$ strictly.",
+     "nonvacuity": "Concrete; the scale range is nonempty since $t_0>0$.",
+     "why_useful": "Shows the Euclidean failure is not an artifact of the particular scale $1/1000$.",
+     "prerequisites": "Proposition prop:transfer (c5); rational interval checks of strict negative definiteness, signs, and the marginal gap $(Du)_6-u^TDu\\in(0.03024,0.03025)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Huntsman's eight points fail for exponential similarity at all small scales",
+     "statement": "Let $a_0,\\dots,a_7\\in\\mathbb Z^4$ be Huntsman's coordinates, $D_{ij}=\\|a_i-a_j\\|_2$ and $Z(t)_{ij}=e^{-tD_{ij}}$. There is $t_0>0$ such that for every $0<t<t_0$ the output of the deletion procedure for $Z(t)$ is a probability vector that does not minimize $E_t(p)=p^TZ(t)p$ on $\\Delta_X$.",
+     "motivation": "It shows the Euclidean failure is not an artifact of the particular scale $1/1000$ but persists at every sufficiently small positive scale.",
+     "credit": "Proved by Ma and Zhang (this note), using Huntsman's coordinates and distance-objective counterexample (arXiv:2509.19565v3, Appendix G.3, Theorem 4).",
+     "contribution": "The proof verifies the hypotheses of the transfer principle for Huntsman's points with rational interval checks: strict negative definiteness on $\\mathbf 1^\\perp$ (seven positive Schur pivots), the signs of the solves, and the marginal gap $(Du)_6-u^TDu\\in(0.03024,0.03025)$. The conclusion then follows from the transfer principle."
+    },
+    "zh": {
+     "title": "Huntsman 的八点在所有小尺度下对指数相似度失效",
+     "statement": "设 $a_0,\\dots,a_7\\in\\mathbb Z^4$ 为 Huntsman 的坐标，$D_{ij}=\\|a_i-a_j\\|_2$，$Z(t)_{ij}=e^{-tD_{ij}}$。存在 $t_0>0$，使得对每个 $0<t<t_0$，对 $Z(t)$ 的删除算法输出的概率向量都不是 $E_t(p)=p^TZ(t)p$ 在 $\\Delta_X$ 上的极小点。",
+     "motivation": "它说明欧氏情形的失效并非特定尺度 $1/1000$ 的偶然现象，而是在所有足够小的正尺度下都成立。",
+     "credit": "由 Ma 和 Zhang（本文）证明，使用 Huntsman 的坐标及其距离目标反例（arXiv:2509.19565v3，附录 G.3，定理4）。",
+     "contribution": "证明用有理区间检验验证 Huntsman 的点满足传递原理的假设：在 $\\mathbf 1^\\perp$ 上严格负定（七个正的 Schur 主元）、各次求解的符号，以及边际差 $(Du)_6-u^TDu\\in(0.03024,0.03025)$。结论随即由传递原理得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An immediate application of c5 to the same data as c4, but it needs c5's statement first.",
+     "zh": "这是 c5 对 c4 同一数据的直接应用，但需先理解 c5。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-7d9390c7cf2dd5733be471f4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement ∃ t₀ > 0 ∀ t ∈ (0, t₀), deletion for exp(-t·huntD) returns a probability beaten by another probability, is exactly 'a counterexample to exponential-similarity deletion at every sufficiently small positive scale'. The points and distances are the same as in c4, and scaling the integer-coordinate distances by t covers all scales, so nothing is lost."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "84f283179174b0fea7609207be85e83dccd1febefc75cf829794f2fa8bb5c8b0",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "af6a60167cbfd38af31ae456ee9eb2dd6aa500360766465ad9f484c87b656958",
+    "audit_sha256": "a56aa6ab08e867e8dd360bafa9d576469b1384acd1a05a659a3f171a967ba593"
+   }
+  },
+  {
+   "id": "direct-b88e5f6712b9aab1bdb295e8",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 15752..15921 sha256 ed79cfb69aa2d0000f8292d5f629aa095430005984c647bc4b76dd334bd9496a; quote_2: bytes 17148..17233 sha256 15b235df11ba9a0b8933011e0e7134b6371e13c11306196004717bedf0d46d67"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- `p` is a probability that is not energy-minimizing (\"suboptimal\"). -/\ndef Suboptimal {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : Prop :=\n  p ∈ simplex n ∧ ∃ r ∈ simplex n, energy Z r < energy Z p\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Stationary solve for `p^T D p` on the active set `A` (proof of `prop:transfer` at\n`t = 0`): the bordered system `D_A u_A - c 1 = 0`, `1^T u_A = 1`, extended by zero. -/\nnoncomputable def distStat {n : ℕ} (D : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  let M : Matrix (Option A) (Option A) ℝ := fun a b =>\n    match a, b with\n    | none, none => 0\n    | none, some _ => 1\n    | some _, none => -1\n    | some i, some j => D i j\n  let rhs : Option A → ℝ := fun a =>\n    match a with\n    | none => 1\n    | some _ => 0\n  fun i => if h : i ∈ A then (M⁻¹.mulVec rhs) (some ⟨i, h⟩) else 0\n\n/-- Generic deletion (peeling) run: list of active sets at which a solve was made,\nand the normalized output `w / ∑ w` at the first nonnegative solve; otherwise\nreplace `A` by `{i | w i > 0}` (note.tex, Section 1). -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- Hamming distance matrix `H` of the five binary points, eq. (eq:H). -/\ndef hamH : Matrix (Fin 5) (Fin 5) ℝ :=\n  !![0, 3, 2, 3, 3;\n     3, 0, 3, 2, 4;\n     2, 3, 0, 3, 1;\n     3, 2, 3, 0, 2;\n     3, 4, 1, 2, 0]\n\n/-- `Z(c)_{ij} = e^{-c H_{ij}}`. -/\nnoncomputable def Zc (c : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=\n  fun i j => Real.exp (-(c * hamH i j))\n\n/-- Corollary `cor:family`. -/\ndef wishpool_target_prop : Prop :=\n  -- deletion is suboptimal at every scale 0 < c ≤ log(20/19)\n  (∀ c : ℝ, 0 < c → c ≤ Real.log (20 / 19) →\n      Suboptimal (Zc c) (peel (solveOn (Zc c)) 6 Finset.univ).2) ∧\n  -- its scale-zero limit is the distance-objective deletion output p₀ ...\n  (let p₀ : Fin 5 → ℝ := ![1 / 4, 3 / 8, 0, 0, 3 / 8]\n   (peel (distStat hamH) 6 Finset.univ).2 = p₀ ∧\n   Filter.Tendsto (fun c : ℝ => (peel (solveOn (Zc c)) 6 Finset.univ).2)\n     (nhdsWithin 0 (Set.Ioi 0)) (nhds p₀) ∧\n   -- ... which is optimal for the limiting objective r^T H r (maximized over Δ)\n   p₀ ∈ simplex 5 ∧\n   ∀ r ∈ simplex 5, dotProduct r (hamH.mulVec r) ≤ dotProduct p₀ (hamH.mulVec p₀))\n",
+   "target_sha256": "49f8af23f8a442a8f68540d69ab90669e62781c71aeca344ab00f3d1a399b345",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "49f8af23f8a442a8f68540d69ab90669e62781c71aeca344ab00f3d1a399b345",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:38:56.287956996Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H$ as in c1; $Z(c)_{ij}=e^{-cH_{ij}}$; exponential deletion and suboptimality as in c1/c5; distance-objective deletion for $H$ via stationary solves $H_Au=c\\mathbf1$, $\\mathbf1^Tu=1$ as in c5; the limiting objective $r^THr$ is maximized over $\\Delta_X$.",
+     "domains": "$c\\in\\mathbb R$; indices $0,\\dots,4$.",
+     "quantifiers": "$\\forall c\\in(0,\\log(20/19)]$ (first part); concrete statements for the limit.",
+     "assumptions": "None.",
+     "conclusions": "(i) for every $0<c\\le\\log(20/19)$ deletion for $Z(c)$ outputs a suboptimal probability; (ii) distance-objective deletion for $H$ returns $p_0=(1/4,3/8,0,0,3/8)$, the exponential deletion outputs tend to $p_0$ as $c\\downarrow0$, and $p_0\\in\\Delta_X$ maximizes $r^THr$ over $\\Delta_X$.",
+     "boundaries": "$c=\\log(20/19)$ included; $c=0$ excluded from (i).",
+     "nonvacuity": "The scale interval is nonempty; $p_0$ explicitly verified ($Hp_0=(9/4,9/4,2,9/4,9/4)$).",
+     "why_useful": "Shows that the strict marginal gap hypothesis in the transfer proposition is essential: the limiting output is optimal while all small positive scales fail.",
+     "prerequisites": "Closed-form polynomial weightings in $q=e^{-c}$; sign analysis of $K,N_i,P,Q$; $z^THz=-2\\|\\sum z_ib_i\\|^2$ for zero-sum $z$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Five-point failure at every scale $0<c\\le\\log(20/19)$ although the scale-zero limit is optimal",
+     "statement": "For the five binary points of the first target with Hamming matrix $H$ and $Z(c)_{ij}=e^{-cH_{ij}}$: (i) for every $0<c\\le\\log(20/19)$, the deletion output for $Z(c)$ is a probability vector that does not minimize $E_c(p)=p^TZ(c)p$ on $\\Delta_X$; (ii) distance-objective deletion for $H$ (stationary solves $H_Au=c\\mathbf 1$, $\\mathbf 1^Tu=1$) returns $p_0=(1/4,3/8,0,0,3/8)$, the exponential deletion outputs converge to $p_0$ as $c\\downarrow0$, and $p_0\\in\\Delta_X$ maximizes $r^THr$ over $r\\in\\Delta_X$.",
+     "motivation": "It shows that the strict marginal-gap hypothesis in the transfer principle is essential: here the limiting output is optimal for the limiting objective, yet every small positive scale fails.",
+     "credit": "Proved by Ma and Zhang (this note).",
+     "contribution": "The proof computes the weightings in closed form as polynomials in $q=e^{-c}$ and analyzes the signs of the relevant polynomials to fix the active sets for all scales in the range, then exhibits an improving competitor. For the limit it checks $Hp_0=(9/4,9/4,2,9/4,9/4)$ and the bound $r^THr\\le p_0^THp_0$ using $z^THz=-2\\|\\sum z_ib_i\\|^2$ for zero-sum $z$."
+    },
+    "zh": {
+     "title": "五点例子在每个尺度 $0<c\\le\\log(20/19)$ 下失效，但零尺度极限是最优的",
+     "statement": "对第一个目标中的五个二进制点，设 Hamming 矩阵为 $H$，$Z(c)_{ij}=e^{-cH_{ij}}$：(i) 对每个 $0<c\\le\\log(20/19)$，对 $Z(c)$ 的删除输出是一个概率向量，且不是 $E_c(p)=p^TZ(c)p$ 在 $\\Delta_X$ 上的极小点；(ii) 对 $H$ 的距离目标删除（驻点求解 $H_Au=c\\mathbf 1$，$\\mathbf 1^Tu=1$）返回 $p_0=(1/4,3/8,0,0,3/8)$，指数删除的输出在 $c\\downarrow0$ 时收敛到 $p_0$，且 $p_0\\in\\Delta_X$ 在 $\\Delta_X$ 上最大化 $r^THr$。",
+     "motivation": "它说明传递原理中严格边际差的假设是必要的：此处极限输出对极限目标是最优的，但每个小的正尺度都失效。",
+     "credit": "由 Ma 和 Zhang（本文）证明。",
+     "contribution": "证明把权重以 $q=e^{-c}$ 的多项式形式显式算出，并分析相关多项式的符号，从而固定该尺度范围内的活动集，再给出改进的竞争者。对于极限，验证 $Hp_0=(9/4,9/4,2,9/4,9/4)$，并利用零和向量 $z$ 的恒等式 $z^THz=-2\\|\\sum z_ib_i\\|^2$ 证明 $r^THr\\le p_0^THp_0$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires sign analysis of several polynomials uniformly over a whole range of scales and a delicate limit comparison.",
+     "zh": "需要在整个尺度范围内对多个多项式作符号分析，并进行细致的极限比较。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b26293f55aaa994a11d8c9eb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) quantifies over all real c with 0 < c ≤ log(20/19), both endpoints as in the source, and asserts `Suboptimal` for the deletion output with Z(c) = e^{-cH} (fuel 6 = n+1). The informal 'scale-zero distance-objective limit is optimal' is unpacked into what the source proof establishes: the distance-objective deletion on H returns p₀ = (1/4, 3/8, 0, 0, 3/8); the exponential outputs tend to p₀ as c → 0⁺, matching 'v/Σv tends to p₀ as q ↑ 1'; and p₀ maximizes r^T H r over the simplex. I checked by hand that p₀ is stationary on {0,1,4} (H_A p₀ = (9/4)1), consistent with the source, and the bordered solves for H are genuine because b_0..b_4 are affinely independent."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "a88c6ac8fe428bccc14b44d0df0b7da17df548228ff00b2c0432b292c5bb3fb9",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "f0cd07ee2238ad1b3c96253e98015d7fb55a8691c7d100a2ccf006a96491215f",
+    "audit_sha256": "6483304ac5445f4c21b14d69823768ee723f5099ee73bdffd2d7cffa871a5821"
+   }
+  },
+  {
+   "id": "direct-3f7931e332e70d8a79a08f90",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c3c35057bb8838bd93a9d335afd36b4e9f7eb211ad1c85e14a54cbff0b9cbd24",
+    "bytes": 25243,
+    "locator": "quote_1: bytes 17790..18102 sha256 9e8a29e2c9122192d93f3cb4d0358ffe5054ba29fcb075dfe1d4f612a1f92316"
+   },
+   "lean": "import Mathlib\n\nopen Classical\n\n/-- Diversity energy $E(p)=p^TZp$ (note.tex, Section 1). -/\nnoncomputable def energy {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : ℝ :=\n  dotProduct p (Z.mulVec p)\n\n/-- The probability simplex $\\Delta_X$ (note.tex, Section 1). -/\ndef simplex (n : ℕ) : Set (Fin n → ℝ) :=\n  {p | (∀ i, 0 ≤ p i) ∧ ∑ i, p i = 1}\n\n/-- `p` is a probability that is not energy-minimizing (\"suboptimal\"). -/\ndef Suboptimal {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (p : Fin n → ℝ) : Prop :=\n  p ∈ simplex n ∧ ∃ r ∈ simplex n, energy Z r < energy Z p\n\n/-- Solve $Z_A w_A = \\mathbf 1_A$ and extend by zero (note.tex, Section 1). -/\nnoncomputable def solveOn {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) (A : Finset (Fin n)) :\n    Fin n → ℝ :=\n  fun i =>\n    if h : i ∈ A then\n      ((Z.submatrix (fun k : A => (k : Fin n)) (fun k : A => (k : Fin n)))⁻¹.mulVec\n        (fun _ => (1 : ℝ))) ⟨i, h⟩\n    else 0\n\n/-- Generic deletion (peeling) run: list of active sets at which a solve was made,\nand the normalized output `w / ∑ w` at the first nonnegative solve; otherwise\nreplace `A` by `{i | w i > 0}` (note.tex, Section 1). -/\nnoncomputable def peel {n : ℕ} (solve : Finset (Fin n) → Fin n → ℝ) :\n    ℕ → Finset (Fin n) → List (Finset (Fin n)) × (Fin n → ℝ)\n  | 0, A => ([A], fun i => solve A i / ∑ j, solve A j)\n  | k + 1, A =>\n    if ∀ i, 0 ≤ solve A i then ([A], fun i => solve A i / ∑ j, solve A j)\n    else\n      let r := peel solve k (Finset.univ.filter fun i => 0 < solve A i)\n      (A :: r.1, r.2)\n\n/-- The deletion procedure for similarity matrix `Z`, starting from `A = X`. -/\nnoncomputable def deletion {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℝ) :\n    List (Finset (Fin n)) × (Fin n → ℝ) :=\n  peel (solveOn Z) (n + 1) Finset.univ\n\n/-- Deletion for the metric `d` (with `Z_{ij} = e^{-d(i,j)}`) outputs a suboptimal probability. -/\ndef DeletionFails {n : ℕ} (d : Fin n → Fin n → ℝ) : Prop :=\n  Suboptimal (fun i j => Real.exp (-d i j)) (deletion (fun i j => Real.exp (-d i j))).2\n\n/-- Hamming distance matrix `H` of the five binary points, eq. (eq:H). -/\ndef hamH : Matrix (Fin 5) (Fin 5) ℝ :=\n  !![0, 3, 2, 3, 3;\n     3, 0, 3, 2, 4;\n     2, 3, 0, 3, 1;\n     3, 2, 3, 0, 2;\n     3, 4, 1, 2, 0]\n\n/-- Corollary `cor:robust`. -/\ndef wishpool_target_prop : Prop :=\n  -- (1) the scaled-Hamming failure persists on an open interval of positive scales\n  --     containing log(20/19)\n  (∃ a b : ℝ, 0 < a ∧ a < Real.log (20 / 19) ∧ Real.log (20 / 19) < b ∧\n      ∀ c ∈ Set.Ioo a b, DeletionFails (fun i j => c * hamH i j)) ∧\n  -- (2) every cardinality n ≥ 5 has a negative-type metric with suboptimal deletion output\n  (∀ n : ℕ, 5 ≤ n → ∃ d : Fin n → Fin n → ℝ,\n      (∀ i j, d i j = 0 ↔ i = j) ∧ (∀ i j, d i j = d j i) ∧\n      (∀ i j k, d i k ≤ d i j + d j k) ∧\n      (∃ m : ℕ, ∃ φ : Fin n → EuclideanSpace ℝ (Fin m),\n          ∀ i j, dist (φ i) (φ j) = Real.sqrt (d i j)) ∧\n      DeletionFails d) ∧\n  -- (3) for n ≥ 8, an example with ordinary Euclidean distance in ℝ^(n-4)\n  (∀ n : ℕ, 8 ≤ n → ∃ x : Fin n → EuclideanSpace ℝ (Fin (n - 4)),\n      Function.Injective x ∧ DeletionFails (fun i j => dist (x i) (x j)))\n",
+   "target_sha256": "8a494c90656859c708f2d582a36fc40432a3a013b0bc8815ab12308717e3e435",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8a494c90656859c708f2d582a36fc40432a3a013b0bc8815ab12308717e3e435",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:39:06.736135686Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Deletion and suboptimality as in c1/c5, with $Z_{ij}=e^{-d(i,j)}$. Negative-type metric: a metric $d$ on an $n$-point set with an embedding $\\varphi$ into Euclidean space such that $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$ (Bouafia's definition). Scaled Hamming: $d=cH$.",
+     "domains": "$c\\in\\mathbb R$, $n\\in\\mathbb N$, points in $\\mathbb R^{n-4}$.",
+     "quantifiers": "(1) $\\exists a<\\log(20/19)<b$, $a>0$, $\\forall c\\in(a,b)$; (2) $\\forall n\\ge5\\ \\exists d$; (3) $\\forall n\\ge8\\ \\exists$ injective $x:\\{1..n\\}\\to\\mathbb R^{n-4}$.",
+     "assumptions": "$n\\geq5$ in (2), $n\\geq8$ in (3).",
+     "conclusions": "(1) deletion for $e^{-cH}$ is suboptimal for all $c$ in an open interval of positive scales containing $\\log(20/19)$; (2) for every $n\\ge5$ there is an $n$-point negative-type metric whose deletion output is suboptimal; (3) for every $n\\ge8$ there are $n$ distinct points in $\\mathbb R^{n-4}$ with Euclidean distance whose deletion output is suboptimal.",
+     "boundaries": "$n=5$ and $n=8$ included.",
+     "nonvacuity": "Constructions in the proof: appended Hamming blocks of length $L\\to\\infty$; appended points $Re_j$ with $R\\to\\infty$.",
+     "why_useful": "Shows the failure is robust and not tied to small cardinality or a single scale.",
+     "prerequisites": "Theorems thm:counterexample and thm:euclidean; continuity of matrix inversion and of the smallest eigenvalue; tensor-product positive definiteness; binary embedding."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Robustness: an open scale interval, every cardinality $\\ge5$, Euclidean for every $n\\ge8$",
+     "statement": "(1) There are $0<a<\\log(20/19)<b$ such that deletion for $e^{-cH}$ (the five-point scaled-Hamming example) has suboptimal output for every $c\\in(a,b)$. (2) For every $n\\ge5$ there is an $n$-point metric $d$ of negative type (a metric admitting a map $\\varphi$ to a Euclidean space with $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$) such that the deletion output for $Z=e^{-d}$ is not a minimizer of $p^TZp$ on the simplex. (3) For every $n\\ge8$ there are $n$ distinct points in $\\mathbb R^{n-4}$ with the ordinary Euclidean distance for which the deletion output is suboptimal.",
+     "motivation": "It shows that the failure of deletion is robust, tied neither to a small number of points nor to a single scale.",
+     "credit": "Proved by Ma and Zhang (this note).",
+     "contribution": "Part (1) follows from the exact five-point example by continuity of matrix inversion and of the smallest eigenvalue. For larger cardinalities, the proof appends further points, via Hamming blocks of length $L\\to\\infty$ in the negative-type case and points $Re_j$ with $R\\to\\infty$ in the Euclidean case. Tensor-product positive definiteness and perturbation arguments show the original failure survives."
+    },
+    "zh": {
+     "title": "稳健性：开尺度区间、所有基数 $\\ge5$、所有 $n\\ge8$ 的欧氏情形",
+     "statement": "(1) 存在 $0<a<\\log(20/19)<b$，使得对每个 $c\\in(a,b)$，五点缩放 Hamming 例子 $e^{-cH}$ 的删除输出都是次优的。(2) 对每个 $n\\ge5$，存在 $n$ 点负型度量 $d$（即存在到欧氏空间的映射 $\\varphi$ 使 $\\|\\varphi(i)-\\varphi(j)\\|=\\sqrt{d(i,j)}$），使得对 $Z=e^{-d}$ 的删除输出不是 $p^TZp$ 在单纯形上的极小点。(3) 对每个 $n\\ge8$，存在 $\\mathbb R^{n-4}$ 中 $n$ 个互异点，在通常欧氏距离下删除输出是次优的。",
+     "motivation": "它说明删除算法的失效是稳健的，既不依赖于点数很少，也不依赖于单一尺度。",
+     "credit": "由 Ma 和 Zhang（本文）证明。",
+     "contribution": "第(1)部分由精确的五点例子，借助矩阵求逆和最小特征值的连续性得到。对更大基数，证明通过添加更多点来实现：负型情形中添加长度 $L\\to\\infty$ 的 Hamming 块，欧氏情形中添加点 $Re_j$（$R\\to\\infty$）。张量积的正定性与摄动论证表明原有的失效得以保持。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the explicit examples with perturbation and padding constructions across all cardinalities, so it is the broadest and hardest to formalize.",
+     "zh": "它把显式例子与摄动及填充构造结合起来，覆盖所有基数，范围最广、也最难形式化。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b26293f55aaa994a11d8c9eb"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-fa703409d0435a8228c1c875"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (1) asks for 0 < a < log(20/19) < b with failure for every c in (a, b): an open interval of positive scales containing log(20/19). Part (2) quantifies over every n ≥ 5 and asks for a genuine metric (identity of indiscernibles, symmetry, triangle inequality) that has Bouafia's sqrt-embedding negative-type property and whose deletion fails. Part (3) asks, for every n ≥ 8, for n distinct points in EuclideanSpace ℝ (Fin (n−4)) whose ordinary Euclidean distance gives failing deletion. Since n ≥ 8, the natural-number subtraction n−4 is harmless, and Euclidean metrics are automatically of negative type, so 'such an example' is captured exactly."
+   },
+   "provenance": {
+    "whole_key": "135333c4b4d2743e07d772029ef2575b99de67b7bf61ee8b048962aca9bc9cf1",
+    "child_key": "0344a6e2ff52c052d388475d62484c09ab3f7b7759fb70e1110f0c2afd968db0",
+    "whole_proposal_sha256": "357200daf1636bfaf1119445c7575e9e367543dba5d749076282cd55020af510",
+    "whole_audit_sha256": "cdf54e177812a257f160fc150d9d36ca255c35adfeca09bf618cc0aa73c09c60",
+    "proposal_sha256": "48ddfb2c3dd4912c21b99b0dd73225b90bb6d1d3061b6a4dc5efed534e84acdc",
+    "audit_sha256": "14e600c26f1e9d0a5c31c8df8f1b5d01164cc43eda1618f90d7e0c5a3dddd274"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

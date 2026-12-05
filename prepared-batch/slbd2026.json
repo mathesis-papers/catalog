@@ -1,0 +1,753 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "slbd2026",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23971326-a-kd-positive-counterexample-to-the-sld-conjecture-in-arxiv-2511-01996v2",
+  "revision": "59d3d9360cfe93137c5d093346b93b10496bfdf9",
+  "tree": "8430f480663d02fde94428e76dd225fbe1924f2c"
+ },
+ "archive_sha256": "9d85fec16d864e0a57e3fe851b8f59513cf6243eca9903e00173644161e8fcc3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23971326\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23971327\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19379, \"sha256\": \"9d85fec16d864e0a57e3fe851b8f59513cf6243eca9903e00173644161e8fcc3\", \"url\": \"/api/v1/collected-papers/slbd2026/files/source?version=2\"}, \"work\": \"slbd2026\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-b389a37f7a078bfeb39d20e3",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 4118..4312 sha256 f35cf2feb75a0d3a8e35610d29b3551b1d817521ea88cd22a795f59e83bd21da; quote_2: bytes 4435..4581 sha256 115f88f19d94629111c26ca28f1adead9a66144a37c982682a1ec778408b20e1; quote_3: bytes 3910..4069 sha256 a092f6fa4001a65779a43cb59a74934b9f8a220a6a35d53b2ed687cec0bdcbec"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Index set of `ℂ^9`: pairs `(u,v) ∈ 𝔽₃²` (source §2). -/\nabbrev KDIdx := ZMod 3 × ZMod 3\n\n/-- `ω = (-1 + i√3)/2` (source §2). -/\nnoncomputable def kdOmega : ℂ := (-1 + I * (Real.sqrt 3 : ℂ)) / 2\n\n/-- Transition matrix `F_{(u,v),(r,s)} = ⟨a_{u,v}, b_{r,s}⟩ = ω^{ur+vs}/3`; `A` is the\ncoordinate basis and `b_k` is the `k`-th column of `F` (source §2). -/\nnoncomputable def kdF : Matrix KDIdx KDIdx ℂ :=\n  fun x k => (1 / 3 : ℂ) * kdOmega ^ (x.1 * k.1 + x.2 * k.2).val\n\n/-- `P_{(u,v),(a,b)} = (1/3) 1_{v=b} ω^{v(u-a)}` (source eq. (projections)). -/\nnoncomputable def kdP : Matrix KDIdx KDIdx ℂ :=\n  fun x y => if x.2 = y.2 then (1 / 3 : ℂ) * kdOmega ^ (x.2 * (x.1 - y.1)).val else 0\n\n/-- `Q_{(u,v),(a,b)} = (1/3) 1_{u=a} ω^{u(b-v)}` (source eq. (projections)). -/\nnoncomputable def kdQ : Matrix KDIdx KDIdx ℂ :=\n  fun x y => if x.1 = y.1 then (1 / 3 : ℂ) * kdOmega ^ (x.1 * (y.2 - x.2)).val else 0\n\n/-- Left KD symbol `S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def kdSymbol (C : Matrix KDIdx KDIdx ℂ) (x k : KDIdx) : ℂ :=\n  (C * kdF) x k / kdF x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef KDReal (C : Matrix KDIdx KDIdx ℂ) : Prop :=\n  ∀ x k, (kdSymbol C x k).im = 0\n\n/-- KD-positive: every `q_C(x,k) = |⟨a_x,b_k⟩|^2 S_C(x,k)` is a nonnegative real\n(source §1). -/\ndef KDPositive (C : Matrix KDIdx KDIdx ℂ) : Prop :=\n  ∀ x k, (((Complex.normSq (kdF x k) : ℝ) : ℂ) * kdSymbol C x k).im = 0 ∧\n    0 ≤ (((Complex.normSq (kdF x k) : ℝ) : ℂ) * kdSymbol C x k).re\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef IsSLD (ρ X L : Matrix KDIdx KDIdx ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ lam : ℝ, -1 < lam →\n    let ρ : Matrix KDIdx KDIdx ℂ :=\n      ((1 / (9 + 3 * lam) : ℝ) : ℂ) • ((1 : Matrix KDIdx KDIdx ℂ) + (lam : ℂ) • kdP)\n    let X : Matrix KDIdx KDIdx ℂ := (1 / 2 : ℂ) • ((3 : ℂ) • kdQ - 1)\n    let H : Matrix KDIdx KDIdx ℂ := I • (kdP * kdQ - kdQ * kdP)\n    let L : Matrix KDIdx KDIdx ℂ := ((3 * lam / (2 + lam) : ℝ) : ℂ) • H\n    ρ.PosDef ∧ ρ.trace = 1 ∧ KDPositive ρ ∧\n    X.IsHermitian ∧ KDReal X ∧ L.IsHermitian ∧ KDReal L ∧\n    IsSLD ρ X L ∧ (∀ L' : Matrix KDIdx KDIdx ℂ, L'.IsHermitian → IsSLD ρ X L' → L' = L) ∧\n    (ρ * L * L).trace = ((2 * lam ^ 2 / ((2 + lam) * (3 + lam)) : ℝ) : ℂ)) ∧\n  -- λ = 1: eigenvalues 1/6 (multiplicity three) and 1/12 (multiplicity six)\n  ((((1 / 12 : ℝ) : ℂ) • ((1 : Matrix KDIdx KDIdx ℂ) + kdP)).charpoly =\n      (Polynomial.X - Polynomial.C ((1 / 6 : ℝ) : ℂ)) ^ 3 *\n      (Polynomial.X - Polynomial.C ((1 / 12 : ℝ) : ℂ)) ^ 6)\n",
+   "target_sha256": "25daeb0e321251b19bdba7a67234c7728d7d4ace6433169eefec0bfa06c5e3c9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "25daeb0e321251b19bdba7a67234c7728d7d4ace6433169eefec0bfa06c5e3c9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:22:44.620281476Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Index $\\mathbb C^9$ by $(u,v)\\in\\mathbb F_3^2$, with $\\omega=(-1+i\\sqrt3)/2$. Basis $A$ is the coordinate basis. Basis $B$ has $\\langle a_{u,v},b_{r,s}\\rangle=F_{(u,v),(r,s)}=\\omega^{ur+vs}/3$. $P_{(u,v),(a,b)}=\\tfrac13 1_{v=b}\\omega^{v(u-a)}$ and $Q_{(u,v),(a,b)}=\\tfrac13 1_{u=a}\\omega^{u(b-v)}$. Left KD symbol: $S_C(x,k)=\\langle a_x,Cb_k\\rangle/\\langle a_x,b_k\\rangle$. KD distribution: $q_C=|\\langle a_x,b_k\\rangle|^2S_C$. KD-real means every $S_C(x,k)$ is real. KD-positive means every $q_C(x,k)\\ge0$. SLD: $(L\\rho+\\rho L)/2=i[\\rho,X]$. QFI: $\\mathrm{Tr}(\\rho L^2)$. Family: $N_\\lambda=9+3\\lambda$, $\\rho_\\lambda=(I+\\lambda P)/N_\\lambda$, $X=(3Q-I)/2$, $H=i[P,Q]$, $L_\\lambda=3\\lambda H/(2+\\lambda)$.",
+     "domains": "$\\lambda\\in\\mathbb R$. All matrices are $9\\times9$ complex matrices indexed by $\\mathbb F_3^2$.",
+     "quantifiers": "For every real $\\lambda>-1$, the listed properties of $\\rho_\\lambda,X,L_\\lambda$ hold, and every Hermitian solution $L'$ of the SLD equation equals $L_\\lambda$. Separately, the $\\lambda=1$ eigenvalue statement holds.",
+     "assumptions": "$\\lambda>-1$.",
+     "conclusions": "$\\rho_\\lambda$ is positive definite with trace 1 (faithful density matrix) and KD-positive. $X$ and $L_\\lambda$ are Hermitian and KD-real. $L_\\lambda$ satisfies the SLD equation and is the unique (Hermitian) solution. $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=2\\lambda^2/((2+\\lambda)(3+\\lambda))$. At $\\lambda=1$ the QFI is $1/6$, and $\\rho_1$ has eigenvalue $1/6$ with multiplicity 3 and $1/12$ with multiplicity 6 (characteristic polynomial $(t-1/6)^3(t-1/12)^6$).",
+     "boundaries": "$\\lambda=-1$ is excluded (there $\\rho$ is singular). At $\\lambda=0$ the QFI is 0. The QFI is positive for every $\\lambda\\ne0$, $\\lambda>-1$.",
+     "nonvacuity": "$\\lambda=1$ is an explicit instance (the source counterexample, QFI 1/6). The hypothesis $\\lambda>-1$ is satisfiable.",
+     "why_useful": "Refutes the mixed-state KD-real SLD exclusion conjecture of arXiv:2511.01996v2 §6.3 with a strictly positive state and a strictly positive KD distribution.",
+     "prerequisites": "$P,Q$ are rank-3 orthogonal projections. Explicit KD symbols $S_P=1_{r=v}$, $S_Q=1_{s=-u}$, $S_{PQ}=\\omega^z/3$. The identity $PH+HP=H$. The traces $\\mathrm{Tr}H^2=4/3$ and $\\mathrm{Tr}(PH^2)=2/3$. Uniqueness of the SLD for faithful states."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A faithful KD-positive dimension-nine counterexample family with a KD-real SLD",
+     "statement": "Index $\\mathbb C^9$ by $(u,v)\\in\\mathbb F_3^2$ and let $\\omega=(-1+i\\sqrt3)/2$. Basis $A$ is the coordinate basis; basis $B$ is given by the transition matrix $\\langle a_{u,v},b_{r,s}\\rangle=F_{(u,v),(r,s)}=\\omega^{ur+vs}/3$. Let $P_{(u,v),(a,b)}=\\tfrac13 1_{v=b}\\omega^{v(u-a)}$ and $Q_{(u,v),(a,b)}=\\tfrac13 1_{u=a}\\omega^{u(b-v)}$ (rank-3 projections). For a matrix $C$ the left KD symbol is $S_C(x,k)=\\langle a_x,Cb_k\\rangle/\\langle a_x,b_k\\rangle$ and the KD distribution is $q_C=|\\langle a_x,b_k\\rangle|^2S_C$. $C$ is KD-real if every $S_C(x,k)$ is real, and a state is KD-positive if $q_\\rho(x,k)\\ge0$ for all $x,k$. An SLD $L$ for $(\\rho,X)$ solves $(L\\rho+\\rho L)/2=i[\\rho,X]$, and the QFI is $\\mathrm{Tr}(\\rho L^2)$. For real $\\lambda>-1$ put $N_\\lambda=9+3\\lambda$, $\\rho_\\lambda=(I+\\lambda P)/N_\\lambda$, $X=(3Q-I)/2$, $H=i[P,Q]$ and $L_\\lambda=3\\lambda H/(2+\\lambda)$. Then $\\rho_\\lambda$ is a positive definite, trace-one (faithful) density matrix and is KD-positive; $X$ and $L_\\lambda$ are Hermitian and KD-real; $L_\\lambda$ satisfies the SLD equation and is the only Hermitian solution; and $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=2\\lambda^2/((2+\\lambda)(3+\\lambda))$. In particular the QFI is positive for every $\\lambda\\neq0$ (and $0$ at $\\lambda=0$). At $\\lambda=1$ the QFI is $1/6$ and $\\rho_1$ has characteristic polynomial $(t-1/6)^3(t-1/12)^6$, i.e. eigenvalue $1/6$ with multiplicity 3 and $1/12$ with multiplicity 6.",
+     "motivation": "Spriet, Langrenez, Brummelhuis and De Bièvre conjectured that if a state and a phase generator are both KD-real, a KD-real SLD must have zero quantum Fisher information. Such a statement would mean KD-real data can never carry Fisher information that is invisible in the two original bases. This target refutes the conjecture with a state that is even strictly positive and KD-positive.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The refuted conjecture, and the SLD/QFI conventions, are from Spriet, Langrenez, Brummelhuis and De Bièvre, arXiv:2511.01996v2 (Symmetry 18 (2026) 1008), Section 6.3.",
+     "contribution": "The proof computes the KD symbols of $P$, $Q$ and $PQ$ explicitly from character sums over $\\mathbb F_3^2$, which shows that $\\rho_\\lambda$ and $X$ are KD-real/KD-positive and that $H$ is KD-real. The identity $PH+HP=H$ then shows that $L_\\lambda$ solves the SLD equation, and uniqueness follows from invertibility of the Jordan map for faithful states. The QFI follows from $\\mathrm{Tr}H^2=4/3$ and $\\mathrm{Tr}(PH^2)=2/3$."
+    },
+    "zh": {
+     "title": "具有 KD 实 SLD 的忠实 KD 正九维反例族",
+     "statement": "用 $(u,v)\\in\\mathbb F_3^2$ 标记 $\\mathbb C^9$ 的坐标,设 $\\omega=(-1+i\\sqrt3)/2$。基 $A$ 为坐标基;基 $B$ 由转移矩阵 $\\langle a_{u,v},b_{r,s}\\rangle=F_{(u,v),(r,s)}=\\omega^{ur+vs}/3$ 给出。令 $P_{(u,v),(a,b)}=\\tfrac13 1_{v=b}\\omega^{v(u-a)}$,$Q_{(u,v),(a,b)}=\\tfrac13 1_{u=a}\\omega^{u(b-v)}$(秩为 3 的投影)。对矩阵 $C$,左 KD 符号为 $S_C(x,k)=\\langle a_x,Cb_k\\rangle/\\langle a_x,b_k\\rangle$,KD 分布为 $q_C=|\\langle a_x,b_k\\rangle|^2S_C$。若所有 $S_C(x,k)$ 均为实数则称 $C$ 是 KD 实的;若对所有 $x,k$ 有 $q_\\rho(x,k)\\ge0$ 则称态 $\\rho$ 是 KD 正的。$(\\rho,X)$ 的 SLD $L$ 满足 $(L\\rho+\\rho L)/2=i[\\rho,X]$,QFI 为 $\\mathrm{Tr}(\\rho L^2)$。对实数 $\\lambda>-1$,令 $N_\\lambda=9+3\\lambda$,$\\rho_\\lambda=(I+\\lambda P)/N_\\lambda$,$X=(3Q-I)/2$,$H=i[P,Q]$,$L_\\lambda=3\\lambda H/(2+\\lambda)$。则 $\\rho_\\lambda$ 是正定、迹为 1 的(忠实)密度矩阵且是 KD 正的;$X$ 与 $L_\\lambda$ 是 Hermite 的且 KD 实;$L_\\lambda$ 满足 SLD 方程且是唯一的 Hermite 解;并且 $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=2\\lambda^2/((2+\\lambda)(3+\\lambda))$。特别地,对任意 $\\lambda\\neq0$ QFI 为正($\\lambda=0$ 时为 $0$)。当 $\\lambda=1$ 时 QFI 为 $1/6$,且 $\\rho_1$ 的特征多项式为 $(t-1/6)^3(t-1/12)^6$,即特征值 $1/6$ 重数为 3,$1/12$ 重数为 6。",
+     "motivation": "Spriet、Langrenez、Brummelhuis 与 De Bièvre 猜想:若态与相位生成元都是 KD 实的,则 KD 实的 SLD 必有零量子 Fisher 信息。这意味着 KD 实的数据不可能携带在两个原始基下不可见的 Fisher 信息。本目标用一个严格正且 KD 正的态否定了该猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。被否定的猜想及 SLD/QFI 的约定来自 Spriet、Langrenez、Brummelhuis 与 De Bièvre,arXiv:2511.01996v2(Symmetry 18 (2026) 1008)第 6.3 节。",
+     "contribution": "证明通过 $\\mathbb F_3^2$ 上的特征和显式计算 $P$、$Q$、$PQ$ 的 KD 符号,由此得出 $\\rho_\\lambda$ 与 $X$ 是 KD 实/KD 正的,且 $H$ 是 KD 实的。再由恒等式 $PH+HP=H$ 得知 $L_\\lambda$ 满足 SLD 方程,唯一性来自忠实态下 Jordan 映射的可逆性。QFI 由 $\\mathrm{Tr}H^2=4/3$ 与 $\\mathrm{Tr}(PH^2)=2/3$ 算出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The central result, but it needs the explicit Fourier-over-$\\mathbb F_3$ computations; the short exclusion lemma c5 is a gentler entry point.",
+     "zh": "这是核心结果,但需要 $\\mathbb F_3$ 上 Fourier 的显式计算;较短的排除引理 c5 是更容易的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions of ω=(-1+i√3)/2, F=ω^{ur+vs}/3, P=(1/3)1_{v=b}ω^{v(u-a)} and Q=(1/3)1_{u=a}ω^{u(b-v)} match eq. (projections) entry by entry. Using `.val` exponents is sound because ω³=1. The left symbol (C·F)_{xk}/F_{xk}, KD-real (im=0), KD-positive (q real and ≥0) and the SLD equation (1/2)(Lρ+ρL)=i(ρX−Xρ) match §1 and eq. (sld). ρ_λ=(I+λP)/(9+3λ), X=(3Q−I)/2 and L_λ=3λ/(2+λ)·i[P,Q] match eq. (family). The hypothesis λ>−1 and every conclusion (PosDef, trace 1, KD-positive, Hermitian and KD-real X and L, SLD, uniqueness, Tr(ρL²)=2λ²/((2+λ)(3+λ))) are present. I rechecked the QFI by hand: 9λ²/((2+λ)²(9+3λ))·(4/3+2λ/3) reduces to the stated value."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "8f85fcb33b439b415c20fcf6c66bfceb3f35d6f77ecd39a4e9a8a466328b35c5",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "ca00806fb436a22146ba9cacbdca854be264782d7d3fa5853893dd240035791b",
+    "audit_sha256": "a41806822d227b49768e7827d14041d088a98254a76ab02dea10b7953d47c597"
+   }
+  },
+  {
+   "id": "direct-65e04218b52234973222ab1f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 6938..7115 sha256 bf050628398833743787ca9cb226ce1c9fc8bc6af72570b231986c4a2e33797d; quote_2: bytes 7256..7565 sha256 dc0c9d18989de70a8a4bd6ddf62e7ea6c85f0f3095c24f22e92af535d27362d8"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- `ω = e^{2πi/n}` (source Corollary 2). -/\nnoncomputable def sqOmega (n : ℕ) : ℂ := Complex.exp (2 * Real.pi * I / n)\n\n/-- Transition matrix on `(ℤ/nℤ)²`: `F_{(u,v),(r,s)} = ω^{ur+vs}/n` (source §2 with `1/3`\nreplaced by `1/n`); `A` is the coordinate basis, `b_k` the `k`-th column of `F`. -/\nnoncomputable def sqF (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x k => (1 / n : ℂ) * sqOmega n ^ (x.1 * k.1 + x.2 * k.2).val\n\n/-- `P_{(u,v),(a,b)} = (1/n) 1_{v=b} ω^{v(u-a)}`. -/\nnoncomputable def sqP (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x y => if x.2 = y.2 then (1 / n : ℂ) * sqOmega n ^ (x.2 * (x.1 - y.1)).val else 0\n\n/-- `Q_{(u,v),(a,b)} = (1/n) 1_{u=a} ω^{u(b-v)}`. -/\nnoncomputable def sqQ (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x y => if x.1 = y.1 then (1 / n : ℂ) * sqOmega n ^ (x.1 * (y.2 - x.2)).val else 0\n\n/-- Left KD symbol `S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def sqSymbol (n : ℕ) [NeZero n] (C : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ)\n    (x k : ZMod n × ZMod n) : ℂ :=\n  (C * sqF n) x k / sqF n x k\n\n/-- KD-real (source §1). -/\ndef SqKDReal (n : ℕ) [NeZero n] (C : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ) : Prop :=\n  ∀ x k, (sqSymbol n C x k).im = 0\n\n/-- KD-positive: `q_C(x,k) = |⟨a_x,b_k⟩|^2 S_C(x,k) ≥ 0` (source §1). -/\ndef SqKDPositive (n : ℕ) [NeZero n] (C : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ) : Prop :=\n  ∀ x k, (0 : ℂ) ≤ ((Complex.normSq (sqF n x k) : ℝ) : ℂ) * sqSymbol n C x k\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef SqIsSLD {ι : Type} [Fintype ι] [DecidableEq ι] (ρ X L : Matrix ι ι ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) [NeZero n], 2 ≤ n → ∀ lam : ℝ, -1 < lam →\n    let ρ : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n      ((1 / ((n : ℝ) ^ 2 + n * lam) : ℝ) : ℂ) • (1 + (lam : ℂ) • sqP n)\n    let X : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n      ((1 / ((n : ℝ) - 1) : ℝ) : ℂ) • ((n : ℂ) • sqQ n - 1)\n    let L : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n      ((2 * n * lam / (((n : ℝ) - 1) * (2 + lam)) : ℝ) : ℂ) •\n        (I • (sqP n * sqQ n - sqQ n * sqP n))\n    let qfi : ℝ := 4 * ((n : ℝ) - (Nat.gcd 2 n : ℝ)) * lam ^ 2 /\n      (((n : ℝ) - 1) ^ 2 * (2 + lam) * (n + lam))\n    ρ.PosDef ∧ ρ.trace = 1 ∧ SqKDPositive n ρ ∧\n    X.IsHermitian ∧ SqKDReal n X ∧ L.IsHermitian ∧ SqKDReal n L ∧\n    SqIsSLD ρ X L ∧\n    (ρ * L * L).trace = (qfi : ℂ) ∧\n    ((3 ≤ n ∧ lam ≠ 0) → 0 < qfi) ∧\n    (n % 2 = 1 → qfi = 4 * lam ^ 2 / (((n : ℝ) - 1) * (2 + lam) * (n + lam))) ∧\n    (n = 2 → qfi = 0)\n",
+   "target_sha256": "1132c3e2645aa195b9edfa0ff40d80d310aed8692e6489fc138aacda9bd736ac",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1132c3e2645aa195b9edfa0ff40d80d310aed8692e6489fc138aacda9bd736ac",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:22:55.898152381Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Labels are in $\\mathbb Z/n\\mathbb Z$, with $\\omega=e^{2\\pi i/n}$. $F_{(u,v),(r,s)}=\\omega^{ur+vs}/n$, $P_{(u,v),(a,b)}=\\tfrac1n1_{v=b}\\omega^{v(u-a)}$, $Q_{(u,v),(a,b)}=\\tfrac1n1_{u=a}\\omega^{u(b-v)}$. $\\rho_\\lambda=(I+\\lambda P)/(n^2+n\\lambda)$, $X=(nQ-I)/(n-1)$, $L_\\lambda=\\frac{2n\\lambda}{(n-1)(2+\\lambda)}i[P,Q]$. KD symbol, KD-real, KD-positive, SLD and QFI are as in c1. $g=\\gcd(2,n)$.",
+     "domains": "$n\\in\\mathbb N$ and $\\lambda\\in\\mathbb R$. Matrices are complex, indexed by $(\\mathbb Z/n)^2$.",
+     "quantifiers": "For all $n\\ge2$ and all real $\\lambda>-1$.",
+     "assumptions": "$n\\ge2$ and $\\lambda>-1$.",
+     "conclusions": "$\\rho_\\lambda$ is positive definite with trace 1 and KD-positive. $X$ and $L_\\lambda$ are Hermitian and KD-real. $L_\\lambda$ satisfies the SLD equation. $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=4(n-g)\\lambda^2/((n-1)^2(2+\\lambda)(n+\\lambda))$. This value is positive when $n\\ge3$ and $\\lambda\\ne0$. For odd $n$ it equals $4\\lambda^2/((n-1)(2+\\lambda)(n+\\lambda))$. For $n=2$ it is 0.",
+     "boundaries": "$n=2$ is included but gives QFI 0. $\\lambda=-1$ is excluded. $\\lambda=0$ gives QFI 0.",
+     "nonvacuity": "For example $n=3$, $\\lambda=1$ recovers Theorem 1 (QFI 1/6). The source also checks $n=2,4,6$ exactly in verify.py.",
+     "why_useful": "Gives counterexamples to the conjecture in every square dimension $n^2$, $n\\ge3$, including even $n$.",
+     "prerequisites": "Character orthogonality, the KD symbols of $P,Q,PQ$, $\\mathrm{Tr}(PQPQ)=g/n$, $PH+HP=H$, and the method of Theorem 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexamples in every square dimension $n^2$, $n\\ge3$",
+     "statement": "Let $n\\ge2$, $g=\\gcd(2,n)$, labels in $\\mathbb Z/n$, $\\omega=e^{2\\pi i/n}$, and index $\\mathbb C^{n^2}$ by $(u,v)\\in(\\mathbb Z/n)^2$. Take $F_{(u,v),(r,s)}=\\omega^{ur+vs}/n$, $P_{(u,v),(a,b)}=\\tfrac1n1_{v=b}\\omega^{v(u-a)}$, $Q_{(u,v),(a,b)}=\\tfrac1n1_{u=a}\\omega^{u(b-v)}$. KD symbol, KD-real, KD-positive, SLD and QFI are defined as in c1. For real $\\lambda>-1$ put $\\rho_\\lambda=(I+\\lambda P)/(n^2+n\\lambda)$, $X=(nQ-I)/(n-1)$ and $L_\\lambda=\\frac{2n\\lambda}{(n-1)(2+\\lambda)}\\,i[P,Q]$. Then $\\rho_\\lambda$ is a positive definite trace-one KD-positive state, $X$ and $L_\\lambda$ are Hermitian and KD-real, $L_\\lambda$ satisfies the SLD equation, and $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=\\dfrac{4(n-g)\\lambda^2}{(n-1)^2(2+\\lambda)(n+\\lambda)}$. This is positive when $n\\ge3$ and $\\lambda\\ne0$; for odd $n$ it equals $\\dfrac{4\\lambda^2}{(n-1)(2+\\lambda)(n+\\lambda)}$; for $n=2$ it is $0$.",
+     "motivation": "A single dimension-nine counterexample leaves open whether the failure of the conjecture is an accident of $\\mathbb F_3$. This corollary shows the mechanism works uniformly in all square dimensions, including even $n$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), as a generalization of their dimension-nine theorem (c1). The conjecture is from Spriet, Langrenez, Brummelhuis and De Bièvre.",
+     "contribution": "The proof repeats the method of c1 with $\\mathbb Z/n$ in place of $\\mathbb F_3$: character orthogonality gives the KD symbols of $P$, $Q$, $PQ$, and $PH+HP=H$ gives the SLD. The QFI additionally uses $\\mathrm{Tr}(PQPQ)=g/n$, which is where the parity of $n$ enters through $\\gcd(2,n)$. The formula was also checked exactly for $n=2,4,6$ in the source's verification script."
+    },
+    "zh": {
+     "title": "每个平方维数 $n^2$($n\\ge3$)中的反例",
+     "statement": "设 $n\\ge2$,$g=\\gcd(2,n)$,标签取自 $\\mathbb Z/n$,$\\omega=e^{2\\pi i/n}$,用 $(u,v)\\in(\\mathbb Z/n)^2$ 标记 $\\mathbb C^{n^2}$。取 $F_{(u,v),(r,s)}=\\omega^{ur+vs}/n$,$P_{(u,v),(a,b)}=\\tfrac1n1_{v=b}\\omega^{v(u-a)}$,$Q_{(u,v),(a,b)}=\\tfrac1n1_{u=a}\\omega^{u(b-v)}$。KD 符号、KD 实、KD 正、SLD 与 QFI 的定义同 c1。对实数 $\\lambda>-1$,令 $\\rho_\\lambda=(I+\\lambda P)/(n^2+n\\lambda)$,$X=(nQ-I)/(n-1)$,$L_\\lambda=\\frac{2n\\lambda}{(n-1)(2+\\lambda)}\\,i[P,Q]$。则 $\\rho_\\lambda$ 是正定、迹为 1 的 KD 正态,$X$ 与 $L_\\lambda$ 是 Hermite 的且 KD 实,$L_\\lambda$ 满足 SLD 方程,且 $\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)=\\dfrac{4(n-g)\\lambda^2}{(n-1)^2(2+\\lambda)(n+\\lambda)}$。当 $n\\ge3$ 且 $\\lambda\\ne0$ 时该值为正;$n$ 为奇数时它等于 $\\dfrac{4\\lambda^2}{(n-1)(2+\\lambda)(n+\\lambda)}$;$n=2$ 时为 $0$。",
+     "motivation": "单个九维反例并不能说明猜想的失败是否只是 $\\mathbb F_3$ 的偶然现象。该推论表明这一机制在所有平方维数(包括偶数 $n$)中一致地成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,是其九维定理(c1)的推广。猜想来自 Spriet、Langrenez、Brummelhuis 与 De Bièvre。",
+     "contribution": "证明以 $\\mathbb Z/n$ 代替 $\\mathbb F_3$,重复 c1 的方法:特征标正交性给出 $P$、$Q$、$PQ$ 的 KD 符号,$PH+HP=H$ 给出 SLD。QFI 还用到 $\\mathrm{Tr}(PQPQ)=g/n$,$n$ 的奇偶性正是通过 $\\gcd(2,n)$ 进入公式。原文的验证脚本还对 $n=2,4,6$ 做了精确验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct generalization of c1 whose proof follows the same computation with more bookkeeping.",
+     "zh": "是 c1 的直接推广,证明沿用同一计算,只是记号更繁琐。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b389a37f7a078bfeb39d20e3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies n≥2 and λ>−1. It uses ω=exp(2πi/n) and F,P,Q with 1/n. ρ_λ=(I+λP)/(n²+nλ), X=(nQ−I)/(n−1) and L_λ=2nλ/((n−1)(2+λ))·i[P,Q] are all computed in ℝ/ℂ, so there is no truncated subtraction. It asserts faithfulness, normalization, KD-positivity, KD-reality and Hermiticity of X and L, the SLD equation, and Tr(ρL²)=4(n−g)λ²/((n−1)²(2+λ)(n+λ)) with g=gcd(2,n) cast to ℝ. It also includes the three trailing claims: positive for n≥3 and λ≠0; the odd-n reduction (n%2=1); vanishing at n=2. I checked the formula independently from Tr H²=2(n−g)/n and Tr(PH²)=(n−g)/n. Omitting uniqueness is faithful, because the corollary statement does not claim it."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "6dc8e2ae1675579927690868bda150266c121a7fe0073b147cfab4f448e8cb4b",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "a218ade29d1ba96a3ba49ee39897f2b56add60b8997ed815c9dce796e816865c",
+    "audit_sha256": "630accca4f78eaf8bf1e7d539cc70631576b0a700c1cea2617db106d23a20398"
+   }
+  },
+  {
+   "id": "direct-847b526b41d3545c8f6fb03f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 8774..9143 sha256 deeee5d8ad3e2437fdd52949e98d754af629449dbaaa871921100a118b71d81b"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Index set of `ℂ^9`: pairs `(u,v) ∈ 𝔽₃²` (source §2). -/\nabbrev KDIdx := ZMod 3 × ZMod 3\n\n/-- `ω = (-1 + i√3)/2` (source §2). -/\nnoncomputable def kdOmega : ℂ := (-1 + I * (Real.sqrt 3 : ℂ)) / 2\n\n/-- Transition matrix `F_{(u,v),(r,s)} = ⟨a_{u,v}, b_{r,s}⟩ = ω^{ur+vs}/3`; `A` is the\ncoordinate basis and `b_k` is the `k`-th column of `F` (source §2). -/\nnoncomputable def kdF : Matrix KDIdx KDIdx ℂ :=\n  fun x k => (1 / 3 : ℂ) * kdOmega ^ (x.1 * k.1 + x.2 * k.2).val\n\n/-- `P_{(u,v),(a,b)} = (1/3) 1_{v=b} ω^{v(u-a)}` (source eq. (projections)). -/\nnoncomputable def kdP : Matrix KDIdx KDIdx ℂ :=\n  fun x y => if x.2 = y.2 then (1 / 3 : ℂ) * kdOmega ^ (x.2 * (x.1 - y.1)).val else 0\n\n/-- `Q_{(u,v),(a,b)} = (1/3) 1_{u=a} ω^{u(b-v)}` (source eq. (projections)). -/\nnoncomputable def kdQ : Matrix KDIdx KDIdx ℂ :=\n  fun x y => if x.1 = y.1 then (1 / 3 : ℂ) * kdOmega ^ (x.1 * (y.2 - x.2)).val else 0\n\n/-- Left KD symbol `S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def kdSymbol (C : Matrix KDIdx KDIdx ℂ) (x k : KDIdx) : ℂ :=\n  (C * kdF) x k / kdF x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef KDReal (C : Matrix KDIdx KDIdx ℂ) : Prop :=\n  ∀ x k, (kdSymbol C x k).im = 0\n\n/-- KD-positive: every `q_C(x,k) = |⟨a_x,b_k⟩|^2 S_C(x,k)` is a nonnegative real\n(source §1). -/\ndef KDPositive (C : Matrix KDIdx KDIdx ℂ) : Prop :=\n  ∀ x k, (0 : ℂ) ≤ ((Complex.normSq (kdF x k) : ℝ) : ℂ) * kdSymbol C x k\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef IsSLD (ρ X L : Matrix KDIdx KDIdx ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\n/-- `σ_t = (t/3) P + ((1-t)/6)(I - P)` (source Corollary 3). -/\nnoncomputable def kdSigma (t : ℝ) : Matrix KDIdx KDIdx ℂ :=\n  ((t / 3 : ℝ) : ℂ) • kdP + (((1 - t) / 6 : ℝ) : ℂ) • (1 - kdP)\n\n/-- `M_t = 3(3t-1)/(1+t) · H`, `H = i[P,Q]` (source Corollary 3, eq. (family)). -/\nnoncomputable def kdM (t : ℝ) : Matrix KDIdx KDIdx ℂ :=\n  ((3 * (3 * t - 1) / (1 + t) : ℝ) : ℂ) • (I • (kdP * kdQ - kdQ * kdP))\n\n/-- `X = (3Q - I)/2` (source eq. (family)). -/\nnoncomputable def kdX : Matrix KDIdx KDIdx ℂ := (1 / 2 : ℂ) • ((3 : ℂ) • kdQ - 1)\n\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℝ, 0 ≤ t → t ≤ 1 →\n    (kdSigma t).PosSemidef ∧ (kdSigma t).trace = 1 ∧ KDPositive (kdSigma t) ∧\n    (kdM t).IsHermitian ∧ KDReal (kdM t) ∧ IsSLD (kdSigma t) kdX (kdM t) ∧\n    (kdSigma t * kdM t * kdM t).trace = (((3 * t - 1) ^ 2 / (1 + t) : ℝ) : ℂ) ∧\n    ((kdSigma t).PosDef ↔ (0 < t ∧ t < 1))) ∧\n  (kdSigma 0).rank = 6 ∧ (kdSigma 1).rank = 3 ∧\n  (kdSigma 0 * kdM 0 * kdM 0).trace = 1 ∧ (kdSigma 1 * kdM 1 * kdM 1).trace = 2 ∧\n  (kdSigma 0).rank ≠ 1 ∧ (kdSigma 1).rank ≠ 1\n",
+   "target_sha256": "c32696039dacf0d2bb7b9bf0718e0253a7c8a81e1a3748741ba60ea41a9a21f9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c32696039dacf0d2bb7b9bf0718e0253a7c8a81e1a3748741ba60ea41a9a21f9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:05.568293204Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$P,Q,H=i[P,Q]$, $X=(3Q-I)/2$, $F$, the KD symbol, KD-real, KD-positive and SLD are as in c1 (dimension nine). $\\sigma_t=\\frac t3P+\\frac{1-t}6(I-P)$ and $M_t=\\frac{3(3t-1)}{1+t}H$.",
+     "domains": "$t\\in\\mathbb R$ with $0\\le t\\le1$. Matrices are $9\\times9$ complex.",
+     "quantifiers": "For all $t\\in[0,1]$, plus explicit statements at $t=0$ and $t=1$.",
+     "assumptions": "$0\\le t\\le1$.",
+     "conclusions": "$\\sigma_t$ is positive semidefinite with trace 1 and KD-positive. $M_t$ is Hermitian, KD-real, and satisfies the SLD equation for $(\\sigma_t,X)$. $\\mathrm{Tr}(\\sigma_tM_t^2)=(3t-1)^2/(1+t)$. $\\sigma_t$ is positive definite iff $0<t<1$. $\\mathrm{rank}\\,\\sigma_0=6$ and $\\mathrm{rank}\\,\\sigma_1=3$. The QFI equals 1 at $t=0$ and 2 at $t=1$. Neither endpoint has rank 1 (neither is pure).",
+     "boundaries": "Both endpoints $t=0,1$ are included. There the state is singular and $M_t$ is one SLD, not necessarily the unique one. $t=1/3$ gives QFI 0.",
+     "nonvacuity": "Every $t\\in[0,1]$ is an instance. The source checks both endpoints exactly.",
+     "why_useful": "Shows that the counterexample persists to singular mixed (non-faithful, non-pure) states, with QFI up to 2.",
+     "prerequisites": "$PH+HP=H$, $\\mathrm{Tr}H^2=4/3$, $\\mathrm{Tr}(PH^2)=2/3$, and the symbol of $P$ (c1). For $t<1$ the family coincides with Theorem 1 at $\\lambda=(3t-1)/(1-t)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A closed dimension-nine segment of counterexamples, including singular mixed endpoints",
+     "statement": "In the dimension-nine setting of c1 (same $P,Q,H=i[P,Q]$, $X=(3Q-I)/2$), for $t\\in[0,1]$ put $\\sigma_t=\\frac t3P+\\frac{1-t}6(I-P)$ and $M_t=\\frac{3(3t-1)}{1+t}H$. Then $\\sigma_t$ is a positive semidefinite, trace-one, KD-positive state; $M_t$ is Hermitian, KD-real and satisfies the SLD equation for $(\\sigma_t,X)$; and $\\mathrm{Tr}(\\sigma_tM_t^2)=(3t-1)^2/(1+t)$. The state $\\sigma_t$ is positive definite iff $0<t<1$. At the endpoints, $\\mathrm{rank}\\,\\sigma_0=6$ and $\\mathrm{rank}\\,\\sigma_1=3$, with QFI $1$ at $t=0$ and $2$ at $t=1$; neither endpoint is pure (rank $\\ne1$). Here $M_t$ is an SLD, not claimed to be unique at the singular endpoints.",
+     "motivation": "The conjecture concerns all mixed KD-real states, not only faithful ones. This shows the failure persists up to the boundary of state space, with non-faithful, non-pure states and QFI up to 2.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), extending their dimension-nine theorem (c1).",
+     "contribution": "For $t<1$ this is the c1 family reparametrized by $\\lambda=(3t-1)/(1-t)$. The SLD equation and QFI follow from the same identities $PH+HP=H$, $\\mathrm{Tr}H^2=4/3$, $\\mathrm{Tr}(PH^2)=2/3$, and these still hold at the endpoints, where $\\sigma_t$ is singular, by direct verification. The ranks are read off from the spectral form of $\\sigma_t$."
+    },
+    "zh": {
+     "title": "包含奇异混合端点的九维闭区间反例",
+     "statement": "在 c1 的九维设定下(相同的 $P,Q$,$H=i[P,Q]$,$X=(3Q-I)/2$),对 $t\\in[0,1]$ 令 $\\sigma_t=\\frac t3P+\\frac{1-t}6(I-P)$,$M_t=\\frac{3(3t-1)}{1+t}H$。则 $\\sigma_t$ 是半正定、迹为 1 的 KD 正态;$M_t$ 是 Hermite 的、KD 实的,并满足 $(\\sigma_t,X)$ 的 SLD 方程;且 $\\mathrm{Tr}(\\sigma_tM_t^2)=(3t-1)^2/(1+t)$。$\\sigma_t$ 正定当且仅当 $0<t<1$。在端点处,$\\mathrm{rank}\\,\\sigma_0=6$,$\\mathrm{rank}\\,\\sigma_1=3$,QFI 在 $t=0$ 时为 $1$、在 $t=1$ 时为 $2$;两个端点都不是纯态(秩 $\\ne1$)。这里 $M_t$ 是一个 SLD,在奇异端点处不声称其唯一。",
+     "motivation": "该猜想针对所有 KD 实混合态,而不仅是忠实态。这说明反例可以延伸到态空间边界,包括非忠实、非纯的态,QFI 最大可达 2。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,扩展了其九维定理(c1)。",
+     "contribution": "当 $t<1$ 时这就是 c1 的族,参数换为 $\\lambda=(3t-1)/(1-t)$。SLD 方程与 QFI 来自同样的恒等式 $PH+HP=H$、$\\mathrm{Tr}H^2=4/3$、$\\mathrm{Tr}(PH^2)=2/3$,在 $\\sigma_t$ 奇异的端点处这些恒等式仍成立,可直接验证。秩由 $\\sigma_t$ 的谱形式读出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short extension of c1 once its identities are known.",
+     "zh": "掌握 c1 的恒等式后,这是一个简短的扩展。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b389a37f7a078bfeb39d20e3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "σ_t=(t/3)P+((1−t)/6)(I−P) and M_t=3(3t−1)/(1+t)·i[P,Q] are defined exactly as in the corollary, with the same X=(3Q−I)/2. For all t∈[0,1] the statement asserts PSD, trace 1, KD-positive, M_t Hermitian and KD-real, the SLD equation, QFI (3t−1)²/(1+t), and faithfulness ⇔ 0<t<1. It adds the endpoint ranks 6 and 3 and the QFI values 1 and 2. I verified the SLD coefficient by hand: ((1+t)/12)M = ((3t−1)/4)H. I also verified the QFI c²(1+t)/9 = (3t−1)²/(1+t)."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "6e0cad754123b3010f68031bd6a4aa1969c83a151c3be3cfd5c18a4a08172110",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "7d31e70a5dafaddc64ac7e13ca0aa4e4dc50db29451bbb23505a68b56be14a34",
+    "audit_sha256": "9d29d70dcf5510ea0e1d1d0480c923382814bba8ea3034f84af5c7c75697202f"
+   }
+  },
+  {
+   "id": "direct-613bb95d196d2c9cae1d8244",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 9729..10056 sha256 e8d43c0069d5f2b8ad73c3ea84c8a7eb3d643e6269749d89c061d557208df64f; quote_2: bytes 2573..2650 sha256 85102f4238b44b372101e3138624e2737ec33792198df0456da32cd580891f56"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- `ω = e^{2πi/n}` (source Corollary 2). -/\nnoncomputable def sqOmega (n : ℕ) : ℂ := Complex.exp (2 * Real.pi * I / n)\n\n/-- Transition matrix on `(ℤ/nℤ)²`: `F_{(u,v),(r,s)} = ω^{ur+vs}/n` (source §2 with `1/3`\nreplaced by `1/n`); `A` is the coordinate basis, `b_k` the `k`-th column of `F`. -/\nnoncomputable def sqF (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x k => (1 / n : ℂ) * sqOmega n ^ (x.1 * k.1 + x.2 * k.2).val\n\n/-- `P_{(u,v),(a,b)} = (1/n) 1_{v=b} ω^{v(u-a)}`. -/\nnoncomputable def sqP (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x y => if x.2 = y.2 then (1 / n : ℂ) * sqOmega n ^ (x.2 * (x.1 - y.1)).val else 0\n\n/-- `Q_{(u,v),(a,b)} = (1/n) 1_{u=a} ω^{u(b-v)}`. -/\nnoncomputable def sqQ (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  fun x y => if x.1 = y.1 then (1 / n : ℂ) * sqOmega n ^ (x.1 * (y.2 - x.2)).val else 0\n\n/-- `ρ_λ = (I + λP)/(n² + nλ)` (source Corollary 2). -/\nnoncomputable def sqRho (n : ℕ) [NeZero n] (lam : ℝ) :\n    Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  ((1 / ((n : ℝ) ^ 2 + n * lam) : ℝ) : ℂ) • (1 + (lam : ℂ) • sqP n)\n\n/-- `X = (nQ - I)/(n-1)` (source Corollary 2). -/\nnoncomputable def sqX (n : ℕ) [NeZero n] : Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  ((1 / ((n : ℝ) - 1) : ℝ) : ℂ) • ((n : ℂ) • sqQ n - 1)\n\n/-- `L_λ = 2nλ/((n-1)(2+λ)) · i[P,Q]` (source Corollary 2). -/\nnoncomputable def sqL (n : ℕ) [NeZero n] (lam : ℝ) :\n    Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  ((2 * n * lam / (((n : ℝ) - 1) * (2 + lam)) : ℝ) : ℂ) • (I • (sqP n * sqQ n - sqQ n * sqP n))\n\n/-- Phase-evolved state `ρ(θ) = e^{-iθX} ρ e^{iθX}` (source §1). -/\nnoncomputable def sqRhoTheta (n : ℕ) [NeZero n] (lam θ : ℝ) :\n    Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ :=\n  NormedSpace.exp ((-(θ : ℂ) * I) • sqX n) * sqRho n lam * NormedSpace.exp (((θ : ℂ) * I) • sqX n)\n\n/-- Outcome probability in basis `A` (coordinate basis): `⟨a_x, ρ(θ) a_x⟩`. -/\nnoncomputable def probA (n : ℕ) [NeZero n] (lam : ℝ) (x : ZMod n × ZMod n) (θ : ℝ) : ℝ :=\n  (sqRhoTheta n lam θ x x).re\n\n/-- Outcome probability in basis `B` (columns of `F`): `⟨b_k, ρ(θ) b_k⟩`. -/\nnoncomputable def probB (n : ℕ) [NeZero n] (lam : ℝ) (k : ZMod n × ZMod n) (θ : ℝ) : ℝ :=\n  ((sqF n)ᴴ * sqRhoTheta n lam θ * sqF n) k k |>.re\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) [NeZero n], 2 ≤ n → ∀ lam : ℝ, -1 < lam →\n    -- both original-basis distributions are uniform at θ = 0 with zero θ-derivative there\n    (∀ x, probA n lam x 0 = 1 / (n : ℝ) ^ 2 ∧ HasDerivAt (probA n lam x) 0 0) ∧\n    (∀ k, probB n lam k 0 = 1 / (n : ℝ) ^ 2 ∧ HasDerivAt (probB n lam k) 0 0) ∧\n    -- both classical Fisher informations vanish\n    (∑ x, (deriv (probA n lam x) 0) ^ 2 / probA n lam x 0 = 0) ∧\n    (∑ k, (deriv (probB n lam k) 0) ^ 2 / probB n lam k 0 = 0) ∧\n    -- measuring the spectral projections of the SLD attains the QFI, positive for n ≥ 3, λ ≠ 0\n    (∀ (m : ℕ) (E : Fin m → Matrix (ZMod n × ZMod n) (ZMod n × ZMod n) ℂ) (ℓ : Fin m → ℝ),\n      (∀ j, (E j).IsHermitian ∧ E j * E j = E j ∧ E j ≠ 0) →\n      ∑ j, E j = 1 →\n      (∀ j, sqL n lam * E j = (ℓ j : ℂ) • E j) →\n      Function.Injective ℓ →\n      (∑ j, (deriv (fun θ => (E j * sqRhoTheta n lam θ).trace.re) 0) ^ 2 /\n          (E j * sqRho n lam).trace.re =\n        (sqRho n lam * sqL n lam * sqL n lam).trace.re) ∧\n      ((3 ≤ n ∧ lam ≠ 0) →\n        0 < ∑ j, (deriv (fun θ => (E j * sqRhoTheta n lam θ).trace.re) 0) ^ 2 /\n          (E j * sqRho n lam).trace.re))\n",
+   "target_sha256": "dc38b58f2a47d5aaf60ac1f99b5b83a07192b276af401d4c0bfdc9a5e905eae6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "dc38b58f2a47d5aaf60ac1f99b5b83a07192b276af401d4c0bfdc9a5e905eae6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:15.972031463Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The square family $\\rho_\\lambda,X,L_\\lambda,F$ is as in c2. $\\rho(\\theta)=e^{-i\\theta X}\\rho_\\lambda e^{i\\theta X}$. Original-basis distributions: $p_A(x,\\theta)=\\langle a_x,\\rho(\\theta)a_x\\rangle$ and $p_B(k,\\theta)=\\langle b_k,\\rho(\\theta)b_k\\rangle$. The classical Fisher information of a measurement with outcome probabilities $p_j(\\theta)$ at $\\theta=0$ is $\\sum_j \\dot p_j(0)^2/p_j(0)$. The spectral projections of $L$ are the orthogonal projections $E_j$ onto its eigenspaces for distinct eigenvalues $\\ell_j$, with $\\sum_jE_j=I$; their outcome probabilities are $p_j(\\theta)=\\mathrm{Tr}(E_j\\rho(\\theta))$.",
+     "domains": "$n\\in\\mathbb N$, $\\lambda,\\theta\\in\\mathbb R$; for the spectral measurement, $m\\in\\mathbb N$ projections $E_j$ and real eigenvalues $\\ell_j$.",
+     "quantifiers": "For all $n\\ge2$ and $\\lambda>-1$: properties of both basis distributions, then for every spectral resolution $(E_j,\\ell_j)$ of $L_\\lambda$, the Fisher-information identity.",
+     "assumptions": "$n\\ge2$ and $\\lambda>-1$. For the last part, $(E_j)$ is a family of nonzero orthogonal projections summing to $I$ with $L_\\lambda E_j=\\ell_jE_j$ and distinct $\\ell_j$. Positivity of the QFI additionally needs $n\\ge3$ and $\\lambda\\ne0$.",
+     "conclusions": "$p_A(x,0)=p_B(k,0)=1/n^2$ for all $x,k$. $\\frac{d}{d\\theta}p_A(x,\\theta)|_0=\\frac d{d\\theta}p_B(k,\\theta)|_0=0$. Both classical Fisher informations $\\sum\\dot p^2/p$ are 0. The SLD spectral measurement has Fisher information $\\sum_j\\dot p_j(0)^2/p_j(0)=\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)$, which is positive when $n\\ge3$ and $\\lambda\\ne0$.",
+     "boundaries": "$n=2$ is included (the QFI is then 0). $\\theta=0$ is the evaluation point.",
+     "nonvacuity": "$n=3$, $\\lambda=1$. The spectral resolution of the Hermitian $L_\\lambda$ always exists.",
+     "why_useful": "Shows the KD-real SLD gives a KD-real observable whose measurement achieves the QFI, while the two original bases give zero Fisher information; this is consistent with source Proposition 6.3.",
+     "prerequisites": "Corollary 2 (c2) for the family, the SLD equation and the QFI. Diagonals of $P$, $PQ$ and $QP$ in both bases. Faithfulness of $\\rho_\\lambda$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Original-basis measurements carry no Fisher information, while the SLD spectral measurement attains the QFI",
+     "statement": "Take the square family of c2 for $n\\ge2$, $\\lambda>-1$, and let $\\rho(\\theta)=e^{-i\\theta X}\\rho_\\lambda e^{i\\theta X}$. Let $p_A(x,\\theta)=\\langle a_x,\\rho(\\theta)a_x\\rangle$ and $p_B(k,\\theta)=\\langle b_k,\\rho(\\theta)b_k\\rangle$ be the outcome distributions in the two original bases. Then $p_A(x,0)=p_B(k,0)=1/n^2$ for all $x,k$, and $\\frac{d}{d\\theta}p_A(x,\\theta)|_{\\theta=0}=\\frac{d}{d\\theta}p_B(k,\\theta)|_{\\theta=0}=0$, so both classical Fisher informations $\\sum_j\\dot p_j(0)^2/p_j(0)$ vanish. Moreover, if $E_j$ are the spectral projections of $L_\\lambda$ (orthogonal projections onto its eigenspaces for distinct eigenvalues, summing to $I$) and $p_j(\\theta)=\\mathrm{Tr}(E_j\\rho(\\theta))$, then $\\sum_j\\dot p_j(0)^2/p_j(0)=\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)$, which is positive when $n\\ge3$ and $\\lambda\\ne0$.",
+     "motivation": "A KD-real SLD is an observable one can measure. This shows the counterexamples are physically meaningful: the information is invisible to both original bases yet is recovered by measuring the SLD, consistent with Proposition 6.3 of the source paper.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It is related to Proposition 6.3 of Spriet, Langrenez, Brummelhuis and De Bièvre.",
+     "contribution": "The diagonals of $P$, $PQ$, $QP$ in both bases are constant, which makes both original-basis distributions uniform with vanishing first-order variation under the generator $X$. For the spectral measurement, the SLD equation turns $\\dot p_j(0)$ into $\\ell_j\\mathrm{Tr}(E_j\\rho)$-type terms, and summing gives exactly $\\mathrm{Tr}(\\rho L^2)$ by the standard SLD argument. Positivity then comes from c2."
+    },
+    "zh": {
+     "title": "原始基下的测量不含 Fisher 信息,而 SLD 谱测量达到 QFI",
+     "statement": "取 c2 中 $n\\ge2$、$\\lambda>-1$ 的平方维族,令 $\\rho(\\theta)=e^{-i\\theta X}\\rho_\\lambda e^{i\\theta X}$。设 $p_A(x,\\theta)=\\langle a_x,\\rho(\\theta)a_x\\rangle$,$p_B(k,\\theta)=\\langle b_k,\\rho(\\theta)b_k\\rangle$ 为在两个原始基下的测量结果分布。则对所有 $x,k$ 有 $p_A(x,0)=p_B(k,0)=1/n^2$,且 $\\frac{d}{d\\theta}p_A(x,\\theta)|_{\\theta=0}=\\frac{d}{d\\theta}p_B(k,\\theta)|_{\\theta=0}=0$,因此两个经典 Fisher 信息 $\\sum_j\\dot p_j(0)^2/p_j(0)$ 都为零。此外,设 $E_j$ 为 $L_\\lambda$ 的谱投影(对不同特征值的特征空间的正交投影,和为 $I$),$p_j(\\theta)=\\mathrm{Tr}(E_j\\rho(\\theta))$,则 $\\sum_j\\dot p_j(0)^2/p_j(0)=\\mathrm{Tr}(\\rho_\\lambda L_\\lambda^2)$,当 $n\\ge3$ 且 $\\lambda\\ne0$ 时为正。",
+     "motivation": "KD 实的 SLD 是可测量的可观测量。这说明反例具有物理意义:信息对两个原始基都不可见,却可通过测量 SLD 取得,这与原论文的命题 6.3 一致。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。与 Spriet、Langrenez、Brummelhuis 和 De Bièvre 的命题 6.3 相关。",
+     "contribution": "$P$、$PQ$、$QP$ 在两个基下的对角元都是常数,因此两个原始基下的分布均匀,且在生成元 $X$ 下的一阶变化为零。对于谱测量,SLD 方程把 $\\dot p_j(0)$ 化为含 $\\ell_j\\mathrm{Tr}(E_j\\rho)$ 的项,按标准的 SLD 论证求和恰为 $\\mathrm{Tr}(\\rho L^2)$。正性来自 c2。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A physical corollary of c2 requiring derivative and spectral-projection bookkeeping.",
+     "zh": "是 c2 的物理推论,需要处理求导与谱投影的细节。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-65e04218b52234973222ab1f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "ρ(θ)=exp(−iθX)ρexp(iθX) uses NormedSpace.exp, as in §1. probA is ⟨a_x,ρ(θ)a_x⟩ and probB is (F*ρ(θ)F)_{kk}=⟨b_k,ρ(θ)b_k⟩. Both are asserted to equal 1/n² with HasDerivAt … 0 0, and both classical Fisher sums Σ ṗ²/p are asserted to vanish. The spectral measurement is any family of nonzero Hermitian idempotents summing to 1 with L E_j=ℓ_jE_j and injective ℓ, which is exactly a spectral resolution of L. Its Fisher information is asserted to equal Tr(ρL²), and to be positive for n≥3 and λ≠0. This is faithful to 'measuring the spectral projections of the KD-real SLD instead attains the positive QFI'."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "61a161ff48fbf923b114a123aba248aad20a5da3a5d4317208b47390ad8aba76",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "435333ee5d536497f3b667832b380093002a4ce01c846fd00ad97f407f11a31d",
+    "audit_sha256": "b02a105556054d6ef49ff14fbbb3ce3feb8cbf1aeb399170017e30e8bbad8aa2"
+   }
+  },
+  {
+   "id": "direct-5104690c59276acb1cee2544",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 10809..11034 sha256 049b1be906f0f2d3c66fb29b7f000fea62329dfe05e1f327a641df0bd05605b5"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Matrices are written in the standard coordinates of `ℂ^d`; an orthonormal basis is\ngiven by the columns of a unitary matrix.  Left KD symbol for bases `A = (a_x)`,\n`B = (b_k)` (columns of `a`, `b`):\n`S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def genSymbol {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) (x k : Fin d) : ℂ :=\n  (aᴴ * C * b) x k / (aᴴ * b) x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef GenKDReal {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ x k, (genSymbol a b C x k).im = 0\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef GenIsSLD {d : ℕ} (ρ X L : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) (a b : Matrix (Fin d) (Fin d) ℂ),\n    a ∈ Matrix.unitaryGroup (Fin d) ℂ → b ∈ Matrix.unitaryGroup (Fin d) ℂ →\n    (∀ x k, (aᴴ * b) x k ≠ 0) →\n    ∀ (f g : Fin d → ℝ) (X L : Matrix (Fin d) (Fin d) ℂ),\n      -- ρ lies in the real span of Hermitian matrices diagonal in `A` or in `B`\n      let ρ : Matrix (Fin d) (Fin d) ℂ :=\n        a * Matrix.diagonal (fun x => (f x : ℂ)) * aᴴ +\n          b * Matrix.diagonal (fun k => (g k : ℂ)) * bᴴ\n      ρ.PosSemidef → ρ.trace = 1 →\n      X.IsHermitian → GenKDReal a b X →\n      L.IsHermitian → GenKDReal a b L → GenIsSLD ρ X L →\n      (ρ * L * L).trace = 0 ∧ ρ * X = X * ρ\n",
+   "target_sha256": "3cb154a66a4e5513eaf34ecbc71e10a925d9b53acef85126364a26505b63eaef",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3cb154a66a4e5513eaf34ecbc71e10a925d9b53acef85126364a26505b63eaef",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:25.527224682Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A=(a_x)$ and $B=(b_k)$ are orthonormal bases of $\\mathbb C^d$ with all $\\langle a_x,b_k\\rangle\\ne0$. KD symbol, KD-real and SLD are as in c1, for these bases. A Hermitian matrix diagonal in $A$ is $\\sum_xf_x|a_x\\rangle\\langle a_x|$ with $f_x\\in\\mathbb R$; similarly for $B$. The real span of the union of these two real subspaces is their sum.",
+     "domains": "$d\\in\\mathbb N$, $d\\times d$ complex matrices, and real vectors $f,g\\in\\mathbb R^d$.",
+     "quantifiers": "For all $d$, all bases $A,B$ with nonzero overlaps, all real $f,g$ and all matrices $X,L$.",
+     "assumptions": "$\\rho=\\sum_xf_x|a_x\\rangle\\langle a_x|+\\sum_kg_k|b_k\\rangle\\langle b_k|$ is a density matrix (positive semidefinite, trace 1). $X$ is Hermitian and KD-real. $L$ is Hermitian, KD-real, and satisfies the SLD equation for $(\\rho,X)$. No faithfulness is assumed.",
+     "conclusions": "$\\mathrm{Tr}(\\rho L^2)=0$ and $[\\rho,X]=0$.",
+     "boundaries": "Includes $\\rho$ diagonal in a single basis ($g=0$ or $f=0$). Singular $\\rho$ is allowed.",
+     "nonvacuity": "Take $\\rho=I/d$, $X=0$, $L=0$ for any pair of bases, e.g. the coordinate and Fourier bases.",
+     "why_useful": "Covers the source states (6.16) $\\rho=f_2(A)+g_2(B)$ and the two mixed-state examples on pp. 44–45 of the source without their extra restrictions. It is the engine for c7.",
+     "prerequisites": "For KD-real Hermitian $X,L$, the diagonal of $XL$ is real in both bases, so $\\mathrm{Tr}(\\rho[X,L])=0$. Then $\\mathrm{Tr}(\\rho L^2)=i\\mathrm{Tr}(\\rho[X,L])=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exclusion for states in the real span of the two basis-diagonal algebras",
+     "statement": "Let $A=(a_x)$ and $B=(b_k)$ be orthonormal bases of $\\mathbb C^d$ with all overlaps $\\langle a_x,b_k\\rangle\\ne0$; KD symbol, KD-real and SLD are as in c1. Let $\\rho=\\sum_xf_x|a_x\\rangle\\langle a_x|+\\sum_kg_k|b_k\\rangle\\langle b_k|$ with real $f,g$ be a density matrix (positive semidefinite, trace 1; not necessarily faithful). If $X$ is Hermitian and KD-real, and $L$ is Hermitian, KD-real and satisfies the SLD equation $(L\\rho+\\rho L)/2=i[\\rho,X]$, then $\\mathrm{Tr}(\\rho L^2)=0$ and $[\\rho,X]=0$.",
+     "motivation": "It shows exactly where the conjecture holds for the natural class of states built from the two bases' diagonal algebras, including the examples treated in the source paper (6.16) and on pp. 44–45, without their extra restrictions. It also explains why the counterexamples must lie outside this class.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It extends examples of Spriet, Langrenez, Brummelhuis and De Bièvre (Section 6.3, (6.16), pp. 44–45).",
+     "contribution": "For KD-real Hermitian $X$ and $L$ the diagonal of $XL$ is real in both bases, hence $\\mathrm{Tr}(\\rho[X,L])=0$ for every $\\rho$ in the real span. The SLD equation gives $\\mathrm{Tr}(\\rho L^2)=i\\,\\mathrm{Tr}(\\rho[X,L])=0$, and then $[\\rho,X]=0$ follows. The result is the engine for c7."
+    },
+    "zh": {
+     "title": "两个基的对角代数的实张成中的态满足排除性",
+     "statement": "设 $A=(a_x)$ 与 $B=(b_k)$ 是 $\\mathbb C^d$ 的标准正交基,所有重叠 $\\langle a_x,b_k\\rangle\\ne0$;KD 符号、KD 实与 SLD 的定义同 c1。设 $\\rho=\\sum_xf_x|a_x\\rangle\\langle a_x|+\\sum_kg_k|b_k\\rangle\\langle b_k|$($f,g$ 为实数)是密度矩阵(半正定、迹为 1,不必忠实)。若 $X$ 是 Hermite 且 KD 实的,$L$ 是 Hermite、KD 实的并满足 SLD 方程 $(L\\rho+\\rho L)/2=i[\\rho,X]$,则 $\\mathrm{Tr}(\\rho L^2)=0$ 且 $[\\rho,X]=0$。",
+     "motivation": "它精确说明了对由两个基的对角代数生成的自然态类,猜想成立,涵盖原论文 (6.16) 及第 44–45 页的例子且去掉了其额外限制,并解释了为何反例必须落在该类之外。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。它推广了 Spriet、Langrenez、Brummelhuis 与 De Bièvre 的例子(第 6.3 节,(6.16),第 44–45 页)。",
+     "contribution": "对 KD 实的 Hermite 矩阵 $X$ 与 $L$,$XL$ 在两个基下的对角元都是实数,故对实张成中的任意 $\\rho$ 有 $\\mathrm{Tr}(\\rho[X,L])=0$。由 SLD 方程得 $\\mathrm{Tr}(\\rho L^2)=i\\,\\mathrm{Tr}(\\rho[X,L])=0$,进而得 $[\\rho,X]=0$。该结果是 c7 的核心工具。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, self-contained, and the proof is a few lines of linear algebra, so it is the best entry point.",
+     "zh": "简短、自足,证明只需几行线性代数,是最合适的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Every pair of orthonormal bases is represented as the columns of unitaries a and b with nonzero overlaps (a*b)_{xk}. The symbol (a*Cb)_{xk}/(a*b)_{xk} equals ⟨a_x,Cb_k⟩/⟨a_x,b_k⟩. The real span of the Hermitian matrices diagonal in A or in B is exactly {a·diag(f)·a* + b·diag(g)·b* : f,g real}. The state is a PSD, trace-one density with no faithfulness assumed, as in the source. The conclusion Tr(ρL²)=0 ∧ ρX=Xρ is exactly 'I_QF=0 and [ρ,X]=0'. The (6.16) states and the single-basis-diagonal cases are special cases (g=0 or f=0)."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "36d8d11eb7596a0c1d3e13becb429924cc68b5bc124f290f2211d8e0475b11f3",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "03adcca2907cb572ba24c6b4431584cc44c833e9e8532e525c82c6a152cc5b7e",
+    "audit_sha256": "14af4df3ad3cc4647eab2b5cb53d9123533a748b4abc2fdb54b8948b37823e4b"
+   }
+  },
+  {
+   "id": "direct-cd9f9dd35ab85d38719bbadd",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 11937..12166 sha256 f7d4fd1aadb75eb01c1d72e1950970c5e6fd266b645669893854339aaba3b95a"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Matrices are written in the standard coordinates of `ℂ^d`; an orthonormal basis is\ngiven by the columns of a unitary matrix.  Left KD symbol for bases `A = (a_x)`,\n`B = (b_k)` (columns of `a`, `b`):\n`S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def genSymbol {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) (x k : Fin d) : ℂ :=\n  (aᴴ * C * b) x k / (aᴴ * b) x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef GenKDReal {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ x k, (genSymbol a b C x k).im = 0\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef GenIsSLD {d : ℕ} (ρ X L : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\n/-- Mixed-state exclusion for the pair of bases `(a,b)`: for every KD-real density\nmatrix `ρ`, KD-real Hermitian generator `X` and KD-real Hermitian SLD `L`,\nthe QFI `Tr(ρ L²)` vanishes (source §1 and Corollary 5). -/\ndef MixedExclusion {d : ℕ} (a b : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ ρ X L : Matrix (Fin d) (Fin d) ℂ,\n    ρ.PosSemidef → ρ.trace = 1 → GenKDReal a b ρ →\n    X.IsHermitian → GenKDReal a b X →\n    L.IsHermitian → GenKDReal a b L → GenIsSLD ρ X L →\n    (ρ * L * L).trace = 0\n\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (a b : Matrix (Fin d) (Fin d) ℂ),\n    a ∈ Matrix.unitaryGroup (Fin d) ℂ → b ∈ Matrix.unitaryGroup (Fin d) ℂ →\n    (∀ x k, (aᴴ * b) x k ≠ 0) →\n    -- the transition matrix `F_{xk} = ⟨a_x, b_k⟩` becomes real after rephasing\n    -- `a_x ↦ α_x a_x`, `b_k ↦ β_k b_k` with unimodular `α, β`\n    (∃ α β : Fin d → ℂ, (∀ x, ‖α x‖ = 1) ∧ (∀ k, ‖β k‖ = 1) ∧\n      ∀ x k, (starRingEnd ℂ (α x) * (aᴴ * b) x k * β k).im = 0) →\n    MixedExclusion a b) ∧\n  (∀ (d : ℕ) (a b : Matrix (Fin d) (Fin d) ℂ), 1 ≤ d → d ≤ 2 →\n    a ∈ Matrix.unitaryGroup (Fin d) ℂ → b ∈ Matrix.unitaryGroup (Fin d) ℂ →\n    (∀ x k, (aᴴ * b) x k ≠ 0) →\n    MixedExclusion a b)\n",
+   "target_sha256": "23fbfbdadbd19f14ac32c8f55a050736abb9364012187379f749c3b4bde3abd4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "23fbfbdadbd19f14ac32c8f55a050736abb9364012187379f749c3b4bde3abd4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:36.038409109Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bases, KD symbol, KD-real and SLD are as in c5. The transition matrix is $F_{xk}=\\langle a_x,b_k\\rangle$. Rephasing $a_x\\mapsto\\alpha_xa_x$, $b_k\\mapsto\\beta_kb_k$ with $|\\alpha_x|=|\\beta_k|=1$ changes it to $\\bar\\alpha_xF_{xk}\\beta_k$. Mixed-state exclusion for $(A,B)$: for every KD-real density matrix $\\rho$, KD-real Hermitian generator $X$ and KD-real Hermitian SLD $L$, $\\mathrm{Tr}(\\rho L^2)=0$.",
+     "domains": "$d\\in\\mathbb N$, $d\\times d$ complex matrices, unimodular phases $\\alpha,\\beta\\in\\mathbb C^d$.",
+     "quantifiers": "(i) For all $d$ and all bases with nonzero overlaps admitting real-making phases, exclusion holds. (ii) For all $d\\in\\{1,2\\}$ and all bases with nonzero overlaps, exclusion holds.",
+     "assumptions": "Nonzero overlaps. In (i), there exist unimodular $\\alpha,\\beta$ with $\\bar\\alpha_xF_{xk}\\beta_k\\in\\mathbb R$ for all $x,k$.",
+     "conclusions": "Mixed-state exclusion holds; in (ii) no counterexample exists in dimension 1 or 2.",
+     "boundaries": "Singular states are included. In (ii), dimension 0 is not claimed (it is trivial).",
+     "nonvacuity": "The real Hadamard pair in dimension 2 (coordinate basis and $(e_1\\pm e_2)/\\sqrt2$) has a real transition matrix with nonzero overlaps, and $\\rho=I/2$, $X=L=0$ satisfies the hypotheses.",
+     "why_useful": "Proves the source's real-transition-matrix case (pp. 43, 45) for every KD-real state. Together with Theorem 1 it shows the least counterexample dimension is between 3 and 9.",
+     "prerequisites": "Symbols are invariant under rephasing. KD-real is equivalent to real entries when $F$ is real. The Jordan side of the SLD equation is real and the commutator side is imaginary. Every $2\\times2$ unitary with nonzero entries can be rephased to be real."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exclusion when the transition matrix is real up to basis phases; no counterexample in dimensions 1 and 2",
+     "statement": "Let $A,B$ be orthonormal bases of $\\mathbb C^d$ with nonzero overlaps and transition matrix $F_{xk}=\\langle a_x,b_k\\rangle$. Rephasing $a_x\\mapsto\\alpha_xa_x$, $b_k\\mapsto\\beta_kb_k$ with $|\\alpha_x|=|\\beta_k|=1$ replaces $F_{xk}$ by $\\bar\\alpha_xF_{xk}\\beta_k$. Say mixed-state exclusion holds for $(A,B)$ if for every KD-real density matrix $\\rho$ (positive semidefinite, trace 1), every KD-real Hermitian $X$ and every KD-real Hermitian SLD $L$ of $(\\rho,X)$, $\\mathrm{Tr}(\\rho L^2)=0$. (i) If there exist unimodular $\\alpha,\\beta$ with $\\bar\\alpha_xF_{xk}\\beta_k\\in\\mathbb R$ for all $x,k$, then mixed-state exclusion holds. (ii) For $d\\in\\{1,2\\}$ and every pair of bases with nonzero overlaps, mixed-state exclusion holds; so there is no counterexample in dimension one or two.",
+     "motivation": "The source paper noted a real-transition-matrix case; this settles it for all KD-real states and gives the lower bound on the least counterexample dimension (together with c1, it lies between 3 and 9).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It addresses the real-transition-matrix remarks in Spriet, Langrenez, Brummelhuis and De Bièvre (pp. 43, 45).",
+     "contribution": "KD symbols are invariant under rephasing, and when $F$ is real, KD-real means real matrix entries. The Jordan side $(L\\rho+\\rho L)/2$ of the SLD equation is then real while the commutator side $i[\\rho,X]$ is imaginary, so both vanish and $\\mathrm{Tr}(\\rho L^2)=0$. In dimension 2 every unitary with nonzero entries can be rephased to be real, giving (ii)."
+    },
+    "zh": {
+     "title": "转移矩阵在基相位意义下为实时的排除性;一维和二维无反例",
+     "statement": "设 $A,B$ 是 $\\mathbb C^d$ 的标准正交基,重叠均非零,转移矩阵为 $F_{xk}=\\langle a_x,b_k\\rangle$。重新选取相位 $a_x\\mapsto\\alpha_xa_x$,$b_k\\mapsto\\beta_kb_k$($|\\alpha_x|=|\\beta_k|=1$)会把 $F_{xk}$ 换成 $\\bar\\alpha_xF_{xk}\\beta_k$。若对每个 KD 实的密度矩阵 $\\rho$(半正定、迹为 1)、每个 KD 实的 Hermite 矩阵 $X$ 以及 $(\\rho,X)$ 的每个 KD 实 Hermite SLD $L$ 都有 $\\mathrm{Tr}(\\rho L^2)=0$,则称 $(A,B)$ 满足混合态排除性。(i) 若存在模为 1 的 $\\alpha,\\beta$ 使对所有 $x,k$ 有 $\\bar\\alpha_xF_{xk}\\beta_k\\in\\mathbb R$,则混合态排除性成立。(ii) 对 $d\\in\\{1,2\\}$ 及任意重叠均非零的两个基,混合态排除性成立;因此一维和二维不存在反例。",
+     "motivation": "原论文提到了转移矩阵为实的情形;这里对所有 KD 实态完整解决,并给出最小反例维数的下界(结合 c1,该维数介于 3 与 9 之间)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。它回应了 Spriet、Langrenez、Brummelhuis 与 De Bièvre 论文(第 43、45 页)中关于转移矩阵为实的评述。",
+     "contribution": "KD 符号在重新选取相位下不变,且当 $F$ 为实时,KD 实等价于矩阵元为实。此时 SLD 方程的 Jordan 一侧 $(L\\rho+\\rho L)/2$ 为实,而对易子一侧 $i[\\rho,X]$ 为虚,故两者都为零,从而 $\\mathrm{Tr}(\\rho L^2)=0$。二维中任何元素均非零的酉矩阵都可重新选取相位化为实矩阵,由此得 (ii)。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained and elementary, but needs care with rephasing; a good second target after c5.",
+     "zh": "自足且初等,但需要仔细处理相位重选;是继 c5 之后的良好第二目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Rephasing a_x↦α_xa_x and b_k↦β_kb_k changes the overlap to conj(α_x)F_{xk}β_k, and the hypothesis says this is real for unimodular α,β. That is exactly 'can be made real by rephasing basis vectors'. MixedExclusion quantifies over all KD-real PSD trace-one ρ, Hermitian KD-real X and Hermitian KD-real SLDs L, and concludes Tr(ρL²)=0. This is the conjecture's conclusion for every KD-real density matrix, singular ones included. The second conjunct states exclusion for every pair with nonzero overlaps in dimensions 1≤d≤2, matching 'no counterexample exists in dimensions one or two'."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "6efc94928c3670abdc10573c418880d2a65101f27db84d6808cbdb4b59935a68",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "218611fc9ab70dacad36492b16be6e83f74c57adac51c84dda522f57d151882f",
+    "audit_sha256": "fa50f26e8265904d46cec9f85bd181fc257ee0550db3a6795a93c16277cccf0b"
+   }
+  },
+  {
+   "id": "direct-1e3572ee2906e115b43f4490",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 12824..13065 sha256 cd8c60a22396df593b5b90619bd13c11103c330e0407803f5c587a9e2da1b443"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix MeasureTheory\nopen scoped ComplexOrder\n\n/-- Matrices are written in the standard coordinates of `ℂ^d`; an orthonormal basis is\ngiven by the columns of a unitary matrix.  Left KD symbol for bases `A = (a_x)`,\n`B = (b_k)` (columns of `a`, `b`):\n`S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def genSymbol {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) (x k : Fin d) : ℂ :=\n  (aᴴ * C * b) x k / (aᴴ * b) x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef GenKDReal {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ x k, (genSymbol a b C x k).im = 0\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef GenIsSLD {d : ℕ} (ρ X L : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\n/-- Mixed-state exclusion for the pair of bases `(a,b)`: for every KD-real density\nmatrix `ρ`, KD-real Hermitian generator `X` and KD-real Hermitian SLD `L`,\nthe QFI `Tr(ρ L²)` vanishes (source §1, Corollaries 5–7). -/\ndef MixedExclusion {d : ℕ} (a b : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ ρ X L : Matrix (Fin d) (Fin d) ℂ,\n    ρ.PosSemidef → ρ.trace = 1 → GenKDReal a b ρ →\n    X.IsHermitian → GenKDReal a b X →\n    L.IsHermitian → GenKDReal a b L → GenIsSLD ρ X L →\n    (ρ * L * L).trace = 0\n\n/-- Fourier basis of `ℂ^{ℤ/pℤ}` (labels `0,…,p-1`): `b_k(x) = e^{2πi xk/p}/√p`. -/\nnoncomputable def fourierMat (p : ℕ) : Matrix (Fin p) (Fin p) ℂ :=\n  fun x k => Complex.exp (2 * Real.pi * I * ((x : ℕ) * (k : ℕ) : ℂ) / p) / (Real.sqrt p : ℂ)\n\ndef wishpool_target_prop : Prop :=\n  -- coordinate and Fourier bases of `ℂ^{ℤ/pℤ}`, `p` prime\n  (∀ p : ℕ, p.Prime → MixedExclusion (1 : Matrix (Fin p) (Fin p) ℂ) (fourierMat p)) ∧\n  -- Haar-almost every pair of bases: the exclusion depends only on the transition matrix,\n  -- so take `A` the coordinate basis and `B` the columns of a Haar-random unitary `U`.\n  -- Haar measure on the compact group `U(d)` is encoded as an arbitrary finite\n  -- left-invariant measure (all such are scalar multiples of Haar measure).\n  (∀ (d : ℕ) (μ : Measure (Matrix.unitaryGroup (Fin d) ℂ)),\n    IsFiniteMeasure μ → μ.IsMulLeftInvariant →\n    ∀ᵐ U ∂μ, MixedExclusion (1 : Matrix (Fin d) (Fin d) ℂ)\n      ((U : Matrix.unitaryGroup (Fin d) ℂ) : Matrix (Fin d) (Fin d) ℂ))\n",
+   "target_sha256": "ab0b59df413d53eae56ec715778bf97c0ec71b867935f408a19d240598ab24ba",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ab0b59df413d53eae56ec715778bf97c0ec71b867935f408a19d240598ab24ba",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:46.850563035Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Mixed-state exclusion is as in c6. The Fourier basis of $\\mathbb C^{\\mathbb Z/p}$ is $b_k(x)=e^{2\\pi ixk/p}/\\sqrt p$. Haar measure is the invariant probability measure on the unitary group $U(d)$.",
+     "domains": "$p$ prime; $d\\in\\mathbb N$; $U\\in U(d)$.",
+     "quantifiers": "(i) For every prime $p$, exclusion holds for (coordinate, Fourier). (ii) For every $d$, for Haar-almost every $U\\in U(d)$, exclusion holds for (coordinate basis, columns of $U$).",
+     "assumptions": "$p$ prime for (i); none beyond the dimension for (ii).",
+     "conclusions": "Every KD-real density matrix with a KD-real Hermitian generator and a KD-real Hermitian SLD has zero QFI, in both settings.",
+     "boundaries": "Singular states are included. In (ii), the measure-zero exceptional set includes transition matrices with a zero overlap.",
+     "nonvacuity": "$p=2,3,5,\\dots$ give instances. Haar measure on the compact group $U(d)$ is a nonzero finite left-invariant measure.",
+     "why_useful": "Shows that counterexamples need special (non-generic) bases and do not occur for prime cyclic Fourier bases.",
+     "prerequisites": "De Bièvre–Langrenez–Radchenko, Theorems 3.1 and 4.1 (the KD-real space for Fourier bases of finite abelian groups is spanned by coset/character projectors). Langrenez et al., arXiv:2405.17557, Theorem 1 (7) (generic KD-real space). Corollary 5 (c5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exclusion for cyclic-prime Fourier bases and for Haar-almost every pair of bases",
+     "statement": "Mixed-state exclusion is as in c6 (for every KD-real density matrix, KD-real Hermitian generator and KD-real Hermitian SLD, the QFI $\\mathrm{Tr}(\\rho L^2)$ is zero). (i) For every prime $p$, it holds for the coordinate basis and the Fourier basis $b_k(x)=e^{2\\pi ixk/p}/\\sqrt p$ of $\\mathbb C^{\\mathbb Z/p}$. (ii) For every dimension $d$, it holds for the coordinate basis and the columns of $U$ for Haar-almost every $U\\in U(d)$.",
+     "motivation": "It shows that counterexamples need special, non-generic bases and do not occur in the most common prime-cyclic Fourier setting, which sharpens where the conjecture fails.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), by combining their c5 with results of De Bièvre, Langrenez and Radchenko (Ann. Henri Poincaré 2026) and of Langrenez, Salmon, De Bièvre, Thio, Long and Arvidsson-Shukur (arXiv:2405.17557).",
+     "contribution": "The cited structure theorems describe the KD-real matrices for these bases: for prime cyclic Fourier bases they are spanned by coset and character projectors, and generically they are spanned by the two basis-diagonal algebras. Hence every KD-real density matrix lies in the real span treated in c5, which gives zero QFI. The Haar-a.e. statement holds off a measure-zero exceptional set (which includes bases with a zero overlap)."
+    },
+    "zh": {
+     "title": "循环素数阶 Fourier 基及 Haar 几乎处处的基对的排除性",
+     "statement": "混合态排除性同 c6(对每个 KD 实密度矩阵、KD 实 Hermite 生成元与 KD 实 Hermite SLD,QFI $\\mathrm{Tr}(\\rho L^2)$ 为零)。(i) 对任意素数 $p$,它对 $\\mathbb C^{\\mathbb Z/p}$ 的坐标基与 Fourier 基 $b_k(x)=e^{2\\pi ixk/p}/\\sqrt p$ 成立。(ii) 对任意维数 $d$,对 Haar 几乎处处的 $U\\in U(d)$,它对坐标基与 $U$ 的各列所成的基成立。",
+     "motivation": "它表明反例需要特殊的非一般基,在最常见的素数循环 Fourier 情形中不会出现,从而精确界定了猜想失效的范围。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,结合其 c5 以及 De Bièvre、Langrenez 与 Radchenko(Ann. Henri Poincaré 2026)和 Langrenez、Salmon、De Bièvre、Thio、Long 与 Arvidsson-Shukur(arXiv:2405.17557)的结果。",
+     "contribution": "所引用的结构定理刻画了这些基下的 KD 实矩阵:对素数循环 Fourier 基,它们由陪集与特征标投影张成;一般情形下由两个基的对角代数张成。因此每个 KD 实密度矩阵都落在 c5 处理的实张成中,从而 QFI 为零。Haar 几乎处处的结论在一个零测集之外成立(该集合包含有零重叠的基)。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It relies on external structure theorems for KD-real spaces plus measure-theoretic genericity, so it is the hardest to formalize.",
+     "zh": "它依赖关于 KD 实空间的外部结构定理以及测度论意义下的一般性论证,是最难形式化的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-5104690c59276acb1cee2544"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "fourierMat p has columns e^{2πixk/p}/√p, which is the Fourier basis of ℂ^{ℤ/p}. For every prime p, the statement asserts MixedExclusion for the pair (coordinate, Fourier), which matches the first sentence. The second conjunct gives exclusion for almost every transition matrix with respect to (any multiple of) Haar measure, in each fixed dimension d. That matches 'Haar-almost every pair of bases in any fixed finite dimension'."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "e989944eec02d9ba7c9f8627112b5f7ad0bc639ccff529ca845d74a4dbf74cc4",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "9d209ea1625a59a6979614e10d60a64333feaf93d781ae8e609127c2310c560d",
+    "audit_sha256": "4f25a980556336d5eae711804a218445c30d874926dd229a1a4ab77a40ca1e32"
+   }
+  },
+  {
+   "id": "direct-bb20d42066192a7b54df7d81",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 13778..14067 sha256 cef9757e7d937671a39dc5ccc8ca0efe77e91f05c50df0b1cc69da9e3fcacbb9"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Matrices are written in the standard coordinates of `ℂ^d`; an orthonormal basis is\ngiven by the columns of a unitary matrix.  Left KD symbol for bases `A = (a_x)`,\n`B = (b_k)` (columns of `a`, `b`):\n`S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def genSymbol {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) (x k : Fin d) : ℂ :=\n  (aᴴ * C * b) x k / (aᴴ * b) x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef GenKDReal {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ x k, (genSymbol a b C x k).im = 0\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef GenIsSLD {d : ℕ} (ρ X L : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) (a b : Matrix (Fin d) (Fin d) ℂ),\n    a ∈ Matrix.unitaryGroup (Fin d) ℂ → b ∈ Matrix.unitaryGroup (Fin d) ℂ →\n    (∀ x k, (aᴴ * b) x k ≠ 0) →\n    ∀ 𝒜 : StarSubalgebra ℂ (Matrix (Fin d) (Fin d) ℂ),\n      -- the Hermitian part of `𝒜` is KD-real\n      (∀ C ∈ 𝒜, C.IsHermitian → GenKDReal a b C) →\n      ∀ ρ X : Matrix (Fin d) (Fin d) ℂ,\n        ρ ∈ 𝒜 → ρ.PosDef → ρ.trace = 1 →\n        X ∈ 𝒜 → X.IsHermitian →\n        ∃ L : Matrix (Fin d) (Fin d) ℂ,\n          L.IsHermitian ∧ GenIsSLD ρ X L ∧\n          (∀ L' : Matrix (Fin d) (Fin d) ℂ, L'.IsHermitian → GenIsSLD ρ X L' → L' = L) ∧\n          L ∈ 𝒜 ∧ GenKDReal a b L ∧\n          (0 < ((ρ * L * L).trace).re ↔ ρ * X - X * ρ ≠ 0)\n",
+   "target_sha256": "b7314240e4f0ae1888518c6836925f92360f4f5aeac4f6bf700325f621cf7b7c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b7314240e4f0ae1888518c6836925f92360f4f5aeac4f6bf700325f621cf7b7c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:23:55.644862218Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Bases, KD symbol, KD-real and SLD are as in c5. $\\mathcal A$ is a unital $*$-subalgebra of $M_d(\\mathbb C)$. It has KD-real Hermitian part if every Hermitian element is KD-real.",
+     "domains": "$d\\in\\mathbb N$; bases with nonzero overlaps; $\\mathcal A$; $\\rho,X\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For all $d$, all bases, all such $\\mathcal A$, all faithful density $\\rho\\in\\mathcal A$ and Hermitian $X\\in\\mathcal A$, there exists a unique Hermitian SLD $L$, and it has the listed properties.",
+     "assumptions": "Nonzero overlaps. Every Hermitian element of $\\mathcal A$ is KD-real. $\\rho\\in\\mathcal A$ is positive definite with trace 1. $X\\in\\mathcal A$ is Hermitian.",
+     "conclusions": "There is a Hermitian $L$ solving the SLD equation, and every Hermitian solution equals it. $L\\in\\mathcal A$ and $L$ is KD-real. $\\mathrm{Tr}(\\rho L^2)>0$ iff $[\\rho,X]\\ne0$.",
+     "boundaries": "Faithfulness is required for existence and uniqueness.",
+     "nonvacuity": "The source exhibits the span of the Weyl operators $W_r$ on $(\\mathbb Z/n)^2$, which contains $P,Q$ and has KD-real Hermitian part. The trivial algebra $\\mathbb C I$ with $\\rho=I/d$ is also an instance.",
+     "why_useful": "Explains the counterexample mechanism and gives a general recipe for KD-real SLDs with positive QFI.",
+     "prerequisites": "Invertibility of the Jordan map $J_\\rho(C)=\\{\\rho,C\\}/2$ on Hermitian matrices for faithful $\\rho$ (from $\\mathrm{Tr}(CJ_\\rho C)\\ge m\\mathrm{Tr}C^2$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Star-subalgebra mechanism: a KD-real Hermitian part forces KD-real SLDs",
+     "statement": "Let $A,B$ be orthonormal bases of $\\mathbb C^d$ with nonzero overlaps, and let $\\mathcal A\\subseteq M_d(\\mathbb C)$ be a unital complex $*$-subalgebra whose Hermitian elements are all KD-real. Let $\\rho\\in\\mathcal A$ be a faithful density matrix (positive definite, trace 1) and $X\\in\\mathcal A$ Hermitian. Then there is a unique Hermitian SLD $L$ (a Hermitian solution of $(L\\rho+\\rho L)/2=i[\\rho,X]$ equal to every other Hermitian solution), $L\\in\\mathcal A$, $L$ is KD-real, and $\\mathrm{Tr}(\\rho L^2)>0$ if and only if $[\\rho,X]\\ne0$.",
+     "motivation": "It explains why the counterexamples exist and gives a general recipe for producing KD-real SLDs with positive QFI: build them inside a $*$-algebra of KD-real matrices, such as the span of Weyl operators on $(\\mathbb Z/n)^2$ that contains $P$ and $Q$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The Fourier KD-real spaces it applies to are studied in De Bièvre, Langrenez and Radchenko.",
+     "contribution": "For faithful $\\rho$ the Jordan map $C\\mapsto\\{\\rho,C\\}/2$ is invertible on Hermitian matrices, which gives existence and uniqueness of $L$. Since $\\mathcal A$ is a unital $*$-algebra containing $\\rho$, it is closed under the inverse of this map, so $L\\in\\mathcal A$ and hence $L$ is KD-real. Positivity of $\\mathrm{Tr}(\\rho L^2)$ is equivalent to $L\\ne0$, i.e. $[\\rho,X]\\ne0$."
+    },
+    "zh": {
+     "title": "星子代数机制:KD 实的 Hermite 部分迫使 SLD 为 KD 实",
+     "statement": "设 $A,B$ 是 $\\mathbb C^d$ 的标准正交基,重叠均非零,设 $\\mathcal A\\subseteq M_d(\\mathbb C)$ 是含单位元的复 $*$-子代数,其所有 Hermite 元都是 KD 实的。设 $\\rho\\in\\mathcal A$ 是忠实密度矩阵(正定、迹为 1),$X\\in\\mathcal A$ 是 Hermite 的。则存在唯一的 Hermite SLD $L$(即方程 $(L\\rho+\\rho L)/2=i[\\rho,X]$ 的 Hermite 解,且与任意其他 Hermite 解相等),$L\\in\\mathcal A$,$L$ 是 KD 实的,并且 $\\mathrm{Tr}(\\rho L^2)>0$ 当且仅当 $[\\rho,X]\\ne0$。",
+     "motivation": "它解释了反例存在的原因,并给出构造具有正 QFI 的 KD 实 SLD 的一般方法:在由 KD 实矩阵构成的 $*$-代数内构造,例如 $(\\mathbb Z/n)^2$ 上包含 $P$ 与 $Q$ 的 Weyl 算子张成的代数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。其所用的 Fourier KD 实空间由 De Bièvre、Langrenez 与 Radchenko 研究。",
+     "contribution": "对忠实的 $\\rho$,Jordan 映射 $C\\mapsto\\{\\rho,C\\}/2$ 在 Hermite 矩阵上可逆,由此得 $L$ 的存在与唯一。因为 $\\mathcal A$ 是含单位元的 $*$-代数且包含 $\\rho$,它对该映射的逆封闭,故 $L\\in\\mathcal A$,从而 $L$ 是 KD 实的。$\\mathrm{Tr}(\\rho L^2)>0$ 等价于 $L\\ne0$,即 $[\\rho,X]\\ne0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean, self-contained linear-algebra lemma that explains the construction, a bit more abstract than c5.",
+     "zh": "这是一个简洁自足的线性代数引理,解释了构造的来源,比 c5 略为抽象。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A Mathlib StarSubalgebra ℂ of matrices is unital and *-closed, matching 'unital complex star-subalgebra'. 'KD-real Hermitian part' is encoded as every Hermitian C∈𝒜 being KD-real. For faithful density ρ∈𝒜 and Hermitian X∈𝒜, the statement asserts a Hermitian SLD L that is unique, lies in 𝒜 and is KD-real, and that Re Tr(ρL²)>0 ⇔ ρX−Xρ≠0. This is exactly the proposition. The hypotheses are satisfiable: for example 𝒜=ℂI with ρ=I/d, or the Weyl algebra in the text."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "5e1335e684920df0311c575fb1684ef28939b65b1ae1f7e586e6aeb00486a338",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "aeb81df82863beb427f9f63fc98116964c4ecf57b97434a24faa0e64b6cae9a2",
+    "audit_sha256": "7143f7aeb937fcdd5fc6ad79717978f7254c7fb73404dbffd64616e39bcad945"
+   }
+  },
+  {
+   "id": "direct-8160c00c9affc68933835ce2",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c118e46ff60b340db8f2d7de034032556cd3cf07ab45d9fb72d290e5c80e100e",
+    "bytes": 21815,
+    "locator": "quote_1: bytes 17846..18072 sha256 a43118f92bf514892f281e31330399b98f614b798256130d7761c6c665f88dc4"
+   },
+   "lean": "import Mathlib\n\nopen Complex Matrix\nopen scoped ComplexOrder\n\n/-- Matrices are written in the standard coordinates of `ℂ^d`; an orthonormal basis is\ngiven by the columns of a unitary matrix.  Left KD symbol for bases `A = (a_x)`,\n`B = (b_k)` (columns of `a`, `b`):\n`S_C(x,k) = ⟨a_x, C b_k⟩ / ⟨a_x, b_k⟩` (source §1). -/\nnoncomputable def genSymbol {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) (x k : Fin d) : ℂ :=\n  (aᴴ * C * b) x k / (aᴴ * b) x k\n\n/-- KD-real: every symbol value is real (source §1). -/\ndef GenKDReal {d : ℕ} (a b C : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ x k, (genSymbol a b C x k).im = 0\n\n/-- SLD equation `(Lρ + ρL)/2 = i[ρ,X]` (source eq. (sld)). -/\ndef GenIsSLD {d : ℕ} (ρ X L : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  (1 / 2 : ℂ) • (L * ρ + ρ * L) = I • (ρ * X - X * ρ)\n\n/-- Mixed-state exclusion for the pair of bases `(a,b)`: for every KD-real density\nmatrix `ρ`, KD-real Hermitian generator `X` and KD-real Hermitian SLD `L`,\nthe QFI `Tr(ρ L²)` vanishes; a failure is a counterexample to the source conjecture. -/\ndef MixedExclusion {d : ℕ} (a b : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ∀ ρ X L : Matrix (Fin d) (Fin d) ℂ,\n    ρ.PosSemidef → ρ.trace = 1 → GenKDReal a b ρ →\n    X.IsHermitian → GenKDReal a b X →\n    L.IsHermitian → GenKDReal a b L → GenIsSLD ρ X L →\n    (ρ * L * L).trace = 0\n\n/-- Open: is nine the least counterexample dimension, i.e. does mixed-state exclusion hold\nfor every pair of orthonormal bases with nonzero overlaps in every dimension `d < 9`? -/\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) (a b : Matrix (Fin d) (Fin d) ℂ), d < 9 →\n    a ∈ Matrix.unitaryGroup (Fin d) ℂ → b ∈ Matrix.unitaryGroup (Fin d) ℂ →\n    (∀ x k, (aᴴ * b) x k ≠ 0) →\n    MixedExclusion a b\n",
+   "target_sha256": "8ae496fe9332ed81cf20b440a765431c225016bfe73d0b5d6f65a8028f15b422",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8ae496fe9332ed81cf20b440a765431c225016bfe73d0b5d6f65a8028f15b422",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:24:05.387825390Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "Bases, KD symbol, KD-real, SLD and mixed-state exclusion are as in c6. A counterexample in dimension $d$ is a pair of orthonormal bases of $\\mathbb C^d$ with nonzero overlaps for which mixed-state exclusion fails.",
+     "domains": "$d\\in\\mathbb N$ with $d<9$; $d\\times d$ unitary matrices.",
+     "quantifiers": "For all $d<9$ and all bases with nonzero overlaps.",
+     "assumptions": "Nonzero overlaps.",
+     "conclusions": "Open: mixed-state exclusion holds in every dimension $d\\le 8$, i.e. the least counterexample dimension is exactly 9. Its negation means a counterexample exists in some dimension $3\\le d\\le8$.",
+     "boundaries": "Dimensions 1, 2 are settled by c6 and dimension 9 by c1; the open range is $3\\le d\\le 8$.",
+     "nonvacuity": "Bases with nonzero overlaps exist in every dimension (e.g. coordinate and Fourier).",
+     "why_useful": "Determining the exact least dimension is the natural next question the note leaves open.",
+     "prerequisites": "c1 (dimension nine counterexample) and c6 (no counterexample in dimensions ≤ 2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Is nine the least counterexample dimension for the KD-real SLD conjecture?",
+     "statement": "With bases, KD symbol, KD-real, SLD and mixed-state exclusion as in c6, a counterexample in dimension $d$ is a pair of orthonormal bases of $\\mathbb C^d$ with nonzero overlaps for which mixed-state exclusion fails. Open question: does mixed-state exclusion hold for all pairs of bases with nonzero overlaps in every dimension $d\\le8$, so that the least counterexample dimension is exactly $9$? Its negation is the existence of a counterexample in some dimension $3\\le d\\le8$.",
+     "motivation": "It is the natural next question left by the note: dimensions 1 and 2 are settled by c6 and dimension 9 by c1, but the exact threshold is not known.",
+     "credit": "Left open by Haobo Ma and Wenlin Zhang (this note), about the conjecture of Spriet, Langrenez, Brummelhuis and De Bièvre.",
+     "contribution": "Known: no counterexample exists in dimensions 1 and 2 (c6), and counterexamples exist in dimension 9 (c1) and in all square dimensions $n^2$, $n\\ge3$ (c2). So the least counterexample dimension lies between 3 and 9. Open: the exact value, and a full classification of the bases satisfying mixed-state exclusion."
+    },
+    "zh": {
+     "title": "九是 KD 实 SLD 猜想的最小反例维数吗?",
+     "statement": "基、KD 符号、KD 实、SLD 与混合态排除性的定义同 c6。$d$ 维反例指 $\\mathbb C^d$ 中一对重叠均非零、且混合态排除性不成立的标准正交基。开放问题:在每个维数 $d\\le8$ 中,对所有重叠非零的基对,混合态排除性是否都成立,从而最小反例维数恰为 $9$?其否定即在某个维数 $3\\le d\\le8$ 中存在反例。",
+     "motivation": "这是本文留下的自然后续问题:一维和二维由 c6 解决,九维由 c1 解决,但确切的阈值未知。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)留作未解问题,涉及 Spriet、Langrenez、Brummelhuis 与 De Bièvre 的猜想。",
+     "contribution": "已知:一维和二维没有反例(c6),九维(c1)及所有平方维数 $n^2$($n\\ge3$)(c2)存在反例。因此最小反例维数介于 3 与 9 之间。未解:其确切值,以及满足混合态排除性的基的完整分类。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open research question with no known approach; resolving it needs either a new low-dimensional construction or a new exclusion theorem.",
+     "zh": "这是尚无已知方法的开放研究问题;解决它需要新的低维构造或新的排除定理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-b389a37f7a078bfeb39d20e3"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-cd9f9dd35ab85d38719bbadd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The paper explicitly says the exact least counterexample dimension 'is not determined here', so the open_question role is correct. Proving the proposition shows the least dimension is 9. Refuting it yields a counterexample in some dimension 3..8; c6 excludes dimensions 1 and 2. Either outcome settles the question. MixedExclusion is the conjecture's conclusion for KD-real states, KD-real generators and KD-real SLDs, with the source's nonzero-overlap convention, so a failure is exactly a counterexample in the paper's sense."
+   },
+   "provenance": {
+    "whole_key": "44222413d753b0f2818e2288a429262d249d6aea408cae916462486a90e11ae9",
+    "child_key": "46e295128978cac00f69bfbf4dcc7cf07809dc4feddc99b1cb5ff152295db9b6",
+    "whole_proposal_sha256": "2e60f93085cd0af8dab08849de5274d1119147751fab27c04f2591cf6722b250",
+    "whole_audit_sha256": "d904e28c7eb2f6e524d046063c049d23a371de92ac495e23191388898a2f6302",
+    "proposal_sha256": "f26efe3165bb4ba9d4faacb65a3d94462db67a2e29a63290d5d68243965e00ab",
+    "audit_sha256": "3f6e0c7b046ac862901e2d025519763a5766455f28646fc4e03c4e53280720db"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

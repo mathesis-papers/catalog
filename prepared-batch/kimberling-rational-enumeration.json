@@ -1,0 +1,346 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kimberling-rational-enumeration",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24489053-kimberling-s-rational-enumeration-conjecture-an-extension-of-the-bmo-kepler",
+  "revision": "a4b8f8e3f039fdb2317a316fba08a7fe97b7164b",
+  "tree": "b00f6001be792c5483cc1561c93ea0993c22cf5c"
+ },
+ "archive_sha256": "1c79126620dd6405871d3ea9881d58b2082f01ee9345e736b957bb57c49ebea1",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24489053\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24489054\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 13881, \"sha256\": \"1c79126620dd6405871d3ea9881d58b2082f01ee9345e736b957bb57c49ebea1\", \"url\": \"/api/v1/collected-papers/kimberling-rational-enumeration/files/source?version=2\"}, \"work\": \"kimberling-rational-enumeration\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-01dd89c5bdab506563a63520",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9f9c94c5889faff650c11abf2b0f0f73d32b096e6167547eb85730e1631a438",
+    "bytes": 17127,
+    "locator": "quote_1: bytes 2914..3290 sha256 8e21dd643551a9fc000b70705d68d690435691e779bca3d14477822806c14709; quote_2: bytes 2466..2537 sha256 f85860995d626a9ec5e5152287cbab62cdf5663f11ebcc9933aad053d78ff404"
+   },
+   "lean": "import Mathlib\n\n-- Source: first(V) retains the first occurrence of each value (scan left to right,\n-- append a value only if it has not been seen).\ndef kimFirst (l : List ℚ) : List ℚ :=\n  l.foldl (fun acc x => if x ∈ acc then acc else acc ++ [x]) []\n\n-- Source: B(V) = (v_i/(1+v_j) : i = 1..m; j = 1..m), i outer index, j inner index.\ndef kimB (V : List ℚ) : List ℚ :=\n  V.flatMap (fun x => V.map (fun y => x / (1 + y)))\n\n-- Source eq. (update): U_1 = (1), U_{n+1} = first(U_n ‖ B(U_n)).\n-- `kimU n` is U_n for n ≥ 1; `kimU 0 = []` is an unused placeholder.\ndef kimU : ℕ → List ℚ\n  | 0 => []\n  | 1 => [1]\n  | (n + 2) => kimFirst (kimU (n + 1) ++ kimB (kimU (n + 1)))\n\n-- Generation g_1 = (1), g_{n+1} = suffix appended to U_n to form U_{n+1}.\ndef kimGen (n : ℕ) : List ℚ := (kimU n).drop (kimU (n - 1)).length\n\n-- The infinite concatenation g_1 ‖ g_2 ‖ ⋯, 1-indexed: its t-th value is the\n-- t-th entry of U_t (valid because |U_t| ≥ t, part of the statement below).\ndef kimF (t : ℕ) : ℚ := (kimU t).getD (t - 1) 0\n\ndef wishpool_target_prop : Prop :=\n  -- interval, duplicate-free, prefix\n  (∀ n : ℕ, 1 ≤ n → ∀ x ∈ kimU n, 0 < x ∧ x ≤ 1) ∧\n  (∀ n : ℕ, 1 ≤ n → (kimU n).Nodup) ∧\n  (∀ n : ℕ, 1 ≤ n → kimU n <+: kimU (n + 1)) ∧\n  -- denominator bound p/q ∈ U_q\n  (∀ p q : ℕ, 1 ≤ p → p ≤ q → ((p : ℚ) / q) ∈ kimU q) ∧\n  -- minimum of U_n is 2^(1-n)\n  (∀ n : ℕ, 1 ≤ n →\n    (2 : ℚ) ^ ((1 : ℤ) - n) ∈ kimU n ∧ ∀ x ∈ kimU n, (2 : ℚ) ^ ((1 : ℤ) - n) ≤ x) ∧\n  -- every generation nonempty\n  (∀ n : ℕ, 1 ≤ n → kimGen n ≠ []) ∧\n  -- the concatenation is a well-defined bijective enumeration of ℚ ∩ (0,1]\n  (∀ t : ℕ, 1 ≤ t → t ≤ (kimU t).length) ∧\n  (∀ s t : ℕ, 1 ≤ s → 1 ≤ t → kimF s = kimF t → s = t) ∧\n  (∀ r : ℚ, 0 < r → r ≤ 1 → ∃ t : ℕ, 1 ≤ t ∧ kimF t = r) ∧\n  (∀ t : ℕ, 1 ≤ t → 0 < kimF t ∧ kimF t ≤ 1)\n",
+   "target_sha256": "bc30bc303e19d041c5e91e8bc5c168bd75ef5dd9e850a90cfcbd31f542083e98",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bc30bc303e19d041c5e91e8bc5c168bd75ef5dd9e850a90cfcbd31f542083e98",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:33:01.701050495Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite list $V$, $\\operatorname{first}(V)$ retains the first occurrence of each value (rationals compared by equality). $V\\Vert W$ is concatenation. For $V=(v_1,\\dots,v_m)$, $B(V)=(v_i/(1+v_j): i=1..m; j=1..m)$ with $i$ the outer and $j$ the inner index. $U_1=(1)$, $U_{n+1}=\\operatorname{first}(U_n\\Vert B(U_n))$. $g_1=(1)$ and $g_{n+1}$ is the suffix appended to $U_n$ to form $U_{n+1}$, so $U_n=g_1\\Vert\\cdots\\Vert g_n$. The infinite concatenation $g_1\\Vert g_2\\Vert\\cdots$ has $t$-th value $f_t$ (1-indexed), which equals the $t$-th entry of $U_t$ once $|U_t|\\ge t$.",
+     "domains": "$n,t,s\\ge1$ natural numbers; $p,q$ natural numbers with $1\\le p\\le q$; $r\\in\\mathbb{Q}$; all list entries in $\\mathbb{Q}$.",
+     "quantifiers": "For all $n\\ge1$: entries of $U_n$ lie in $(0,1]$, $U_n$ is duplicate-free, $U_n$ is a prefix of $U_{n+1}$, $\\min U_n=2^{1-n}$, $g_n\\neq\\emptyset$. For all $1\\le p\\le q$: $p/q\\in U_q$. The concatenation is a bijection from positive positions onto $\\mathbb{Q}\\cap(0,1]$: well-defined ($|U_t|\\ge t$ for all $t\\ge1$), injective, surjective onto $(0,1]\\cap\\mathbb{Q}$, values in $(0,1]$.",
+     "assumptions": "None beyond the construction; $1\\le p\\le q$ for the denominator bound (fraction need not be reduced).",
+     "conclusions": "Interval property, duplicate-freeness and prefix property of all $U_n$; $p/q\\in U_q$ for all $1\\le p\\le q$; $\\min U_n=2^{1-n}$; every generation nonempty; the concatenation $g_1\\Vert g_2\\Vert\\cdots$ is a bijective enumeration of $\\mathbb{Q}\\cap(0,1]$.",
+     "boundaries": "$p=q$ gives $1\\in U_q$ (in $U_1$). $n=1$: $U_1=(1)$, minimum $2^0=1$. The identification of the reduced numerator/denominator lists with OEIS A371279/A371280 is definitional and not part of the formal target.",
+     "nonvacuity": "The construction is explicit; e.g. $U_3=(1,1/2,2/3,1/4,1/3)$ as displayed in the source, so all quantified statements concern concrete nonempty lists.",
+     "why_useful": "Settles Kimberling's conjecture in A371279/A371280 that every rational in (0,1] occurs exactly once in the ordered construction, with an explicit generation bound and exact minima.",
+     "prerequisites": "Denominator descent via $L(z)=z/(1+z)$ and $R(z)=1/(1+z)$ (BMO 2004/5 Problem 5; Saha 2025 Solution 14; Grytczuk–Kisielewicz–Przesławski 2026 Thm 6.2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kimberling's ordered construction enumerates the rationals in (0,1] exactly once",
+     "statement": "For a finite list $V$ let $\\operatorname{first}(V)$ keep only the first occurrence of each value, and for $V=(v_1,\\dots,v_m)$ let $B(V)=(v_i/(1+v_j))$ over $i=1..m$ (outer) and $j=1..m$ (inner). Put $U_1=(1)$ and $U_{n+1}=\\operatorname{first}(U_n\\Vert B(U_n))$; let $g_1=(1)$ and let $g_{n+1}$ be the suffix appended to $U_n$, so $U_n=g_1\\Vert\\cdots\\Vert g_n$. Then for all $n\\ge1$: every entry of $U_n$ lies in $(0,1]\\cap\\mathbb{Q}$, $U_n$ has no repeated entries, $U_n$ is a prefix of $U_{n+1}$, $\\min U_n=2^{1-n}$, and $g_n$ is nonempty. For all integers $1\\le p\\le q$ (not necessarily coprime), $p/q\\in U_q$. Consequently $|U_t|\\ge t$ for all $t\\ge1$, and the $t$-th value $f_t$ of $g_1\\Vert g_2\\Vert\\cdots$ is injective in $t$ and maps onto $\\mathbb{Q}\\cap(0,1]$, i.e. the concatenation is a bijective enumeration of $\\mathbb{Q}\\cap(0,1]$.",
+     "motivation": "Kimberling's comments on OEIS A371279 and A371280 conjecture that this natural construction, which repeatedly combines already-listed fractions via $x/(1+y)$, lists every rational in (0,1] exactly once. The result settles that conjecture and gives explicit control on when each fraction appears.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture is Clark Kimberling's (OEIS A371279/A371280). The coverage argument extends the denominator descent of Saha (2025, Solution 14) and Grytczuk–Kisielewicz–Przesławski (2026, Theorem 6.2), related to the Kepler-tree coverage (Smolinsky, Dekking).",
+     "contribution": "The proof uses the maps $L(z)=z/(1+z)$ and $R(z)=1/(1+z)$ to descend on denominators, showing that $p/q$ already lies in the $q$-th cumulative list $U_q$. Duplicate-freeness and the prefix property follow from the first-occurrence construction, and the minimum $2^{1-n}$ is tracked through the generations. Together these give that the concatenated list is injective and surjective onto the rationals in (0,1]."
+    },
+    "zh": {
+     "title": "凯姆伯林有序构造恰好一次枚举 (0,1] 中的所有有理数",
+     "statement": "对有限列表 $V$，$\\operatorname{first}(V)$ 表示对每个值只保留其首次出现；对 $V=(v_1,\\dots,v_m)$，令 $B(V)=(v_i/(1+v_j))$，其中 $i=1..m$ 为外层、$j=1..m$ 为内层。令 $U_1=(1)$，$U_{n+1}=\\operatorname{first}(U_n\\Vert B(U_n))$；$g_1=(1)$，$g_{n+1}$ 为由 $U_n$ 得到 $U_{n+1}$ 时追加的后缀，故 $U_n=g_1\\Vert\\cdots\\Vert g_n$。则对所有 $n\\ge1$：$U_n$ 的每一项都属于 $(0,1]\\cap\\mathbb{Q}$，$U_n$ 无重复项，$U_n$ 是 $U_{n+1}$ 的前缀，$\\min U_n=2^{1-n}$，且 $g_n$ 非空。对所有整数 $1\\le p\\le q$（不必互素），$p/q\\in U_q$。因此对所有 $t\\ge1$ 有 $|U_t|\\ge t$，且 $g_1\\Vert g_2\\Vert\\cdots$ 的第 $t$ 项 $f_t$ 关于 $t$ 是单射，并映满 $\\mathbb{Q}\\cap(0,1]$，即该拼接是 $\\mathbb{Q}\\cap(0,1]$ 的一个双射枚举。",
+     "motivation": "凯姆伯林在 OEIS A371279 与 A371280 的评注中猜想：这一通过 $x/(1+y)$ 反复组合已列出分数的自然构造，恰好一次列出 (0,1] 中每个有理数。该结果解决了此猜想，并给出每个分数出现时间的显式控制。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该猜想由 Clark Kimberling 提出（OEIS A371279/A371280）。覆盖性论证推广了 Saha（2025，Solution 14）以及 Grytczuk–Kisielewicz–Przesławski（2026，Theorem 6.2）的分母下降法，与开普勒树覆盖（Smolinsky、Dekking）相关。",
+     "contribution": "证明利用映射 $L(z)=z/(1+z)$ 与 $R(z)=1/(1+z)$ 对分母进行下降，说明 $p/q$ 已在第 $q$ 个累积列表 $U_q$ 中。无重复性与前缀性质来自首次出现保留的构造，最小值 $2^{1-n}$ 则逐代跟踪得到。由此拼接列表既是单射，也映满 (0,1] 中的有理数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's main theorem and the base for c2 and c3, but its proof needs the denominator-descent idea; c4 is a gentler entry point.",
+     "zh": "这是论文的主定理，也是 c2、c3 的基础，但其证明需要分母下降的想法；c4 是更容易的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kimFirst` is a left fold that appends x only when it is not already in the accumulator. That is exactly first(V), keeping first occurrences in order. `kimB` uses flatMap over the outer x and map over the inner y, which gives v_i/(1+v_j) with i outer and j inner, as the source specifies. `kimU` gives U_1=(1) and U_{n+1}=first(U_n‖B(U_n)), and `kimGen n` drops |U_{n-1}| entries, which yields g_1=(1) and the appended suffixes. Each conjunct matches a source assertion: the interval (0,1], Nodup, the prefix property, p/q∈U_q for all 1≤p≤q (unreduced, as in the source), the minimum 2^{1-n} as an attained lower bound with an integer exponent, nonempty generations, and well-definedness, injectivity, surjectivity onto ℚ∩(0,1] and range for the enumeration. No hypotheses are added or dropped. Every quantifier is restricted to n,t≥1, so the unused `kimU 0 = []` is harmless."
+   },
+   "provenance": {
+    "whole_key": "a83091e49358de024ab0cb47c8d38ad6474a85c96093d37cc6e8cff0e1aff02b",
+    "child_key": "d5d04c54e81779362aa9c5fcbcc55b39596d4cdd273068cbc2adb028ef4f5234",
+    "whole_proposal_sha256": "8df34bcf5d5e7bcbe05ad7881c87ac7666126d8cfc632d2bda2c0ae76211c4e6",
+    "whole_audit_sha256": "8615ee15823c4e80a5c06c27ddd14478fdd0e5a257d3ad68fdaf44ddf9e47cca",
+    "proposal_sha256": "15efdccf388d8e5491ed7516b48e9164aa2458398200f0db69e87be940d7bec8",
+    "audit_sha256": "a12ce9e300ebc9fb3d376a5bd03a2eb2b739fce2c4d39ed39484b9fe20ac31af"
+   }
+  },
+  {
+   "id": "direct-6283c447ffe66081f7171dd3",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9f9c94c5889faff650c11abf2b0f0f73d32b096e6167547eb85730e1631a438",
+    "bytes": 17127,
+    "locator": "quote_1: bytes 7024..7380 sha256 ad54e7240c1b6808eba458abd76d59d24b9ef8ed6e60b27a6d29ec007aa503c4"
+   },
+   "lean": "import Mathlib\n\n-- Source: first(V) retains the first occurrence of each value.\ndef kimFirst (l : List ℚ) : List ℚ :=\n  l.foldl (fun acc x => if x ∈ acc then acc else acc ++ [x]) []\n\n-- Source: B(V) = (v_i/(1+v_j)), i outer index, j inner index.\ndef kimB (V : List ℚ) : List ℚ :=\n  V.flatMap (fun x => V.map (fun y => x / (1 + y)))\n\n-- Source eq. (update): U_1 = (1), U_{n+1} = first(U_n ‖ B(U_n)); `kimU 0 = []` unused.\ndef kimU : ℕ → List ℚ\n  | 0 => []\n  | 1 => [1]\n  | (n + 2) => kimFirst (kimU (n + 1) ++ kimB (kimU (n + 1)))\n\n-- Source (Cor. depth): h(r) = first generation containing r, i.e. least n ≥ 1 with r ∈ U_n.\nnoncomputable def kimH (r : ℚ) : ℕ := sInf {n : ℕ | 1 ≤ n ∧ r ∈ kimU n}\n\n-- Value of the continued-fraction tail [a_1; a_2, ..., a_s]\n-- (a_1 + 1/(a_2 + ... + 1/a_s)); then [0; a_1, ..., a_s] = 1 / cfTail [a_1, ..., a_s].\ndef cfTail : List ℕ → ℚ\n  | [] => 0\n  | [a] => (a : ℚ)\n  | (a :: b :: l) => (a : ℚ) + 1 / cfTail (b :: l)\n\ndef wishpool_target_prop : Prop :=\n  (∀ p q : ℕ, 1 ≤ p → p ≤ q →\n    (2 : ℚ) ^ ((kimH ((p : ℚ) / q) : ℤ) - 1) ≥ (q : ℚ) / p ∧ kimH ((p : ℚ) / q) ≤ q) ∧\n  (∀ k : ℕ, kimH ((2 : ℚ) ^ (-(k : ℤ))) = k + 1) ∧\n  (∀ p q : ℕ, 0 < p → p < q → Nat.Coprime p q →\n    ∀ a : List ℕ, a ≠ [] → (∀ x ∈ a, 1 ≤ x) → 2 ≤ a.getLast?.getD 0 →\n      (p : ℚ) / q = 1 / cfTail a →\n      kimH ((p : ℚ) / q) ≤ a.sum)\n",
+   "target_sha256": "7060fb2def7123e8cda400ae7b843f33a450a2e9d4f241e1e7b81504f1541cd6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7060fb2def7123e8cda400ae7b843f33a450a2e9d4f241e1e7b81504f1541cd6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:33:11.630745158Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$U_n$ as in c1 (first-occurrence cumulative lists under $x/(1+y)$). $h(r)$ = least $n\\ge1$ with $r\\in U_n$ (first generation containing $r$). $[0;a_1,\\dots,a_s]=1/(a_1+1/(a_2+\\cdots+1/a_s))$, the finite simple continued fraction.",
+     "domains": "$p,q,k\\in\\mathbb{N}$; $a_1,\\dots,a_s$ positive integers, $s\\ge1$.",
+     "quantifiers": "For all $1\\le p\\le q$: both bounds. For all $k\\ge0$: $h(2^{-k})=k+1$. For all $0<p<q$ coprime and all digit lists $(a_1,\\dots,a_s)$, $s\\ge1$, $a_i\\ge1$, $a_s\\ge2$, with $p/q=[0;a_1,\\dots,a_s]$: $h(p/q)\\le\\sum a_i$.",
+     "assumptions": "$1\\le p\\le q$ for the first part; $p/q$ reduced, $0<p<q$, and the continued-fraction conditions for the last part.",
+     "conclusions": "$2^{h(p/q)-1}\\ge q/p$ and $h(p/q)\\le q$; $h(2^{-k})=k+1$; $h(p/q)\\le a_1+\\cdots+a_s$.",
+     "boundaries": "$k=0$: $h(1)=1$. $p=q$: $h(1)=1\\le q$. For $p/q=1/2=[0;2]$ the digit-sum bound gives $h\\le2$, attained.",
+     "nonvacuity": "Source example $h(2^{-k})=k+1$; e.g. $2/3=[0;1,2]$ is in $U_3$ (displayed $U_3$), digit sum 3.",
+     "why_useful": "Gives explicit upper and lower bounds on when a given fraction first appears in Kimberling's enumeration, including exact first generations of dyadic reciprocals.",
+     "prerequisites": "Theorem (c1): $p/q\\in U_q$ and $\\min U_n=2^{1-n}$; the Kepler-tree path-length lemma (Dajani–de Lepper–Robinson, Lemma 3.1): path from 1/2 to p/q has $a_1+\\cdots+a_s-2$ edges."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bounds on the first generation of a fraction",
+     "statement": "With $U_n$ as in c1, let $h(r)$ be the least $n\\ge1$ with $r\\in U_n$, for $r\\in\\mathbb{Q}\\cap(0,1]$. For all integers $1\\le p\\le q$: $2^{h(p/q)-1}\\ge q/p$ and $h(p/q)\\le q$. In particular $h(2^{-k})=k+1$ for every integer $k\\ge0$. If $0<p<q$ with $\\gcd(p,q)=1$ and $p/q=[0;a_1,\\dots,a_s]=1/(a_1+1/(a_2+\\cdots+1/a_s))$ is its finite simple continued fraction (all $a_i\\ge1$, $a_s\\ge2$), then $h(p/q)\\le a_1+\\cdots+a_s$.",
+     "motivation": "Once every rational in (0,1] is known to occur, one wants to know how early a given fraction appears. These bounds give a lower bound from the size of $q/p$, an upper bound from the denominator, an exact answer for powers of $1/2$, and a sharper bound from continued-fraction digits.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The digit-sum bound applies the Kepler-tree path-length lemma of Dajani, de Lepper and Robinson (2019, Lemma 3.1), and uses the main theorem c1.",
+     "contribution": "The bound $h(p/q)\\le q$ is the coverage statement $p/q\\in U_q$ of c1, and the lower bound comes from $\\min U_n=2^{1-n}$. The exact value $h(2^{-k})=k+1$ combines the two. For the digit sum, the path from $1/2$ to $p/q$ in the Kepler tree has $a_1+\\cdots+a_s-2$ edges, and each edge costs at most one generation."
+    },
+    "zh": {
+     "title": "分数首次出现代数的界",
+     "statement": "沿用 c1 中的 $U_n$，对 $r\\in\\mathbb{Q}\\cap(0,1]$，令 $h(r)$ 为使 $r\\in U_n$ 的最小 $n\\ge1$。对所有整数 $1\\le p\\le q$：$2^{h(p/q)-1}\\ge q/p$ 且 $h(p/q)\\le q$。特别地，对每个整数 $k\\ge0$ 有 $h(2^{-k})=k+1$。若 $0<p<q$、$\\gcd(p,q)=1$，且 $p/q=[0;a_1,\\dots,a_s]=1/(a_1+1/(a_2+\\cdots+1/a_s))$ 为其有限简单连分数（所有 $a_i\\ge1$，$a_s\\ge2$），则 $h(p/q)\\le a_1+\\cdots+a_s$。",
+     "motivation": "在已知 (0,1] 中每个有理数都会出现之后，自然要问给定分数多早出现。这些界给出：由 $q/p$ 的大小得到的下界、由分母得到的上界、$1/2$ 的幂的精确值，以及由连分数各位数字得到的更精细的界。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。数字和的界应用了 Dajani、de Lepper 与 Robinson（2019，Lemma 3.1）的开普勒树路径长度引理，并使用 c1 的主定理。",
+     "contribution": "界 $h(p/q)\\le q$ 即 c1 中的覆盖性结论 $p/q\\in U_q$，下界来自 $\\min U_n=2^{1-n}$；两者结合得到 $h(2^{-k})=k+1$。对于数字和，开普勒树中从 $1/2$ 到 $p/q$ 的路径有 $a_1+\\cdots+a_s-2$ 条边，每条边至多消耗一代。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the main theorem with an external path-length lemma on the Kepler tree and continued fractions, so it is the most technical target.",
+     "zh": "它把主定理与开普勒树和连分数上的外部路径长度引理结合起来，是技术上最复杂的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-01dd89c5bdab506563a63520"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kimH r = sInf {n | 1 ≤ n ∧ r ∈ kimU n}` is the first generation containing r. For every argument actually used (p/q with 1≤p≤q, and 2^{-k}), this set is nonempty, so the sInf ∅ = 0 convention never applies. The bound 2^{h-1} ≥ q/p uses an integer exponent and rational division with p≥1. h≤q, and h(2^{-k})=k+1 for all k≥0, match the source exactly, including the boundary k=0 (h(1)=1). For the digit-sum bound, `cfTail` computes a_1+1/(a_2+⋯+1/a_s), and p/q = 1/cfTail a encodes [0;a_1,…,a_s]. The hypotheses (nonempty list, all a_i≥1, last a_s≥2, Coprime p q, 0<p<q) are exactly the source's. Since all digits are ≥1, there is no division by zero. Because the simple continued-fraction expansion with a_s≥2 is unique, quantifying over every such list is equivalent to the source's 'its continued fraction'. The hypotheses are satisfiable, e.g. 2/3=[0;1,2]."
+   },
+   "provenance": {
+    "whole_key": "a83091e49358de024ab0cb47c8d38ad6474a85c96093d37cc6e8cff0e1aff02b",
+    "child_key": "27495c16944c4811bcb9fbf7b0d0b4afde81e62ccb21fade6634b4fe892dfba4",
+    "whole_proposal_sha256": "8df34bcf5d5e7bcbe05ad7881c87ac7666126d8cfc632d2bda2c0ae76211c4e6",
+    "whole_audit_sha256": "8615ee15823c4e80a5c06c27ddd14478fdd0e5a257d3ad68fdaf44ddf9e47cca",
+    "proposal_sha256": "899a74db039026710526f232a0f38a58de221de645b2bbfed20874a967af20a9",
+    "audit_sha256": "179b096070ee0122bd3584f942cfe1c65b72ae67345e3cde67010e283564c2a6"
+   }
+  },
+  {
+   "id": "direct-ffb993aca5daab470778198f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9f9c94c5889faff650c11abf2b0f0f73d32b096e6167547eb85730e1631a438",
+    "bytes": 17127,
+    "locator": "quote_1: bytes 8603..8976 sha256 99797ffbfc429d30a99bbc489cd518e25d5c54a124cc7e664e915715a7b8d3cf; quote_2: bytes 8164..8213 sha256 9b868fa0191acacacd94df29db261fe5c1205ef9419464643b61dd61d67d2af4"
+   },
+   "lean": "import Mathlib\n\n-- Source: first(V) retains the first occurrence of each value.\ndef kimFirst (l : List ℚ) : List ℚ :=\n  l.foldl (fun acc x => if x ∈ acc then acc else acc ++ [x]) []\n\n-- Source: B(V) = (v_i/(1+v_j)), i outer index, j inner index.\ndef kimB (V : List ℚ) : List ℚ :=\n  V.flatMap (fun x => V.map (fun y => x / (1 + y)))\n\n-- Source eq. (update): U_1 = (1), U_{n+1} = first(U_n ‖ B(U_n)); `kimU 0 = []` unused.\ndef kimU : ℕ → List ℚ\n  | 0 => []\n  | 1 => [1]\n  | (n + 2) => kimFirst (kimU (n + 1) ++ kimB (kimU (n + 1)))\n\n-- f_t: the t-th value (1-indexed) of g_1 ‖ g_2 ‖ ⋯ ; it is the t-th entry of U_t\n-- since U_n is a prefix of U_{n+1} and |U_t| ≥ t (Theorem 1).\ndef kimF (t : ℕ) : ℚ := (kimU t).getD (t - 1) 0\n\n-- P(r): the (unique, by Theorem 1) positive position t with f_t = r.\nnoncomputable def kimP (r : ℚ) : ℕ := sInf {t : ℕ | 1 ≤ t ∧ kimF t = r}\n\n-- Source eq. (rows): H_1 = (1); for k ≥ 2, H_k = (P(1/k), P(2/k), ..., P((k-1)/k)),\n-- fractions not reduced before lookup.\nnoncomputable def kimRow (k : ℕ) : List ℕ :=\n  if k = 1 then [1] else (List.range (k - 1)).map (fun j => kimP (((j + 1 : ℕ) : ℚ) / k))\n\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℕ, 2 ≤ t →\n    0 < (kimF t).num ∧ (kimF t).num < (kimF t).den ∧\n    (∀ k : ℕ, 1 ≤ k → (kimRow k).count t = if (kimF t).den ∣ k then 1 else 0) ∧\n    (∀ m : ℕ, 1 ≤ m →\n      (kimRow (m * (kimF t).den))[m * (kimF t).num.toNat - 1]? = some t) ∧\n    (∀ K : ℕ, ((List.range K).map (fun i => (kimRow (i + 1)).count t)).sum\n        = K / (kimF t).den) ∧\n    {k : ℕ | 1 ≤ k ∧ t ∈ kimRow k}.Infinite) ∧\n  (∀ k : ℕ, 1 ≤ k → (1 ∈ kimRow k ↔ k = 1))\n",
+   "target_sha256": "c3721b37a32a35786338f99d944cce9742a95e28896e0b0f8241545350e48285",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c3721b37a32a35786338f99d944cce9742a95e28896e0b0f8241545350e48285",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:33:22.085624219Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$U_n$ as in c1. $f_t$ is the $t$-th value (1-indexed) of the infinite fraction list $g_1\\Vert g_2\\Vert\\cdots$. $P(r)$ is the unique positive position with $f_{P(r)}=r$. For $k\\ge2$, $H_k=(P(1/k),P(2/k),\\dots,P((k-1)/k))$ (fractions not reduced before lookup); $H_1=(1)$.",
+     "domains": "$t\\ge2$, $k\\ge1$, $m\\ge1$, $K\\ge0$ natural numbers; $a,b$ the reduced numerator and denominator of $f_t$.",
+     "quantifiers": "For every $t\\ge2$ (with $a/b=f_t$ reduced): $1\\le a<b$; for every $k\\ge1$, $t$ occurs exactly once in $H_k$ if $b\\mid k$ and not otherwise; for every $m\\ge1$ the column of $t$ in $H_{mb}$ is $ma$; for every $K$, the total count among $H_1..H_K$ is $\\lfloor K/b\\rfloor$; $t$ occurs in infinitely many rows. For every $k\\ge1$: $1\\in H_k$ iff $k=1$.",
+     "assumptions": "$t\\ge2$ for the first part; none otherwise.",
+     "conclusions": "As in quantifiers. In particular position 2 ($=P(1/2)$, a prime) occurs in every even row, refuting A371353's assertion that every prime occurs exactly once.",
+     "boundaries": "$K=0$ gives count 0. Row $H_1$ contains only 1, and $b\\ge2$ never divides 1, consistent. $k=1$ is the exceptional row.",
+     "nonvacuity": "Source: $2=P(1/2)$ occurs in $H_2,H_4,H_6,\\dots$; $P(2/5)=10$; verified rows $H_1..H_7$ e.g. $H_4=(4,2,8)$.",
+     "why_useful": "Determines every position's multiplicity in A371353, proving its composite-occurrence assertion for all $t\\ge2$ and refuting the prime-occurrence assertion.",
+     "prerequisites": "Theorem (c1): the enumeration is a bijection onto $\\mathbb{Q}\\cap(0,1]$ (injectivity of $P$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact multiplicities of positions in the array A371353",
+     "statement": "Let $f_t$ be the $t$-th value of the enumeration in c1 and, for $r\\in\\mathbb{Q}\\cap(0,1]$, let $P(r)$ be the unique position with $f_{P(r)}=r$. Define the rows $H_1=(1)$ and, for $k\\ge2$, $H_k=(P(1/k),P(2/k),\\dots,P((k-1)/k))$ (fractions are not reduced before lookup). Let $t\\ge2$ and write $f_t=a/b$ in lowest terms, so $1\\le a<b$. Then for every $k\\ge1$ the integer $t$ occurs exactly once in $H_k$ if $b\\mid k$ and not at all otherwise; in $H_{mb}$ it sits in column $ma$. Hence $t$ occurs exactly $\\lfloor K/b\\rfloor$ times among $H_1,\\dots,H_K$, and in infinitely many rows. The value $1$ occurs only in $H_1$.",
+     "motivation": "The OEIS array A371353, built from the enumeration, carries comments about which integers occur and how often, including that every prime occurs exactly once. The paper determines the true multiplicities of all positions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The array A371353 and its comments are Clark Kimberling's; the paper's result refutes the comment's prime-occurrence assertion (position 2 occurs in every even row) and proves the composite-occurrence assertion for all $t\\ge2$.",
+     "contribution": "The enumeration is a bijection (c1), so $P$ is injective and $t=P(r)$ for exactly one $r=f_t=a/b$. The row $H_k$ contains $t$ exactly when $r=j/k$ for some $1\\le j\\le k-1$, which happens iff $b\\mid k$, with $j=ma$ when $k=mb$. Counting such $k\\le K$ gives $\\lfloor K/b\\rfloor$."
+    },
+    "zh": {
+     "title": "数组 A371353 中各位置出现次数的精确值",
+     "statement": "设 $f_t$ 为 c1 中枚举的第 $t$ 项；对 $r\\in\\mathbb{Q}\\cap(0,1]$，设 $P(r)$ 为满足 $f_{P(r)}=r$ 的唯一位置。定义各行：$H_1=(1)$，当 $k\\ge2$ 时 $H_k=(P(1/k),P(2/k),\\dots,P((k-1)/k))$（查找前不约分）。设 $t\\ge2$，将 $f_t$ 写成最简分数 $a/b$，故 $1\\le a<b$。则对每个 $k\\ge1$：若 $b\\mid k$，整数 $t$ 在 $H_k$ 中恰出现一次，否则不出现；在 $H_{mb}$ 中它位于第 $ma$ 列。因此 $t$ 在 $H_1,\\dots,H_K$ 中恰出现 $\\lfloor K/b\\rfloor$ 次，且在无穷多行中出现。值 $1$ 仅出现在 $H_1$ 中。",
+     "motivation": "OEIS 数组 A371353 由该枚举构造，其评注涉及哪些整数出现及出现多少次，包括“每个素数恰出现一次”。本文确定了所有位置的真实出现次数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。数组 A371353 及其评注属于 Clark Kimberling；本文结果驳斥了评注中关于素数出现的断言（位置 2 出现在每个偶数行），并对所有 $t\\ge2$ 证明了关于合数出现的断言。",
+     "contribution": "枚举是双射（c1），故 $P$ 为单射，且 $t=P(r)$ 对应唯一的 $r=f_t=a/b$。行 $H_k$ 含 $t$ 当且仅当 $r=j/k$（某 $1\\le j\\le k-1$），这等价于 $b\\mid k$，且当 $k=mb$ 时 $j=ma$。统计 $k\\le K$ 的此类 $k$ 即得 $\\lfloor K/b\\rfloor$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete corollary of c1 with elementary number-theoretic counting once injectivity of the enumeration is available.",
+     "zh": "这是 c1 的具体推论，在已知枚举单射性之后只需初等的数论计数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-01dd89c5bdab506563a63520"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`kimRow` defines H_1=[1] and, for k≥2, H_k=(P((j+1)/k))_{j=0..k-2} using ℚ equality. So, as the source specifies, fractions are not reduced before their positions are looked up, and `kimP` is the least (by Theorem 1, the unique) position t≥1 with f_t=r. With a=(f_t).num and b=(f_t).den (lowest terms), the conjuncts encode the following, all for t≥2: 1≤a<b; for k≥1, count of t in H_k is 1 if b∣k and 0 otherwise; the 0-based index m·a−1 of H_{mb} holds t (column ma, 1-indexed); the total count over H_1..H_K is K/b (ℕ floor = ⌊K/b⌋, and K=0 gives 0); and t lies in infinitely many rows. The last conjunct says 1∈H_k ↔ k=1, i.e. 1 occurs only in the exceptional row. Since b≥2, the row index mb is always ≥2, so the else-branch of `kimRow` applies. No assumptions were added or dropped."
+   },
+   "provenance": {
+    "whole_key": "a83091e49358de024ab0cb47c8d38ad6474a85c96093d37cc6e8cff0e1aff02b",
+    "child_key": "7ebbb7369bb38c445e76382969dfe703cf5186f8c0f28d6df9f044c19822a000",
+    "whole_proposal_sha256": "8df34bcf5d5e7bcbe05ad7881c87ac7666126d8cfc632d2bda2c0ae76211c4e6",
+    "whole_audit_sha256": "8615ee15823c4e80a5c06c27ddd14478fdd0e5a257d3ad68fdaf44ddf9e47cca",
+    "proposal_sha256": "cbc0d3366659fc500f57fbbf5c63bbc4a986168482a5f06c13acfa43f426a34d",
+    "audit_sha256": "1f21657c75a48f0de1174aed90b396e304ebb44fa6e99fef8259ff9e9d0ef8a0"
+   }
+  },
+  {
+   "id": "direct-8962627519e38ed0d5f931f5",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b9f9c94c5889faff650c11abf2b0f0f73d32b096e6167547eb85730e1631a438",
+    "bytes": 17127,
+    "locator": "quote_1: bytes 10529..10755 sha256 53fe2db643b4ef45f28e4517d6f21d760510a5d196969dbec4a828a94f4e3acb"
+   },
+   "lean": "import Mathlib\n\n-- Source (Cor. unary): \"the least set containing 1 and closed under\" given maps,\n-- i.e. the intersection of all subsets of ℚ containing 1 and closed under them.\n\n-- least set containing 1 closed under z ↦ z + 1 and z ↦ c / z\ndef closureShiftDiv (c : ℕ) : Set ℚ :=\n  ⋂₀ {S : Set ℚ | (1 : ℚ) ∈ S ∧ (∀ z ∈ S, z + 1 ∈ S) ∧ (∀ z ∈ S, (c : ℚ) / z ∈ S)}\n\n-- least set containing 1 closed under z ↦ 1 / z and z ↦ 1 / (1 + z)\ndef closureInvRecip : Set ℚ :=\n  ⋂₀ {S : Set ℚ | (1 : ℚ) ∈ S ∧ (∀ z ∈ S, 1 / z ∈ S) ∧ (∀ z ∈ S, 1 / (1 + z) ∈ S)}\n\ndef wishpool_target_prop : Prop :=\n  (∀ c : ℕ, 1 ≤ c → closureShiftDiv c = {x : ℚ | 0 < x}) ∧\n  closureInvRecip = {x : ℚ | 0 < x}\n",
+   "target_sha256": "c08d17ac8126827d6b5329dbfe78a7be58bedd7bef7f7d878059efc671bc4445",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c08d17ac8126827d6b5329dbfe78a7be58bedd7bef7f7d878059efc671bc4445",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:33:32.768945180Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The least set containing 1 and closed under given maps is the intersection of all subsets of $\\mathbb{Q}$ containing 1 and closed under those maps (equivalently the set generated from 1).",
+     "domains": "$c$ a positive integer; subsets of $\\mathbb{Q}$.",
+     "quantifiers": "For every positive integer $c$: closure of $\\{1\\}$ under $z\\mapsto z+1$, $z\\mapsto c/z$ equals $\\mathbb{Q}_{>0}$. Separately: closure of $\\{1\\}$ under $z\\mapsto 1/z$, $z\\mapsto1/(1+z)$ equals $\\mathbb{Q}_{>0}$.",
+     "assumptions": "$c\\ge1$.",
+     "conclusions": "Both generated sets equal $\\{x\\in\\mathbb{Q}: x>0\\}$.",
+     "boundaries": "$c=1$ is included. Zero is never generated, so the maps $c/z$, $1/z$ are only ever applied to nonzero values in the generated set.",
+     "nonvacuity": "Both closures are nonempty sets defined explicitly; the source checks closure witnesses for $1\\le p,q\\le40$, $1\\le c\\le4$.",
+     "why_useful": "Gives short proofs of A226080 items (1) and (9) and the guide rules $(1,z+1,c/z)$, c = 2,3,4.",
+     "prerequisites": "Induction on reduced denominator; identity $1/(1/(1+z))=z+1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kimberling–Moses unary closures generate all positive rationals",
+     "statement": "For every positive integer $c$, the least set of rationals containing $1$ and closed under $z\\mapsto z+1$ and $z\\mapsto c/z$ is $\\mathbb{Q}_{>0}$. Also, the least set of rationals containing $1$ and closed under $z\\mapsto 1/z$ and $z\\mapsto 1/(1+z)$ is $\\mathbb{Q}_{>0}$. (The least set is the intersection of all subsets of $\\mathbb{Q}$ containing $1$ and closed under the given maps.)",
+     "motivation": "These closure results of Kimberling and Moses explain why simple generating rules starting from 1 reach every positive rational, and they underlie several OEIS sequences built from such rules, such as A226080.",
+     "credit": "Result due to Kimberling and Moses (2014, Theorem 3.3 and Example 3.5); short reproofs by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Both closures lie in $\\mathbb{Q}_{>0}$ since that set contains 1 and is closed under the maps. For the converse the proof inducts on the reduced denominator, and the second statement uses $1/(1/(1+z))=z+1$ to reduce to the first kind of generation."
+    },
+    "zh": {
+     "title": "Kimberling–Moses 一元闭包生成全部正有理数",
+     "statement": "对每个正整数 $c$，包含 $1$ 且对 $z\\mapsto z+1$ 与 $z\\mapsto c/z$ 封闭的最小有理数集合是 $\\mathbb{Q}_{>0}$。同样，包含 $1$ 且对 $z\\mapsto 1/z$ 与 $z\\mapsto 1/(1+z)$ 封闭的最小有理数集合也是 $\\mathbb{Q}_{>0}$。（最小集合指所有包含 $1$ 且对给定映射封闭的 $\\mathbb{Q}$ 的子集之交。）",
+     "motivation": "Kimberling 与 Moses 的这些闭包结果说明，从 1 出发的简单生成规则可到达每个正有理数，并支撑了若干由此类规则构造的 OEIS 序列，例如 A226080。",
+     "credit": "结果归功于 Kimberling 与 Moses（2014，Theorem 3.3 与 Example 3.5）；Haobo Ma 与 Wenlin Zhang 给出了简短的重新证明。",
+     "contribution": "由于 $\\mathbb{Q}_{>0}$ 含 1 且对这些映射封闭，两个闭包都含于 $\\mathbb{Q}_{>0}$。反向包含通过对既约分母归纳证明；第二个结论利用 $1/(1/(1+z))=z+1$ 归结为第一类生成。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained and elementary: an induction on reduced denominators with no dependence on the other targets.",
+     "zh": "它自成一体且初等：对既约分母归纳，不依赖其他目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Each 'least set containing 1 and closed under' the maps is encoded as ⋂₀ of all subsets of ℚ that contain 1 and are closed under those maps. That is literally the least such set. Lean's convention x/0=0 cannot cause a discrepancy: for c≥1, ℚ_{>0} contains 1 and is closed under z+1 and c/z (and also under 1/z and 1/(1+z)). It is therefore one of the sets being intersected, so 0 is never in the closure, and the equations with {x | 0 < x} state exactly the source's claims. The constraint 'positive integer c' is encoded as c : ℕ with 1 ≤ c, and c=1 is included as in the source."
+   },
+   "provenance": {
+    "whole_key": "a83091e49358de024ab0cb47c8d38ad6474a85c96093d37cc6e8cff0e1aff02b",
+    "child_key": "e1d703f49467c2a8bdbca81358ce855940378559ef476d138a721ebc5224bb43",
+    "whole_proposal_sha256": "8df34bcf5d5e7bcbe05ad7881c87ac7666126d8cfc632d2bda2c0ae76211c4e6",
+    "whole_audit_sha256": "8615ee15823c4e80a5c06c27ddd14478fdd0e5a257d3ad68fdaf44ddf9e47cca",
+    "proposal_sha256": "fdf449719f021b64fbd6c131cf58aec7f5834a47cb3d0867e365e257ef172111",
+    "audit_sha256": "33a811d262e11efcd3649061d9c1e20f4a3cf9871b5930cca9118a497609e2b2"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

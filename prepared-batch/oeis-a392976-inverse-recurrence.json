@@ -1,0 +1,602 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a392976-inverse-recurrence",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24411295-mathar-s-inverse-quintic-recurrence-conjecture-and-extensions-of-barry-s",
+  "revision": "8b12e6d3a1445916cd786b4667a491ab3b51e5ce",
+  "tree": "c86290b7232eb857959e55180ee503bcbcd67486"
+ },
+ "archive_sha256": "d073bb3147f50e67917b7a4f0d55bad4a14d1184a924f62cd43af25f2b301288",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24411295\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24411296\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17381, \"sha256\": \"d073bb3147f50e67917b7a4f0d55bad4a14d1184a924f62cd43af25f2b301288\", \"url\": \"/api/v1/collected-papers/oeis-a392976-inverse-recurrence/files/source?version=2\"}, \"work\": \"oeis-a392976-inverse-recurrence\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-1b35c815b5be8a482013c571",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 1732..1768 sha256 b422fb9b4f7ddc9db79be6dfb34ed37723074df7991e7e00e00d6012bcd0f037; quote_2: bytes 3667..4017 sha256 594aeb7c8b83c2ce4915e41791c9d98786bed95ae7acd38d8e471abe161700f6"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Section 1): f(t) = t((1-t^2)^2 - t) = t - t^2 - 2t^3 + t^5,\n-- applied to a formal power series.\nnoncomputable def a392976_f (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) ^ 2 - V)\n\n-- Source: the six signed coefficient polynomials c_0, ..., c_5.\ndef a392976_c (k : ℕ) (z : ℚ) : ℚ :=\n  match k with\n  | 0 => 283 * z * (z - 1) * (z - 2) * (83022305213 * z - 178385058984) * (z + 1)\n  | 1 => -6 * z * (z - 1) * (z - 2) *\n      (12196786904129 * z ^ 2 - 45110300936020 * z + 52641391340361)\n  | 2 => -6 * (z - 1) * (z - 2) *\n      (67790996421377 * z ^ 3 - 248299346995054 * z ^ 2 + 202497447227007 * z\n        + 3061418504418)\n  | 3 => -2 * (z - 2) *\n      (192167357944360 * z ^ 4 - 559010679688491 * z ^ 3 - 2120668219560541 * z ^ 2\n        + 9123363136130610 * z - 8342981628089220)\n  | 4 => 5 * (15640122296875 * z ^ 5 - 565964885220500 * z ^ 4\n        + 4989857715427325 * z ^ 3 - 18667678380008380 * z ^ 2\n        + 32085126156301848 * z - 20925325629575136)\n  | _ => 10 * (5 * z - 17) * (5 * z - 18) * (5 * z - 21) * (5 * z - 19) *\n      (22509687685 * z - 60308240636)\n\n-- Theorem 1: existence of the inverse U of f with U(0) = 0; for every such U with\n-- A = U/x (encoded as U = X * A), the recurrence sum_{k=0}^5 c_k(n) a_{n-k} = 0 holds\n-- for every n ≥ 5 (n = m + 5), A satisfies a homogeneous linear ODE over ℚ[x] of\n-- order five (nonzero fifth-order coefficient), a_0..a_4 = 1,1,4,15,67, and these\n-- initial values together with the recurrence determine the sequence uniquely.\ndef wishpool_target_prop : Prop :=\n  (∃ U : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 ∧ a392976_f U = PowerSeries.X) ∧\n  ∀ U A : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → a392976_f U = PowerSeries.X →\n    U = PowerSeries.X * A →\n    (∀ m : ℕ, ∑ k ∈ Finset.range 6,\n        a392976_c k ((m + 5 : ℕ) : ℚ) * PowerSeries.coeff (m + 5 - k) A = 0) ∧\n    (∃ p : Fin 6 → Polynomial ℚ, p 5 ≠ 0 ∧\n        ∑ i : Fin 6, (p i : PowerSeries ℚ) *\n          (fun F => PowerSeries.derivative (R := ℚ) F)^[(i : ℕ)] A = 0) ∧\n    (PowerSeries.coeff 0 A = 1 ∧ PowerSeries.coeff 1 A = 1 ∧ PowerSeries.coeff 2 A = 4 ∧\n      PowerSeries.coeff 3 A = 15 ∧ PowerSeries.coeff 4 A = 67) ∧\n    (∀ b : ℕ → ℚ, b 0 = 1 → b 1 = 1 → b 2 = 4 → b 3 = 15 → b 4 = 67 →\n      (∀ m : ℕ, ∑ k ∈ Finset.range 6, a392976_c k ((m + 5 : ℕ) : ℚ) * b (m + 5 - k) = 0) →\n      ∀ n : ℕ, b n = PowerSeries.coeff n A)\n",
+   "target_sha256": "a6a9c695b198efca1056513f031c21d5539814f94fcf53dbebd60644c911495f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a6a9c695b198efca1056513f031c21d5539814f94fcf53dbebd60644c911495f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:08.322675750Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f(t)=t((1-t^2)^2-t)=t-t^2-2t^3+t^5$. $U\\in x\\mathbb{Q}[[x]]$ is the unique series with $U(0)=0$ and $f(U(x))=x$; $A(x)=U(x)/x=\\sum_{n\\ge0}a_nx^n$. The six polynomials are $c_0(z)=283z(z-1)(z-2)(83022305213z-178385058984)(z+1)$, $c_1(z)=-6z(z-1)(z-2)(12196786904129z^2-45110300936020z+52641391340361)$, $c_2(z)=-6(z-1)(z-2)(67790996421377z^3-248299346995054z^2+202497447227007z+3061418504418)$, $c_3(z)=-2(z-2)(192167357944360z^4-559010679688491z^3-2120668219560541z^2+9123363136130610z-8342981628089220)$, $c_4(z)=5(15640122296875z^5-565964885220500z^4+4989857715427325z^3-18667678380008380z^2+32085126156301848z-20925325629575136)$, $c_5(z)=10(5z-17)(5z-18)(5z-21)(5z-19)(22509687685z-60308240636)$. D-finite of order five: there are $p_0,\\dots,p_5\\in\\mathbb{Q}[x]$ with $p_5\\neq0$ and $\\sum_i p_iA^{(i)}=0$.",
+     "domains": "Formal power series over $\\mathbb{Q}$; $n$ ranges over integers $\\geq5$; comparison sequences $b:\\mathbb{N}\\to\\mathbb{Q}$.",
+     "quantifiers": "There exists $U$ with $U(0)=0$, $f(U)=x$; for every such $U$ (and $A$ with $U=xA$): for all $n\\ge5$ the recurrence holds; there exist polynomials $p_0..p_5$ ($p_5\\ne0$) annihilating $A$; $a_0..a_4=1,1,4,15,67$; and for every sequence $b$ with the same initial values satisfying the recurrence for all $n\\ge5$, $b_n=a_n$ for all $n$.",
+     "assumptions": "None beyond the definition of $U$ as the inverse of $f$ with zero constant term.",
+     "conclusions": "$\\sum_{k=0}^5 c_k(n)a_{n-k}=0$ for every $n\\ge5$; $A$ satisfies a homogeneous linear ODE with polynomial coefficients of order five (nonzero coefficient of $d^5/dx^5$); $a_0,\\dots,a_4=1,1,4,15,67$; these with the recurrence determine the sequence uniquely.",
+     "boundaries": "Recurrence starts at $n=5$, the first index for which all arguments $n-k$ are nonnegative; $n=5$ included.",
+     "nonvacuity": "The inverse exists since $f(0)=0$, $f'(0)=1$ (source, Section 1); the existence of $U$ is a conjunct of the Lean statement. The recurrence is checked numerically at $n=5..40$ in verify.py.",
+     "why_useful": "Settles Mathar's conjecture in OEIS A392976 for all $n\\ge5$ and gives an explicit D-finite description.",
+     "prerequisites": "Formal chain rule, the explicit polynomial certificate (eq. certificate), Stanley's algebraic-implies-D-finite theorem (for context), positivity $c_0(n)>0$ for $n\\ge5$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Mathar's six-term recurrence and order-five differential equation for A392976",
+     "statement": "Let $f(t)=t((1-t^2)^2-t)=t-t^2-2t^3+t^5$, let $U\\in x\\mathbb{Q}[[x]]$ be the unique series with $U(0)=0$ and $f(U(x))=x$, and put $A=U/x=\\sum_{n\\ge0}a_nx^n$. Define polynomials $c_0(z)=283z(z-1)(z-2)(83022305213z-178385058984)(z+1)$, $c_1(z)=-6z(z-1)(z-2)(12196786904129z^2-45110300936020z+52641391340361)$, $c_2(z)=-6(z-1)(z-2)(67790996421377z^3-248299346995054z^2+202497447227007z+3061418504418)$, $c_3(z)=-2(z-2)(192167357944360z^4-559010679688491z^3-2120668219560541z^2+9123363136130610z-8342981628089220)$, $c_4(z)=5(15640122296875z^5-565964885220500z^4+4989857715427325z^3-18667678380008380z^2+32085126156301848z-20925325629575136)$, $c_5(z)=10(5z-17)(5z-18)(5z-21)(5z-19)(22509687685z-60308240636)$. Then $\\sum_{k=0}^{5}c_k(n)a_{n-k}=0$ for every integer $n\\ge5$; $a_0,\\dots,a_4=1,1,4,15,67$, and these initial values together with the recurrence determine the sequence uniquely (any rational sequence $b$ with the same initial values satisfying the recurrence for all $n\\ge5$ equals $a$). Moreover $A$ is D-finite of order five: there are $p_0,\\dots,p_5\\in\\mathbb{Q}[x]$ with $p_5\\ne0$ and $\\sum_{i=0}^5p_iA^{(i)}=0$.",
+     "motivation": "The coefficient sequence of $U(x)/x$ is OEIS A392976, where Mathar conjectured a six-term polynomial recurrence. Proving it gives a complete finite description of the sequence and an explicit D-finite structure.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence is the 'Conjecture D-finite with recurrence' of R. J. Mathar in OEIS A392976; the sequence is due to Seiichi Manyama; the method follows Bostan et al. (ISSAC 2007, Section 2.1).",
+     "contribution": "The proof transports an Euler-type differential operator through the compositional inverse by a change of variable. The claim then reduces to one explicit polynomial identity (a certificate) which can be checked directly, giving both the recurrence for all $n\\ge5$ and a nonzero order-five differential equation for $A$."
+    },
+    "zh": {
+     "title": "A392976 的 Mathar 六项递推与五阶微分方程",
+     "statement": "设 $f(t)=t((1-t^2)^2-t)=t-t^2-2t^3+t^5$，$U\\in x\\mathbb{Q}[[x]]$ 为满足 $U(0)=0$ 且 $f(U(x))=x$ 的唯一幂级数，记 $A=U/x=\\sum_{n\\ge0}a_nx^n$。定义多项式 $c_0(z)=283z(z-1)(z-2)(83022305213z-178385058984)(z+1)$，$c_1(z)=-6z(z-1)(z-2)(12196786904129z^2-45110300936020z+52641391340361)$，$c_2(z)=-6(z-1)(z-2)(67790996421377z^3-248299346995054z^2+202497447227007z+3061418504418)$，$c_3(z)=-2(z-2)(192167357944360z^4-559010679688491z^3-2120668219560541z^2+9123363136130610z-8342981628089220)$，$c_4(z)=5(15640122296875z^5-565964885220500z^4+4989857715427325z^3-18667678380008380z^2+32085126156301848z-20925325629575136)$，$c_5(z)=10(5z-17)(5z-18)(5z-21)(5z-19)(22509687685z-60308240636)$。则对每个整数 $n\\ge5$ 有 $\\sum_{k=0}^{5}c_k(n)a_{n-k}=0$；$a_0,\\dots,a_4=1,1,4,15,67$，且这些初值与该递推唯一确定该序列（任何有理数列 $b$ 只要初值相同并对所有 $n\\ge5$ 满足该递推，就等于 $a$）。此外 $A$ 是五阶 D-有限的：存在 $p_0,\\dots,p_5\\in\\mathbb{Q}[x]$，$p_5\\ne0$，使得 $\\sum_{i=0}^5p_iA^{(i)}=0$。",
+     "motivation": "$U(x)/x$ 的系数序列即 OEIS A392976，Mathar 曾猜想它满足一个六项多项式递推。证明该猜想给出了该序列的完整有限刻画以及明确的 D-有限结构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该递推即 R. J. Mathar 在 OEIS A392976 中的“Conjecture D-finite with recurrence”；序列由 Seiichi Manyama 给出；方法沿用 Bostan 等人（ISSAC 2007，第 2.1 节）。",
+     "contribution": "证明通过变量替换把一个 Euler 型微分算子经复合逆传递过去，将问题归结为一个可直接验证的显式多项式恒等式（证书），由此得到对所有 $n\\ge5$ 的递推以及 $A$ 的一个非零五阶微分方程。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's headline result but its statement is long and the certificate is computational, so it is a good second target after the cleaner structural statements.",
+     "zh": "这是论文的主要结果，但陈述冗长且证书为计算性的，适合作为较清晰的结构性命题之后的第二目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`a392976_f V = V * ((1 - V ^ 2) ^ 2 - V)` is the source's f(t)=t((1-t^2)^2-t), and the six `a392976_c` branches copy c_0..c_5 from the source exactly. The `_` arm is used only at k=5 inside `Finset.range 6`. The recurrence `∑ k ∈ range 6, c k (m+5) * coeff (m+5-k) A = 0` is exactly Σ_{k=0}^5 c_k(n)a_{n-k}=0 for n≥5; the ℕ subtraction never truncates because k≤5. The order-five ODE with `p 5 ≠ 0` matches the source's 'of order five', and the proof displays a nonzero d^5/dx^5 coefficient. The initial values 1,1,4,15,67 and the uniqueness clause for any b satisfying the same recurrence are also faithful. Existence of U is included as a conjunct, and `U = X * A` determines A uniquely, so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "ce11bc2a38ca8f654d4bb183555060ddaca87f13664f64db904d15e0070ea0d7",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "5e65ef366c4c77ffdcb1332f9cc72df9369c46a9319101a1037af37cbb212bff",
+    "audit_sha256": "2775eb27cc582a2d30c05210727fec7c5197bcd26dd4fa452169322559a3cdf9"
+   }
+  },
+  {
+   "id": "direct-34a5e6e46dbf0505b8a911d4",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 6963..7079 sha256 19b1a3429831bdc032d47ee3d5a93366ae12878a40a616c9fc1d74192e1e3ca8"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Section 1): f(t) = t((1-t^2)^2 - t) = t - t^2 - 2t^3 + t^5.\nnoncomputable def a392976_f (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) ^ 2 - V)\n\n-- Corollary 2: for the inverse U of f with U(0) = 0 and A = U/x (U = X * A),\n-- A satisfies a nonzero homogeneous linear differential equation over ℚ[x] of\n-- order at most four: p_0 A + p_1 A' + ... + p_4 A^(4) = 0 with p_i not all zero.\ndef wishpool_target_prop : Prop :=\n  (∃ U : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 ∧ a392976_f U = PowerSeries.X) ∧\n  ∀ U A : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → a392976_f U = PowerSeries.X →\n    U = PowerSeries.X * A →\n    ∃ p : Fin 5 → Polynomial ℚ, p ≠ 0 ∧\n      ∑ i : Fin 5, (p i : PowerSeries ℚ) *\n        (fun F => PowerSeries.derivative (R := ℚ) F)^[(i : ℕ)] A = 0\n",
+   "target_sha256": "4dd4c63461935350a6aee3404ab6db6a3aaa94b84dd397af6f61c88bb0f0f25e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4dd4c63461935350a6aee3404ab6db6a3aaa94b84dd397af6f61c88bb0f0f25e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:17.770431254Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f$, $U$, $A=U/x$ as in c1: $f(t)=t((1-t^2)^2-t)$, $U(0)=0$, $f(U)=x$. A homogeneous linear differential equation over $\\mathbb{Q}[x]$ of order at most four: $\\sum_{i=0}^4 p_iA^{(i)}=0$ with $p_i\\in\\mathbb{Q}[x]$ not all zero.",
+     "domains": "Power series over $\\mathbb{Q}$, polynomial coefficients in $\\mathbb{Q}[x]$.",
+     "quantifiers": "For the (existing) inverse $U$ and $A$ with $U=xA$, there exist $p_0,\\dots,p_4$, not all zero, with $\\sum p_iA^{(i)}=0$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "Existence of a nonzero order-$\\le4$ homogeneous linear ODE with polynomial coefficients annihilating $A$.",
+     "boundaries": "Order at most four (some $p_i$ may vanish, including $p_4$); this is an existence bound, not a claim of minimality.",
+     "nonvacuity": "The inverse $U$ exists (conjunct included); the statement asks for a nonzero $p$ which is not trivially available since $A\\neq0$ and $\\mathbb{Q}[[x]]$ is a domain.",
+     "why_useful": "Improves the existence bound from order five (Theorem 1) to order four via a trace argument.",
+     "prerequisites": "Irreducibility of $f(T)-x$ over $\\mathbb{Q}(x)$ (Gauss's lemma), trace of $U$ is zero since the $T^4$ coefficient vanishes, derivations commute with field embeddings in characteristic zero."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A392976 satisfies a differential equation of order at most four",
+     "statement": "With $f(t)=t((1-t^2)^2-t)$, $U(0)=0$, $f(U(x))=x$ and $A=U/x$, there exist $p_0,\\dots,p_4\\in\\mathbb{Q}[x]$, not all zero, such that $\\sum_{i=0}^4p_iA^{(i)}=0$. (Some $p_i$, including $p_4$, may vanish; this is an existence bound, not a minimality claim.)",
+     "motivation": "Theorem 1 gives an order-five equation; one would like to know how small the order of an annihilating equation can be.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "A trace argument: $f(T)-x$ is irreducible over $\\mathbb{Q}(x)$ (Gauss's lemma), so $U$ generates a degree-5 extension. Since the $T^4$ coefficient of $f(T)-x$ vanishes, the trace of $U$ is zero, and applying the derivation to the trace-zero subspace lowers the order bound from five to four."
+    },
+    "zh": {
+     "title": "A392976 满足至多四阶的微分方程",
+     "statement": "设 $f(t)=t((1-t^2)^2-t)$，$U(0)=0$，$f(U(x))=x$，$A=U/x$。则存在不全为零的 $p_0,\\dots,p_4\\in\\mathbb{Q}[x]$，使 $\\sum_{i=0}^4p_iA^{(i)}=0$。（某些 $p_i$，包括 $p_4$，可以为零；这是存在性上界，并非极小性断言。）",
+     "motivation": "定理 1 给出五阶方程；人们希望知道零化 $A$ 的方程阶数可以多小。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "迹论证：$f(T)-x$ 在 $\\mathbb{Q}(x)$ 上不可约（Gauss 引理），故 $U$ 生成 5 次扩张。由于 $f(T)-x$ 的 $T^4$ 系数为零，$U$ 的迹为零；对迹为零子空间应用求导，将阶数上界由五降为四。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained algebraic argument, independent of the certificate computation in c1.",
+     "zh": "这是自包含的代数论证，不依赖 c1 中的证书计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`∃ p : Fin 5 → ℚ[X], p ≠ 0 ∧ ∑ i, p i * D^[i] A = 0` is precisely 'a nonzero homogeneous linear differential equation over ℚ[x] of order at most four'. The encoding of f, U and A is the same as in c1, and existence of U is a conjunct. The statement is not trivially true: A ≠ 0 rules out a lone p_0, and a nonzero p is genuinely required."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "6075beb3a9a0732acd71175d8df3497ff769d83aa9a482694363e16987dbf391",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "58860ac145e39c78faf9e54d886c59d0f161aef9a19a21aa12d641575ad9f5fc",
+    "audit_sha256": "c7d56d55158c619ec20b84244d13bd34aabc625b71dfcee8c64e8c58426a7262"
+   }
+  },
+  {
+   "id": "direct-395a62ac4c71a0757a90e725",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 8300..8474 sha256 07a40f52f94dbf32843cfea32c498cc327e3bf251ac1d03295803bd72c615a74; quote_2: bytes 8509..8630 sha256 daaf4d5122e7736b10940604aaebc02561bf25e49bf21eaee6d1acae8bf04e73; quote_3: bytes 8646..8760 sha256 09bb529f5dca67dff83d77b5eb967cac241a04b1757b640f2bccadfe993f6daa; quote_4: bytes 8795..8894 sha256 1dc7976281b4f0f35fbcc123349c2d31a12d79d3380d3f0918110022cfa01e12; quote_5: bytes 8910..9108 sha256 abc29c86e7a4d3a978a8d8b55452a4468a913a4d49df23eacc5bd0b29109b1de"
+   },
+   "lean": "import Mathlib\n\n-- Integer power W^r of a power series W with W(0) = 1 (source: (1-t^2)^r for any\n-- integer r; for r < 0 this is the |r|-th power of the formal reciprocal).\nnoncomputable def famZPow (W : PowerSeries ℚ) (r : ℤ) : PowerSeries ℚ :=\n  if 0 ≤ r then W ^ r.toNat else (W⁻¹) ^ (-r).toNat\n\n-- Source (Corollary 3): f_r(t) = t((1-t^2)^r - t), applied to a power series V\n-- with V(0) = 0.\nnoncomputable def famF (r : ℤ) (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * (famZPow (1 - V ^ 2) r - V)\n\n-- Corollary 3. For every integer r: the inverse U_r of f_r with U_r(0) = 0 exists;\n-- for every such U_r with U_r = X * A (A = U_r/x):\n--  (i) for n ≥ 0, s ≥ 1: [x^n] A^s = s/(n+s) * sum_{k=0}^{⌊n/2⌋}\n--      binom(2n+s-2k-1, n-2k) (-1)^k binom(-r(2n+s-2k), k)  (generalized binomial);\n--  (ii) for r ≥ 1: a_n = 1/(n+1) sum_{k=0}^{⌊n/2⌋} binom(2n-2k, n) binom(r(2n-2k+1)+k-1, k);\n--  (iii) every a_n is an integer; (iv) a_n > 0 when r ≥ 0;\n--  (v) A is algebraic over ℚ(x) (nonzero P ∈ ℚ[x][Y] with P(x, A) = 0) and\n--      D-finite (nonzero homogeneous linear ODE with coefficients in ℚ[x]).\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℤ,\n  (∃ U : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 ∧ famF r U = PowerSeries.X) ∧\n  ∀ U A : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → famF r U = PowerSeries.X →\n    U = PowerSeries.X * A →\n    (∀ n s : ℕ, 1 ≤ s →\n      PowerSeries.coeff n (A ^ s) =\n        (s : ℚ) / ((n : ℚ) + s) *\n          ∑ k ∈ Finset.range (n / 2 + 1),\n            ((Nat.choose (2 * n + s - 2 * k - 1) (n - 2 * k) : ℤ) * (-1) ^ k *\n              Ring.choose (-r * ((2 * n + s - 2 * k : ℕ) : ℤ)) k : ℤ)) ∧\n    (1 ≤ r → ∀ n : ℕ,\n      PowerSeries.coeff n A =\n        1 / ((n : ℚ) + 1) *\n          ∑ k ∈ Finset.range (n / 2 + 1),\n            ((Nat.choose (2 * n - 2 * k) n : ℤ) *\n              Ring.choose (r * ((2 * n - 2 * k + 1 : ℕ) : ℤ) + (k : ℤ) - 1) k : ℤ)) ∧\n    (∀ n : ℕ, ∃ z : ℤ, PowerSeries.coeff n A = (z : ℚ)) ∧\n    (0 ≤ r → ∀ n : ℕ, 0 < PowerSeries.coeff n A) ∧\n    (∃ P : Polynomial (Polynomial ℚ), P ≠ 0 ∧\n      P.eval₂ (Polynomial.coeToPowerSeries.ringHom (R := ℚ)) A = 0) ∧\n    (∃ d : ℕ, ∃ p : Fin (d + 1) → Polynomial ℚ, p ≠ 0 ∧\n      ∑ i : Fin (d + 1), (p i : PowerSeries ℚ) *\n        (fun F => PowerSeries.derivative (R := ℚ) F)^[(i : ℕ)] A = 0)\n",
+   "target_sha256": "58e00469b290a6be4034a3a3f79a61c6cf47deca6473c2ed6ea7952c9639e61b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "58e00469b290a6be4034a3a3f79a61c6cf47deca6473c2ed6ea7952c9639e61b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:28.930249478Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $r\\in\\mathbb{Z}$, $f_r(t)=t((1-t^2)^r-t)$, where for $r<0$ $(1-t^2)^r$ is the $|r|$-th power of the formal reciprocal of $1-t^2$. $U_r$ is the inverse with $U_r(0)=0$, $f_r(U_r)=x$; $U_r/x=\\sum a_n^{(r)}x^n$. Generalized binomial: $\\binom{b}{k}=b(b-1)\\cdots(b-k+1)/k!$ for integer $b$, $\\binom b0=1$. Algebraic: a nonzero $P\\in\\mathbb{Q}[x][Y]$ with $P(x,U_r/x)=0$. D-finite: a nonzero homogeneous linear ODE with coefficients in $\\mathbb{Q}[x]$.",
+     "domains": "$r\\in\\mathbb{Z}$; $n,s\\in\\mathbb{N}$ with $s\\ge1$; summation index $k\\in\\{0,\\dots,\\lfloor n/2\\rfloor\\}$; series over $\\mathbb{Q}$.",
+     "quantifiers": "For every integer $r$: $U_r$ exists, and for every such $U_r=xA$: (i) for all $n\\ge0$, $s\\ge1$ the power formula; (ii) if $r\\ge1$, for all $n$ the single-power formula; (iii) for all $n$, $a_n^{(r)}\\in\\mathbb{Z}$; (iv) if $r\\ge0$, all $a_n^{(r)}>0$; (v) $A$ is algebraic and D-finite.",
+     "assumptions": "$r$ any integer; $s\\ge1$ for the power formula; $r\\ge1$ for the second formula; $r\\ge0$ for positivity.",
+     "conclusions": "$[x^n](U_r/x)^s=\\frac{s}{n+s}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n+s-2k-1}{n-2k}(-1)^k\\binom{-r(2n+s-2k)}{k}$; for $r\\ge1$, $a_n^{(r)}=\\frac1{n+1}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n-2k}{n}\\binom{r(2n-2k+1)+k-1}{k}$; all $a_n^{(r)}$ integers; strictly positive for $r\\ge0$; $U_r/x$ algebraic and D-finite.",
+     "boundaries": "$n=0$ included ($a_0^{(r)}=1$); $r=0$ included in the power formula, integrality and positivity ($a_n^{(0)}$ are Catalan numbers); negative $r$ included except for positivity (e.g. $a_4^{(-1)}=-5$).",
+     "nonvacuity": "Existence of $U_r$ for each $r$ is a conjunct; the source checks the formulas against recursive reversion for $r=-3..5$, $s=1..4$, $n=0..22$, and e.g. $r=2$ gives $1,1,4,15,67$.",
+     "why_useful": "Unifies and proves the published binomial sums of A001002, A392976, A392977, A370839, and extends them to all integer $r$ and all positive powers.",
+     "prerequisites": "Lagrange inversion (Gessel, Theorem 2.1.1), binomial series, the fact that algebraic series over $\\mathbb{Q}(x)$ are D-finite."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lagrange-inversion formulas for inverses of $t((1-t^2)^r-t)$, all integers $r$",
+     "statement": "For an integer $r$ let $f_r(t)=t((1-t^2)^r-t)$ (for $r<0$, $(1-t^2)^r$ is the $|r|$-th power of the formal reciprocal of $1-t^2$), let $U_r$ be its inverse with $U_r(0)=0$, $f_r(U_r)=x$, and write $U_r(x)/x=\\sum_{n\\ge0}a_n^{(r)}x^n$. Here $\\binom bk=b(b-1)\\cdots(b-k+1)/k!$ for any integer $b$ and $\\binom b0=1$. Then for all $n\\ge0$, $s\\ge1$: $[x^n](U_r/x)^s=\\frac{s}{n+s}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n+s-2k-1}{n-2k}(-1)^k\\binom{-r(2n+s-2k)}{k}$. For $r\\ge1$ and all $n$: $a_n^{(r)}=\\frac1{n+1}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n-2k}{n}\\binom{r(2n-2k+1)+k-1}{k}$. All $a_n^{(r)}$ are integers, and strictly positive when $r\\ge0$. Every $U_r/x$ is algebraic (a root of a nonzero polynomial in $\\mathbb{Q}[x][Y]$) and D-finite.",
+     "motivation": "The cases $r=1,2,3,-1$ are the OEIS sequences A001002, A392976, A392977, A370839, whose published binomial sums this unifies, extending them to all integer $r$ and all positive powers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends Barry (2011, Theorem 3 and Example 7), which is the case $r=1$; the formulas in the OEIS entries are due to S. Manyama and P. D. Hanna; the proof uses Gessel's Lagrange inversion.",
+     "contribution": "Lagrange inversion applied to the functional equation $f_r(U_r)=x$ gives the coefficients of every positive power of $U_r/x$ as a single binomial sum. Integrality and positivity are read off from the sum or the combinatorial form, and algebraicity (hence D-finiteness) follows from the defining equation."
+    },
+    "zh": {
+     "title": "$t((1-t^2)^r-t)$ 的逆的 Lagrange 反演公式（所有整数 $r$）",
+     "statement": "对整数 $r$，令 $f_r(t)=t((1-t^2)^r-t)$（$r<0$ 时 $(1-t^2)^r$ 表示 $1-t^2$ 的形式倒数的 $|r|$ 次幂），$U_r$ 为其满足 $U_r(0)=0$、$f_r(U_r)=x$ 的逆，并记 $U_r(x)/x=\\sum_{n\\ge0}a_n^{(r)}x^n$。其中对任意整数 $b$，$\\binom bk=b(b-1)\\cdots(b-k+1)/k!$，$\\binom b0=1$。则对所有 $n\\ge0$、$s\\ge1$：$[x^n](U_r/x)^s=\\frac{s}{n+s}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n+s-2k-1}{n-2k}(-1)^k\\binom{-r(2n+s-2k)}{k}$。当 $r\\ge1$ 时对所有 $n$：$a_n^{(r)}=\\frac1{n+1}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\binom{2n-2k}{n}\\binom{r(2n-2k+1)+k-1}{k}$。所有 $a_n^{(r)}$ 为整数，且当 $r\\ge0$ 时严格为正。每个 $U_r/x$ 都是代数的（为 $\\mathbb{Q}[x][Y]$ 中某非零多项式的根）且是 D-有限的。",
+     "motivation": "$r=1,2,3,-1$ 分别对应 OEIS 序列 A001002、A392976、A392977、A370839，本结果统一了它们已发表的二项和公式，并推广到所有整数 $r$ 与所有正整数次幂。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它推广了 Barry（2011，定理 3 与例 7）（即 $r=1$ 的情形）；OEIS 条目中的公式归功于 S. Manyama 与 P. D. Hanna；证明使用 Gessel 的 Lagrange 反演。",
+     "contribution": "对函数方程 $f_r(U_r)=x$ 应用 Lagrange 反演，把 $U_r/x$ 各正整数次幂的系数写成单个二项和。整性与正性可由该和或其组合形式读出，代数性（从而 D-有限性）由定义方程得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A clean, self-contained Lagrange-inversion statement with all definitions explicit; the other results build on it.",
+     "zh": "这是一个清晰、自包含的 Lagrange 反演命题，定义全部明确，其他结果以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`famZPow` gives (1-V^2)^r for every integer r: for r<0 it is a power of the field-coefficient inverse, which is the true reciprocal because the constant term is 1 when U(0)=0. So `famF r` is f_r. The power formula uses `Nat.choose (2n+s-2k-1) (n-2k)`, `(-1)^k`, `Ring.choose (-r*(2n+s-2k)) k` and s/(n+s), summed over k ∈ range(n/2+1). This matches the source's generalized binomial b(b-1)…(b-k+1)/k!, and since 2k≤n and s≥1 no ℕ subtraction truncates. I spot-checked r=2, n=2, s=1, which gives 4. The other conjuncts match the source's hypotheses and conclusions exactly: the r≥1 single-power formula, integrality for every r, strict positivity for r≥0 only, algebraicity (a nonzero P in ℚ[x][Y] vanishing at A via the polynomial→power-series hom) and D-finiteness (a nonzero p of some order)."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "659e9b29f4baf070c3d71c841159438f940be452fa0fca0277f2254138e23e02",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "dc3696fc64bf5b9ae6b09431e44f3d7f4668d39ba2ee061c62745b958587cfb7",
+    "audit_sha256": "fb2919c4340be1ed1641346f67555c173ffda165f0a916bd0c3fecb825f2d665"
+   }
+  },
+  {
+   "id": "direct-5e34b66e32c2ffbd42097439",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 11920..11995 sha256 3b2dc1f3ad639145d6981630341c0ed19b91dd7ff888f383196bfe246d7d0f5a; quote_2: bytes 12010..12187 sha256 2264bf13073aa247ead74a82f1843c6d0331d420f8fcf274a6b2ee51c143e94b; quote_3: bytes 12219..12515 sha256 5e1e47d7c79dc737560a10b08fa1c1f1a237d25a32009775415437e7d03128d3"
+   },
+   "lean": "import Mathlib\n\n-- Source (Corollary 5): U_1 is the inverse of f_1(t) = t((1-t^2)^1 - t) = t - t^2 - t^3\n-- with U_1(0) = 0, and B = U_1/x = sum b_n x^n (A001002).\nnoncomputable def cubicF (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) - V)\n\n-- D = d/dx iterated j times.\nnoncomputable def cubicDIter (j : ℕ) (F : PowerSeries ℚ) : PowerSeries ℚ :=\n  (fun G => PowerSeries.derivative (R := ℚ) G)^[j] F\n\n-- g(x) = x^2 + x^3.\nnoncomputable def cubicG : PowerSeries ℚ := PowerSeries.X ^ 2 + PowerSeries.X ^ 3\n\n-- S = sum_{m ≥ 1} D^{m-1}(g(x)^m / x) / m!, where g^m/x = x^{2m-1}(1+x)^m.\n-- Coefficient n only receives terms with m ≤ n (D^{m-1}(x^{2m-1}(1+x)^m) has\n-- x-adic order m), so summing m over 1..n+1 gives the full (finitely supported) sum.\nnoncomputable def cubicS : PowerSeries ℚ :=\n  PowerSeries.mk fun n => ∑ m ∈ Finset.Icc 1 (n + 1),\n    PowerSeries.coeff n\n      (cubicDIter (m - 1) (PowerSeries.X ^ (2 * m - 1) * (1 + PowerSeries.X) ^ m)) /\n      (Nat.factorial m : ℚ)\n\n-- Corollary 5: existence of U_1, and for every such U_1 = X * B:\n--  B = 1 + xB^2 + x^2B^3;\n--  b_n = 1/(n+1) sum_{j=⌈n/2⌉}^{n} binom(n+j, j) binom(j, n-j);\n--  5n(n+1) b_n = 11n(2n-1) b_{n-1} + 3(3n-2)(3n-4) b_{n-2} for n ≥ 2 (n = m+2);\n--  B = 1 + (1/x) sum_{m≥1} D^{m-1} g^m / m!  (coefficientwise: [x^n]B = [n=0] +\n--      sum_{m=1}^{n+1} [x^{n+1}] D^{m-1} g^m / m!, all omitted terms vanish);\n--  B = exp(S) (composition of the exponential series with S, S(0) = 0).\ndef wishpool_target_prop : Prop :=\n  (∃ U : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 ∧ cubicF U = PowerSeries.X) ∧\n  ∀ U B : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → cubicF U = PowerSeries.X →\n    U = PowerSeries.X * B →\n    B = 1 + PowerSeries.X * B ^ 2 + PowerSeries.X ^ 2 * B ^ 3 ∧\n    (∀ n : ℕ, PowerSeries.coeff n B =\n      1 / ((n : ℚ) + 1) *\n        ∑ j ∈ Finset.Icc ((n + 1) / 2) n, ((Nat.choose (n + j) j * Nat.choose j (n - j) : ℕ) : ℚ)) ∧\n    (∀ m : ℕ,\n      5 * ((m + 2 : ℕ) : ℚ) * ((m + 2 : ℕ) + 1) * PowerSeries.coeff (m + 2) B =\n        11 * ((m + 2 : ℕ) : ℚ) * (2 * ((m + 2 : ℕ) : ℚ) - 1) * PowerSeries.coeff (m + 1) B +\n        3 * (3 * ((m + 2 : ℕ) : ℚ) - 2) * (3 * ((m + 2 : ℕ) : ℚ) - 4) * PowerSeries.coeff m B) ∧\n    (∀ n : ℕ, PowerSeries.coeff n B =\n      (if n = 0 then 1 else 0) +\n        ∑ m ∈ Finset.Icc 1 (n + 1),\n          PowerSeries.coeff (n + 1) (cubicDIter (m - 1) (cubicG ^ m)) / (Nat.factorial m : ℚ)) ∧\n    B = PowerSeries.subst cubicS (PowerSeries.exp ℚ)\n",
+   "target_sha256": "4e4e15fcceb441a1aa69fcfeb9918eb219ce36d27d461fb0dd608d012b7e03b1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e4e15fcceb441a1aa69fcfeb9918eb219ce36d27d461fb0dd608d012b7e03b1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:40.305086359Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$U_1$ is the inverse with $U_1(0)=0$ of $f_1(t)=t((1-t^2)-t)=t-t^2-t^3$; $B=U_1/x=\\sum b_nx^n$. $g(x)=x^2+x^3$, $D=d/dx$. Infinite sums in $\\mathbb{Q}[[x]]$ are coefficientwise finite; $\\exp(S)$ is composition of the exponential series with $S$, $S(0)=0$.",
+     "domains": "Power series over $\\mathbb{Q}$; $n\\in\\mathbb{N}$; $m\\ge1$.",
+     "quantifiers": "$U_1$ exists; for every such $U_1=xB$: the functional equation; for all $n\\ge0$ the alternate sum; for all $n\\ge2$ the recurrence; the two derivative representations.",
+     "assumptions": "None beyond the definitions; recurrence for $n\\ge2$.",
+     "conclusions": "$B=1+xB^2+x^2B^3$; $b_n=\\frac1{n+1}\\sum_{j=\\lceil n/2\\rceil}^n\\binom{n+j}{j}\\binom{j}{n-j}$; $5n(n+1)b_n=11n(2n-1)b_{n-1}+3(3n-2)(3n-4)b_{n-2}$ ($n\\ge2$); $B=1+\\frac1x\\sum_{m\\ge1}D^{m-1}g^m/m!$; $B=\\exp(\\sum_{m\\ge1}D^{m-1}(g^m/x)/m!)$.",
+     "boundaries": "Alternate sum includes $n=0$ ($b_0=1$); recurrence from $n=2$ inclusive.",
+     "nonvacuity": "Existence of $U_1$ is a conjunct; e.g. $b_0..b_4=1,1,3,10,38$ and the recurrence at $n=2$: $90=66+24$.",
+     "why_useful": "Gives unified proofs of the A001002 formulas attributed to Smiley (alternate sum, recurrence) and Hanna (derivative representations).",
+     "prerequisites": "Lagrange inversion (eq. lagrange), the Euler-operator method of Theorem 1 with an inhomogeneous certificate $L_BB=-x$, Lagrange–Bürmann expansion (Gessel, Section 2.1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cubic case (A001002): functional equation, alternate sum, recurrence and derivative formulas",
+     "statement": "Let $U_1$ be the inverse with $U_1(0)=0$ of $f_1(t)=t((1-t^2)-t)=t-t^2-t^3$, and $B=U_1/x=\\sum b_nx^n$ (generating function of A001002). Then $B=1+xB^2+x^2B^3$; $b_n=\\frac1{n+1}\\sum_{j=\\lceil n/2\\rceil}^n\\binom{n+j}{j}\\binom{j}{n-j}$ for $n\\ge0$; $5n(n+1)b_n=11n(2n-1)b_{n-1}+3(3n-2)(3n-4)b_{n-2}$ for $n\\ge2$. With $g(x)=x^2+x^3$ and $D=d/dx$: $B=1+\\frac1x\\sum_{m\\ge1}\\frac{D^{m-1}g(x)^m}{m!}$ and $B=\\exp\\left(\\sum_{m\\ge1}\\frac{D^{m-1}(g(x)^m/x)}{m!}\\right)$, as identities in $\\mathbb{Q}[[x]]$ (each coefficient receives finitely many terms).",
+     "motivation": "These are the known formulas for A001002; the note gives them unified proofs from the cubic functional equation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The alternate sum was previously proved by Barry (2011, Example 7); in OEIS A001002 the formulas are attributed to Len Smiley (alternate sum, recurrence) and P. D. Hanna (derivative representations).",
+     "contribution": "Lagrange inversion (the $r=1$ case of c3) gives the alternate sum; the Euler-operator method of the order-five theorem, now with an inhomogeneous certificate, gives the recurrence; and the Lagrange–Bürmann expansion gives the two derivative representations."
+    },
+    "zh": {
+     "title": "三次情形（A001002）：函数方程、交错和、递推与导数公式",
+     "statement": "设 $U_1$ 为 $f_1(t)=t((1-t^2)-t)=t-t^2-t^3$ 的满足 $U_1(0)=0$ 的逆，$B=U_1/x=\\sum b_nx^n$（A001002 的生成函数）。则 $B=1+xB^2+x^2B^3$；对 $n\\ge0$，$b_n=\\frac1{n+1}\\sum_{j=\\lceil n/2\\rceil}^n\\binom{n+j}{j}\\binom{j}{n-j}$；对 $n\\ge2$，$5n(n+1)b_n=11n(2n-1)b_{n-1}+3(3n-2)(3n-4)b_{n-2}$。令 $g(x)=x^2+x^3$，$D=d/dx$，则在 $\\mathbb{Q}[[x]]$ 中 $B=1+\\frac1x\\sum_{m\\ge1}\\frac{D^{m-1}g(x)^m}{m!}$ 且 $B=\\exp\\left(\\sum_{m\\ge1}\\frac{D^{m-1}(g(x)^m/x)}{m!}\\right)$（每个系数只含有限多项）。",
+     "motivation": "这些是 A001002 的已知公式；本文从三次函数方程出发给出统一证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。交错和此前由 Barry（2011，例 7）证明；在 OEIS A001002 中这些公式归功于 Len Smiley（交错和、递推）与 P. D. Hanna（导数表示）。",
+     "contribution": "Lagrange 反演（c3 的 $r=1$ 情形）给出交错和；五阶定理中的 Euler 算子方法配合非齐次证书给出递推；Lagrange–Bürmann 展开给出两个导数表示。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete corollaries of the family formula in the cubic case; approachable once c3 is understood.",
+     "zh": "这是族公式在三次情形下的具体推论，理解 c3 之后较易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-395a62ac4c71a0757a90e725"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cubicF V = V*((1-V^2)-V)` is f_1. The functional equation B = 1 + xB^2 + x^2B^3 is stated literally. The alternate sum uses `Icc ((n+1)/2) n` = [⌈n/2⌉, n], and n-j never truncates. The recurrence written at n=m+2 has the exact coefficients 5n(n+1), 11n(2n-1), 3(3n-2)(3n-4). Both derivative representations are encoded coefficientwise with cut-off m≤n+1. This is exact: D^{m-1}g^m has order m+1 and D^{m-1}(x^{2m-1}(1+x)^m) has order m, so the dropped terms vanish, and the division by x becomes the index shift n+1. exp(S) is `PowerSeries.subst cubicS (exp ℚ)`, and S has zero constant term, so the substitution is well defined."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "5d64ea591c4b82fc1952410c79e870ec133e2c2d1d6a9a4e493075ef6cb807aa",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "c3fbb1d854c1729529c0c776d4c52a425906f689e799e7d16af858811eb4dc5c",
+    "audit_sha256": "cafec4b9e8fe133397505b5f2cecce04777fb2c70ed4c2079b73dec20937f4b1"
+   }
+  },
+  {
+   "id": "direct-196175438e388681d7cca12e",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 14028..14611 sha256 3ffaa835aa23a9f221741f9738ea6c341456bb07f60ccd8e648e06d96790e734"
+   },
+   "lean": "import Mathlib\n\n-- Source (Corollary 5): U_1 is the inverse of f_1(t) = t((1-t^2)^1 - t) = t - t^2 - t^3\n-- with U_1(0) = 0, and B = U_1/x = sum b_n x^n (A001002).\nnoncomputable def cubicF (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) - V)\n\n-- Rising factorial (a)_k = a(a+1)...(a+k-1), (a)_0 = 1 (source, Corollary 6).\nnoncomputable def risingFact (a : ℚ) (k : ℕ) : ℚ := (ascPochhammer ℚ k).eval a\n\n-- Corollary 6: with C = 1/B = sum d_n x^n and l_n = [x^n] x B'/B (n ≥ 1):\n--  b_n = - sum_{i=1}^{n} d_i b_{n-i}             (n ≥ 1);\n--  b_n = - sum_{i=1}^{n+2} d_i d_{n+2-i}         (n ≥ 0);\n--  l_n = [t^n] (1 - t - t^2)^{-n}                (n ≥ 1);\n--  b_n = 1/(n+1) binom(2n, n) * sum_{k=0}^{⌊n/2⌋}\n--        (-n/2)_k ((1-n)/2)_k (-4)^k / ((-2n)_k k!)   (n ≥ 1).\ndef wishpool_target_prop : Prop :=\n  (∃ U : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 ∧ cubicF U = PowerSeries.X) ∧\n  ∀ U B : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → cubicF U = PowerSeries.X →\n    U = PowerSeries.X * B →\n    (∀ n : ℕ, 1 ≤ n → PowerSeries.coeff n B =\n      -∑ i ∈ Finset.Icc 1 n, PowerSeries.coeff i B⁻¹ * PowerSeries.coeff (n - i) B) ∧\n    (∀ n : ℕ, PowerSeries.coeff n B =\n      -∑ i ∈ Finset.Icc 1 (n + 2), PowerSeries.coeff i B⁻¹ * PowerSeries.coeff (n + 2 - i) B⁻¹) ∧\n    (∀ n : ℕ, 1 ≤ n →\n      PowerSeries.coeff n (PowerSeries.X * PowerSeries.derivative (R := ℚ) B * B⁻¹) =\n        PowerSeries.coeff n (((1 - PowerSeries.X - PowerSeries.X ^ 2 : PowerSeries ℚ)⁻¹) ^ n)) ∧\n    (∀ n : ℕ, 1 ≤ n → PowerSeries.coeff n B =\n      1 / ((n : ℚ) + 1) * (Nat.choose (2 * n) n : ℚ) *\n        ∑ k ∈ Finset.range (n / 2 + 1),\n          risingFact (-(n : ℚ) / 2) k * risingFact ((1 - (n : ℚ)) / 2) k * (-4 : ℚ) ^ k /\n            (risingFact (-2 * (n : ℚ)) k * (Nat.factorial k : ℚ)))\n",
+   "target_sha256": "eece5344d24b4fc702ad631f59e34a6863295a972422120c4e594de75380dd0e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eece5344d24b4fc702ad631f59e34a6863295a972422120c4e594de75380dd0e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:13:51.711020820Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$B=U_1/x=\\sum b_nx^n$ as in c4. $C=1/B=\\sum d_nx^n$; $\\ell_n=[x^n]xB'/B$ ($n\\ge1$). Rising factorial $(a)_k=a(a+1)\\cdots(a+k-1)$, $(a)_0=1$. The ${}_2F_1$ is the finite sum over $k=0..\\lfloor n/2\\rfloor$ of $(-n/2)_k((1-n)/2)_k(-4)^k/((-2n)_k k!)$.",
+     "domains": "Power series over $\\mathbb{Q}$; $n\\in\\mathbb{N}$ with the stated lower bounds.",
+     "quantifiers": "$U_1$ exists; for every such $U_1=xB$, each identity holds for all $n$ in its range.",
+     "assumptions": "$n\\ge1$ for the first, third and fourth identities; $n\\ge0$ for the second.",
+     "conclusions": "$b_n=-\\sum_{i=1}^n d_ib_{n-i}$; $b_n=-\\sum_{i=1}^{n+2}d_id_{n+2-i}$; $\\ell_n=[t^n](1-t-t^2)^{-n}$; $b_n=\\frac1{n+1}\\binom{2n}{n}\\sum_{k=0}^{\\lfloor n/2\\rfloor}\\frac{(-n/2)_k((1-n)/2)_k(-4)^k}{(-2n)_kk!}$.",
+     "boundaries": "Ranges as stated; $(-2n)_k\\neq0$ for $k\\le\\lfloor n/2\\rfloor<2n$ when $n\\ge1$, so no division by zero.",
+     "nonvacuity": "Existence of $U_1$ is a conjunct; e.g. $n=2$: $\\frac13\\cdot6\\cdot(1+\\frac12)=3=b_2$; $d_1=-1,d_2=-2$ give $b_0=-(d_1^2+d_2d_0)=1$.",
+     "why_useful": "Proves the A001002 reciprocal convolutions (linking A217596), the logarithmic-derivative formula (A213684) and Luschny's hypergeometric expression.",
+     "prerequisites": "Corollary on the cubic ($B=1+xB^2+x^2B^3$), Lagrange–Bürmann for $\\log B$, the $r=1$ case of the family formula (c3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cubic case (A001002): reciprocal convolutions, logarithmic derivative and hypergeometric form",
+     "statement": "Let $B=\\sum b_nx^n$ be as in c4 (inverse of $t-t^2-t^3$, divided by $x$), $C=1/B=\\sum d_nx^n$, and $\\ell_n=[x^n]\\,xB'/B$ for $n\\ge1$. Then $b_n=-\\sum_{i=1}^nd_ib_{n-i}$ for $n\\ge1$; $b_n=-\\sum_{i=1}^{n+2}d_id_{n+2-i}$ for $n\\ge0$; $\\ell_n=[t^n](1-t-t^2)^{-n}$ for $n\\ge1$; and for $n\\ge1$, $b_n=\\frac1{n+1}\\binom{2n}{n}\\,{}_2F_1\\!\\left(-\\tfrac n2,\\tfrac{1-n}2;-2n;-4\\right)$, meaning the finite sum over $k=0,\\dots,\\lfloor n/2\\rfloor$ of $\\frac{(-n/2)_k((1-n)/2)_k(-4)^k}{(-2n)_k\\,k!}$, with $(a)_k=a(a+1)\\cdots(a+k-1)$, $(a)_0=1$.",
+     "motivation": "These are published formulas for A001002 and the related sequences A217596 ($d_n$) and A213684 ($\\ell_n$); the note proves them from the cubic functional equation.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas are published in OEIS A001002, A217596 (Kruchinin) and A213684 (Hanna); the hypergeometric form is attributed to Luschny.",
+     "contribution": "The convolution identities follow from $BC=1$ and the cubic equation $B=1+xB^2+x^2B^3$; the logarithmic-derivative formula comes from Lagrange–Bürmann applied to $\\log B$; and the hypergeometric form is a rewriting of the $r=1$ binomial sum from c3."
+    },
+    "zh": {
+     "title": "三次情形（A001002）：倒数卷积、对数导数与超几何形式",
+     "statement": "设 $B=\\sum b_nx^n$ 同 c4（$t-t^2-t^3$ 的逆除以 $x$），$C=1/B=\\sum d_nx^n$，$\\ell_n=[x^n]\\,xB'/B$（$n\\ge1$）。则 $n\\ge1$ 时 $b_n=-\\sum_{i=1}^nd_ib_{n-i}$；$n\\ge0$ 时 $b_n=-\\sum_{i=1}^{n+2}d_id_{n+2-i}$；$n\\ge1$ 时 $\\ell_n=[t^n](1-t-t^2)^{-n}$；且 $n\\ge1$ 时 $b_n=\\frac1{n+1}\\binom{2n}{n}\\,{}_2F_1\\!\\left(-\\tfrac n2,\\tfrac{1-n}2;-2n;-4\\right)$，其含义为对 $k=0,\\dots,\\lfloor n/2\\rfloor$ 求和 $\\frac{(-n/2)_k((1-n)/2)_k(-4)^k}{(-2n)_k\\,k!}$，其中 $(a)_k=a(a+1)\\cdots(a+k-1)$，$(a)_0=1$。",
+     "motivation": "这些是 A001002 及相关序列 A217596（$d_n$）、A213684（$\\ell_n$）的已发表公式；本文由三次函数方程给出证明。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些公式发表于 OEIS A001002、A217596（Kruchinin）与 A213684（Hanna）；超几何形式归功于 Luschny。",
+     "contribution": "卷积恒等式来自 $BC=1$ 与三次方程 $B=1+xB^2+x^2B^3$；对数导数公式由对 $\\log B$ 应用 Lagrange–Bürmann 得到；超几何形式是 c3 中 $r=1$ 二项和的改写。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Further cubic-case corollaries; they use the cubic functional equation and the $r=1$ formula.",
+     "zh": "三次情形的进一步推论，用到三次函数方程与 $r=1$ 公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-395a62ac4c71a0757a90e725"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-5e34b66e32c2ffbd42097439"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "d_i is `coeff i B⁻¹`, where B(0)=1 makes the field inverse the true reciprocal. The two convolutions use exactly the source ranges (i=1..n for n≥1, and i=1..n+2 for n≥0), with no truncating subtraction. ℓ_n is `coeff n (X * B' * B⁻¹)`, compared with `coeff n ((1-X-X^2)⁻¹)^n` for n≥1. The hypergeometric form is the source's finite sum to ⌊n/2⌋, built from the rising factorial `ascPochhammer` with (-4)^k and (-2n)_k k! in the denominator. I spot-checked n=2, which gives 3 = b_2, and n=0 of the second convolution, which gives 1 = b_0."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "975a7cdb267a62d4311fd2de4a5b85abb45205754538b3c98b2ba22d946dfb5d",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "ec1d2a106237fad9c5ffc9eb440efc700c58a73843e02552128affa8011436bd",
+    "audit_sha256": "42a516152169c69d046c672b95859c5be4eb539112d1842f02b57e8a289b3cd8"
+   }
+  },
+  {
+   "id": "direct-df59822e4053ec3e3b31b432",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 16258..16440 sha256 02fdad65906c2fc0e9d5585dd64ec7017a5e318be2960212f3db907e1c5087d8"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Section 1): f(t) = t((1-t^2)^2 - t) = t - t^2 - 2t^3 + t^5.\nnoncomputable def a392976_f (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) ^ 2 - V)\n\n-- Open question (source: \"The exact minimal differential order ... for A392976 [is]\n-- not determined here\"; Corollary 2 gives order at most four). Proposition: the\n-- minimal order is exactly four, i.e. A = U/x satisfies NO nonzero homogeneous linear\n-- differential equation over ℚ[x] of order at most three.\ndef wishpool_target_prop : Prop :=\n  ∀ U A : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → a392976_f U = PowerSeries.X →\n    U = PowerSeries.X * A →\n    ∀ p : Fin 4 → Polynomial ℚ,\n      ∑ i : Fin 4, (p i : PowerSeries ℚ) *\n        (fun F => PowerSeries.derivative (R := ℚ) F)^[(i : ℕ)] A = 0 → p = 0\n",
+   "target_sha256": "54e09d541e1b305a8c71b72d16a1994ec06ee458a5ebe328ffca57749efcb4aa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "54e09d541e1b305a8c71b72d16a1994ec06ee458a5ebe328ffca57749efcb4aa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:14:01.856650962Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$A=U/x$ with $U$ the inverse of $f(t)=t((1-t^2)^2-t)$, $U(0)=0$. An ODE of order at most three: $\\sum_{i=0}^3p_iA^{(i)}=0$ with $p_i\\in\\mathbb{Q}[x]$.",
+     "domains": "Power series over $\\mathbb{Q}$, polynomials in $\\mathbb{Q}[x]$.",
+     "quantifiers": "For the inverse $U=xA$ and all $p_0,\\dots,p_3$: if $\\sum p_iA^{(i)}=0$ then all $p_i=0$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "Open: $A$ satisfies no nonzero homogeneous linear ODE over $\\mathbb{Q}[x]$ of order $\\le3$, i.e. the minimal order equals the upper bound four from Corollary 2. A solver may prove this or its negation (exhibit an order-$\\le3$ equation).",
+     "boundaries": "Combined with c2, the proposition is equivalent to minimal order exactly 4.",
+     "nonvacuity": "The inverse $U$ exists (c1, source Section 1), so the universal statement is about the actual series $A$.",
+     "why_useful": "Determines the exact differential order of A392976, which the source leaves undetermined.",
+     "prerequisites": "Corollary 2 (order $\\le4$); degree-5 field $\\mathbb{Q}(x,U)$ and the trace-zero subspace."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Is the minimal differential order of the A392976 generating function exactly four?",
+     "statement": "Open question. With $f(t)=t((1-t^2)^2-t)$, $U(0)=0$, $f(U)=x$, $A=U/x$: is it true that for all $p_0,\\dots,p_3\\in\\mathbb{Q}[x]$, $\\sum_{i=0}^3p_iA^{(i)}=0$ implies $p_0=\\dots=p_3=0$? Together with c2 this would show the minimal order is exactly four; a counterexample would be an annihilating equation of order at most three.",
+     "motivation": "The note proves order at most four (and Theorem 1 gives five), but the exact minimal order is not determined.",
+     "credit": "Left open by Haobo Ma and Wenlin Zhang, who state that the exact minimal differential order and minimal recurrence order for A392976 are not determined in the note.",
+     "contribution": "Known: an equation of order $\\le4$ exists (c2), via the degree-5 field $\\mathbb{Q}(x,U)$ and the trace-zero subspace. Open: whether order $\\le3$ is possible."
+    },
+    "zh": {
+     "title": "A392976 生成函数的最小微分阶数是否恰为四？",
+     "statement": "开放问题。设 $f(t)=t((1-t^2)^2-t)$，$U(0)=0$，$f(U)=x$，$A=U/x$：是否对所有 $p_0,\\dots,p_3\\in\\mathbb{Q}[x]$，由 $\\sum_{i=0}^3p_iA^{(i)}=0$ 可推出 $p_0=\\dots=p_3=0$？结合 c2 这将表明最小阶数恰为四；反例即一个至多三阶的零化方程。",
+     "motivation": "本文证明了阶数至多为四（定理 1 给出五），但确切的最小阶数尚未确定。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 留作开放问题，他们指出 A392976 的确切最小微分阶数与最小递推阶数在本文中均未确定。",
+     "contribution": "已知：存在至多四阶的方程（c2），经由 5 次域 $\\mathbb{Q}(x,U)$ 及迹为零子空间。未解决：是否可能达到至多三阶。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open lower-bound question requiring a non-existence proof for the specific series.",
+     "zh": "这是一个需要对特定级数证明不存在性的开放下界问题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-34a5e6e46dbf0505b8a911d4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says 'The exact minimal differential order … for A392976 [is] not determined here; Corollary 2 gives … bound four'. So the question is genuinely left open by the paper. Taking 'the minimal order equals the proved upper bound four' as the target proposition is the natural formalization: no p : Fin 4 → ℚ[x] other than p = 0 annihilates A. A solver can prove this or refute it by exhibiting an equation of order ≤3."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "154c29a6dd34f6f716fe568142e900efc793e5066a0eac2aa2237b6d80fe17c4",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "33457d810b3851facd43029976aed07f525d1410f9c87acd04cc6781b16782a0",
+    "audit_sha256": "9999607198c57ad0b50d74dee02f75fac3b3672e4fe514e8fa6ad3c5e2f9aaaa"
+   }
+  },
+  {
+   "id": "direct-2236353cc9d83fadc1c80ec6",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ececf89629d8f93a3694a4012b063b8bddda1a71574eb58fa93f95ca28a80db1",
+    "bytes": 23438,
+    "locator": "quote_1: bytes 16258..16440 sha256 02fdad65906c2fc0e9d5585dd64ec7017a5e318be2960212f3db907e1c5087d8"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Section 1): f(t) = t((1-t^2)^2 - t) = t - t^2 - 2t^3 + t^5.\nnoncomputable def a392976_f (V : PowerSeries ℚ) : PowerSeries ℚ :=\n  V * ((1 - V ^ 2) ^ 2 - V)\n\n-- Open question (source: \"the minimal recurrence order for A392976 [is] not\n-- determined here\"; Theorem 1 gives a recurrence of order five). Proposition: the\n-- minimal order is exactly five, i.e. there are no polynomials p_0, ..., p_4 ∈ ℚ[n],\n-- not all zero, with sum_{k=0}^{4} p_k(n) a_{n+k} = 0 for every n ≥ 0.\ndef wishpool_target_prop : Prop :=\n  ∀ U A : PowerSeries ℚ, PowerSeries.coeff 0 U = 0 → a392976_f U = PowerSeries.X →\n    U = PowerSeries.X * A →\n    ∀ p : Fin 5 → Polynomial ℚ,\n      (∀ n : ℕ, ∑ k : Fin 5, (p k).eval (n : ℚ) * PowerSeries.coeff (n + (k : ℕ)) A = 0) →\n      p = 0\n",
+   "target_sha256": "4561633e2c0a13f163e905c68124ad35c78bca5a5e8819d7e1b7053d75d77f51",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4561633e2c0a13f163e905c68124ad35c78bca5a5e8819d7e1b7053d75d77f51",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:14:15.337285232Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$a_n=[x^n]U(x)/x$ with $U$ the inverse of $f(t)=t((1-t^2)^2-t)$, $U(0)=0$. A recurrence of order at most four: polynomials $p_0,\\dots,p_4\\in\\mathbb{Q}[n]$ with $\\sum_{k=0}^4p_k(n)a_{n+k}=0$ for all $n\\ge0$.",
+     "domains": "$n\\in\\mathbb{N}$; $p_k\\in\\mathbb{Q}[n]$.",
+     "quantifiers": "For all $p_0,\\dots,p_4$: if the recurrence holds for every $n\\ge0$ then all $p_k=0$.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "Open: A392976 satisfies no nonzero linear recurrence with polynomial coefficients of order $\\le4$, so Mathar's order-five recurrence (Theorem 1) has minimal order. A solver may prove this or exhibit a lower-order recurrence.",
+     "boundaries": "Requiring the recurrence for all $n\\ge0$ rather than for $n\\ge n_0$ loses nothing: multiplying all $p_k$ by $\\prod_{j<n_0}(n-j)$ turns an eventual recurrence into one valid for all $n$.",
+     "nonvacuity": "The inverse $U$ exists (source Section 1); Theorem 1 gives an order-five recurrence, so order 5 is attained and the question is only about orders $\\le4$.",
+     "why_useful": "Determines the minimal recurrence order for A392976, left undetermined in the source.",
+     "prerequisites": "Theorem 1 (order-five recurrence), Corollary 2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Is five the minimal order of a polynomial recurrence for A392976?",
+     "statement": "Open question. With $a_n=[x^n]U(x)/x$ as in c1: is it true that for all $p_0,\\dots,p_4\\in\\mathbb{Q}[n]$, if $\\sum_{k=0}^4p_k(n)a_{n+k}=0$ for every $n\\ge0$ then all $p_k=0$? An affirmative answer would show Mathar's order-five recurrence has minimal order; a negative one is a recurrence of order at most four.",
+     "motivation": "Theorem 1 gives an order-five recurrence, but the note does not determine whether a shorter one exists.",
+     "credit": "Left open by Haobo Ma and Wenlin Zhang; the order-five recurrence itself was conjectured by R. J. Mathar.",
+     "contribution": "Known: an order-five recurrence holds (c1), and since a recurrence valid only for $n\\ge n_0$ can be made valid for all $n$ by multiplying by $\\prod_{j<n_0}(n-j)$, requiring all $n\\ge0$ loses nothing. Open: whether order $\\le4$ is possible."
+    },
+    "zh": {
+     "title": "A392976 的多项式递推最小阶数是否为五？",
+     "statement": "开放问题。设 $a_n=[x^n]U(x)/x$ 同 c1：是否对所有 $p_0,\\dots,p_4\\in\\mathbb{Q}[n]$，若对每个 $n\\ge0$ 有 $\\sum_{k=0}^4p_k(n)a_{n+k}=0$，则所有 $p_k=0$？肯定回答将表明 Mathar 的五阶递推已是最小阶；否定回答则是至多四阶的递推。",
+     "motivation": "定理 1 给出五阶递推，但本文未确定是否存在更短的递推。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 留作开放问题；五阶递推本身由 R. J. Mathar 猜想。",
+     "contribution": "已知：五阶递推成立（c1）；仅对 $n\\ge n_0$ 成立的递推乘以 $\\prod_{j<n_0}(n-j)$ 即可对所有 $n$ 成立，故要求所有 $n\\ge0$ 不损失一般性。未解决：是否可能至多四阶。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open minimality question; settling it needs real non-existence arguments for recurrences.",
+     "zh": "这是一个开放的极小性问题，需要对递推的不存在性给出实质论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-1b35c815b5be8a482013c571"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-34a5e6e46dbf0505b8a911d4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source leaves 'the minimal recurrence order for A392976' undetermined. The proposition says that no nonzero p_0..p_4 ∈ ℚ[n] satisfy Σ_{k<5} p_k(n) a_{n+k}=0 for all n. That is exactly 'Mathar's order-five recurrence has minimal order'. Requiring the recurrence for all n≥0 rather than eventually loses nothing: multiplying by ∏_{j<n0}(n-j) turns an eventual recurrence into one valid for all n. A nonzero polynomial cannot vanish on all of ℕ, so the encoding does not trivialize the question."
+   },
+   "provenance": {
+    "whole_key": "46c1e7c341db1c2eb2082653cce727bd988ff2790b1747a1330e1d4cd2ee7021",
+    "child_key": "10953302cc8ef182277805ad06e1d2b7b3bb0f1302f3d9831aa5721f65ccb279",
+    "whole_proposal_sha256": "2aa4d12484b800932c94d312c90fa44935a7a7fb3c1b042332e53a907a547694",
+    "whole_audit_sha256": "bfa880aa1c5ab7dec6a5f58d955460b9077f36897f7793945bfeb57a66f99f6b",
+    "proposal_sha256": "07dbc897d996beedd53c66dfeb74fec5577bafaef8c071d466c66093960f467e",
+    "audit_sha256": "adfa653b9428eb9b6b5088fd706a5ec7d01b7a2529292ab2492486a7cf9fecde"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "A370839 coefficient formula and generating-function identities for r=3,-1",
+   "reason": "trivial_specialization_of:c3 (the formula is the case r=-1, s=1 of the power formula; the generating-function identities follow by substituting U_r = xA_r into f_r(U_r)=x)"
+  }
+ ]
+}

@@ -1,0 +1,441 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "meddaugh-stephens-2025-mixing-small-periodic-sets",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24404946-neighborhood-two-shadowing-for-progression-subshifts-an-extension-of",
+  "revision": "f70a84b6e80b16decd26b68466667c4d1898a346",
+  "tree": "8266fde2f412dfc44648f0fa8a81bed1dd4112e6"
+ },
+ "archive_sha256": "5b4413ddacc7fb9509abb21ffa980f07a3b180a2bdbd1723501f8570bbaca5bd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24404946\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24404947\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17184, \"sha256\": \"5b4413ddacc7fb9509abb21ffa980f07a3b180a2bdbd1723501f8570bbaca5bd\", \"url\": \"/api/v1/collected-papers/meddaugh-stephens-2025-mixing-small-periodic-sets/files/source?version=2\"}, \"work\": \"meddaugh-stephens-2025-mixing-small-periodic-sets\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-704d3e9032a662a34c42787a",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixing-progression-subshift-v2/note.tex",
+    "sha256": "30095923db55dba0f36d53ed75ccd08d1e1b7cc39942a8420d8251ef9aae74d4",
+    "bytes": 22436,
+    "locator": "quote_1: bytes 4361..4401 sha256 aaaef7d595c8619122d4bc59f250eff9e5c9cbd6d196f690fb33861f03567826; quote_2: bytes 4431..4556 sha256 e79652a46db516c8f2ec1a9ce1a8c2dd223d690c830802ecfd7351c645fc99cd; quote_3: bytes 4756..5035 sha256 7903ca722e4699a1ed3ce71d7bc2a3c1cf9fc77e89e4dd661a1089ac52a970b8; quote_4: bytes 2040..2258 sha256 514916eaaf51fe617c017b502b2f298a08be6c2126b3191ff083728b32b68a9b"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (eq:X): binary one-sided sequences in which, for every start s ≥ 0\n-- and every difference p ≥ 1, some 0 ≤ j < L(p) has x_{s+jp} = 0\n-- (here `false` encodes the symbol 0 and `true` the symbol 1), with L(p) = p^2+3.\ndef progX : Set (ℕ → Bool) :=\n  {x | ∀ s p : ℕ, 1 ≤ p → ∃ j : ℕ, j < p ^ 2 + 3 ∧ x (s + j * p) = false}\n\n-- Source: σ(x)_k = x_{k+1}.\ndef shiftMap (x : ℕ → Bool) : ℕ → Bool := fun n => x (n + 1)\n\n-- Source metric: d(x,y) = 2^{-min{k : x_k ≠ y_k}} for x ≠ y, d(x,x) = 0.\nnoncomputable def cdist (x y : ℕ → Bool) : ℝ := by\n  classical\n  exact if h : ∃ k, x k ≠ y k then (1 / 2 : ℝ) ^ (Nat.find h) else 0\n\n-- Neighborhood N-shadowing, as stated in the source (= Meddaugh–Stephens Def. 2.1):\n-- for every ε > 0 there is δ > 0 such that every δ-pseudo-orbit (z^i)_{i ∈ ℕ} in X\n-- admits a nonempty A ⊆ X with |A| ≤ N, diam A < ε and min_{a∈A} d(σ^i a, z^i) < ε\n-- for all i. (For a finite set, diam A < ε iff all pairwise distances are < ε.)\ndef NbhdShadowing (X : Set (ℕ → Bool)) (N : ℕ) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧\n    ∀ z : ℕ → (ℕ → Bool), (∀ i, z i ∈ X) →\n      (∀ i, cdist (shiftMap (z i)) (z (i + 1)) < δ) →\n      ∃ A : Finset (ℕ → Bool), A.Nonempty ∧ A.card ≤ N ∧ (↑A : Set (ℕ → Bool)) ⊆ X ∧\n        (∀ a ∈ A, ∀ b ∈ A, cdist a b < ε) ∧\n        ∀ i : ℕ, ∃ a ∈ A, cdist (shiftMap^[i] a) (z i) < ε\n\n-- Topological mixing of σ restricted to X (relatively open sets are U ∩ X, U open).\ndef TopMixingOn (X : Set (ℕ → Bool)) : Prop :=\n  ∀ U V : Set (ℕ → Bool), IsOpen U → IsOpen V → (U ∩ X).Nonempty → (V ∩ X).Nonempty →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ x ∈ U ∩ X, shiftMap^[n] x ∈ V\n\ndef wishpool_target_prop : Prop :=\n  progX.Nonempty ∧ IsCompact progX ∧ Set.MapsTo shiftMap progX progX ∧\n  ContinuousOn shiftMap progX ∧ shiftMap '' progX = progX ∧\n  TopMixingOn progX ∧ NbhdShadowing progX 2 ∧\n  IsClopen {x : ℕ → Bool | x 0 = true} ∧ (∃ x ∈ progX, x 0 = true) ∧\n  ∀ B : Set (ℕ → Bool), B ⊆ progX ∩ {x | x 0 = true} → B.Nonempty →\n    ∀ p : ℕ, 1 ≤ p → ¬ (shiftMap^[p] '' B ⊆ B)\n",
+   "target_sha256": "ebddeca2c2c5b80156dd3d307ac26b1b75c1960f52b43d310e776c990156d9b2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ebddeca2c2c5b80156dd3d307ac26b1b75c1960f52b43d310e776c990156d9b2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:15.200783113Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:$ for every $s\\ge0$, $p\\ge1$ some $0\\le j<L(p)$ has $x_{s+jp}=0\\}$ with $L(p)=p^2+3$. Shift $\\sigma(x)_k=x_{k+1}$. Metric $d(x,y)=2^{-\\min\\{k:x_k\\ne y_k\\}}$ ($x\\ne y$), $d(x,x)=0$; it induces the product topology. Neighborhood $N$-shadowing (Meddaugh–Stephens Def. 2.1 as restated in the source): for every $\\varepsilon>0$ there is $\\delta>0$ such that every sequence $(z^i)_{i\\in\\mathbb N_0}$ in $X$ with $d(\\sigma z^i,z^{i+1})<\\delta$ admits a nonempty $A\\subseteq X$, $|A|\\le N$, $\\operatorname{diam}A<\\varepsilon$, with $\\min_{a\\in A}d(\\sigma^i a,z^i)<\\varepsilon$ for all $i$. Topological mixing: for nonempty open $U,V\\subseteq X$ there is $N$ with $\\sigma^n(U)\\cap V\\ne\\varnothing$ for all $n\\ge N$.",
+     "domains": "Points are sequences $\\mathbb N_0\\to\\{0,1\\}$; $s,j,p,i,n\\in\\mathbb N_0$; $\\varepsilon,\\delta\\in\\mathbb R$; $B\\subseteq X$ arbitrary subsets; pseudo-orbits are sequences of points of $X$.",
+     "quantifiers": "Single fixed system $(X,\\sigma)$. Shadowing: $\\forall\\varepsilon>0\\,\\exists\\delta>0\\,\\forall$ pseudo-orbits $\\exists A\\,\\forall i\\,\\exists a\\in A$. Mixing: $\\forall U,V$ open with nonempty traces on $X$ $\\exists N\\,\\forall n\\ge N\\,\\exists x\\in U\\cap X$, $\\sigma^n x\\in V$. Obstruction: $\\forall B\\subseteq U$ nonempty $\\forall p\\ge1$, $\\sigma^p(B)\\not\\subseteq B$.",
+     "assumptions": "None beyond the definition of $X$ (a fixed concrete system).",
+     "conclusions": "$X$ is nonempty and compact; $\\sigma$ maps $X$ to itself, is continuous and surjective on $X$; $(X,\\sigma)$ is topologically mixing; it has neighborhood 2-shadowing; the cylinder $U=\\{x\\in X:x_0=1\\}$ is clopen and nonempty; and no nonempty $B\\subseteq U$ satisfies $\\sigma^p(B)\\subseteq B$ for any $p\\ge1$. (Hence it answers MS Question 5.6 affirmatively for every $N\\ge2$, since neighborhood 2-shadowing implies neighborhood $N$-shadowing and mixing implies weak mixing.)",
+     "boundaries": "$p\\ge1$ only (difference 0 not constrained). $B=\\varnothing$ excluded (the source stresses nonemptiness is essential). $|A|\\le2$ allows $|A|=1$. Tracing required at every $i\\ge0$ including $i=0$.",
+     "nonvacuity": "Concrete system; the zero point and every point with a single one lie in $X$ (source, Section 2), and the single-one point at coordinate 0 lies in $U$. Shadowing quantifies over all pseudo-orbits, e.g. genuine orbits.",
+     "why_useful": "Answers Meddaugh–Stephens Question 5.6: weak mixing plus neighborhood $N$-shadowing ($N>1$) does not imply dense small periodic sets; also shows the periodic-set hypothesis of MS Proposition 4.3 is not implied by its other hypotheses.",
+     "prerequisites": "Rotation Lemma (c2) with $M=32(R+1)$; irrationality of $\\sqrt2$; compactness of Cantor space; Moothathu's zero-gap joining for mixing."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A mixing progression subshift with neighborhood 2-shadowing and no periodic set in a clopen set",
+     "statement": "Let $L(p)=p^2+3$ and $X=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:\\text{for every } s\\ge0,\\ p\\ge1 \\text{ some } 0\\le j<L(p) \\text{ has } x_{s+jp}=0\\}$, with shift $\\sigma(x)_k=x_{k+1}$ and metric $d(x,y)=2^{-\\min\\{k:x_k\\ne y_k\\}}$ ($d(x,x)=0$), which induces the product topology. Then $X$ is nonempty and compact, $\\sigma$ maps $X$ to itself continuously and surjectively, and $(X,\\sigma)$ is topologically mixing (for nonempty open $U,V\\subseteq X$ there is $N$ with $\\sigma^n(U)\\cap V\\ne\\varnothing$ for all $n\\ge N$). It has neighborhood 2-shadowing: for every $\\varepsilon>0$ there is $\\delta>0$ such that every sequence $(z^i)_{i\\ge0}$ in $X$ with $d(\\sigma z^i,z^{i+1})<\\delta$ admits a nonempty $A\\subseteq X$ with $|A|\\le2$, $\\operatorname{diam}A<\\varepsilon$ and $\\min_{a\\in A}d(\\sigma^i a,z^i)<\\varepsilon$ for all $i\\ge0$. Finally the nonempty clopen cylinder $U=\\{x\\in X:x_0=1\\}$ contains no nonempty set $B$ with $\\sigma^p(B)\\subseteq B$ for any $p\\ge1$.",
+     "motivation": "Meddaugh and Stephens asked (Question 5.6) whether weak mixing together with neighborhood $N$-shadowing for $N>1$ forces dense small periodic sets. This system shows it does not, and that the periodic-set hypothesis of their Proposition 4.3 is not implied by its other hypotheses.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Question 5.6 of Meddaugh–Stephens (arXiv:2509.04312v1) and extends Moothathu's (2010, Prop. 3(iv)) fixed-length progression-exclusion example (forward presentation in Kwietniak–Li–Oprocha–Ye, Prop. 4.17). The rotation-coding idea is credited to zeb and R. Pavlov (MathOverflow 375212).",
+     "contribution": "The subshift forbids all-one arithmetic progressions of difference $p$ and length $p^2+3$. Two separated deletion masks given by a rotation by $\\sqrt2/M$ trace any sufficiently accurate pseudo-orbit, with the quantitative rotation lemma (c2) controlling the progressions. Mixing follows from Moothathu-style zero-gap joining. The one-cylinder contains no nonempty forward-invariant set of the stated kind."
+    },
+    "zh": {
+     "title": "混合的等差数列子移位:具有邻域2-跟踪性,且某开闭集中无周期集",
+     "statement": "设 $L(p)=p^2+3$,$X=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:\\text{对每个 } s\\ge0,\\ p\\ge1,\\text{存在 } 0\\le j<L(p) \\text{ 使 } x_{s+jp}=0\\}$,移位 $\\sigma(x)_k=x_{k+1}$,度量 $d(x,y)=2^{-\\min\\{k:x_k\\ne y_k\\}}$($d(x,x)=0$),它诱导乘积拓扑。则 $X$ 非空紧致,$\\sigma$ 将 $X$ 连续地映为自身且为满射,$(X,\\sigma)$ 拓扑混合(对 $X$ 的非空开集 $U,V$,存在 $N$ 使对所有 $n\\ge N$ 有 $\\sigma^n(U)\\cap V\\ne\\varnothing$)。它具有邻域2-跟踪性:对每个 $\\varepsilon>0$ 存在 $\\delta>0$,使 $X$ 中满足 $d(\\sigma z^i,z^{i+1})<\\delta$ 的每个序列 $(z^i)_{i\\ge0}$ 都存在非空 $A\\subseteq X$,$|A|\\le2$,$\\operatorname{diam}A<\\varepsilon$,且对所有 $i\\ge0$ 有 $\\min_{a\\in A}d(\\sigma^i a,z^i)<\\varepsilon$。最后,非空开闭柱集 $U=\\{x\\in X:x_0=1\\}$ 中不含任何非空集合 $B$ 对某个 $p\\ge1$ 满足 $\\sigma^p(B)\\subseteq B$。",
+     "motivation": "Meddaugh 与 Stephens 提出问题 5.6:弱混合加上邻域 $N$-跟踪性($N>1$)是否必然推出稠密的小周期集。该系统表明并非如此,并说明其命题 4.3 中的周期集假设不能由其余假设推出。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。回答 Meddaugh–Stephens(arXiv:2509.04312v1)的问题 5.6,并推广 Moothathu(2010,命题 3(iv))的定长排除等差数列例子(正向表述见 Kwietniak–Li–Oprocha–Ye 命题 4.17)。旋转编码的想法归功于 zeb 与 R. Pavlov(MathOverflow 375212)。",
+     "contribution": "该子移位禁止差为 $p$、长为 $p^2+3$ 的全 1 等差数列。由旋转 $\\sqrt2/M$ 给出的两个分离的删除掩码可跟踪任何足够精确的伪轨道,其中的定量旋转引理(c2)用于控制等差数列。混合性来自 Moothathu 式的零间隔拼接。柱集 $U$ 中不含所述类型的非空前向不变集。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The paper's main theorem; its proof is a substantial construction built on the rotation lemma c2.",
+     "zh": "本文的主定理;其证明是建立在旋转引理 c2 之上的较复杂构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-fdb77694cf1d88e37d99b89a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`progX` is eq. (X) exactly: ∀ s, ∀ p ≥ 1, ∃ j < p^2+3 with x (s + j*p) = false, using Bool false for symbol 0. `shiftMap` is σ, and `cdist` uses Nat.find for the first differing index, giving the source metric 2^{-min k}. `NbhdShadowing` matches the restated MS Def. 2.1: ∀ε ∃δ, every δ-pseudo-orbit in X gets a nonempty Finset A ⊆ X with card ≤ N, pairwise distance < ε (the same as diam < ε for finite sets), and ∀ i ∃ a ∈ A tracing. `TopMixingOn` is the standard notion of mixing for relatively open sets. The obstruction quantifies over every nonempty B ⊆ X ∩ {x_0 = 1} and every p ≥ 1 with ¬ σ^p(B) ⊆ B, as the theorem states. Nonemptiness, compactness, continuity, invariance and surjectivity (`shiftMap '' progX = progX`) are all present, and none of the conjuncts is vacuous."
+   },
+   "provenance": {
+    "whole_key": "da77108a3c304ca194433323fab3e219e888fefeaf78308c0904364994dc88f3",
+    "child_key": "d3b9c8fa99afc883124b1b6c98a86e0f3d6fb96173f8cb064c33dd4532292f62",
+    "whole_proposal_sha256": "ced3821dc0e5c91b12198e3e7843e136d714b5a35efd062c63a4c42cd7f62b69",
+    "whole_audit_sha256": "10654b5f0b07b74e335fe808335131d83567ccc4c5fc88aaf2c889b656cd2663",
+    "proposal_sha256": "821a28996a5c9b6a06a1900d7c3c8cc462559f9e47575f222c2dc0ab51628da3",
+    "audit_sha256": "2618331b0d7482b738816ec9d8a4f94cfddeda278706e58362e190f72cd127f1"
+   }
+  },
+  {
+   "id": "direct-fdb77694cf1d88e37d99b89a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixing-progression-subshift-v2/note.tex",
+    "sha256": "30095923db55dba0f36d53ed75ccd08d1e1b7cc39942a8420d8251ef9aae74d4",
+    "bytes": 22436,
+    "locator": "quote_1: bytes 7272..7481 sha256 87026f8a63b6a8c8431724cef43a82e338b93d73238206eb1bf6bd915760bb0b; quote_2: bytes 7165..7201 sha256 31c85bbef7696baa436346a6fb86a42828582fa4ee04fbf0317c9c12c037e338"
+   },
+   "lean": "import Mathlib\n\n-- Lemma (rotation): M ≥ 1, α = √2/M, P = 256 M (M+3). For every p ≥ 1, θ ∈ ℝ and\n-- 0 ≤ a ≤ 3/4, some integer 0 ≤ j ≤ P p satisfies {θ + j p α} ∈ [a, a + 1/4],\n-- where {t} = t - ⌊t⌋ is `Int.fract t`.\ndef wishpool_target_prop : Prop :=\n  ∀ M : ℕ, 1 ≤ M → ∀ p : ℕ, 1 ≤ p → ∀ θ : ℝ, ∀ a : ℝ, 0 ≤ a → a ≤ 3 / 4 →\n    ∃ j : ℕ, j ≤ 256 * M * (M + 3) * p ∧\n      Int.fract (θ + (j : ℝ) * (p : ℝ) * (Real.sqrt 2 / (M : ℝ))) ∈ Set.Icc a (a + 1 / 4)\n",
+   "target_sha256": "81cb6f64356d3682ca3c4f53167be9889e2f9588b9db5f57ef8bfed2c13af697",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "81cb6f64356d3682ca3c4f53167be9889e2f9588b9db5f57ef8bfed2c13af697",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:25.970438778Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\{t\\}=t-\\lfloor t\\rfloor$ (fractional part, Mathlib `Int.fract`). $\\alpha=\\sqrt2/M$, $P=256M(M+3)$. No further notions.",
+     "domains": "$M,p,j$ natural numbers ($M,p\\ge1$, $j\\ge0$); $\\theta,a$ real.",
+     "quantifiers": "$\\forall M\\ge1\\ \\forall p\\ge1\\ \\forall\\theta\\in\\mathbb R\\ \\forall a\\in[0,3/4]\\ \\exists j\\in\\{0,\\dots,Pp\\}$: $\\{\\theta+jp\\alpha\\}\\in[a,a+1/4]$.",
+     "assumptions": "$M\\ge1$ integer, $p\\ge1$ integer, $0\\le a\\le3/4$.",
+     "conclusions": "Some integer $0\\le j\\le 256M(M+3)p$ has $\\{\\theta+jp\\sqrt2/M\\}\\in[a,a+1/4]$ (closed interval).",
+     "boundaries": "$j=0$ allowed; $j=Pp$ allowed; endpoints $a=0$ and $a=3/4$ included; target interval closed.",
+     "nonvacuity": "Hypotheses are satisfied e.g. by $M=p=1$, $\\theta=0$, $a=1/8$ (used in the source with $a=1/8$ and $5/8$, and with $p=1$ in Corollary 5).",
+     "why_useful": "Gives an explicit bound $Pp<p^2<L(p)$ for $p>P$, so each deletion mask $E_0,E_1$ puts a zero in every progression of large difference; this drives neighborhood 2-shadowing and syndetic tracing.",
+     "prerequisites": "Diophantine bound $\\|k\\alpha\\|\\ge 1/(M(M+3)k)$ from irrationality of $\\sqrt2$; pigeonhole on 17 circle points."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quantitative quarter-interval hitting for rotation by $p\\sqrt2/M$",
+     "statement": "Write $\\{t\\}=t-\\lfloor t\\rfloor$. Let $M\\ge1$ be an integer, $\\alpha=\\sqrt2/M$ and $P=256M(M+3)$. For every integer $p\\ge1$, every $\\theta\\in\\mathbb R$ and every $0\\le a\\le3/4$, there is an integer $0\\le j\\le Pp$ with $\\{\\theta+jp\\alpha\\}\\in[a,a+1/4]$.",
+     "motivation": "It gives an explicit bound $Pp<p^2<L(p)$ for $p>P$, so each deletion mask puts a zero in every progression of large difference. This drives neighborhood 2-shadowing and syndetic tracing.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (explicit bound). The qualitative idea of irrational-rotation coding is credited to zeb (MathOverflow 375212, 2020).",
+     "contribution": "The proof uses the Diophantine bound $\\|k\\alpha\\|\\ge 1/(M(M+3)k)$ coming from the irrationality of $\\sqrt2$, together with a pigeonhole argument on 17 points of the circle, to show the orbit of the rotation by $p\\alpha$ meets every closed quarter-length interval within $Pp$ steps."
+    },
+    "zh": {
+     "title": "旋转 $p\\sqrt2/M$ 对四分之一长度区间的定量命中",
+     "statement": "记 $\\{t\\}=t-\\lfloor t\\rfloor$。设 $M\\ge1$ 为整数,$\\alpha=\\sqrt2/M$,$P=256M(M+3)$。则对每个整数 $p\\ge1$、每个 $\\theta\\in\\mathbb R$ 及每个 $0\\le a\\le3/4$,存在整数 $0\\le j\\le Pp$ 使 $\\{\\theta+jp\\alpha\\}\\in[a,a+1/4]$。",
+     "motivation": "它给出显式界 $Pp<p^2<L(p)$($p>P$ 时),使每个删除掩码在差很大的每个等差数列中放入一个零。这推动了邻域2-跟踪性与相对稠密跟踪。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明(显式界)。无理旋转编码的定性想法归功于 zeb(MathOverflow 375212,2020)。",
+     "contribution": "证明使用由 $\\sqrt2$ 的无理性得到的丢番图界 $\\|k\\alpha\\|\\ge 1/(M(M+3)k)$,并对圆周上 17 个点作抽屉原理,从而说明以 $p\\alpha$ 为步长的旋转轨道在 $Pp$ 步内必进入每个闭的四分之一长度区间。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained, elementary statement about rotations of the circle, with no dynamical background needed.",
+     "zh": "这是关于圆周旋转的自足的初等命题,无需动力系统背景。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies ∀ M ≥ 1, ∀ p ≥ 1, ∀ θ : ℝ, ∀ a ∈ [0, 3/4], ∃ j : ℕ with j ≤ 256*M*(M+3)*p and Int.fract(θ + j*p*(√2/M)) ∈ Icc a (a+1/4). This is Lemma 2 verbatim, with {t} = t − ⌊t⌋ = Int.fract. Natural-number arithmetic appears only in the bound, with no subtraction or division, and M ≥ 1 rules out division by zero. Both endpoints and the closed target interval match the source. I re-derived the proof: ‖kα‖ ≥ 1/(M(M+3)k) from |2k²−M²m²| ≥ 1, the 17-point pigeonhole, and j < q/|e| ≤ q²p/κ ≤ Pp. The lemma as stated is correct."
+   },
+   "provenance": {
+    "whole_key": "da77108a3c304ca194433323fab3e219e888fefeaf78308c0904364994dc88f3",
+    "child_key": "86b31d91a619bd0aa2ab674b3b544fd1b209581c8f0bdd71cd863c921e41ad3e",
+    "whole_proposal_sha256": "ced3821dc0e5c91b12198e3e7843e136d714b5a35efd062c63a4c42cd7f62b69",
+    "whole_audit_sha256": "10654b5f0b07b74e335fe808335131d83567ccc4c5fc88aaf2c889b656cd2663",
+    "proposal_sha256": "9ba5eadb4ec6ddbe7b1e991cf2e3bea939ea461e0e0f6d0e83973c83e0c8ad57",
+    "audit_sha256": "c88997280d0db3d6bb967f9c14e32212f13b05a350539f16c0c2d9a14880ebe0"
+   }
+  },
+  {
+   "id": "direct-143fde26433f68617e6fef7d",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixing-progression-subshift-v2/note.tex",
+    "sha256": "30095923db55dba0f36d53ed75ccd08d1e1b7cc39942a8420d8251ef9aae74d4",
+    "bytes": 22436,
+    "locator": "quote_1: bytes 11919..12043 sha256 3444af827b644cce3a330c79ba27f8679ce9c86a57dc241e6743a9008e53475e; quote_2: bytes 12797..12896 sha256 0ddeb2adce4bacd4a88f188e569040313e69be3b699351b0eeac747ce2841c39; quote_3: bytes 13193..13289 sha256 152e619009df694bc3a390a97859553defb168ea5f2d107e75c7aa46cadcee5a"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (eq:X) with L(p) = p^2+3 (`false` = symbol 0, `true` = symbol 1).\ndef progX : Set (ℕ → Bool) :=\n  {x | ∀ s p : ℕ, 1 ≤ p → ∃ j : ℕ, j < p ^ 2 + 3 ∧ x (s + j * p) = false}\n\n-- Source: σ(x)_k = x_{k+1}.\ndef shiftMap (x : ℕ → Bool) : ℕ → Bool := fun n => x (n + 1)\n\n-- Source metric: d(x,y) = 2^{-min{k : x_k ≠ y_k}} for x ≠ y, d(x,x) = 0.\nnoncomputable def cdist (x y : ℕ → Bool) : ℝ := by\n  classical\n  exact if h : ∃ k, x k ≠ y k then (1 / 2 : ℝ) ^ (Nat.find h) else 0\n\n-- Ordinary shadowing: every ε > 0 has δ > 0 such that every δ-pseudo-orbit in X\n-- (d(σ z^i, z^{i+1}) < δ) is ε-traced by one point of X at every time i ∈ ℕ.\ndef OrdShadowing (X : Set (ℕ → Bool)) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧\n    ∀ z : ℕ → (ℕ → Bool), (∀ i, z i ∈ X) →\n      (∀ i, cdist (shiftMap (z i)) (z (i + 1)) < δ) →\n      ∃ x ∈ X, ∀ i : ℕ, cdist (shiftMap^[i] x) (z i) < ε\n\n-- Allowed words: finite words occurring in some point of X.\ndef allowedWords (X : Set (ℕ → Bool)) : Set (List Bool) :=\n  {w | ∃ x ∈ X, ∃ s : ℕ, ∀ i : ℕ, ∀ h : i < w.length, x (s + i) = w[i]}\n\n-- Quasi-finite type (Meddaugh–Stephens Def. 3.5, in the form used by the source proof):\n-- there is M₀ such that whenever uw and wv are allowed with |w| ≥ M₀, some word z\n-- with |z| = |w| makes uzv allowed.\ndef QuasiFiniteType (X : Set (ℕ → Bool)) : Prop :=\n  ∃ M₀ : ℕ, ∀ u v w : List Bool, M₀ ≤ w.length →\n    u ++ w ∈ allowedWords X → w ++ v ∈ allowedWords X →\n    ∃ z : List Bool, z.length = w.length ∧ u ++ z ++ v ∈ allowedWords X\n\ndef wishpool_target_prop : Prop :=\n  (fun _ => false) ∈ progX ∧\n  (∀ x ∈ progX, (∃ p : ℕ, 1 ≤ p ∧ shiftMap^[p] x = x) ↔ x = fun _ => false) ∧\n  ¬ OrdShadowing progX ∧ ¬ QuasiFiniteType progX\n",
+   "target_sha256": "7adfff84124e5c0c6ed76a582c85edc10c264115169991bc4f62e244f45ac46f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7adfff84124e5c0c6ed76a582c85edc10c264115169991bc4f62e244f45ac46f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:43.827793755Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X$, $\\sigma$, $d$ as in c1 ($L(p)=p^2+3$). Periodic point: $x\\in X$ with $\\sigma^p x=x$ for some $p\\ge1$. Ordinary shadowing: $\\forall\\varepsilon>0\\,\\exists\\delta>0$ such that every $\\delta$-pseudo-orbit $(z^i)$ in $X$ ($d(\\sigma z^i,z^{i+1})<\\delta$) has $x\\in X$ with $d(\\sigma^i x,z^i)<\\varepsilon$ for all $i\\ge0$. Allowed word: a finite word occurring in some point of $X$. Quasi-finite type (Meddaugh–Stephens Def. 3.5, which the source cites without restating; encoded in the form the source proof refutes): there is $M_0$ such that whenever $uw$ and $wv$ are allowed words with $|w|\\ge M_0$, some $z$ with $|z|=|w|$ makes $uzv$ allowed.",
+     "domains": "Points $\\mathbb N_0\\to\\{0,1\\}$; words are finite binary lists; $p,i,M_0\\in\\mathbb N_0$; $\\varepsilon,\\delta$ real.",
+     "quantifiers": "Unique periodic point: for all $x\\in X$, ($\\exists p\\ge1$, $\\sigma^p x=x$) iff $x=0^\\infty$, and $0^\\infty\\in X$. No shadowing: negation of $\\forall\\varepsilon\\exists\\delta\\forall z\\exists x\\forall i$. Not QFT: negation of $\\exists M_0\\forall u,v,w\\,(\\dots)\\exists z$.",
+     "assumptions": "None (fixed system $X$).",
+     "conclusions": "$0^\\infty$ is the unique periodic point of $(X,\\sigma)$; $(X,\\sigma)$ does not have ordinary shadowing; $X$ is not of quasi-finite type.",
+     "boundaries": "Periods $p\\ge1$; tracing at all $i\\ge0$; $|w|\\ge M_0$ inclusive.",
+     "nonvacuity": "$0^\\infty\\in X$ (source Section 2). The negated properties are nontrivial: the source exhibits explicit singleton pseudo-orbits and explicit words $u=1 0^{p-1}\\cdots 1$, $v=1$, $w=0^n$.",
+     "why_useful": "Non-QFT gives a further affirmative example for MS Question 5.3; shows neighborhood 2-shadowing here is genuinely weaker than ordinary shadowing.",
+     "prerequisites": "Definition of $X$; MS Definition 3.5."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The progression subshift has a unique periodic point, no shadowing, and is not of quasi-finite type",
+     "statement": "Let $X$, $\\sigma$, $d$ be as in c1 (with $L(p)=p^2+3$). Then the zero point $0^\\infty$ is the only periodic point of $(X,\\sigma)$ (a point $x\\in X$ with $\\sigma^p x=x$ for some $p\\ge1$). $(X,\\sigma)$ does not have ordinary shadowing (for every $\\varepsilon>0$ there is $\\delta>0$ such that every $\\delta$-pseudo-orbit $(z^i)$ in $X$ is $\\varepsilon$-traced by some $x\\in X$, i.e. $d(\\sigma^i x,z^i)<\\varepsilon$ for all $i\\ge0$ — this fails). And $X$ is not of quasi-finite type, in the form: there is no $M_0$ such that whenever $uw$ and $wv$ are allowed words (finite words occurring in points of $X$) with $|w|\\ge M_0$, some $z$ with $|z|=|w|$ makes $uzv$ allowed.",
+     "motivation": "Non-quasi-finite type gives a further affirmative example for Question 5.3 of Meddaugh–Stephens, and shows that neighborhood 2-shadowing here is genuinely weaker than ordinary shadowing.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it uses Meddaugh–Stephens Definition 3.5 (quasi-finite type), which the note cites without restating.",
+     "contribution": "For quasi-finite type, given any $M_0$ the proof takes $n\\ge M_0$, $p=n+1$, and words $u,w,v$ with $w=0^n$ such that $uw$ and $wv$ are allowed but every $uzv$ with $|z|=n$ contains a forbidden progression of ones. Ordinary shadowing is refuted with explicit pseudo-orbits."
+    },
+    "zh": {
+     "title": "该等差数列子移位有唯一周期点、无跟踪性、且非拟有限型",
+     "statement": "设 $X$、$\\sigma$、$d$ 同 c1($L(p)=p^2+3$)。则零点 $0^\\infty$ 是 $(X,\\sigma)$ 唯一的周期点(即存在 $p\\ge1$ 使 $\\sigma^p x=x$ 的 $x\\in X$)。$(X,\\sigma)$ 不具有普通跟踪性(普通跟踪性指:对每个 $\\varepsilon>0$ 存在 $\\delta>0$,使 $X$ 中每条 $\\delta$-伪轨道 $(z^i)$ 都被某个 $x\\in X$ $\\varepsilon$-跟踪,即对所有 $i\\ge0$ 有 $d(\\sigma^i x,z^i)<\\varepsilon$——此性质不成立)。并且 $X$ 不是拟有限型,具体形式为:不存在 $M_0$,使得只要 $uw$ 与 $wv$ 是容许字(在 $X$ 的某点中出现的有限字)且 $|w|\\ge M_0$,就有长为 $|w|$ 的 $z$ 使 $uzv$ 容许。",
+     "motivation": "非拟有限型为 Meddaugh–Stephens 的问题 5.3 提供了又一个肯定的例子,也表明这里的邻域2-跟踪性确实弱于普通跟踪性。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;使用 Meddaugh–Stephens 定义 3.5(拟有限型),该定义在本文中仅被引用而未重述。",
+     "contribution": "对拟有限型,给定任意 $M_0$,证明取 $n\\ge M_0$、$p=n+1$ 及 $w=0^n$ 的字 $u,w,v$,使 $uw$、$wv$ 容许,但每个长为 $n$ 的 $z$ 所得 $uzv$ 都含被禁止的全 1 等差数列。普通跟踪性则由显式伪轨道否定。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct combinatorial consequence of the definition of $X$, approachable once the definitions are fixed.",
+     "zh": "这是 $X$ 定义的直接组合推论,在明确定义后较易入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Uniqueness of the periodic point is encoded as 0^∞ ∈ X together with ∀ x ∈ X, (∃ p ≥ 1, σ^p x = x) ↔ x = 0^∞. That is exactly 'exactly one periodic point, the zero point'. `OrdShadowing` is the standard definition, with pseudo-orbits and the tracing point both in X, and its negation matches the source's singleton pseudo-orbit argument: ε = 1/2 forces x_i = z^i_0, so x has ones exactly at the multiples of T. The words `allowedWords` and `QuasiFiniteType` follow the source's usage, and the explicit u = 1(0^{p-1}1)^{L-2}, v = 1, w = 0^n refutes the Lean QFT. The statement is therefore faithful, apart from the cited-definition caveat."
+   },
+   "provenance": {
+    "whole_key": "da77108a3c304ca194433323fab3e219e888fefeaf78308c0904364994dc88f3",
+    "child_key": "2094924f69220ee7587b773ffdd2a58575a4c2b4babeb14aab176b67d529557a",
+    "whole_proposal_sha256": "ced3821dc0e5c91b12198e3e7843e136d714b5a35efd062c63a4c42cd7f62b69",
+    "whole_audit_sha256": "10654b5f0b07b74e335fe808335131d83567ccc4c5fc88aaf2c889b656cd2663",
+    "proposal_sha256": "f39f9adc638cdf5b9d2eecec6fff8b0827f0398c44137b2a3a925d87f01ed337",
+    "audit_sha256": "f31865e69f8da93f72922e8de4c15c0b6e1b69187cc58eb1a169b0e7f864b4c8"
+   }
+  },
+  {
+   "id": "direct-692a892de82529503a6fe848",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixing-progression-subshift-v2/note.tex",
+    "sha256": "30095923db55dba0f36d53ed75ccd08d1e1b7cc39942a8420d8251ef9aae74d4",
+    "bytes": 22436,
+    "locator": "quote_1: bytes 13501..13889 sha256 5e94d38a49ed366406a25c2a41204f3612988558fdaef558571a14d32151e6a9; quote_2: bytes 15575..15782 sha256 93795346895a34c225cf6009bbb3afda019994d7ffc2de56c7783eea758baa41"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (eq:X) with L(p) replaced by ℓ(p): X_ℓ (`false` = 0, `true` = 1).\n-- Only ℓ(p) for p ≥ 1 is used (ℓ is defined on ℕ_{>0} in the source).\ndef progSubshift (ℓ : ℕ → ℕ) : Set (ℕ → Bool) :=\n  {x | ∀ s p : ℕ, 1 ≤ p → ∃ j : ℕ, j < ℓ p ∧ x (s + j * p) = false}\n\n-- Source: σ(x)_k = x_{k+1}.\ndef shiftMap (x : ℕ → Bool) : ℕ → Bool := fun n => x (n + 1)\n\n-- Source metric: d(x,y) = 2^{-min{k : x_k ≠ y_k}} for x ≠ y, d(x,x) = 0.\nnoncomputable def cdist (x y : ℕ → Bool) : ℝ := by\n  classical\n  exact if h : ∃ k, x k ≠ y k then (1 / 2 : ℝ) ^ (Nat.find h) else 0\n\n-- Neighborhood N-shadowing (source statement of Meddaugh–Stephens Def. 2.1).\ndef NbhdShadowing (X : Set (ℕ → Bool)) (N : ℕ) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧\n    ∀ z : ℕ → (ℕ → Bool), (∀ i, z i ∈ X) →\n      (∀ i, cdist (shiftMap (z i)) (z (i + 1)) < δ) →\n      ∃ A : Finset (ℕ → Bool), A.Nonempty ∧ A.card ≤ N ∧ (↑A : Set (ℕ → Bool)) ⊆ X ∧\n        (∀ a ∈ A, ∀ b ∈ A, cdist a b < ε) ∧\n        ∀ i : ℕ, ∃ a ∈ A, cdist (shiftMap^[i] a) (z i) < ε\n\n-- Topological mixing of σ on X.\ndef TopMixingOn (X : Set (ℕ → Bool)) : Prop :=\n  ∀ U V : Set (ℕ → Bool), IsOpen U → IsOpen V → (U ∩ X).Nonempty → (V ∩ X).Nonempty →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ x ∈ U ∩ X, shiftMap^[n] x ∈ V\n\n-- Ordinary shadowing.\ndef OrdShadowing (X : Set (ℕ → Bool)) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧\n    ∀ z : ℕ → (ℕ → Bool), (∀ i, z i ∈ X) →\n      (∀ i, cdist (shiftMap (z i)) (z (i + 1)) < δ) →\n      ∃ x ∈ X, ∀ i : ℕ, cdist (shiftMap^[i] x) (z i) < ε\n\n-- Allowed words (the language of X).\ndef allowedWords (X : Set (ℕ → Bool)) : Set (List Bool) :=\n  {w | ∃ x ∈ X, ∃ s : ℕ, ∀ i : ℕ, ∀ h : i < w.length, x (s + i) = w[i]}\n\n-- Quasi-finite type (Meddaugh–Stephens Def. 3.5, in the form used by the source proof).\ndef QuasiFiniteType (X : Set (ℕ → Bool)) : Prop :=\n  ∃ M₀ : ℕ, ∀ u v w : List Bool, M₀ ≤ w.length →\n    u ++ w ∈ allowedWords X → w ++ v ∈ allowedWords X →\n    ∃ z : List Bool, z.length = w.length ∧ u ++ z ++ v ∈ allowedWords X\n\n-- Mixing number (as used in the source proof): N such that for all allowed u, v and\n-- every n ≥ N some word z with |z| = n makes uzv allowed.\ndef HasMixingNumber (X : Set (ℕ → Bool)) : Prop :=\n  ∃ N : ℕ, ∀ u v : List Bool, u ∈ allowedWords X → v ∈ allowedWords X →\n    ∀ n : ℕ, N ≤ n → ∃ z : List Bool, z.length = n ∧ u ++ z ++ v ∈ allowedWords X\n\n-- Soficity, via the standard characterization: the language of X is regular.\ndef IsSofic (X : Set (ℕ → Bool)) : Prop :=\n  Language.IsRegular (allowedWords X : Language Bool)\n\n-- Specification (weakest, two-orbit-segment Bowen form, no periodicity required):\n-- for every ε > 0 there is a gap N such that any two orbit segments\n-- σ^[a,b] x₁ and σ^[c,e] x₂ with c ≥ b + N are simultaneously ε-traced by one point.\ndef HasSpecification (X : Set (ℕ → Bool)) : Prop :=\n  ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ x₁ ∈ X, ∀ x₂ ∈ X, ∀ a b c e : ℕ,\n    a ≤ b → b + N ≤ c → c ≤ e →\n    ∃ y ∈ X, (∀ i, a ≤ i → i ≤ b → cdist (shiftMap^[i] y) (shiftMap^[i] x₁) < ε) ∧\n      (∀ i, c ≤ i → i ≤ e → cdist (shiftMap^[i] y) (shiftMap^[i] x₂) < ε)\n\ndef wishpool_target_prop : Prop :=\n  ∀ ℓ : ℕ → ℕ, (∀ p : ℕ, 1 ≤ p → 3 ≤ ℓ p) →\n    Filter.Tendsto (fun p : ℕ => (ℓ p : ℝ) / (p : ℝ)) Filter.atTop Filter.atTop →\n    let X := progSubshift ℓ\n    -- Theorem 1 for X_ℓ\n    (X.Nonempty ∧ IsCompact X ∧ Set.MapsTo shiftMap X X ∧\n      ContinuousOn shiftMap X ∧ shiftMap '' X = X ∧\n      TopMixingOn X ∧ NbhdShadowing X 2 ∧\n      IsClopen {x : ℕ → Bool | x 0 = true} ∧ (∃ x ∈ X, x 0 = true) ∧\n      ∀ B : Set (ℕ → Bool), B ⊆ X ∩ {x | x 0 = true} → B.Nonempty →\n        ∀ p : ℕ, 1 ≤ p → ¬ (shiftMap^[p] '' B ⊆ B)) ∧\n    -- Corollary 3 for X_ℓ\n    ((fun _ => false) ∈ X ∧\n      (∀ x ∈ X, (∃ p : ℕ, 1 ≤ p ∧ shiftMap^[p] x = x) ↔ x = fun _ => false) ∧\n      ¬ OrdShadowing X ∧ ¬ QuasiFiniteType X) ∧\n    -- additional conclusions\n    ¬ HasMixingNumber X ∧ ¬ IsSofic X ∧ ¬ HasSpecification X\n",
+   "target_sha256": "e08a272e0ac7b53390be721a0b21af70a616e0d04542ff67749c09f18859d33f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e08a272e0ac7b53390be721a0b21af70a616e0d04542ff67749c09f18859d33f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:26:53.181305825Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_\\ell=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:\\forall s\\ge0,p\\ge1\\ \\exists 0\\le j<\\ell(p),\\ x_{s+jp}=0\\}$. $\\sigma,d$, neighborhood 2-shadowing, mixing, ordinary shadowing, allowed words, quasi-finite type as in c1/c3. Mixing number (MS, after Prop. 2.3; not restated in the source, encoded as used in its proof): $N$ such that for all allowed $u,v$ and every $n\\ge N$ some $z$ with $|z|=n$ makes $uzv$ allowed. Sofic: encoded via the standard characterization that the language of allowed words is regular. Specification (MS Section 2, not restated): encoded as the weakest two-orbit-segment Bowen form: $\\forall\\varepsilon>0\\,\\exists N$ such that for $x_1,x_2\\in X$ and $a\\le b$, $b+N\\le c\\le e$ some $y\\in X$ $\\varepsilon$-traces $\\sigma^i x_1$ on $[a,b]$ and $\\sigma^i x_2$ on $[c,e]$.",
+     "domains": "$\\ell:\\mathbb N_{>0}\\to\\mathbb N$; all other variables as in c1/c3.",
+     "quantifiers": "$\\forall\\ell$ with $\\ell(p)\\ge3$ ($p\\ge1$) and $\\ell(p)/p\\to\\infty$: [all conclusions of c1 and c3 for $X_\\ell$] and $X_\\ell$ has no mixing number, is not sofic, and lacks specification.",
+     "assumptions": "$\\ell(p)\\ge3$ for all $p\\ge1$; $\\ell(p)/p\\to\\infty$ as $p\\to\\infty$. No monotonicity.",
+     "conclusions": "For $X_\\ell$: nonempty, compact, $\\sigma$ continuous, surjective, mixing, neighborhood 2-shadowing, clopen nonempty one-cylinder with no nonempty $B$ with $\\sigma^p B\\subseteq B$ ($p\\ge1$); unique periodic point $0^\\infty$; no ordinary shadowing; not of quasi-finite type; no mixing number; not sofic; no specification.",
+     "boundaries": "Same as c1/c3; $\\ell(0)$ is irrelevant (only $p\\ge1$ used).",
+     "nonvacuity": "$\\ell(p)=p^2+3$ (the main theorem) satisfies the hypotheses; so does $\\ell(p)=\\max(3,p\\lceil\\log_2(p+1)\\rceil)$-type superlinear functions.",
+     "why_useful": "Shows the phenomenon is robust: any superlinear progression length works, without monotonicity, and the resulting systems also fail mixing numbers, soficity and specification.",
+     "prerequisites": "c2 (rotation lemma), the proofs of c1 and c3; MS Proposition 2.3 (mixing sofic shifts have a mixing number); standard fact that a subshift is sofic iff its language is regular."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "All conclusions for superlinear progression lengths, plus no mixing number, not sofic, no specification",
+     "statement": "Let $\\ell:\\mathbb N_{>0}\\to\\mathbb N$ satisfy $\\ell(p)\\ge3$ for all $p\\ge1$ and $\\ell(p)/p\\to\\infty$ (no monotonicity). Let $X_\\ell=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:\\forall s\\ge0,\\ p\\ge1\\ \\exists\\,0\\le j<\\ell(p),\\ x_{s+jp}=0\\}$ with the shift and metric of c1. Then all conclusions of c1 and c3 hold for $X_\\ell$: it is nonempty, compact, $\\sigma$ is continuous, surjective and mixing, it has neighborhood 2-shadowing, the nonempty clopen cylinder $\\{x_0=1\\}$ contains no nonempty $B$ with $\\sigma^p B\\subseteq B$, the zero point is the unique periodic point, there is no ordinary shadowing, and it is not of quasi-finite type. Moreover $X_\\ell$ has no mixing number (no $N$ such that for all allowed $u,v$ and every $n\\ge N$ some $z$ with $|z|=n$ makes $uzv$ allowed), is not sofic (its language of allowed words is not regular), and has no specification property (in the weakest two-segment Bowen form: for every $\\varepsilon>0$ there is $N$ such that for $x_1,x_2\\in X$ and $a\\le b$, $b+N\\le c\\le e$ some $y\\in X$ $\\varepsilon$-traces $\\sigma^ix_1$ on $[a,b]$ and $\\sigma^ix_2$ on $[c,e]$ — this fails).",
+     "motivation": "It shows the phenomenon is robust: any superlinear progression length works, and the systems also lack a mixing number, soficity and specification, which separates them from the classical well-behaved classes in Meddaugh–Stephens.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it uses definitions and Proposition 2.3 (mixing sofic shifts have a mixing number) of Meddaugh–Stephens, and generalizes the construction of c1.",
+     "contribution": "The proofs of c1 and c3 are rerun with $\\ell(p)$ in place of $p^2+3$, using the rotation lemma (c2) for large $p$ and the hypothesis $\\ell(p)/p\\to\\infty$. No mixing number follows from the failure of quasi-finite-type-like gluing, non-soficity from the absence of a mixing number for a mixing shift, and failure of specification because specification would supply a mixing number."
+    },
+    "zh": {
+     "title": "超线性等差数列长度下的全部结论,且无混合数、非 sofic、无specification性质",
+     "statement": "设 $\\ell:\\mathbb N_{>0}\\to\\mathbb N$ 满足对所有 $p\\ge1$ 有 $\\ell(p)\\ge3$ 且 $\\ell(p)/p\\to\\infty$(不要求单调)。令 $X_\\ell=\\{x\\in\\{0,1\\}^{\\mathbb N_0}:\\forall s\\ge0,\\ p\\ge1\\ \\exists\\,0\\le j<\\ell(p),\\ x_{s+jp}=0\\}$,移位与度量同 c1。则 c1 与 c3 的全部结论对 $X_\\ell$ 成立:它非空紧致,$\\sigma$ 连续、满且混合,具有邻域2-跟踪性,非空开闭柱集 $\\{x_0=1\\}$ 中无非空 $B$ 满足 $\\sigma^p B\\subseteq B$,零点是唯一周期点,无普通跟踪性,且非拟有限型。此外 $X_\\ell$ 没有混合数(不存在 $N$ 使对所有容许字 $u,v$ 及每个 $n\\ge N$,都有长为 $n$ 的 $z$ 使 $uzv$ 容许),不是 sofic(其容许字语言不是正则的),也没有 specification 性质(取最弱的两段 Bowen 形式:对每个 $\\varepsilon>0$ 存在 $N$,使对 $x_1,x_2\\in X$ 及 $a\\le b$、$b+N\\le c\\le e$,存在 $y\\in X$ 在 $[a,b]$ 上 $\\varepsilon$-跟踪 $\\sigma^ix_1$ 且在 $[c,e]$ 上 $\\varepsilon$-跟踪 $\\sigma^ix_2$——此性质不成立)。",
+     "motivation": "它表明该现象是稳健的:任何超线性的等差数列长度都可行,且这些系统还缺少混合数、sofic 性与 specification 性质,从而区别于 Meddaugh–Stephens 中经典的良好类。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;使用 Meddaugh–Stephens 的定义及命题 2.3(混合 sofic 移位有混合数),并推广 c1 的构造。",
+     "contribution": "用 $\\ell(p)$ 代替 $p^2+3$ 重走 c1 与 c3 的证明,对大的 $p$ 使用旋转引理(c2)及假设 $\\ell(p)/p\\to\\infty$。无混合数来自拼接的失败;非 sofic 来自混合移位若 sofic 则有混合数;无 specification 是因为 specification 会给出混合数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It generalizes the main theorem to arbitrary superlinear $\\ell$ and adds three further negative properties, so it needs everything else.",
+     "zh": "它把主定理推广到任意超线性 $\\ell$,并增加三个否定性质,因此需要用到其余全部结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-704d3e9032a662a34c42787a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-fdb77694cf1d88e37d99b89a"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-143fde26433f68617e6fef7d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`progSubshift ℓ` is eq. (X) with L replaced by ℓ, and only p ≥ 1 is used, so ℓ 0 is harmless. The hypotheses ∀ p ≥ 1, 3 ≤ ℓ p and Tendsto (ℓ p / p) atTop atTop in ℝ are the source's ℓ(p) ≥ 3 and ℓ(p)/p → ∞, with no monotonicity assumption. The conclusion conjoins the full c1 statement and the full c3 statement for X_ℓ, then adds ¬mixing number, ¬sofic and ¬specification, which matches 'Theorem 1 and Corollary 3 hold for X_ℓ. Moreover ...'. I checked the general proofs (H with ℓ(p) > Pp, the minimal-ℓ multiple trick for ¬QFT, specification ⇒ mixing number ⇒ QFT number), and they establish the Lean statements as encoded. The only caveats are the disclosed reconstructions of cited definitions, which I rate minor."
+   },
+   "provenance": {
+    "whole_key": "da77108a3c304ca194433323fab3e219e888fefeaf78308c0904364994dc88f3",
+    "child_key": "d29104f3da253fc5dc9f69ec80caf7b3db0d78f369ca723bb9368c8ad2c7b7e2",
+    "whole_proposal_sha256": "ced3821dc0e5c91b12198e3e7843e136d714b5a35efd062c63a4c42cd7f62b69",
+    "whole_audit_sha256": "10654b5f0b07b74e335fe808335131d83567ccc4c5fc88aaf2c889b656cd2663",
+    "proposal_sha256": "e666c5a2348682852ac6a9b5d1d14d97290315ce7589caa18cb9c401bf62fb4d",
+    "audit_sha256": "bc0bf2df23def5cb26679211e7050f1a595f03e1f1941a12dfdd1cb714a9c4d8"
+   }
+  },
+  {
+   "id": "direct-dae44be828e7eaf6e3ac5911",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/mixing-progression-subshift-v2/note.tex",
+    "sha256": "30095923db55dba0f36d53ed75ccd08d1e1b7cc39942a8420d8251ef9aae74d4",
+    "bytes": 22436,
+    "locator": "quote_1: bytes 16062..16307 sha256 4b375c9abc021839a40c694ce83632c0466930bbbaadabddb2f457483653b771; quote_2: bytes 9045..9149 sha256 9a6c545353e5af0d57ee73da0a38b31a300e1d5aa412510d70a3282efdf613f1"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (eq:X) with L(p) replaced by ℓ(p): X_ℓ (`false` = 0, `true` = 1).\n-- The quadratic case of Theorem 1 is ℓ(p) = p^2 + 3, which satisfies the hypotheses.\ndef progSubshift (ℓ : ℕ → ℕ) : Set (ℕ → Bool) :=\n  {x | ∀ s p : ℕ, 1 ≤ p → ∃ j : ℕ, j < ℓ p ∧ x (s + j * p) = false}\n\n-- Source: σ(x)_k = x_{k+1}.\ndef shiftMap (x : ℕ → Bool) : ℕ → Bool := fun n => x (n + 1)\n\n-- Source metric: d(x,y) = 2^{-min{k : x_k ≠ y_k}} for x ≠ y, d(x,x) = 0.\nnoncomputable def cdist (x y : ℕ → Bool) : ℝ := by\n  classical\n  exact if h : ∃ k, x k ≠ y k then (1 / 2 : ℝ) ^ (Nat.find h) else 0\n\n-- Corollary 5: for every admissible ℓ and ε > 0 there are δ > 0 and a bound P such\n-- that every δ-pseudo-orbit is traced (in the sense of neighborhood 2-shadowing) by a\n-- pair a⁰, a¹ ∈ X_ℓ with d(a⁰,a¹) < ε, and each aᵇ individually traces at a syndetic\n-- set of times: every interval [s, s+P] contains some i with d(σ^i aᵇ, z^i) < ε.\ndef wishpool_target_prop : Prop :=\n  ∀ ℓ : ℕ → ℕ, (∀ p : ℕ, 1 ≤ p → 3 ≤ ℓ p) →\n    Filter.Tendsto (fun p : ℕ => (ℓ p : ℝ) / (p : ℝ)) Filter.atTop Filter.atTop →\n    ∀ ε : ℝ, 0 < ε → ∃ δ : ℝ, 0 < δ ∧ ∃ P : ℕ,\n      ∀ z : ℕ → (ℕ → Bool), (∀ i, z i ∈ progSubshift ℓ) →\n        (∀ i, cdist (shiftMap (z i)) (z (i + 1)) < δ) →\n        ∃ a₀ ∈ progSubshift ℓ, ∃ a₁ ∈ progSubshift ℓ,\n          cdist a₀ a₁ < ε ∧\n          (∀ i : ℕ, cdist (shiftMap^[i] a₀) (z i) < ε ∨ cdist (shiftMap^[i] a₁) (z i) < ε) ∧\n          (∀ s : ℕ, ∃ i : ℕ, s ≤ i ∧ i ≤ s + P ∧ cdist (shiftMap^[i] a₀) (z i) < ε) ∧\n          (∀ s : ℕ, ∃ i : ℕ, s ≤ i ∧ i ≤ s + P ∧ cdist (shiftMap^[i] a₁) (z i) < ε)\n",
+   "target_sha256": "ee014784879bed25e9e58dc37d6984d3db1b3d7ee8fcadf6f5033d20b1f94e1d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ee014784879bed25e9e58dc37d6984d3db1b3d7ee8fcadf6f5033d20b1f94e1d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:27:03.927026447Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X_\\ell$, $\\sigma$, $d$ as in c4. $P=256M(M+3)$ with $M=32(R+1)$ depends only on $\\varepsilon$ (through $R$).",
+     "domains": "$\\ell:\\mathbb N_{>0}\\to\\mathbb N$, $\\varepsilon,\\delta$ real, $P,s,i$ natural, pseudo-orbits in $X_\\ell$.",
+     "quantifiers": "$\\forall\\ell$ admissible $\\forall\\varepsilon>0\\ \\exists\\delta>0\\ \\exists P\\ \\forall$ $\\delta$-pseudo-orbits $(z^i)$ $\\exists a^0,a^1\\in X_\\ell$: $d(a^0,a^1)<\\varepsilon$, $\\forall i\\ \\exists b$ $d(\\sigma^i a^b,z^i)<\\varepsilon$, and for each $b$, $\\forall s\\ \\exists i\\in[s,s+P]$ with $d(\\sigma^i a^b,z^i)<\\varepsilon$.",
+     "assumptions": "$\\ell(p)\\ge3$ for $p\\ge1$ and $\\ell(p)/p\\to\\infty$ (includes $\\ell(p)=p^2+3$ of Theorem 1).",
+     "conclusions": "The neighborhood-2-shadowing tracing pair can be chosen so that each of its points individually traces the pseudo-orbit on a syndetic set of times with gaps bounded by $P$.",
+     "boundaries": "Intervals $[s,s+P]$ closed; $a^0=a^1$ not excluded (the set $A$ has at most two points).",
+     "nonvacuity": "$\\ell(p)=p^2+3$ qualifies; genuine orbits are pseudo-orbits.",
+     "why_useful": "Shows syndetic two-point tracing need not imply quasi-finite type, addressing the discussion before MS Question 5.3.",
+     "prerequisites": "c2 with $p=1$; the mask construction of c1/c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Syndetic tracing by each of the two tracing points",
+     "statement": "Let $\\ell$ be as in c4 (this includes $\\ell(p)=p^2+3$). For every $\\varepsilon>0$ there are $\\delta>0$ and $P\\in\\mathbb N$ such that every $\\delta$-pseudo-orbit $(z^i)_{i\\ge0}$ in $X_\\ell$ (i.e. $d(\\sigma z^i,z^{i+1})<\\delta$) admits $a^0,a^1\\in X_\\ell$ with $d(a^0,a^1)<\\varepsilon$ such that for every $i\\ge0$ some $b\\in\\{0,1\\}$ has $d(\\sigma^i a^b,z^i)<\\varepsilon$, and moreover for each $b$ and every $s\\ge0$ there is $i\\in[s,s+P]$ with $d(\\sigma^i a^b,z^i)<\\varepsilon$. Here $P$ depends only on $\\varepsilon$.",
+     "motivation": "It shows that syndetic two-point tracing does not imply quasi-finite type, which addresses the discussion preceding Question 5.3 of Meddaugh–Stephens.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof reuses the two-mask tracing construction of c1 and c4 with $M=32(R+1)$, $P=256M(M+3)$ and $\\delta=2^{-D}$ where $D=\\max\\{R,P^3+2P\\}$. The rotation lemma c2 with $p=1$ shows each mask hits a quarter-interval within every window of length $P$, so each tracing point follows the pseudo-orbit at a syndetic set of times."
+    },
+    "zh": {
+     "title": "两个跟踪点各自的相对稠密(syndetic)跟踪",
+     "statement": "设 $\\ell$ 同 c4(包含 $\\ell(p)=p^2+3$)。则对每个 $\\varepsilon>0$ 存在 $\\delta>0$ 与 $P\\in\\mathbb N$,使 $X_\\ell$ 中每条 $\\delta$-伪轨道 $(z^i)_{i\\ge0}$(即 $d(\\sigma z^i,z^{i+1})<\\delta$)都有 $a^0,a^1\\in X_\\ell$,$d(a^0,a^1)<\\varepsilon$,使得对每个 $i\\ge0$ 存在 $b\\in\\{0,1\\}$ 有 $d(\\sigma^i a^b,z^i)<\\varepsilon$,并且对每个 $b$ 与每个 $s\\ge0$,存在 $i\\in[s,s+P]$ 使 $d(\\sigma^i a^b,z^i)<\\varepsilon$。其中 $P$ 只依赖于 $\\varepsilon$。",
+     "motivation": "它表明相对稠密的双点跟踪并不蕴含拟有限型,回应了 Meddaugh–Stephens 问题 5.3 之前的讨论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "证明沿用 c1 与 c4 的双掩码跟踪构造,取 $M=32(R+1)$、$P=256M(M+3)$、$\\delta=2^{-D}$,$D=\\max\\{R,P^3+2P\\}$。取 $p=1$ 的旋转引理 c2 表明每个掩码在每个长为 $P$ 的窗口内命中四分之一区间,因此每个跟踪点都在相对稠密的时刻跟随伪轨道。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A refinement of the main tracing construction, requiring the rotation lemma and the mask construction.",
+     "zh": "这是主跟踪构造的细化,需要旋转引理与掩码构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-704d3e9032a662a34c42787a"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-fdb77694cf1d88e37d99b89a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every admissible ℓ (which covers Theorem 1 through ℓ(p) = p^2+3), the Lean statement gives ∀ε ∃δ ∃P such that every δ-pseudo-orbit has a₀, a₁ ∈ X_ℓ with d(a₀, a₁) < ε, pointwise tracing by one of them at every i, and, for each b, an i ∈ [s, s+P] (inclusive) with d(σ^i a_b, z^i) < ε for every s. This is exactly 'the tracing points ... can be chosen so that ... every interval $[s,s+P]$ of integer times meets it', with the tracing pair still witnessing neighborhood 2-shadowing. I checked the proof: phases in [1/2, 3/4] avoid E_0 and phases in [0, 1/4] avoid E_1 over the R-window, and the lemma with p = 1 gives j ≤ P. It is sound."
+   },
+   "provenance": {
+    "whole_key": "da77108a3c304ca194433323fab3e219e888fefeaf78308c0904364994dc88f3",
+    "child_key": "0c9a00559b40834542ef37395e292d65640c91ed7f6972709897322b0d1aa700",
+    "whole_proposal_sha256": "ced3821dc0e5c91b12198e3e7843e136d714b5a35efd062c63a4c42cd7f62b69",
+    "whole_audit_sha256": "10654b5f0b07b74e335fe808335131d83567ccc4c5fc88aaf2c889b656cd2663",
+    "proposal_sha256": "19d6ec3f1b7a59e44743b8bab84b15e666af6a713f6bc9411a230df89ac215fc",
+    "audit_sha256": "c986b3bb022a841707c3956844c59572787d42c58ff4c611c080a0d46ec5c357"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

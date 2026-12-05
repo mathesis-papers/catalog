@@ -1,0 +1,520 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin1857-traceavoid",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24411969-hardin-s-trace-avoiding-array-recurrences-and-barker-s-formulas-alternative",
+  "revision": "76d06f4cd2011df95156186488e0a5e9071b1005",
+  "tree": "b2fb2ae4b6352f6de46ca0b6f377c3013b49b6ab"
+ },
+ "archive_sha256": "1722796b8a8cdd1b0bff69f2980596dfed217a59b5809ae074212b663df7e852",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24411969\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24411970\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 296500, \"sha256\": \"1722796b8a8cdd1b0bff69f2980596dfed217a59b5809ae074212b663df7e852\", \"url\": \"/api/v1/collected-papers/hardin1857-traceavoid/files/source?version=3\"}, \"work\": \"hardin1857-traceavoid\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-7057783131c1237bf045300b",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 3150..3470 sha256 869efb7700cefd9f22afa8a300283c4422e31383008d49e7f6a86253a6e38cd8; quote_2: bytes 4018..4190 sha256 2ab5cde710a78393664b776f76e96a21fa05ce74d33c6badfbc3329b2142c207; quote_3: bytes 4266..4462 sha256 ee56a0318636020911ef7a781c64fe3c7e82af1466c9aa3dcc12bce9b1672d18; quote_4: bytes 4484..4779 sha256 488c824ca87766797357e2b9274493a3ec878e56c535e9e52d2580540b012e0d"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- `F_w(z) = ∑_{n ≥ 1} a_w(n) z^n` (zeroth coefficient 0), note.tex §1. -/\nnoncomputable def TA.F (w : ℕ) : PowerSeries ℤ :=\n  PowerSeries.mk fun n => if n = 0 then 0 else (TA.a w n : ℤ)\n\n/-- The polynomial with coefficient list `l` (degree-0 coefficient first). -/\nnoncomputable def TA.polyOfList (l : List ℤ) : PowerSeries ℤ :=\n  PowerSeries.mk fun i => l.getD i 0\n\n/-- `D(z) = 1 - ∑_{j=1}^{d} c_j z^j` for `c = (c_1, …, c_d)` (Theorem 1). -/\nnoncomputable def TA.denom (c : List ℤ) : PowerSeries ℤ :=\n  PowerSeries.mk fun i => if i = 0 then 1 else -(c.getD (i - 1) 0)\n\n/-- Recurrence (eq:rec): `a_w(n) = ∑_{j=1}^{d} c_j a_w(n-j)` for all `n ≥ N`. -/\ndef TA.RecHolds (w : ℕ) (c : List ℤ) (N : ℕ) : Prop :=\n  ∀ n : ℕ, N ≤ n →\n    (TA.a w n : ℤ) = ∑ j ∈ Finset.range c.length, c.getD j 0 * (TA.a w (n - (j + 1)) : ℤ)\n\n/-- Recurrence for `n ≥ N_w` together with `D_w(z) F_w(z) = 8 z P_w(z)`. -/\ndef TA.RecAndGF (w : ℕ) (c : List ℤ) (N : ℕ) (P : List ℤ) : Prop :=\n  TA.RecHolds w c N ∧ TA.denom c * TA.F w = 8 * PowerSeries.X * TA.polyOfList P\n\ndef wishpool_target_prop : Prop :=\n  TA.RecAndGF 2 [1, 4] 3 [2, 3] ∧\n  TA.RecAndGF 3 [1, 6, 1] 4 [5, 10, 1] ∧\n  TA.RecAndGF 4 [1, 10, 3, -5, 1] 7 [13, 33, 0, -16, 7, -1] ∧\n  TA.RecAndGF 5 [1, 17, 9, -22, -1, 1, -6] 10\n    [33, 108, -43, -249, -69, 5, 43, 81, 18] ∧\n  TA.RecAndGF 6 [1, 30, 24, -95, -15, 64, -116, 16, 16] 13\n    [85, 347, -483, -2718, -1375, 2104, 6276, 4796, -7734, -2893, 3400, -520]\n",
+   "target_sha256": "19cb70250ad598e1713e9d88593da3ce40940b0d55d63eccc49273ce854c3044",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "19cb70250ad598e1713e9d88593da3ce40940b0d55d63eccc49273ce854c3044",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:56:49.486349988Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_w(n)$ ($w\\ge2$, $n\\ge1$) is the number of arrays $A=(A_{ij})$ with $n+1$ rows (indices $0..n$), $w$ columns (indices $0..w-1$) and entries in $\\{0,1\\}$ such that the traces $t_{ij}=A_{ij}+A_{i+1,j+1}$ ($0\\le i<n$, $0\\le j<w-1$) satisfy $t_{ij}\\ne t_{i,j+1}$ and $t_{ij}\\ne t_{i+1,j}$ whenever both indices exist. Rows and columns are labeled, no periodicity, no symmetry quotient. $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$ (zero constant coefficient). $D_w(z)=1-\\sum_{j=1}^{d_w}c_{w,j}z^j$ with the tabulated $c_w$; $P_w$ are the displayed polynomials.",
+     "domains": "$w\\in\\{2,3,4,5,6\\}$; $n\\in\\mathbb N$; $a_w(n)\\in\\mathbb N$, the recurrence read in $\\mathbb Z$; $F_w,D_w,P_w$ formal power series/polynomials with integer coefficients.",
+     "quantifiers": "For each of the five widths $w$: for all $n\\ge N_w$, $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$; and the formal power series identity $F_w=8zP_w/D_w$.",
+     "assumptions": "None beyond the definitions; the data $(c_w,d_w,N_w,P_w)$ are the fixed values in the table: $w=2$: $c=(1,4)$, $N=3$; $w=3$: $(1,6,1)$, $N=4$; $w=4$: $(1,10,3,-5,1)$, $N=7$; $w=5$: $(1,17,9,-22,-1,1,-6)$, $N=10$; $w=6$: $(1,30,24,-95,-15,64,-116,16,16)$, $N=13$.",
+     "conclusions": "(i) $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$ for all $n\\ge N_w$, $2\\le w\\le6$. (ii) $F_w(z)=8zP_w(z)/D_w(z)$ as formal power series, equivalently $D_w(z)F_w(z)=8zP_w(z)$ (since $D_w(0)=1$ makes $D_w$ invertible).",
+     "boundaries": "The recurrence starts exactly at $n=N_w$; since $N_w\\ge d_w+1$, all indices $n-j\\ge1$ used are in range. The generating function has zero constant coefficient by definition (not $2^w$ single-row arrays); small-$n$ values are encoded through the numerator $P_w$.",
+     "nonvacuity": "No hypotheses; the statement is a concrete identity about explicit counts, e.g. $a_2(1)=16$, $a_2(2)=40$, $a_2(3)=104=40+4\\cdot16$ (source: weighting gives $16,40,104$ at $n=1,2,3$). Width-four numerator coefficients $(104,264,0,-128,56,-8)$ are given in the source.",
+     "why_useful": "Proves Hardin's empirical recurrences A185761-A185765 with their exact starting indices and Barker's generating functions for A185761-A185764, plus a new width-six generating function.",
+     "prerequisites": "Lemma lem:paths (transfer-matrix count and propagation of continuation identities), Lemma lem:finite (finite integer certificates), transfer method of Stanley EC1 Thm 4.7.1-4.7.2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Recurrences and generating functions for trace-avoiding arrays of widths 2 to 6",
+     "statement": "Let $a_w(n)$ ($w\\ge2$, $n\\ge1$) be the number of labeled binary arrays $A=(A_{ij})$ with $n+1$ rows (indices $0..n$) and $w$ columns (indices $0..w-1$) such that the traces $t_{ij}=A_{ij}+A_{i+1,j+1}$ ($0\\le i<n$, $0\\le j<w-1$) satisfy $t_{ij}\\ne t_{i,j+1}$ and $t_{ij}\\ne t_{i+1,j}$ whenever both indices exist (no periodicity or symmetry quotient). Let $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$ and $D_w(z)=1-\\sum_{j=1}^{d_w}c_{w,j}z^j$. With $(c_w;N_w)$ equal to: $w=2$: $(1,4);3$; $w=3$: $(1,6,1);4$; $w=4$: $(1,10,3,-5,1);7$; $w=5$: $(1,17,9,-22,-1,1,-6);10$; $w=6$: $(1,30,24,-95,-15,64,-116,16,16);13$, the claim is, for each $2\\le w\\le 6$: (i) $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$ for all $n\\ge N_w$; (ii) $F_w=8zP_w/D_w$ as formal power series (equivalently $D_wF_w=8zP_w$), where $P_2=2+3z$, $P_3=5+10z+z^2$, $P_4=13+33z-16z^3+7z^4-z^5$, $P_5=33+108z-43z^2-249z^3-69z^4+5z^5+43z^6+81z^7+18z^8$, $P_6=85+347z-483z^2-2718z^3-1375z^4+2104z^5+6276z^6+4796z^7-7734z^8-2893z^9+3400z^{10}-520z^{11}$.",
+     "motivation": "These are R. H. Hardin's empirical recurrences for the OEIS sequences A185761–A185765 (counts of binary arrays whose neighboring $2\\times2$ blocks have different traces) and Barker's generating functions; the note turns them into theorems with exact starting indices.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrences are R. H. Hardin's empirical formulas (OEIS A185761–A185765); the generating functions for $w=2,\\dots,5$ are Colin Barker's (2018); the width-six generating function is new. Width two also follows from Marko Riedel's 2016 word enumeration and Andrew Howroyd's 2025 argument.",
+     "contribution": "A row-pair transfer matrix expresses $a_w(n)$ as $\\mathbf 1^TT_w^{n-1}\\mathbf 1$. Each recurrence then reduces to one finite integer vector identity among the vectors $T_w^k\\mathbf 1$ at a tabulated shift plus boundary scalar checks, and multiplying by further powers of $T_w$ propagates it to every length. The generating function follows from the same finite certificates."
+    },
+    "zh": {
+     "title": "宽度 2 至 6 的避迹数组的递推与生成函数",
+     "statement": "设 $a_w(n)$（$w\\ge2$，$n\\ge1$）为满足下述条件的带标号二元数组 $A=(A_{ij})$ 的个数：共 $n+1$ 行（下标 $0..n$）、$w$ 列（下标 $0..w-1$），迹 $t_{ij}=A_{ij}+A_{i+1,j+1}$（$0\\le i<n$，$0\\le j<w-1$）只要相应下标存在就满足 $t_{ij}\\ne t_{i,j+1}$ 且 $t_{ij}\\ne t_{i+1,j}$（不作周期或对称商）。令 $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$，$D_w(z)=1-\\sum_{j=1}^{d_w}c_{w,j}z^j$。取 $(c_w;N_w)$ 为：$w=2$：$(1,4);3$；$w=3$：$(1,6,1);4$；$w=4$：$(1,10,3,-5,1);7$；$w=5$：$(1,17,9,-22,-1,1,-6);10$；$w=6$：$(1,30,24,-95,-15,64,-116,16,16);13$。则对每个 $2\\le w\\le6$：(i) 对一切 $n\\ge N_w$，$a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$；(ii) 作为形式幂级数 $F_w=8zP_w/D_w$（等价于 $D_wF_w=8zP_w$），其中 $P_2=2+3z$，$P_3=5+10z+z^2$，$P_4=13+33z-16z^3+7z^4-z^5$，$P_5=33+108z-43z^2-249z^3-69z^4+5z^5+43z^6+81z^7+18z^8$，$P_6=85+347z-483z^2-2718z^3-1375z^4+2104z^5+6276z^6+4796z^7-7734z^8-2893z^9+3400z^{10}-520z^{11}$。",
+     "motivation": "这些是 R. H. Hardin 对 OEIS A185761–A185765（相邻 $2\\times2$ 块迹互不相同的二元数组计数）给出的经验递推，以及 Barker 的生成函数；本文将其证明为定理，并给出精确的起始下标。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。递推式是 R. H. Hardin 的经验公式（OEIS A185761–A185765）；$w=2,\\dots,5$ 的生成函数来自 Colin Barker（2018）；宽度六的生成函数为新结果。宽度二的情形也可由 Marko Riedel 2016 年的字枚举与 Andrew Howroyd 2025 年的论证得到。",
+     "contribution": "行对转移矩阵把 $a_w(n)$ 写成 $\\mathbf 1^TT_w^{n-1}\\mathbf 1$。每个递推于是化为向量 $T_w^k\\mathbf 1$ 之间在列出的某个位移处的一个有限整数向量恒等式加上边界标量检验，再乘以 $T_w$ 的更高次幂即推广到所有长度。生成函数由同样的有限证书得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Core result for the small widths; its proof rests on the transfer-matrix lemma c3 and finite certificates.",
+     "zh": "小宽度的核心结果；其证明依赖转移矩阵引理 c3 与有限证书。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-05c8605027dd20f3c388d2f4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`TA.Admissible` encodes exactly the source condition: horizontal comparisons t_{ij} vs t_{i,j+1} for i<n and j+1<w-1 (`j + 2 < w`), vertical comparisons t_{ij} vs t_{i+1,j} for i+1<n and j<w-1 (`j + 1 < w`); every entry read is in range, so the zero default of `TA.entry` is never used, and `TA.a` counts labeled (n+1)×w binary arrays as in the source. The five coefficient lists, thresholds N_w and numerator lists P_w (with P_4's zero z^2 coefficient made explicit) match the table and the displayed polynomials; `TA.denom` has coefficients 1,-c_1,...,-c_d, F has zero constant term, and D·F = 8XP is equivalent to F = 8zP/D because D has constant term 1. ℕ subtraction `n - (j+1)` is exact since N_w > d_w for every width. Spot checks: a_2(1)=16, a_2(2)=40, a_2(3)=104 give D_2F_2 = 16z+24z^2 = 8z(2+3z)."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "aa041cfca18086393aa3516241c32909e091f19cc4a829df7effa075d30eea20",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "1d6fd1ddae8ae144f418c5a8c0dc67df593f214fbb966589ae8e132033370d69",
+    "audit_sha256": "b4b6f7c2a01796fd17b9874604479a6a204af794f2a79c8a37f646cfdb14f1f0"
+   }
+  },
+  {
+   "id": "direct-80ab75ced31b23c5a7e8a892",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 4985..5174 sha256 afd1366af724414fbb66418bca05801cbf7482d9fbd215c303ba8d690445644b; quote_2: bytes 5189..5803 sha256 968862cd1765af25dee691903749ba0fc7ec4490f58cc428fea9f0d155eb2337; quote_3: bytes 5816..5853 sha256 0f85baefd5c0d2043f03ed20b4b642c06c005535578f8a236e39534668101c10"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- Recurrence (eq:rec): `a_w(n) = ∑_{j=1}^{d} c_j a_w(n-j)` for all `n ≥ N`. -/\ndef TA.RecHolds (w : ℕ) (c : List ℤ) (N : ℕ) : Prop :=\n  ∀ n : ℕ, N ≤ n →\n    (TA.a w n : ℤ) = ∑ j ∈ Finset.range c.length, c.getD j 0 * (TA.a w (n - (j + 1)) : ℤ)\n\ndef wishpool_target_prop : Prop :=\n  TA.RecHolds 7 [1, 54, 60, -400, -155, 924, -1220, -76, 1725,\n    -642, -412, -88, 100, 40] 19 ∧\n  TA.RecHolds 8 [1, 98, 145, -1606, -1043, 9813, -11042, -14222, 67346,\n    -40216, -64047, 36082, 29210, 8981, -23650, -12520,\n    7365, 448, -196] 25 ∧\n  TA.RecHolds 9 [1, 179, 341, -6316, -6138, 92272, -87872, -479803,\n    1815915, -852208, -6873004, 8175787, 6036792,\n    -5492010, -12389568, 3504328, 38808492, -4735254,\n    -36745560, -36433267, 12744011, 28480781, 9986028,\n    -2174189, -3904760, -845298, -118044, -60864, -3296, -32] 37\n",
+   "target_sha256": "a7cc0d81448188152e239947dc2029540649632ecbc0a843c902c9e15ca5e1b2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a7cc0d81448188152e239947dc2029540649632ecbc0a843c902c9e15ca5e1b2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:57:02.188401792Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_w(n)$ as in c1: the number of $(n+1)\\times w$ binary arrays whose main-diagonal traces $t_{ij}=A_{ij}+A_{i+1,j+1}$ differ between horizontally and vertically adjacent $2\\times2$ blocks.",
+     "domains": "$w\\in\\{7,8,9\\}$, $n\\in\\mathbb N$; recurrence in $\\mathbb Z$.",
+     "quantifiers": "For each $w\\in\\{7,8,9\\}$ and all $n\\ge N_w$: $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$.",
+     "assumptions": "None; $c_7,c_8,c_9$ and $N_7=19$, $N_8=25$, $N_9=37$, $d_7=14$, $d_8=19$, $d_9=30$ are the fixed displayed data.",
+     "conclusions": "$a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$ for all $n\\ge N_w$, $w=7,8,9$ (thresholds $n>18$, $n>24$, $n>36$).",
+     "boundaries": "Starting indices are exactly $N_w$; $N_w>d_w$ so all $n-j\\ge1$.",
+     "nonvacuity": "No hypotheses; concrete identities about explicit finite counts (the source verifies them via continuation identities at shifts $b=6,7,8$ and boundary indices 19,20; 25,26; 37,38).",
+     "why_useful": "Settles Hardin's empirical recurrences in OEIS A185766-A185768, and by transposition determines the first eight rows/columns of A185769.",
+     "prerequisites": "Lemma lem:paths and Lemma lem:finite (finite integer certificates)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's recurrences for trace-avoiding arrays of widths 7, 8, 9",
+     "statement": "With $a_w(n)$ as in the width 2–6 target (labeled $(n+1)\\times w$ binary arrays whose traces $t_{ij}=A_{ij}+A_{i+1,j+1}$ differ between horizontally and vertically adjacent $2\\times2$ blocks), for $w=7,8,9$ and all $n\\ge N_w$ one has $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$, where $d_7=14$, $d_8=19$, $d_9=30$, $N_7=19$, $N_8=25$, $N_9=37$ (i.e. $n>18$, $n>24$, $n>36$) and $c_7=(1,54,60,-400,-155,924,-1220,-76,1725,-642,-412,-88,100,40)$, $c_8=(1,98,145,-1606,-1043,9813,-11042,-14222,67346,-40216,-64047,36082,29210,8981,-23650,-12520,7365,448,-196)$, $c_9=(1,179,341,-6316,-6138,92272,-87872,-479803,1815915,-852208,-6873004,8175787,6036792,-5492010,-12389568,3504328,38808492,-4735254,-36745560,-36433267,12744011,28480781,9986028,-2174189,-3904760,-845298,-118044,-60864,-3296,-32)$.",
+     "motivation": "Hardin's empirical recurrences in OEIS A185766–A185768 extend the family of widths 2–6; proving them also fixes, by transposition, the first eight rows and columns of the table A185769.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the recurrences are R. H. Hardin's empirical formulas in OEIS A185766–A185768.",
+     "contribution": "The same transfer-matrix method as for smaller widths: each recurrence is reduced to a finite integer vector identity for $T_w^k\\mathbf 1$ at shifts $b=6,7,8$ with boundary checks at indices 19, 20; 25, 26; 37, 38, which is then propagated to all longer lengths."
+    },
+    "zh": {
+     "title": "宽度 7、8、9 的避迹数组的 Hardin 递推",
+     "statement": "沿用宽度 2–6 目标中的 $a_w(n)$（迹 $t_{ij}=A_{ij}+A_{i+1,j+1}$ 在水平与竖直相邻 $2\\times2$ 块之间互不相同的带标号 $(n+1)\\times w$ 二元数组的个数）。对 $w=7,8,9$ 及一切 $n\\ge N_w$，有 $a_w(n)=\\sum_{j=1}^{d_w}c_{w,j}a_w(n-j)$，其中 $d_7=14$，$d_8=19$，$d_9=30$，$N_7=19$，$N_8=25$，$N_9=37$（即 $n>18$、$n>24$、$n>36$），且 $c_7=(1,54,60,-400,-155,924,-1220,-76,1725,-642,-412,-88,100,40)$，$c_8=(1,98,145,-1606,-1043,9813,-11042,-14222,67346,-40216,-64047,36082,29210,8981,-23650,-12520,7365,448,-196)$，$c_9=(1,179,341,-6316,-6138,92272,-87872,-479803,1815915,-852208,-6873004,8175787,6036792,-5492010,-12389568,3504328,38808492,-4735254,-36745560,-36433267,12744011,28480781,9986028,-2174189,-3904760,-845298,-118044,-60864,-3296,-32)$。",
+     "motivation": "Hardin 在 OEIS A185766–A185768 中的经验递推扩展了宽度 2–6 的族；证明它们还可通过转置确定表 A185769 的前八行与前八列。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些递推是 R. H. Hardin 在 OEIS A185766–A185768 中的经验公式。",
+     "contribution": "方法与较小宽度相同，即转移矩阵法：每个递推化为 $T_w^k\\mathbf 1$ 在位移 $b=6,7,8$ 处的有限整数向量恒等式，并在下标 19, 20；25, 26；37, 38 处做边界检验，然后推广到所有更大长度。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Same method as c1 but with much larger certificates (up to 30 coefficients), so the hardest to verify.",
+     "zh": "方法与 c1 相同，但证书大得多（最多 30 个系数），验证最难。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-05c8605027dd20f3c388d2f4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The same faithful `TA.a` is used, and the coefficient lists for widths 7, 8 and 9 were compared term by term with the corollary (lengths 14, 19, 30 = d_7, d_8, d_9), with thresholds 19, 25, 37 matching n>18, n>24, n>36. Since N_w > d_w in every case, ℕ subtraction never truncates, and the statement is exactly the claimed recurrences for all n ≥ N_w."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "ffb00557ef6517eda5538db52846fbb1f107eac71a4c54d6a51f34029d8f2c89",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "3a15bda40092b26363142584d4f968f050b8804f4d2feeac4ed60da3faea682d",
+    "audit_sha256": "c48903bceeb1b0985ec9ae145c5b1993a04eb638d55d29d7b4240933f73a0f5e"
+   }
+  },
+  {
+   "id": "direct-05c8605027dd20f3c388d2f4",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 6181..6562 sha256 4fbd906204a6cf3b46cfef8b4fd08be5f8f2cc5de5f1a58b617060ff6efa2f59; quote_2: bytes 6821..7128 sha256 763bd94eb3e068c5acf75c6fddfe968498f2f1f5fcac68357f828626e0d90096"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- Coordinate `j` (natural-number index) of a row `r ∈ R_w = {0,1}^w`. -/\ndef TA.rget {w : ℕ} (r : Fin w → Fin 2) (j : ℕ) : ℕ :=\n  if h : j < w then ((r ⟨j, h⟩ : Fin 2) : ℕ) else 0\n\n/-- Trace vector `τ(r,s)_j = r_j + s_{j+1}` (note.tex §2), for `0 ≤ j < w-1`. -/\ndef TA.tau {w : ℕ} (r s : Fin w → Fin 2) (j : ℕ) : ℕ :=\n  TA.rget r j + TA.rget s (j + 1)\n\n/-- `S_w`: ordered row pairs whose trace vector has distinct consecutive coordinates. -/\ndef TA.InS (w : ℕ) (p : (Fin w → Fin 2) × (Fin w → Fin 2)) : Prop :=\n  ∀ j : ℕ, j + 2 < w → TA.tau p.1 p.2 j ≠ TA.tau p.1 p.2 (j + 1)\n\n/-- The state type `S_w`. -/\ndef TA.State (w : ℕ) : Type := {p : (Fin w → Fin 2) × (Fin w → Fin 2) // TA.InS w p}\n\nnoncomputable instance (w : ℕ) : Fintype (TA.State w) := by\n  unfold TA.State; classical exact inferInstance\n\ninstance (w : ℕ) : DecidableEq (TA.State w) := by\n  unfold TA.State; classical exact inferInstance\n\n/-- Transfer matrix `T_w` (note.tex §2): entry `1` from `(r,s)` to `(s',t)` iff `s' = s`\nand `τ(r,s)_j ≠ τ(s,t)_j` for all `0 ≤ j < w-1`; otherwise `0`.  Source state indexes rows. -/\nnoncomputable def TA.T (w : ℕ) : Matrix (TA.State w) (TA.State w) ℤ := by\n  classical\n  exact fun x y =>\n    if x.1.2 = y.1.1 ∧ ∀ j : ℕ, j + 1 < w → TA.tau x.1.1 x.1.2 j ≠ TA.tau y.1.1 y.1.2 j\n    then 1 else 0\n\n/-- `q_k = T_w^k 𝟙`. -/\nnoncomputable def TA.q (w k : ℕ) : TA.State w → ℤ :=\n  (TA.T w ^ k).mulVec (fun _ => 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ w : ℕ, 2 ≤ w →\n    (∀ n : ℕ, 1 ≤ n →\n      (TA.a w n : ℤ) = ∑ x, ∑ y, (TA.T w ^ (n - 1)) x y) ∧\n    (∀ (b d : ℕ) (c : Fin d → ℤ),\n      TA.q w (b + d) = ∑ j : Fin d, c j • TA.q w (b + d - (j + 1)) →\n      ∀ n : ℕ, b + d + 1 ≤ n →\n        (TA.a w n : ℤ) = ∑ j : Fin d, c j * (TA.a w (n - (j + 1)) : ℤ))\n",
+   "target_sha256": "b57dc6ef6800d47bef1eb1d5c1069fa6b3151d86aafa4f577a827a52a65989e7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b57dc6ef6800d47bef1eb1d5c1069fa6b3151d86aafa4f577a827a52a65989e7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:57:12.773139043Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_w(n)$ as in c1. $R_w=\\{0,1\\}^w$; $\\tau(r,s)_j=r_j+s_{j+1}$ for $0\\le j<w-1$; $S_w$ = ordered pairs $(r,s)$ with $\\tau(r,s)_j\\ne\\tau(r,s)_{j+1}$ for all valid $j$. $T_w$ is the $S_w\\times S_w$ adjacency matrix (source state indexes rows) with an edge $(r,s)\\to(s,t)$ iff $(s,t)\\in S_w$ and $\\tau(r,s)_j\\ne\\tau(s,t)_j$ for all $0\\le j<w-1$. $\\mathbf 1$ is the all-ones vector and $q_k=T_w^k\\mathbf 1$.",
+     "domains": "$w\\ge2$ integer, $n\\ge1$, $b,d\\ge0$ integers, $c_1,\\dots,c_d\\in\\mathbb Z$; matrix entries in $\\mathbb Z$.",
+     "quantifiers": "For all $w\\ge2$: (i) for all $n\\ge1$, $a_w(n)=\\mathbf 1^T T_w^{n-1}\\mathbf 1$; (ii) for all $b,d\\ge0$ and all $c\\in\\mathbb Z^d$, if $q_{b+d}=\\sum_j c_jq_{b+d-j}$ then for all $n\\ge b+d+1$, $a_w(n)=\\sum_{j=1}^d c_ja_w(n-j)$.",
+     "assumptions": "$w\\ge2$ (standing assumption of the paper); for (ii) the vector identity $q_{b+d}=\\sum_{j=1}^dc_jq_{b+d-j}$.",
+     "conclusions": "(i) the transfer count; (ii) the scalar recurrence at every $n\\ge b+d+1$.",
+     "boundaries": "$n=1$ is included (path with no edges: $a_w(1)=|S_w|$). $b=0$ allowed; $d=0$ allowed (then hypothesis is $q_b=0$ and the conclusion is $a_w(n)=0$).",
+     "nonvacuity": "Part (i) has no hypothesis beyond $w\\ge2$. Part (ii)'s hypothesis is satisfied, e.g., for $w=2$, $b=1$, $c=(1,4)$ (Lemma lem:finite table; source: $M^3\\mathbf 1=M^2\\mathbf 1+4M\\mathbf 1$ for the width-two quotient).",
+     "why_useful": "Reduces every recurrence claim to a single finite vector identity, from which the recurrence follows for all lengths; also yields rationality of $F_w$.",
+     "prerequisites": "Array/path bijection between arrays with rows $r_0..r_n$ and walks $(r_0,r_1),\\dots,(r_{n-1},r_n)$ in the digraph; standard transfer method (Stanley EC1 §4.7)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Transfer-matrix formula and propagation of continuation identities",
+     "statement": "Fix $w\\ge2$ and let $R_w=\\{0,1\\}^w$. For rows $r,s$ put $\\tau(r,s)_j=r_j+s_{j+1}$ ($0\\le j<w-1$). Let $S_w$ be the set of ordered pairs $(r,s)$ for which consecutive coordinates of $\\tau(r,s)$ differ. Let $T_w$ be the $S_w\\times S_w$ 0/1 matrix with entry 1 from $(r,s)$ to $(s',t)$ exactly when $s'=s$ and $\\tau(r,s)_j\\ne\\tau(s,t)_j$ for all $0\\le j<w-1$. Let $\\mathbf 1$ be the all-ones vector and $q_k=T_w^k\\mathbf 1$. Let $a_w(n)$ be the number of labeled $(n+1)\\times w$ binary arrays whose $2\\times2$ block traces (diagonal sums) differ between horizontally and vertically adjacent blocks. Then (i) $a_w(n)=\\mathbf 1^TT_w^{n-1}\\mathbf 1$ for all $n\\ge1$; (ii) for all integers $b,d\\ge0$ and $c_1,\\dots,c_d\\in\\mathbb Z$, if $q_{b+d}=\\sum_{j=1}^dc_jq_{b+d-j}$ then $a_w(n)=\\sum_{j=1}^dc_ja_w(n-j)$ for every $n\\ge b+d+1$.",
+     "motivation": "It reduces each empirical recurrence to a single finite vector identity, from which the recurrence follows at all lengths, and it yields rational generating functions.",
+     "credit": "Haobo Ma and Wenlin Zhang; the finite-digraph transfer method is standard (Stanley, Enumerative Combinatorics 1, Thms 4.7.1–4.7.2).",
+     "contribution": "Arrays with rows $r_0,\\dots,r_n$ correspond bijectively to walks $(r_0,r_1),\\dots,(r_{n-1},r_n)$ in the digraph on $S_w$, giving (i). For (ii), applying $\\mathbf 1^TT_w^{m}$ to the vector identity gives the scalar recurrence at every larger index."
+    },
+    "zh": {
+     "title": "转移矩阵公式与延续恒等式的传播",
+     "statement": "固定 $w\\ge2$，令 $R_w=\\{0,1\\}^w$。对行 $r,s$ 记 $\\tau(r,s)_j=r_j+s_{j+1}$（$0\\le j<w-1$）。令 $S_w$ 为使 $\\tau(r,s)$ 相邻坐标互异的有序对 $(r,s)$ 之集。令 $T_w$ 为 $S_w\\times S_w$ 的 0/1 矩阵：从 $(r,s)$ 到 $(s',t)$ 的元素为 1，当且仅当 $s'=s$ 且对所有 $0\\le j<w-1$ 有 $\\tau(r,s)_j\\ne\\tau(s,t)_j$。令 $\\mathbf 1$ 为全一向量，$q_k=T_w^k\\mathbf 1$。令 $a_w(n)$ 为 $(n+1)\\times w$ 带标号二元数组中，水平与竖直相邻 $2\\times2$ 块的迹（对角线和）互不相同者的个数。则 (i) 对一切 $n\\ge1$，$a_w(n)=\\mathbf 1^TT_w^{n-1}\\mathbf 1$；(ii) 对所有整数 $b,d\\ge0$ 与 $c_1,\\dots,c_d\\in\\mathbb Z$，若 $q_{b+d}=\\sum_{j=1}^dc_jq_{b+d-j}$，则对每个 $n\\ge b+d+1$ 有 $a_w(n)=\\sum_{j=1}^dc_ja_w(n-j)$。",
+     "motivation": "它把每个经验递推化为一个有限的向量恒等式，由此递推对所有长度成立，并得到有理生成函数。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；有限有向图的转移方法是标准的（Stanley，《Enumerative Combinatorics 1》，定理 4.7.1–4.7.2）。",
+     "contribution": "行为 $r_0,\\dots,r_n$ 的数组与图 $S_w$ 上的游走 $(r_0,r_1),\\dots,(r_{n-1},r_n)$ 一一对应，得到 (i)。对 (ii)，对向量恒等式作用 $\\mathbf 1^TT_w^{m}$ 即得更大下标处的标量递推。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The structural lemma on which the recurrences and rationality rest; a clean statement about a finite digraph.",
+     "zh": "递推与有理性所依赖的结构性引理，是关于有限有向图的简洁陈述。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "States are the row pairs (r,s) with τ(r,s)_j ≠ τ(r,s)_{j+1} for j+2<w. `TA.T` puts a 1 from x to y exactly when x's lower row equals y's upper row and the traces differ coordinatewise for j<w-1; y ∈ S_w is automatic from the subtype. This matches the source edge definition, with source states indexing rows. Part (i) writes 1ᵀT^{n-1}1 as a double sum for n≥1, and part (ii) universally quantifies b, d and integer c, with `c j` playing the role of c_{j+1}, the vector identity as a function equality, and the conclusion for n ≥ b+d+1. All subtractions are exact under those bounds. The source's standing assumption w≥2 is kept and nothing is added."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "e781c5830a0f03de21a99d69951f0eec9d493b96dc1449713b8f2d3eb57edc1d",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "d1df6f5baa3c71ef0f1d294bb7542934735916f67d0de79245856ecf8593e5e5",
+    "audit_sha256": "4b6b3ada86161b1795dca2da7264d22bc7990c4aa70165d0840a92ab8fabea62"
+   }
+  },
+  {
+   "id": "direct-9689526134bd913d93997203",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 11224..11420 sha256 ae0ddaa8e63509e8e662ef1dc4ede8f14bbd33a3adc00dc6a4675716c5deb95f"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- Corollary (cor:closed): with `s = √17`, `r_± = (1 ± s)/2`,\n`a_2(n) = ((13+3s) r_+^n + (-13+3s) r_-^n)/s` for every `n ≥ 1`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (TA.a 2 n : ℝ) =\n      ((13 + 3 * Real.sqrt 17) * ((1 + Real.sqrt 17) / 2) ^ n +\n        (-13 + 3 * Real.sqrt 17) * ((1 - Real.sqrt 17) / 2) ^ n) / Real.sqrt 17\n",
+   "target_sha256": "bffebaf3e279766aeba791efee8fcabe74716485d50e4ac0b3c5eaeaa03c7d1c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bffebaf3e279766aeba791efee8fcabe74716485d50e4ac0b3c5eaeaa03c7d1c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:57:23.073902180Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_2(n)$: number of $(n+1)\\times2$ binary arrays with $t_{i0}=A_{i0}+A_{i+1,1}$ and $t_{i0}\\ne t_{i+1,0}$ for $0\\le i<n-1$ (definition of c1 at $w=2$). $s=\\sqrt{17}$, $r_\\pm=(1\\pm s)/2$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; equality in $\\mathbb R$.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$a_2(n)=\\big((13+3s)r_+^n+(-13+3s)r_-^n\\big)/s$.",
+     "boundaries": "$n=0$ excluded (the formula is not claimed for the constant coefficient of $F_2$); at $n=1$ the value is 16 and at $n=2$ it is 40.",
+     "nonvacuity": "Only hypothesis $n\\ge1$; source checks values $16$ and $40$ at $n=1,2$.",
+     "why_useful": "Proves Barker's closed form in OEIS A185761 and gives the growth rate $r_+=(1+\\sqrt{17})/2$.",
+     "prerequisites": "Width-two recurrence $a_2(n)=a_2(n-1)+4a_2(n-2)$ for $n\\ge3$ (c1), initial values $a_2(1)=16$, $a_2(2)=40$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Barker's closed form for width-two trace-avoiding arrays",
+     "statement": "Let $a_2(n)$ be the number of labeled $(n+1)\\times2$ binary arrays whose traces $t_{i0}=A_{i0}+A_{i+1,1}$ satisfy $t_{i0}\\ne t_{i+1,0}$ for $0\\le i<n-1$ (the case $w=2$ of the general definition). Put $s=\\sqrt{17}$ and $r_\\pm=(1\\pm s)/2$. Then for every $n\\ge1$, $a_2(n)=\\dfrac{(13+3s)r_+^n+(-13+3s)r_-^n}{s}$.",
+     "motivation": "It gives the growth rate $r_+=(1+\\sqrt{17})/2$ of the width-two counts (OEIS A185761), e.g. $a_2(1)=16$, $a_2(2)=40$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The closed form is Colin Barker's, added to OEIS A185761 in 2018; it is also implied by Marko Riedel's 2016 word enumeration and Andrew Howroyd's 2025 argument.",
+     "contribution": "The width-two recurrence $a_2(n)=a_2(n-1)+4a_2(n-2)$ for $n\\ge3$ has characteristic roots $r_\\pm$; matching the initial values $a_2(1)=16$, $a_2(2)=40$ determines the coefficients in the closed form."
+    },
+    "zh": {
+     "title": "宽度二避迹数组的 Barker 闭式",
+     "statement": "设 $a_2(n)$ 为 $(n+1)\\times2$ 带标号二元数组的个数，其迹 $t_{i0}=A_{i0}+A_{i+1,1}$ 对 $0\\le i<n-1$ 满足 $t_{i0}\\ne t_{i+1,0}$（即一般定义取 $w=2$）。记 $s=\\sqrt{17}$，$r_\\pm=(1\\pm s)/2$。则对每个 $n\\ge1$，$a_2(n)=\\dfrac{(13+3s)r_+^n+(-13+3s)r_-^n}{s}$。",
+     "motivation": "它给出宽度二计数（OEIS A185761）的增长率 $r_+=(1+\\sqrt{17})/2$，例如 $a_2(1)=16$，$a_2(2)=40$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该闭式为 Colin Barker 于 2018 年加入 OEIS A185761 的公式；它也可由 Marko Riedel 2016 年的字枚举与 Andrew Howroyd 2025 年的论证推出。",
+     "contribution": "宽度二的递推 $a_2(n)=a_2(n-1)+4a_2(n-2)$（$n\\ge3$）的特征根为 $r_\\pm$；用初值 $a_2(1)=16$，$a_2(2)=40$ 匹配即确定闭式中的系数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequence of the width-two recurrence and initial values.",
+     "zh": "宽度二递推与初值的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7057783131c1237bf045300b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The real-valued statement transcribes s=√17 and r_±=(1±s)/2 literally, with the numerator ((13+3s)r_+^n + (-13+3s)r_-^n) divided by s, for all n≥1, as in the source. Excluding n=0 follows the source's remark. A check at n=1 gives 32s/(2s)=16=a_2(1), so the statement is not vacuous or false by encoding."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "3b89e584f4f121048100e7c3fadbebe8c9687638c7a99445ec857e86a65c3211",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "618be9b4ceacb532b95868d8c503abe967885b045c6f72e8cb3aea028aba1a4d",
+    "audit_sha256": "ca3e2276ce41efb88a5ea1bc7bbbc6c58337be1c42ad1cc82ae85a69a805fc99"
+   }
+  },
+  {
+   "id": "direct-16390c5fc8ddba03efe162df",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 14203..14503 sha256 a9431db0d34390114aa952ecedefda0663f501cd5fdd4e99cfdca4dc2d912bbd; quote_2: bytes 14534..14619 sha256 7964e5ce51e98123c2e9eaa488b15abec3a6915cd2c941d0d5763cd86e40faf8"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- Table A185769 as described in the note: `T(n,k) = a_{k+1}(n)`, the number of\nadmissible `(n+1) × (k+1)` arrays (the note's column identity `T(n,w-1) = a_w(n)`). -/\nnoncomputable def TA.table (n k : ℕ) : ℕ := TA.a (k + 1) n\n\n/-- `F_w(z) = ∑_{n ≥ 1} a_w(n) z^n` (zeroth coefficient 0), over `ℚ`. -/\nnoncomputable def TA.FQ (w : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk fun n => if n = 0 then 0 else (TA.a w n : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ n k : ℕ, 1 ≤ n → 1 ≤ k → TA.table n k = TA.table k n) ∧\n  (∀ w : ℕ, 2 ≤ w →\n    ∃ P Q : Polynomial ℚ, Q ≠ 0 ∧ (Q : PowerSeries ℚ) * TA.FQ w = (P : PowerSeries ℚ))\n",
+   "target_sha256": "e92ca4af052831a0aec8ba9ac56c9861fe1b55dd3ea949957c92b74df5557371",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e92ca4af052831a0aec8ba9ac56c9861fe1b55dd3ea949957c92b74df5557371",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:57:34.124458924Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_w(n)$ as in c1. $T(n,k)$ (A185769) is the number of admissible $(n+1)\\times(k+1)$ binary arrays; the source's column identity is $T(n,w-1)=a_w(n)$, i.e. $T(n,k)=a_{k+1}(n)$. $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$. A formal power series is rational if $Q\\cdot F=P$ for polynomials $P,Q$ with $Q\\ne0$.",
+     "domains": "$n,k\\ge1$ integers; $w\\ge2$; $P,Q\\in\\mathbb Q[z]$.",
+     "quantifiers": "(i) For all $n,k\\ge1$: $T(n,k)=T(k,n)$. (ii) For all $w\\ge2$ there exist polynomials $P,Q$, $Q\\ne0$, with $QF_w=P$.",
+     "assumptions": "$n,k\\ge1$; $w\\ge2$.",
+     "conclusions": "(i) $a_{k+1}(n)=a_{n+1}(k)$ for $n,k\\ge1$, i.e. $T(n,k)=T(k,n)$. (ii) $F_w$ is a rational power series for every $w\\ge2$ (the proof gives $F_w=z\\mathbf 1^T(I-zT_w)^{-1}\\mathbf 1$ with denominator constant term 1).",
+     "boundaries": "Diagonal $n=k$ trivially included; $n=0$ or $k=0$ (single row/column) excluded as in the source.",
+     "nonvacuity": "Hypotheses are just index ranges, e.g. $n=1,k=2$: $T(1,2)=a_3(1)=T(2,1)=a_2(2)=40$.",
+     "why_useful": "Explains the transposition symmetry of the parent table A185769 so that the column recurrences also give row recurrences; rationality holds at every width, beyond the nine treated explicitly.",
+     "prerequisites": "Transposition bijection (preserves block traces, swaps horizontal and vertical adjacency); Lemma lem:paths (transfer count) for rationality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Transposition symmetry of A185769 and rationality of every fixed-width generating function",
+     "statement": "Let $T(n,k)$ (OEIS A185769) be the number of admissible $(n+1)\\times(k+1)$ binary arrays (those counted by $a_w(n)$ as above), i.e. $T(n,k)=a_{k+1}(n)$ (the paper's $T(n,w-1)=a_w(n)$). Then (i) $T(n,k)=T(k,n)$ for all $n,k\\ge1$; (ii) for every $w\\ge2$ the generating function $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$ is rational: there are polynomials $P,Q$ with $Q\\ne0$ and $QF_w=P$.",
+     "motivation": "Transposition symmetry lets the column recurrences also give row recurrences of the parent table, and rationality shows the phenomenon holds at every width, beyond the nine treated explicitly.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the table A185769 is R. H. Hardin's.",
+     "contribution": "Transposing an array swaps horizontal and vertical adjacency and preserves block traces, giving a bijection between admissible $(n+1)\\times(k+1)$ and $(k+1)\\times(n+1)$ arrays. Rationality follows from the transfer-matrix formula, $F_w=z\\mathbf 1^T(I-zT_w)^{-1}\\mathbf 1$."
+    },
+    "zh": {
+     "title": "A185769 的转置对称性与每个固定宽度生成函数的有理性",
+     "statement": "设 $T(n,k)$（OEIS A185769）为可容许的 $(n+1)\\times(k+1)$ 二元数组（即上文 $a_w(n)$ 所计数者）的个数，即 $T(n,k)=a_{k+1}(n)$（原文的 $T(n,w-1)=a_w(n)$）。则 (i) 对一切 $n,k\\ge1$，$T(n,k)=T(k,n)$；(ii) 对每个 $w\\ge2$，生成函数 $F_w(z)=\\sum_{n\\ge1}a_w(n)z^n$ 是有理的：存在多项式 $P,Q$，$Q\\ne0$，使 $QF_w=P$。",
+     "motivation": "转置对称性使列的递推也给出母表的行递推；有理性表明该现象对每个宽度都成立，而不仅限于明确处理的九个宽度。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；表 A185769 属于 R. H. Hardin。",
+     "contribution": "转置数组会交换水平与竖直相邻关系并保持块的迹，从而给出可容许的 $(n+1)\\times(k+1)$ 与 $(k+1)\\times(n+1)$ 数组之间的双射。有理性由转移矩阵公式 $F_w=z\\mathbf 1^T(I-zT_w)^{-1}\\mathbf 1$ 得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Symmetry is an easy bijection; rationality needs the transfer-matrix formula.",
+     "zh": "对称性只需简单双射；有理性需要转移矩阵公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-05c8605027dd20f3c388d2f4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Symmetry is stated as a_{k+1}(n) = a_{n+1}(k) for n,k≥1, which is exactly the transposition claim T(n,k)=T(k,n) on the source's range. Rationality is stated for every w≥2 as the existence of polynomials P and Q≠0 over ℚ with Q·F_w = P, the standard definition of a rational formal power series. F_w has zero constant term, matching the source. Spot check: T(1,2)=a_3(1)=40=a_2(2)=T(2,1)."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "bbed6cd636c036fecd707d0b886c2f548287422891a78ab7d73663f2fe95615d",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "c4b01291b8c010f9ad187137fd34ea3a7db3fea03271a1724cebbea3f5ddf96c",
+    "audit_sha256": "100d87baf1f34f2d4d752129c23607d09c4a587313c9309f0bd092917739b4e4"
+   }
+  },
+  {
+   "id": "direct-0e01548e370d8d20ea99e426",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/hardin1857-traceavoid/note.tex",
+    "sha256": "2838a7a35b48dbf674852ca258fcda8d5349730fb51b7aadb15eda3394945bf5",
+    "bytes": 22734,
+    "locator": "quote_1: bytes 15724..15787 sha256 1d56796f921e5747eba83596a6f27483b9a7a4bf4cd9e0f0ca31516d04068753"
+   },
+   "lean": "import Mathlib\n\n/-- Entry of an `(n+1) × w` binary array, read with natural-number indices\n(value `0` outside the array; only used at in-range indices). -/\ndef TA.entry {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  if h : i < n + 1 ∧ j < w then ((A ⟨i, h.1⟩ ⟨j, h.2⟩ : Fin 2) : ℕ) else 0\n\n/-- Ordinary main-diagonal trace `t_{ij} = A_{ij} + A_{i+1,j+1}` (note.tex §1). -/\ndef TA.trace {n w : ℕ} (A : Fin (n + 1) → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  TA.entry A i j + TA.entry A (i + 1) (j + 1)\n\n/-- The trace-avoiding condition of note.tex §1: for `0 ≤ i < n`, `0 ≤ j < w-1`,\n`t_{ij} ≠ t_{i,j+1}` and `t_{ij} ≠ t_{i+1,j}` whenever both indices exist. -/\ndef TA.Admissible (w n : ℕ) (A : Fin (n + 1) → Fin w → Fin 2) : Prop :=\n  (∀ i j : ℕ, i < n → j + 2 < w → TA.trace A i j ≠ TA.trace A i (j + 1)) ∧\n  (∀ i j : ℕ, i + 1 < n → j + 1 < w → TA.trace A i j ≠ TA.trace A (i + 1) j)\n\n/-- `a_w(n)`: number of `(n+1) × w` binary arrays satisfying the condition (note.tex §1). -/\nnoncomputable def TA.a (w n : ℕ) : ℕ :=\n  Nat.card {A : Fin (n + 1) → Fin w → Fin 2 // TA.Admissible w n A}\n\n/-- Corollary (cor:divisibility): `8 ∣ a_w(n)` for all `n ≥ 1`, `w ≥ 2`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ w n : ℕ, 2 ≤ w → 1 ≤ n → 8 ∣ TA.a w n\n",
+   "target_sha256": "5667489b1de3d7ad532cce8fdc8a52b78855d7e00d99fda7500ebb3c772739fb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5667489b1de3d7ad532cce8fdc8a52b78855d7e00d99fda7500ebb3c772739fb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:57:44.708336830Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_w(n)$ as in c1.",
+     "domains": "$w,n\\in\\mathbb N$ with $w\\ge2$, $n\\ge1$.",
+     "quantifiers": "For all $w\\ge2$ and all $n\\ge1$.",
+     "assumptions": "$w\\ge2$, $n\\ge1$.",
+     "conclusions": "$8\\mid a_w(n)$.",
+     "boundaries": "$n=0$ (single-row arrays, $2^w$ of them) is outside the range; $w=2$, $n=1$ included ($a_2(1)=16$).",
+     "nonvacuity": "Hypotheses are index ranges; e.g. $a_2(1)=16$, $a_2(2)=40$ from the source.",
+     "why_useful": "Explains the common factor 8 in all $F_w=8zP_w/D_w$ and throughout A185769.",
+     "prerequisites": "The upper-right and lower-left cells occur in no trace (two free bits); global complementation of the remaining cells maps $t\\mapsto2-t$ and is a fixed-point-free involution on admissible assignments."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Every trace-avoiding array count is divisible by eight",
+     "statement": "Let $a_w(n)$ ($w\\ge2$, $n\\ge1$) be the number of labeled binary arrays $A=(A_{ij})$ with $n+1$ rows and $w$ columns such that the traces $t_{ij}=A_{ij}+A_{i+1,j+1}$ ($0\\le i<n$, $0\\le j<w-1$) satisfy $t_{ij}\\ne t_{i,j+1}$ and $t_{ij}\\ne t_{i+1,j}$ whenever both indices exist. Then $8\\mid a_w(n)$ for all $w\\ge2$ and $n\\ge1$.",
+     "motivation": "It explains the common factor 8 in all generating functions $F_w=8zP_w/D_w$ and throughout the table A185769.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the note attributes no prior statement of this fact to anyone else.",
+     "contribution": "The upper-right and lower-left cells occur in no trace, giving two free bits (a factor 4). Complementing the remaining cells sends each trace $t$ to $2-t$ and is a fixed-point-free involution on admissible assignments, giving the further factor 2."
+    },
+    "zh": {
+     "title": "每个避迹数组的计数都能被 8 整除",
+     "statement": "设 $a_w(n)$（$w\\ge2$，$n\\ge1$）为带标号二元数组 $A=(A_{ij})$（$n+1$ 行、$w$ 列）的个数，其迹 $t_{ij}=A_{ij}+A_{i+1,j+1}$（$0\\le i<n$，$0\\le j<w-1$）只要相应下标存在就满足 $t_{ij}\\ne t_{i,j+1}$ 且 $t_{ij}\\ne t_{i+1,j}$。则对一切 $w\\ge2$ 与 $n\\ge1$，$8\\mid a_w(n)$。",
+     "motivation": "它解释了所有生成函数 $F_w=8zP_w/D_w$ 以及整个表 A185769 中共有的因子 8。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；原文未将该事实的先前陈述归于他人。",
+     "contribution": "右上角与左下角的格子不出现在任何迹中，提供两个自由比特（因子 4）。对其余格子取补把每个迹 $t$ 变为 $2-t$，是可容许赋值上的无不动点对合，给出另一个因子 2。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary: an involution argument needing no transfer matrix.",
+     "zh": "自足且初等：只需一个对合论证，不需要转移矩阵。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement `∀ w n, 2 ≤ w → 1 ≤ n → 8 ∣ TA.a w n` is word for word the corollary, with the same hypotheses w≥2 and n≥1 and the faithful count `TA.a`. The excluded case n=0 (2^w single-row arrays) is correctly left out, as in the source."
+   },
+   "provenance": {
+    "whole_key": "4ea70654d306e5e0b7f114314138f8faf7944f033fcb711e1a8b03139e029ce1",
+    "child_key": "c3a849ff8418e9e5cac7bd79e2f8d237f605e0824e01927c578f65958abb5bff",
+    "whole_proposal_sha256": "1aa3d96e0c200942d1fd3ba328ed611b7f30d879cfae8008203ee289715a6c67",
+    "whole_audit_sha256": "b2617e378bf75999f5c6a05029aabe7cfdd93e25e1399d08221227dff71826b1",
+    "proposal_sha256": "e1257fd0b1e6e1ec2138e2f5fb65d7fd26606c9acaaa1ad300a9d99f83c02f5a",
+    "audit_sha256": "266c0e0cd24fb653be3f35eba426cba50b481c8beb6ddbc9c36961071f103dcb"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Finite continuation identities and boundary scalar equalities (certificate table)",
+   "reason": "supporting_only: a finite integer computation (vector identities $q_{b+d_w}=\\sum_j c_{w,j}q_{b+d_w-j}$ at the tabulated shifts plus boundary equalities) whose only role is to feed Lemma lem:paths; its content is subsumed by the recurrences c1 and c2 and it is not an independent mathematical result."
+  }
+ ]
+}

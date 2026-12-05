@@ -1,0 +1,631 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "li-poon-sze-2011-p2-realignment-gap",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24484269-extending-li-poon-sze-s-elementary-symmetric-realignment-comparison-to",
+  "revision": "442e041d271cbcad8d765488ab9aca83e5950c76",
+  "tree": "d1310fd2671a1d1df9ceee73cf666f942e895b31"
+ },
+ "archive_sha256": "497b92e2579b2c3a7b8ad2df6725b552d681c7cc69c2a16f2b780205f00ed5cd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24484269\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24484270\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 116970, \"sha256\": \"497b92e2579b2c3a7b8ad2df6725b552d681c7cc69c2a16f2b780205f00ed5cd\", \"url\": \"/api/v1/collected-papers/li-poon-sze-2011-p2-realignment-gap/files/source?version=3\"}, \"work\": \"li-poon-sze-2011-p2-realignment-gap\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-9e817023a032a80e83da37a3",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 3254..3759 sha256 903c6d573947956fff7f7c4edb70e54cf86e2b9337195a406e11d98e249a5db0; quote_2: bytes 2949..3147 sha256 199ef468264ab014eb9d52f9f61218da7ee206bcf2adf04cd948ec5ad4c2361d"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable: finite convex combination of product density matrices (note, §1). -/\ndef LPS.IsSeparable {m n : ℕ} (σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ (N : ℕ) (p : Fin N → ℝ) (A : Fin N → Matrix (Fin m) (Fin m) ℂ)\n    (B : Fin N → Matrix (Fin n) (Fin n) ℂ),\n    (∀ h, 0 ≤ p h) ∧ (∑ h, p h = 1) ∧ (∀ h, LPS.IsDensity (A h)) ∧\n    (∀ h, LPS.IsDensity (B h)) ∧\n    σ = ∑ h, (p h : ℂ) • Matrix.kroneckerMap (· * ·) (A h) (B h)\n\n/-- Realignment `R(ρ)_{(i,j),(a,b)} = ρ_{(i,a),(j,b)}` (note, §1). -/\ndef LPS.realign {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin m) (Fin n × Fin n) ℂ :=\n  Matrix.of fun ij ab => ρ (ij.1, ab.1) (ij.2, ab.2)\n\n/-- The `k = m^2` singular values of `R(ρ)` (including zeros): square roots of the\neigenvalues of `R(ρ) R(ρ)^*` (note, §1). -/\nnoncomputable def LPS.sv {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self (LPS.realign ρ)).eigenvalues i)\n\n/-- Trace norm `‖R(ρ)‖₁ = ∑_j s_j` (note, §1). -/\nnoncomputable def LPS.traceNormR {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  ∑ i, LPS.sv ρ i\n\n/-- `e_ℓ(s(R(ρ)))`, degree-`ℓ` elementary symmetric function of the realignment\nsingular values (note, §1). -/\nnoncomputable def LPS.esv {m n : ℕ} (ℓ : ℕ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  (Multiset.map (LPS.sv ρ) Finset.univ.val).esymm ℓ\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)). -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- `δ = 1 - √((1-1/m)(1-1/n))` (note, eq. (profile)). -/\nnoncomputable def LPS.δ (m n : ℕ) : ℝ :=\n  1 - Real.sqrt ((1 - 1 / (m : ℝ)) * (1 - 1 / (n : ℝ)))\n\n/-- The parameter `a` of the main theorem (note, eq. (choose-a)). -/\nnoncomputable def LPS.a (m n : ℕ) : ℝ :=\n  if n + m < m ^ 3 then 1 / Real.sqrt ((m : ℝ) * n)\n  else if n < m ^ 3 then 1 / ((m : ℝ) * Real.sqrt ((m : ℝ) ^ 2 - 1))\n  else 1 / (m : ℝ) ^ 2\n\n/-- Main theorem: for `2 ≤ m < n` there is one density matrix `ρ` whose realignment\nsingular values are `(a, b_a, …, b_a)` with trace norm one, such that for every\n`2 ≤ ℓ ≤ m^2`: every separable state has `e_ℓ ≤ F(δ)` (so `B_ℓ ≤ F(δ)`),\n`F(δ) < F(a)`, and `e_ℓ(s(R(ρ))) = F(a)` (and `ρ` satisfies CCNR, so `F(a) ≤ B̃_ℓ`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ m n : ℕ, 2 ≤ m → m < n →\n    ∃ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n      LPS.IsDensity ρ ∧\n      Multiset.map (LPS.sv ρ) Finset.univ.val =\n        LPS.a m n ::ₘ Multiset.replicate (m ^ 2 - 1)\n          ((1 - LPS.a m n) / ((m : ℝ) ^ 2 - 1)) ∧\n      LPS.traceNormR ρ = 1 ∧\n      ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n        (∀ σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n            LPS.IsSeparable σ → LPS.esv ℓ σ ≤ LPS.F (m ^ 2) ℓ (LPS.δ m n)) ∧\n        LPS.F (m ^ 2) ℓ (LPS.δ m n) < LPS.F (m ^ 2) ℓ (LPS.a m n) ∧\n        LPS.esv ℓ ρ = LPS.F (m ^ 2) ℓ (LPS.a m n)\n",
+   "target_sha256": "899a957b07560c453ddca69ce741e7b3f3161c2d7ed5b0a0baaf24f7e12377ce",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "899a957b07560c453ddca69ce741e7b3f3161c2d7ed5b0a0baaf24f7e12377ce",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:23.141641715Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A density matrix on $\\mathbb C^m\\otimes\\mathbb C^n$ is a PSD $mn\\times mn$ complex matrix of trace one; it is separable if it is a finite convex combination of products $A\\otimes B$ of density matrices. The realignment is the $m^2\\times n^2$ matrix $\\mathcal R(\\rho)_{(i,j),(a,b)}=\\rho_{(i,a),(j,b)}$; $s_1\\ge\\dots\\ge s_k\\ge0$ are its $k=m^2$ singular values including zeros, $\\|\\mathcal R(\\rho)\\|_1=\\sum s_j$, and $e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$. $B_\\ell(m,n)$ = max of $e_\\ell(s(\\mathcal R(\\sigma)))$ over separable $\\sigma$; $\\widetilde B_\\ell(m,n)$ = max over density matrices with $\\|\\mathcal R(\\rho)\\|_1\\le1$. $b_x=(1-x)/(k-1)$, $F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$ (binomial zero if lower index exceeds upper), $\\delta=1-\\sqrt{(1-1/m)(1-1/n)}$, and $a$ is the three-case value $1/\\sqrt{mn}$ ($n<m^3-m$), $1/(m\\sqrt{m^2-1})$ ($m^3-m\\le n<m^3$), $1/m^2$ ($n\\ge m^3$).",
+     "domains": "$m,n,\\ell$ natural numbers; $\\rho,\\sigma$ complex $mn\\times mn$ matrices; $a,\\delta$, $F$ values real.",
+     "quantifiers": "For all $m,n$ with $2\\le m<n$ there exists $\\rho$ (independent of $\\ell$) such that for all $\\ell$ with $2\\le\\ell\\le m^2$ the chain holds (the separable bound being for all separable $\\sigma$).",
+     "assumptions": "$2\\le m<n$, $k=m^2$, $2\\le\\ell\\le k$.",
+     "conclusions": "There is a density matrix $\\rho$ with realignment singular values $(a,b_a,\\dots,b_a)$ and $\\|\\mathcal R(\\rho)\\|_1=1$, and for every $2\\le\\ell\\le m^2$: $B_\\ell(m,n)\\le F_{k,\\ell}(\\delta)<F_{k,\\ell}(a)=e_\\ell(s(\\mathcal R(\\rho)))\\le\\widetilde B_\\ell(m,n)$. In particular $B_\\ell(m,n)<\\widetilde B_\\ell(m,n)$.",
+     "boundaries": "Case boundaries of $a$: $n=m^3-m$ falls in the middle case, $n=m^3$ in the last. $\\ell=k$ included (then only the second term of $F$ survives). $\\ell=1$ excluded (there $B_1=\\widetilde B_1=1$). $m=n$ excluded (equality holds there).",
+     "nonvacuity": "Hypotheses are satisfiable, e.g. $(m,n)=(2,3)$, where the source gives $B_\\ell(2,3)\\le F_{4,\\ell}(1-1/\\sqrt3)<F_{4,\\ell}(1/\\sqrt6)=\\widetilde B_\\ell(2,3)$. The conclusion is a genuine existence statement plus a nontrivial universal bound over separable states (the product state $|00\\rangle\\langle00|$ is separable).",
+     "why_useful": "Answers Li–Poon–Sze's open problem (P2) (and Lupo–Aniello–Scardicchio Section 6(ii)) affirmatively in all unequal dimensions, with a single explicit witness for all nontrivial degrees, showing elementary-symmetric criteria strictly stronger than CCNR exist.",
+     "prerequisites": "Tail lemma (c2, via the covariance estimate of Zhang–Zhang–Zhang–Guo, Theorem 1), scalar lemma (c3), the inequality $\\delta>1/(2m)\\ge1/m^2$, and the explicit block states $\\rho(t,u,v)=tE+I_m\\otimes(uP+vQ)$ with realignment Gram matrix $\\mu I+\\nu dd^*$ (family from Li–Poon–Sze, proof of Theorem 2.3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict separable/CCNR gap for unequal dimensions",
+     "statement": "Let $2\\le m<n$, $k=m^2$ and $2\\le\\ell\\le k$. Define $a=1/\\sqrt{mn}$ if $n<m^3-m$, $a=1/(m\\sqrt{m^2-1})$ if $m^3-m\\le n<m^3$, and $a=1/m^2$ if $n\\ge m^3$. There is a density matrix $\\rho$ on $\\mathbb C^m\\otimes\\mathbb C^n$ (independent of $\\ell$) whose realignment singular values are $(a,b_a,\\dots,b_a)$ (with $m^2-1$ copies of $b_a$) and $\\|\\mathcal R(\\rho)\\|_1=1$, and for every $2\\le\\ell\\le m^2$: $B_\\ell(m,n)\\le F_{k,\\ell}(\\delta)<F_{k,\\ell}(a)=e_\\ell(s(\\mathcal R(\\rho)))\\le\\widetilde B_\\ell(m,n)$. In particular $B_\\ell(m,n)<\\widetilde B_\\ell(m,n)$.\n\nDefinitions. A density matrix is a PSD matrix of trace one; it is separable if it is a finite convex combination of products $A\\otimes B$ of density matrices. The realignment is $\\mathcal R(\\rho)_{(i,j),(a,b)}=\\rho_{(i,a),(j,b)}$, an $m^2\\times n^2$ matrix; $s(\\mathcal R(\\rho))$ are its $k=m^2$ singular values (zeros included), $\\|\\mathcal R(\\rho)\\|_1$ their sum, and $e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$. $B_\\ell(m,n)$ is the maximum of $e_\\ell(s(\\mathcal R(\\sigma)))$ over separable $\\sigma$, and $\\widetilde B_\\ell(m,n)$ the maximum over density matrices with $\\|\\mathcal R(\\rho)\\|_1\\le1$. Further, $b_x=(1-x)/(k-1)$, $F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$ (binomials vanish when the lower index exceeds the upper), and $\\delta=1-\\sqrt{(1-1/m)(1-1/n)}$.",
+     "motivation": "Li, Poon and Sze asked in problem (P2) whether the maximum of $e_\\ell$ of realignment singular values over states satisfying the CCNR criterion strictly exceeds that over separable states; they proved equality for $m=n$. The question originates with Lupo–Aniello–Scardicchio (2008, Section 6, item (ii)). Strictness shows that elementary-symmetric criteria are genuinely stronger than the CCNR criterion.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers (P2) of Li–Poon–Sze (2011) affirmatively for unequal dimensions, extending their equal-dimensional Theorem 2.4. The density-matrix family is from Li–Poon–Sze (proof of Theorem 2.3) and the covariance estimate is from Zhang–Zhang–Zhang–Guo (Theorem 1).",
+     "contribution": "The upper bound $F_{k,\\ell}(\\delta)$ for separable states combines the tail bound on singular values (c2) with a scalar elementary-symmetric estimate (c3). The lower bound uses explicit positive block states $\\rho(t,u,v)=tE+I_m\\otimes(uP+vQ)$ whose realignment Gram matrix is $\\mu I+\\nu dd^*$, giving spectrum $(a,b_a,\\dots,b_a)$. Strict monotonicity of $F$ and $\\delta>1/(2m)\\ge1/m^2$ then give $F(\\delta)<F(a)$. One matrix serves all degrees."
+    },
+    "zh": {
+     "title": "不等维数下可分态与 CCNR 的严格间隙",
+     "statement": "设 $2\\le m<n$，$k=m^2$，$2\\le\\ell\\le k$。令 $a=1/\\sqrt{mn}$（$n<m^3-m$），$a=1/(m\\sqrt{m^2-1})$（$m^3-m\\le n<m^3$），$a=1/m^2$（$n\\ge m^3$）。则存在（与 $\\ell$ 无关的）$\\mathbb C^m\\otimes\\mathbb C^n$ 上密度矩阵 $\\rho$，其重排奇异值为 $(a,b_a,\\dots,b_a)$（$b_a$ 共 $m^2-1$ 个），$\\|\\mathcal R(\\rho)\\|_1=1$，且对每个 $2\\le\\ell\\le m^2$：$B_\\ell(m,n)\\le F_{k,\\ell}(\\delta)<F_{k,\\ell}(a)=e_\\ell(s(\\mathcal R(\\rho)))\\le\\widetilde B_\\ell(m,n)$。特别地 $B_\\ell(m,n)<\\widetilde B_\\ell(m,n)$。\n\n定义。密度矩阵是迹为一的半正定矩阵；若它是若干密度矩阵乘积 $A\\otimes B$ 的有限凸组合，则称可分。重排为 $m^2\\times n^2$ 矩阵 $\\mathcal R(\\rho)_{(i,j),(a,b)}=\\rho_{(i,a),(j,b)}$；$s(\\mathcal R(\\rho))$ 为其 $k=m^2$ 个奇异值（含零），$\\|\\mathcal R(\\rho)\\|_1$ 为其和，$e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$。$B_\\ell(m,n)$ 为可分态 $\\sigma$ 上 $e_\\ell(s(\\mathcal R(\\sigma)))$ 的最大值，$\\widetilde B_\\ell(m,n)$ 为满足 $\\|\\mathcal R(\\rho)\\|_1\\le1$ 的密度矩阵上的最大值。此外 $b_x=(1-x)/(k-1)$，$F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$（下指标大于上指标时二项式系数为 0），$\\delta=1-\\sqrt{(1-1/m)(1-1/n)}$。",
+     "motivation": "Li、Poon 与 Sze 在问题 (P2) 中问：满足 CCNR 判据的态上重排奇异值的 $e_\\ell$ 最大值是否严格大于可分态上的最大值；他们证明了 $m=n$ 时相等。该问题源于 Lupo–Aniello–Scardicchio（2008，第 6 节 (ii)）。严格不等说明初等对称函数判据确实强于 CCNR 判据。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它对不等维情形肯定地回答了 Li–Poon–Sze (2011) 的 (P2)，推广了其等维情形的定理 2.4。密度矩阵族来自 Li–Poon–Sze（定理 2.3 的证明），协方差估计来自 Zhang–Zhang–Zhang–Guo（定理 1）。",
+     "contribution": "可分态的上界 $F_{k,\\ell}(\\delta)$ 由奇异值尾部和估计（c2）与标量初等对称函数估计（c3）结合得到。下界使用显式的正块态 $\\rho(t,u,v)=tE+I_m\\otimes(uP+vQ)$，其重排 Gram 矩阵为 $\\mu I+\\nu dd^*$，谱为 $(a,b_a,\\dots,b_a)$。再由 $F$ 的严格单调性及 $\\delta>1/(2m)\\ge1/m^2$ 得 $F(\\delta)<F(a)$。同一矩阵适用于所有次数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the paper's main theorem, but its proof uses the lemmas c2 and c3 and an explicit block-state construction.",
+     "zh": "这是论文的主定理，但其证明依赖引理 c2、c3 及显式块态构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-8bb4fd6617f2847d251e3da8"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b61d6b74b1a4b153498db94"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow the source exactly. `LPS.realign` gives `ρ (i,a) (j,b)` at index ((i,j),(a,b)), as in R(ρ)_{(i,j),(a,b)}=ρ_{(i,a),(j,b)}. `LPS.sv` takes square roots of the m^2 eigenvalues of R R^*, which are the k=m^2 singular values including zeros. Separability is a finite convex combination of Kronecker products of density matrices. `LPS.F` and `LPS.δ` reproduce eq. (profile), and `Nat.choose` is zero when the lower index exceeds the upper, as the source specifies; ℓ-1 is safe because ℓ≥2. The case split `n + m < m ^ 3` is equivalent to n<m^3-m without truncation, and the boundaries n=m^3-m and n=m^3 fall in the middle and last cases, as in (choose-a). One ρ is chosen before ∀ℓ, matching 'the same ρ works for every ℓ'. The ρ has the required density property, spectrum (a,b_a,…,b_a) with m^2-1 tail copies, and trace norm 1. The chain is encoded faithfully. B_ℓ≤F(δ) becomes a universal bound over separable σ, which is equivalent because B_ℓ is a maximum. F(δ)<F(a) and e_ℓ=F(a) are stated directly. e_ℓ(ρ)≤B̃_ℓ follows from ρ being a CCNR density matrix, which is asserted."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "b31dcba219294b8119ca81ae2d9a650e49b1430f02e2aad9f033fa855c33a8c2",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "4b9d3bbb74af0e4927149e431641de35ef23124abdb43b691b231de0815d08b0",
+    "audit_sha256": "d78145c2f42edf1c00a47aeb0c42bb6cba05327f148c34a5a6ca99b20e746003"
+   }
+  },
+  {
+   "id": "direct-8bb4fd6617f2847d251e3da8",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 5771..5929 sha256 4447a8562553a654211dadc568b363cd2b2d3a30248f1e2b5d83c350dd446eed"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable: finite convex combination of product density matrices (note, §1). -/\ndef LPS.IsSeparable {m n : ℕ} (σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ (N : ℕ) (p : Fin N → ℝ) (A : Fin N → Matrix (Fin m) (Fin m) ℂ)\n    (B : Fin N → Matrix (Fin n) (Fin n) ℂ),\n    (∀ h, 0 ≤ p h) ∧ (∑ h, p h = 1) ∧ (∀ h, LPS.IsDensity (A h)) ∧\n    (∀ h, LPS.IsDensity (B h)) ∧\n    σ = ∑ h, (p h : ℂ) • Matrix.kroneckerMap (· * ·) (A h) (B h)\n\n/-- Realignment `R(ρ)_{(i,j),(a,b)} = ρ_{(i,a),(j,b)}` (note, §1). -/\ndef LPS.realign {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin m) (Fin n × Fin n) ℂ :=\n  Matrix.of fun ij ab => ρ (ij.1, ab.1) (ij.2, ab.2)\n\n/-- The `k = m^2` singular values of `R(ρ)` (including zeros): square roots of the\neigenvalues of `R(ρ) R(ρ)^*` (note, §1). -/\nnoncomputable def LPS.sv {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self (LPS.realign ρ)).eigenvalues i)\n\n/-- Lemma (tail): for a separable state `σ` on `ℂ^m ⊗ ℂ^n`, the realignment singular\nvalues satisfy `∑_j s_j ≤ 1` and `∑_{j ≥ 2} s_j ≤ √((1-1/m)(1-1/n))`, where `s_1` is the\nlargest singular value (encoded as: some index `i` carries a maximal singular value and\nthe sum of the others is bounded). -/\ndef wishpool_target_prop : Prop :=\n  ∀ m n : ℕ, 1 ≤ m → 1 ≤ n →\n    ∀ σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ, LPS.IsSeparable σ →\n      (∑ j, LPS.sv σ j ≤ 1) ∧\n      ∃ i : Fin m × Fin m, (∀ j, LPS.sv σ j ≤ LPS.sv σ i) ∧\n        ∑ j, LPS.sv σ j - LPS.sv σ i ≤\n          Real.sqrt ((1 - 1 / (m : ℝ)) * (1 - 1 / (n : ℝ)))\n",
+   "target_sha256": "33f99d42167b56f9f0cade81916c17246c2ac9401ab56683c1a592ea3ae1779a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "33f99d42167b56f9f0cade81916c17246c2ac9401ab56683c1a592ea3ae1779a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:32.077484115Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Separable state, realignment $\\mathcal R$, singular values $s_1\\ge\\dots\\ge s_k$ ($k=m^2$, including zeros) as in the source §1 (see c1).",
+     "domains": "$m,n\\ge1$ natural numbers (local dimensions); $\\sigma$ a complex $mn\\times mn$ matrix.",
+     "quantifiers": "For all $m,n$ and all separable $\\sigma$ on $\\mathbb C^m\\otimes\\mathbb C^n$.",
+     "assumptions": "$\\sigma$ separable (finite convex combination of product density matrices).",
+     "conclusions": "$\\sum_{j=1}^k s_j\\le1$ and $\\sum_{j=2}^k s_j\\le\\sqrt{(1-1/m)(1-1/n)}$, where $s_1$ is the largest singular value.",
+     "boundaries": "For $m=1$ or $n=1$ the tail bound says the tail is $0$. Equality in the first bound for pure product states.",
+     "nonvacuity": "Separable states exist in every dimension, e.g. the product $|0\\rangle\\langle0|\\otimes|0\\rangle\\langle0|$ and the equal-dimension separable state $(I+|\\Omega\\rangle\\langle\\Omega|)/(m(m+1))$ of the source.",
+     "why_useful": "Gives the separable upper bound $B_\\ell(m,n)\\le F_{k,\\ell}(\\delta)$ together with c3, and the entanglement-breaking channel bound.",
+     "prerequisites": "Covariance estimate (Zhang–Zhang–Zhang–Guo, Theorem 1), the interlacing $s_{j+1}(C)\\le s_j(C-D)$ for rank-one $D$, $\\operatorname{Tr}A^2\\ge1/m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Realignment tail bound for separable states",
+     "statement": "For every separable state $\\sigma$ on $\\mathbb C^m\\otimes\\mathbb C^n$, the realignment singular values $s_1\\ge\\dots\\ge s_k\\ge0$ ($k=m^2$, zeros included) satisfy $\\sum_{j=1}^k s_j\\le1$ and $\\sum_{j=2}^k s_j\\le\\sqrt{(1-1/m)(1-1/n)}=1-\\delta$.\n\nDefinitions. A separable state is a finite convex combination of products $A\\otimes B$ of density matrices; the realignment is $\\mathcal R(\\sigma)_{(i,j),(a,b)}=\\sigma_{(i,a),(j,b)}$ and $s_j$ are its singular values; $\\delta=1-\\sqrt{(1-1/m)(1-1/n)}$.",
+     "motivation": "The first bound is the CCNR criterion; the second strengthens it by removing the largest singular value, and is what separates separable states from general CCNR states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the covariance estimate of Zhang, Zhang, Zhang and Guo (Theorem 1), also recovered by Gittsovich–Gühne–Hyllus–Eisert.",
+     "contribution": "For a product state the realignment is rank one, and the covariance estimate controls the realignment of a convex combination. A rank-one interlacing inequality $s_{j+1}(C)\\le s_j(C-D)$ together with $\\operatorname{Tr}A^2\\ge1/m$ turns this into the bound on the tail sum $\\sum_{j\\ge2}s_j$."
+    },
+    "zh": {
+     "title": "可分态重排奇异值的尾部界",
+     "statement": "对 $\\mathbb C^m\\otimes\\mathbb C^n$ 上任意可分态 $\\sigma$，其重排奇异值 $s_1\\ge\\dots\\ge s_k\\ge0$（$k=m^2$，含零）满足 $\\sum_{j=1}^k s_j\\le1$ 且 $\\sum_{j=2}^k s_j\\le\\sqrt{(1-1/m)(1-1/n)}=1-\\delta$。\n\n定义。可分态是密度矩阵乘积 $A\\otimes B$ 的有限凸组合；重排为 $\\mathcal R(\\sigma)_{(i,j),(a,b)}=\\sigma_{(i,a),(j,b)}$，$s_j$ 为其奇异值；$\\delta=1-\\sqrt{(1-1/m)(1-1/n)}$。",
+     "motivation": "第一个不等式即 CCNR 判据；第二个在去掉最大奇异值后给出更强的界，正是它把可分态与一般 CCNR 态区分开。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，使用 Zhang、Zhang、Zhang 与 Guo 的协方差估计（定理 1），该估计亦见于 Gittsovich–Gühne–Hyllus–Eisert。",
+     "contribution": "乘积态的重排为秩一矩阵，协方差估计控制凸组合的重排。借助秩一交错不等式 $s_{j+1}(C)\\le s_j(C-D)$ 及 $\\operatorname{Tr}A^2\\ge1/m$，得到尾部和 $\\sum_{j\\ge2}s_j$ 的界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean statement about separable states, but the proof relies on an external covariance estimate.",
+     "zh": "陈述简洁，但证明依赖外部的协方差估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Both inequalities of Lemma 2 are stated for every separable σ. The tail sum ∑_{j≥2}s_j over the decreasingly sorted values is encoded as the total minus a maximal singular value, `∃ i, (∀ j, sv j ≤ sv i) ∧ ∑ sv - sv i ≤ √((1-1/m)(1-1/n))`. This is exactly the sorted tail, whichever maximizing index is chosen. The singular-value and separability definitions are those of c1 and match §1 of the source."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "c4f1275ffe098ea5a01f3037436e7dff2c371aa9c360525190bf8bf4371ec5eb",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "6cc7ddce22a0d35f55a9753ce57af2ee4ca4398a015a7236bedd47f375fe3875",
+    "audit_sha256": "8514333e68b44c803eaa49fdca852a3e3974060c29fee05326782b9ca556ea20"
+   }
+  },
+  {
+   "id": "direct-0b61d6b74b1a4b153498db94",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 7295..7505 sha256 a82f78dc964f1347a6ec5ad9540c2f334823a814658572b93dafeca86c0c7e17"
+   },
+   "lean": "import Mathlib\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)); `Nat.choose` vanishes when the lower index exceeds the upper. -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- Lemma (scalar): if `s_1 ≥ ⋯ ≥ s_k ≥ 0` (here `s 0, …, s (k-1)`), `∑ s_j ≤ 1`,\n`∑_{j≥2} s_j ≤ 1 - δ` with `1/k < δ < 1`, then `e_ℓ(s) ≤ F_{k,ℓ}(δ)` for `2 ≤ ℓ ≤ k`;\nand `F_{k,ℓ}` is strictly decreasing on `[1/k, 1)`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ k ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ k →\n    (∀ (δ : ℝ) (s : ℕ → ℝ),\n        (∀ i j, i ≤ j → j < k → s j ≤ s i) →\n        (∀ j, j < k → 0 ≤ s j) →\n        ∑ j ∈ Finset.range k, s j ≤ 1 →\n        ∑ j ∈ Finset.Ico 1 k, s j ≤ 1 - δ →\n        1 / (k : ℝ) < δ → δ < 1 →\n        (Multiset.map s (Finset.range k).val).esymm ℓ ≤ LPS.F k ℓ δ) ∧\n    StrictAntiOn (LPS.F k ℓ) (Set.Ico (1 / (k : ℝ)) 1)\n",
+   "target_sha256": "7766b5fe6497a69bf0be65854a992f1a1b5ffe620d28965b3c7f84b19a0357b4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7766b5fe6497a69bf0be65854a992f1a1b5ffe620d28965b3c7f84b19a0357b4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:40.538295896Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$; $b_x=(1-x)/(k-1)$; $F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$ with binomials vanishing when the lower index exceeds the upper.",
+     "domains": "$k,\\ell$ natural numbers; $s\\in\\mathbb R^k$; $\\delta\\in\\mathbb R$.",
+     "quantifiers": "For all $k,\\ell$ with $2\\le\\ell\\le k$: (i) for all $\\delta$ and all $s$ satisfying the hypotheses, $e_\\ell(s)\\le F_{k,\\ell}(\\delta)$; (ii) $F_{k,\\ell}$ is strictly decreasing on $[1/k,1)$.",
+     "assumptions": "$s_1\\ge\\dots\\ge s_k\\ge0$, $\\sum_j s_j\\le1$, $\\sum_{j\\ge2}s_j\\le1-\\delta$, $1/k<\\delta<1$, $2\\le\\ell\\le k$.",
+     "conclusions": "$e_\\ell(s)\\le F_{k,\\ell}(\\delta)$; and $F_{k,\\ell}$ is strictly decreasing on $[1/k,1)$.",
+     "boundaries": "$\\delta$ ranges over the open interval $(1/k,1)$; monotonicity interval includes $1/k$, excludes $1$. $\\ell=k$ included.",
+     "nonvacuity": "E.g. $k=4$, $\\delta=1/2$, $s=(1/2,1/6,1/6,1/6)$ satisfies all hypotheses; the source applies it with $k=m^2$, $\\delta=1-\\sqrt{(1-1/m)(1-1/n)}>1/m^2$.",
+     "why_useful": "Converts the spectral tail bound into the profile bound $F_{k,\\ell}(\\delta)$, and strict monotonicity yields $F(\\delta)<F(a)$ whenever $1/k\\le a<\\delta$.",
+     "prerequisites": "Coordinatewise monotonicity of elementary symmetric functions, Schur-type averaging of tail coordinates, the derivative formula $F'(x)=\\frac{\\ell-1}{k-1}\\binom{k-1}{\\ell-1}b_x^{\\ell-2}(b_x-x)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Scalar elementary-symmetric bound under a tail constraint",
+     "statement": "Let $2\\le\\ell\\le k$, $b_x=(1-x)/(k-1)$ and $F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$. If $s_1\\ge\\dots\\ge s_k\\ge0$, $\\sum_j s_j\\le1$, and $\\sum_{j\\ge2}s_j\\le1-\\delta$ with $1/k<\\delta<1$, then $e_\\ell(s)\\le F_{k,\\ell}(\\delta)$, where $e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$. Moreover $F_{k,\\ell}$ is strictly decreasing on $[1/k,1)$.",
+     "motivation": "It converts spectral tail information into a numerical bound on $e_\\ell$, and monotonicity of $F$ is what makes the comparison $F(\\delta)<F(a)$ possible.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (an elementary argument written in the note); no prior result is cited for it.",
+     "contribution": "The proof uses coordinatewise monotonicity of elementary symmetric functions and a Schur-type averaging of the tail coordinates to reduce to the profile $(1-\\text{tail},b,\\dots,b)$. Strict monotonicity follows from the derivative formula $F'(x)=\\frac{\\ell-1}{k-1}\\binom{k-1}{\\ell-1}b_x^{\\ell-2}(b_x-x)$."
+    },
+    "zh": {
+     "title": "尾部约束下的标量初等对称函数界",
+     "statement": "设 $2\\le\\ell\\le k$，$b_x=(1-x)/(k-1)$，$F_{k,\\ell}(x)=\\binom{k-1}{\\ell}b_x^\\ell+x\\binom{k-1}{\\ell-1}b_x^{\\ell-1}$。若 $s_1\\ge\\dots\\ge s_k\\ge0$，$\\sum_j s_j\\le1$，$\\sum_{j\\ge2}s_j\\le1-\\delta$，且 $1/k<\\delta<1$，则 $e_\\ell(s)\\le F_{k,\\ell}(\\delta)$，其中 $e_\\ell(s)=\\sum_{j_1<\\dots<j_\\ell}s_{j_1}\\cdots s_{j_\\ell}$。并且 $F_{k,\\ell}$ 在 $[1/k,1)$ 上严格递减。",
+     "motivation": "它把谱的尾部信息转化为 $e_\\ell$ 的数值上界，而 $F$ 的单调性使得比较 $F(\\delta)<F(a)$ 成为可能。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（笔记中的初等论证）；未引用先前结果。",
+     "contribution": "证明利用初等对称函数的逐坐标单调性及对尾部坐标的 Schur 型平均，化归为 $(1-\\text{尾部},b,\\dots,b)$ 的形状。严格单调性由导数公式 $F'(x)=\\frac{\\ell-1}{k-1}\\binom{k-1}{\\ell-1}b_x^{\\ell-2}(b_x-x)$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Purely about real vectors and polynomials; self-contained and elementary.",
+     "zh": "只涉及实向量与多项式，自成体系且初等。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies over all k and ℓ with 2≤ℓ≤k, all δ with 1/k<δ<1, and all s that are decreasing and nonnegative on indices <k. It assumes ∑_{range k} s ≤ 1 and ∑_{Ico 1 k} s ≤ 1-δ, which are exactly the source's hypotheses s_1≥…≥s_k≥0, ∑s_j≤1 and ∑_{j≥2}s_j≤1-δ. The conclusion is e_ℓ(s)≤F_{k,ℓ}(δ), together with `StrictAntiOn (LPS.F k ℓ) (Set.Ico (1/k) 1)`. This is the source's 'strictly decreasing on [1/k,1)', with the endpoint 1/k included and 1 excluded."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "c49d12ecf65c9f6cb8266b32698872b818d889e8f606d10528deb27e09534dea",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "d7a524e48bb33f38c37da69adcdffc7a99e81e21324e9add6683d148ed001826",
+    "audit_sha256": "d6f051797955d52b769eb91f88e1e53b6534539634e702a8f8b9491bc712539a"
+   }
+  },
+  {
+   "id": "direct-a4773fd89cbaeff2136f6c09",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 12786..13049 sha256 d8f42c4c5746bb135301ce456562e75ce33314e8aca246430b6c89a9f3f3dce3; quote_2: bytes 1642..1725 sha256 f3b21deff2b2c3a22ed940ae9dba5d35cbc13f4d7bcbd6cbe31c6b6b717d8781"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable: finite convex combination of product density matrices (note, §1). -/\ndef LPS.IsSeparable {m n : ℕ} (σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ (N : ℕ) (p : Fin N → ℝ) (A : Fin N → Matrix (Fin m) (Fin m) ℂ)\n    (B : Fin N → Matrix (Fin n) (Fin n) ℂ),\n    (∀ h, 0 ≤ p h) ∧ (∑ h, p h = 1) ∧ (∀ h, LPS.IsDensity (A h)) ∧\n    (∀ h, LPS.IsDensity (B h)) ∧\n    σ = ∑ h, (p h : ℂ) • Matrix.kroneckerMap (· * ·) (A h) (B h)\n\n/-- Realignment `R(ρ)_{(i,j),(a,b)} = ρ_{(i,a),(j,b)}` (note, §1). -/\ndef LPS.realign {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin m) (Fin n × Fin n) ℂ :=\n  Matrix.of fun ij ab => ρ (ij.1, ab.1) (ij.2, ab.2)\n\n/-- Singular values of `R(ρ)`, indexed by `Fin m × Fin m` (including zeros): square roots\nof the eigenvalues of `R(ρ) R(ρ)^*` (note, §1). -/\nnoncomputable def LPS.sv {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self (LPS.realign ρ)).eigenvalues i)\n\n/-- Trace norm `‖R(ρ)‖₁ = ∑_j s_j` (note, §1). -/\nnoncomputable def LPS.traceNormR {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  ∑ i, LPS.sv ρ i\n\n/-- `e_ℓ(s(R(ρ)))` (note, §1). -/\nnoncomputable def LPS.esv {m n : ℕ} (ℓ : ℕ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  (Multiset.map (LPS.sv ρ) Finset.univ.val).esymm ℓ\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)). -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- \"`B̃_ℓ(m,n) > B_ℓ(m,n)`\" (the (P2) question): some CCNR density matrix has degree-`ℓ`\nvalue strictly above an upper bound for all separable states, i.e. strictly above\nthe separable supremum. -/\ndef LPS.P2 (m n ℓ : ℕ) : Prop :=\n  ∃ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n    LPS.IsDensity ρ ∧ LPS.traceNormR ρ ≤ 1 ∧\n    ∃ c : ℝ, (∀ σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n        LPS.IsSeparable σ → LPS.esv ℓ σ ≤ c) ∧ c < LPS.esv ℓ ρ\n\n/-- Classification corollary: for `m, n ≥ 2` and `2 ≤ ℓ ≤ min(m,n)^2`, (P2) holds iff\n`m ≠ n`; and for `m = n`, `B_ℓ(m,m) = B̃_ℓ(m,m) = F_{m^2,ℓ}(1/m)`: every CCNR density\nmatrix has `e_ℓ ≤ F(1/m)` and some separable state attains `F(1/m)`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ m n ℓ : ℕ, 2 ≤ m → 2 ≤ n → 2 ≤ ℓ → ℓ ≤ (min m n) ^ 2 →\n    (LPS.P2 m n ℓ ↔ m ≠ n)) ∧\n  (∀ m ℓ : ℕ, 2 ≤ m → 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n    (∀ ρ : Matrix (Fin m × Fin m) (Fin m × Fin m) ℂ,\n        LPS.IsDensity ρ → LPS.traceNormR ρ ≤ 1 →\n          LPS.esv ℓ ρ ≤ LPS.F (m ^ 2) ℓ (1 / (m : ℝ))) ∧\n    (∃ σ : Matrix (Fin m × Fin m) (Fin m × Fin m) ℂ,\n        LPS.IsSeparable σ ∧ LPS.esv ℓ σ = LPS.F (m ^ 2) ℓ (1 / (m : ℝ))))\n",
+   "target_sha256": "383a69a45b41b7150731cdd38c2f04cb5a624ea1a1d5cd529af3c33fc0b565d5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "383a69a45b41b7150731cdd38c2f04cb5a624ea1a1d5cd529af3c33fc0b565d5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:49.715738199Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "(P2) for $(m,n,\\ell)$: whether $\\widetilde B_\\ell(m,n)>B_\\ell(m,n)$, with $B_\\ell$, $\\widetilde B_\\ell$ the maxima of $e_\\ell$ of realignment singular values over separable resp. CCNR ($\\|\\mathcal R(\\rho)\\|_1\\le1$) density matrices; other notions as in c1.",
+     "domains": "$m,n,\\ell$ natural numbers; states are complex matrices on $\\mathbb C^m\\otimes\\mathbb C^n$.",
+     "quantifiers": "(i) For all $m,n\\ge2$ and $2\\le\\ell\\le\\min(m,n)^2$: $\\widetilde B_\\ell>B_\\ell\\iff m\\ne n$. (ii) For all $m\\ge2$, $2\\le\\ell\\le m^2$: $B_\\ell(m,m)=\\widetilde B_\\ell(m,m)=F_{m^2,\\ell}(1/m)$.",
+     "assumptions": "$m,n\\ge2$, $2\\le\\ell\\le\\min(m,n)^2$.",
+     "conclusions": "(P2) has answer yes iff $m\\ne n$; for $m=n$ both maxima equal $F_{m^2,\\ell}(1/m)$. (The two-qubit values $1,1/3,5/108,1/432$ are numerical specializations.)",
+     "boundaries": "$m>n$ covered by swapping factors; $\\ell=1$ excluded from the dichotomy (equality there).",
+     "nonvacuity": "Both sides of the iff occur: $(2,3)$ gives yes (c1) and $(2,2)$ gives no with values $1/3,5/108,1/432$ at $\\ell=2,3,4$.",
+     "why_useful": "Completely classifies the answer to (P2) by dimension and recovers Li–Poon–Sze Theorem 2.4 and the two-qubit values of Lupo–Aniello–Scardicchio Table 1.",
+     "prerequisites": "c1 (main theorem), c2, c3, invariance of realignment singular values under swapping factors, $s_1\\ge1/\\sqrt{mn}$ for any density matrix, and the separable state $(I+|\\Omega\\rangle\\langle\\Omega|)/(m(m+1))$ as a Haar average of $|u\\rangle\\langle u|\\otimes|\\bar u\\rangle\\langle\\bar u|$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dimension dichotomy for (P2) and equal-dimensional maxima",
+     "statement": "For $m,n\\ge2$ and $2\\le\\ell\\le\\min(m,n)^2$, $\\widetilde B_\\ell(m,n)>B_\\ell(m,n)$ if and only if $m\\ne n$. If $m=n$, then $B_\\ell(m,m)=\\widetilde B_\\ell(m,m)=F_{m^2,\\ell}(1/m)$ with $k=m^2$. For $m=n=2$ and $\\ell=1,2,3,4$ the values are $1,1/3,5/108,1/432$.\n\nDefinitions. $B_\\ell(m,n)$ is the maximum of $e_\\ell$ of the realignment singular values over separable states of $\\mathbb C^m\\otimes\\mathbb C^n$, and $\\widetilde B_\\ell(m,n)$ the maximum over density matrices with $\\|\\mathcal R(\\rho)\\|_1\\le1$ (CCNR); $F_{k,\\ell}$ is as in c3.",
+     "motivation": "Together with c1 it completely settles (P2), whose wording in Li–Poon–Sze is \"To determine if $\\widetilde B_\\ell(m,n)>B_\\ell(m,n)$\".",
+     "credit": "The equal-dimensional equality is Li–Poon–Sze (2011) Theorem 2.4, reproved here; the unequal-dimensional direction is new (Ma–Zhang). The two-qubit values were estimated in Lupo–Aniello–Scardicchio Table 1 and proved by Li–Poon–Sze.",
+     "contribution": "The case $m\\ne n$ follows from c1 (swapping factors if $m>n$, which preserves realignment singular values). For $m=n$, $s_1\\ge1/\\sqrt{mn}=1/m$ for any density matrix, so c3 bounds all CCNR states by $F(1/m)$, and the separable state $(I+|\\Omega\\rangle\\langle\\Omega|)/(m(m+1))$ attains it."
+    },
+    "zh": {
+     "title": "(P2) 的维数二分与等维最大值",
+     "statement": "对 $m,n\\ge2$ 及 $2\\le\\ell\\le\\min(m,n)^2$，$\\widetilde B_\\ell(m,n)>B_\\ell(m,n)$ 当且仅当 $m\\ne n$。若 $m=n$，则 $B_\\ell(m,m)=\\widetilde B_\\ell(m,m)=F_{m^2,\\ell}(1/m)$（$k=m^2$）。对 $m=n=2$，$\\ell=1,2,3,4$ 时的值为 $1,1/3,5/108,1/432$。\n\n定义。$B_\\ell(m,n)$ 为 $\\mathbb C^m\\otimes\\mathbb C^n$ 的可分态上重排奇异值的 $e_\\ell$ 最大值，$\\widetilde B_\\ell(m,n)$ 为满足 $\\|\\mathcal R(\\rho)\\|_1\\le1$（CCNR）的密度矩阵上的最大值；$F_{k,\\ell}$ 同 c3。",
+     "motivation": "结合 c1，它完全解决了 (P2)；Li–Poon–Sze 的表述为 \"To determine if $\\widetilde B_\\ell(m,n)>B_\\ell(m,n)$\"。",
+     "credit": "等维等式为 Li–Poon–Sze (2011) 定理 2.4，此处重新证明；不等维方向为 Ma–Zhang 的新结果。两量子比特的数值在 Lupo–Aniello–Scardicchio 表 1 中为估计值，由 Li–Poon–Sze 证明。",
+     "contribution": "$m\\ne n$ 的情形由 c1 得出（若 $m>n$ 则交换因子，重排奇异值不变）。对 $m=n$，任意密度矩阵有 $s_1\\ge1/\\sqrt{mn}=1/m$，故由 c3 所有 CCNR 态的 $e_\\ell\\le F(1/m)$，而可分态 $(I+|\\Omega\\rangle\\langle\\Omega|)/(m(m+1))$ 达到该值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A consequence that assembles c1, c2 and c3 and classifies all cases.",
+     "zh": "综合 c1、c2、c3 并对所有情形分类的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9e817023a032a80e83da37a3"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-8bb4fd6617f2847d251e3da8"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b61d6b74b1a4b153498db94"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`LPS.P2 m n ℓ` encodes B̃_ℓ>B_ℓ as the existence of a CCNR density matrix whose value strictly exceeds an upper bound for all separable states. Because B_ℓ is attained, this is equivalent to the source's strict comparison. The iff with m≠n is quantified over m,n≥2 and 2≤ℓ≤min(m,n)^2, as in the corollary. For m>n the m^2 singular values add only zeros, matching the source's 'k=m^2 singular values, including zeros', and e_ℓ is unchanged. The equal-dimension equality B_ℓ=B̃_ℓ=F(1/m) is encoded as two parts: every CCNR state is bounded by F(1/m), and some separable state attains F(1/m). Since separable states satisfy CCNR (c2), this is equivalent to both maxima equalling F(1/m)."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "517781143b34d0bc79fd222875424230c05ee1ff52b2a36f63b1c7527c83ffd0",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "bb1509369b6038b35e523864bbd414cc79ec33658b94624528f433aff9d7aa5b",
+    "audit_sha256": "83fec70fc69054b1f583ab2a6e9dd910518f4a9805ff1d617a5bd19db22686c0"
+   }
+  },
+  {
+   "id": "direct-a88a8685d5d985d4ca2397a4",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 14324..14578 sha256 0d69ba736da49950c96cd525ef0af8521da8afcc25b44148c02d3750922d5db6"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Realignment `R(ρ)_{(i,j),(a,b)} = ρ_{(i,a),(j,b)}` (note, §1). -/\ndef LPS.realign {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin m) (Fin n × Fin n) ℂ :=\n  Matrix.of fun ij ab => ρ (ij.1, ab.1) (ij.2, ab.2)\n\n/-- The `k = m^2` singular values of `R(ρ)` (including zeros): square roots of the\neigenvalues of `R(ρ) R(ρ)^*` (note, §1). -/\nnoncomputable def LPS.sv {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self (LPS.realign ρ)).eigenvalues i)\n\n/-- Trace norm `‖R(ρ)‖₁ = ∑_j s_j` (note, §1). -/\nnoncomputable def LPS.traceNormR {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  ∑ i, LPS.sv ρ i\n\n/-- `e_ℓ(s(R(ρ)))` (note, §1). -/\nnoncomputable def LPS.esv {m n : ℕ} (ℓ : ℕ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  (Multiset.map (LPS.sv ρ) Finset.univ.val).esymm ℓ\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)). -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- Corollary (naive bound): for `2 ≤ m ≤ n`, `2 ≤ ℓ ≤ k = m^2`, the naive CCNR bound\n`C(k,ℓ) k^{-ℓ}` bounds `e_ℓ` on all CCNR density matrices; it is attained (i.e.\n`B̃_ℓ(m,n) = C(k,ℓ)k^{-ℓ}`) iff `n ≥ m^3`; and for `n < m^3`,\n`B̃_ℓ(m,n) ≤ F(1/√(mn)) < C(k,ℓ)k^{-ℓ}`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ m n ℓ : ℕ, 2 ≤ m → m ≤ n → 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n    (∀ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n        LPS.IsDensity ρ → LPS.traceNormR ρ ≤ 1 →\n          LPS.esv ℓ ρ ≤ (Nat.choose (m ^ 2) ℓ : ℝ) * ((m : ℝ) ^ 2)⁻¹ ^ ℓ) ∧\n    ((∃ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n        LPS.IsDensity ρ ∧ LPS.traceNormR ρ ≤ 1 ∧\n          LPS.esv ℓ ρ = (Nat.choose (m ^ 2) ℓ : ℝ) * ((m : ℝ) ^ 2)⁻¹ ^ ℓ) ↔ m ^ 3 ≤ n) ∧\n    (n < m ^ 3 →\n      (∀ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n          LPS.IsDensity ρ → LPS.traceNormR ρ ≤ 1 →\n            LPS.esv ℓ ρ ≤ LPS.F (m ^ 2) ℓ (1 / Real.sqrt ((m : ℝ) * n))) ∧\n      LPS.F (m ^ 2) ℓ (1 / Real.sqrt ((m : ℝ) * n)) <\n        (Nat.choose (m ^ 2) ℓ : ℝ) * ((m : ℝ) ^ 2)⁻¹ ^ ℓ)\n",
+   "target_sha256": "f39655aea91244cad43ffc32fb8fa30d5f527f8de9c835aeafef59e5cfd7add0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f39655aea91244cad43ffc32fb8fa30d5f527f8de9c835aeafef59e5cfd7add0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:58:58.655142241Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\widetilde B_\\ell(m,n)$, realignment singular values, $F_{k,\\ell}$ as in c1; naive bound $\\binom{k}{\\ell}k^{-\\ell}$ with $k=m^2$.",
+     "domains": "$m,n,\\ell$ natural numbers; $\\rho$ complex $mn\\times mn$ matrices.",
+     "quantifiers": "For all $m,n,\\ell$ with $2\\le m\\le n$, $2\\le\\ell\\le m^2$.",
+     "assumptions": "$2\\le m\\le n$, $2\\le\\ell\\le k=m^2$.",
+     "conclusions": "$\\binom{k}{\\ell}k^{-\\ell}$ is an upper bound for $e_\\ell$ over CCNR density matrices; it is attained iff $n\\ge m^3$; and if $n<m^3$ then $\\widetilde B_\\ell(m,n)\\le F_{k,\\ell}(1/\\sqrt{mn})<\\binom{k}{\\ell}k^{-\\ell}$.",
+     "boundaries": "$n=m^3$ is in the attained case; $m=n$ included (then $n<m^3$).",
+     "nonvacuity": "$(m,n)=(2,8)$ attains (uniform witness with $a=b=1/4$), $(2,3)$ does not; both sides of the iff are realized.",
+     "why_useful": "Determines exactly when the naive CCNR bound is sharp; recovers Lupo–Aniello–Scardicchio Proposition 4 and Li–Poon–Sze Theorem 2.3 (attained side).",
+     "prerequisites": "c3, the bound $s_1\\ge1/\\sqrt{mn}$, the uniform witness of the main theorem for $n\\ge m^3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp threshold $n\\ge m^3$ for the naive CCNR bound",
+     "statement": "Let $2\\le m\\le n$ and $2\\le\\ell\\le k=m^2$. The naive bound $\\binom{k}{\\ell}k^{-\\ell}$ is an upper bound for $e_\\ell$ of the realignment singular values over CCNR density matrices (those with $\\|\\mathcal R(\\rho)\\|_1\\le1$), and it is attained if and only if $n\\ge m^3$. For $n<m^3$, $\\widetilde B_\\ell(m,n)\\le F_{k,\\ell}(1/\\sqrt{mn})<\\binom{k}{\\ell}k^{-\\ell}$, where $F_{k,\\ell}$ is as in c3.",
+     "motivation": "It determines exactly when the simple bound coming from $\\sum_j s_j\\le1$ is sharp.",
+     "credit": "Reproved by Ma–Zhang; the strict side is Lupo–Aniello–Scardicchio (2008) Proposition 4 and the attained side is Li–Poon–Sze (2011) Theorem 2.3.",
+     "contribution": "For $n<m^3$, $s_1\\ge1/\\sqrt{mn}$ together with c3 gives the bound $F(1/\\sqrt{mn})$, which is strictly below the naive value. For $n\\ge m^3$, the uniform witness of c1 with $a=b=1/m^2$ attains it."
+    },
+    "zh": {
+     "title": "朴素 CCNR 界的尖锐阈值 $n\\ge m^3$",
+     "statement": "设 $2\\le m\\le n$，$2\\le\\ell\\le k=m^2$。朴素界 $\\binom{k}{\\ell}k^{-\\ell}$ 是 CCNR 密度矩阵（$\\|\\mathcal R(\\rho)\\|_1\\le1$）上重排奇异值 $e_\\ell$ 的上界，且当且仅当 $n\\ge m^3$ 时可达。若 $n<m^3$，则 $\\widetilde B_\\ell(m,n)\\le F_{k,\\ell}(1/\\sqrt{mn})<\\binom{k}{\\ell}k^{-\\ell}$，其中 $F_{k,\\ell}$ 同 c3。",
+     "motivation": "它精确刻画了由 $\\sum_j s_j\\le1$ 得到的简单上界何时是尖锐的。",
+     "credit": "由 Ma–Zhang 重新证明；严格一侧为 Lupo–Aniello–Scardicchio (2008) 命题 4，可达一侧为 Li–Poon–Sze (2011) 定理 2.3。",
+     "contribution": "对 $n<m^3$，由 $s_1\\ge1/\\sqrt{mn}$ 与 c3 得界 $F(1/\\sqrt{mn})$，严格小于朴素值。对 $n\\ge m^3$，c1 中 $a=b=1/m^2$ 的均匀见证态达到该值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs c3 and the witness from c1 but is otherwise short.",
+     "zh": "需要 c3 与 c1 的见证态，其余较短。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9e817023a032a80e83da37a3"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b61d6b74b1a4b153498db94"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement keeps 2≤m≤n and 2≤ℓ≤m^2, so m=n is included. It asserts that C(k,ℓ)k^{-ℓ} bounds e_ℓ for every CCNR density matrix. It then states that this bound is attained by some CCNR density matrix iff m^3≤n. Given the upper-bound conjunct, attainment is exactly B̃_ℓ equal to the naive bound. For n<m^3 it gives the chain B̃_ℓ≤F(1/√(mn))<C(k,ℓ)k^{-ℓ}, with α=1/√(mn) computed in ℝ. Every part of Corollary 6 is captured, with the correct boundary n=m^3 on the attained side."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "12a61759910a621a2311a499cdd578029b22986e8c9f88e6ee8277e703edc8d4",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "7d02a392c12d16ea289c6c7ac9c0d6b0e8318ba4cb59a10981adc598d99b58f0",
+    "audit_sha256": "9326b41bef268f9501d1a92d69c818099da20b5ee4b4bf477eb4d64e4c59aa37"
+   }
+  },
+  {
+   "id": "direct-cb7a694233ab09f969d47018",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 16040..16533 sha256 f0ea3a459fafa1350d735cc81daf707e7b11f35ed5168be58db03124b64e23c8"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable: finite convex combination of product density matrices (note, §1). -/\ndef LPS.IsSeparable {m n : ℕ} (σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ (N : ℕ) (p : Fin N → ℝ) (A : Fin N → Matrix (Fin m) (Fin m) ℂ)\n    (B : Fin N → Matrix (Fin n) (Fin n) ℂ),\n    (∀ h, 0 ≤ p h) ∧ (∑ h, p h = 1) ∧ (∀ h, LPS.IsDensity (A h)) ∧\n    (∀ h, LPS.IsDensity (B h)) ∧\n    σ = ∑ h, (p h : ℂ) • Matrix.kroneckerMap (· * ·) (A h) (B h)\n\n/-- Realignment `R(ρ)_{(i,j),(a,b)} = ρ_{(i,a),(j,b)}` (note, §1). -/\ndef LPS.realign {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin m) (Fin n × Fin n) ℂ :=\n  Matrix.of fun ij ab => ρ (ij.1, ab.1) (ij.2, ab.2)\n\n/-- Singular values of `R(ρ)`, indexed by `Fin m × Fin m` (including zeros): square roots\nof the eigenvalues of `R(ρ) R(ρ)^*` (note, §1). -/\nnoncomputable def LPS.sv {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_mul_conjTranspose_self (LPS.realign ρ)).eigenvalues i)\n\n/-- Trace norm `‖R(ρ)‖₁ = ∑_j s_j` (note, §1). -/\nnoncomputable def LPS.traceNormR {m n : ℕ} (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  ∑ i, LPS.sv ρ i\n\n/-- `e_ℓ(s(R(ρ)))` (note, §1). -/\nnoncomputable def LPS.esv {m n : ℕ} (ℓ : ℕ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : ℝ :=\n  (Multiset.map (LPS.sv ρ) Finset.univ.val).esymm ℓ\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)). -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- `δ = 1 - √((1-1/m)(1-1/n))` (note, eq. (profile)). -/\nnoncomputable def LPS.δ (m n : ℕ) : ℝ :=\n  1 - Real.sqrt ((1 - 1 / (m : ℝ)) * (1 - 1 / (n : ℝ)))\n\n/-- The parameter `a` of the main theorem (note, eq. (choose-a)). -/\nnoncomputable def LPS.a (m n : ℕ) : ℝ :=\n  if n + m < m ^ 3 then 1 / Real.sqrt ((m : ℝ) * n)\n  else if n < m ^ 3 then 1 / ((m : ℝ) * Real.sqrt ((m : ℝ) ^ 2 - 1))\n  else 1 / (m : ℝ) ^ 2\n\n/-- `e_ℓ(s(R(ρ))) > B_ℓ(m,n)`: the value strictly exceeds some upper bound valid for every\nseparable state (equivalently, strictly exceeds the separable supremum). -/\ndef LPS.ExceedsSep {m n : ℕ} (ℓ : ℕ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ c : ℝ, (∀ σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n      LPS.IsSeparable σ → LPS.esv ℓ σ ≤ c) ∧ c < LPS.esv ℓ ρ\n\n/-- White-noise mixture `ρ_ε = (1-ε)ρ + ε I_{mn}/(mn)`. -/\nnoncomputable def LPS.mix {m n : ℕ} (ε : ℝ) (ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) :\n    Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ :=\n  ((1 - ε : ℝ) : ℂ) • ρ + ((ε / ((m : ℝ) * n) : ℝ) : ℂ) • (1 : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ)\n\n/-- Corollary (interior witnesses).\n(1) For every unequal pair `m ≠ n`, `m, n ≥ 2`, there is a positive definite density matrix\nwith `‖R(ρ)‖₁ < 1` and `e_ℓ > B_ℓ(m,n)` for all `2 ≤ ℓ ≤ min(m,n)^2`.\n(2) More precisely, for `2 ≤ m < n` there is a witness `ρ` of the main theorem (density\nmatrix with realignment singular values `(a, b_a, …, b_a)`) such that\n`ε₀ = ½ min_ℓ (1 - F(δ)/F(a))/ℓ > 0` and every `ρ_ε` with `0 < ε ≤ ε₀` is a positive\ndefinite density matrix with `‖R(ρ_ε)‖₁ < 1` and `e_ℓ(ρ_ε) > B_ℓ(m,n)` for all\n`2 ≤ ℓ ≤ m^2`. (`ε ≤ ε₀` is encoded as `ε ≤ ½ (1 - F(δ)/F(a))/ℓ` for every `ℓ`.) -/\ndef wishpool_target_prop : Prop :=\n  (∀ m n : ℕ, 2 ≤ m → 2 ≤ n → m ≠ n →\n    ∃ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n      LPS.IsDensity ρ ∧ ρ.PosDef ∧ LPS.traceNormR ρ < 1 ∧\n      ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ (min m n) ^ 2 → LPS.ExceedsSep ℓ ρ) ∧\n  (∀ m n : ℕ, 2 ≤ m → m < n →\n    ∃ ρ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ,\n      LPS.IsDensity ρ ∧\n      Multiset.map (LPS.sv ρ) Finset.univ.val =\n        LPS.a m n ::ₘ Multiset.replicate (m ^ 2 - 1)\n          ((1 - LPS.a m n) / ((m : ℝ) ^ 2 - 1)) ∧\n      (∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n        0 < (1 - LPS.F (m ^ 2) ℓ (LPS.δ m n) / LPS.F (m ^ 2) ℓ (LPS.a m n)) / ℓ) ∧\n      ∀ ε : ℝ, 0 < ε →\n        (∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n          ε ≤ (1 / 2) *\n            ((1 - LPS.F (m ^ 2) ℓ (LPS.δ m n) / LPS.F (m ^ 2) ℓ (LPS.a m n)) / ℓ)) →\n        LPS.IsDensity (LPS.mix ε ρ) ∧ (LPS.mix ε ρ).PosDef ∧\n        LPS.traceNormR (LPS.mix ε ρ) < 1 ∧\n        ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 → LPS.ExceedsSep ℓ (LPS.mix ε ρ))\n",
+   "target_sha256": "1f97f768a235325887588657c6a821b8f8923d80cccbb3974d1dd0a57f208b64",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1f97f768a235325887588657c6a821b8f8923d80cccbb3974d1dd0a57f208b64",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:59:07.198762509Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; $\\rho_\\varepsilon=(1-\\varepsilon)\\rho+\\varepsilon I_{mn}/(mn)$; $\\varepsilon_0=\\frac12\\min_{2\\le\\ell\\le k}(1-F_{k,\\ell}(\\delta)/F_{k,\\ell}(a))/\\ell$ with $a$ from the main theorem.",
+     "domains": "$m,n,\\ell$ natural; $\\varepsilon$ real; states complex matrices.",
+     "quantifiers": "(i) For all $m\\ne n$, $m,n\\ge2$, there exists $\\rho$ such that for all $2\\le\\ell\\le\\min(m,n)^2$ ... (ii) For all $2\\le m<n$ there exists a main-theorem witness $\\rho$ such that $\\varepsilon_0>0$ and for all $\\varepsilon\\in(0,\\varepsilon_0]$ and all $2\\le\\ell\\le m^2$ ...",
+     "assumptions": "$m,n\\ge2$, $m\\ne n$ (resp. $m<n$ for the precise version), $0<\\varepsilon\\le\\varepsilon_0$.",
+     "conclusions": "$\\rho$ (resp. $\\rho_\\varepsilon$) is a positive definite density matrix with $\\|\\mathcal R\\|_1<1$ and $e_\\ell(s(\\mathcal R))>B_\\ell(m,n)$ for all $2\\le\\ell\\le\\min(m,n)^2$; and $\\varepsilon_0>0$.",
+     "boundaries": "$\\varepsilon=0$ excluded (the witness itself has trace norm exactly one); $\\varepsilon=\\varepsilon_0$ included.",
+     "nonvacuity": "Unequal pairs such as $(2,3)$ exist; $\\varepsilon_0>0$ is asserted, so the interval $(0,\\varepsilon_0]$ is nonempty.",
+     "why_useful": "Shows the separation is robust: full-rank witnesses strictly inside the CCNR constraint.",
+     "prerequisites": "c1 (and its block-state witnesses with the Gram formula), convexity of trace norm, Bernoulli's inequality, factor swap symmetry for $m>n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Full-rank witnesses strictly inside CCNR",
+     "statement": "For $2\\le m<n$ take the witness $\\rho$ of c1 and let $\\varepsilon_0=\\frac12\\min_{2\\le\\ell\\le k}\\frac{1-F_{k,\\ell}(\\delta)/F_{k,\\ell}(a)}{\\ell}>0$ ($k=m^2$, $a$ as in c1). For every $0<\\varepsilon\\le\\varepsilon_0$, $\\rho_\\varepsilon=(1-\\varepsilon)\\rho+\\varepsilon I_{mn}/(mn)$ is a positive definite density matrix with $\\|\\mathcal R(\\rho_\\varepsilon)\\|_1<1$ and $e_\\ell(s(\\mathcal R(\\rho_\\varepsilon)))>B_\\ell(m,n)$ simultaneously for all $2\\le\\ell\\le m^2$. Hence for every $m\\ne n$ (both $\\ge2$) such states exist for all $2\\le\\ell\\le\\min(m,n)^2$.\n\nDefinitions. $\\mathcal R$ is the realignment, $s(\\cdot)$ its singular values, $e_\\ell$ the elementary symmetric function, $B_\\ell(m,n)$ the separable maximum, and $F_{k,\\ell}$, $\\delta$ are as in c1.",
+     "motivation": "It shows the separation is robust: it is not an artefact of the boundary $\\|\\mathcal R\\|_1=1$ or of rank-deficient states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Mixing with white noise lowers the trace norm strictly below one, while Bernoulli's inequality shows that $e_\\ell$ shrinks by a factor of at most $1-\\ell\\varepsilon$, which stays above $F(\\delta)/F(a)$ when $\\varepsilon\\le\\varepsilon_0$. Factor swapping handles $m>n$."
+    },
+    "zh": {
+     "title": "严格位于 CCNR 内部的满秩见证态",
+     "statement": "对 $2\\le m<n$，取 c1 的见证态 $\\rho$，令 $\\varepsilon_0=\\frac12\\min_{2\\le\\ell\\le k}\\frac{1-F_{k,\\ell}(\\delta)/F_{k,\\ell}(a)}{\\ell}>0$（$k=m^2$，$a$ 同 c1）。对每个 $0<\\varepsilon\\le\\varepsilon_0$，$\\rho_\\varepsilon=(1-\\varepsilon)\\rho+\\varepsilon I_{mn}/(mn)$ 是正定密度矩阵，满足 $\\|\\mathcal R(\\rho_\\varepsilon)\\|_1<1$，且对所有 $2\\le\\ell\\le m^2$ 同时有 $e_\\ell(s(\\mathcal R(\\rho_\\varepsilon)))>B_\\ell(m,n)$。因此对任意 $m\\ne n$（均 $\\ge2$），对所有 $2\\le\\ell\\le\\min(m,n)^2$ 都存在这样的态。\n\n定义。$\\mathcal R$ 为重排，$s(\\cdot)$ 为其奇异值，$e_\\ell$ 为初等对称函数，$B_\\ell(m,n)$ 为可分态最大值，$F_{k,\\ell}$、$\\delta$ 同 c1。",
+     "motivation": "它表明该分离是稳健的，并非 $\\|\\mathcal R\\|_1=1$ 边界或秩亏态造成的假象。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "与白噪声混合使迹范数严格小于 1，而 Bernoulli 不等式表明 $e_\\ell$ 至多缩小因子 $1-\\ell\\varepsilon$，当 $\\varepsilon\\le\\varepsilon_0$ 时仍高于 $F(\\delta)/F(a)$。$m>n$ 时交换因子即可。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A perturbation argument on top of c1.",
+     "zh": "建立在 c1 之上的扰动论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9e817023a032a80e83da37a3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (1) gives, for every unequal pair m,n≥2, a positive definite density matrix with ‖R‖_1<1. That matrix exceeds every separable upper bound at all degrees 2≤ℓ≤min(m,n)^2, which matches the first sentence of Corollary 7. Part (2) encodes the precise statement. `LPS.mix` is (1-ε)ρ+ε I/(mn). The condition ε≤ε₀=½·min_ℓ(1-F(δ)/F(a))/ℓ is written as ε≤½(1-F(δ)/F(a))/ℓ for every ℓ, which is equivalent, and ε₀>0 appears as positivity of every term. The range 0<ε≤ε₀ is correct, and the conclusions (density, PosDef, trace norm <1, exceeding B_ℓ for all ℓ≤m^2) are exactly the source's."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "753764a4861cc23314f9afed98e62ee7b146f7f8221cc6d6b9da38bda9e15183",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "aa61c6394e4ce888593ac33486521fe7fe6770a992a637c424941871fa213de0",
+    "audit_sha256": "6375debe32d6721d9ea4c5309a91dcdd5c15fa996fd30b8ec7d2a278f9c5a968"
+   }
+  },
+  {
+   "id": "direct-9b0af42e37e94e922a205381",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/li-poon-sze-p2/note.tex",
+    "sha256": "e5286474fe75c3733d6dbbd45527fab59c8a64632375e882a7e714ced7086e0c",
+    "bytes": 25857,
+    "locator": "quote_1: bytes 17910..18356 sha256 ab597fae29d13f1cff5b7399146c5fb25aff827fea98c713682d1b03742d02ed; quote_2: bytes 17680..17874 sha256 b0023d4a1e2b73f3d09d30825365b28b34eeadd39e9052f800272412d813b702"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Density matrix: positive semidefinite with trace one (note, §1). -/\ndef LPS.IsDensity {ι : Type} [Fintype ι] (ρ : Matrix ι ι ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Separable: finite convex combination of product density matrices (note, §1). -/\ndef LPS.IsSeparable {m n : ℕ} (σ : Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ) : Prop :=\n  ∃ (N : ℕ) (p : Fin N → ℝ) (A : Fin N → Matrix (Fin m) (Fin m) ℂ)\n    (B : Fin N → Matrix (Fin n) (Fin n) ℂ),\n    (∀ h, 0 ≤ p h) ∧ (∑ h, p h = 1) ∧ (∀ h, LPS.IsDensity (A h)) ∧\n    (∀ h, LPS.IsDensity (B h)) ∧\n    σ = ∑ h, (p h : ℂ) • Matrix.kroneckerMap (· * ·) (A h) (B h)\n\n/-- `F_{k,ℓ}(x) = C(k-1,ℓ) b_x^ℓ + x C(k-1,ℓ-1) b_x^{ℓ-1}`, `b_x = (1-x)/(k-1)`\n(note, eq. (profile)). -/\nnoncomputable def LPS.F (k ℓ : ℕ) (x : ℝ) : ℝ :=\n  (Nat.choose (k - 1) ℓ : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ ℓ +\n    x * (Nat.choose (k - 1) (ℓ - 1) : ℝ) * ((1 - x) / ((k : ℝ) - 1)) ^ (ℓ - 1)\n\n/-- `δ = 1 - √((1-1/m)(1-1/n))` (note, eq. (profile)). -/\nnoncomputable def LPS.δ (m n : ℕ) : ℝ :=\n  1 - Real.sqrt ((1 - 1 / (m : ℝ)) * (1 - 1 / (n : ℝ)))\n\n/-- `id_d ⊗ Φ` acting on the second tensor factor of `M_d ⊗ M_m`. -/\ndef LPS.ampl {m n : ℕ} (d : ℕ) (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ)\n    (X : Matrix (Fin d × Fin m) (Fin d × Fin m) ℂ) : Matrix (Fin d × Fin n) (Fin d × Fin n) ℂ :=\n  Matrix.of fun p q => Φ (Matrix.of fun a b => X (p.1, a) (q.1, b)) p.2 q.2\n\n/-- Channel: completely positive (`id_d ⊗ Φ` preserves positive semidefiniteness for every\n`d`) and trace preserving linear map `M_m(ℂ) → M_n(ℂ)` (note, §4). -/\ndef LPS.IsChannel {m n : ℕ} (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) :\n    Prop :=\n  (∀ (d : ℕ) (X : Matrix (Fin d × Fin m) (Fin d × Fin m) ℂ),\n      X.PosSemidef → (LPS.ampl d Φ X).PosSemidef) ∧\n  ∀ X : Matrix (Fin m) (Fin m) ℂ, (Φ X).trace = X.trace\n\n/-- Entanglement breaking: acting on one part of any bipartite state always gives a\nseparable state (note, §4). -/\ndef LPS.IsEB {m n : ℕ} (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  ∀ (d : ℕ) (ρ : Matrix (Fin d × Fin m) (Fin d × Fin m) ℂ),\n    LPS.IsDensity ρ → LPS.IsSeparable (LPS.ampl d Φ ρ)\n\n/-- Hilbert–Schmidt matrix of `Φ` in the matrix-unit bases:\nentry `((i,j),(a,b)) = Φ(E_{ab})_{ij}` (this is `m R(ρ)^T` for the normalized Choi `ρ`). -/\ndef LPS.hsMatrix {m n : ℕ} (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) :\n    Matrix (Fin n × Fin n) (Fin m × Fin m) ℂ :=\n  Matrix.of fun ij ab => Φ (Matrix.single ab.1 ab.2 1) ij.1 ij.2\n\n/-- The `m^2` singular values of the Hilbert–Schmidt matrix `H`: square roots of the\neigenvalues of `H^* H`. -/\nnoncomputable def LPS.hsSV {m n : ℕ}\n    (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) : Fin m × Fin m → ℝ :=\n  fun i => Real.sqrt ((Matrix.isHermitian_conjTranspose_mul_self (LPS.hsMatrix Φ)).eigenvalues i)\n\n/-- Elementary symmetric value of degree `ℓ` of the Hilbert–Schmidt singular values. -/\nnoncomputable def LPS.hsE {m n : ℕ} (ℓ : ℕ)\n    (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Multiset.map (LPS.hsSV Φ) Finset.univ.val).esymm ℓ\n\n/-- Normalized Choi matrix `(1/m) ∑_{a,b} E_{ab} ⊗ Φ(E_{ab})`. -/\nnoncomputable def LPS.choi {m n : ℕ}\n    (Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ) :\n    Matrix (Fin m × Fin n) (Fin m × Fin n) ℂ :=\n  Matrix.of fun p q => (1 / (m : ℂ)) * Φ (Matrix.single p.1 q.1 1) p.2 q.2\n\n/-- Corollary (channels): for `2 ≤ m < n`, (i) every entanglement-breaking channel\n`M_m → M_n` has degree-`ℓ` Hilbert–Schmidt elementary symmetric value at most\n`m^ℓ F_{m^2,ℓ}(δ)` for `2 ≤ ℓ ≤ m^2`; (ii) there is a channel that is not entanglement\nbreaking, with Hilbert–Schmidt singular-value sum at most `m`, exceeding that bound at\nevery degree `2 ≤ ℓ ≤ m^2`; (iii) such a channel exists with sum strictly smaller than `m`\nand positive definite normalized Choi matrix. -/\ndef wishpool_target_prop : Prop :=\n  ∀ m n : ℕ, 2 ≤ m → m < n →\n    (∀ Ψ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ,\n      LPS.IsChannel Ψ → LPS.IsEB Ψ → ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n        LPS.hsE ℓ Ψ ≤ (m : ℝ) ^ ℓ * LPS.F (m ^ 2) ℓ (LPS.δ m n)) ∧\n    (∃ Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ,\n      LPS.IsChannel Φ ∧ ¬ LPS.IsEB Φ ∧ ∑ i, LPS.hsSV Φ i ≤ m ∧\n      ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n        (m : ℝ) ^ ℓ * LPS.F (m ^ 2) ℓ (LPS.δ m n) < LPS.hsE ℓ Φ) ∧\n    (∃ Φ : Matrix (Fin m) (Fin m) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ,\n      LPS.IsChannel Φ ∧ ¬ LPS.IsEB Φ ∧ ∑ i, LPS.hsSV Φ i < m ∧ (LPS.choi Φ).PosDef ∧\n      ∀ ℓ : ℕ, 2 ≤ ℓ → ℓ ≤ m ^ 2 →\n        (m : ℝ) ^ ℓ * LPS.F (m ^ 2) ℓ (LPS.δ m n) < LPS.hsE ℓ Φ)\n",
+   "target_sha256": "5b109ccc3a41da0ac00194b6a671f65679eea3134c0ef81c8acd5eb4db1aa9ca",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5b109ccc3a41da0ac00194b6a671f65679eea3134c0ef81c8acd5eb4db1aa9ca",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:59:16.420602097Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Channel: completely positive trace-preserving linear map $M_m(\\mathbb C)\\to M_n(\\mathbb C)$. Entanglement breaking: $(\\mathrm{id}\\otimes\\Phi)(\\rho)$ separable for every bipartite state $\\rho$. Hilbert–Schmidt matrix: matrix of $\\Phi$ in matrix-unit bases, equal to $m\\mathcal R(\\rho)^T$ for the normalized Choi matrix $\\rho=\\frac1m\\sum_{a,b}E_{ab}\\otimes\\Phi(E_{ab})$. Elementary symmetric value: $e_\\ell$ of its $m^2$ singular values.",
+     "domains": "$m,n,\\ell$ natural; $\\Phi$ complex-linear maps.",
+     "quantifiers": "For all $2\\le m<n$: the EB bound holds for all EB channels and all $2\\le\\ell\\le m^2$; there exists a channel $\\Phi$ with the stated properties at all degrees simultaneously.",
+     "assumptions": "$2\\le m<n$.",
+     "conclusions": "(i) Every EB channel has $e_\\ell\\le m^\\ell F_{m^2,\\ell}(\\delta)$ for $2\\le\\ell\\le m^2$. (ii) Some channel is not EB, has singular-value sum $\\le m$, and $e_\\ell>m^\\ell F_{m^2,\\ell}(\\delta)$ for all $2\\le\\ell\\le m^2$. (iii) Some such channel has sum $<m$ and positive definite normalized Choi matrix.",
+     "boundaries": "Sum equal to $m$ allowed in (ii), strict in (iii).",
+     "nonvacuity": "EB channels exist (e.g. replacement channel $X\\mapsto\\operatorname{Tr}(X)\\,|0\\rangle\\langle0|$); the source constructs $\\Phi(X)=m\\operatorname{Tr}_A[(X^T\\otimes I_n)\\rho]$ from the block witnesses.",
+     "why_useful": "Channel reformulation (Lupo–Aniello–Scardicchio Section 5): the first-degree HS bound does not detect non-EB channels that all higher-degree bounds detect.",
+     "prerequisites": "c1, c2, c3, c6; Choi correspondence; partial trace $\\operatorname{Tr}_B\\rho=I_m/m$ of the block states."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Non-entanglement-breaking channels violating every higher-degree EB bound",
+     "statement": "A channel is a completely positive trace-preserving linear map; it is entanglement breaking (EB) if its action on one part of any bipartite state always gives a separable state. Its Hilbert–Schmidt matrix is $m\\mathcal R(\\rho)^T$ for the normalized Choi matrix $\\rho=\\frac1m\\sum_{a,b}E_{ab}\\otimes\\Phi(E_{ab})$. For every $2\\le m<n$: (i) every EB channel $M_m(\\mathbb C)\\to M_n(\\mathbb C)$ has $e_\\ell$ of the singular values of its Hilbert–Schmidt matrix at most $m^\\ell F_{m^2,\\ell}(\\delta)$ for $2\\le\\ell\\le m^2$; (ii) there is a channel $\\Phi:M_m(\\mathbb C)\\to M_n(\\mathbb C)$ that is not EB, whose Hilbert–Schmidt matrix has singular-value sum at most $m$, and whose $e_\\ell$ exceeds $m^\\ell F_{m^2,\\ell}(\\delta)$ for all $2\\le\\ell\\le m^2$; (iii) such a channel exists with sum strictly less than $m$ and positive definite normalized Choi matrix.",
+     "motivation": "This is the channel reformulation (Lupo–Aniello–Scardicchio, Section 5): the first-degree Hilbert–Schmidt bound fails to detect these non-EB channels, while all higher-degree bounds detect them.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the channel formulation is from Lupo–Aniello–Scardicchio (2008), Section 5, eqs. (38)–(43).",
+     "contribution": "Via the Choi correspondence, EB channels have separable normalized Choi matrices, so c2 and c3 give the bound in (i). The channel $\\Phi(X)=m\\operatorname{Tr}_A[(X^T\\otimes I_n)\\rho]$ built from the c1 witness (and its white-noise mixture from c6 for (iii)) is trace preserving because the block states have marginal $I_m/m$, and exceeds the bound by c1."
+    },
+    "zh": {
+     "title": "违反所有高次纠缠破坏界的非纠缠破坏信道",
+     "statement": "信道是完全正保迹线性映射；若将其作用于任意二体态的一部分总得到可分态，则称其为纠缠破坏（EB）信道。其 Hilbert–Schmidt 矩阵为 $m\\mathcal R(\\rho)^T$，其中 $\\rho=\\frac1m\\sum_{a,b}E_{ab}\\otimes\\Phi(E_{ab})$ 为归一化 Choi 矩阵。对任意 $2\\le m<n$：(i) 每个 EB 信道 $M_m(\\mathbb C)\\to M_n(\\mathbb C)$ 的 Hilbert–Schmidt 矩阵奇异值的 $e_\\ell$ 对 $2\\le\\ell\\le m^2$ 至多为 $m^\\ell F_{m^2,\\ell}(\\delta)$；(ii) 存在非 EB 信道 $\\Phi:M_m(\\mathbb C)\\to M_n(\\mathbb C)$，其 Hilbert–Schmidt 矩阵奇异值之和至多为 $m$，且对所有 $2\\le\\ell\\le m^2$，其 $e_\\ell$ 超过 $m^\\ell F_{m^2,\\ell}(\\delta)$；(iii) 存在这样的信道，奇异值之和严格小于 $m$ 且归一化 Choi 矩阵正定。",
+     "motivation": "这是信道形式的重述（Lupo–Aniello–Scardicchio 第 5 节）：一次的 Hilbert–Schmidt 界检测不到这些非 EB 信道，而所有更高次的界都能检测到。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；信道形式来自 Lupo–Aniello–Scardicchio (2008) 第 5 节，式 (38)–(43)。",
+     "contribution": "通过 Choi 对应，EB 信道的归一化 Choi 矩阵可分，故 c2 与 c3 给出 (i) 中的界。由 c1 的见证态构造的信道 $\\Phi(X)=m\\operatorname{Tr}_A[(X^T\\otimes I_n)\\rho]$（(iii) 用 c6 的白噪声混合）因块态边缘为 $I_m/m$ 而保迹，并由 c1 超过该界。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It stacks c1, c2, c3 and c6 and adds the Choi/channel translation.",
+     "zh": "它叠加了 c1、c2、c3、c6，并加入 Choi/信道的转换。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-9e817023a032a80e83da37a3"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-8bb4fd6617f2847d251e3da8"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0b61d6b74b1a4b153498db94"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-cb7a694233ab09f969d47018"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`LPS.ampl` correctly implements id_d⊗Φ on the second factor. Complete positivity is required for every ancilla dimension d, and trace preservation is required on all of M_m. Entanglement breaking means that applying id_d⊗Φ to any density matrix gives a separable state. The normalized Choi entry ((a,i),(b,j))=(1/m)Φ(E_ab)_ij is correct. The Hilbert–Schmidt matrix Φ(E_ab)_ij equals m·R(choi)^T, and its m^2 singular values come from H^*H. The three conjuncts match the source. First, the EB bound m^ℓF_{m^2,ℓ}(δ) holds at all ℓ. Second, some non-EB channel has singular-value sum ≤m and exceeds that bound at every ℓ. Third, a variant has sum <m and a positive definite Choi matrix."
+   },
+   "provenance": {
+    "whole_key": "294d13b0e398330dacfe3920032bd9ba77d33c2548c57ca187bef8ecb8361d4a",
+    "child_key": "3c25af903157f65fe86d7565736aab5487c091d491fd6d43badc3695b70ad763",
+    "whole_proposal_sha256": "747c93f80d8d4ef50305779d3ba20b2c39c905660f81b0b02e10d0ae3afefa6a",
+    "whole_audit_sha256": "9f6d40ddc559a7271fa06308448817f2ca6b7e999da54efae396c79a1c9cead7",
+    "proposal_sha256": "d4e05dcd5d5515cbe6a3b717643725377ed88a8568650c2685ef28ebaff3b8cc",
+    "audit_sha256": "67d25aa35141178c9c8d0ce91a478307844e6bd1643186e0c6135ebf88a8526a"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Entangled CCNR state exceeding separable maximum at all degrees; degree-one equality",
+   "reason": "trivial_specialization_of:c1 — the existence of the entangled CCNR witness is immediate from c1 (separability of ρ would contradict c1's strict inequality), and B_1 = B̃_1 = 1 follows directly from the first bound of c2 plus a pure product state."
+  }
+ ]
+}

@@ -1,0 +1,744 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "chen-chen-step-m-eulerian-parity-positivity",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23957559-proof-of-chen-and-chen-s-parity-positivity-conjectures-oeis-a392664-a392666",
+  "revision": "5e6b50fb67533d9e4dbd25f0b023f2d046681c36",
+  "tree": "3b01766fd8a1dff6ad3c63bff77c03d3e6178f6d"
+ },
+ "archive_sha256": "f84d29a7bc1570d7d681c23cd28833eb7f96acc428627fc4affd04629f158638",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23957559\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23957560\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20148, \"sha256\": \"f84d29a7bc1570d7d681c23cd28833eb7f96acc428627fc4affd04629f158638\", \"url\": \"/api/v1/collected-papers/chen-chen-step-m-eulerian-parity-positivity/files/source?version=2\"}, \"work\": \"chen-chen-step-m-eulerian-parity-positivity\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a0532a22d704c662a7d186f9",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "171cb57c3fa75be5c5002c77eedd341ee31d6a5485df6247df6b96c2570b38c2",
+    "bytes": 10900,
+    "locator": "quote_1: bytes 2462..2687 sha256 6ff50ba2eacd4003c1152334c8b12ace1598c94665a8a4f6737f5046e5498207; quote_2: bytes 1959..2125 sha256 806b1bdc00302200054c4b7df0c9fec39f83094fbd4c0080396226e05f782481"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Theorem 1 (thm:main): parity positivity for real steps m = -r, r ≥ 3.\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℝ, 3 ≤ r →\n    (∀ n : ℕ, 0 < n → Even n → ∀ k : ℕ, 1 ≤ k → k ≤ n →\n        0 < stepEulerT (-r) n k) ∧\n    (∀ n : ℕ, 3 ≤ n → Odd n → ∀ k : ℕ, 1 < k → k < n →\n        stepEulerT (-r) n k < 0)\n",
+   "target_sha256": "862d2f08c17ca5329f0b2708accefeb4c365f0bd6b51887e2cbff2f6b57adb0d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "862d2f08c17ca5329f0b2708accefeb4c365f0bd6b51887e2cbff2f6b57adb0d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:44:06.067846959Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a real parameter $m$, $T_m(n,k)$ is defined for integers $1\\le k\\le n$ by $T_m(n,1)=T_m(n,n)=1$ ($n\\ge1$) and, for $1<k<n$, $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$. This determines the triangle uniquely by induction on $n$.",
+     "domains": "$r\\in\\mathbb R$; $n,k$ natural numbers.",
+     "quantifiers": "For all real $r\\ge3$: (1) for all positive even $n$ and all $k$ with $1\\le k\\le n$, $T_{-r}(n,k)>0$; and (2) for all odd $n\\ge3$ and all $k$ with $1<k<n$, $T_{-r}(n,k)<0$.",
+     "assumptions": "$r\\ge3$ real. No other hypotheses.",
+     "conclusions": "Every entry of every positive even row of the step $-r$ triangle is strictly positive, and every interior entry of every odd row $n\\ge3$ is strictly negative.",
+     "boundaries": "$r=3$ included. Row $n=2$ is $(1,1)$. Boundary entries of odd rows ($k=1,n$) equal 1 and are excluded from part (2); row 1 is excluded from (2).",
+     "nonvacuity": "The hypotheses hold e.g. for $r=3,4,5$ (the OEIS steps $-3,-4,-5$); the conclusion is a nontrivial sign statement, e.g. $T_{-3}(6,\\cdot)=(1,17,262,262,17,1)$ from $R_{-3,6}(y)=(y+1)(y^4+16y^3+246y^2+16y+1)$, and $T_{-r}(3,2)=2-2r<0$.",
+     "why_useful": "Proves the OEIS A392664-A392666 even-row nonnegativity conjectures and Conjecture 2 of Chen-Chen for all integer $m\\le-3$, in strengthened (strict, real-parameter) form; it supplies positive coefficients for the root annulus (Corollary cor:annulus).",
+     "prerequisites": "Reflection symmetry $T_m(n,k)=T_m(n,n+1-k)$ (proved by induction in the note) and Lemma lem:second (candidate c2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Parity positivity of the step $-r$ Eulerian triangle",
+     "statement": "Here $T_m(n,k)$ ($1\\le k\\le n$) is the step-$m$ Eulerian triangle: $T_m(n,1)=T_m(n,n)=1$ and, for $1<k<n$, $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$. For every real $r\\ge3$: (1) $T_{-r}(n,k)>0$ for every positive even $n$ and all $1\\le k\\le n$; (2) $T_{-r}(n,k)<0$ for every odd $n\\ge3$ and all $1<k<n$.",
+     "motivation": "Chen and Chen conjectured (OEIS A392664–A392666 COMMENTS and their executive summary, Conjecture 2) that even rows of the step-$m$ triangle are nonnegative for integer $m\\le-3$. This is the central sign question for the triangle.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It proves the conjectures of X. Chen and Y. Chen (OEIS A392664–A392666 COMMENTS; executive summary p. 1, Conjecture 2), in strengthened form (strict inequalities, real parameter).",
+     "contribution": "The proof propagates signs from one row to the next using the recurrence and the reflection symmetry $T_m(n,k)=T_m(n,n+1-k)$. The second-column lemma supplies the entries next to the boundary that this propagation does not reach. This gives strict positivity of even rows and strict negativity of odd-row interiors."
+    },
+    "zh": {
+     "title": "阶为 $-r$ 的欧拉三角的奇偶行符号",
+     "statement": "这里 $T_m(n,k)$（$1\\le k\\le n$）是步长为 $m$ 的欧拉三角：$T_m(n,1)=T_m(n,n)=1$，且对 $1<k<n$ 有 $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$。对每个实数 $r\\ge3$：(1) 对每个正偶数 $n$ 及所有 $1\\le k\\le n$，有 $T_{-r}(n,k)>0$；(2) 对每个奇数 $n\\ge3$ 及所有 $1<k<n$，有 $T_{-r}(n,k)<0$。",
+     "motivation": "Chen 与 Chen 猜想（OEIS A392664–A392666 的 COMMENTS 及其执行摘要中的猜想 2）：对整数 $m\\le-3$，步长为 $m$ 的三角的偶数行非负。这是该三角中最核心的符号问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它证明了 X. Chen 与 Y. Chen 的猜想（OEIS A392664–A392666 COMMENTS；执行摘要第1页猜想 2），并加强为严格不等式且参数取实数。",
+     "contribution": "证明利用递推式与反射对称 $T_m(n,k)=T_m(n,n+1-k)$ 逐行传递符号；第二列引理给出传递过程未覆盖的靠近边界的项。由此得到偶数行严格为正、奇数行内部严格为负。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem and the hardest target, relying on the second-column lemma and the symmetry argument.",
+     "zh": "这是主定理，也是最难的目标，依赖第二列引理与对称性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-6f1e19ec9c291cfbf0ca7b03"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "stepEulerT matches note.tex (boundary)/(recurrence). For row N=n+1 the interior case is 1<k<N, and it uses (m((N:R)-k)+1)·T(N-1,k-1) + (m(k-1)+1)·T(N-1,k), with the casts made before the subtraction. Natural subtraction appears only in the index k-1 with k≥2. Values outside the triangle are set to 0, but they are never reached from inside it. The proposition quantifies over real r≥3 and states 0<T_{-r}(n,k) for 0<n even, 1≤k≤n, and T_{-r}(n,k)<0 for odd n≥3, 1<k<n. These are exactly the two items of Theorem 1, with the same inclusive and exclusive ranges."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "efb5770c03e816ca8a177309aac851e9a6ab5ff2177c2306f9e627b06eded973",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "a649beefcbe9eef436b321728e9a2baac107289030a1062dbe6926c66e5f5395",
+    "audit_sha256": "1e6fcc5804b2649b3aa49145d9399e9fbed3108ced5dca87110803fcfb7504c6"
+   }
+  },
+  {
+   "id": "direct-6f1e19ec9c291cfbf0ca7b03",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "171cb57c3fa75be5c5002c77eedd341ee31d6a5485df6247df6b96c2570b38c2",
+    "bytes": 10900,
+    "locator": "quote_1: bytes 3298..3354 sha256 da81e90d4973d0cc51461f96bf529b6a2dd855b44e7c07b291345c98193ac69e"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Lemma 2 (lem:second): second column positive in even rows for r ≥ 3.\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℝ, 3 ≤ r → ∀ n : ℕ, 2 ≤ n → Even n → 0 < stepEulerT (-r) n 2\n",
+   "target_sha256": "ae5b7da6f4ad7a401b85ac3d6e48c7e7b669a88deb3bb7170c4d9e71a5f0194f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ae5b7da6f4ad7a401b85ac3d6e48c7e7b669a88deb3bb7170c4d9e71a5f0194f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:44:25.043032286Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_m(n,k)$ is the step-$m$ triangle: $T_m(n,1)=T_m(n,n)=1$, and $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$ for $1<k<n$.",
+     "domains": "$r\\in\\mathbb R$ (the note works with real $r$ throughout, Theorem 1 uses real $r\\ge3$); $n\\in\\mathbb N$.",
+     "quantifiers": "For all real $r\\ge3$ and all even $n\\ge2$: $T_{-r}(n,2)>0$.",
+     "assumptions": "$r\\ge3$, $n\\ge2$ even.",
+     "conclusions": "$T_{-r}(n,2)>0$.",
+     "boundaries": "$n=2$: $T_{-r}(2,2)=1>0$ (boundary entry). $r=3$ included; $a_4=2r(r-3)+3\\ge3$.",
+     "nonvacuity": "E.g. $r=3$, $n=4$: $a_4=3$; $n=6$: $T_{-3}(6,2)=17$.",
+     "why_useful": "Gives positivity at the second and (by symmetry) penultimate positions of even rows, the only even-row entries whose predecessors include a positive boundary entry, completing the two-row sign propagation in Theorem 1.",
+     "prerequisites": "Second-column recurrence $a_{n+1}=1-r(n-1)+(1-r)a_n$ and two-step form $a_{n+2}=(r-1)^2a_n+r(r-2)n+2-r^2$ derived from the defining recurrence."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Second column positive in even rows, step $-r$",
+     "statement": "Here $T_m(n,k)$ is the step-$m$ triangle: $T_m(n,1)=T_m(n,n)=1$ and, for $1<k<n$, $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$. For every real $r\\ge3$ and every even $n\\ge2$, $T_{-r}(n,2)>0$.",
+     "motivation": "The second entry of each row is where the sign propagation in the main theorem needs separate control, so it is isolated as a lemma.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Writing $a_n=T_{-r}(n,2)$, the defining recurrence gives $a_{n+1}=1-r(n-1)+(1-r)a_n$ and the two-step form $a_{n+2}=(r-1)^2a_n+r(r-2)n+2-r^2$. Induction over even $n$ starting from $a_2=1$ then gives positivity."
+    },
+    "zh": {
+     "title": "阶为 $-r$ 时偶数行第二列为正",
+     "statement": "这里 $T_m(n,k)$ 是步长为 $m$ 的三角：$T_m(n,1)=T_m(n,n)=1$，且对 $1<k<n$ 有 $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$。对每个实数 $r\\ge3$ 与每个偶数 $n\\ge2$，有 $T_{-r}(n,2)>0$。",
+     "motivation": "每行第二项是主定理的符号传递中需要单独控制的位置，因此单独作为引理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "记 $a_n=T_{-r}(n,2)$，由定义递推得 $a_{n+1}=1-r(n-1)+(1-r)a_n$ 以及两步形式 $a_{n+2}=(r-1)^2a_n+r(r-2)n+2-r^2$。从 $a_2=1$ 出发对偶数 $n$ 归纳即得正性。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A one-variable recurrence that is self-contained and approachable for a newcomer.",
+     "zh": "这是一个自成一体的单变量递推，新手易于着手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Lemma 2 says 'For r≥3, T_{-r}(n,2)>0 whenever n≥2 is even.' The Lean statement is ∀ r:ℝ, 3≤r → ∀ n, 2≤n → Even n → 0 < stepEulerT (-r) n 2, which is the same thing. Taking r real follows the paper's real-parameter setting in Theorem 1. The case n=2 is the boundary value 1, as in the source."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "428441d7b9b45883fd4dfbb01a7842ef6dbe6a2dc5bcb097eef582c261d79460",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "96c7ad04364a4f30532acc551ceef4d056d2b4ac124d3b5820619abf3bdd08b3",
+    "audit_sha256": "4dd992bda40e32b7026cd121cbf8e7169573f03757e7ddae7c5d64375f2a66a9"
+   }
+  },
+  {
+   "id": "direct-0ca9e68004f56cb49e829b4f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "171cb57c3fa75be5c5002c77eedd341ee31d6a5485df6247df6b96c2570b38c2",
+    "bytes": 10900,
+    "locator": "quote_1: bytes 5140..5327 sha256 0f69084c840ea0f4f064ab5a253db7622b3e32d8d1956d5030d81e26aa3e368e"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Corollary (cor:classification): integer-step sign classification of even rows.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℤ,\n    ((∀ n : ℕ, 0 < n → Even n → ∀ k : ℕ, 1 ≤ k → k ≤ n → 0 ≤ stepEulerT m n k)\n        ↔ (m ≤ -3 ∨ 0 ≤ m)) ∧\n    ((∀ n : ℕ, 0 < n → Even n → ∀ k : ℕ, 1 ≤ k → k ≤ n → 0 < stepEulerT m n k)\n        ↔ (m ≤ -3 ∨ 0 ≤ m))\n",
+   "target_sha256": "25d1a98fe6f857ea849f956a557a2dbd4ca3426ff90185ad3422db3179e67579",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "25d1a98fe6f857ea849f956a557a2dbd4ca3426ff90185ad3422db3179e67579",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:44:35.408003787Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_m(n,k)$ as in the note's boundary and recurrence equations.",
+     "domains": "$m\\in\\mathbb Z$; rows $n\\in\\mathbb N$, $n>0$ even; $1\\le k\\le n$.",
+     "quantifiers": "For every integer $m$: [for all positive even $n$ and $1\\le k\\le n$, $T_m(n,k)\\ge0$] iff [$m\\le-3$ or $m\\ge0$]; and [for all positive even $n$ and $1\\le k\\le n$, $T_m(n,k)>0$] iff [$m\\le-3$ or $m\\ge0$].",
+     "assumptions": "$m$ integer.",
+     "conclusions": "Two equivalences as above; 'for exactly these parameters' is read as the strict-positivity statement holding iff $m\\le-3$ or $m\\ge0$.",
+     "boundaries": "$m=-3$ and $m=0$ included; the failing parameters are exactly $m=-1,-2$, where $T_m(4,2)=2m^2+6m+3=-1$.",
+     "nonvacuity": "Both sides of each equivalence are realised: $m=1$ (Eulerian numbers) satisfies the condition, $m=-1$ does not ($T_{-1}(4,2)=-1$).",
+     "why_useful": "Shows the Chen-Chen threshold $m\\le-3$ is sharp among negative integers and completes the sign picture across all integer steps.",
+     "prerequisites": "Theorem 1 (c1) for $m\\le-3$; trivial induction for $m\\ge0$; explicit value $T_m(4,2)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Integer-step classification of even-row nonnegativity",
+     "statement": "With $T_m(n,k)$ the step-$m$ triangle ($T_m(n,1)=T_m(n,n)=1$, $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$ for $1<k<n$): for integer $m$, every positive even row is entrywise nonnegative if and only if $m\\le-3$ or $m\\ge0$; and every positive even row is entrywise strictly positive if and only if $m\\le-3$ or $m\\ge0$.",
+     "motivation": "It shows that the threshold $m\\le-3$ in the Chen–Chen conjecture is sharp among negative integers.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on their main theorem.",
+     "contribution": "For $m\\le-3$ it follows from the main theorem, and for $m\\ge0$ from a simple induction. For $m=-1,-2$ the explicit value $T_m(4,2)=2m^2+6m+3=-1$ gives a negative entry in row 4."
+    },
+    "zh": {
+     "title": "整数步长下偶数行非负性的分类",
+     "statement": "设 $T_m(n,k)$ 为步长 $m$ 的三角（$T_m(n,1)=T_m(n,n)=1$，对 $1<k<n$ 有 $T_m(n,k)=(m(n-k)+1)T_m(n-1,k-1)+(m(k-1)+1)T_m(n-1,k)$）。对整数 $m$：每个正偶数行各项均非负，当且仅当 $m\\le-3$ 或 $m\\ge0$；每个正偶数行各项均严格为正，也当且仅当 $m\\le-3$ 或 $m\\ge0$。",
+     "motivation": "它说明 Chen–Chen 猜想中的阈值 $m\\le-3$ 在负整数中是精确的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在其主定理基础上证明。",
+     "contribution": "$m\\le-3$ 的情形由主定理得到，$m\\ge0$ 的情形由简单归纳得到。对 $m=-1,-2$，显式值 $T_m(4,2)=2m^2+6m+3=-1$ 给出第 4 行的负项。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short once the main theorem is available; the new content is only the small cases.",
+     "zh": "在主定理之上较短，新内容只是小参数情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a0532a22d704c662a7d186f9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The triangle is computed in ℤ for m:ℤ. This gives the same integers as the real triangle because the recurrence has integer coefficients. Both sentences of the corollary are encoded as equivalences with the condition m≤-3 ∨ 0≤m: nonnegativity of all positive even rows, and strict positivity. Reading 'for exactly these parameters' as an iff is the faithful reading. The strict version for m=-1,-2 fails because nonnegativity already fails there (T(4,2)=-1)."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "60ed74218dba4b68d47391e58958b31267bdda7b6145edf2b63ef6a112de6399",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "65b9aeb04c221dfe1425d4d334abd43cadd59146e7f6265d54a721305ca2585d",
+    "audit_sha256": "4aeeb7d920626ac77f12ca6f4c9b720f9e17e754c48c2fbc4b309f4983570eb4"
+   }
+  },
+  {
+   "id": "direct-be8d4b0d814f75f8e8f1f4d8",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "171cb57c3fa75be5c5002c77eedd341ee31d6a5485df6247df6b96c2570b38c2",
+    "bytes": 10900,
+    "locator": "quote_1: bytes 5900..6174 sha256 8a88db4f331108ee034d76f4661e39b9411c4d155ebc5c796d6995be66ff1168"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Corollary (cor:sums): row sums S_n(m) = ∏_{j=0}^{n-2} (mj+2) (empty product 1 at n = 1),\n-- and for even n: R_{m,n}(-1) = 0 and odd-index sum = even-index sum = S_n(m)/2.\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℝ,\n    (∀ n : ℕ, 1 ≤ n →\n      ∑ k ∈ Finset.Icc 1 n, stepEulerT m n k\n        = ∏ j ∈ Finset.range (n - 1), (m * (j : ℝ) + 2)) ∧\n    (∀ n : ℕ, 1 ≤ n → Even n →\n      (∑ k ∈ Finset.Icc 1 n, stepEulerT m n k * (-1 : ℝ) ^ (k - 1) = 0) ∧\n      (∑ k ∈ (Finset.Icc 1 n).filter (fun k => Odd k), stepEulerT m n k\n        = (∑ k ∈ Finset.Icc 1 n, stepEulerT m n k) / 2) ∧\n      (∑ k ∈ (Finset.Icc 1 n).filter (fun k => Even k), stepEulerT m n k\n        = (∑ k ∈ Finset.Icc 1 n, stepEulerT m n k) / 2))\n",
+   "target_sha256": "2bc5c1616926f1dccf80798a7c2ab7954fff2b7bc5b79d35142965439a06e405",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2bc5c1616926f1dccf80798a7c2ab7954fff2b7bc5b79d35142965439a06e405",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:44:44.981520948Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_m(n,k)$ as defined by the note's recurrence; $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$; $S_n(m)=\\sum_{k=1}^nT_m(n,k)$.",
+     "domains": "$m\\in\\mathbb R$; $n\\in\\mathbb N$, $n\\ge1$.",
+     "quantifiers": "For all real $m$: for all $n\\ge1$, $S_n(m)=\\prod_{j=0}^{n-2}(mj+2)$ (empty product $=1$ at $n=1$); and for all even $n\\ge2$, $R_{m,n}(-1)=0$ and the odd-index and even-index sums both equal $S_n(m)/2$.",
+     "assumptions": "None beyond $m$ real; $n\\ge1$ (rows start at 1), even $n$ for the second part.",
+     "conclusions": "Product formula for row sums; vanishing alternating sum and equal parity sums in even rows.",
+     "boundaries": "$n=1$: $S_1=1$ matches the empty product. $n=2$: $S_2=2$. 'Even $n$' is read as positive even $n$, since row 0 does not exist.",
+     "nonvacuity": "Holds for all real $m$, e.g. $m=1$: $S_n=n!$, Eulerian numbers.",
+     "why_useful": "Gives the row-sum and alternating-sum identities stated in the COMMENTS of the three OEIS entries.",
+     "prerequisites": "Reflection symmetry $T_m(n,k)=T_m(n,n+1-k)$; summation of the recurrence."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Row sums and even-row parity sums",
+     "statement": "With $T_m(n,k)$ the step-$m$ triangle and $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$: for every real $m$ and $n\\ge1$, $S_n(m):=\\sum_{k=1}^nT_m(n,k)=\\prod_{j=0}^{n-2}(mj+2)$ (so $S_1=1$). For every even $n\\ge2$, $R_{m,n}(-1)=0$, and the sums of $T_m(n,k)$ over odd $k$ and over even $k$ both equal $\\tfrac12S_n(m)$.",
+     "motivation": "These are the row-sum and alternating-sum identities stated in the COMMENTS of the three OEIS entries.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the identities are stated in OEIS A392664–A392666 COMMENTS by X. Chen and Y. Chen.",
+     "contribution": "The product formula comes from summing the defining recurrence along a row. The even-row statements use the reflection symmetry $T_m(n,k)=T_m(n,n+1-k)$, which for even $n$ pairs odd and even positions and forces the alternating sum to vanish."
+    },
+    "zh": {
+     "title": "行和与偶数行的奇偶位置和",
+     "statement": "设 $T_m(n,k)$ 为步长 $m$ 的三角，$R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$。对每个实数 $m$ 与 $n\\ge1$，$S_n(m):=\\sum_{k=1}^nT_m(n,k)=\\prod_{j=0}^{n-2}(mj+2)$（故 $S_1=1$）。对每个偶数 $n\\ge2$，$R_{m,n}(-1)=0$，且 $T_m(n,k)$ 在奇数 $k$ 上的和与在偶数 $k$ 上的和都等于 $\\tfrac12S_n(m)$。",
+     "motivation": "这些是三个 OEIS 条目的 COMMENTS 中所陈述的行和与交错和恒等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些恒等式由 X. Chen 与 Y. Chen 在 OEIS A392664–A392666 的 COMMENTS 中陈述。",
+     "contribution": "乘积公式来自沿行对定义递推求和。偶数行的结论利用反射对称 $T_m(n,k)=T_m(n,n+1-k)$：当 $n$ 为偶数时它把奇偶位置配对，从而交错和为零。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary identities proved by direct summation, with no sign analysis needed.",
+     "zh": "这些是通过直接求和得到的初等恒等式，无需符号分析。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The row sum over Icc 1 n is set equal to ∏_{j∈range(n-1)}(m j+2), which is the product over j=0..n-2. At n=1 the range is empty, giving S_1=1 as the source states. For positive even n the statement encodes R_{m,n}(-1)=∑T(n,k)(-1)^{k-1}=0, and that the odd-index and even-index filtered sums each equal S_n/2 (real division). This is exactly Corollary cor:sums for every real m. Reading 'even n' as positive even n is correct, since rows start at 1."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "471144b3f24488718c24438866e53633f08ef53e78801ba41c6c185d8adf7e76",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "0f25ba19205052ace0a1529d900fe351138c4f036536a65d3b9c0991714bd385",
+    "audit_sha256": "b894cb08a7caf5085637834d6fb783cb4e8fbb18391ba28c2c5ec53e6859ec2a"
+   }
+  },
+  {
+   "id": "direct-4328425e068ef7af93217c7b",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "171cb57c3fa75be5c5002c77eedd341ee31d6a5485df6247df6b96c2570b38c2",
+    "bytes": 10900,
+    "locator": "quote_1: bytes 6768..7045 sha256 921f470c51ce2181900b7e21a436ab60aefb2d614a6b6cfc85af7ae26dc75ada"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Row polynomial R_{m,n}(y) = ∑_{k=1}^n T_m(n,k) y^{k-1}, evaluated at a complex point.\nnoncomputable def rowEval (m : ℝ) (n : ℕ) (z : ℂ) : ℂ :=\n  ∑ k ∈ Finset.Icc 1 n, ((stepEulerT m n k : ℝ) : ℂ) * z ^ (k - 1)\n\n-- Consecutive coefficient ratios T_m(n,k)/T_m(n,k+1), 1 ≤ k < n.\nnoncomputable def ratioSet (m : ℝ) (n : ℕ) : Set ℝ :=\n  (fun k : ℕ => stepEulerT m n k / stepEulerT m n (k + 1)) '' Set.Ico 1 n\n\n-- Corollary (cor:annulus): Eneström–Kakeya annulus for even rows, m ≤ -3.\n-- L_n = min of ratios = sInf, U_n = max of ratios = sSup (finite nonempty set).\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℝ, m ≤ -3 → ∀ n : ℕ, 2 ≤ n → Even n →\n    (∀ k : ℕ, 1 ≤ k → k < n → 0 < stepEulerT m n k / stepEulerT m n (k + 1)) ∧\n    (∀ z : ℂ, rowEval m n z = 0 →\n      sInf (ratioSet m n) ≤ ‖z‖ ∧ ‖z‖ ≤ sSup (ratioSet m n)) ∧\n    sInf (ratioSet m n) * sSup (ratioSet m n) = 1\n",
+   "target_sha256": "820b1dc5ac2810ee07343e543c67494fd77721c7162c70ba8b789fd838d18665",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "820b1dc5ac2810ee07343e543c67494fd77721c7162c70ba8b789fd838d18665",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:44:55.614374261Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$; a root is a complex $z$ with $R_{m,n}(z)=0$; $L_n,U_n$ are the min and max of the consecutive ratios $T_m(n,k)/T_m(n,k+1)$, $1\\le k<n$.",
+     "domains": "$m\\in\\mathbb R$, $n\\in\\mathbb N$, $z\\in\\mathbb C$.",
+     "quantifiers": "For all real $m\\le-3$ and all even $n\\ge2$: all ratios are positive; for every complex root $z$, $L_n\\le|z|\\le U_n$; and $L_nU_n=1$.",
+     "assumptions": "$m\\le-3$, $n\\ge2$ even.",
+     "conclusions": "Positivity of all consecutive ratios, the annulus bound for every root, and $L_nU_n=1$.",
+     "boundaries": "$n=2$: $R=1+y$, single ratio 1, $L=U=1$, root $-1$ on the unit circle. Bounds are non-strict.",
+     "nonvacuity": "Each $R_{m,n}$ with $n\\ge2$ has degree $n-1\\ge1$ and leading coefficient 1, so roots exist (e.g. $-1$ for even $n$ by c4).",
+     "why_useful": "Answers the coefficient-ratio root annulus stated in the OEIS COMMENTS for every even row.",
+     "prerequisites": "Theorem 1 (c1) for positive coefficients; Enestrom-Kakeya theorem (Kakeya 1912), reproved in the note; reflection symmetry."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Eneström–Kakeya annulus for even-row polynomials, $m\\le-3$",
+     "statement": "With $T_m(n,k)$ the step-$m$ triangle and $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$: for every real $m\\le-3$ and every even $n\\ge2$, all ratios $T_m(n,k)/T_m(n,k+1)$ ($1\\le k<n$) are positive, every complex root $z$ of $R_{m,n}$ satisfies $L_n\\le|z|\\le U_n$, where $L_n$ and $U_n$ are the minimum and maximum of these ratios, and $L_nU_n=1$.",
+     "motivation": "It answers the coefficient-ratio root annulus stated in the OEIS COMMENTS for every even row.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, applying the Eneström–Kakeya bound (S. Kakeya, 1912) together with their main theorem.",
+     "contribution": "The main theorem makes all coefficients of $R_{m,n}$ positive, so the Eneström–Kakeya theorem (reproved in the note) bounds all root moduli between the smallest and largest consecutive coefficient ratios. Reflection symmetry of the coefficients gives $L_nU_n=1$."
+    },
+    "zh": {
+     "title": "偶数行多项式的 Eneström–Kakeya 圆环，$m\\le-3$",
+     "statement": "设 $T_m(n,k)$ 为步长 $m$ 的三角，$R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$。对每个实数 $m\\le-3$ 与每个偶数 $n\\ge2$，所有比值 $T_m(n,k)/T_m(n,k+1)$（$1\\le k<n$）均为正；$R_{m,n}$ 的每个复根 $z$ 满足 $L_n\\le|z|\\le U_n$，其中 $L_n,U_n$ 分别是这些比值的最小值与最大值；并且 $L_nU_n=1$。",
+     "motivation": "它回答了 OEIS COMMENTS 中针对每个偶数行所陈述的系数比根圆环问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，将 Eneström–Kakeya 界（S. Kakeya，1912）与其主定理结合使用。",
+     "contribution": "主定理使 $R_{m,n}$ 的所有系数为正，于是 Eneström–Kakeya 定理（文中重新证明）把所有根的模夹在相邻系数比的最小值与最大值之间。系数的反射对称给出 $L_nU_n=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short application of a classical theorem once positivity from the main result is available.",
+     "zh": "在主结果的正性基础上，是经典定理的简短应用。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a0532a22d704c662a7d186f9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For real m≤-3 and even n≥2 the statement gives three things: each ratio T(n,k)/T(n,k+1) with 1≤k<n is positive; every complex zero of rowEval (the row polynomial R_{m,n}) satisfies sInf ≤ ‖z‖ ≤ sSup of the ratio set; and sInf·sSup=1. The ratio set is the image of the finite nonempty set Ico 1 n, so sInf and sSup are exactly the min L_n and max U_n of the source. The hypotheses, the non-strict bounds and the identity L_nU_n=1 all match Corollary cor:annulus."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "c1fd556c5e2166c6db5b166db89e2c91dd1e60ae84b1c2d30e4142ea9a41dfed",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "3c93d414a33e0cb241a1d31cbf863907d7a4d0d57898a928b725f83b44687882",
+    "audit_sha256": "2c1984cdd8e6a3bd09f049c9327326b6ccff75aba0e2594ff281e98fde879568"
+   }
+  },
+  {
+   "id": "direct-27678965f3e89f30909c22d7",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/companion-results.tex",
+    "sha256": "5b1a513e836905e4243a25b6d1f189f9666bfa1d270bbc25058a789eafecc1f2",
+    "bytes": 9271,
+    "locator": "quote_1: bytes 223..576 sha256 2e1e738cddb74a8353723ba310128319a11e934e419abef3c6d7bb4b808d8c63; quote_2: bytes 35..80 sha256 6f883f2577bcdb859ffad631fac8bd4ba4ebc1ae74d759725021fc14fb5b4425"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\n-- For integer m we compute directly in ℤ (the note: integer m gives integer entries).\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- A_q(m) = R_{m,2q+1}(-1) = ∑_{k=1}^{2q+1} T_m(2q+1,k) (-1)^{k-1} (companion-results.tex).\ndef altSum (m : ℤ) (q : ℕ) : ℤ :=\n  ∑ k ∈ Finset.Icc 1 (2 * q + 1), stepEulerT m (2 * q + 1) k * (-1) ^ (k - 1)\n\n-- Corollary (cor:odd).\ndef wishpool_target_prop : Prop :=\n  (∀ q : ℕ, 1 ≤ q → ∃ c : ℤ, Odd c ∧ altSum (-4) q = 8 ^ q * c) ∧\n  (∀ q : ℕ, 1 ≤ q → altSum (-5) q ≡ 1 [ZMOD 3]) ∧\n  (∀ r : ℤ, 0 < r → 4 ∣ r → ∀ q : ℕ, 1 ≤ q →\n      ∃ c : ℤ, Odd c ∧ altSum (-r) q = (2 * r) ^ q * c) ∧\n  (∀ m : ℤ, m ≡ 1 [ZMOD 3] → ∀ q : ℕ, 1 ≤ q → altSum m q ≡ 1 [ZMOD 3]) ∧\n  (∀ q : ℕ, 1 ≤ q → altSum (-4) q ≠ 0 ∧ altSum (-5) q ≠ 0)\n",
+   "target_sha256": "8df795dda69ae26b5b6bb8faaea2818c59a844be04dc3e7066fd44e884f80d52",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8df795dda69ae26b5b6bb8faaea2818c59a844be04dc3e7066fd44e884f80d52",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:45:05.028135050Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A_q(m)=R_{m,2q+1}(-1)=\\sum_{k=1}^{2q+1}T_m(2q+1,k)(-1)^{k-1}$, the alternating sum of odd row $2q+1$.",
+     "domains": "$q\\in\\mathbb N$, $q\\ge1$; $r,m\\in\\mathbb Z$.",
+     "quantifiers": "For all $q\\ge1$: $A_q(-4)=8^q c$ with $c$ an odd integer; $A_q(-5)\\equiv1\\pmod 3$. For all positive integers $r$ with $4\\mid r$ and all $q\\ge1$: $A_q(-r)=(2r)^qc$, $c$ odd integer. For all integers $m\\equiv1\\pmod3$ and all $q\\ge1$: $A_q(m)\\equiv1\\pmod3$. Consequently $A_q(-4)\\ne0$, $A_q(-5)\\ne0$ for all $q\\ge1$.",
+     "assumptions": "As stated; integer parameters.",
+     "conclusions": "The two divisibility/congruence statements, their generalisations, and nonvanishing of the odd-row alternating sums at steps $-4,-5$.",
+     "boundaries": "$q=0$ ($A_0=1$) excluded as in the source. $r=4$ is the base case.",
+     "nonvacuity": "$q=1$: $T_m(3,\\cdot)=(1,2m+2,1)$, so $A_1(m)=-2m$; $A_1(-4)=8=8\\cdot1$, $A_1(-5)=10\\equiv1\\pmod3$.",
+     "why_useful": "Proves the odd-row nonvanishing assertions in the COMMENTS of A392665 and A392666 for all odd rows, with stronger arithmetic information.",
+     "prerequisites": "Polynomial recurrence for $R_{m,n}$, exponential generating function $\\cosh(rt)^{2/r}$ at $y=-1$, integrality of even derivatives of $\\log\\cosh$, and the Eulerian identity $R_{1,n}(y)=(1-y)^{n+1}\\sum_j(j+1)^ny^j$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-row alternating-sum congruences and nonvanishing",
+     "statement": "With $T_m$ the step-$m$ triangle, let $A_q(m)=R_{m,2q+1}(-1)=\\sum_{k=1}^{2q+1}T_m(2q+1,k)(-1)^{k-1}$. For every integer $q\\ge1$: $A_q(-4)/8^q$ is an odd integer and $A_q(-5)\\equiv1\\pmod3$. More generally, $A_q(-r)/(2r)^q$ is an odd integer for every positive integer $r$ divisible by $4$, and $A_q(m)\\equiv1\\pmod3$ for every integer $m\\equiv1\\pmod3$. In particular $A_q(-4)\\ne0$ and $A_q(-5)\\ne0$ for all odd rows.",
+     "motivation": "The COMMENTS of A392665 and A392666 assert nonvanishing of the odd-row alternating sums at steps $-4$ and $-5$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the nonvanishing is asserted in the OEIS A392665/A392666 COMMENTS by X. Chen and Y. Chen.",
+     "contribution": "The proof uses the polynomial recurrence for $R_{m,n}$ to pass to an exponential generating function, which at $y=-1$ is $\\cosh(rt)^{2/r}$. Integrality of the even derivatives of $\\log\\cosh$ then yields the divisibility and congruence statements, and the Eulerian identity $R_{1,n}(y)=(1-y)^{n+1}\\sum_j(j+1)^ny^j$ is used for the base parameter."
+    },
+    "zh": {
+     "title": "奇数行交错和的同余与非零性",
+     "statement": "设 $T_m$ 为步长 $m$ 的三角，令 $A_q(m)=R_{m,2q+1}(-1)=\\sum_{k=1}^{2q+1}T_m(2q+1,k)(-1)^{k-1}$。对每个整数 $q\\ge1$：$A_q(-4)/8^q$ 是奇整数，且 $A_q(-5)\\equiv1\\pmod3$。更一般地，对每个被 $4$ 整除的正整数 $r$，$A_q(-r)/(2r)^q$ 是奇整数；对每个满足 $m\\equiv1\\pmod3$ 的整数 $m$，$A_q(m)\\equiv1\\pmod3$。特别地，对所有奇数行有 $A_q(-4)\\ne0$ 与 $A_q(-5)\\ne0$。",
+     "motivation": "A392665 与 A392666 的 COMMENTS 断言步长 $-4$ 与 $-5$ 时奇数行交错和不为零。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；非零性由 X. Chen 与 Y. Chen 在 OEIS A392665/A392666 的 COMMENTS 中断言。",
+     "contribution": "证明利用 $R_{m,n}$ 的多项式递推过渡到指数生成函数，其在 $y=-1$ 处为 $\\cosh(rt)^{2/r}$。再由 $\\log\\cosh$ 的偶数阶导数的整性得到整除与同余结论，并用欧拉恒等式 $R_{1,n}(y)=(1-y)^{n+1}\\sum_j(j+1)^ny^j$ 处理基础参数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the sign theorem, but needs generating-function and integrality arguments.",
+     "zh": "与符号定理无关，但需要生成函数与整性论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "altSum m q = ∑_{k=1}^{2q+1} T_m(2q+1,k)(-1)^{k-1} is exactly A_q(m)=R_{m,2q+1}(-1). The claim 'A_q(-4)/8^q is an odd integer' is correctly encoded as ∃ odd c with A_q(-4)=8^q c, so no integer division is used. The ZMOD 3 congruence, the generalisation to positive r with 4∣r and base 2r, the generalisation to all integers m≡1 (mod 3), and nonvanishing at -4 and -5 are all present, each with q≥1 as in the source."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "d783a978c22674aba71bfdf7d8a9a95c4399c0dd913ce734b8d127fff18a763f",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "c7c40e27941a6e62f03bb3e3ea24333fbfcb4cf5e619a5c19bf1f579e304f16e",
+    "audit_sha256": "3d5913acebe983490368bf4963d7e2b4c33d539219211b9d1d5c4ec391efc2be"
+   }
+  },
+  {
+   "id": "direct-bdaab98b601d7aab034a60fb",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/companion-results.tex",
+    "sha256": "5b1a513e836905e4243a25b6d1f189f9666bfa1d270bbc25058a789eafecc1f2",
+    "bytes": 9271,
+    "locator": "quote_1: bytes 2779..3189 sha256 a19573d26b8bb0d0709a396c43f7a511e14c8752ff2a9d8975ae5cd3dac7de52; quote_2: bytes 2504..2583 sha256 b6443934969b64bcf7fd9765e42ad0dde23b898e42a412cb910f74caff438df3"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Row polynomial R_{m,n}(y) = ∑_{k=1}^n T_m(n,k) y^{k-1}, evaluated at a complex point.\nnoncomputable def rowEval (m : ℝ) (n : ℕ) (z : ℂ) : ℂ :=\n  ∑ k ∈ Finset.Icc 1 n, ((stepEulerT m n k : ℝ) : ℂ) * z ^ (k - 1)\n\n-- M_n(m): largest modulus among the (complex) roots of R_{m,n} (n ≥ 2; the\n-- polynomial has degree n-1 with leading coefficient 1, so the set is finite, nonempty).\nnoncomputable def maxRootMod (m : ℝ) (n : ℕ) : ℝ :=\n  sSup {t : ℝ | ∃ z : ℂ, rowEval m n z = 0 ∧ ‖z‖ = t}\n\n-- Theorem (thm:growth).\ndef wishpool_target_prop : Prop :=\n  (∀ m : ℝ, 0 < m →\n    Filter.Tendsto (fun n : ℕ => maxRootMod m n / (m + 1) ^ n)\n      Filter.atTop (nhds (2 / (m * (m + 1))))) ∧\n  (∀ r : ℝ, 4 ≤ r →\n    Filter.Tendsto (fun n : ℕ => maxRootMod (-r) n / (r - 1) ^ n)\n      Filter.atTop (nhds (2 / (r * (r - 1))))) ∧\n  Filter.Tendsto (fun n : ℕ => maxRootMod (-3) n / (Real.sqrt 5) ^ n)\n      Filter.atTop (nhds (1 / Real.sqrt 45)) ∧\n  Filter.Tendsto (fun n : ℕ => Real.log (maxRootMod (-3) n) / (n : ℝ))\n      Filter.atTop (nhds (Real.log 5 / 2)) ∧\n  Filter.Tendsto (fun n : ℕ => maxRootMod (-3) n / 2 ^ n) Filter.atTop Filter.atTop\n",
+   "target_sha256": "8e143455edd47bcb2d243de216b4b00e9c35e09a39e3c15bf6ead464a6646863",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8e143455edd47bcb2d243de216b4b00e9c35e09a39e3c15bf6ead464a6646863",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:45:15.162635196Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$M_n(m)$, for $n\\ge2$, is the largest modulus among the complex roots of $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$.",
+     "domains": "$m,r\\in\\mathbb R$; $n\\in\\mathbb N$, $n\\to\\infty$.",
+     "quantifiers": "For every real $m>0$: $M_n(m)/(m+1)^n\\to2/(m(m+1))$. For every real $r\\ge4$: $M_n(-r)/(r-1)^n\\to2/(r(r-1))$. Also $M_n(-3)/5^{n/2}\\to1/\\sqrt{45}$, $\\log M_n(-3)/n\\to\\frac12\\log5$, and $M_n(-3)/2^n\\to\\infty$.",
+     "assumptions": "$m>0$ or $r\\ge4$ real, as stated.",
+     "conclusions": "The limits above. The specialisations $M_n(-4)/3^n\\to1/6$, $M_n(-5)/4^n\\to1/10$ are the $r=4,5$ cases; the failure of growth invariance between steps 1 and $-3$ follows (step 1 gives exponent $\\log 2$).",
+     "boundaries": "$r=4$ included; $r=3$ treated separately (different scale $5^{n/2}$). $m=0$ excluded.",
+     "nonvacuity": "$M_n$ is well defined for $n\\ge2$ since $R_{m,n}$ has degree $n-1$ with leading coefficient 1; the finite check $5^{200}/7<M_{400}(-3)<5^{200}/6$ illustrates the step $-3$ limit.",
+     "why_useful": "Proves the Chen-Chen limiting constants 1/6 and 1/10 at steps -4, -5, and refutes and corrects their step -3 growth exponent ($\\log2\\to\\frac12\\log5$) and scaling constant (1/3 to $1/\\sqrt{45}$).",
+     "prerequisites": "Closed form of the second column $a_1(n)=2(m+1)^{n-1}/m-n+1-2/m$; closed form of the third column at $m=-3$; path-counting bound on later columns; Rouche's theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Asymptotics of the largest root modulus; the step $-3$ correction",
+     "statement": "For $n\\ge2$ let $M_n(m)$ be the largest modulus among the complex roots of $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$. For every real $m>0$, $M_n(m)/(m+1)^n\\to2/(m(m+1))$. For every real $r\\ge4$, $M_n(-r)/(r-1)^n\\to2/(r(r-1))$. At step $-3$, $M_n(-3)/5^{n/2}\\to1/\\sqrt{45}$, $\\log M_n(-3)/n\\to\\tfrac12\\log5$, and $M_n(-3)/2^n\\to\\infty$. In particular $M_n(-4)/3^n\\to1/6$ and $M_n(-5)/4^n\\to1/10$.",
+     "motivation": "Chen and Chen's executive summary gave limiting constants at steps $-3,-4,-5$. The result proves the constants $1/6$ and $1/10$ and corrects the step $-3$ exponent from $\\log2$ to $\\tfrac12\\log5$ and the scaling constant from $1/3$ to $1/\\sqrt{45}$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it proves and corrects constants from X. Chen and Y. Chen's executive summary (p. 1 Theorem 1; pp. 2–3 tables), and uses Rouché's theorem.",
+     "contribution": "The proof uses closed forms of the second column, $a_1(n)=2(m+1)^{n-1}/m-n+1-2/m$, and of the third column at $m=-3$, together with a path-counting bound on later columns. Rouché's theorem then locates the dominant root and gives the limits."
+    },
+    "zh": {
+     "title": "最大根模的渐近；步长 $-3$ 的修正",
+     "statement": "对 $n\\ge2$，令 $M_n(m)$ 为 $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$ 的复根中最大的模。对每个实数 $m>0$，$M_n(m)/(m+1)^n\\to2/(m(m+1))$。对每个实数 $r\\ge4$，$M_n(-r)/(r-1)^n\\to2/(r(r-1))$。在步长 $-3$ 时，$M_n(-3)/5^{n/2}\\to1/\\sqrt{45}$，$\\log M_n(-3)/n\\to\\tfrac12\\log5$，且 $M_n(-3)/2^n\\to\\infty$。特别地 $M_n(-4)/3^n\\to1/6$，$M_n(-5)/4^n\\to1/10$。",
+     "motivation": "Chen 与 Chen 的执行摘要给出了步长 $-3,-4,-5$ 的极限常数。该结果证明了常数 $1/6$ 与 $1/10$，并把步长 $-3$ 的指数由 $\\log2$ 修正为 $\\tfrac12\\log5$，把比例常数由 $1/3$ 修正为 $1/\\sqrt{45}$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；它证明并修正了 X. Chen 与 Y. Chen 执行摘要中的常数（第1页定理 1；第2–3页表格），并使用 Rouché 定理。",
+     "contribution": "证明用到第二列的闭式 $a_1(n)=2(m+1)^{n-1}/m-n+1-2/m$ 与 $m=-3$ 时第三列的闭式，并配合对后续列的路径计数估计。随后由 Rouché 定理确定主根位置并得到极限。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs several explicit column formulas, path-counting estimates and complex analysis.",
+     "zh": "需要若干显式列公式、路径计数估计与复分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-a0532a22d704c662a7d186f9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "maxRootMod is the sSup of the moduli of complex zeros of R_{m,n}. For n≥2 the polynomial is monic of degree n-1, so this is the maximum, which is M_n(m). The junk values at n<2 do not affect limits along atTop. The five Tendsto statements reproduce the source: the m>0 and r≥4 limits with constants 2/(m(m+1)) and 2/(r(r-1)), the scale (√5)^n=5^{n/2} with limit 1/√45, log M_n(-3)/n → (log 5)/2, and M_n(-3)/2^n → ∞."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "93de4e4703640e78d17c964e8f4bda4cf410afc3ab0f2492017da7d635e919af",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "8cecf00b902d85af2daa8f087b98cfbbc4be7cb1a298145904f10dbdb55f790d",
+    "audit_sha256": "aa2f71ce14162556d2576d4b33824409a48b816d06202afab8eae40a01e9b29f"
+   }
+  },
+  {
+   "id": "direct-a3ceaf2dd8610bea7f08caaf",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/companion-results.tex",
+    "sha256": "5b1a513e836905e4243a25b6d1f189f9666bfa1d270bbc25058a789eafecc1f2",
+    "bytes": 9271,
+    "locator": "quote_1: bytes 7570..7975 sha256 8991914743328e0a0af024ed7fbfb7f1fa2daff5736b37604fe0a555832282c3"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Row polynomial R_{m,n}(y) = ∑_{k=1}^n T_m(n,k) y^{k-1} ∈ ℝ[y].\nnoncomputable def rowPoly (m : ℝ) (n : ℕ) : Polynomial ℝ :=\n  ∑ k ∈ Finset.Icc 1 n, Polynomial.C (stepEulerT m n k) * Polynomial.X ^ (k - 1)\n\n-- Its complexification, whose roots (with multiplicity) are the roots of R_{m,n}.\nnoncomputable def rowPolyC (m : ℝ) (n : ℕ) : Polynomial ℂ :=\n  (rowPoly m n).map (algebraMap ℝ ℂ)\n\n-- M_n(m): largest modulus among the complex roots of R_{m,n}.\nnoncomputable def maxRootMod (m : ℝ) (n : ℕ) : ℝ :=\n  sSup {t : ℝ | ∃ z : ℂ, (rowPolyC m n).IsRoot z ∧ ‖z‖ = t}\n\nopen Polynomial in\n-- Corollary (cor:boundaryroots).\ndef wishpool_target_prop : Prop :=\n  (∀ q : ℕ, 1 ≤ q →\n    rowPoly (-1) (2 * q) = (1 - X) ^ (2 * q - 2) * (1 + X) ∧\n    rowPoly (-2) (2 * q) = (1 - X) ^ (2 * q - 2) * (1 + X) ∧\n    rowPoly (-1) (2 * q + 1) = (1 - X) ^ (2 * q - 2) * (1 + X ^ 2) ∧\n    rowPoly (-2) (2 * q + 1) = (1 - X) ^ (2 * q)) ∧\n  (∀ n : ℕ, 2 ≤ n → maxRootMod (-1) n = 1 ∧ maxRootMod (-2) n = 1) ∧\n  (∀ n : ℕ, 1 ≤ n → rowPoly 0 n = (1 + X) ^ (n - 1)) ∧\n  (∀ m : ℝ, 0 < m → ∀ n : ℕ, 2 ≤ n →\n    (rowPolyC m n).roots.Nodup ∧\n    ∀ z ∈ (rowPolyC m n).roots, ∃ x : ℝ, x < 0 ∧ z = (x : ℂ)) ∧\n  (∃ z : ℂ, (rowPolyC (-3) 6).IsRoot z ∧ z.im ≠ 0)\n",
+   "target_sha256": "79ccc8cf3d79a13a122ffbe61d27cd6b4c7cf8dea85558fe1e744cc2c9d7e16b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "79ccc8cf3d79a13a122ffbe61d27cd6b4c7cf8dea85558fe1e744cc2c9d7e16b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:45:24.166166728Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$ as a real polynomial; $M_n(m)$ the largest modulus of its complex roots.",
+     "domains": "$q,n\\in\\mathbb N$; $m\\in\\mathbb R$; roots in $\\mathbb C$.",
+     "quantifiers": "For all $q\\ge1$: the four polynomial identities. For all $n\\ge2$: $M_n(-1)=M_n(-2)=1$. For all $n\\ge1$: $R_{0,n}=(1+y)^{n-1}$. For all real $m>0$ and $n\\ge2$: all complex roots of $R_{m,n}$ are simple, real and negative. There is a nonreal root of $R_{-3,6}$.",
+     "assumptions": "As stated.",
+     "conclusions": "As in quantifiers. 'Both growth exponents are zero' follows from $M_n=1$.",
+     "boundaries": "$q=1$: $R_{-1,2}=R_{-2,2}=1+y$, $R_{-1,3}=1+y^2$, $R_{-2,3}=(1-y)^2$. $R_{0,1}=1$.",
+     "nonvacuity": "Explicit: $R_{-3,6}(y)=(y+1)(y^4+16y^3+246y^2+16y+1)$, the quartic having no real roots.",
+     "why_useful": "Describes the excluded steps $-1,-2$ (correcting the source's $\\beta=-\\infty$ at $m=-1$), the binomial step 0, real-rootedness for positive steps, and that nonreal roots occur at $m=-3$.",
+     "prerequisites": "Polynomial recurrence $R_{m,n+1}=[1+(m(n-1)+1)y]R_{m,n}+my(1-y)R'_{m,n}$; intermediate value theorem; Greubel's A144431 formula for $m=-1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Steps $-2,-1,0$ factorizations; real roots for $m>0$; nonreal roots at $m=-3$",
+     "statement": "With $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$ and $M_n(m)$ the largest root modulus: for $q\\ge1$, $R_{-1,2q}(y)=R_{-2,2q}(y)=(1-y)^{2q-2}(1+y)$, $R_{-1,2q+1}(y)=(1-y)^{2q-2}(1+y^2)$ and $R_{-2,2q+1}(y)=(1-y)^{2q}$. Hence $M_n(-1)=M_n(-2)=1$ for $n\\ge2$. Also $R_{0,n}=(1+y)^{n-1}$. For $m>0$ and $n\\ge2$, every root of $R_{m,n}$ is simple and negative. At $m=-3$, nonreal roots occur already in row 6.",
+     "motivation": "It describes the excluded steps $-1,-2$, the binomial step $0$, real-rootedness for positive steps, and the fact that nonreal roots do occur at step $-3$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the $m=-1$ coefficient formula is G. C. Greubel's 2022 addition to OEIS A144431.",
+     "contribution": "The factorizations follow from the polynomial recurrence $R_{m,n+1}=[1+(m(n-1)+1)y]R_{m,n}+my(1-y)R'_{m,n}$ by induction. Real-rootedness for $m>0$ uses sign changes and the intermediate value theorem. At $m=-3$ row 6 is $(y+1)(y^4+16y^3+246y^2+16y+1)$, whose quartic factor has no real root."
+    },
+    "zh": {
+     "title": "步长 $-2,-1,0$ 的因式分解；$m>0$ 的实根性；$m=-3$ 的非实根",
+     "statement": "设 $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$，$M_n(m)$ 为最大根模。对 $q\\ge1$：$R_{-1,2q}(y)=R_{-2,2q}(y)=(1-y)^{2q-2}(1+y)$，$R_{-1,2q+1}(y)=(1-y)^{2q-2}(1+y^2)$，$R_{-2,2q+1}(y)=(1-y)^{2q}$。因此对 $n\\ge2$ 有 $M_n(-1)=M_n(-2)=1$。另有 $R_{0,n}=(1+y)^{n-1}$。对 $m>0$ 与 $n\\ge2$，$R_{m,n}$ 的每个根都是单根且为负数。在 $m=-3$ 时，非实根最迟在第 6 行出现。",
+     "motivation": "它刻画了被排除的步长 $-1,-2$、二项式步长 $0$、正步长的实根性，以及步长 $-3$ 确实出现非实根。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；$m=-1$ 的系数公式来自 G. C. Greubel 2022 年对 OEIS A144431 的补充。",
+     "contribution": "因式分解由多项式递推 $R_{m,n+1}=[1+(m(n-1)+1)y]R_{m,n}+my(1-y)R'_{m,n}$ 归纳得到。$m>0$ 的实根性用符号变化与介值定理。在 $m=-3$ 时第 6 行为 $(y+1)(y^4+16y^3+246y^2+16y+1)$，其四次因子无实根。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A collection of explicit identities and small cases, mostly checked by induction on the polynomial recurrence.",
+     "zh": "由一组显式恒等式与小情形构成，多数通过对多项式递推归纳验证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The four factorisations are stated in ℝ[X] for q≥1. The exponent 2q-2 uses natural subtraction safely because q≥1, and the q=1 cases check: 1+X, 1+X², (1-X)². The remaining conjuncts are: M_n(-1)=M_n(-2)=1 for n≥2; R_{0,n}=(1+X)^{n-1} for n≥1; for m>0 and n≥2, the roots multiset of the nonzero complexified polynomial is Nodup and every root equals a negative real; and R_{-3,6} has a root with nonzero imaginary part. Each conjunct matches the corresponding sentence of Corollary cor:boundaryroots."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "95302c605ca69edeb72fce48001ee74118c9a2f53f2b91f71b44b7a219ed042e",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "a310ba62c52f950ae5bb3cfde1941b770a7165fa16d60420e270768d68080e23",
+    "audit_sha256": "1150909c2df23e414b1ec73612425be5c87cc53c16b972051ef8cddb30dfe4bd"
+   }
+  },
+  {
+   "id": "direct-6547fcb4a59691ab08aa7541",
+   "candidate": "c9",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "manuscript/coverage.tex",
+    "sha256": "6dcb50e5d927f60e05801fc4f1b7c68640f35a80ba91a9855aecfe3ae7211e16",
+    "bytes": 2243,
+    "locator": "quote_1: bytes 1522..1671 sha256 960c5faf1aaca633ca79e9baa96fb6b4385827024a171db1443f05fc20d394b9"
+   },
+   "lean": "import Mathlib\n\n-- Step-m Eulerian triangle T_m(n,k), note.tex eqs. (boundary),(recurrence):\n-- T_m(n,1)=T_m(n,n)=1 (n ≥ 1) and, for 1<k<n,\n-- T_m(n,k) = (m(n-k)+1) T_m(n-1,k-1) + (m(k-1)+1) T_m(n-1,k).\n-- Values outside the triangle 1 ≤ k ≤ n are set to 0 and never used inside it.\ndef stepEulerT {R : Type*} [CommRing R] (m : R) : ℕ → ℕ → R\n  | 0, _ => 0\n  | n + 1, k =>\n    if k < 1 ∨ n + 1 < k then 0\n    else if k = 1 ∨ k = n + 1 then 1\n    else (m * (((n + 1 : ℕ) : R) - (k : R)) + 1) * stepEulerT m n (k - 1)\n      + (m * ((k : R) - 1) + 1) * stepEulerT m n k\n\n-- Row polynomial R_{m,n}(y) = ∑_{k=1}^n T_m(n,k) y^{k-1}, evaluated at a complex point.\nnoncomputable def rowEval (m : ℝ) (n : ℕ) (z : ℂ) : ℂ :=\n  ∑ k ∈ Finset.Icc 1 n, ((stepEulerT m n k : ℝ) : ℂ) * z ^ (k - 1)\n\n-- Open (coverage table / source guide): are all roots of every row polynomial real\n-- at steps m = -4 and m = -5?\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℝ, (m = -4 ∨ m = -5) → ∀ n : ℕ, 2 ≤ n →\n    ∀ z : ℂ, rowEval m n z = 0 → z.im = 0\n",
+   "target_sha256": "62e4fdffe13a07b7deb3bbadf8a35671c50503a4c27850e87c3ca02df5a34fa3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "62e4fdffe13a07b7deb3bbadf8a35671c50503a4c27850e87c3ca02df5a34fa3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:45:33.371333711Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$ with $T_m$ the step-$m$ triangle.",
+     "domains": "$m\\in\\{-4,-5\\}$, $n\\in\\mathbb N$, $n\\ge2$, $z\\in\\mathbb C$.",
+     "quantifiers": "For $m\\in\\{-4,-5\\}$, for all $n\\ge2$, for all complex $z$ with $R_{m,n}(z)=0$: $z$ is real.",
+     "assumptions": "None.",
+     "conclusions": "Open: every row polynomial $R_{-4,n}$, $R_{-5,n}$ ($n\\ge2$) has only real roots (asserted in Chen-Chen pp. 2-3; not established by the note).",
+     "boundaries": "$n=1$ excluded (constant polynomial). $n=2$: root $-1$. $n=3$: $1+(2m+2)y+y^2$ has real roots for $m=-4,-5$.",
+     "nonvacuity": "Rows have degree $n-1\\ge1$ with leading coefficient 1, so roots exist; contrast: at $m=-3$ row 6 has nonreal roots (c8).",
+     "why_useful": "Would settle the remaining root-location claim of the Chen-Chen summary and distinguish steps $-4,-5$ from $-3$.",
+     "prerequisites": "Definition of the triangle; c1 sign pattern may be relevant."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Are all row polynomials real-rooted at steps $-4$ and $-5$?",
+     "statement": "With $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$ and $T_m$ the step-$m$ triangle: for $m\\in\\{-4,-5\\}$ and every $n\\ge2$, are all complex roots of $R_{m,n}$ real?",
+     "motivation": "Chen and Chen's summary (pp. 2–3) asserts nonreal roots at $m=-3$ and all roots real at $m=-4,-5$. Settling the second claim would distinguish steps $-4,-5$ from $-3$.",
+     "credit": "The all-row real-rootedness at $m=-4,-5$ is asserted by X. Chen and Y. Chen (executive summary pp. 2–3); the note by Haobo Ma and Wenlin Zhang states that it is not covered by their sign or asymptotic arguments.",
+     "contribution": "Known: nonreal roots at $m=-3$ occur already in row 6, and the rows at $m=-4,-5$ have positive even-row coefficients. What remains open is a proof (or counterexample) that every row at $m=-4$ and $m=-5$ has only real roots."
+    },
+    "zh": {
+     "title": "步长 $-4$ 与 $-5$ 时所有行多项式是否只有实根？",
+     "statement": "设 $R_{m,n}(y)=\\sum_{k=1}^nT_m(n,k)y^{k-1}$，$T_m$ 为步长 $m$ 的三角。对 $m\\in\\{-4,-5\\}$ 与每个 $n\\ge2$，$R_{m,n}$ 的所有复根是否都是实数？",
+     "motivation": "Chen 与 Chen 的摘要（第2–3页）断言 $m=-3$ 时出现非实根，而 $m=-4,-5$ 时所有根均为实数。解决后一断言将把步长 $-4,-5$ 与 $-3$ 区分开来。",
+     "credit": "$m=-4,-5$ 时各行均只有实根的断言由 X. Chen 与 Y. Chen 提出（执行摘要第2–3页）；Haobo Ma 与 Wenlin Zhang 的文章指出其符号与渐近论证并未涵盖这一点。",
+     "contribution": "已知：$m=-3$ 的非实根最迟在第 6 行出现，且 $m=-4,-5$ 时偶数行系数为正。尚未解决的是证明（或否定）$m=-4$ 与 $m=-5$ 的每一行都只有实根。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open question not settled by the note's methods.",
+     "zh": "这是该文方法未能解决的开放问题。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The coverage table says 'all-row reality at m=-4,-5 is not covered', and README and source-guide.md repeat that universal real-rootedness at -4 and -5 is not established. So this is a question the paper explicitly leaves open, and it is correctly labelled open_question. The Lean statement says that for m∈{-4,-5} and every n≥2, every complex zero of R_{m,n} has imaginary part 0. That is the source's 'all roots real at m=-4,-5' in its all-row reading."
+   },
+   "provenance": {
+    "whole_key": "1669285840fc7bbb3e88f385ba6140344d938343d1985e963d81096e9cee401a",
+    "child_key": "bfd69511db15efd029a5e96b5d42e5b7f76c1969f55330f4a88bc80dd430d25e",
+    "whole_proposal_sha256": "45d1c1f80ece12f2bce7adc52da6a20ed1157429f3f4d8463e5f925f889af54f",
+    "whole_audit_sha256": "743cfd32abc6b494ed14e935198601371ae594ecd6870bf962e14edb98a9c474",
+    "proposal_sha256": "16ed59f3552287ff140beb3ce74fddb06fa8225733a1ef35f506bb5b64295a19",
+    "audit_sha256": "d2558ac95e7bff4d39c7c843cfa76153fe4e8410fbe3057e82d1997692e19ead"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

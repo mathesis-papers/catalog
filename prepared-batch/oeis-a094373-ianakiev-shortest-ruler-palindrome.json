@@ -1,0 +1,390 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "oeis-a094373-ianakiev-shortest-ruler-palindrome",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24488705-an-alternative-proof-of-ianakiev-s-shortest-palindrome-conjecture-via-fici",
+  "revision": "de8cbe504b4a2f06f982503744cb95bf6ab6c011",
+  "tree": "821c87ef05b853bf1d9830a96647e49fc87a0300"
+ },
+ "archive_sha256": "52247842ad275b17142e7c97deeb783225da8763d94a626ed4727e89b81be5bc",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24488705\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24488706\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 19135, \"sha256\": \"52247842ad275b17142e7c97deeb783225da8763d94a626ed4727e89b81be5bc\", \"url\": \"/api/v1/collected-papers/oeis-a094373-ianakiev-shortest-ruler-palindrome/files/source?version=2\"}, \"work\": \"oeis-a094373-ianakiev-shortest-ruler-palindrome\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-08ed7081d1ff8ccbc63fe702",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "93a82c482161a94ffafcc56c0ad25cda895a61e2ee42caff16f6c15433cda9fd",
+    "bytes": 29074,
+    "locator": "quote_1: bytes 4474..4884 sha256 56f6c05fa1e80e3f0f4332105cbaa39efc9c6368e62534d3b31f1e07dca30d1a; quote_2: bytes 3762..3809 sha256 f39faa675dd41919626c0823f135b26ae8b5dfa7c8735225e9dbf8ee6f552302; quote_3: bytes 3813..3928 sha256 c3a331cd0c9def087b1f35afa278a606f75180cdbfda5c637c49e73b8ad62432; quote_4: bytes 4019..4097 sha256 9b1e7fbc7d70aae1d9ecc4bb76cbd79eead6694f9d3ecd3fba3d9a5774634605; quote_5: bytes 4169..4211 sha256 0f12e66ecfbf7611037f6d966e3e317a515f4225718c0ff7496a3e8bc127f0cd; quote_6: bytes 4215..4290 sha256 af623d455c265aa88eb5c5c05e35b86a00327f785dfe1fef45af069474bd4dff"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): F(m) = min{h ≥ 1 : 2^m ∣ h!}  (A007843), m ∈ ℕ₀.\nnoncomputable def ianakievF (m : ℕ) : ℕ :=\n  sInf {h : ℕ | 1 ≤ h ∧ 2 ^ m ∣ h.factorial}\n\n-- Source: S(0) = 0, S(r+1) = smallest m > S(r) with F(m) ≠ F(S(r)).\nnoncomputable def ianakievS : ℕ → ℕ\n  | 0 => 0\n  | r + 1 => sInf {m : ℕ | ianakievS r < m ∧ ianakievF m ≠ ianakievF (ianakievS r)}\n\n-- Source: B(i) = S(i) - S(i-1) for i ≥ 1 (run lengths; S is strictly increasing,\n-- which the statement below asserts via existence of the run boundaries).\nnoncomputable def ianakievB (i : ℕ) : ℕ :=\n  ianakievS i - ianakievS (i - 1)\n\n-- Source: the block B(i), ..., B(i+L-1) is a palindrome:\n-- B(i+t) = B(i+L-1-t) for all 0 ≤ t < L.\ndef ianakievPal (i L : ℕ) : Prop :=\n  ∀ t, t < L → ianakievB (i + t) = ianakievB (i + (L - 1 - t))\n\n-- Source: P(i) = min{L ≥ 2 : palindrome of length L starting at i} for i ≥ 2,\n-- and the stipulated P(1) = 1.\nnoncomputable def ianakievP (i : ℕ) : ℕ :=\n  if i = 1 then 1 else sInf {L : ℕ | 2 ≤ L ∧ ianakievPal i L}\n\n-- Source: A(0) = 1, A(m) = 2^(m-1) + 1 for m ≥ 1  (A094373).\ndef ianakievA (m : ℕ) : ℕ :=\n  if m = 0 then 1 else 2 ^ (m - 1) + 1\n\ndef wishpool_target_prop : Prop :=\n  -- all the minima exist\n  (∀ m : ℕ, ∃ h : ℕ, 1 ≤ h ∧ 2 ^ m ∣ h.factorial) ∧\n  (∀ r : ℕ, ∃ m : ℕ, ianakievS r < m ∧ ianakievF m ≠ ianakievF (ianakievS r)) ∧\n  (∀ i : ℕ, 2 ≤ i → ∃ L : ℕ, 2 ≤ L ∧ ianakievPal i L) ∧\n  -- the shortest-palindrome formula\n  (∀ i : ℕ, 2 ≤ i → ianakievP i = 2 ^ (padicValNat 2 (i - 1) + 1) + 1) ∧\n  -- A is strictly increasing\n  StrictMono ianakievA ∧\n  -- first occurrences are exactly the terms of A\n  (∀ i : ℕ, 1 ≤ i →\n    ((∀ j : ℕ, 1 ≤ j → j < i → ianakievP j ≠ ianakievP i) ↔\n      ∃ m : ℕ, i = ianakievA m)) ∧\n  -- position identity\n  (∀ m : ℕ, 2 ≤ m → ianakievP (ianakievA (m - 1)) = ianakievA m)\n",
+   "target_sha256": "4c5e06891664cea3d687a4ad4c9ef985d0712a6ab04524fe57f06ca21088bd54",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4c5e06891664cea3d687a4ad4c9ef985d0712a6ab04524fe57f06ca21088bd54",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:44:58.102048345Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\nu_2(n)$ for $n\\ge1$ is the largest $k$ with $2^k\\mid n$. $F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$ for $m\\in\\mathbb N_0$ (A007843). $S(0)=0$, and $S(r+1)$ is the smallest $m>S(r)$ with $F(m)\\ne F(S(r))$. $B(i)=S(i)-S(i-1)$ for $i\\ge1$ (the lengths of the maximal constant runs of $F$). For $i\\ge2$, $P(i)=\\min\\{L\\ge2: B(i+t)=B(i+L-1-t)\\ \\forall\\,0\\le t<L\\}$, and $P(1)=1$ by stipulation. $A(0)=1$ and $A(m)=2^{m-1}+1$ for $m\\ge1$ (A094373). \"$P(i)$ first occurs at $i$\" means $P(j)\\ne P(i)$ for every $1\\le j<i$.",
+     "domains": "$m,r,h,L,t\\in\\mathbb N_0$. Positions $i,j\\ge1$ are positive integers, and $A$ has offset 0.",
+     "quantifiers": "(a) Existence: for all $m$ there is an admissible $h$; for all $r$ the next run boundary exists; for all $i\\ge2$ there is a palindrome of some length $L\\ge2$ starting at $i$. (b) For all $i\\ge2$: $P(i)=2^{\\nu_2(i-1)+1}+1$. (c) $A$ is strictly increasing. (d) For all $i\\ge1$: [for all $1\\le j<i$, $P(j)\\ne P(i)$] iff there exists $m\\in\\mathbb N_0$ with $i=A(m)$. (e) For all $m\\ge2$: $P(A(m-1))=A(m)$.",
+     "assumptions": "None beyond the definitions and the ranges $i\\ge2$ (formula), $i\\ge1$ (first occurrence) and $m\\ge2$ (position identity).",
+     "conclusions": "All the minima defining $F$, $S$ and $P$ exist. $P(i)=2^{\\nu_2(i-1)+1}+1$ for all $i\\ge2$. $A$ is strictly increasing. The positions of first occurrence of the values of $P$ are exactly $\\{A(m)\\}$. $P(A(m-1))=A(m)$ for $m\\ge2$.",
+     "boundaries": "$P(1)=1$ is stipulated rather than a minimum. The position identity excludes $m=1$, where it would read $P(1)=2$ and fail. Position $i=1=A(0)$ counts as a first occurrence, vacuously. Lengths $L<2$ are excluded from the minimum.",
+     "nonvacuity": "No hypotheses beyond the index ranges, which are nonempty. The source displays the prefix $P=1,3,5,3,9,3,5,3,17,\\ldots$, and verify.py checks the formula at positions 2 through 257.",
+     "why_useful": "It proves both clauses of Ianakiev's 2019 conjecture in OEIS A094373: the first-occurrence list is $1,2,3,5,9,\\ldots$, and $A(m)$ sits at position $A(m-1)$. It also identifies the shortest prescribed-start palindromes of the ruler word.",
+     "prerequisites": "Lemma 2 ($B(r+1)=1+\\nu_2(r)$, the factorial-plateau identity, cf. Kullmann-Zhao 2015 Lemma 3.11). The valuation-reflection fact $\\nu_2(c-s)=\\nu_2(c+s)=\\nu_2(s)$ for $0<s<2^{\\nu_2(c)}$. Alternatively, Fici-Gagie-Karkkainen-Kempa (2014), Lemma 12."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Shortest palindromes in the run-length sequence of A007843 and Ianakiev's conjecture",
+     "statement": "Let $\\nu_2(n)$ be the largest $k$ with $2^k\\mid n$. Let $F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$ for $m\\ge0$ (OEIS A007843). Put $S(0)=0$, and let $S(r+1)$ be the least $m>S(r)$ with $F(m)\\ne F(S(r))$; set $B(i)=S(i)-S(i-1)$ for $i\\ge1$ (the lengths of the maximal constant runs of $F$). For $i\\ge2$ let $P(i)=\\min\\{L\\ge2: B(i+t)=B(i+L-1-t)\\text{ for all }0\\le t<L\\}$, with $P(1)=1$ stipulated. Let $A(0)=1$ and $A(m)=2^{m-1}+1$ for $m\\ge1$ (OEIS A094373). Theorem: all the minima defining $F$, $S$, $P$ exist; for every $i\\ge2$, $P(i)=2^{\\nu_2(i-1)+1}+1$; $A$ is strictly increasing; for every $i\\ge1$, $P(i)$ first occurs at $i$ (i.e. $P(j)\\ne P(i)$ for all $1\\le j<i$) if and only if $i=A(m)$ for some $m\\ge0$; and $P(A(m-1))=A(m)$ for all $m\\ge2$.",
+     "motivation": "Ianakiev's 2019 comment in OEIS A094373 conjectured where the values of the shortest-palindrome length $P$ first occur and that $P(A(m-1))=A(m)$. The prefix $P=1,3,5,3,9,3,5,3,17,\\ldots$ suggests a closed formula, which the theorem establishes.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The conjecture is Ivan N. Ianakiev's (OEIS A094373, Aug 20, 2019). The note calls this an alternative proof: the result also follows from the Zimin-word theorem of Fici, Gagie, Kärkkäinen and Kempa (2014, Section 5, Lemma 12) together with the factorial-plateau identity of Kullmann and Zhao (2015, Lemma 3.11). Jackson recorded the closed form of $A$.",
+     "contribution": "The proof first identifies the run-length sequence $B(r+1)$ with the ruler sequence $1+\\nu_2(r)$ (the factorial-plateau identity). Equal endpoint valuations then give the lower bound $2^{\\nu_2(i-1)+1}+1$ on palindrome length, and reflection about a multiple of a larger power of two attains it. The first-occurrence list and the identity $P(A(m-1))=A(m)$ follow by reading off the formula."
+    },
+    "zh": {
+     "title": "A007843 游程长度序列中的最短回文与 Ianakiev 猜想",
+     "statement": "设 $\\nu_2(n)$ 为使 $2^k\\mid n$ 的最大 $k$。对 $m\\ge0$ 令 $F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$（OEIS A007843）。令 $S(0)=0$，$S(r+1)$ 为满足 $F(m)\\ne F(S(r))$ 的最小 $m>S(r)$；对 $i\\ge1$ 令 $B(i)=S(i)-S(i-1)$（即 $F$ 的极大常值段的长度）。对 $i\\ge2$ 令 $P(i)=\\min\\{L\\ge2:\\text{对所有 }0\\le t<L,\\ B(i+t)=B(i+L-1-t)\\}$，并规定 $P(1)=1$。令 $A(0)=1$，$A(m)=2^{m-1}+1$（$m\\ge1$）（OEIS A094373）。定理：定义 $F$、$S$、$P$ 的各个最小值均存在；对每个 $i\\ge2$，$P(i)=2^{\\nu_2(i-1)+1}+1$；$A$ 严格递增；对每个 $i\\ge1$，$P(i)$ 在 $i$ 处首次出现（即对所有 $1\\le j<i$ 有 $P(j)\\ne P(i)$）当且仅当存在 $m\\ge0$ 使 $i=A(m)$；并且对所有 $m\\ge2$ 有 $P(A(m-1))=A(m)$。",
+     "motivation": "Ianakiev 于 2019 年在 OEIS A094373 的评注中猜想了最短回文长度 $P$ 的各个取值首次出现的位置，以及 $P(A(m-1))=A(m)$。前若干项 $P=1,3,5,3,9,3,5,3,17,\\ldots$ 提示存在封闭公式，该定理证明了这一点。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该猜想由 Ivan N. Ianakiev 提出（OEIS A094373，2019 年 8 月 20 日）。本文称之为替代证明：该结果也可由 Fici、Gagie、Kärkkäinen 与 Kempa（2014，第 5 节引理 12）的 Zimin 词定理结合 Kullmann 与 Zhao（2015，引理 3.11）的阶乘平台恒等式得到。Jackson 记录了 $A$ 的封闭形式。",
+     "contribution": "证明首先将游程长度序列 $B(r+1)$ 等同于标尺序列 $1+\\nu_2(r)$（阶乘平台恒等式）。端点赋值相等给出回文长度的下界 $2^{\\nu_2(i-1)+1}+1$，而关于更高 2 的幂的倍数作反射可取到该下界。首次出现列表及 $P(A(m-1))=A(m)$ 可由公式直接读出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main result, but its proof rests on the ruler-sequence lemma c2 and the reflection fact of c3, so tackle those first.",
+     "zh": "这是主要结果，但其证明依赖标尺序列引理 c2 与 c3 的反射事实，宜先处理它们。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a40f9289ed9ca8c1c2df0701"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-38f4ac6140d57fc7704c8546"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions follow Section 1 of note.tex closely. `ianakievF` is sInf {h | 1 ≤ h ∧ 2^m ∣ h!}. `ianakievS` is the recursive least m > S(r) with F(m) ≠ F(S(r)). `ianakievB i = S i - S (i-1)`. `ianakievPal i L` is ∀ t < L, B(i+t) = B(i+(L-1-t)), which is exactly the source's B(i+t)=B(i+L-1-t), and the subtraction is exact because t < L. `ianakievP` stipulates P(1)=1 and otherwise takes sInf over L ≥ 2. `ianakievA` is defined by the two cases A(0)=1 and A(m)=2^{m-1}+1. sInf would return 0 on an empty set, but the first three conjuncts state outright that the F, S and P minima exist, which is the source's 'All the above minima exist'. The remaining conjuncts are the formula P(i)=2^{ν₂(i-1)+1}+1 for i ≥ 2 (padicValNat is applied to i-1 ≥ 1), StrictMono A, the first-occurrence equivalence for i ≥ 1 with the source's literal meaning (∀ 1 ≤ j < i, P j ≠ P i), and P(A(m-1))=A(m) for m ≥ 2 (the m-1 is exact). P 0 is never referenced on a quantified range. The boundary cases match the source: i=1=A(0) is a vacuous first occurrence, and m=1 is excluded. Nothing is dropped, added, weakened or strengthened, and the role main_result is correct."
+   },
+   "provenance": {
+    "whole_key": "a4bc95afdd4a83dedbe1836026eb6f6a769d0a523d7a6d591efe135db79715df",
+    "child_key": "8323df8aff7e3be198d7bb0692191949b376fd1c8e5fcab66998bbb65fdf6e70",
+    "whole_proposal_sha256": "14e8e955b02fc7e54fe09b4a14044fba56762ba283ebc3bd15e2c28bf15747ec",
+    "whole_audit_sha256": "ecc3d7ddd5c6a87387310835288d55f1c1b29873aba6ccfe1cbebf4c5219ba95",
+    "proposal_sha256": "5d69b457b98fc4aaa29e447792a73c07069508f9d17f04f1e61911fe962be61d",
+    "audit_sha256": "d6f9504743f8aaf05ec828fa6c2c993843e3f4a6f1a7757b9ba638f42ae85d84"
+   }
+  },
+  {
+   "id": "direct-a40f9289ed9ca8c1c2df0701",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "93a82c482161a94ffafcc56c0ad25cda895a61e2ee42caff16f6c15433cda9fd",
+    "bytes": 29074,
+    "locator": "quote_1: bytes 4930..5210 sha256 9cbe48f6cdc555e8144621ea91354ca099ca1f82ee7ca3f8c847e3556dc0057c; quote_2: bytes 3813..3928 sha256 c3a331cd0c9def087b1f35afa278a606f75180cdbfda5c637c49e73b8ad62432"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): F(m) = min{h ≥ 1 : 2^m ∣ h!}  (A007843), m ∈ ℕ₀.\nnoncomputable def ianakievF (m : ℕ) : ℕ :=\n  sInf {h : ℕ | 1 ≤ h ∧ 2 ^ m ∣ h.factorial}\n\n-- Source: S(0) = 0, S(r+1) = smallest m > S(r) with F(m) ≠ F(S(r)).\nnoncomputable def ianakievS : ℕ → ℕ\n  | 0 => 0\n  | r + 1 => sInf {m : ℕ | ianakievS r < m ∧ ianakievF m ≠ ianakievF (ianakievS r)}\n\n-- Source: B(i) = S(i) - S(i-1) for i ≥ 1.\nnoncomputable def ianakievB (i : ℕ) : ℕ :=\n  ianakievS i - ianakievS (i - 1)\n\n-- Source (Lemma 2): V(h) = ν₂(h!) for h ≥ 1 and V(0) = 0 (= ν₂(0!) as well).\ndef ianakievV (h : ℕ) : ℕ :=\n  padicValNat 2 h.factorial\n\ndef wishpool_target_prop : Prop :=\n  ianakievF 0 = 1 ∧\n  ianakievB 1 = 1 ∧\n  (∀ r : ℕ, 1 ≤ r → ianakievB (r + 1) = 1 + padicValNat 2 r) ∧\n  (∀ r : ℕ, ianakievS (r + 1) = ianakievV (2 * r) + 1 ∧\n    ianakievF (ianakievS (r + 1)) = 2 * (r + 1))\n",
+   "target_sha256": "d9a0fd2aa5efa0a652cbbdf7f1aeb83f65b83df644ef10405985af518ce2b96b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d9a0fd2aa5efa0a652cbbdf7f1aeb83f65b83df644ef10405985af518ce2b96b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:45:08.046593564Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$. $S(0)=0$, and $S(r+1)$ is the least $m>S(r)$ with $F(m)\\ne F(S(r))$. $B(i)=S(i)-S(i-1)$ for $i\\ge1$. $V(h)=\\nu_2(h!)$ for $h\\ge1$ and $V(0)=0$. $\\nu_2$ is the 2-adic valuation.",
+     "domains": "$m,h,r\\in\\mathbb N_0$, and $i\\ge1$.",
+     "quantifiers": "$F(0)=1$; $B(1)=1$; for all $r\\ge1$, $B(r+1)=1+\\nu_2(r)$; for all $r\\ge0$, $S(r+1)=V(2r)+1$ and $F(S(r+1))=2(r+1)$.",
+     "assumptions": "None beyond the definitions and the stated ranges.",
+     "conclusions": "$F(0)=1$; $B(1)=1$; $B(r+1)=1+\\nu_2(r)$ for $r\\ge1$; $S(r+1)=V(2r)+1$ and $F(S(r+1))=2(r+1)$ for every $r\\ge0$.",
+     "boundaries": "At $r=0$: $S(1)=V(0)+1=1$ and $F(1)=2$, so the run at exponent 0 is a singleton with value 1. The ruler formula starts at $r\\ge1$, and $B(1)=1$ is stated separately.",
+     "nonvacuity": "No hypotheses. The displayed $B=1,1,2,1,3,1,2,1,4,\\ldots$ illustrates the statement, and verify.py checks run lengths through exponent 4096.",
+     "why_useful": "It converts the factorial-minimum run lengths into the ruler sequence $R(r)=1+\\nu_2(r)$. This is the bridge used for the main theorem.",
+     "prerequisites": "Legendre-type identity $V(h)-V(h-1)=\\nu_2(h)$. Kullmann-Zhao (2015), Lemma 3.11 and Example 3.7, which is the prior proof that the note reproves."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Run lengths of A007843 form the ruler sequence (factorial plateaus)",
+     "statement": "Let $F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$, $S(0)=0$, $S(r+1)$ the least $m>S(r)$ with $F(m)\\ne F(S(r))$, $B(i)=S(i)-S(i-1)$ for $i\\ge1$, and $V(h)=\\nu_2(h!)$ for $h\\ge1$, $V(0)=0$, where $\\nu_2$ is the 2-adic valuation. Then $F(0)=1$, $B(1)=1$, and $B(r+1)=1+\\nu_2(r)$ for every $r\\ge1$. More precisely, for every $r\\ge0$, $S(r+1)=V(2r)+1$ and $F(S(r+1))=2(r+1)$.",
+     "motivation": "It converts the factorial-minimum run lengths into the ruler sequence $1+\\nu_2(r)$, the bridge needed to study palindromes in $B$.",
+     "credit": "Reproved by Ma and Zhang. The prior proof is Kullmann and Zhao (2015), Lemmas 3.6 and 3.11.",
+     "contribution": "The proof uses the Legendre-type identity $V(h)-V(h-1)=\\nu_2(h)$ to show that the minimal $h$ with $2^m\\mid h!$ is always even and changes exactly when $m$ passes $V(2r)$. This locates the run boundaries at $S(r+1)=V(2r)+1$, and differencing gives $B(r+1)=V(2r)-V(2r-2)=1+\\nu_2(r)$."
+    },
+    "zh": {
+     "title": "A007843 的游程长度构成标尺序列（阶乘平台）",
+     "statement": "设 $F(m)=\\min\\{h\\ge1:2^m\\mid h!\\}$，$S(0)=0$，$S(r+1)$ 为满足 $F(m)\\ne F(S(r))$ 的最小 $m>S(r)$，$B(i)=S(i)-S(i-1)$（$i\\ge1$），并令 $V(h)=\\nu_2(h!)$（$h\\ge1$），$V(0)=0$，其中 $\\nu_2$ 为 2-进赋值。则 $F(0)=1$，$B(1)=1$，且对每个 $r\\ge1$ 有 $B(r+1)=1+\\nu_2(r)$。更精确地，对每个 $r\\ge0$，$S(r+1)=V(2r)+1$ 且 $F(S(r+1))=2(r+1)$。",
+     "motivation": "它把阶乘最小值的游程长度转化为标尺序列 $1+\\nu_2(r)$，是研究 $B$ 中回文所需的桥梁。",
+     "credit": "由 Ma 与 Zhang 重新证明。先前的证明见 Kullmann 与 Zhao（2015），引理 3.6 与 3.11。",
+     "contribution": "证明利用 Legendre 型恒等式 $V(h)-V(h-1)=\\nu_2(h)$，说明使 $2^m\\mid h!$ 的最小 $h$ 总是偶数，且恰在 $m$ 越过 $V(2r)$ 时改变。由此得到游程边界 $S(r+1)=V(2r)+1$，再作差得 $B(r+1)=V(2r)-V(2r-2)=1+\\nu_2(r)$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary (Legendre's formula plus bookkeeping); it is the entry point for the other results.",
+     "zh": "自成一体且初等（Legendre 公式加上整理），是进入其他结果的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts F(0)=1, B(1)=1, B(r+1)=1+ν₂(r) for r ≥ 1, and, for every r ≥ 0, S(r+1)=V(2r)+1 and F(S(r+1))=2(r+1). This is Lemma 2 verbatim, with the same ranges. V is padicValNat 2 (h!). At h=0 this is ν₂(1)=0, which agrees with the source's convention V(0)=0, so the r=0 case S(1)=1 is captured faithfully. F, S and B are the same sInf-based definitions as in c1. Every equation pins down concrete nonzero values, so an empty-set accident would make the statement false rather than vacuous. key_lemma is the right role, since this is the factorial-plateau bridge used in the main proof."
+   },
+   "provenance": {
+    "whole_key": "a4bc95afdd4a83dedbe1836026eb6f6a769d0a523d7a6d591efe135db79715df",
+    "child_key": "c40c7f5f90487a01793ff80905789a5e2e691de211c60bcf72d297b74018d697",
+    "whole_proposal_sha256": "14e8e955b02fc7e54fe09b4a14044fba56762ba283ebc3bd15e2c28bf15747ec",
+    "whole_audit_sha256": "ecc3d7ddd5c6a87387310835288d55f1c1b29873aba6ccfe1cbebf4c5219ba95",
+    "proposal_sha256": "66339e5d2d8afa2c7689b39e3c8f07007b9ea6ea011206f5153464a53dfa2c01",
+    "audit_sha256": "906aee2b6792cccb0ab0347d0938643efcc92518c808163301cd062a673d91f1"
+   }
+  },
+  {
+   "id": "direct-38f4ac6140d57fc7704c8546",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "93a82c482161a94ffafcc56c0ad25cda895a61e2ee42caff16f6c15433cda9fd",
+    "bytes": 29074,
+    "locator": "quote_1: bytes 8491..8955 sha256 e6d9e1790904536dfc47bd576736be552a598fe5d9937840af2f901bdd2a8538; quote_2: bytes 8245..8277 sha256 5910e9dd02357bb921d6eedfc3c2baaebbda087eb6ea3bfa75a236f182ab7ddb"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 2.1): R(n) = 1 + ν₂(n) for n ≥ 1 (ruler sequence / Zimin word).\ndef rulerR (n : ℕ) : ℕ :=\n  1 + padicValNat 2 n\n\ndef wishpool_target_prop : Prop :=\n  -- no (nonempty) even-length palindromes in R (positions start at 1)\n  (∀ i L : ℕ, 1 ≤ i → 2 ≤ L → Even L →\n    ¬ (∀ t, t < L → rulerR (i + t) = rulerR (i + (L - 1 - t)))) ∧\n  -- radius criterion: for c > d ≥ 0, R(c-d),...,R(c+d) is a palindrome iff d < 2^ν₂(c)\n  (∀ c d : ℕ, d < c →\n    ((∀ t, t ≤ 2 * d → rulerR (c - d + t) = rulerR (c + d - t)) ↔\n      d < 2 ^ padicValNat 2 c)) ∧\n  -- palindromic suffixes of the prefix R(1..N): their number is s₂(N) and\n  -- their lengths are {1 + 2 * ∑_{h=1}^{t} 2^{b_h} : 0 ≤ t < s}\n  (∀ N : ℕ, 1 ≤ N →\n    ((Finset.Icc 1 N).filter (fun l =>\n        ∀ t, t < l → rulerR (N + 1 - l + t) = rulerR (N - t))).card =\n      (Nat.digits 2 N).count 1 ∧\n    (Finset.Icc 1 N).filter (fun l =>\n        ∀ t, t < l → rulerR (N + 1 - l + t) = rulerR (N - t)) =\n      (Finset.range (Nat.bitIndices N).length).image (fun t =>\n        1 + 2 * (((Nat.bitIndices N).take t).map (fun b => 2 ^ b)).sum))\n",
+   "target_sha256": "f50a4bb95c81fee2eb9c2a16db92a9b2e15ca554aafd8097341becd7ad16b008",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f50a4bb95c81fee2eb9c2a16db92a9b2e15ca554aafd8097341becd7ad16b008",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:45:16.476384803Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R(n)=1+\\nu_2(n)$ for $n\\ge1$ (the ruler sequence, i.e. the infinite Zimin word). A palindrome is a contiguous nonempty factor equal to its reversal. $s_2(N)$ is the number of ones in the binary expansion of $N$. $b_1<\\cdots<b_s$ are the positions of the set bits of $N$.",
+     "domains": "Positions are positive integers. $c,d\\in\\mathbb Z$ with $c>d\\ge0$. $N\\ge1$. Lengths are positive integers.",
+     "quantifiers": "(i) For every start $i\\ge1$ and every even length $L\\ge2$, the factor $R(i..i+L-1)$ is not a palindrome. (ii) For all $c>d\\ge0$: $R(c-d..c+d)$ is a palindrome iff $d<2^{\\nu_2(c)}$. (iii) For all $N\\ge1$: the set of lengths $\\ell\\in[1,N]$ such that the suffix $R(N-\\ell+1..N)$ is a palindrome has $s_2(N)$ elements and equals $\\{1+2\\sum_{h=1}^t 2^{b_h}:0\\le t<s\\}$.",
+     "assumptions": "$c>d\\ge0$ in the radius criterion, so that every position is at least 1. $N\\ge1$ for the suffix statements.",
+     "conclusions": "There are no nonempty even-length palindromic factors. The radius criterion holds. The number of palindromic suffixes is $s_2(N)$, and their lengths are given by the displayed set.",
+     "boundaries": "$d=0$ is included: a single letter is always a palindrome, consistent with $0<2^{\\nu_2(c)}$. The empty word is not counted as an even-length palindrome. $t=0$ gives the length-1 suffix.",
+     "nonvacuity": "The hypotheses are satisfiable (e.g. $c=4,d=3$: $R(1..7)=1,2,1,3,1,2,1$ is a palindrome and $3<4$). For $N=6$ the source formula gives lengths $\\{1,5\\}$.",
+     "why_useful": "It gives a complete classification of palindromic factors of the ruler word and reproves Fici et al.'s suffix description. It corrects the false odd-length converse in Li's Lemma 2, and it is used for the Adamson prefix observation and the $Q_a$ transfer.",
+     "prerequisites": "The valuation reflection from the proof of Theorem 1. Fici-Gagie-Karkkainen-Kempa (2014), Lemma 12 is the prior suffix description."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Radius criterion for palindromic factors of the ruler word and its palindromic suffixes",
+     "statement": "Let $R(n)=1+\\nu_2(n)$ for $n\\ge1$ (the ruler sequence, the infinite Zimin word). A palindrome is a nonempty contiguous factor equal to its reversal. Then: (i) $R$ has no palindromic factor of even length. (ii) For integers $c>d\\ge0$, the factor $R(c-d),\\ldots,R(c+d)$ is a palindrome if and only if $d<2^{\\nu_2(c)}$. (iii) For $N\\ge1$, the prefix of length $N$ has exactly $s_2(N)$ palindromic suffixes, where $s_2(N)$ is the number of ones in the binary expansion of $N$; if the set bits of $N$ are at positions $b_1<\\cdots<b_s$, their lengths are exactly $\\{1+2\\sum_{h=1}^{t}2^{b_h}:0\\le t<s\\}$.",
+     "motivation": "It completely classifies palindromic factors of the ruler word, reproves the suffix description of Fici et al., corrects a false odd-length converse in Li's Lemma 2, and feeds the transfer to divisor-power quotients.",
+     "credit": "Reproved by Ma and Zhang. The suffix classification is from Fici, Gagie, Kärkkäinen and Kempa (2014), Section 5, Lemma 12 and its proof. Li (2020) used the same valuation reflection; the radius criterion corrects the converse in Li's Lemma 2.",
+     "contribution": "The key is the valuation reflection $\\nu_2(c-s)=\\nu_2(c+s)=\\nu_2(s)$ for $0<s<2^{\\nu_2(c)}$, which gives palindromicity for small radius, while at $s=2^{\\nu_2(c)}$ the two ends have different valuations. Even length is excluded by comparing the two middle letters. The suffix count follows by applying the criterion to the binary expansion of $N$."
+    },
+    "zh": {
+     "title": "标尺词回文因子的半径判据及其回文后缀",
+     "statement": "对 $n\\ge1$ 令 $R(n)=1+\\nu_2(n)$（标尺序列，即无穷 Zimin 词）。回文指等于其逆序的非空连续因子。则：(i) $R$ 没有偶数长度的回文因子。(ii) 对整数 $c>d\\ge0$，因子 $R(c-d),\\ldots,R(c+d)$ 是回文当且仅当 $d<2^{\\nu_2(c)}$。(iii) 对 $N\\ge1$，长度为 $N$ 的前缀恰有 $s_2(N)$ 个回文后缀，其中 $s_2(N)$ 为 $N$ 二进制展开中 1 的个数；若 $N$ 的置位位置为 $b_1<\\cdots<b_s$，则这些后缀的长度恰为集合 $\\{1+2\\sum_{h=1}^{t}2^{b_h}:0\\le t<s\\}$。",
+     "motivation": "它完全刻画了标尺词的回文因子，重新证明了 Fici 等人的后缀描述，纠正了 Li 引理 2 中错误的奇数长度逆命题，并为向除数幂商的推广提供基础。",
+     "credit": "由 Ma 与 Zhang 重新证明。后缀分类来自 Fici、Gagie、Kärkkäinen 与 Kempa（2014），第 5 节引理 12 及其证明。Li（2020）使用了同样的赋值反射；半径判据纠正了 Li 引理 2 的逆命题。",
+     "contribution": "关键是赋值反射 $\\nu_2(c-s)=\\nu_2(c+s)=\\nu_2(s)$（$0<s<2^{\\nu_2(c)}$），它给出小半径时的回文性，而当 $s=2^{\\nu_2(c)}$ 时两端赋值不同。偶数长度通过比较中间两个字母排除。后缀计数则由对 $N$ 的二进制展开应用该判据得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary combinatorics on words, but the suffix statement needs careful bit bookkeeping; it is needed for c1 and c4.",
+     "zh": "属于初等的词组合学，但后缀陈述需要仔细处理二进制位；c1 与 c4 都需要它。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R(n)=1+padicValNat 2 n agrees with the source on n ≥ 1, and every position used is at least 1: i ≥ 1, c-d ≥ 1 because d < c, and N+1-l ≥ 1 because l ≤ N. The three parts of the corollary are encoded as follows. (1) No even-length palindromes: no factor of even length L ≥ 2 starting at any i ≥ 1 is a palindrome. (2) Radius criterion: for c > d ≥ 0 in ℕ, the condition ∀ t ≤ 2d, R(c-d+t)=R(c+d-t) holds exactly when d < 2^{ν₂(c)}. (3) Palindromic suffixes: the set of suffix lengths l ∈ [1,N] whose suffix of the length-N prefix is a palindrome has cardinality (Nat.digits 2 N).count 1, which is s₂(N), and equals the image of t ∈ [0,s) under 1+2·Σ(first t entries of Nat.bitIndices N)2^b. Nat.bitIndices lists the set-bit positions in increasing order, so `take t` gives Σ_{h=1}^t 2^{b_h}, and t=0 gives the empty sum and the length-1 suffix, as in the source. A spot check at N=6 (prefix 1,2,1,3,1,2, palindromic suffix lengths {1,5}) agrees. No hypothesis is dropped or added. The role other_result is appropriate."
+   },
+   "provenance": {
+    "whole_key": "a4bc95afdd4a83dedbe1836026eb6f6a769d0a523d7a6d591efe135db79715df",
+    "child_key": "1c73473b24c7f3a696594567ec8851d5a76251da16f49a5036e29a06d17a7b41",
+    "whole_proposal_sha256": "14e8e955b02fc7e54fe09b4a14044fba56762ba283ebc3bd15e2c28bf15747ec",
+    "whole_audit_sha256": "ecc3d7ddd5c6a87387310835288d55f1c1b29873aba6ccfe1cbebf4c5219ba95",
+    "proposal_sha256": "db5fe6f266afc7defd74c31c8d9202aa176d280a3c857326ad5cdf3f7dc3568c",
+    "audit_sha256": "debb47cb34738d497b725da2df87fc217f93323ca71205f9458ec02bcb4e1e67"
+   }
+  },
+  {
+   "id": "direct-b94f5dfcb2d6f79295875485",
+   "candidate": "c4",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "93a82c482161a94ffafcc56c0ad25cda895a61e2ee42caff16f6c15433cda9fd",
+    "bytes": 29074,
+    "locator": "quote_1: bytes 13324..14187 sha256 77d5f4349bbcf296e73920a8a648b34f2217b310301c05f9e799ff0fd67c8903"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 2.1): R(n) = 1 + ν₂(n) for n ≥ 1.\ndef rulerR (n : ℕ) : ℕ :=\n  1 + padicValNat 2 n\n\n-- Source (Corollary 7): O_a(n) = sum of a-th powers of the odd positive divisors of n.\ndef oddDivPowSum (a n : ℕ) : ℚ :=\n  ∑ d ∈ n.divisors.filter Odd, ((d : ℚ) ^ a)\n\n-- Source (Corollary 7): E_a(n) = sum of a-th powers of the even positive divisors of n.\ndef evenDivPowSum (a n : ℕ) : ℚ :=\n  ∑ d ∈ n.divisors.filter Even, ((d : ℚ) ^ a)\n\n-- Source (Corollary 7): Q_a(n) = (O_a(n) + E_a(n)) / O_a(n).\nnoncomputable def divQ (a n : ℕ) : ℚ :=\n  (oddDivPowSum a n + evenDivPowSum a n) / oddDivPowSum a n\n\ndef wishpool_target_prop : Prop :=\n  -- divisor formula and integrality\n  (∀ a n : ℕ, 1 ≤ n →\n    divQ a n = ∑ u ∈ Finset.range (padicValNat 2 n + 1), (2 : ℚ) ^ (a * u) ∧\n    evenDivPowSum a n / oddDivPowSum a n =\n      ∑ u ∈ Finset.Icc 1 (padicValNat 2 n), (2 : ℚ) ^ (a * u) ∧\n    (∃ z : ℤ, divQ a n = z) ∧ (∃ z : ℤ, evenDivPowSum a n / oddDivPowSum a n = z)) ∧\n  -- same palindromic factors as R, at the same positions\n  (∀ a i L : ℕ, 1 ≤ i →\n    ((∀ t, t < L → divQ a (i + t) = divQ a (i + (L - 1 - t))) ↔\n      (∀ t, t < L → rulerR (i + t) = rulerR (i + (L - 1 - t))))) ∧\n  -- shortest nontrivial palindrome of Q_a starting at j ≥ 1\n  (∀ a j : ℕ, 1 ≤ j →\n    IsLeast {L : ℕ | 2 ≤ L ∧ ∀ t, t < L → divQ a (j + t) = divQ a (j + (L - 1 - t))}\n      (2 ^ (padicValNat 2 j + 1) + 1)) ∧\n  -- A296306 = Q_2\n  (∀ n : ℕ, 1 ≤ n → divQ 2 n = ((4 : ℚ) ^ rulerR n - 1) / 3) ∧\n  -- its distinct values, with first occurrences\n  ({q : ℚ | ∃ n : ℕ, 1 ≤ n ∧ divQ 2 n = q} =\n    {q : ℚ | ∃ h : ℕ, 1 ≤ h ∧ q = ((4 : ℚ) ^ h - 1) / 3}) ∧\n  (∀ h : ℕ, 1 ≤ h →\n    divQ 2 (2 ^ (h - 1)) = ((4 : ℚ) ^ h - 1) / 3 ∧\n    ∀ n : ℕ, 1 ≤ n → n < 2 ^ (h - 1) → divQ 2 n ≠ ((4 : ℚ) ^ h - 1) / 3) ∧\n  -- prefix of length 2^h - 1 is palindromic\n  (∀ h : ℕ, 1 ≤ h →\n    ∀ t, t < 2 ^ h - 1 → divQ 2 (1 + t) = divQ 2 (2 ^ h - 1 - t)) ∧\n  -- prefix sums\n  (∀ h : ℕ, 1 ≤ h →\n    ∑ n ∈ Finset.Icc 1 (2 ^ h - 1), divQ 2 n =\n      (((2 : ℚ) ^ h - 1) * ((2 : ℚ) ^ (h + 1) - 1)) / 3)\n",
+   "target_sha256": "3519540746c86d1c964e05d3691ed0f330e557172c1e0a7dfd9763c4631f0e12",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3519540746c86d1c964e05d3691ed0f330e557172c1e0a7dfd9763c4631f0e12",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:45:25.340607541Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n\\ge1$ and $a\\ge0$: $O_a(n)=\\sum_{d\\mid n,\\ d\\text{ odd}}d^a$, $E_a(n)=\\sum_{d\\mid n,\\ d\\text{ even}}d^a$, and $Q_a(n)=(O_a(n)+E_a(n))/O_a(n)$. $R(n)=1+\\nu_2(n)$. A296306 is $\\sigma_2(n)/(\\text{sum of squares of odd divisors})=Q_2(n)$. A \"nontrivial\" palindrome has length $\\ge2$.",
+     "domains": "$a\\in\\mathbb N_0$, $n,j\\ge1$, $h\\ge1$. The quotients are rational numbers.",
+     "quantifiers": "For all $a\\ge0$ and $n\\ge1$: the two divisor formulas hold and both quotients are integers. For all $a$, every start $i\\ge1$ and every length $L$: $Q_a(i..i+L-1)$ is a palindrome iff $R(i..i+L-1)$ is. For all $a$ and $j\\ge1$: the least $L\\ge2$ with a $Q_a$-palindrome of length $L$ at $j$ is $2^{\\nu_2(j)+1}+1$. Then the A296306 facts for $Q_2$: the formula $Q_2(n)=(4^{R(n)}-1)/3$; the value set is $\\{(4^h-1)/3:h\\ge1\\}$; for each $h\\ge1$ the value $(4^h-1)/3$ is first attained at $2^{h-1}$; for each $h\\ge1$ the prefix of length $2^h-1$ is a palindrome and has the stated sum.",
+     "assumptions": "$n\\ge1$, $a\\ge0$, $j\\ge1$, $h\\ge1$ as stated. There are no other hypotheses.",
+     "conclusions": "$Q_a(n)=\\sum_{u=0}^{\\nu_2(n)}2^{au}$ and $E_a(n)/O_a(n)=\\sum_{u=1}^{\\nu_2(n)}2^{au}$, both integers. $Q_a$ has the same palindromic factors as $R$ at the same positions, and its shortest nontrivial palindrome starting at $j$ has length $2^{\\nu_2(j)+1}+1$. $Q_2(n)=(4^{R(n)}-1)/3$. The distinct values of $Q_2$ are $(4^h-1)/3$ ($h\\ge1$), each first attained at $2^{h-1}$. The prefix of length $2^h-1$ is palindromic, and $\\sum_{n=1}^{2^h-1}Q_2(n)=(2^h-1)(2^{h+1}-1)/3$.",
+     "boundaries": "$a=0$ is included: $Q_0(n)=\\nu_2(n)+1=R(n)$. $t=0$ (odd $n$) gives $Q_a=1$ and $E_a/O_a=0$, an empty sum. $h=1$ gives value 1 at position 1, the prefix of length 1, and sum 1.",
+     "nonvacuity": "All ranges are nonempty. For example $Q_2(2)=5=(4^2-1)/3$, and for $h=2$ the prefix $1,5,1$ is a palindrome with sum $7=3\\cdot7/3$.",
+     "why_useful": "It settles all four of Ianakiev's 2020 conjectures in A296306 and the divisor-power conjecture in A001511. It shows that the shortest-palindrome minima transfer to every $Q_a$, a consequence the note says neither entry posed.",
+     "prerequisites": "The divisor structure $d=2^ue$ with $e\\mid v$ odd. Corollary 4 (radius criterion) and Theorem 1's minimum for $R$ (the start-$j$ form). Strict monotonicity of $t\\mapsto\\sum_{u\\le t}2^{au}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Divisor-power quotients share the ruler word's palindromes; Ianakiev's A296306 assertions",
+     "statement": "For $n\\ge1$ and $a\\ge0$ let $O_a(n)$ and $E_a(n)$ be the sums of $d^a$ over the odd, respectively even, positive divisors $d$ of $n$, and $Q_a(n)=(O_a(n)+E_a(n))/O_a(n)$. With $t=\\nu_2(n)$: $Q_a(n)=\\sum_{u=0}^t2^{au}$ and $E_a(n)/O_a(n)=\\sum_{u=1}^t2^{au}$, so both are integers. For every $a\\ge0$, $Q_a$ has exactly the same palindromic factors as $R(n)=1+\\nu_2(n)$, at the same positions; hence its shortest nontrivial palindrome (length $\\ge2$) starting at $j\\ge1$ has length $2^{\\nu_2(j)+1}+1$. In particular A296306 is $Q_2(n)=(4^{R(n)}-1)/3$; its distinct values are $(4^h-1)/3$ ($h\\ge1$), first attained at $n=2^{h-1}$; its prefix of length $2^h-1$ is a palindrome; and $\\sum_{n=1}^{2^h-1}Q_2(n)=(2^h-1)(2^{h+1}-1)/3$ for $h\\ge1$.",
+     "motivation": "Ianakiev posed several conjectures in OEIS A296306 (and a divisor-power conjecture in A001511). The note shows they follow from a single divisor formula, and that the shortest-palindrome minima transfer to every $Q_a$, which neither entry posed.",
+     "credit": "Proved by Ma and Zhang. The divisor formula is Hasler's 2020 answer to A296306 Conjecture 1; Fried (2025) proved the even/odd form independently. Radcliffe's 2017 formula implies Conjecture 2. Hasler answered Conjectures 1 and 3, and Bala (2026) answered Conjecture 4. The transfer of the shortest-palindrome minimum to every $Q_a$ is new in the note.",
+     "contribution": "Writing $d=2^ue$ with $e$ an odd divisor of the odd part of $n$ gives the geometric-sum formula for $Q_a$. Since $t\\mapsto\\sum_{u\\le t}2^{au}$ is strictly increasing, $Q_a(n)$ determines $\\nu_2(n)$, so equalities of $Q_a$ values are equalities of $R$ values and the palindromes coincide. The shortest-palindrome length then follows from the $R$ case, and the A296306 facts are the case $a=2$."
+    },
+    "zh": {
+     "title": "除数幂商与标尺词有相同的回文；Ianakiev 关于 A296306 的断言",
+     "statement": "对 $n\\ge1$ 与 $a\\ge0$，令 $O_a(n)$、$E_a(n)$ 分别为 $n$ 的奇、偶正因子 $d$ 的 $d^a$ 之和，$Q_a(n)=(O_a(n)+E_a(n))/O_a(n)$。记 $t=\\nu_2(n)$，则 $Q_a(n)=\\sum_{u=0}^t2^{au}$，$E_a(n)/O_a(n)=\\sum_{u=1}^t2^{au}$，二者均为整数。对每个 $a\\ge0$，$Q_a$ 与 $R(n)=1+\\nu_2(n)$ 在相同位置有完全相同的回文因子；因此从 $j\\ge1$ 起的最短非平凡回文（长度 $\\ge2$）长度为 $2^{\\nu_2(j)+1}+1$。特别地，A296306 即 $Q_2(n)=(4^{R(n)}-1)/3$；其不同取值为 $(4^h-1)/3$（$h\\ge1$），首次出现于 $n=2^{h-1}$；其长度为 $2^h-1$ 的前缀是回文；且对 $h\\ge1$ 有 $\\sum_{n=1}^{2^h-1}Q_2(n)=(2^h-1)(2^{h+1}-1)/3$。",
+     "motivation": "Ianakiev 在 OEIS A296306 中提出了若干猜想（并在 A001511 中提出一个除数幂猜想）。本文表明它们都源于同一个除数公式，并且最短回文的最小值可推广到每个 $Q_a$，而这是两个条目都未提出的。",
+     "credit": "由 Ma 与 Zhang 证明。除数公式是 Hasler 2020 年对 A296306 猜想 1 的回答；Fried（2025）独立证明了偶/奇形式。Radcliffe 2017 年的公式蕴含猜想 2。Hasler 回答了猜想 1 与 3，Bala（2026）回答了猜想 4。最短回文最小值向每个 $Q_a$ 的推广是本文新结果。",
+     "contribution": "将因子写成 $d=2^ue$（$e$ 为 $n$ 奇部分的因子）即得 $Q_a$ 的等比和公式。由于 $t\\mapsto\\sum_{u\\le t}2^{au}$ 严格递增，$Q_a(n)$ 决定 $\\nu_2(n)$，故 $Q_a$ 取值相等等价于 $R$ 取值相等，回文因而一致。最短回文长度由 $R$ 的情形得出，A296306 的各项事实即 $a=2$ 的特例。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines the divisor formula with the palindrome classification and the minimum for $R$, and has many separate sub-claims.",
+     "zh": "它结合了除数公式、回文分类与 $R$ 的最小值，且包含许多独立子命题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-08ed7081d1ff8ccbc63fe702"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-38f4ac6140d57fc7704c8546"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "O_a and E_a are the ℚ-valued sums of d^a over the odd and even divisors of n, and Q_a=(O_a+E_a)/O_a exactly as in Corollary 7. O_a(n) ≥ 1 for n ≥ 1, so the quotient is never 0 by accident. The statement then covers every assertion of the corollary, for all a ≥ 0: both divisor formulas, with range(t+1) for u=0..t and Icc 1 t for u=1..t; integrality of both quotients; the same palindromic factors as R at every start i ≥ 1 and every length L; and the shortest nontrivial palindrome starting at j ≥ 1 (IsLeast over L ≥ 2, value 2^{ν₂(j)+1}+1). The A296306 part has the formula Q_2=(4^{R(n)}-1)/3 and the value set {(4^h-1)/3 : h ≥ 1}. The first attainment at 2^{h-1} is stated as the value holding there and at no smaller positive n. The palindromic prefix of length 2^h-1 is encoded as Q(1+t)=Q(2^h-1-t), which is the correct reflection of positions 1..2^h-1. The prefix sum over Icc 1 (2^h-1) is stated as written. A296306 is identified with Q_2 by definition, which is what the source asserts. Its boundary cases a=0, odd n and h=1 are all included, as in the source."
+   },
+   "provenance": {
+    "whole_key": "a4bc95afdd4a83dedbe1836026eb6f6a769d0a523d7a6d591efe135db79715df",
+    "child_key": "a932b2f1467d2f1fe15dc0c4c0c7ad6fe7f54497a9ab622a52ecddd3e8d27966",
+    "whole_proposal_sha256": "14e8e955b02fc7e54fe09b4a14044fba56762ba283ebc3bd15e2c28bf15747ec",
+    "whole_audit_sha256": "ecc3d7ddd5c6a87387310835288d55f1c1b29873aba6ccfe1cbebf4c5219ba95",
+    "proposal_sha256": "000785d411d9b0aae5060b8203de80548f7516f51befe3f973318d6ea6d11925",
+    "audit_sha256": "f09972d96817325a8615a751b0ea0f96362e6c166f7dc23fd48911caf5c09f18"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "Occurrence classes, counts and densities of the values of P",
+   "reason": "trivial_specialization_of:c1 — the proof applies the formula P(i)=2^{nu_2(i-1)+1}+1 and counts integers of a given 2-adic valuation."
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Ruler-sequence facts: Adamson prefix palindrome, occurrence classes, sum 2N-s_2(N), g.f., mex description, square-free lexicographic minimality, curling numbers",
+   "reason": "known_cited_result — the note reproves, with attribution, statements recorded in OEIS A001511 (Adamson 2008, Sigrist-Song 2022, Tolunsky 2023, Kimberling 2013, Shannon 2026). Guay-Paquet and Shallit (2009, Section 5) proved square-freeness and lexicographic minimality earlier, and Berera et al. (2022) followed."
+  },
+  {
+   "claims": [
+    "s7"
+   ],
+   "title": "Generating functions, recurrences, partial sums, e.g.f. and completeness of A094373",
+   "reason": "known_cited_result — the closed form and completeness are Jackson's (2012) comment in A094373. The remaining identities are routine substitutions into the closed form A(m)=2^{m-1}+1, which the note treats as part of the definition."
+  },
+  {
+   "claims": [
+    "s8"
+   ],
+   "title": "Binomial transform, OEIS array encodings and continued fraction G(k) for A094373",
+   "reason": "known_cited_result — these are formulas and encodings already recorded in A094373 and the cross-referenced entries (A135225, A198069, A152977, A238016), verified routinely from the closed form. The array identifications depend on external OEIS definitions that the source does not state self-containedly."
+  },
+  {
+   "claims": [
+    "s9"
+   ],
+   "title": "Zudilin generating function, Ryde recursion and Cloitre jump condition for A007843",
+   "reason": "known_cited_result — the note reproves, with attribution, statements recorded in OEIS A007843 by Zudilin, Ryde and Cloitre. They follow directly from Lemma 2 (c2) and the identity V(2r)=2r-s_2(r)."
+  }
+ ]
+}

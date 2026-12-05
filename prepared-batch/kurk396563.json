@@ -1,0 +1,681 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kurk396563",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24731145-corrected-formulas-and-integer-exponents-for-amdeberhan-ekhad-2022-kurkov-s",
+  "revision": "6072d81f6e95638cf445fda8a162ca1310293500",
+  "tree": "703278ef6a0d9277f99a97dea6c37a514eb5fad3"
+ },
+ "archive_sha256": "ed4a98924bc8e3d3dc25b3302f5f79870f0500f8e4b20a000714a412edee476a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24731145\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24731146\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18514, \"sha256\": \"ed4a98924bc8e3d3dc25b3302f5f79870f0500f8e4b20a000714a412edee476a\", \"url\": \"/api/v1/collected-papers/kurk396563/files/source?version=2\"}, \"work\": \"kurk396563\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-e07d817692f19b145e8f00ff",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 2044..2106 sha256 724f20b34a954021b2cb9f76159085f59d706977919762094e949af2cb694e36; quote_2: bytes 3685..4120 sha256 642ef748336e4ecd88b19e98c131d9b245105ab34cfe523de8ff610f20b8eed4"
+   },
+   "lean": "import Mathlib\n\n-- B(n,k,m) = det[ stir(n+m+i, n+j) ]_{1 ≤ i,j ≤ k}, eq. (minor) of note.tex,\n-- with unsigned Stirling numbers of the first kind (Mathlib `Nat.stirlingFirst`).\n-- Indices i,j : Fin k are 0-based, so the 1-based index is `i.val + 1`.\ndef kurkovB (n k m : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin k =>\n    ((Nat.stirlingFirst (n + m + (i.val + 1)) (n + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- Rectangular Schur polynomial s_{(k^m)}(1,2,...,N) via the bialternant formula\n-- (note.tex cites the bialternant description, Tamvakis §3):\n-- s_λ(x_1..x_N) = det[x_i^{λ_j + N - j}] / det[x_i^{N - j}], with x_i = i and\n-- λ = (k^m) = (k,...,k,0,...,0) (m parts equal to k). Used only with m ≤ N.\nnoncomputable def schurRectNat (k m N : ℕ) : ℚ :=\n  (Matrix.of fun i j : Fin N =>\n      ((i.val + 1 : ℕ) : ℚ) ^ ((if j.val < m then k else 0) + (N - 1 - j.val))).det /\n  (Matrix.of fun i j : Fin N => ((i.val + 1 : ℕ) : ℚ) ^ (N - 1 - j.val)).det\n\n-- The nested sum (eq. (sum)) with the exponent n+k replaced by an integer a\n-- (this is F(n,m;a) of note.tex, Section 3). Chains n ≥ j_1 ≥ ... ≥ j_m ≥ 0 are\n-- functions j : Fin m → Fin (n+1) that are antitone; t = t.val + 1 is 1-based.\n--   (n+t-1)_{j_t}  = Nat.descFactorial (n + t.val) j_t\n--   n - j_t + t    = n - j_t + t.val + 1  (computed in ℚ, always ≥ 1)\n--   (j_t + m - t)! = (j_t + (m - 1 - t.val))!  (t.val < m, no truncation)\nnoncomputable def kurkovF (n m : ℕ) (a : ℤ) : ℚ :=\n  (1 / ∏ i : Fin m, (((n + i.val).factorial : ℕ) : ℚ)) *\n  ∑ j ∈ (Finset.univ.filter\n      (fun j : Fin m → Fin (n + 1) => ∀ q p : Fin m, q ≤ p → j p ≤ j q)),\n    (-1 : ℚ) ^ (∑ t : Fin m, (j t).val) *\n    (∏ q : Fin m, ∏ p : Fin m,\n      if q < p then (((j q).val : ℚ) - (j p).val + p.val - q.val) ^ 2 else 1) *\n    ∏ t : Fin m,\n      (((Nat.descFactorial (n + t.val) (j t).val : ℕ) : ℚ) *\n        ((n : ℚ) - (j t).val + t.val + 1) ^ a /\n        ((((j t).val + (m - 1 - t.val)).factorial : ℕ) : ℚ))\n\n-- Theorem 1 (thm:main): for all n,k ≥ 0 and m ≥ 1 (and also m = 0),\n-- B(n,k,m) = s_{(k^m)}(1,...,n+m) = the nested sum with exponent n+k.\ndef wishpool_target_prop : Prop :=\n  ∀ n k m : ℕ,\n    ((kurkovB n k m : ℤ) : ℚ) = schurRectNat k m (n + m) ∧\n    ((kurkovB n k m : ℤ) : ℚ) = kurkovF n m ((n + k : ℕ) : ℤ)\n",
+   "target_sha256": "eaaec47a0e0fc5e5ed12a1061e1ce0ee47dc863fb76173f4c9551706bfced881",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "eaaec47a0e0fc5e5ed12a1061e1ce0ee47dc863fb76173f4c9551706bfced881",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:02.053618685Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\stir ab$ is the unsigned Stirling number of the first kind ($z(z+1)\\cdots(z+a-1)=\\sum_b\\stir ab z^b$). $B(n,k,m)=\\det[\\stir{n+m+i}{n+j}]_{1\\le i,j\\le k}$ (empty determinant $=1$). $(a)_{\\underline r}=a!/(a-r)!$ for $0\\le r\\le a$. $s_{(k^m)}(x_1,\\ldots,x_N)$ is the Schur polynomial of the rectangle with $m$ rows of length $k$; we use the bialternant definition $s_\\lambda=\\det[x_i^{\\lambda_j+N-j}]/\\det[x_i^{N-j}]$, $\\lambda=(k,\\ldots,k,0,\\ldots,0)$ with $m$ parts $k$, which the note cites (Tamvakis).",
+     "domains": "$n,k,m\\in\\mathbb N$; $N=n+m$; chain indices $j_t\\in\\{0,\\ldots,n\\}$; all values compared in $\\mathbb Q$ (B is an integer).",
+     "quantifiers": "For all $n\\ge0$, $k\\ge0$, $m\\ge0$ (the source states $m\\ge1$ and adds that the identities also hold at $m=0$): both equalities hold.",
+     "assumptions": "None beyond $n,k\\ge0$, $m\\ge1$ (and the extension to $m=0$ stated in the source).",
+     "conclusions": "$B(n,k,m)=s_{(k^m)}(1,2,\\ldots,n+m)$ and $B(n,k,m)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{n+k}}{(j_t+m-t)!}$.",
+     "boundaries": "$k=0$: $B=1$ (empty determinant). $m=0$: B is lower unitriangular, Schur of empty partition is 1, sum has a single empty chain; included. $n=0$: only chain $j\\equiv0$.",
+     "nonvacuity": "No hypotheses beyond natural-number ranges; e.g. the note checks $A(1,k)=B(1,k,2)=3\\cdot6^k-3\\cdot3^k+2^k$ and 245 triples exactly.",
+     "why_useful": "Proves Kurkov's OEIS A396563 FORMULA conjecture (revision 15) in full generality and gives the Schur interpretation underlying all other results in the note.",
+     "prerequisites": "Merca (2014) Theorem 2.1 (determinant to fixed alphabet), dual Jacobi–Trudi identity, bialternant formula and its Laplace (subset) expansion, Vandermonde factorization."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's A396563 conjecture: Stirling minor, rectangular Schur value, nested chain sum",
+     "statement": "Let $\\left[{a\\atop b}\\right]$ be the unsigned Stirling numbers of the first kind ($z(z+1)\\cdots(z+a-1)=\\sum_b\\left[{a\\atop b}\\right]z^b$), and $B(n,k,m)=\\det\\left[\\left[{n+m+i\\atop n+j}\\right]\\right]_{1\\le i,j\\le k}$ (empty determinant $=1$). Let $s_{(k^m)}$ be the Schur polynomial of the rectangle with $m$ rows of length $k$ (bialternant definition) and $(a)_{\\underline r}=a!/(a-r)!$. Then for all $n,k\\ge0$, $m\\ge1$ (also $m=0$), with $N=n+m$: $B(n,k,m)=s_{(k^m)}(1,2,\\ldots,N)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{n+k}}{(j_t+m-t)!}.$",
+     "motivation": "The minors of the Stirling-number matrix are natural objects (Merca, Amdeberhan–Ekhad), and Kurkov conjectured in OEIS A396563 a closed nested-sum formula for them. The note proves it and identifies the minor as a Schur polynomial value.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The Schur evaluation builds on Merca (2014, Theorem 2.1) and Amdeberhan–Ekhad (2022, Theorem 2); the nested-sum formula is M. Kurkov's conjecture in OEIS A396563 (revision 15).",
+     "contribution": "The determinant is first converted to a Schur polynomial on the alphabet $1,\\ldots,n+m$ (Merca, dual Jacobi–Trudi). The bialternant formula is then expanded over subsets by Laplace expansion and the Vandermonde factor is squared. Finally the subset sum is rewritten as the chain sum over $n\\ge j_1\\ge\\cdots\\ge j_m\\ge0$."
+    },
+    "zh": {
+     "title": "Kurkov 的 A396563 猜想:Stirling 子式、矩形 Schur 值与嵌套链和",
+     "statement": "设 $\\left[{a\\atop b}\\right]$ 为第一类无符号 Stirling 数($z(z+1)\\cdots(z+a-1)=\\sum_b\\left[{a\\atop b}\\right]z^b$),$B(n,k,m)=\\det\\left[\\left[{n+m+i\\atop n+j}\\right]\\right]_{1\\le i,j\\le k}$(空行列式为 $1$)。设 $s_{(k^m)}$ 为 $m$ 行、每行长 $k$ 的矩形的 Schur 多项式(双交错式定义),$(a)_{\\underline r}=a!/(a-r)!$。则对所有 $n,k\\ge0$、$m\\ge1$(亦含 $m=0$),令 $N=n+m$:$B(n,k,m)=s_{(k^m)}(1,2,\\ldots,N)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{n+k}}{(j_t+m-t)!}$。",
+     "motivation": "Stirling 数矩阵的子式是自然的研究对象(Merca、Amdeberhan–Ekhad),Kurkov 在 OEIS A396563 中猜想了其嵌套和的闭式。本文证明该猜想,并将子式等同于 Schur 多项式的取值。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。Schur 取值基于 Merca(2014,定理 2.1)与 Amdeberhan–Ekhad(2022,定理 2);嵌套和公式是 M. Kurkov 在 OEIS A396563(第 15 版)中的猜想。",
+     "contribution": "先将行列式化为字母表 $1,\\ldots,n+m$ 上的 Schur 多项式(Merca,对偶 Jacobi–Trudi)。再对双交错式作子集 Laplace 展开并将 Vandermonde 因子平方,最后把子集和改写为关于 $n\\ge j_1\\ge\\cdots\\ge j_m\\ge0$ 的链和。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the paper's headline result and a self-contained statement with only classical definitions, so it is the natural entry point.",
+     "zh": "这是本文的主要结果,陈述自足且只用经典定义,是最自然的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "kurkovB is det over Fin k of Nat.stirlingFirst (n+m+(i+1)) (n+(j+1)), which is exactly eq. (minor) with 1-based indices; Mathlib's stirlingFirst is the unsigned first-kind number (recurrence s(n+1,k+1)=n s(n,k+1)+s(n,k)), matching the source's rising-factorial definition. schurRectNat is the standard bialternant det[x_i^{λ_j+N-1-j}]/det[x_i^{N-1-j}] with λ=(k^m) and x_i=i+1. Since m ≤ N=n+m always, the ℕ subtraction N-1-j is exact for j<N. In kurkovF the antitone Fin m → Fin (n+1) filter is the chain domain n ≥ j_1 ≥ … ≥ j_m ≥ 0. With t=t.val+1, descFactorial (n+t.val) j_t is (n+t-1)_{j_t}, the base is n-j_t+t (computed in ℚ), and the factorial is (j_t+m-t)!. The prefactor is 1/∏_{i<m}(n+i)!, the sign is (-1)^{∑j_t}, and the squared product runs over q<p. Quantifying over all m ≥ 0 is faithful, because the source states explicitly that the identities also hold at m=0. In that case both sides equal 1: the matrix is unitriangular, the Schur polynomial of the empty partition is 1, and the sum has a single empty chain."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "c1e65a79ba2f11d14007c3f12a0505b1bf6104fcfea36eb7763d87b8c5df27e6",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "d9a039b137f89c2ea28335b0f45a6b439b892af6e65d23b0b18d5d61012dc485",
+    "audit_sha256": "39bf89e72823c07d4916942ec482357dad6c0202bb7cb6b9e50cc89edaf3fe85"
+   }
+  },
+  {
+   "id": "direct-6a20354108eb18c166fcd22e",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 7033..7104 sha256 1bfc71c1dde254d3167368ba22e668a4a3a882fb1d4ccca3f7763d819bbfddd5; quote_2: bytes 7491..7870 sha256 3585f3f0d30920e5b34a58ce9ea9284f121994d79294953692fe3c01c240fd7a"
+   },
+   "lean": "import Mathlib\n\n-- β_r(A,b) = det[ stir(A+i, b+j) ]_{1 ≤ i,j ≤ r} (as in Amdeberhan–Ekhad,\n-- note.tex Section 2), unsigned Stirling numbers of the first kind.\ndef aeBeta (r A b : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin r =>\n    ((Nat.stirlingFirst (A + (i.val + 1)) (b + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- Corrected weight  Ã_i = (-1)^{N-i} i^N / N! * binom(N,i)  (Corollary cor:weights).\n-- Used only for 1 ≤ i ≤ N, so the natural subtraction N - i is exact.\nnoncomputable def corrWeight (N i : ℕ) : ℚ :=\n  (-1 : ℚ) ^ (N - i) * ((i : ℚ) ^ N / (N.factorial : ℚ)) * (N.choose i : ℚ)\n\n-- Corollary (cor:weights): for a ≥ 1, b, r ≥ 0, N = a+b,\n-- (i) Ã_i = i^{N-1}/P'(i) with P(z) = ∏_{j=1}^N (z - j), for 1 ≤ i ≤ N\n--     (P'(i) = ∏_{j ∈ [1,N], j ≠ i} (i - j));\n-- (ii) β_r(a+b,b) = (-1)^{binom(a,2)} ∑_{i_1<...<i_a in [1,N]}\n--        ∏_{u<v} (i_v - i_u)^2 ∏_t Ã_{i_t} i_t^{r-a+1},\n--     where the exponent r-a+1 is an integer (possibly negative), i_t ≥ 1.\ndef wishpool_target_prop : Prop :=\n  ∀ a b r : ℕ, 1 ≤ a →\n    (∀ i ∈ Finset.Icc 1 (a + b),\n      corrWeight (a + b) i =\n        (i : ℚ) ^ (a + b - 1) /\n          ∏ j ∈ (Finset.Icc 1 (a + b)).erase i, ((i : ℚ) - (j : ℚ))) ∧\n    ((aeBeta r (a + b) b : ℤ) : ℚ) =\n      (-1 : ℚ) ^ (a.choose 2) *\n        ∑ S ∈ (Finset.Icc 1 (a + b)).powersetCard a,\n          (∏ u ∈ S, ∏ v ∈ S, if u < v then ((v : ℚ) - (u : ℚ)) ^ 2 else 1) *\n          ∏ i ∈ S, (corrWeight (a + b) i * (i : ℚ) ^ ((r : ℤ) - (a : ℤ) + 1))\n",
+   "target_sha256": "b061a248b529a4d06ef359662c0b08a62b545ddd808ad617d8203c7689fc8dd0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b061a248b529a4d06ef359662c0b08a62b545ddd808ad617d8203c7689fc8dd0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:11.919574178Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\beta_r(A,b)=\\det[\\stir{A+i}{b+j}]_{1\\le i,j\\le r}$ (unsigned first-kind Stirling numbers, empty determinant 1). $\\widetilde A_i=(-1)^{N-i}\\frac{i^N}{N!}\\binom Ni$ for $1\\le i\\le N$; $P(z)=\\prod_{j=1}^N(z-j)$, so $P'(i)=\\prod_{j\\ne i}(i-j)$.",
+     "domains": "$a,b,r\\in\\mathbb N$, $N=a+b$; subsets $\\{i_1<\\cdots<i_a\\}\\subseteq\\{1,\\ldots,N\\}$; values in $\\mathbb Q$; the exponent $r-a+1\\in\\mathbb Z$ may be negative (bases $i_t\\ge1$).",
+     "quantifiers": "For all $a\\ge1$, $b\\ge0$, $r\\ge0$: (i) for all $1\\le i\\le N$, $\\widetilde A_i=i^{N-1}/P'(i)$; (ii) the subset identity.",
+     "assumptions": "$a\\ge1$, $b,r\\ge0$.",
+     "conclusions": "$\\widetilde A_i=i^{N-1}/P'(i)$ for $1\\le i\\le N$, and $\\beta_r(a+b,b)=(-1)^{\\binom a2}\\sum_{1\\le i_1<\\cdots<i_a\\le N}\\prod_{u<v}(i_v-i_u)^2\\prod_{t=1}^a\\widetilde A_{i_t}i_t^{r-a+1}$.",
+     "boundaries": "$r=0$: $\\beta_0=1$ (empty determinant), covered by the source's remark. $b=0$: only the full subset. Negative exponent $r-a+1$ allowed.",
+     "nonvacuity": "At $(a,b,r)=(1,1,1)$ the source computes weights $-1,2$ and $-1+2\\cdot2=3=\\beta_1(2,1)=\\stir32$.",
+     "why_useful": "Corrects Amdeberhan–Ekhad (2022) Theorem 3, whose printed weights use $a$ instead of $N=a+b$ and give the wrong value 1 at $(1,1,1)$; identifies the corrected formula with the literal A396563 sum.",
+     "prerequisites": "Equation (vandermonde) of the proof of Theorem 1 with $(m,n,k)=(a,b,r)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected Amdeberhan–Ekhad subset formula with weights on the full alphabet",
+     "statement": "For $a\\ge1$, $b,r\\ge0$, $N=a+b$, put $\\beta_r(A,b)=\\det\\left[\\left[{A+i\\atop b+j}\\right]\\right]_{1\\le i,j\\le r}$ (unsigned first-kind Stirling numbers, empty determinant $1$), $P(z)=\\prod_{j=1}^N(z-j)$ and $\\widetilde A_i=(-1)^{N-i}\\frac{i^N}{N!}\\binom Ni$ for $1\\le i\\le N$. Then (i) $\\widetilde A_i=i^{N-1}/P'(i)$, and (ii) $\\beta_r(a+b,b)=(-1)^{\\binom a2}\\sum_{1\\le i_1<\\cdots<i_a\\le N}\\prod_{u<v}(i_v-i_u)^2\\prod_{t=1}^a\\widetilde A_{i_t}\\,i_t^{\\,r-a+1}$ (the exponent $r-a+1$ may be negative).",
+     "motivation": "Amdeberhan–Ekhad's printed subset formula gives a wrong value already at $(a,b,r)=(1,1,1)$; the corrected weights are needed to match the literal A396563 sum.",
+     "credit": "Correction and proof by Ma and Zhang; the original (misprinted) statement is Amdeberhan–Ekhad (2022), Theorem 3.",
+     "contribution": "The weights are rewritten as $i^{N-1}/P'(i)$. The subset identity follows from the Vandermonde-square expansion used in the proof of the main theorem, with $(m,n,k)=(a,b,r)$. The source checks it at $(1,1,1)$: $-1+2\\cdot2=3=\\left[{3\\atop2}\\right]$."
+    },
+    "zh": {
+     "title": "修正的 Amdeberhan–Ekhad 子集公式(权重取在完整字母表上)",
+     "statement": "设 $a\\ge1$,$b,r\\ge0$,$N=a+b$,记 $\\beta_r(A,b)=\\det\\left[\\left[{A+i\\atop b+j}\\right]\\right]_{1\\le i,j\\le r}$(第一类无符号 Stirling 数,空行列式为 $1$),$P(z)=\\prod_{j=1}^N(z-j)$,$\\widetilde A_i=(-1)^{N-i}\\frac{i^N}{N!}\\binom Ni$($1\\le i\\le N$)。则 (i) $\\widetilde A_i=i^{N-1}/P'(i)$;(ii) $\\beta_r(a+b,b)=(-1)^{\\binom a2}\\sum_{1\\le i_1<\\cdots<i_a\\le N}\\prod_{u<v}(i_v-i_u)^2\\prod_{t=1}^a\\widetilde A_{i_t}\\,i_t^{\\,r-a+1}$(指数 $r-a+1$ 可为负)。",
+     "motivation": "Amdeberhan–Ekhad 印出的子集公式在 $(a,b,r)=(1,1,1)$ 处就给出错误的值;需要修正后的权重才能与 A396563 的原始和式吻合。",
+     "credit": "由 Ma 与 Zhang 修正并证明;原(印刷有误的)陈述见 Amdeberhan–Ekhad(2022,定理 3)。",
+     "contribution": "把权重改写为 $i^{N-1}/P'(i)$。子集恒等式来自主定理证明中的 Vandermonde 平方展开,取 $(m,n,k)=(a,b,r)$。原文在 $(1,1,1)$ 处验证:$-1+2\\cdot2=3=\\left[{3\\atop2}\\right]$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a corrected form of a published formula and an ingredient of other results, but needs the Vandermonde machinery.",
+     "zh": "它是已发表公式的修正版,也是其他结果的组成部分,但需要 Vandermonde 展开的技巧。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "aeBeta r (a+b) b is det[stir(a+b+i, b+j)]_{1≤i,j≤r}, which is β_r(a+b,b). corrWeight is (-1)^{N-i} i^N/N! · C(N,i). Part (i) encodes P'(i) as ∏_{j∈[1,N]\\{i}}(i-j), which is the derivative of ∏(z-j) at the root i, with exponent N-1 (exact because a ≥ 1). Both sides equal (-1)^{N-i} i^{N-1}/((i-1)!(N-i)!). Part (ii) sums over a-subsets of Icc 1 N, which encode the increasing tuples i_1<…<i_a. It includes the factor ∏_{u<v}(i_v-i_u)^2 and the integer zpow i^{r-a+1}, which matches the source's possibly negative exponent. The hypotheses a ≥ 1, b,r ≥ 0 are the source's. At (1,1,1) the weights are -1 and 2, giving 3 = β_1(2,1), so the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "ca2e0c3f6de45779580e307e4503cb9bae1e832ea7f52ad746afdf29dfc7c486",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "ebdd239092f7d1c0d0bb83dc9c8ae8a2dc5fd979c03c63a7611186f00eee0523",
+    "audit_sha256": "a4c399cb79f4ac0b7d9e7c12ae6182a7e05e3246ac3ad8617036d6db40146089"
+   }
+  },
+  {
+   "id": "direct-09d6b7cdebde0a8cd2668d5f",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 9577..9694 sha256 a01c442001a7fc38908852f867e4d4a0277aab583cbda95d068bda7efff8f8b2; quote_2: bytes 9804..10146 sha256 6d4b43f83089fe0d7c2f651e3e4e99405566cd05679ec14d57c9b91f1258e2d6"
+   },
+   "lean": "import Mathlib\n\n-- Rectangular Schur polynomial s_{(k^m)}(1,2,...,N) via the bialternant formula\n-- (note.tex cites the bialternant description, Tamvakis §3):\n-- s_λ(x_1..x_N) = det[x_i^{λ_j + N - j}] / det[x_i^{N - j}], with x_i = i and\n-- λ = (k^m) = (k,...,k,0,...,0) (m parts equal to k). Used only with m ≤ N.\nnoncomputable def schurRectNat (k m N : ℕ) : ℚ :=\n  (Matrix.of fun i j : Fin N =>\n      ((i.val + 1 : ℕ) : ℚ) ^ ((if j.val < m then k else 0) + (N - 1 - j.val))).det /\n  (Matrix.of fun i j : Fin N => ((i.val + 1 : ℕ) : ℚ) ^ (N - 1 - j.val)).det\n\n-- F(n,m;a): right-hand side of eq. (sum) of note.tex with exponent n+k replaced\n-- by the integer a (Section 3). Chains n ≥ j_1 ≥ ... ≥ j_m ≥ 0 are antitone\n-- j : Fin m → Fin (n+1); t = t.val + 1 is 1-based.\n--   (n+t-1)_{j_t}  = Nat.descFactorial (n + t.val) j_t\n--   n - j_t + t    = n - j_t + t.val + 1  (computed in ℚ, always ≥ 1, so zpow is fine)\n--   (j_t + m - t)! = (j_t + (m - 1 - t.val))!  (t.val < m, no truncation)\nnoncomputable def kurkovF (n m : ℕ) (a : ℤ) : ℚ :=\n  (1 / ∏ i : Fin m, (((n + i.val).factorial : ℕ) : ℚ)) *\n  ∑ j ∈ (Finset.univ.filter\n      (fun j : Fin m → Fin (n + 1) => ∀ q p : Fin m, q ≤ p → j p ≤ j q)),\n    (-1 : ℚ) ^ (∑ t : Fin m, (j t).val) *\n    (∏ q : Fin m, ∏ p : Fin m,\n      if q < p then (((j q).val : ℚ) - (j p).val + p.val - q.val) ^ 2 else 1) *\n    ∏ t : Fin m,\n      (((Nat.descFactorial (n + t.val) (j t).val : ℕ) : ℚ) *\n        ((n : ℚ) - (j t).val + t.val + 1) ^ a /\n        ((((j t).val + (m - 1 - t.val)).factorial : ℕ) : ℚ))\n\n-- Corollary (cor:integer): for n, m ≥ 1, N = n+m, and every integer a:\n--   a ≥ n          ⇒ F(n,m;a) = s_{((a-n)^m)}(1..N)\n--   -m < a < n     ⇒ F(n,m;a) = 0\n--   a = -m-r, r≥0  ⇒ F(n,m;a) = (-1)^{nm} / (N!)^{m+r} * s_{(r^n)}(1..N);\n-- and for n = 0 (m ≥ 1): F(0,m;a) = (m!)^a for every integer a.\ndef wishpool_target_prop : Prop :=\n  (∀ n m : ℕ, 1 ≤ n → 1 ≤ m → ∀ a : ℤ,\n    ((n : ℤ) ≤ a → kurkovF n m a = schurRectNat (a - n).toNat m (n + m)) ∧\n    (-(m : ℤ) < a → a < (n : ℤ) → kurkovF n m a = 0) ∧\n    (∀ r : ℕ, a = -(m : ℤ) - (r : ℤ) →\n      kurkovF n m a =\n        (-1 : ℚ) ^ (n * m) / (((n + m).factorial : ℕ) : ℚ) ^ (m + r) *\n          schurRectNat r n (n + m))) ∧\n  (∀ m : ℕ, 1 ≤ m → ∀ a : ℤ, kurkovF 0 m a = ((m.factorial : ℕ) : ℚ) ^ a)\n",
+   "target_sha256": "a7c75e36d9949823b5b39b3e089d66c77fe393f75544a67c7e41bcf726e36f15",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a7c75e36d9949823b5b39b3e089d66c77fe393f75544a67c7e41bcf726e36f15",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:20.867978164Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(n,m;a)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{q<p}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{a}}{(j_t+m-t)!}$ (eq. (sum) with exponent $a\\in\\mathbb Z$; bases are positive). $s_{(k^m)}(1,\\ldots,N)$: rectangular Schur polynomial, bialternant definition as in c1.",
+     "domains": "$n,m\\in\\mathbb N$, $a\\in\\mathbb Z$, $r\\in\\mathbb N$; values in $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge1$, $m\\ge1$ and all integers $a$: the three case implications; and for all $m\\ge1$ and all integers $a$: $F(0,m;a)=(m!)^a$.",
+     "assumptions": "$n,m\\ge1$ for the three cases; $n=0$ (with $m\\ge1$) for the last statement.",
+     "conclusions": "If $a\\ge n$: $F=s_{((a-n)^m)}(1..N)$. If $-m<a<n$: $F=0$. If $a=-m-r$ with $r\\ge0$: $F=\\frac{(-1)^{nm}}{(N!)^{m+r}}s_{(r^n)}(1..N)$. And $F(0,m;a)=(m!)^a$.",
+     "boundaries": "The three ranges partition $\\mathbb Z$; endpoints $a=n$ (first case, $s_{(0^m)}=1$) and $a=-m$ ($r=0$, third case) included; $n=0$ handled separately because the vanishing interval needs $n\\ge1$.",
+     "nonvacuity": "All hypotheses are satisfiable, e.g. $n=m=1$, $a=0$ gives the vanishing case; the source's checker covers 336 integer-exponent chain cases including 46 with $n=0$.",
+     "why_useful": "Extends the A396563 identity to every integer exponent, giving a vanishing interval and a reciprocal-power family that contains Kurkov's A132393 conjecture.",
+     "prerequisites": "Chain conversion from Theorem 1, bialternant/Laplace expansion (eq. subset), inversion $x\\mapsto x^{-1}$ of the alphabet, rectangular complement identity for Schur polynomials."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Integer-exponent family: Schur values, a vanishing interval, and reciprocal Schur values",
+     "statement": "For $n,m\\ge1$ and $a\\in\\mathbb Z$, let $F(n,m;a)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{a}}{(j_t+m-t)!}$ (the chain sum of c1 with exponent $n+k$ replaced by $a$). With $N=n+m$: $F=s_{((a-n)^m)}(1,\\ldots,N)$ if $a\\ge n$; $F=0$ if $-m<a<n$; and $F=\\frac{(-1)^{nm}}{(N!)^{m+r}}s_{(r^n)}(1,\\ldots,N)$ if $a=-m-r$ with $r\\ge0$. For $n=0$ and $m\\ge1$ instead $F(0,m;a)=(m!)^a$ for every integer $a$.",
+     "motivation": "Kurkov's formula uses the exponent $n+k\\ge n$; allowing every integer exponent shows the full structure, including a vanishing range and a reciprocal-power family.",
+     "credit": "Ma and Zhang.",
+     "contribution": "The chain conversion of the main theorem turns $F$ into a subset sum for a Schur-type bialternant with arbitrary integer power. For $a<n$ the exponent makes the alternant degenerate (vanishing range). For $a\\le -m$ the inversion $x\\mapsto x^{-1}$ of the alphabet and the rectangular complement identity for Schur polynomials give the reciprocal case."
+    },
+    "zh": {
+     "title": "整数指数族:Schur 值、零值区间与倒数 Schur 值",
+     "statement": "对 $n,m\\ge1$ 及 $a\\in\\mathbb Z$,令 $F(n,m;a)=\\frac{1}{\\prod_{i=0}^{m-1}(n+i)!}\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{\\sum_t j_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}(n-j_t+t)^{a}}{(j_t+m-t)!}$(即 c1 中的链和,指数 $n+k$ 换成 $a$)。令 $N=n+m$:若 $a\\ge n$,则 $F=s_{((a-n)^m)}(1,\\ldots,N)$;若 $-m<a<n$,则 $F=0$;若 $a=-m-r$($r\\ge0$),则 $F=\\frac{(-1)^{nm}}{(N!)^{m+r}}s_{(r^n)}(1,\\ldots,N)$。当 $n=0$、$m\\ge1$ 时,对每个整数 $a$ 有 $F(0,m;a)=(m!)^a$。",
+     "motivation": "Kurkov 的公式用到指数 $n+k\\ge n$;允许任意整数指数可揭示完整结构,包括零值区间与倒数幂族。",
+     "credit": "Ma 与 Zhang。",
+     "contribution": "利用主定理的链转换,把 $F$ 化为带任意整数幂的 Schur 型双交错式的子集和。当 $a<n$ 时指数使交错式退化(零值区间)。当 $a\\le -m$ 时,对字母表作 $x\\mapsto x^{-1}$ 并用 Schur 多项式的矩形补恒等式,得到倒数情形。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It generalizes c1 to all integer exponents and needs inversion of the alphabet plus the rectangular complement identity.",
+     "zh": "它把 c1 推广到所有整数指数,需要字母表求逆及矩形补恒等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e07d817692f19b145e8f00ff"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "kurkovF n m a is the right-hand side of eq. (sum) with the exponent replaced by the integer a, using zpow on positive rational bases, which is exactly the source's F(n,m;a). The three cases for n,m ≥ 1 encode the source's cases exactly. Case 1 (a ≥ n) uses schurRectNat (a-n).toNat m N; the toNat is exact under the hypothesis. Case 2 is -m<a<n ⇒ 0. Case 3 is ∀ r, a=-m-r ⇒ ((-1)^{nm}/(N!)^{m+r})·s_{(r^n)}(1..N). The separate n=0 clause, (m!)^a for every integer a with m ≥ 1, is also present. I hand-checked n=m=1, where F=2^a-1: a ≥ 1 gives h_{a-1}(1,2), a=0 gives 0, a=-1 gives -1/2, and a=-2 gives -3/4, all matching. The n=0 clause reduces to (m!)^a because the Vandermonde-square factor cancels the factorial prefactor."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "17b3a27ce2734699f78c4a3acec3525dfa869fbf102fae56fc8c0de99da44b2c",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "3691dd7114121fc27f88cc5683dead7ced0b1c361ef0dc3e3ab0b1bdae7f1f3d",
+    "audit_sha256": "b903b9adef51016cdd766516aa3c5029592960469b0af4f4dde698657b582b0f"
+   }
+  },
+  {
+   "id": "direct-24b058792fde8a683e05be5f",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 11602..11879 sha256 a5aa87733ecb3b2f09f8d83450ad216bbd845f2313cb699ae8d90d5dfca36a5d"
+   },
+   "lean": "import Mathlib\n\n-- B(n,k,m) = det[ stir(n+m+i, n+j) ]_{1 ≤ i,j ≤ k}, eq. (minor) of note.tex,\n-- unsigned Stirling numbers of the first kind; 1-based index = i.val + 1.\ndef kurkovB (n k m : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin k =>\n    ((Nat.stirlingFirst (n + m + (i.val + 1)) (n + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- Corollary (cor:moment): for n,k ≥ 0, m ≥ 1,\n-- B(n,k,m) = (-1)^{binom(m,2)} det[ S(n+k+i+j+1, n+m) ]_{0 ≤ i,j < m},\n-- S = Stirling numbers of the second kind (Mathlib `Nat.stirlingSecond`,\n-- which is 0 when the top is smaller than the bottom, as in the source).\ndef wishpool_target_prop : Prop :=\n  ∀ n k m : ℕ, 1 ≤ m →\n    kurkovB n k m =\n      (-1 : ℤ) ^ (m.choose 2) *\n        (Matrix.of fun i j : Fin m =>\n          ((Nat.stirlingSecond (n + k + i.val + j.val + 1) (n + m) : ℕ) : ℤ)).det\n",
+   "target_sha256": "21a07093d23ce6de6ac688a81133827fcb6f1d6e805312e94279d00628e65090",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "21a07093d23ce6de6ac688a81133827fcb6f1d6e805312e94279d00628e65090",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:30.256976160Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$B(n,k,m)$ as in c1. Stirling numbers of the second kind $S(u,v)$, zero when $u<v$ (Mathlib `Nat.stirlingSecond`).",
+     "domains": "$n,k,m\\in\\mathbb N$; matrix indices $0\\le i,j<m$; integer determinant.",
+     "quantifiers": "For all $n\\ge0$, $k\\ge0$, $m\\ge1$.",
+     "assumptions": "$m\\ge1$.",
+     "conclusions": "$B(n,k,m)=(-1)^{\\binom m2}\\det[S(n+k+i+j+1,n+m)]_{0\\le i,j<m}$.",
+     "boundaries": "$k=0$ included ($B=1$); entries with $n+k+i+j+1<n+m$ are zero.",
+     "nonvacuity": "Hypotheses satisfiable for every $m\\ge1$; e.g. $n=k=0$, $m=1$: $B=1$, $S(1,1)=1$.",
+     "why_useful": "Gives a Hankel (moment) determinant form of the minor in terms of second-kind Stirling numbers.",
+     "prerequisites": "Partial fractions $\\sum_t t^\\ell/P'(t)=S(\\ell+1,N)$, Cauchy–Binet, equation (vandermonde) from Theorem 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Second-kind moment (Hankel) determinant for the Stirling minor",
+     "statement": "Let $S(u,v)$ be the Stirling numbers of the second kind ($S(u,v)=0$ for $u<v$). For all $n,k\\ge0$, $m\\ge1$: $B(n,k,m)=(-1)^{\\binom m2}\\det\\left[S(n+k+i+j+1,\\,n+m)\\right]_{0\\le i,j<m}$, where $B$ is the first-kind minor of c1.",
+     "motivation": "It expresses the minor as a Hankel (moment) determinant in the second-kind numbers.",
+     "credit": "Ma and Zhang.",
+     "contribution": "Partial fractions give $\\sum_t t^\\ell/P'(t)=S(\\ell+1,N)$, so the Hankel matrix is a moment matrix of a discrete measure. Cauchy–Binet and the Vandermonde expansion of the main theorem then match it with the subset formula for $B$."
+    },
+    "zh": {
+     "title": "Stirling 子式的第二类矩(Hankel)行列式",
+     "statement": "设 $S(u,v)$ 为第二类 Stirling 数($u<v$ 时 $S(u,v)=0$)。对所有 $n,k\\ge0$、$m\\ge1$:$B(n,k,m)=(-1)^{\\binom m2}\\det\\left[S(n+k+i+j+1,\\,n+m)\\right]_{0\\le i,j<m}$,其中 $B$ 为 c1 中的第一类子式。",
+     "motivation": "它把该子式表示成第二类数的 Hankel(矩)行列式。",
+     "credit": "Ma 与 Zhang。",
+     "contribution": "部分分式给出 $\\sum_t t^\\ell/P'(t)=S(\\ell+1,N)$,故 Hankel 矩阵是离散测度的矩矩阵。再由 Cauchy–Binet 与主定理的 Vandermonde 展开,将其与 $B$ 的子集公式对应。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean determinant identity, but it uses Cauchy–Binet and the subset formula.",
+     "zh": "这是一个整洁的行列式恒等式,但要用到 Cauchy–Binet 和子集公式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e07d817692f19b145e8f00ff"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement is kurkovB n k m = (-1)^{C(m,2)}·det over Fin m (0-based, matching 0 ≤ i,j < m) of stirlingSecond(n+k+i+j+1, n+m), for all n,k and m ≥ 1. This is exactly Corollary cor:moment. Mathlib's stirlingSecond is zero when the top index is below the bottom, which matches the source's convention. Sanity check at n=k=0, m=2: the Hankel matrix is [[0,1],[1,3]] with determinant -1, and the sign -1 gives 1 = B(0,0,2)."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "120ec1ad17044994d51bd0da02a412c80603572d458a134ffb9ccacd22e1d59c",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "8ec4c5e9e6c96e755d30397c7753e3cb5a782745b969e3880dea704cd1982352",
+    "audit_sha256": "2bb0e91e61f24f9410b64493d3494797e571225360b64422e73bc54231a99e7e"
+   }
+  },
+  {
+   "id": "direct-0abe3f03cd0f284d4d9237e8",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 12577..12914 sha256 976707f8c8702e5320187dc27bb320ec482c2a41daa5d56b4ca48137fb867f09"
+   },
+   "lean": "import Mathlib\n\n-- B(n,k,m) = det[ stir(n+m+i, n+j) ]_{1 ≤ i,j ≤ k}, eq. (minor) of note.tex,\n-- unsigned Stirling numbers of the first kind; 1-based index = i.val + 1.\ndef kurkovB (n k m : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin k =>\n    ((Nat.stirlingFirst (n + m + (i.val + 1)) (n + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- λ_S = ∏_{s ∈ S} s\ndef lamS (S : Finset ℕ) : ℚ := ∏ s ∈ S, (s : ℚ)\n\n-- D_S = ∏_{s ∈ S, t ∉ S} (s - t), with t ranging over {1..N} \\ S\ndef DS (N : ℕ) (S : Finset ℕ) : ℚ :=\n  ∏ s ∈ S, ∏ t ∈ Finset.Icc 1 N \\ S, ((s : ℚ) - (t : ℚ))\n\n-- Corollary (cor:rows): for n ≥ 0, m ≥ 1, N = n+m, as formal power series over ℚ,\n--   ∑_k B(n,k,m) z^k = ∑_{S ⊆ {1..N}, |S| = m} λ_S^n / (D_S (1 - λ_S z)),\n-- and the sequence k ↦ B(n,k,m) is annihilated by ∏_{|S|=m} (E - λ_S)\n-- (E the shift k ↦ k+1), i.e. ∑_i [X^i]Q · B(n,k+i,m) = 0 for every k,\n-- where Q(X) = ∏_{|S|=m} (X - λ_S).\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ m →\n    (PowerSeries.mk (fun k => ((kurkovB n k m : ℤ) : ℚ)) =\n      ∑ S ∈ (Finset.Icc 1 (n + m)).powersetCard m,\n        PowerSeries.C (lamS S ^ n / DS (n + m) S) *\n          (1 - PowerSeries.C (lamS S) * PowerSeries.X)⁻¹) ∧\n    (∀ k : ℕ,\n      ∑ i ∈ Finset.range\n          ((∏ S ∈ (Finset.Icc 1 (n + m)).powersetCard m,\n              (Polynomial.X - Polynomial.C (lamS S))).natDegree + 1),\n        (∏ S ∈ (Finset.Icc 1 (n + m)).powersetCard m,\n            (Polynomial.X - Polynomial.C (lamS S))).coeff i *\n          ((kurkovB n (k + i) m : ℤ) : ℚ) = 0)\n",
+   "target_sha256": "1651c841f0f8a229849e4f034a46d97a61ff4f1be45e9544a29856d121cf12c8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1651c841f0f8a229849e4f034a46d97a61ff4f1be45e9544a29856d121cf12c8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:39.513488197Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$B(n,k,m)$ as in c1. For $S\\subseteq\\{1,\\ldots,N\\}$ with $|S|=m$: $\\lambda_S=\\prod_{s\\in S}s$, $D_S=\\prod_{s\\in S,\\,t\\in\\{1..N\\}\\setminus S}(s-t)$. $E$ is the shift $k\\mapsto k+1$ on sequences.",
+     "domains": "$n,m\\in\\mathbb N$; $z$ formal variable; formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge0$, $m\\ge1$: the power-series identity, and for all $k\\ge0$ the annihilation relation.",
+     "assumptions": "$m\\ge1$.",
+     "conclusions": "$\\sum_{k\\ge0}B(n,k,m)z^k=\\sum_{|S|=m}\\frac{\\lambda_S^n}{D_S(1-\\lambda_S z)}$ in $\\mathbb Q[[z]]$, and $\\big(\\prod_{|S|=m}(E-\\lambda_S)\\big)B(n,\\cdot,m)=0$, i.e. with $Q(X)=\\prod_{|S|=m}(X-\\lambda_S)=\\sum_i q_iX^i$, $\\sum_i q_iB(n,k+i,m)=0$ for all $k$.",
+     "boundaries": "$n=0$: single subset $S=\\{1..m\\}$, $D_S=1$, series $1/(1-m!z)$. Repeated $\\lambda_S$ allowed (recurrence need not be minimal).",
+     "nonvacuity": "The source specializes to $\\sum_k A(1,k)z^k=1/((1-2z)(1-3z)(1-6z))$ and $A(1,k+3)=11A(1,k+2)-36A(1,k+1)+36A(1,k)$.",
+     "why_useful": "Recovers the rational row generating functions of Amdeberhan–Ekhad (2022, Theorem 1) and the A001240 recurrence.",
+     "prerequisites": "Subset expansion (eq. subset) from Theorem 1; geometric series."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational row generating function and annihilating recurrence for $B(n,k,m)$ in $k$",
+     "statement": "For fixed $n\\ge0$, $m\\ge1$, $N=n+m$, and $S\\subseteq\\{1,\\ldots,N\\}$ with $|S|=m$, put $\\lambda_S=\\prod_{s\\in S}s$ and $D_S=\\prod_{s\\in S,\\,t\\in\\{1..N\\}\\setminus S}(s-t)$. Then in $\\mathbb Q[[z]]$: $\\sum_{k\\ge0}B(n,k,m)z^k=\\sum_{|S|=m}\\frac{\\lambda_S^{\\,n}}{D_S(1-\\lambda_S z)}$. Consequently, with $Q(X)=\\prod_{|S|=m}(X-\\lambda_S)=\\sum_i q_iX^i$, $\\sum_i q_iB(n,k+i,m)=0$ for all $k\\ge0$.",
+     "motivation": "It recovers the rational row generating functions of Amdeberhan–Ekhad and gives the linear recurrences in $k$, e.g. the one for A001240.",
+     "credit": "Ma and Zhang (a reproof); the denominators are those of Amdeberhan–Ekhad (2022, Theorem 1).",
+     "contribution": "Apply the subset expansion of $B(n,k,m)$ from the main theorem: each subset contributes a term $\\lambda_S^{n+k}/D_S$. Summing the geometric series in $k$ gives the generating function. The product $\\prod(E-\\lambda_S)$, with $E$ the shift $k\\mapsto k+1$, kills each geometric term."
+    },
+    "zh": {
+     "title": "$B(n,k,m)$ 关于 $k$ 的有理行母函数与零化递推",
+     "statement": "固定 $n\\ge0$、$m\\ge1$,$N=n+m$。对 $S\\subseteq\\{1,\\ldots,N\\}$、$|S|=m$,令 $\\lambda_S=\\prod_{s\\in S}s$,$D_S=\\prod_{s\\in S,\\,t\\in\\{1..N\\}\\setminus S}(s-t)$。则在 $\\mathbb Q[[z]]$ 中:$\\sum_{k\\ge0}B(n,k,m)z^k=\\sum_{|S|=m}\\frac{\\lambda_S^{\\,n}}{D_S(1-\\lambda_S z)}$。因此,记 $Q(X)=\\prod_{|S|=m}(X-\\lambda_S)=\\sum_i q_iX^i$,对所有 $k\\ge0$ 有 $\\sum_i q_iB(n,k+i,m)=0$。",
+     "motivation": "它重新得到 Amdeberhan–Ekhad 的有理行母函数,并给出关于 $k$ 的线性递推(如 A001240 的递推)。",
+     "credit": "Ma 与 Zhang(重新证明);分母形式来自 Amdeberhan–Ekhad(2022,定理 1)。",
+     "contribution": "对主定理中 $B(n,k,m)$ 的子集展开,每个子集贡献项 $\\lambda_S^{n+k}/D_S$。对 $k$ 求几何级数和即得母函数,而 $\\prod(E-\\lambda_S)$($E$ 为 $k\\mapsto k+1$ 的移位)零化每个几何项。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct consequence of the subset expansion; approachable once that expansion is available.",
+     "zh": "这是子集展开的直接推论;有了该展开后较易入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e07d817692f19b145e8f00ff"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The generating series is PowerSeries.mk (k ↦ B(n,k,m)) in ℚ⟦X⟧. It is equated with ∑_{S∈powersetCard m (Icc 1 N)} C(λ_S^n/D_S)·(1-C λ_S·X)⁻¹. The inverse has constant coefficient 1, so it is the genuine geometric series. D_S takes t over Icc 1 N \\ S, as the source does. The annihilation claim is stated as ∑_i coeff(∏_S(X-λ_S), i)·B(n,k+i,m)=0 for all k, which is the action of ∏(E-λ_S) on the sequence and so encodes the 'consequently' sentence faithfully. The hypotheses n ≥ 0, m ≥ 1 are the source's."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "27e3cf153f12f183143aec40eacf0677a10e2a9c28faeee815c6c71c48ff0dfd",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "ca8f2f3b606d14b496d09847e5ce0fc21d4e38039d68ceffa3122ce6c300f27a",
+    "audit_sha256": "1614b959298e06e44177fcf3d1c282cbb417d14b9c8af6cd0e01b9a4a81926cd"
+   }
+  },
+  {
+   "id": "direct-16a4952538162d416825c092",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 14864..15032 sha256 fb5c58336fd5fff5d7ec54dccef11cac5de8e8eb4f50b19f390ba67a413a8f78; quote_2: bytes 15076..15274 sha256 8476727fb818a0a6f857ec525b507af0b415418e67a3a79937bb0906a92d2d81"
+   },
+   "lean": "import Mathlib\n\n-- R(n,m) of note.tex, Section 4:\n-- R(n,m) = ∑_{n ≥ j_1 ≥ ... ≥ j_m ≥ 0} (-1)^{nm + ∑ j_t} ∏_{q<p} (j_q - j_p + p - q)^2\n--          ∏_{t=1}^m (n+t-1)_{j_t} / ((n - j_t + t)^{m+1} (j_t + m - t)!).\n-- Chains are antitone j : Fin m → Fin (n+1); t = t.val + 1 is 1-based:\n--   (n+t-1)_{j_t}  = Nat.descFactorial (n + t.val) j_t   (= (n+t-1)!/(n+t-1-j_t)!)\n--   n - j_t + t    = n - j_t + t.val + 1  (in ℚ, ≥ 1)\n--   (j_t + m - t)! = (j_t + (m - 1 - t.val))!  (t.val < m, no truncation)\nnoncomputable def kurkovR (n m : ℕ) : ℚ :=\n  ∑ j ∈ (Finset.univ.filter\n      (fun j : Fin m → Fin (n + 1) => ∀ q p : Fin m, q ≤ p → j p ≤ j q)),\n    (-1 : ℚ) ^ (n * m + ∑ t : Fin m, (j t).val) *\n    (∏ q : Fin m, ∏ p : Fin m,\n      if q < p then (((j q).val : ℚ) - (j p).val + p.val - q.val) ^ 2 else 1) *\n    ∏ t : Fin m,\n      (((Nat.descFactorial (n + t.val) (j t).val : ℕ) : ℚ) /\n        (((n : ℚ) - (j t).val + t.val + 1) ^ (m + 1) *\n          ((((j t).val + (m - 1 - t.val)).factorial : ℕ) : ℚ)))\n\n-- Corollary (cor:reciprocal), Kurkov's A132393 FORMULA conjecture (24 May 2026):\n-- for n ≥ 0, m ≥ 1, stir(n+m+1, m+1) = (n+m)! ∏_{t=1}^m (n+t)^t R(n,m),\n-- with unsigned Stirling numbers of the first kind.\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ m →\n    ((Nat.stirlingFirst (n + m + 1) (m + 1) : ℕ) : ℚ) =\n      (((n + m).factorial : ℕ) : ℚ) *\n        (∏ t ∈ Finset.Icc 1 m, ((n + t : ℕ) : ℚ) ^ t) * kurkovR n m\n",
+   "target_sha256": "fbf6d720c10ae96f437a1ed907c64c19376ca34845c55f825ce2baa5cc9228ef",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fbf6d720c10ae96f437a1ed907c64c19376ca34845c55f825ce2baa5cc9228ef",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:48.039816076Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\stir ab$ unsigned Stirling number of the first kind; $(a)_{\\underline r}=a!/(a-r)!$; $R(n,m)=\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{nm+\\sum_tj_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}}{(n-j_t+t)^{m+1}(j_t+m-t)!}$.",
+     "domains": "$n,m\\in\\mathbb N$; chain indices in $\\{0..n\\}$; values in $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge0$ and $m\\ge1$.",
+     "assumptions": "$m\\ge1$.",
+     "conclusions": "$\\stir{n+m+1}{m+1}=(n+m)!\\prod_{t=1}^m(n+t)^t\\,R(n,m)$.",
+     "boundaries": "$n=0$ included: the only chain is $j\\equiv0$, so $R(0,m)=\\prod_{t=1}^m\\frac{(t-1)_{\\underline0}}{t^{m+1}(m-t)!}$, and the identity reads $\\stir{m+1}{m+1}=1$. $m=0$ is excluded by the source.",
+     "nonvacuity": "Holds for all $n\\ge0$, $m\\ge1$; e.g. $n=0,m=1$: $R=1$ and both sides equal 1. The checker compares 35 reciprocal-power pairs.",
+     "why_useful": "Settles Kurkov's OEIS A132393 FORMULA conjecture (24 May 2026); it is the $a=-m-1$ member of the integer-exponent family.",
+     "prerequisites": "Inversion identity $C_{-m-1}(X)=(-1)^{mn}(\\prod x)^{-m}C_{n+1}(Y)$, subset expansion with $k=1$, $e_n(1..N)=\\stir{N+1}{m+1}$, chain conversion of Theorem 1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Kurkov's A132393 conjecture: reciprocal-power nested sum for Stirling numbers",
+     "statement": "For $n\\ge0$, $m\\ge1$, let $R(n,m)=\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{nm+\\sum_tj_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}}{(n-j_t+t)^{m+1}(j_t+m-t)!}$. Then $\\left[{n+m+1\\atop m+1}\\right]=(n+m)!\\prod_{t=1}^m(n+t)^t\\,R(n,m)$.",
+     "motivation": "It settles Kurkov's OEIS A132393 conjecture (24 May 2026), expressing a Stirling number by a reciprocal-power nested sum.",
+     "credit": "Proved by Ma and Zhang; the conjecture is M. Kurkov's FORMULA entry in OEIS A132393 (24 May 2026).",
+     "contribution": "It is the case $a=-m-1$ of the integer-exponent family (c3): the sum becomes a reciprocal Schur value $s_{(1^n)}$, i.e. $e_n(1,\\ldots,N)=\\left[{N+1\\atop m+1}\\right]$. The sign and the factors $\\prod(n+t)^t$ come from the inversion identity, and the chain conversion of c1 gives the stated sum."
+    },
+    "zh": {
+     "title": "Kurkov 的 A132393 猜想:Stirling 数的倒数幂嵌套和",
+     "statement": "对 $n\\ge0$、$m\\ge1$,令 $R(n,m)=\\sum_{n\\ge j_1\\ge\\cdots\\ge j_m\\ge0}(-1)^{nm+\\sum_tj_t}\\prod_{1\\le q<p\\le m}(j_q-j_p+p-q)^2\\prod_{t=1}^m\\frac{(n+t-1)_{\\underline{j_t}}}{(n-j_t+t)^{m+1}(j_t+m-t)!}$。则 $\\left[{n+m+1\\atop m+1}\\right]=(n+m)!\\prod_{t=1}^m(n+t)^t\\,R(n,m)$。",
+     "motivation": "它解决了 Kurkov 在 OEIS A132393 中的猜想(2026 年 5 月 24 日),用倒数幂嵌套和表示 Stirling 数。",
+     "credit": "由 Ma 与 Zhang 证明;猜想为 M. Kurkov 在 OEIS A132393 中的 FORMULA 条目(2026 年 5 月 24 日)。",
+     "contribution": "这是整数指数族(c3)中 $a=-m-1$ 的情形:和式变为倒数 Schur 值 $s_{(1^n)}$,即 $e_n(1,\\ldots,N)=\\left[{N+1\\atop m+1}\\right]$。符号及因子 $\\prod(n+t)^t$ 来自求逆恒等式,再用 c1 的链转换得到所述和式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It requires the reciprocal case of the integer-exponent theorem plus the inversion identity.",
+     "zh": "它需要整数指数定理的倒数情形以及求逆恒等式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-09d6b7cdebde0a8cd2668d5f"
+     },
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e07d817692f19b145e8f00ff"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "kurkovR reproduces R(n,m) term by term. The sign is (-1)^{nm+∑j_t}, the squared product runs over q<p, the numerator is descFactorial (n+t.val) j_t = (n+t-1)_{j_t}, and the denominator is (n-j_t+t)^{m+1}(j_t+m-t)!, all over antitone chains. The theorem states stirlingFirst(n+m+1, m+1) = (n+m)!·∏_{t∈Icc 1 m}(n+t)^t·R(n,m) for n ≥ 0, m ≥ 1, exactly as in eq. (reciprocal). I checked n=0,m=1 (1=1) and n=1,m=1, where R=3/4 and 2!·2·3/4 = 3 = stir(3,2)."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "1084b2d22fc98262d1435de9b0938c8f33b991918bd60770a17849749f09edb5",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "ddece6c0afdd917f1c4df6a32be02be440335cb7017928f39ae0980c3eb47100",
+    "audit_sha256": "f2944abfd7b60693411cdfa0d52337d7a7e443717016edc38336b57bf929b922"
+   }
+  },
+  {
+   "id": "direct-bdf88725b67bb29f9c3970c3",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 8274..8377 sha256 f72cc0dc867f5ccbb5efe83fa597dfdde85b1886a1c1cb9b8a9a73aace3a0d3e; quote_2: bytes 8536..8616 sha256 c5f74255a42b311bdebcf71858bebb228b6fdb7232933f50a2d396547aac9d65"
+   },
+   "lean": "import Mathlib\n\n-- γ_r(A,b) = det[ S(A+i, b+j) ]_{1 ≤ i,j ≤ r}, S = Stirling numbers of the\n-- second kind (note.tex Section 2); 1-based index = i.val + 1.\ndef aeGamma (r A b : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin r =>\n    ((Nat.stirlingSecond (A + (i.val + 1)) (b + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- Rectangular Schur polynomial s_{(k^m)}(1,2,...,N) via the bialternant formula\n-- (note.tex cites the bialternant description, Tamvakis §3):\n-- s_λ(x_1..x_N) = det[x_i^{λ_j + N - j}] / det[x_i^{N - j}], with x_i = i and\n-- λ = (k^m) = (k,...,k,0,...,0) (m parts equal to k). Used only with m ≤ N.\nnoncomputable def schurRectNat (k m N : ℕ) : ℚ :=\n  (Matrix.of fun i j : Fin N =>\n      ((i.val + 1 : ℕ) : ℚ) ^ ((if j.val < m then k else 0) + (N - 1 - j.val))).det /\n  (Matrix.of fun i j : Fin N => ((i.val + 1 : ℕ) : ℚ) ^ (N - 1 - j.val)).det\n\n-- Equation (gamma), corrected second-kind alphabet:\n-- γ_r(A,b) = s_{((A-b)^r)}(1,...,b+r) for A ≥ b ≥ 0, r ≥ 1.\ndef wishpool_target_prop : Prop :=\n  ∀ A b r : ℕ, b ≤ A → 1 ≤ r →\n    ((aeGamma r A b : ℤ) : ℚ) = schurRectNat (A - b) r (b + r)\n",
+   "target_sha256": "e1f8b0e5037107f011ae5befb5c0a18fc35c7604c89971b6d7be99245063332d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e1f8b0e5037107f011ae5befb5c0a18fc35c7604c89971b6d7be99245063332d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:57.403500502Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\gamma_r(A,b)=\\det[S(A+i,b+j)]_{1\\le i,j\\le r}$ with $S$ the Stirling numbers of the second kind; $s_{(d^r)}(1..M)$ rectangular Schur polynomial (bialternant definition as in c1).",
+     "domains": "$A,b,r\\in\\mathbb N$; values in $\\mathbb Q$.",
+     "quantifiers": "For all $A\\ge b\\ge0$ and $r\\ge1$.",
+     "assumptions": "$A\\ge b$, $r\\ge1$.",
+     "conclusions": "$\\gamma_r(A,b)=s_{((A-b)^r)}(1,\\ldots,b+r)$.",
+     "boundaries": "$A=b$: shape $(0^r)$, value 1 ($\\gamma$ unitriangular). $b=0$ allowed.",
+     "nonvacuity": "Source witness: $\\gamma_1(3,1)=S(4,2)=7=s_{(2)}(1,2)$, whereas the printed alphabet $(1,2,3)$ gives 25.",
+     "why_useful": "Corrects the alphabet in the second-kind part of Amdeberhan–Ekhad (2022) Theorem 2 (printed as $(1,\\ldots,A)$); yields $\\beta_r(a+b,b)=\\gamma_a(r+b,b)$.",
+     "prerequisites": "$S(A+i,b+j)=h_{d+i-j}(1..b+j)$, triangular change of basis, Jacobi–Trudi identity; Merca (2014) Theorem 2.2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Corrected second-kind Schur evaluation: $\\gamma_r(A,b)=s_{((A-b)^r)}(1,\\ldots,b+r)$",
+     "statement": "Let $S(u,v)$ be the second-kind Stirling numbers and $\\gamma_r(A,b)=\\det[S(A+i,b+j)]_{1\\le i,j\\le r}$. For $A\\ge b\\ge0$ and $r\\ge1$: $\\gamma_r(A,b)=s_{((A-b)^r)}(1,\\ldots,b+r)$, the Schur polynomial of the $r\\times(A-b)$ rectangle ($r$ rows of length $A-b$) on the alphabet $1,\\ldots,b+r$.",
+     "motivation": "Amdeberhan–Ekhad's second-kind evaluation prints the alphabet $(1,\\ldots,A)$, which is wrong; e.g. $\\gamma_1(3,1)=S(4,2)=7=s_{(2)}(1,2)$ while the printed alphabet gives $25$.",
+     "credit": "Correction and proof by Ma and Zhang; the note says the correct alphabet is already implied by Merca (2014, Theorem 2.2); the misprint is in Amdeberhan–Ekhad (2022, Theorem 2).",
+     "contribution": "Write $S(A+i,b+j)=h_{d+i-j}(1,\\ldots,b+j)$ with $d=A-b$, use a triangular change of basis to the alphabet $1,\\ldots,b+r$, and apply the Jacobi–Trudi identity. The corrected alphabet also yields $\\beta_r(a+b,b)=\\gamma_a(r+b,b)$."
+    },
+    "zh": {
+     "title": "修正的第二类 Schur 取值:$\\gamma_r(A,b)=s_{((A-b)^r)}(1,\\ldots,b+r)$",
+     "statement": "设 $S(u,v)$ 为第二类 Stirling 数,$\\gamma_r(A,b)=\\det[S(A+i,b+j)]_{1\\le i,j\\le r}$。则对 $A\\ge b\\ge0$、$r\\ge1$:$\\gamma_r(A,b)=s_{((A-b)^r)}(1,\\ldots,b+r)$,即 $r$ 行、每行长 $A-b$ 的矩形在字母表 $1,\\ldots,b+r$ 上的 Schur 多项式。",
+     "motivation": "Amdeberhan–Ekhad 的第二类取值中印出的字母表 $(1,\\ldots,A)$ 有误;例如 $\\gamma_1(3,1)=S(4,2)=7=s_{(2)}(1,2)$,而按印出的字母表得 $25$。",
+     "credit": "由 Ma 与 Zhang 修正并证明;文中指出正确的字母表已蕴含于 Merca(2014,定理 2.2);印刷错误出现在 Amdeberhan–Ekhad(2022,定理 2)。",
+     "contribution": "写 $S(A+i,b+j)=h_{d+i-j}(1,\\ldots,b+j)$($d=A-b$),经三角基变换到字母表 $1,\\ldots,b+r$,再用 Jacobi–Trudi 恒等式。修正后的字母表还给出 $\\beta_r(a+b,b)=\\gamma_a(r+b,b)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained and independent of the other targets, but needs Jacobi–Trudi and complete homogeneous symmetric function facts.",
+     "zh": "自成一体,与其他目标无关,但需要 Jacobi–Trudi 及完全齐次对称函数的知识。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "aeGamma r A b is det[S(A+i, b+j)]_{1≤i,j≤r}, which is γ_r(A,b). The right-hand side, schurRectNat (A-b) r (b+r), is the Schur polynomial of the rectangle with r rows of length A-b in the corrected alphabet 1..b+r. The hypotheses b ≤ A and r ≥ 1 match the source's A ≥ b ≥ 0, r ≥ 1, and A-b is exact under them. The source's witness γ_1(3,1)=7=s_{(2)}(1,2) holds, so this is the corrected statement and not the misprinted alphabet (1..A). The claim is a displayed equation rather than a numbered claim, so empty `claims` is acceptable."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "b21ad7cb43bb6fe05dfa7159e793d425f79b41d22b537a1baeb807a265bf017b",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "8d7fa6c6881fc78249b647c139e98bb5cc268cf1405514cccf80b9afdc818097",
+    "audit_sha256": "d7380198c8fe7a4b45092207a984a973a896ddd7d89aeea07be442df157b461e"
+   }
+  },
+  {
+   "id": "direct-058a9252a01611e547f4bfa4",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "e4029e612b4844393a35c3782ec969747f43087740ae4a8f9ada9e16be23019d",
+    "bytes": 27679,
+    "locator": "quote_1: bytes 13532..13592 sha256 b3a79e98120add839dfaf0dc57e183c82f428bc6e43a93edc74d5b5601565e8a"
+   },
+   "lean": "import Mathlib\n\n-- B(n,k,m) = det[ stir(n+m+i, n+j) ]_{1 ≤ i,j ≤ k}, eq. (minor) of note.tex,\n-- unsigned Stirling numbers of the first kind; 1-based index = i.val + 1.\ndef kurkovB (n k m : ℕ) : ℤ :=\n  (Matrix.of fun i j : Fin k =>\n    ((Nat.stirlingFirst (n + m + (i.val + 1)) (n + (j.val + 1)) : ℕ) : ℤ)).det\n\n-- Equation (lower): for n,k ≥ 0, m ≥ 1, B(n,k,m) ≥ (m!)^k (in particular B > 0).\ndef wishpool_target_prop : Prop :=\n  ∀ n k m : ℕ, 1 ≤ m → ((m.factorial : ℕ) : ℤ) ^ k ≤ kurkovB n k m\n",
+   "target_sha256": "0db174c0a8ac8981f573a83ebb44b514f4c78881412129b99bca98bf70cbdecf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0db174c0a8ac8981f573a83ebb44b514f4c78881412129b99bca98bf70cbdecf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:07.612334971Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$B(n,k,m)$ as in c1.",
+     "domains": "$n,k,m\\in\\mathbb N$; integer comparison.",
+     "quantifiers": "For all $n\\ge0$, $k\\ge0$, $m\\ge1$.",
+     "assumptions": "$m\\ge1$.",
+     "conclusions": "$B(n,k,m)\\ge(m!)^k$ (in particular $B(n,k,m)$ is a positive integer).",
+     "boundaries": "Equality at $n=0$ (Chandramouli) and at $k=0$ ($B=1$).",
+     "nonvacuity": "Every $n,k\\ge0,m\\ge1$ is admissible; e.g. $A(1,1)=B(1,1,2)=11\\ge2$.",
+     "why_useful": "Positivity and growth lower bound for the minors from the tableau formula; the equality case recovers Chandramouli's evaluation.",
+     "prerequisites": "Theorem 1 (Schur form) and the semistandard tableau formula for Schur polynomials (Tamvakis §3.2 (24))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Lower bound $B(n,k,m)\\ge(m!)^k$",
+     "statement": "For all $n,k\\ge0$ and $m\\ge1$, the first-kind Stirling minor $B(n,k,m)$ of c1 satisfies $B(n,k,m)\\ge(m!)^k$.",
+     "motivation": "It gives positivity and a growth lower bound for the minors; the equality case $n=0$ recovers Chandramouli's evaluation.",
+     "credit": "Ma and Zhang; the equality $B(0,k,m)=(m!)^k$ is Chandramouli (2002, Proposition 2).",
+     "contribution": "By the Schur form $B=s_{(k^m)}(1,\\ldots,n+m)$, expand via the semistandard tableau formula (Tamvakis, §3.2 (24)). The tableaux with entries from $1,\\ldots,m$ already contribute $(m!)^k$, and all other terms are nonnegative."
+    },
+    "zh": {
+     "title": "下界 $B(n,k,m)\\ge(m!)^k$",
+     "statement": "对所有 $n,k\\ge0$、$m\\ge1$,c1 中的第一类 Stirling 子式满足 $B(n,k,m)\\ge(m!)^k$。",
+     "motivation": "它给出子式的正性与增长下界;$n=0$ 的等号情形恢复 Chandramouli 的取值。",
+     "credit": "由 Ma 与 Zhang 证明;等式 $B(0,k,m)=(m!)^k$ 来自 Chandramouli(2002,命题 2)。",
+     "contribution": "由 Schur 形式 $B=s_{(k^m)}(1,\\ldots,n+m)$,用半标准 Young 表公式(Tamvakis,§3.2 (24))展开。仅用 $1,\\ldots,m$ 填充的表已贡献 $(m!)^k$,其余项均非负。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the Schur form via a tableau argument; a good second target after c1.",
+     "zh": "这是 Schur 形式的简短推论,用表论证即可;是继 c1 之后的好目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-e07d817692f19b145e8f00ff"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For all n,k and m ≥ 1, the Lean statement says (m!)^k ≤ B(n,k,m) in ℤ, with B the exact minor of eq. (minor). This is the source's inequality from the tableau argument, and it implies the source's positivity statement for m ≥ 1. The hypotheses are neither stronger nor weaker than the source's n,k ≥ 0, m ≥ 1, and the inequality is non-trivial (for example B(1,1,2)=11 ≥ 2)."
+   },
+   "provenance": {
+    "whole_key": "f3a1148ad823935edf15532b68e674e57105fcbb5004638bcdc12e04efc087ae",
+    "child_key": "74433628481b1a11a3547b3895c1f598c03590c73d72e2a40876d005c9e0764b",
+    "whole_proposal_sha256": "8a7b755321763913425bdf77d211a0414781ebb8d65f917587cbe8d06ce2a0da",
+    "whole_audit_sha256": "1124b6357a59446d63fa1c5bdc322527b27d53805a10adfb9e355d01b3632408",
+    "proposal_sha256": "4a4fa80c8c3ef1547b1277acce4b316262c9e23b491fec47c52e1a5c138f5cb9",
+    "audit_sha256": "953e296dab8ebeebfe83acf3b468ad8ff5a482130f9ed63e4ff240ff430030ee"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s7"
+   ],
+   "title": "Classical companion identities for A132393 (elementary symmetric formula, column e.g.f., row polynomial, Kurkov 2025 recurrences, weighted row sums)",
+   "reason": "known_cited_result: the note states these are \"established identities, not additional conjectures\" and attributes them to prior work (Lang 2017, Quaintance–Gould (2010) eq. (9.20) after Hagen (1891), Deléham 2007–2008, Petrov 2025, ploosu2 2025, Lee 2026 Theorems 11 and 14, Heinz 2026/OEIS); the note only supplies short reproofs."
+  }
+ ]
+}

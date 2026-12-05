@@ -1,0 +1,180 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "op-dos2022c3",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24796020-binary-symmetric-optimality-in-dikshtein-ordentlich-and-shamai-s-double",
+  "revision": "c4d3e0ae1ea29aa76276193e64231da18a91ee45",
+  "tree": "91dd3be41bc2b45a275c666b94e5ef56550d36eb"
+ },
+ "archive_sha256": "fa8ece8bc53c86062ed7b0f80a5c2676b0038f044db2ead1c688e8dac4be99dd",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24796020\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24796021\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7309, \"sha256\": \"fa8ece8bc53c86062ed7b0f80a5c2676b0038f044db2ead1c688e8dac4be99dd\", \"url\": \"/api/v1/collected-papers/op-dos2022c3/files/source?version=2\"}, \"work\": \"op-dos2022c3\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-4b669724e0e0caae55c10991",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4ae41c0e65b16bdda7b0b7ff8c5d847b8f86f3c3c47ebe5c624c326f40459e5b",
+    "bytes": 13463,
+    "locator": "quote_1: bytes 3370..4038 sha256 70e023a0dabbf90fcd8ba6dbf04f8936fd5dcf64b1720b3da78e222d7026fb4d; quote_2: bytes 2767..3028 sha256 8d047a64ec3cd32ad0e7fd3a7d2ad0d0590f885aa0a44f818b1597faca39cadd; quote_3: bytes 3220..3292 sha256 d57b223db5692b9fe75dcac9a1c0a46b08cad73bb641b7833328abe8e9486f9b"
+   },
+   "lean": "import Mathlib\n\nopen Real\n\n/-- Source (Section 1): uniform bits `X, Y` with `Pr(X ≠ Y) = p`;\njoint mass `(1-p)/2` on `x = y` and `p/2` on `x ≠ y`. -/\nnoncomputable def dsbSource (p : ℝ) (x y : Fin 2) : ℝ :=\n  if x = y then (1 - p) / 2 else p / 2\n\n/-- A finite-output experiment `P_{U|X}` (row-stochastic matrix). -/\ndef IsChannel {n : ℕ} (W : Fin 2 → Fin n → ℝ) : Prop :=\n  ∀ x, (∀ u, 0 ≤ W x u) ∧ ∑ u, W x u = 1\n\n/-- Mutual information in bits of a finite joint pmf `P` (natural log divided by\n`log 2`; `0 log 0 = 0` holds since `Real.log 0 = 0`). -/\nnoncomputable def mutInfoBits {α β : Type} [Fintype α] [Fintype β] (P : α → β → ℝ) : ℝ :=\n  (∑ u, ∑ v, P u v * Real.log (P u v / ((∑ v', P u v') * (∑ u', P u' v)))) / Real.log 2\n\n/-- `I(X;U)` for uniform `X` and channel `W = P_{U|X}`. -/\nnoncomputable def infoXU {n : ℕ} (W : Fin 2 → Fin n → ℝ) : ℝ :=\n  mutInfoBits (fun (x : Fin 2) (u : Fin n) => W x u / 2)\n\n/-- `I(U;V)` for `P_{UV|XY} = P_{U|X} P_{V|Y}` over the source `dsbSource p`. -/\nnoncomputable def infoUV (p : ℝ) {n m : ℕ} (W : Fin 2 → Fin n → ℝ)\n    (W' : Fin 2 → Fin m → ℝ) : ℝ :=\n  mutInfoBits (fun (u : Fin n) (v : Fin m) =>\n    ∑ x, ∑ y, dsbSource p x y * W x u * W' y v)\n\n/-- Binary entropy in bits, `h_2`. -/\nnoncomputable def h2 (q : ℝ) : ℝ := Real.binEntropy q / Real.log 2\n\n/-- `F(t) = ½[(1+t)log(1+t) + (1-t)log(1-t)]` (natural log). -/\nnoncomputable def Ffun (t : ℝ) : ℝ :=\n  ((1 + t) * Real.log (1 + t) + (1 - t) * Real.log (1 - t)) / 2\n\n/-- `φ(q) = F(√q)`. -/\nnoncomputable def phiFun (q : ℝ) : ℝ := Ffun (Real.sqrt q)\n\n/-- Binary symmetric channel with crossover probability `e`. -/\nnoncomputable def bsc (e : ℝ) (x u : Fin 2) : ℝ := if x = u then 1 - e else e\n\n/-- Posterior bias `S(u) = E[(-1)^X | U = u]` (uniform `X`). -/\nnoncomputable def postBias {n : ℕ} (W : Fin 2 → Fin n → ℝ) (u : Fin n) : ℝ :=\n  (W 0 u - W 1 u) / (W 0 u + W 1 u)\n\n/-- Mass that the law of the posterior bias puts on the value `s`. -/\nnoncomputable def biasMass {n : ℕ} (W : Fin 2 → Fin n → ℝ) (s : ℝ) : ℝ :=\n  ∑ u, if postBias W u = s then (W 0 u + W 1 u) / 2 else 0\n\n/-- Theorem 1 (Ma–Zhang; Conjecture 3 of Dikshtein–Ordentlich–Shamai). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (Cu Cv p a b : ℝ),\n    0 ≤ Cu → Cu ≤ 1 → 0 ≤ Cv → Cv ≤ 1 → 0 ≤ p → p ≤ 1 / 2 →\n    0 ≤ a → a ≤ 1 → h2 ((1 - a) / 2) = 1 - Cu →\n    0 ≤ b → b ≤ 1 → h2 ((1 - b) / 2) = 1 - Cv →\n    let δ := 1 - 2 * p\n    let val := Ffun (δ * a * b) / Real.log 2\n    let M := max (deriv phiFun (a ^ 2)) (deriv phiFun (b ^ 2))\n    let δs := 2 / (1 + 4 * M + Real.sqrt ((1 + 4 * M) ^ 2 + 8 * M))\n    let interior := 0 < Cu ∧ Cu < 1 ∧ 0 < Cv ∧ Cv < 1\n    -- the value formula and the second expression `1 - h₂((1-δab)/2)`\n    ((interior ∧ δ ≤ δs) ∨ (Cu = 0 ∨ Cu = 1 ∨ Cv = 0 ∨ Cv = 1) →\n      (val = 1 - h2 ((1 - δ * a * b) / 2)) ∧\n      -- upper bound: `R(Cu,Cv,p) ≤ val`\n      (∀ (n m : ℕ) (W : Fin 2 → Fin n → ℝ) (W' : Fin 2 → Fin m → ℝ),\n        IsChannel W → IsChannel W' → infoXU W ≤ Cu → infoXU W' ≤ Cv →\n        infoUV p W W' ≤ val) ∧\n      -- attained by binary symmetric test channels\n      (IsChannel (bsc ((1 - a) / 2)) ∧ IsChannel (bsc ((1 - b) / 2)) ∧\n        infoXU (bsc ((1 - a) / 2)) ≤ Cu ∧ infoXU (bsc ((1 - b) / 2)) ≤ Cv ∧\n        infoUV p (bsc ((1 - a) / 2)) (bsc ((1 - b) / 2)) = val)) ∧\n    -- uniqueness of optimizing posterior bias laws\n    (interior → 0 < δ → δ ≤ δs →\n      ∀ (n m : ℕ) (W : Fin 2 → Fin n → ℝ) (W' : Fin 2 → Fin m → ℝ),\n        IsChannel W → IsChannel W' → infoXU W ≤ Cu → infoXU W' ≤ Cv →\n        infoUV p W W' = val →\n        biasMass W a = 1 / 2 ∧ biasMass W (-a) = 1 / 2 ∧\n        biasMass W' b = 1 / 2 ∧ biasMass W' (-b) = 1 / 2)\n",
+   "target_sha256": "72db854bbc580e1b43c7dd019ebd424927fcfda82bf0987087c47fcdb070b12d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "72db854bbc580e1b43c7dd019ebd424927fcfda82bf0987087c47fcdb070b12d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:18:09.011298611Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Source: $X,Y$ uniform bits with $\\Pr(X\\ne Y)=p$, i.e. joint mass $(1-p)/2$ on $x=y$ and $p/2$ on $x\\ne y$. Experiments: finite-output channels $P_{U|X}$, $P_{V|Y}$ with $P_{UV|XY}=P_{U|X}P_{V|Y}$. $R(C_u,C_v,p)$ is the supremum of $I(U;V)$ (bits) over all finite output alphabets and channels with $I(X;U)\\le C_u$, $I(Y;V)\\le C_v$. $h_2$ is binary entropy in bits, inverted on $[0,1/2]$; $\\delta=1-2p$, $a=1-2h_2^{-1}(1-C_u)$, $b=1-2h_2^{-1}(1-C_v)$. $F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$ with natural log and $0\\log0=0$; $\\phi(q)=F(\\sqrt q)$. $M=\\max\\{\\phi'(a^2),\\phi'(b^2)\\}$, $\\delta_*=2/(1+4M+\\sqrt{(1+4M)^2+8M})$. Posterior biases $S(u)=\\mathbb E[(-1)^X\\mid U=u]$, $T(v)=\\mathbb E[(-1)^Y\\mid V=v]$; their laws are taken under the marginals of $U$, $V$.",
+     "domains": "$C_u,C_v\\in[0,1]$ real; $p\\in[0,1/2]$ real; output alphabets arbitrary finite sets; channel entries nonnegative reals with rows summing to 1.",
+     "quantifiers": "For all budgets $C_u,C_v$ and all $p$: (i) if both budgets lie in $(0,1)$ and $\\delta\\le\\delta_*$, or if either budget is $0$ or $1$, then for all finite experiments satisfying the constraints $I(U;V)\\le F(\\delta ab)/\\log2$, and the BSC pair is feasible and attains it, and $F(\\delta ab)/\\log 2=1-h_2((1-\\delta ab)/2)$; (ii) if both budgets are interior and $0<\\delta\\le\\delta_*$, then for every feasible pair attaining the value, the laws of $S$ and $T$ are uniform on $\\{\\pm a\\}$ and $\\{\\pm b\\}$.",
+     "assumptions": "$C_u,C_v\\in[0,1]$, $p\\in[0,1/2]$, constraints $I(X;U)\\le C_u$, $I(Y;V)\\le C_v$; for the interval statement $C_u,C_v\\in(0,1)$ and $0\\le\\delta\\le\\delta_*$; for the boundary statement one budget in $\\{0,1\\}$; for the uniqueness statement interior budgets and $0<\\delta\\le\\delta_*$.",
+     "conclusions": "$R(C_u,C_v,p)=F(\\delta ab)/\\log 2=1-h_2((1-\\delta ab)/2)$ on the stated range, attained by binary symmetric channels with crossovers $(1-a)/2$, $(1-b)/2$; every maximizer has $S=\\pm a$, $T=\\pm b$ with equiprobable signs (interior budgets, $0<\\delta\\le\\delta_*$).",
+     "boundaries": "$\\delta=0$ ($p=1/2$, independence) and $\\delta=\\delta_*$ are included in the value formula; $\\delta=0$ is excluded from the uniqueness statement (there all pairs give $I(U;V)=0$). Budgets $0$ and $1$ are handled separately for every $p\\in[0,1/2]$, including $p=0$.",
+     "nonvacuity": "Any $C_u,C_v\\in(0,1)$ give $a,b\\in(0,1)$, $M$ finite positive and $\\delta_*\\in(0,1)$ (source: 'whose positive root is $\\delta_*\\in(0,1)$'), so $p=(1-\\delta_*)/2\\in(0,1/2)$ is admissible; BSC channels are feasible ('The proposed channels make $S=\\pm a$ and $T=\\pm b$ equiprobably, saturate both constraints').",
+     "why_useful": "Proves Conjecture 3 of Dikshtein–Ordentlich–Shamai with an explicit interval, uniform over finite output alphabets and without cardinality reduction; gives the exact bottleneck value and uniqueness of optimal posterior laws near independence.",
+     "prerequisites": "Power series of $\\phi$ and of $(1+z)\\log(1+z)$; convexity of $\\phi$ and the quantitative Jensen deficit bounds (eq. deficit, even, odd moments); Wyner–Ziv binary entropy inequality (Mrs. Gerber type) for budget 1 via concavity of $G(z)=F(\\delta F^{-1}(z))$; data processing inequality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binary symmetric channels are optimal for the double-sided bottleneck near independence",
+     "statement": "Let $X,Y$ be uniform bits with $\\Pr(X\\ne Y)=p\\in[0,1/2]$, and let $U,V$ be finite-output experiments with $P_{UV|XY}=P_{U|X}P_{V|Y}$. For budgets $C_u,C_v\\in[0,1]$ let $R(C_u,C_v,p)$ be the supremum of $I(U;V)$ (in bits) over all finite output alphabets and channels with $I(X;U)\\le C_u$, $I(Y;V)\\le C_v$. Put $\\delta=1-2p$, $a=1-2h_2^{-1}(1-C_u)$, $b=1-2h_2^{-1}(1-C_v)$ ($h_2$ is binary entropy in bits, inverted on $[0,1/2]$), $F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$ (natural log, $0\\log 0=0$), $\\phi(q)=F(\\sqrt q)$. The posterior biases are $S(u)=\\mathbb E[(-1)^X\\mid U=u]$ and $T(v)=\\mathbb E[(-1)^Y\\mid V=v]$, with laws taken under the marginals of $U$, $V$. Let $M=\\max\\{\\phi'(a^2),\\phi'(b^2)\\}$ and $\\delta_*=2/(1+4M+\\sqrt{(1+4M)^2+8M})$. (i) If $C_u,C_v\\in(0,1)$ and $0\\le\\delta\\le\\delta_*$, or if either budget is $0$ or $1$ (then for all $p\\in[0,1/2]$), then $R(C_u,C_v,p)=F(\\delta ab)/\\log 2=1-h_2((1-\\delta ab)/2)$: every feasible finite pair has $I(U;V)\\le F(\\delta ab)/\\log 2$, and binary symmetric channels with crossover probabilities $(1-a)/2$ and $(1-b)/2$ are feasible and attain it. (ii) If both budgets are interior and $0<\\delta\\le\\delta_*$, every maximizing pair has $S$ uniform on $\\{\\pm a\\}$ and $T$ uniform on $\\{\\pm b\\}$ (equiprobable signs).",
+     "motivation": "In the double-sided information bottleneck two parties compress correlated bits separately under rate budgets, and one maximizes the mutual information of the compressed descriptions. Dikshtein, Ordentlich and Shamai conjectured (Conjecture 3) that the natural binary symmetric test channels are optimal when the source is close to independent. The paper settles this with an explicit interval, uniformly over finite output alphabets.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It resolves Conjecture 3 of Dikshtein, Ordentlich and Shamai (Entropy 2022), building on their Theorem 1 (quadratic term) and Proposition 5 (symmetric lower bound), and uses the Wyner–Ziv binary entropy inequality for boundary budgets.",
+     "contribution": "The objective and constraints are expanded in posterior-bias coordinates as power series in $\\phi$. A quantitative Jensen inequality for squared posterior biases bounds the higher-order terms by the loss in the quadratic term. This gives optimality on an explicit interval ending at independence, without cardinality reduction. The same estimates force the posterior bias laws of any maximizer to be the symmetric two-point laws. Boundary budgets are handled via the Wyner–Ziv inequality and concavity of $G(z)=F(\\delta F^{-1}(z))$."
+    },
+    "zh": {
+     "title": "双侧信息瓶颈在接近独立时由二元对称信道达到最优",
+     "statement": "设 $X,Y$ 为均匀比特,满足 $\\Pr(X\\ne Y)=p\\in[0,1/2]$,$U,V$ 为有限输出的实验,$P_{UV|XY}=P_{U|X}P_{V|Y}$。对预算 $C_u,C_v\\in[0,1]$,令 $R(C_u,C_v,p)$ 为在所有有限输出字母表及满足 $I(X;U)\\le C_u$、$I(Y;V)\\le C_v$ 的信道上 $I(U;V)$(以比特计)的上确界。记 $\\delta=1-2p$,$a=1-2h_2^{-1}(1-C_u)$,$b=1-2h_2^{-1}(1-C_v)$($h_2$ 为以比特计的二元熵,在 $[0,1/2]$ 上取逆),$F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$(自然对数,$0\\log 0=0$),$\\phi(q)=F(\\sqrt q)$。后验偏置为 $S(u)=\\mathbb E[(-1)^X\\mid U=u]$,$T(v)=\\mathbb E[(-1)^Y\\mid V=v]$,其分布取自 $U$、$V$ 的边缘分布。令 $M=\\max\\{\\phi'(a^2),\\phi'(b^2)\\}$,$\\delta_*=2/(1+4M+\\sqrt{(1+4M)^2+8M})$。(i) 若 $C_u,C_v\\in(0,1)$ 且 $0\\le\\delta\\le\\delta_*$,或任一预算为 $0$ 或 $1$(此时对所有 $p\\in[0,1/2]$),则 $R(C_u,C_v,p)=F(\\delta ab)/\\log 2=1-h_2((1-\\delta ab)/2)$:任何可行的有限输出对都满足 $I(U;V)\\le F(\\delta ab)/\\log 2$,而交叉概率为 $(1-a)/2$ 与 $(1-b)/2$ 的二元对称信道可行并达到该值。(ii) 若两个预算均为内点且 $0<\\delta\\le\\delta_*$,则每个取最大值的对都满足 $S$ 在 $\\{\\pm a\\}$ 上均匀分布、$T$ 在 $\\{\\pm b\\}$ 上均匀分布(正负号等概)。",
+     "motivation": "在双侧信息瓶颈中,两方在码率预算下分别压缩相关比特,并最大化压缩描述之间的互信息。Dikshtein、Ordentlich 与 Shamai 猜想(猜想 3)当信源接近独立时,自然的二元对称测试信道是最优的;本文给出显式区间,并对所有有限输出字母表一致成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该结果解决了 Dikshtein、Ordentlich 与 Shamai(Entropy 2022)的猜想 3,建立在其定理 1(二次项)与命题 5(对称下界)之上,并对边界预算使用 Wyner–Ziv 二元熵不等式。",
+     "contribution": "将目标与约束在后验偏置坐标下按 $\\phi$ 的幂级数展开。针对后验偏置平方的定量 Jensen 不等式用二次项的损失控制高阶项,从而在以独立为端点的显式区间上得到最优性,且无需基数约化。同样的估计迫使任何最大化者的后验偏置分布为对称两点分布。边界预算则通过 Wyner–Ziv 不等式及 $G(z)=F(\\delta F^{-1}(z))$ 的凹性处理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The main theorem; its proof needs sharp quantitative series estimates, uniqueness and boundary cases.",
+     "zh": "主定理;其证明需要精细的定量级数估计、唯一性及边界情形。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean model matches the source setup. `dsbSource` gives uniform bits with Pr(X≠Y)=p. `infoXU` uses the joint W x u / 2 and `infoUV` uses the joint Σ_{x,y} P_XY W W', so the factorization P_{UV|XY}=P_{U|X}P_{V|Y} is respected. `mutInfoBits` is the standard finite mutual information in bits, and Real.log 0 = 0 gives 0·log 0 = 0 and makes zero-marginal terms vanish. The hypotheses `0 ≤ a ≤ 1 ∧ h2 ((1 - a) / 2) = 1 - Cu` determine a = 1-2h_2^{-1}(1-C_u) uniquely, because h_2 is a strictly increasing bijection [0,1/2]→[0,1]. `Ffun`, `phiFun := Ffun (√q)`, `M := max (deriv phiFun (a^2)) (deriv phiFun (b^2))` and `δs` copy the source formulas, and a^2 ∈ (0,1) in the interior case, so `deriv` is the true derivative there. The disjunctive hypothesis `(interior ∧ δ ≤ δs) ∨ (Cu = 0 ∨ Cu = 1 ∨ Cv = 0 ∨ Cv = 1)` exactly covers the interval statement (0 ≤ δ is automatic from p ≤ 1/2) and the boundary-budget statement for all p∈[0,1/2]. Under it, the target encodes the supremum identity R = F(δab)/log 2 as an upper bound over every finite feasible pair (`Fin n`, `Fin m`, all n m) together with feasibility and attainment by `bsc ((1-a)/2)` and `bsc ((1-b)/2)`. It also includes the identity F(t)/log 2 = 1 - h_2((1-t)/2), which is true. The uniqueness clause is restricted to interior budgets with 0 < δ ≤ δs and requires every feasible pair with I(U;V) = val, which by the bound is every maximizer. Its conclusion puts mass 1/2 on a and on -a (and likewise on ±b) in the law of `postBias` under P_U(u) = (W0u+W1u)/2. Since a, b > 0 there, this is exactly 'S=±a, T=±b with equiprobable signs'. Zero-mass outputs, where `postBias` is 0/0 = 0, contribute no mass. The hypotheses can be satisfied: any interior budgets and p = (1-δs)/2 work, and the BSC pair witnesses feasibility. No assumption is dropped or added, and main_result is the correct role."
+   },
+   "provenance": {
+    "whole_key": "d5c9544717b1a8f6ed3e6cd0b6994eeef4fcd781e4a88d45d00d3813baebbc12",
+    "child_key": "b259b7f61f8f85457736d2397f087000f38392b737ecfc2debb62d8e25be2504",
+    "whole_proposal_sha256": "287d035a23512594810f6c72dc3df316cfd6b00c7ce11a5cbca7dee461b7a987",
+    "whole_audit_sha256": "b4e661a55a164bbb8d62ec5d848187b98a234a6213b2ae71fe88c63ab517053d",
+    "proposal_sha256": "e55af5c2cf59dfd1cf4b4656faca73d819c63bd5caa4f111a5b6e1a8a2a4cbe7",
+    "audit_sha256": "4abe5600ce3da02047dd7c872afed776e52779a1d09962db54d1aa4e1da8d85f"
+   }
+  },
+  {
+   "id": "direct-3a344ec682197b0d122cf66e",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4ae41c0e65b16bdda7b0b7ff8c5d847b8f86f3c3c47ebe5c624c326f40459e5b",
+    "bytes": 13463,
+    "locator": "quote_1: bytes 9161..9349 sha256 12c5481b38a006be862cee00c0bfc4861bc467933b0ae64bb249f8b2ff88261c"
+   },
+   "lean": "import Mathlib\n\nopen Real\n\n/-- Source (Section 1): uniform bits `X, Y` with `Pr(X ≠ Y) = p`;\njoint mass `(1-p)/2` on `x = y` and `p/2` on `x ≠ y`. -/\nnoncomputable def dsbSource (p : ℝ) (x y : Fin 2) : ℝ :=\n  if x = y then (1 - p) / 2 else p / 2\n\n/-- A finite-output experiment `P_{U|X}` (row-stochastic matrix). -/\ndef IsChannel {n : ℕ} (W : Fin 2 → Fin n → ℝ) : Prop :=\n  ∀ x, (∀ u, 0 ≤ W x u) ∧ ∑ u, W x u = 1\n\n/-- Mutual information in bits of a finite joint pmf `P` (natural log divided by\n`log 2`; `0 log 0 = 0` holds since `Real.log 0 = 0`). -/\nnoncomputable def mutInfoBits {α β : Type} [Fintype α] [Fintype β] (P : α → β → ℝ) : ℝ :=\n  (∑ u, ∑ v, P u v * Real.log (P u v / ((∑ v', P u v') * (∑ u', P u' v)))) / Real.log 2\n\n/-- `I(X;U)` for uniform `X` and channel `W = P_{U|X}`. -/\nnoncomputable def infoXU {n : ℕ} (W : Fin 2 → Fin n → ℝ) : ℝ :=\n  mutInfoBits (fun (x : Fin 2) (u : Fin n) => W x u / 2)\n\n/-- `I(U;V)` for `P_{UV|XY} = P_{U|X} P_{V|Y}` over the source `dsbSource p`. -/\nnoncomputable def infoUV (p : ℝ) {n m : ℕ} (W : Fin 2 → Fin n → ℝ)\n    (W' : Fin 2 → Fin m → ℝ) : ℝ :=\n  mutInfoBits (fun (u : Fin n) (v : Fin m) =>\n    ∑ x, ∑ y, dsbSource p x y * W x u * W' y v)\n\n/-- Binary entropy in bits, `h_2`. -/\nnoncomputable def h2 (q : ℝ) : ℝ := Real.binEntropy q / Real.log 2\n\n/-- `F(t) = ½[(1+t)log(1+t) + (1-t)log(1-t)]` (natural log). -/\nnoncomputable def Ffun (t : ℝ) : ℝ :=\n  ((1 + t) * Real.log (1 + t) + (1 - t) * Real.log (1 - t)) / 2\n\n/-- Posterior bias `S(u) = E[(-1)^X | U = u]` (uniform `X`). -/\nnoncomputable def postBias {n : ℕ} (W : Fin 2 → Fin n → ℝ) (u : Fin n) : ℝ :=\n  (W 0 u - W 1 u) / (W 0 u + W 1 u)\n\n/-- Mass that the law of the posterior bias puts on the value `s`. -/\nnoncomputable def biasMass {n : ℕ} (W : Fin 2 → Fin n → ℝ) (s : ℝ) : ℝ :=\n  ∑ u, if postBias W u = s then (W 0 u + W 1 u) / 2 else 0\n\n/-- The posterior bias law is invariant under sign change. -/\ndef SymmetricBiasLaw {n : ℕ} (W : Fin 2 → Fin n → ℝ) : Prop :=\n  ∀ s : ℝ, biasMass W s = biasMass W (-s)\n\n/-- Corollary 2 (Remark 6 of Dikshtein–Ordentlich–Shamai). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (Cu Cv p a b : ℝ),\n    0 ≤ Cu → Cu ≤ 1 → 0 ≤ Cv → Cv ≤ 1 → 0 ≤ p → p ≤ 1 / 2 →\n    0 ≤ a → a ≤ 1 → h2 ((1 - a) / 2) = 1 - Cu →\n    0 ≤ b → b ≤ 1 → h2 ((1 - b) / 2) = 1 - Cv →\n    let val := Ffun ((1 - 2 * p) * a * b) / Real.log 2\n    (∀ (n m : ℕ) (W : Fin 2 → Fin n → ℝ) (W' : Fin 2 → Fin m → ℝ),\n        IsChannel W → IsChannel W' → infoXU W ≤ Cu → infoXU W' ≤ Cv →\n        (SymmetricBiasLaw W ∨ SymmetricBiasLaw W') →\n        infoUV p W W' ≤ val) ∧\n    (∃ (n m : ℕ) (W : Fin 2 → Fin n → ℝ) (W' : Fin 2 → Fin m → ℝ),\n        IsChannel W ∧ IsChannel W' ∧ infoXU W ≤ Cu ∧ infoXU W' ≤ Cv ∧\n        (SymmetricBiasLaw W ∨ SymmetricBiasLaw W') ∧\n        infoUV p W W' = val)\n",
+   "target_sha256": "fd6d75324d4cfba95235fdf978cfa89a3dd5b9dbd496bad20ad62e49f42ea8fc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fd6d75324d4cfba95235fdf978cfa89a3dd5b9dbd496bad20ad62e49f42ea8fc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T12:18:21.324046497Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same setup as c1: uniform bits with $\\Pr(X\\ne Y)=p$, finite experiments $P_{U|X}$, $P_{V|Y}$, budgets $I(X;U)\\le C_u$, $I(Y;V)\\le C_v$ in bits, $\\delta=1-2p$, $a=1-2h_2^{-1}(1-C_u)$, $b=1-2h_2^{-1}(1-C_v)$, $F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$. Posterior bias $S(u)=\\mathbb E[(-1)^X\\mid U=u]$, with law under $P_U$; the law is invariant under sign change if $S$ and $-S$ have the same distribution.",
+     "domains": "$C_u,C_v\\in[0,1]$, $p\\in[0,1/2]$ real; finite output alphabets; real stochastic matrices.",
+     "quantifiers": "For all budgets and $p$: for all feasible pairs in which the law of $S$ or the law of $T$ is sign-symmetric, $I(U;V)\\le F(\\delta ab)/\\log2$; and there exists a feasible pair in this class attaining equality.",
+     "assumptions": "$C_u,C_v\\in[0,1]$, $p\\in[0,1/2]$, rate constraints, and sign-symmetry of at least one posterior bias law.",
+     "conclusions": "$I(U;V)\\le F(\\delta ab)/\\log 2$, with equality attained within the class (by the binary symmetric channels).",
+     "boundaries": "All endpoints included: budgets $0$ and $1$, $p=0$ and $p=1/2$.",
+     "nonvacuity": "The BSC pair with crossovers $(1-a)/2$, $(1-b)/2$ has $S=\\pm a$ equiprobably, which is sign-symmetric, and is feasible (source: 'The symmetric channels attain the resulting value').",
+     "why_useful": "Gives a direct proof, at every crossover $p$, of the symmetric-channel comparison in Remark 6 of Dikshtein–Ordentlich–Shamai, including the channel formulation for binary-input memoryless symmetric channels.",
+     "prerequisites": "Concavity of $G(z)=F(\\delta F^{-1}(z))$ proved in the proof of Theorem 1 (Wyner–Ziv inequality in bias coordinates), Jensen's inequality, the moment form of the constraints (eq. rates) and objective (eq. obj)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Symmetric channels are optimal when a posterior bias law is sign-symmetric",
+     "statement": "Let $X,Y$ be uniform bits with $\\Pr(X\\ne Y)=p\\in[0,1/2]$, and let $U,V$ be finite-output experiments with $P_{UV|XY}=P_{U|X}P_{V|Y}$, subject to $I(X;U)\\le C_u$ and $I(Y;V)\\le C_v$ (bits), $C_u,C_v\\in[0,1]$. Put $\\delta=1-2p$, $a=1-2h_2^{-1}(1-C_u)$, $b=1-2h_2^{-1}(1-C_v)$, $F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$. The posterior biases are $S(u)=\\mathbb E[(-1)^X\\mid U=u]$ and $T(v)=\\mathbb E[(-1)^Y\\mid V=v]$, with laws under the marginals of $U$, $V$. Call the law of $S$ sign-symmetric if $S$ and $-S$ have the same distribution (likewise for $T$). For all $C_u,C_v\\in[0,1]$ and all $p\\in[0,1/2]$: for every feasible pair in which the law of $S$ or the law of $T$ is sign-symmetric, $I(U;V)\\le F(\\delta ab)/\\log 2$; and equality is attained within this class (by the binary symmetric channels).",
+     "motivation": "Remark 6 of Dikshtein, Ordentlich and Shamai compares symmetric channels with general ones for symmetric experiments. The paper gives a direct proof valid at every crossover probability $p$, which also covers binary-input memoryless symmetric channels.",
+     "credit": "The statement is Remark 6 of Dikshtein, Ordentlich and Shamai. The direct proof at every crossover, extended to sign-symmetric posterior laws, is by Haobo Ma and Wenlin Zhang, using the concavity argument behind the Wyner–Ziv inequality.",
+     "contribution": "Constraints and objective are rewritten in moment form in posterior-bias coordinates. Concavity of $G(z)=F(\\delta F^{-1}(z))$ (the Wyner–Ziv inequality in bias coordinates), combined with Jensen's inequality, bounds $I(U;V)$ by the symmetric value. The binary symmetric channels attain this bound."
+    },
+    "zh": {
+     "title": "当某一后验偏置分布关于符号对称时,对称信道最优",
+     "statement": "设 $X,Y$ 为均匀比特,满足 $\\Pr(X\\ne Y)=p\\in[0,1/2]$,$U,V$ 为有限输出的实验,$P_{UV|XY}=P_{U|X}P_{V|Y}$,约束为 $I(X;U)\\le C_u$、$I(Y;V)\\le C_v$(以比特计),$C_u,C_v\\in[0,1]$。记 $\\delta=1-2p$,$a=1-2h_2^{-1}(1-C_u)$,$b=1-2h_2^{-1}(1-C_v)$,$F(t)=\\tfrac12[(1+t)\\log(1+t)+(1-t)\\log(1-t)]$。后验偏置为 $S(u)=\\mathbb E[(-1)^X\\mid U=u]$,$T(v)=\\mathbb E[(-1)^Y\\mid V=v]$,其分布取自 $U$、$V$ 的边缘分布。称 $S$ 的分布关于符号对称,若 $S$ 与 $-S$ 同分布($T$ 同理)。对所有 $C_u,C_v\\in[0,1]$ 与 $p\\in[0,1/2]$:对任意可行对,只要 $S$ 的分布或 $T$ 的分布关于符号对称,就有 $I(U;V)\\le F(\\delta ab)/\\log 2$;并且在此类中可取等号(由二元对称信道达到)。",
+     "motivation": "Dikshtein、Ordentlich 与 Shamai 的注 6 在对称实验下比较了对称信道与一般信道。本文给出对每个交叉概率 $p$ 都成立的直接证明,也涵盖二元输入无记忆对称信道。",
+     "credit": "该陈述即 Dikshtein、Ordentlich 与 Shamai 的注 6。对每个交叉概率成立、并推广到符号对称后验分布的直接证明由 Haobo Ma 与 Wenlin Zhang 给出,使用 Wyner–Ziv 不等式背后的凹性论证。",
+     "contribution": "在后验偏置坐标下将约束与目标改写为矩的形式。$G(z)=F(\\delta F^{-1}(z))$ 的凹性(偏置坐标下的 Wyner–Ziv 不等式)结合 Jensen 不等式,将 $I(U;V)$ 以对称值为界。二元对称信道达到该界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained concavity-plus-Jensen argument valid for all budgets and all $p$, with no delicate series estimates.",
+     "zh": "自成体系的凹性加 Jensen 论证,对所有预算与 $p$ 成立,无需精细的级数估计。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Corollary covers all budgets in [0,1] and all p∈[0,1/2]. Lean quantifies over exactly these, with a and b fixed by the same defining equation as in c1. Sign-invariance of a posterior bias law is encoded as `∀ s, biasMass W s = biasMass W (-s)`. That is equality of the P_U-laws of S and -S for a finitely supported law, and the disjunction `SymmetricBiasLaw W ∨ SymmetricBiasLaw W'` matches 'either posterior bias law'. The conclusion has two parts. The first is the upper bound I(U;V) ≤ F(δab)/log 2 for every feasible pair in the class. The second is an existential feasible pair in the class reaching equality, which is the source's 'equality attainable in this class' (witnessed by the BSC pair, whose bias law ±a is symmetric). Nothing is stronger or weaker than the source, the endpoints p = 0 and p = 1/2 and budgets 0 and 1 are included as stated, and other_result is a reasonable role for a corollary that reproves Remark 6 of DOS."
+   },
+   "provenance": {
+    "whole_key": "d5c9544717b1a8f6ed3e6cd0b6994eeef4fcd781e4a88d45d00d3813baebbc12",
+    "child_key": "b682c35a4dd0bdae385bc4f7da95270ca455b2d887756678c1efc585f45ca094",
+    "whole_proposal_sha256": "287d035a23512594810f6c72dc3df316cfd6b00c7ce11a5cbca7dee461b7a987",
+    "whole_audit_sha256": "b4e661a55a164bbb8d62ec5d848187b98a234a6213b2ae71fe88c63ab517053d",
+    "proposal_sha256": "a8aa20b65fa9239f7cdd03154e7e12e23c60ba41f1db60b4ae46fd485a2df539",
+    "audit_sha256": "ed631a0dd4a36fb63206b7879a4238a60705cc5373f27f08b10fe4688280d25d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

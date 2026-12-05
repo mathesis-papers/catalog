@@ -1,0 +1,528 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "spin-one-rotation-boxes",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24369130-answering-the-finite-outcome-question-of-aloy-et-al-2024-arxiv-2312-09278v2",
+  "revision": "98955424f6c1105d894d32ba45391dcb9f233132",
+  "tree": "96c316ffb7b1150d4dd1c7276e2d5b39aeedf9c9"
+ },
+ "archive_sha256": "537449af9f7245ff2d236654a888d3cb56f9f24f2674e76cd8a82366e137df95",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24369130\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24369131\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17747, \"sha256\": \"537449af9f7245ff2d236654a888d3cb56f9f24f2674e76cd8a82366e137df95\", \"url\": \"/api/v1/collected-papers/spin-one-rotation-boxes/files/source?version=2\"}, \"work\": \"spin-one-rotation-boxes\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bf32d5e3cd7057a5d082bffc",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 3036..3438 sha256 f0553ad667a1ca5b210189581589d9c7f2e8c7b43539fe33299d834266c020c7; quote_2: bytes 2273..2432 sha256 e2202721cb2862b5698623415110a97af8a019b637fa85d81cc84209858d9d8d"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Source §1: a real trigonometric polynomial of degree at most two\n-- (degree at most 2J with J = 1, Definitions 1-2 of Aloy et al.).\ndef TrigPolyDegTwo (f : ℝ → ℝ) : Prop :=\n  ∃ c0 c1 s1 c2 s2 : ℝ, ∀ θ : ℝ,\n    f θ = c0 + c1 * Real.cos θ + s1 * Real.sin θ\n      + c2 * Real.cos (2 * θ) + s2 * Real.sin (2 * θ)\n\n-- Source §1, Eq. (probability): the set R_1^A of general spin-one families.\ndef RotationSpinOne (A : Type) [Fintype A] (p : A → ℝ → ℝ) : Prop :=\n  (∀ a, TrigPolyDegTwo (p a)) ∧ (∀ a θ, 0 ≤ p a θ) ∧ (∀ θ, ∑ a, p a θ = 1)\n\n-- Source Eq. (born): U_θ = ⊕_{j=-1}^{1} e^{ijθ} I_{n_j}, encoded on `Fin n`\n-- by assigning each basis vector a frequency label in {-1,0,1}.\nnoncomputable def rotU (n : ℕ) (freq : Fin n → ℤ) (θ : ℝ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun i => Complex.exp (Complex.I * ((freq i : ℂ) * (θ : ℂ))))\n\n-- Source §1, Eq. (born): the set Q_1^A of quantum spin-one families\n-- (finite multiplicities, density state, one POVM, all fixed in θ).\ndef QuantumSpinOne (A : Type) [Fintype A] (p : A → ℝ → ℝ) : Prop :=\n  ∃ (n : ℕ) (freq : Fin n → ℤ) (ρ : Matrix (Fin n) (Fin n) ℂ)\n    (E : A → Matrix (Fin n) (Fin n) ℂ),\n    (∀ i, freq i = -1 ∨ freq i = 0 ∨ freq i = 1) ∧\n    ρ.PosSemidef ∧ ρ.trace = 1 ∧\n    (∀ a, (E a).PosSemidef) ∧ (∑ a, E a) = 1 ∧\n    ∀ a θ, ((p a θ : ℝ) : ℂ) =\n      (rotU n freq θ * ρ * Matrix.conjTranspose (rotU n freq θ) * E a).trace\n\n-- Theorem 1: U_θ = diag(e^{-iθ}, 1, e^{iθ}) on ℂ^3.\nnoncomputable def qutritU (θ : ℝ) : Matrix (Fin 3) (Fin 3) ℂ :=\n  Matrix.diagonal ![Complex.exp (-(Complex.I * θ)), 1, Complex.exp (Complex.I * θ)]\n\n-- Theorem 1: ψ = (√t, √(1-2t), √t)^T.\nnoncomputable def balancedPsi (t : ℝ) : Fin 3 → ℂ :=\n  ![((Real.sqrt t : ℝ) : ℂ), ((Real.sqrt (1 - 2 * t) : ℝ) : ℂ), ((Real.sqrt t : ℝ) : ℂ)]\n\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [Fintype A] [Nonempty A] (p : A → ℝ → ℝ),\n    (QuantumSpinOne A p ↔ RotationSpinOne A p) ∧\n    (RotationSpinOne A p →\n      ∃ t : ℝ, 0 ≤ t ∧ t ≤ 1 / 2 ∧\n        ∃ E : A → Matrix (Fin 3) (Fin 3) ℂ,\n          (∀ a, (E a).PosSemidef) ∧ (∑ a, E a) = 1 ∧\n          ∀ a θ, ((p a θ : ℝ) : ℂ) =\n            (qutritU θ * Matrix.vecMulVec (balancedPsi t) (star (balancedPsi t))\n              * Matrix.conjTranspose (qutritU θ) * E a).trace)\n",
+   "target_sha256": "16ac366ef5cb6955f86e280e0bafdafe9af2830922b5a5e9468ca17e45197996",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "16ac366ef5cb6955f86e280e0bafdafe9af2830922b5a5e9468ca17e45197996",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:09:28.255709711Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal R_1^{\\mathcal A}$: families $p=(p_a)_{a\\in\\mathcal A}$ of real trigonometric polynomials of degree at most two (i.e. $p_a(\\theta)=c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$ with real coefficients) with $p_a(\\theta)\\ge0$ and $\\sum_a p_a(\\theta)=1$ for all real $\\theta$. $\\mathcal Q_1^{\\mathcal A}$: families of the form $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$ with $U_\\theta=\\bigoplus_{j=-1}^{1}e^{ij\\theta}I_{n_j}$, finite multiplicities $n_j\\ge0$, a density matrix $\\rho\\ge0$ of trace one and a POVM $E_a\\ge0$, $\\sum_aE_a=I$, all independent of $\\theta$.",
+     "domains": "$\\mathcal A$ a finite nonempty set; $p_a:\\mathbb R\\to\\mathbb R$; $\\theta\\in\\mathbb R$; $t\\in\\mathbb R$; $\\rho,E_a$ complex matrices (on $\\mathbb C^{n_{-1}+n_0+n_1}$ for $\\mathcal Q$, on $\\mathbb C^3$ for the pure realization).",
+     "quantifiers": "For every finite nonempty $\\mathcal A$ and every family $p$: ($p\\in\\mathcal Q_1^{\\mathcal A}\\iff p\\in\\mathcal R_1^{\\mathcal A}$), and if $p\\in\\mathcal R_1^{\\mathcal A}$ then there exist $t\\in[0,1/2]$ and a POVM $(E_a)$ on $\\mathbb C^3$ such that for all $a$ and all $\\theta$, $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\psi\\psi^*U_\\theta^*E_a)$ with $U_\\theta=\\operatorname{diag}(e^{-i\\theta},1,e^{i\\theta})$, $\\psi=(\\sqrt t,\\sqrt{1-2t},\\sqrt t)^T$. $t$ and $E$ depend on $p$.",
+     "assumptions": "Only that $\\mathcal A$ is finite and nonempty (the note explicitly extends the definitions to $|\\mathcal A|=1$).",
+     "conclusions": "$\\mathcal Q_1^{\\mathcal A}=\\mathcal R_1^{\\mathcal A}$, and every family in it is realized on $\\mathbb C^3$ with the standard spin-one rotation, the pure state $\\psi\\psi^*$ for some $0\\le t\\le1/2$, and a family-dependent POVM.",
+     "boundaries": "$|\\mathcal A|=1$ included (only family $p=1$). Endpoints $t=0$ and $t=1/2$ included (singular boundary cases, where some diagonal entry $c_j=0$). Multiplicities $n_j=0$ allowed in $\\mathcal Q$.",
+     "nonvacuity": "The binary family $p_+=\\tfrac12+(\\cos\\theta+\\cos2\\theta)/8$, $p_-=1-p_+$ of Corollary 7 lies in $\\mathcal R_1$; constant families $p_a=1/|\\mathcal A|$ also do.",
+     "why_useful": "Answers affirmatively the unnumbered question at the end of §IV.B.3 (repeated in §VII) of Aloy et al. for $|\\mathcal A|\\ge3$, extending their binary Theorem 6; it gives a pure qutrit realization with balanced outer populations for every general spin-one family.",
+     "prerequisites": "Lemma 2 (positive Gram representation of nonnegative degree-two trigonometric polynomials; degree-two case of Lemma 9 of Aloy et al.), Lemma 3 (simultaneous reversal-transpose normalization), diagonal whitening with support projection; uniqueness of Fourier coefficients for the converse inclusion."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quantum and general spin-one rotation boxes coincide, with a pure qutrit realization",
+     "statement": "Let $\\mathcal A$ be a finite nonempty set. $\\mathcal R_1^{\\mathcal A}$ is the set of families $p=(p_a)_{a\\in\\mathcal A}$ of real trigonometric polynomials of degree at most two, $p_a(\\theta)=c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$, with $p_a(\\theta)\\ge0$ and $\\sum_a p_a(\\theta)=1$ for all real $\\theta$. $\\mathcal Q_1^{\\mathcal A}$ is the set of families $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$ with $U_\\theta=\\bigoplus_{j=-1}^{1}e^{ij\\theta}I_{n_j}$ (finite multiplicities $n_j\\ge0$), a density matrix $\\rho\\ge0$ of trace one and a POVM $E_a\\ge0$, $\\sum_aE_a=I$, all independent of $\\theta$. Claim: $\\mathcal Q_1^{\\mathcal A}=\\mathcal R_1^{\\mathcal A}$, and every $p\\in\\mathcal R_1^{\\mathcal A}$ is realized on $\\mathbb C^3$ with $U_\\theta=\\operatorname{diag}(e^{-i\\theta},1,e^{i\\theta})$, the pure state $\\psi\\psi^*$ with $\\psi=(\\sqrt t,\\sqrt{1-2t},\\sqrt t)^T$ for some $t\\in[0,1/2]$, and some POVM. Both $t$ and the POVM may depend on $p$.",
+     "motivation": "Aloy, Galley, Jones, Ludescher and Müller proved this equality only for two outcomes and asked, at the end of §IV.B.3, whether it holds for three or more outcomes. It says that the quantum constraints on spin-one rotation correlations are exactly positivity and normalization.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends the binary theorem (Theorem 6) of Aloy, Galley, Jones, Ludescher and Müller (2024), and uses their Definitions 1-2 and the scalar Gram factorization of their Lemma 9. Their Theorem 1 already gave pure $(2J+1)$-dimensional realizations of quantum correlations.",
+     "contribution": "Each $p_a$ is written as a positive Gram polynomial (c2). Reversal-transpose averaging then keeps every $p_a$ and makes the total Gram matrix diagonal with equal outer entries (c3). Whitening by this diagonal, with a support projection for singular boundary cases, gives one pure qutrit state and one POVM. The converse inclusion follows from uniqueness of Fourier coefficients."
+    },
+    "zh": {
+     "title": "量子与一般自旋一旋转盒子集合重合，且有纯三能级实现",
+     "statement": "设 $\\mathcal A$ 为有限非空集。$\\mathcal R_1^{\\mathcal A}$ 是由次数至多为二的实三角多项式 $p_a(\\theta)=c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$ 构成的族 $p=(p_a)_{a\\in\\mathcal A}$ 的集合，要求对所有实数 $\\theta$ 有 $p_a(\\theta)\\ge0$ 且 $\\sum_a p_a(\\theta)=1$。$\\mathcal Q_1^{\\mathcal A}$ 是形如 $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$ 的族的集合，其中 $U_\\theta=\\bigoplus_{j=-1}^{1}e^{ij\\theta}I_{n_j}$（重数 $n_j\\ge0$ 有限），$\\rho\\ge0$ 为迹为一的密度矩阵，$E_a\\ge0$、$\\sum_aE_a=I$ 为 POVM，且均与 $\\theta$ 无关。结论：$\\mathcal Q_1^{\\mathcal A}=\\mathcal R_1^{\\mathcal A}$，并且每个 $p\\in\\mathcal R_1^{\\mathcal A}$ 都可在 $\\mathbb C^3$ 上实现：取 $U_\\theta=\\operatorname{diag}(e^{-i\\theta},1,e^{i\\theta})$、纯态 $\\psi\\psi^*$（其中 $\\psi=(\\sqrt t,\\sqrt{1-2t},\\sqrt t)^T$，某个 $t\\in[0,1/2]$）以及某个 POVM。$t$ 与 POVM 可依赖于 $p$。",
+     "motivation": "Aloy、Galley、Jones、Ludescher 和 Müller 仅对两个结果证明了该等式，并在 §IV.B.3 末尾询问其对三个或更多结果是否成立。该结论表明自旋一旋转关联的量子约束恰好就是非负性与归一化。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它推广了 Aloy、Galley、Jones、Ludescher 和 Müller (2024) 的二值定理（定理 6），并使用了其定义 1-2 以及引理 9 的标量 Gram 分解。其定理 1 已给出量子关联的纯 $(2J+1)$ 维实现。",
+     "contribution": "先把每个 $p_a$ 写成正的 Gram 多项式 (c2)；再通过反转转置平均保持每个 $p_a$ 不变，并使总 Gram 矩阵成为外侧元素相等的对角阵 (c3)。用该对角阵做白化（奇异边界情形配合支撑投影），得到一个纯三能级态和一个 POVM。反向包含由 Fourier 系数唯一性得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the main theorem and rests on c2 and c3, so it is best read after them.",
+     "zh": "这是主定理，依赖 c2 与 c3，宜在其后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-4966a12da7fec7142a9e7584"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-21bb9d10fb50a59e6acb6699"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`RotationSpinOne` is exactly the source's R_1^A: each p_a is c0+c1 cos θ+s1 sin θ+c2 cos 2θ+s2 sin 2θ (degree at most two), with p_a ≥ 0 and Σ_a p_a = 1 for every real θ. `QuantumSpinOne` has finite multiplicities (n may be 0, frequencies may repeat), a PSD trace-one ρ and PSD effects summing to 1, all independent of θ, with the Born rule tr(U_θ ρ U_θ* E_a), as in Eq. (born). The conclusion states both the equality Q_1^A = R_1^A and the stronger realization: for each p ∈ R_1^A there are t ∈ [0,1/2] and a POVM on ℂ^3 with U_θ = diag(e^{-iθ},1,e^{iθ}) and ρ = ψψ*, ψ = (√t,√(1−2t),√t). t and E come after p, so they may depend on the family, as the source allows. The one-outcome extension is included through `[Nonempty A]`. The square roots are taken only for 0 ≤ t ≤ 1/2, so neither radicand is negative. The hypotheses can be met, e.g. by p ≡ 1/|A|."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "c0cb0a882bce03799a94dc9100812e77d963240db70ff77693e29758a657080c",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "256c69facd33da73341caa93fdd14e834ef37e067112c6bf27f3174a6bc24334",
+    "audit_sha256": "773bdf74f4a2dc735804a09c2e93e826af2d0732baebb73b7c139cea2eec86a1"
+   }
+  },
+  {
+   "id": "direct-4966a12da7fec7142a9e7584",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 4265..4382 sha256 6d61f65a6d16796b8eed1fda361f3f6a001c399e7bceb53c603e43ab33d51f6a; quote_2: bytes 4120..4235 sha256 442283672fa5dc8017c8451866fb1b1b126ce8605f35874fa1208438fd0e7cf1"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Source §1: a real trigonometric polynomial of degree at most two.\ndef TrigPolyDegTwo (f : ℝ → ℝ) : Prop :=\n  ∃ c0 c1 s1 c2 s2 : ℝ, ∀ θ : ℝ,\n    f θ = c0 + c1 * Real.cos θ + s1 * Real.sin θ\n      + c2 * Real.cos (2 * θ) + s2 * Real.sin (2 * θ)\n\n-- Source §2: v(θ) = (e^{-iθ}, 1, e^{iθ})^T.\nnoncomputable def vTheta (θ : ℝ) : Fin 3 → ℂ :=\n  ![Complex.exp (-(Complex.I * θ)), 1, Complex.exp (Complex.I * θ)]\n\n-- Source §2: q_Q(θ) = v(θ)^* Q v(θ).\nnoncomputable def gramPoly (Q : Matrix (Fin 3) (Fin 3) ℂ) (θ : ℝ) : ℂ :=\n  star (vTheta θ) ⬝ᵥ (Q *ᵥ vTheta θ)\n\n-- Lemma 2.\ndef wishpool_target_prop : Prop :=\n  ∀ f : ℝ → ℝ, TrigPolyDegTwo f → (∀ θ, 0 ≤ f θ) →\n    ∃ Q : Matrix (Fin 3) (Fin 3) ℂ, Q.PosSemidef ∧\n      ∀ θ : ℝ, ((f θ : ℝ) : ℂ) = gramPoly Q θ\n",
+   "target_sha256": "73d236776bb4d82fa3e841fb2156b7a19ba26b8487ec2b2748f67c5a98592331",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "73d236776bb4d82fa3e841fb2156b7a19ba26b8487ec2b2748f67c5a98592331",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:09:40.705101758Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$ and $q_Q(\\theta)=v(\\theta)^*Qv(\\theta)$ for a complex $3\\times3$ matrix $Q$. A real trigonometric polynomial of degree at most two is $c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$ with real coefficients.",
+     "domains": "$f:\\mathbb R\\to\\mathbb R$; $Q\\in M_3(\\mathbb C)$; $\\theta\\in\\mathbb R$.",
+     "quantifiers": "For every real trigonometric polynomial $f$ of degree at most two with $f(\\theta)\\ge0$ for all $\\theta$, there exists a positive semidefinite $Q$ such that for all $\\theta$, $f(\\theta)=q_Q(\\theta)$.",
+     "assumptions": "$f$ is a real trigonometric polynomial of degree at most two and $f\\ge0$ on $\\mathbb R$.",
+     "conclusions": "There is $Q\\ge0$ with $f=q_Q$ identically.",
+     "boundaries": "Includes $f\\equiv0$ ($Q=0$), polynomials with zeros (minimum $m=0$), and lower degree ones.",
+     "nonvacuity": "Any constant $f=c\\ge0$, or $f=(1+\\cos2\\theta)/2$ used in Corollary 8, satisfies the hypotheses.",
+     "why_useful": "Supplies the positive Gram matrices fed to the simultaneous normalization Lemma 3, and fixes the Gram convention; it is the degree-two case of Lemma 9 of Aloy et al. (Fejér–Riesz type factorization).",
+     "prerequisites": "Existence of a minimum of a continuous periodic function, the double-angle identities, and positivity of a $2\\times2$ Hermitian matrix with $a\\ge\\sqrt{b^2+c^2}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Positive 3×3 Gram representation of nonnegative degree-two trigonometric polynomials",
+     "statement": "Let $v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$ and $q_Q(\\theta)=v(\\theta)^*Qv(\\theta)$ for $Q\\in M_3(\\mathbb C)$. If $f:\\mathbb R\\to\\mathbb R$ is a real trigonometric polynomial of degree at most two (i.e. $c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$ with real coefficients) and $f(\\theta)\\ge0$ for all $\\theta$, then there is a positive semidefinite $Q$ with $f(\\theta)=q_Q(\\theta)$ for all $\\theta$.",
+     "motivation": "It supplies the positive Gram matrices that feed the simultaneous normalization (c3) and fixes the Gram convention. It is a Fejér–Riesz type factorization.",
+     "credit": "Elementary proof by Haobo Ma and Wenlin Zhang. The statement is the degree-two case of the scalar factorization consequence in Lemma 9 of Aloy, Galley, Jones, Ludescher and Müller (2024).",
+     "contribution": "The proof uses the existence of a minimum of the continuous periodic function $f$ and the double-angle identities. It reduces to the positivity of a $2\\times2$ Hermitian matrix with $a\\ge\\sqrt{b^2+c^2}$, and handles the cases $f\\equiv0$, polynomials with zeros and lower-degree ones."
+    },
+    "zh": {
+     "title": "非负二次三角多项式的正 3×3 Gram 表示",
+     "statement": "设 $v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$，并对 $Q\\in M_3(\\mathbb C)$ 令 $q_Q(\\theta)=v(\\theta)^*Qv(\\theta)$。若 $f:\\mathbb R\\to\\mathbb R$ 是次数至多为二的实三角多项式（即 $c_0+c_1\\cos\\theta+s_1\\sin\\theta+c_2\\cos2\\theta+s_2\\sin2\\theta$，系数为实数）且对所有 $\\theta$ 有 $f(\\theta)\\ge0$，则存在半正定矩阵 $Q$，使得对所有 $\\theta$ 有 $f(\\theta)=q_Q(\\theta)$。",
+     "motivation": "它提供输入同时归一化引理 (c3) 的正 Gram 矩阵，并确定了 Gram 记号约定；属于 Fejér–Riesz 型分解。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 给出初等证明。该命题是 Aloy、Galley、Jones、Ludescher 和 Müller (2024) 引理 9 中标量分解推论的二次情形。",
+     "contribution": "证明用到连续周期函数 $f$ 最小值的存在性和倍角公式，归结为满足 $a\\ge\\sqrt{b^2+c^2}$ 的 $2\\times2$ Hermite 矩阵的半正定性，并处理 $f\\equiv0$、有零点的多项式以及低次情形。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained and elementary, needing only a minimum argument and double-angle identities.",
+     "zh": "自成一体且初等，只需最小值论证和倍角公式。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`vTheta θ = ![exp(-iθ), 1, exp(iθ)]` and `gramPoly Q θ = star v ⬝ᵥ (Q *ᵥ v)` are exactly the source's v(θ) and q_Q(θ) = v(θ)*Q v(θ). The statement assumes a real degree-at-most-two trigonometric polynomial f with f ≥ 0 everywhere and concludes that some Q ⪰ 0 gives f(θ) = q_Q(θ) for every θ (coerced into ℂ), which is Lemma 2 verbatim. No hypothesis is added or dropped. The zero polynomial and polynomials with zeros are covered."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "0a33acafda64ae3bf40c2cb0c8aff59b0b4f467387ad9d5741bf13f8583e0343",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "9240cc4c75486558e81bd7cfd9d1d4472f162b6ac3d3b49e5bdf59e62093ec4a",
+    "audit_sha256": "4b42d5db45ad3145ef53616762b0e134d4bb3ba901025428f7b42e6c56c1bfda"
+   }
+  },
+  {
+   "id": "direct-21bb9d10fb50a59e6acb6699",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 5935..6147 sha256 a5358fc0428a2cacbb3985143db46d22ae56daa251bfcd8636fcf4161cb502c2"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Source §2: v(θ) = (e^{-iθ}, 1, e^{iθ})^T.\nnoncomputable def vTheta (θ : ℝ) : Fin 3 → ℂ :=\n  ![Complex.exp (-(Complex.I * θ)), 1, Complex.exp (Complex.I * θ)]\n\n-- Source §2: q_Q(θ) = v(θ)^* Q v(θ).\nnoncomputable def gramPoly (Q : Matrix (Fin 3) (Fin 3) ℂ) (θ : ℝ) : ℂ :=\n  star (vTheta θ) ⬝ᵥ (Q *ᵥ vTheta θ)\n\n-- Lemma 3 (simultaneous normalization).\ndef wishpool_target_prop : Prop :=\n  ∀ (A : Type) [Fintype A] (Q : A → Matrix (Fin 3) (Fin 3) ℂ),\n    (∀ a, (Q a).PosSemidef) →\n    (∀ θ : ℝ, ∑ a, gramPoly (Q a) θ = 1) →\n    ∃ (B : A → Matrix (Fin 3) (Fin 3) ℂ) (c : Fin 3 → ℝ),\n      (∀ a, (B a).PosSemidef) ∧\n      (∀ a θ, gramPoly (B a) θ = gramPoly (Q a) θ) ∧\n      (∑ a, B a) = Matrix.diagonal (fun j => ((c j : ℝ) : ℂ)) ∧\n      (∀ j, 0 ≤ c j) ∧ c 0 + c 1 + c 2 = 1 ∧ c 0 = c 2\n",
+   "target_sha256": "28fe0d4dda8a17a900ec7e1225f80ffcd2c1b8c517aad607707bfa69f006a4d2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "28fe0d4dda8a17a900ec7e1225f80ffcd2c1b8c517aad607707bfa69f006a4d2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:09:52.483169829Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$, $q_Q(\\theta)=v(\\theta)^*Qv(\\theta)$ for $Q\\in M_3(\\mathbb C)$.",
+     "domains": "A finite index set of $a$; $Q_a,B_a\\in M_3(\\mathbb C)$; $c_j\\in\\mathbb R$ for $j=0,1,2$; $\\theta\\in\\mathbb R$.",
+     "quantifiers": "For every finite family $(Q_a)$ of positive semidefinite $3\\times3$ matrices with $\\sum_aq_{Q_a}(\\theta)=1$ for all $\\theta$, there exist positive semidefinite $(B_a)$ and reals $c_0,c_1,c_2$ such that $q_{B_a}=q_{Q_a}$ for every $a$, $\\sum_aB_a=\\operatorname{diag}(c_0,c_1,c_2)$, $c_j\\ge0$, $c_0+c_1+c_2=1$, $c_0=c_2$.",
+     "assumptions": "$Q_a\\ge0$ for all $a$; $\\sum_a q_{Q_a}(\\theta)=1$ for all real $\\theta$.",
+     "conclusions": "Existence of $B_a\\ge0$ with the same Gram polynomials whose sum is diagonal $\\operatorname{diag}(c_0,c_1,c_2)$ with nonnegative entries summing to one and $c_0=c_2$.",
+     "boundaries": "Some $c_j$ may be zero (singular boundary). The index set may be any finite set (the hypothesis forces it nonempty).",
+     "nonvacuity": "A single $Q=\\tfrac13 I_3$ satisfies $q_Q\\equiv1$; more generally Lemma 2 applied to any family in $\\mathcal R_1^{\\mathcal A}$ (e.g. the binary family of Corollary 7) gives valid inputs.",
+     "why_useful": "This is the simultaneous normalization step that the note identifies as the missing ingredient: positive Gram matrices with a diagonal sum yield, after whitening, one pure state and one POVM for the whole family. Corollary 6 uses it to show that the positive-Gram SDP of Aloy et al. also characterizes $\\mathcal Q_1^{\\mathcal A}$.",
+     "prerequisites": "Invariance of positivity under transpose and conjugation by the reversal $J$; $J\\overline{v(\\theta)}=v(\\theta)$; uniqueness of Fourier coefficients."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Reversal-transpose averaging gives a balanced diagonal sum of qutrit Gram matrices",
+     "statement": "With $v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$ and $q_Q=v^*Qv$: let $(Q_a)$ be a finite family of positive semidefinite $3\\times3$ matrices with $\\sum_aq_{Q_a}(\\theta)=1$ for all real $\\theta$. Then there exist positive semidefinite $B_a$ with $q_{B_a}=q_{Q_a}$ for every $a$, and reals $c_0,c_1,c_2\\ge0$ with $c_0+c_1+c_2=1$ and $c_0=c_2$, such that $\\sum_aB_a=\\operatorname{diag}(c_0,c_1,c_2)$. Some $c_j$ may be zero.",
+     "motivation": "Positive Gram matrices with a diagonal sum give, after whitening, one pure state and one POVM for the whole family. The note identifies this simultaneous normalization as the missing ingredient for c1.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. A diagonal-sum constraint also appears in the SDP characterization of fixed-spectrum quantum timelines of Manos, Weilenmann and Navascués (§III.B, Eqs. (44)-(47)).",
+     "contribution": "Each $Q_a$ is averaged with its reversal-transpose $JQ_a^TJ$, where $J$ is the coordinate reversal. This preserves positivity and each $q_{Q_a}$, because $J\\overline{v(\\theta)}=v(\\theta)$. Uniqueness of Fourier coefficients applied to $\\sum_a q_{Q_a}=1$ then yields the diagonal form with $c_0=c_2$ and trace one."
+    },
+    "zh": {
+     "title": "反转转置平均使三能级 Gram 矩阵之和成为平衡对角阵",
+     "statement": "记 $v(\\theta)=(e^{-i\\theta},1,e^{i\\theta})^T$，$q_Q=v^*Qv$。设 $(Q_a)$ 是有限个半正定 $3\\times3$ 矩阵，满足对所有实数 $\\theta$ 有 $\\sum_aq_{Q_a}(\\theta)=1$。则存在半正定矩阵 $B_a$，使对每个 $a$ 有 $q_{B_a}=q_{Q_a}$，并存在实数 $c_0,c_1,c_2\\ge0$，满足 $c_0+c_1+c_2=1$、$c_0=c_2$，且 $\\sum_aB_a=\\operatorname{diag}(c_0,c_1,c_2)$。某些 $c_j$ 可以为零。",
+     "motivation": "和为对角的正 Gram 矩阵经白化后，为整个族给出一个纯态和一个 POVM。文章指出这种同时归一化正是 c1 所缺的环节。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。对角和约束也出现在 Manos、Weilenmann 和 Navascués 关于固定谱量子时间线的 SDP 刻画中（§III.B，式 (44)-(47)）。",
+     "contribution": "把每个 $Q_a$ 与其反转转置 $JQ_a^TJ$ 取平均，其中 $J$ 为坐标反转。由 $J\\overline{v(\\theta)}=v(\\theta)$，这保持半正定性及每个 $q_{Q_a}$。再对 $\\sum_a q_{Q_a}=1$ 用 Fourier 系数唯一性，即得对角形式、$c_0=c_2$ 且迹为一。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short linear-algebra lemma, but its proof is the key new idea of the note.",
+     "zh": "这是一个简短的线性代数引理，但其证明是本文的核心新想法。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are Q_a ⪰ 0 for all a in a finite index type and Σ_a q_{Q_a}(θ) = 1 for all θ, as in Lemma 3. The conclusion gives PSD B_a with q_{B_a} = q_{Q_a} pointwise and Σ_a B_a = diag(c_0,c_1,c_2) with real c_j ≥ 0, c_0+c_1+c_2 = 1 and c_0 = c_2. These are exactly the source's conclusions, with `Fin 3` indices 0,1,2 standing for c_0,c_1,c_2. No nonemptiness assumption is needed, because the normalization hypothesis already forces the index set to be nonempty. The hypotheses can be met, e.g. by a single Q = I_3/3."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "e7dc70faebabaf8d0e2ef4bf3905dd7b64fec612e41e26615fe7bb99a87af45c",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "60f8d7c24fa6fdc156ef37feb7ca90f559be08957d9205d056e480b8e8cd878d",
+    "audit_sha256": "0fbd659d63e0a16805ff175366d012ac5f0e8cbc09f9c04d0c2a8bec3267af54"
+   }
+  },
+  {
+   "id": "direct-e545621709026cc622c31bb7",
+   "candidate": "c4",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 10342..10558 sha256 5151edfca0370ba9a16302af4b7a87d1cfe7211eaa213ae0f50b44d895586439"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Source §1: a real trigonometric polynomial of degree at most two.\ndef TrigPolyDegTwo (f : ℝ → ℝ) : Prop :=\n  ∃ c0 c1 s1 c2 s2 : ℝ, ∀ θ : ℝ,\n    f θ = c0 + c1 * Real.cos θ + s1 * Real.sin θ\n      + c2 * Real.cos (2 * θ) + s2 * Real.sin (2 * θ)\n\n-- Source Eq. (born): U_θ = ⊕_{j=-1}^{1} e^{ijθ} I_{n_j} on `Fin n`,\n-- each basis vector carrying a frequency label.\nnoncomputable def rotU (n : ℕ) (freq : Fin n → ℤ) (θ : ℝ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun i => Complex.exp (Complex.I * ((freq i : ℂ) * (θ : ℂ))))\n\n-- Corollary 7: p_+ = 1/2 + (cos θ + cos 2θ)/8.\nnoncomputable def pPlus (θ : ℝ) : ℝ := 1 / 2 + (Real.cos θ + Real.cos (2 * θ)) / 8\n\n-- Corollary 7: the family (p_+, 1 - p_+) is a general spin-one family, and it has\n-- no quantum realization with spin-one spectrum in dimension at most two.\ndef wishpool_target_prop : Prop :=\n  (TrigPolyDegTwo pPlus ∧ TrigPolyDegTwo (fun θ => 1 - pPlus θ) ∧\n    ∀ θ, 0 ≤ pPlus θ ∧ 0 ≤ 1 - pPlus θ) ∧\n  ¬ ∃ (n : ℕ) (freq : Fin n → ℤ) (ρ Eplus Eminus : Matrix (Fin n) (Fin n) ℂ),\n    n ≤ 2 ∧\n    (∀ i, freq i = -1 ∨ freq i = 0 ∨ freq i = 1) ∧\n    ρ.PosSemidef ∧ ρ.trace = 1 ∧\n    Eplus.PosSemidef ∧ Eminus.PosSemidef ∧ Eplus + Eminus = 1 ∧\n    ∀ θ : ℝ,\n      ((pPlus θ : ℝ) : ℂ) =\n        (rotU n freq θ * ρ * Matrix.conjTranspose (rotU n freq θ) * Eplus).trace ∧\n      ((1 - pPlus θ : ℝ) : ℂ) =\n        (rotU n freq θ * ρ * Matrix.conjTranspose (rotU n freq θ) * Eminus).trace\n",
+   "target_sha256": "7503e4d0b4a4a788081d7394bc1bb4a5caa7639c4a1ad5708683a67150b86724",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7503e4d0b4a4a788081d7394bc1bb4a5caa7639c4a1ad5708683a67150b86724",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:10:04.829907718Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A realization with the spin-one spectrum in dimension $n$: $p_\\pm(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_\\pm)$ with $U_\\theta=\\bigoplus_{j=-1}^1e^{ij\\theta}I_{n_j}$, $n_{-1}+n_0+n_1=n$, $\\rho\\ge0$ of trace one, $E_\\pm\\ge0$, $E_++E_-=I$ (Eq. (born)). Degree-two trigonometric polynomial as in Theorem 1.",
+     "domains": "$n\\in\\mathbb N$ with $n\\le2$; frequency labels in $\\{-1,0,1\\}$; complex $n\\times n$ matrices; $\\theta\\in\\mathbb R$.",
+     "quantifiers": "($p_+,p_-$ is a general spin-one family) and there do not exist $n\\le2$, frequency labels, $\\rho$, $E_+,E_-$ such that for all $\\theta$ both Born identities hold.",
+     "assumptions": "None beyond the definitions; the family is explicit.",
+     "conclusions": "The family $(p_+,1-p_+)$ lies in $\\mathcal R_1$ (both entries are nonnegative degree-two trigonometric polynomials; they lie in $[1/4,3/4]$) and has no quantum realization of dimension at most two with spin-one spectrum.",
+     "boundaries": "Dimensions $0,1,2$ all excluded (dimension $0$ is excluded automatically by trace one). All frequency choices within $\\{-1,0,1\\}$, with repetitions, are covered.",
+     "nonvacuity": "This is a refutation statement; its content is nontrivial since by Theorem 1 the family is realized in dimension three, and $p_+$ has nonzero Fourier coefficients at frequencies 1 and 2.",
+     "why_useful": "Shows that the qutrit dimension in Theorem 1 is optimal for some families (dimension optimality was not posed in the source).",
+     "prerequisites": "Theorem 1 (for the positive part), uniqueness of Fourier coefficients and counting of frequency differences in dimension at most two."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Dimension three is necessary for some spin-one families",
+     "statement": "The binary family $p_+(\\theta)=\\tfrac12+(\\cos\\theta+\\cos2\\theta)/8$, $p_-=1-p_+$ lies in $\\mathcal R_1$ (both entries are degree-two trigonometric polynomials with values in $[1/4,3/4]$), but has no realization $p_\\pm(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_\\pm)$ in dimension $n\\le2$, where $U_\\theta=\\bigoplus_{j=-1}^1e^{ij\\theta}I_{n_j}$, $n_{-1}+n_0+n_1=n$, $\\rho\\ge0$ has trace one, $E_\\pm\\ge0$ and $E_++E_-=I$.",
+     "motivation": "It shows that the qutrit dimension in c1 cannot be lowered in general, a question of dimension optimality that the source theorem did not address.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Membership in $\\mathcal R_1$ follows from the explicit form. Non-realizability uses uniqueness of Fourier coefficients together with a count of the frequency differences available in dimension at most two, which cannot produce the frequency-1 and frequency-2 terms of $p_+$ with the required values. The qutrit realization from c1 shows dimension three suffices."
+    },
+    "zh": {
+     "title": "某些自旋一族必须用三维空间",
+     "statement": "二值族 $p_+(\\theta)=\\tfrac12+(\\cos\\theta+\\cos2\\theta)/8$、$p_-=1-p_+$ 属于 $\\mathcal R_1$（两个分量均为取值于 $[1/4,3/4]$ 的二次三角多项式），但在维数 $n\\le2$ 下没有实现 $p_\\pm(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_\\pm)$，其中 $U_\\theta=\\bigoplus_{j=-1}^1e^{ij\\theta}I_{n_j}$，$n_{-1}+n_0+n_1=n$，$\\rho\\ge0$ 迹为一，$E_\\pm\\ge0$ 且 $E_++E_-=I$。",
+     "motivation": "它表明 c1 中的三能级维数一般不能再降低，这是原定理未涉及的维数最优性问题。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。",
+     "contribution": "属于 $\\mathcal R_1$ 由显式形式直接得到。不可实现性用 Fourier 系数唯一性，并计数维数至多为二时可用的频率差：这些频率差无法产生 $p_+$ 所需的频率 1 与频率 2 项。c1 的三能级实现表明三维已足够。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete and finite, but needs a careful case analysis over frequency labels.",
+     "zh": "具体且有限，但需对频率标签做细致的情形分析。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bf32d5e3cd7057a5d082bffc"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`pPlus θ = 1/2 + (cos θ + cos 2θ)/8` is the source's p_+, and p_- is 1 − p_+. The non-realization part rules out every n ≤ 2, every labelling of the basis by spin-one frequencies in {-1,0,1} (the 'spin-one spectrum' of Eq. (born)), every density matrix ρ and every two-outcome POVM satisfying both Born identities for all θ. That is exactly the source's 'no realization in dimension at most two with the spin-one spectrum'. The statement is not vacuous or trivially true: n = 0 is excluded by trace one, and for n = 1, 2 the claim really depends on p_+ having nonzero Fourier coefficients at both frequencies 1 and 2."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "7766c71b0e7aa771dec20c9027612860d11cc4902f3ef9f47c13c74722190f7c",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "0b305ee275e2ac84f671926ad938018a8db9d177376d10ba555d038b06bd55d3",
+    "audit_sha256": "834ee4115c8a5441d7545c2e7fc5d53220063906bed6b5ed4b3404501e6e2490"
+   }
+  },
+  {
+   "id": "direct-90f112bdaf34e05b59d6ab9f",
+   "candidate": "c5",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 10989..11212 sha256 948ba21c9115c8f71fa528a45f3894ba316045be4042ecdb67d5c4276a1abbb2"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Source §1: a real trigonometric polynomial of degree at most two.\ndef TrigPolyDegTwo (f : ℝ → ℝ) : Prop :=\n  ∃ c0 c1 s1 c2 s2 : ℝ, ∀ θ : ℝ,\n    f θ = c0 + c1 * Real.cos θ + s1 * Real.sin θ\n      + c2 * Real.cos (2 * θ) + s2 * Real.sin (2 * θ)\n\n-- Source §1, Eq. (probability): R_1^A, general spin-one families.\ndef RotationSpinOne (A : Type) [Fintype A] (p : A → ℝ → ℝ) : Prop :=\n  (∀ a, TrigPolyDegTwo (p a)) ∧ (∀ a θ, 0 ≤ p a θ) ∧ (∀ θ, ∑ a, p a θ = 1)\n\n-- Source Eq. (born): U_θ = ⊕_{j=-1}^{1} e^{ijθ} I_{n_j} on `Fin n`.\nnoncomputable def rotU (n : ℕ) (freq : Fin n → ℤ) (θ : ℝ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun i => Complex.exp (Complex.I * ((freq i : ℂ) * (θ : ℂ))))\n\n-- Corollary 8: for every fixed finite spin-one representation and fixed density\n-- state, some binary (outcomes = Bool) spin-one family is not realized by any POVM.\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (freq : Fin n → ℤ) (ρ : Matrix (Fin n) (Fin n) ℂ),\n    (∀ i, freq i = -1 ∨ freq i = 0 ∨ freq i = 1) →\n    ρ.PosSemidef → ρ.trace = 1 →\n    ∃ p : Bool → ℝ → ℝ, RotationSpinOne Bool p ∧\n      ¬ ∃ E : Bool → Matrix (Fin n) (Fin n) ℂ,\n        (∀ a, (E a).PosSemidef) ∧ (∑ a, E a) = 1 ∧\n        ∀ a θ, ((p a θ : ℝ) : ℂ) =\n          (rotU n freq θ * ρ * Matrix.conjTranspose (rotU n freq θ) * E a).trace\n",
+   "target_sha256": "6e0148108f0cf894cc0222c33e43dfbf5997a28363022c5251be6dcedf65f803",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6e0148108f0cf894cc0222c33e43dfbf5997a28363022c5251be6dcedf65f803",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:10:15.758291496Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A finite spin-one representation: $U_\\theta=\\bigoplus_{j=-1}^{1}e^{ij\\theta}I_{n_j}$ with finite $n_j$. A binary spin-one family: $p\\in\\mathcal R_1^{\\mathcal A}$ with $|\\mathcal A|=2$ (nonnegative degree-two trigonometric polynomials summing to one). Realization by a POVM: $E_a\\ge0$, $\\sum_aE_a=I$, $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$.",
+     "domains": "$n\\in\\mathbb N$, frequency labels in $\\{-1,0,1\\}$, $\\rho\\in M_n(\\mathbb C)$, outcome set of size two, $\\theta\\in\\mathbb R$.",
+     "quantifiers": "For every finite spin-one representation and every density matrix $\\rho$ on it, there exists a binary family $p\\in\\mathcal R_1$ such that no POVM $(E_a)$ realizes $p$ with $\\rho$.",
+     "assumptions": "$\\rho\\ge0$, $\\operatorname{tr}\\rho=1$; frequencies in $\\{-1,0,1\\}$.",
+     "conclusions": "Some binary general spin-one family is not realized with the fixed $\\rho$ by any POVM. (Its particular consequence: $t$ in Theorem 1 cannot be chosen independently of $p$.)",
+     "boundaries": "Includes all finite multiplicities (including zero multiplicities) and mixed as well as pure states.",
+     "nonvacuity": "Density states exist in any representation of positive dimension, e.g. the qutrit state of Theorem 1; for $n=0$ the hypothesis $\\operatorname{tr}\\rho=1$ fails, so that case is vacuous, which matches the source (no density state exists there).",
+     "why_useful": "Shows that the family dependence of the state in Theorem 1 is unavoidable; complements the orbit discussion in §IV.B.3 of Aloy et al.",
+     "prerequisites": "Families $(1+\\cos2\\theta)/2$ and $(1+\\cos\\theta)/2$ are in $\\mathcal R_1$; operator inequalities $0\\le E\\le I$; frequency decomposition."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No fixed state realizes all binary spin-one families",
+     "statement": "For every finite spin-one representation $U_\\theta=\\bigoplus_{j=-1}^1e^{ij\\theta}I_{n_j}$ and every density matrix $\\rho$ on it ($\\rho\\ge0$, $\\operatorname{tr}\\rho=1$), there is a binary family $p\\in\\mathcal R_1^{\\mathcal A}$ with $|\\mathcal A|=2$ (nonnegative degree-two trigonometric polynomials summing to one) such that no POVM $(E_a)$ satisfies $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$ for all $a$ and $\\theta$. In particular the parameter $t$ in c1 cannot be universal.",
+     "motivation": "It shows that the dependence of the state on the family in c1 is unavoidable, complementing the orbit discussion in §IV.B.3 of Aloy et al.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It complements the discussion in §IV.B.3 of Aloy et al.; the stronger no-linear-embedding theorem is Lemma 18 of Aloy et al.",
+     "contribution": "The proof uses the families $(1+\\cos2\\theta)/2$ and $(1+\\cos\\theta)/2$, which lie in $\\mathcal R_1$. With the operator inequalities $0\\le E\\le I$ and the frequency decomposition, realizing these families with one fixed $\\rho$ leads to a contradiction."
+    },
+    "zh": {
+     "title": "没有固定的态能实现所有二值自旋一族",
+     "statement": "对每个有限自旋一表示 $U_\\theta=\\bigoplus_{j=-1}^1e^{ij\\theta}I_{n_j}$ 及其上每个密度矩阵 $\\rho$（$\\rho\\ge0$，$\\operatorname{tr}\\rho=1$），存在二值族 $p\\in\\mathcal R_1^{\\mathcal A}$（$|\\mathcal A|=2$，和为一的非负二次三角多项式），使得不存在 POVM $(E_a)$ 对所有 $a$ 与 $\\theta$ 满足 $p_a(\\theta)=\\operatorname{tr}(U_\\theta\\rho U_\\theta^*E_a)$。特别地，c1 中的参数 $t$ 不可能是通用的。",
+     "motivation": "它表明 c1 中态对族的依赖不可避免，补充了 Aloy 等人 §IV.B.3 中关于轨道的讨论。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。它补充了 Aloy 等人 §IV.B.3 的讨论；更强的无线性嵌入定理为 Aloy 等人的引理 18。",
+     "contribution": "证明用到属于 $\\mathcal R_1$ 的族 $(1+\\cos2\\theta)/2$ 与 $(1+\\cos\\theta)/2$。结合算子不等式 $0\\le E\\le I$ 与频率分解，用同一个固定的 $\\rho$ 实现这些族会导致矛盾。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short and self-contained, but needs some operator-inequality work.",
+     "zh": "简短且自成一体，但需要一些算子不等式的工作。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement fixes an arbitrary finite spin-one representation (`n`, `freq` into {-1,0,1}) and an arbitrary density state ρ (PSD, trace one). It then asserts that some binary family p ∈ R_1^Bool is realized by no POVM (E : Bool → PSD, ΣE = 1) together with that fixed ρ and representation. This is exactly the negation of 'a fixed density state realizes every binary spin-one family merely by changing the POVM', with the quantifiers in the right order: the family is chosen after ρ. The degenerate n = 0 case is excluded only because no density state exists there, which agrees with the source."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "a795ab36de616f654ceed4f28d40209890d70894db79788da90393bd8f36cc95",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "4860a7e836d59b8cd492952f9980fe77af222896450171cd7fa79ea89e4e46d4",
+    "audit_sha256": "5fab939e741404c0629de73f544fe993348ec087b69c659060c3b6d4ff625c9a"
+   }
+  },
+  {
+   "id": "direct-864109b08857a9f5838e84aa",
+   "candidate": "c6",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5dbff3d588fc502d19e58e447be24a9412658dfa1d3668738f6f14c293d9317d",
+    "bytes": 17677,
+    "locator": "quote_1: bytes 12243..12356 sha256 882150cce0206580a69f7cae545d1c6987081ac10ea71ef6ec193ead5854f405; quote_2: bytes 12387..12446 sha256 02047d822d29243ff3a5aee98d88af759c9ba0966f29bb7ac2d17f385d3c6743"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder Matrix\n\n-- Corollary 9: w = (1, e^{iθ}, e^{2iθ}, e^{3iθ})^T.\nnoncomputable def wFour (θ : ℝ) : Fin 4 → ℂ :=\n  fun k => Complex.exp (Complex.I * (((k : ℕ) : ℂ) * (θ : ℂ)))\n\n-- J_4 reverses the four coordinates.\ndef revFour : Matrix (Fin 4) (Fin 4) ℂ :=\n  fun i j => if (i : ℕ) + (j : ℕ) = 3 then 1 else 0\n\n-- Corollary 9: there is a positive 4×4 matrix C with w^* C w = 1 for all θ\n-- (a normalized Gram matrix) whose reversal-transpose average\n-- (C + J_4 C^T J_4)/2 is not diagonal.\ndef wishpool_target_prop : Prop :=\n  ∃ C : Matrix (Fin 4) (Fin 4) ℂ,\n    C.PosSemidef ∧\n    (∀ θ : ℝ, star (wFour θ) ⬝ᵥ (C *ᵥ wFour θ) = 1) ∧\n    ¬ ((1 / 2 : ℂ) • (C + revFour * C.transpose * revFour)).IsDiag\n",
+   "target_sha256": "4d60ac82d90ddae5bf55b0002f6f413602cf0337d032fec78d87eaf6000fd126",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4d60ac82d90ddae5bf55b0002f6f413602cf0337d032fec78d87eaf6000fd126",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T15:10:28.498529409Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$w(\\theta)=(1,e^{i\\theta},e^{2i\\theta},e^{3i\\theta})^T$; a normalized Gram matrix is $C\\ge0$ with $w(\\theta)^*Cw(\\theta)=1$ for all $\\theta$; reversal-transpose averaging is $C\\mapsto\\tfrac12(C+J_4C^TJ_4)$ with $J_4$ the coordinate reversal.",
+     "domains": "$C\\in M_4(\\mathbb C)$, $\\theta\\in\\mathbb R$.",
+     "quantifiers": "There exists $C$ such that $C\\ge0$, for all $\\theta$ $w^*Cw=1$, and $\\tfrac12(C+J_4C^TJ_4)$ is not diagonal.",
+     "assumptions": "None.",
+     "conclusions": "Existence of a positive semidefinite normalized $4\\times4$ Gram matrix whose reversal-transpose average is not diagonal (the source's explicit $C=\\tfrac14I_4+\\tfrac1{16}(\\dots)$ satisfies $J_4C^TJ_4=C$ and is not diagonal).",
+     "boundaries": "Dimension exactly four (degree three); in dimension three Lemma 3 shows the averaging works.",
+     "nonvacuity": "Existential statement; the witness is the explicit matrix in the proof of Corollary 9.",
+     "why_useful": "Shows the reversal-averaging normalization of Lemma 3 does not extend directly to higher spin, delimiting the method.",
+     "prerequisites": "Diagonal dominance bound for positivity; Fourier expansion of $w^*Cw$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Reversal-transpose averaging fails in dimension four",
+     "statement": "Let $w(\\theta)=(1,e^{i\\theta},e^{2i\\theta},e^{3i\\theta})^T$ and let $J_4$ be the coordinate reversal on $\\mathbb C^4$. There exists $C\\in M_4(\\mathbb C)$ with $C\\ge0$ and $w(\\theta)^*Cw(\\theta)=1$ for all $\\theta$, such that $\\tfrac12(C+J_4C^TJ_4)$ is not diagonal.",
+     "motivation": "It delimits the method of c3: the averaging trick does not extend directly to higher spin.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The note gives an explicit witness $C=\\tfrac14I_4+\\tfrac1{16}(\\dots)$ with $J_4C^TJ_4=C$ that is not diagonal. Positivity follows from a diagonal-dominance bound, and normalization from the Fourier expansion of $w^*Cw$."
+    },
+    "zh": {
+     "title": "反转转置平均在四维情形失效",
+     "statement": "设 $w(\\theta)=(1,e^{i\\theta},e^{2i\\theta},e^{3i\\theta})^T$，$J_4$ 为 $\\mathbb C^4$ 上的坐标反转。存在 $C\\in M_4(\\mathbb C)$，满足 $C\\ge0$ 且对所有 $\\theta$ 有 $w(\\theta)^*Cw(\\theta)=1$，但 $\\tfrac12(C+J_4C^TJ_4)$ 不是对角矩阵。",
+     "motivation": "它划定了 c3 方法的适用范围：该平均技巧不能直接推广到更高自旋。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。",
+     "contribution": "文中给出显式例子 $C=\\tfrac14I_4+\\tfrac1{16}(\\dots)$，满足 $J_4C^TJ_4=C$ 且非对角。半正定性由对角占优界得到，归一化由 $w^*Cw$ 的 Fourier 展开得到。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is an explicit matrix check, but it explains why the method stops at spin one; it is a side result rather than a first target.",
+     "zh": "这是一个显式矩阵验证，但解释了该方法为何止步于自旋一；它是旁支结果，不宜作为首选目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement asks for a 4×4 C ⪰ 0 with w(θ)*Cw(θ) = 1 for all θ, where w = (1,e^{iθ},e^{2iθ},e^{3iθ}), and such that the reversal-transpose average ½(C + J_4 Cᵀ J_4) is not diagonal. This is exactly 'reversal-transpose averaging alone need not turn a normalized Gram matrix into a diagonal one'. `revFour` is the coordinate reversal (i+j=3). The source's explicit C is a valid witness: it is PSD by diagonal dominance (bound 1/16), has trace one with frequency-1 off-diagonal sum 1/16 − 2/16 + 1/16 = 0, and satisfies J_4CᵀJ_4 = C while being non-diagonal. So the existential is faithful and not trivially true."
+   },
+   "provenance": {
+    "whole_key": "b522e57b27abebc1f021ce6dcfc1009faa94b94e6a91e6506f15cbecfc022cfa",
+    "child_key": "1c0da90aa5891df0b16c52af3e98d7b454fae8218c43d203476b777e803eff28",
+    "whole_proposal_sha256": "9010ead2df38ac61c1891faa0b307dd96a6a80ccefc1cd097bcd3125f448e429",
+    "whole_audit_sha256": "f4bb2332dde30f151845110ad01a478b2896973703ddbbc7ef419dff6ebf3737",
+    "proposal_sha256": "05b42b86c527b1b255f9f4062f5e8430de5b88a4a9f753123e7680603cc7b92c",
+    "audit_sha256": "446b39928891ec6f5a2d7d43012dbd124734ed50c5d23a8dfecfe6b23b1debcd"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Stochastic postprocessing realized with the same state",
+   "reason": "trivial_specialization_of:c1 — immediate from the realization in c1 by linearity of the trace (effects $F_b=\\sum_aK(b|a)E_a$)."
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Spin-zero and spin-one-half equalities",
+   "reason": "known_cited_result — the equalities are Theorem 5 (§IV.A) of Aloy et al., which the note only reproves with explicit low-dimensional realizations."
+  },
+  {
+   "claims": [
+    "s6"
+   ],
+   "title": "Positive-Gram feasibility characterizes Q_1 at spin one",
+   "reason": "trivial_specialization_of:c1 — combining c1 ($\\mathcal Q_1=\\mathcal R_1$) with c2 (every element of $\\mathcal R_1$ has positive Gram matrices) and the trivial converse; no new content beyond c1, c2 and c3."
+  }
+ ]
+}

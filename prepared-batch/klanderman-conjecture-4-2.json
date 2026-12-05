@@ -1,0 +1,436 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "klanderman-conjecture-4-2",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24413789-correcting-klanderman-et-al-s-isolated-top-transfer-system-conjecture-via",
+  "revision": "d8fb28494fa98490b43a61f280a2ecf98b0f319b",
+  "tree": "1e679346eed8b0006b9022430b84496ada4b873e"
+ },
+ "archive_sha256": "caa40c07497b74b524c2e1cf1123cef48cec29d2fb81fac54f8490ee63fd51d4",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24413789\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24413790\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16141, \"sha256\": \"caa40c07497b74b524c2e1cf1123cef48cec29d2fb81fac54f8490ee63fd51d4\", \"url\": \"/api/v1/collected-papers/klanderman-conjecture-4-2/files/source?version=2\"}, \"work\": \"klanderman-conjecture-4-2\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-cc897ff2339ff3b1d58da818",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7397dc5fdbadd75cf7bdaa8acf1422904b045da93a2640d7d2443efc5896764c",
+    "bytes": 21946,
+    "locator": "quote_1: bytes 6446..7092 sha256 6d0c09594232e22ad1264359536e8393abbd7140a685ecd1c1e39ff4029e5184; quote_2: bytes 5014..5095 sha256 dfa99b7cc021badda7197a3d63a9c518a615c51f19bc769e6c6362320308f1f4"
+   },
+   "lean": "import Mathlib\n\n-- Conjugate subgroup g H g⁻¹ (used for \"simultaneous G-conjugation\", Section 1).\ndef KT.conjSub {G : Type} [Group G] (g : G) (H : Subgroup G) : Subgroup G :=\n  H.map (MulAut.conj g).toMonoidHom\n\n-- Section 1: a G-transfer system is a partial order refining subgroup inclusion,\n-- containing identities, closed under composition, restriction and conjugation.\n-- (Antisymmetry follows from refinement of inclusion.)\ndef KT.IsTransferSystem {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, R K H → K ≤ H) ∧ (∀ H, R H H) ∧ (∀ K H L, R K H → R H L → R K L) ∧\n  (∀ K H L, R K H → L ≤ H → R (K ⊓ L) L) ∧\n  (∀ K H (g : G), R K H → R (KT.conjSub g K) (KT.conjSub g H))\n\n-- Section 1, equation (1): ordered compatibility of (T,U).\ndef KT.Compatible {G : Type} [Group G] (T U : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, T K H → U K H) ∧\n  (∀ A B C : Subgroup G, B ≤ A → C ≤ A → T B A → U (B ⊓ C) B → U C A)\n\n-- Section 1: saturated.\ndef KT.Saturated {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ L K H : Subgroup G, L ≤ K → K ≤ H → R L H → R K H\n\n-- Section 1: saturated hull = least saturated transfer system containing T.\ndef KT.hull {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → KT.Saturated R → (∀ a b, T a b → R a b) → R K H\n\n-- Section 1: gen = least ordinary transfer system containing the given arrows.\ndef KT.gen {G : Type} [Group G] (S : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → (∀ a b, S a b → R a b) → R K H\n\n-- Section 2: complete system C and identity relation id.\ndef KT.completeRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K ≤ H\ndef KT.idRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K = H\n\n-- Section 1: LSP = every compatible greater transfer system is the hull or complete.\ndef KT.LSP {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ U, KT.IsTransferSystem U → KT.Compatible T U → (U = KT.hull T ∨ U = KT.completeRel)\n\n-- Section 1: undirected graph of nonidentity arrows.\ndef KT.compGraph {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    SimpleGraph (Subgroup G) :=\n  SimpleGraph.fromRel T\n\n-- Component hypotheses of Conjecture 4.2: exactly the two components of e and G,\n-- the G-component being the isolated vertex G.\ndef KT.ComponentHyp {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ H : Subgroup G, H ≠ ⊤ → (KT.compGraph T).Reachable ⊥ H) ∧\n  (∀ H : Subgroup G, (KT.compGraph T).Reachable ⊤ H → H = ⊤)\n\n-- Section 2: P, V, W.\ndef KT.P {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => K = H ∨ (K = ⊥ ∧ H ≠ ⊤)\ndef KT.V {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => K = H ∨ (K ≤ H ∧ H ≠ ⊤)\ndef KT.W {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => KT.V K H ∨ (K = ⊥ ∧ H = ⊤)\n\n-- T ∪ {e → G}\ndef KT.addEdge {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => T K H ∨ (K = ⊥ ∧ H = ⊤)\n\n-- Theorem 1 (classification under the component hypotheses), with its converse.\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] [Nontrivial G],\n    (∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → KT.ComponentHyp T →\n        ((∀ K H, KT.P K H → T K H) ∧ (∀ K H, T K H → KT.V K H)) ∧\n        -- (1)\n        KT.gen (KT.addEdge T) = KT.addEdge T ∧\n        -- (2)\n        KT.hull T = KT.V ∧\n        (∀ U, KT.IsTransferSystem U → (KT.Compatible T U ↔ ∀ K H, KT.V K H → U K H)) ∧\n        -- (3)\n        (KT.Compatible T (KT.gen (KT.addEdge T)) ↔ T = KT.V) ∧\n        (T = KT.V ↔ KT.Saturated T) ∧\n        (KT.IsTransferSystem (KT.W (G := G)) ∧ KT.Compatible T KT.W ∧ KT.W (G := G) ⊥ ⊤ ∧\n          ∀ U, KT.IsTransferSystem U → KT.Compatible T U → U ⊥ ⊤ →\n            ∀ K H, KT.W K H → U K H) ∧\n        -- (4)\n        (KT.LSP T ↔ (Nat.card G).Prime)) ∧\n    -- converse\n    (∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → (∀ K H, KT.P K H → T K H) → (∀ K H, T K H → KT.V K H) →\n        KT.ComponentHyp T)\n",
+   "target_sha256": "6f9803b48c76af49fc42a26f229e4f292ee72e96995ef95a4713007933769750",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6f9803b48c76af49fc42a26f229e4f292ee72e96995ef95a4713007933769750",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:35:48.740327053Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "G is a nontrivial finite group and e is its trivial subgroup. A G-transfer system is a relation T on the set of all subgroups (not conjugacy classes) that refines inclusion, contains all identities, and is closed under composition, restriction ($K\\to H$, $L\\le H$ implies $K\\cap L\\to L$) and simultaneous conjugation. Component hypotheses (Conjecture 4.2): in the undirected graph on all subgroups whose edges are the nonidentity arrows of T, there are exactly two components, the one containing e and the one containing G, and the latter is the single vertex G. $(T,U)$ is compatible if $T\\subseteq U$ and, for $B,C\\le A$, $B\\to A$ in T and $B\\cap C\\to B$ in U imply $C\\to A$ in U. T is saturated if $L\\le K\\le H$ and $L\\to H$ imply $K\\to H$. Hull(T) is the least saturated transfer system containing T. gen(S) is the least transfer system containing S. T is LSP if every compatible greater transfer system U is Hull(T) or the complete system $\\mathcal C=\\{(K,H):K\\le H\\}$. $P=\\id\\cup\\{(e,H):H<G\\}$, $V=\\id\\cup\\{(K,H):K\\le H<G\\}$, $W=V\\cup\\{(e,G)\\}$.",
+     "domains": "G ranges over nontrivial finite groups. T and U range over relations on the subgroup lattice of G. K, H, A, B, C are subgroups of G.",
+     "quantifiers": "For every nontrivial finite group G: (a) for every transfer system T satisfying the component hypotheses, all of the listed conclusions hold, where the compatibility criterion quantifies over every transfer system U; (b) for every transfer system T with $P\\subseteq T\\subseteq V$, T satisfies the component hypotheses.",
+     "assumptions": "G is finite and nontrivial. T is a G-transfer system satisfying the component hypotheses for the forward direction, or a transfer system with $P\\subseteq T\\subseteq V$ for the converse.",
+     "conclusions": "$P\\subseteq T\\subseteq V$. (1) gen$(T\\cup\\{e\\to G\\})=T\\cup\\{(e,G)\\}$. (2) Hull(T)=V, and for each transfer system U, $(T,U)$ is compatible iff $V\\subseteq U$. (3) $(T,$ gen$(T\\cup\\{e\\to G\\}))$ is compatible iff T=V, and T=V iff T is saturated. W is a transfer system, compatible with T, containing $e\\to G$, and it is contained in every compatible transfer system containing $e\\to G$. (4) T is LSP iff |G| is prime. Converse: every transfer system between P and V satisfies the component hypotheses.",
+     "boundaries": "For |G| prime the subgroup lattice is {e,G}, so P=V=id. This is the LSP case of (4), and there ordinary generation is compatible. Trivial G is excluded because the source assumes G nontrivial throughout, and the two components require e != G.",
+     "nonvacuity": "The source states that P, V and W are transfer systems, and P satisfies the component hypotheses (Section 3: for $Q_8$, 'the components are all five proper subgroups and the singleton $Q_8$'). So T=P on Q8 is an instance, and T=P=V on $C_p$ is another.",
+     "why_useful": "It replaces both clauses of Conjecture 4.2 with exact criteria: non-LSP iff |G| is composite, and ordinary generated compatibility iff T is saturated. It also makes all compatible partners explicit as the supersets of V.",
+     "prerequisites": "Elementary transfer-system axioms. The source notes that the compatibility criterion specializes DeMark et al., arXiv:2604.00335v1, Propositions 2.17, 2.21 and 3.17 (the tulip Tu(G)=V), together with Mazur et al., Propositions 2.14 and 3.5. It also uses the fact that a nontrivial finite group has no nontrivial proper subgroup iff its order is prime."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Classification of two-component isolated-top transfer systems",
+     "statement": "Let $G$ be a nontrivial finite group with trivial subgroup $e$. A $G$-transfer system is a relation $\\to$ on the set of all subgroups of $G$ that refines inclusion, is reflexive, transitive, closed under restriction ($K\\to H$ and $L\\le H$ imply $K\\cap L\\to L$) and under simultaneous conjugation. Let $\\mathrm{id}$ be the identity system and $\\mathcal C=\\{(K,H):K\\le H\\}$ the complete system. Put $P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$, $V=\\mathrm{id}\\cup\\{(K,H):K\\le H<G\\}$, $W=V\\cup\\{(e,G)\\}$. A pair $(T,U)$ is compatible if $T\\subseteq U$ and, whenever $B,C\\le A$, $B\\to A$ in $T$ and $B\\cap C\\to B$ in $U$, then $C\\to A$ in $U$. $T$ is saturated if $L\\le K\\le H$ and $L\\to H$ imply $K\\to H$; $\\mathrm{Hull}(T)$ is the least saturated transfer system containing $T$; $\\mathrm{gen}(S)$ is the least transfer system containing $S$. $T$ is LSP if every transfer system $U$ compatible with $T$ equals $\\mathrm{Hull}(T)$ or $\\mathcal C$. Component hypotheses: in the undirected graph on all subgroups whose edges are the non-identity arrows of $T$, there are exactly two components, that of $e$ and the single vertex $G$. Theorem: if $T$ satisfies the component hypotheses then $P\\subseteq T\\subseteq V$ and (1) $\\mathrm{gen}(T\\cup\\{e\\to G\\})=T\\cup\\{(e,G)\\}$; (2) $\\mathrm{Hull}(T)=V$, and for a transfer system $U$, $(T,U)$ is compatible iff $V\\subseteq U$; (3) $(T,\\mathrm{gen}(T\\cup\\{e\\to G\\}))$ is compatible iff $T=V$ iff $T$ is saturated, and $W$ is a transfer system, compatible with $T$, containing $e\\to G$ and contained in every compatible transfer system containing $e\\to G$; (4) $T$ is LSP iff $|G|$ is prime. Conversely every transfer system between $P$ and $V$ satisfies the component hypotheses.",
+     "motivation": "Klanderman, Lewis, Monson, Shibata and Van Niel conjectured that a transfer system whose only components are that of $e$ and the isolated top $G$ is never LSP and is always compatible with its ordinary generated extension by $e\\to G$. This theorem settles both clauses exactly and shows how ordinary generation differs from compatibility closure.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The compatibility criterion specializes the tulip theorem of DeMark, Hill, Kamel, Niu, Stoeckl, Van Niel and Yan (Proposition 3.17) and the hull results of Mazur, Osorno, Roitzheim, Santhanam, Van Niel and Zapata Castro (Propositions 2.14, 3.5). It corrects Conjecture 4.2 of Klanderman et al. The cyclic LSP cases were already known (Mazur et al., Remark 4.18).",
+     "contribution": "Using only the transfer-system axioms, restriction and the isolated top force every arrow to lie between $P$ and $V$. Compatibility with $T$ is then shown equivalent to containing $V$, which identifies $\\mathrm{Hull}(T)=V$ and shows the ordinary extension is compatible only when $T=V$. The system $W$ is a compatible extension strictly between $V$ and $\\mathcal C$ exactly when $G$ has a nontrivial proper subgroup, i.e. $|G|$ is composite, which gives the LSP criterion."
+    },
+    "zh": {
+     "title": "两分量孤立顶点转移系统的分类",
+     "statement": "设 $G$ 为非平凡有限群，$e$ 为其平凡子群。$G$-转移系统是 $G$ 的全体子群上的一个关系 $\\to$，它细化包含关系，满足自反性、传递性，并对限制（$K\\to H$ 且 $L\\le H$ 蕴含 $K\\cap L\\to L$）和同时共轭封闭。记 $\\mathrm{id}$ 为恒等系统，$\\mathcal C=\\{(K,H):K\\le H\\}$ 为完全系统，并令 $P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$，$V=\\mathrm{id}\\cup\\{(K,H):K\\le H<G\\}$，$W=V\\cup\\{(e,G)\\}$。若 $T\\subseteq U$ 且对 $B,C\\le A$，由 $T$ 中 $B\\to A$ 与 $U$ 中 $B\\cap C\\to B$ 可推出 $U$ 中 $C\\to A$，则称 $(T,U)$ 相容。若 $L\\le K\\le H$ 且 $L\\to H$ 蕴含 $K\\to H$，则称 $T$ 饱和；$\\mathrm{Hull}(T)$ 为包含 $T$ 的最小饱和转移系统；$\\mathrm{gen}(S)$ 为包含 $S$ 的最小转移系统。若每个与 $T$ 相容的转移系统 $U$ 都等于 $\\mathrm{Hull}(T)$ 或 $\\mathcal C$，则称 $T$ 为 LSP。分量假设：在以全体子群为顶点、以 $T$ 的非恒等箭头为（无向）边的图中，恰有两个连通分量，即含 $e$ 的分量与单点 $G$。定理：若 $T$ 满足分量假设，则 $P\\subseteq T\\subseteq V$，且 (1) $\\mathrm{gen}(T\\cup\\{e\\to G\\})=T\\cup\\{(e,G)\\}$；(2) $\\mathrm{Hull}(T)=V$，且对转移系统 $U$，$(T,U)$ 相容当且仅当 $V\\subseteq U$；(3) $(T,\\mathrm{gen}(T\\cup\\{e\\to G\\}))$ 相容当且仅当 $T=V$，当且仅当 $T$ 饱和；并且 $W$ 是与 $T$ 相容、含 $e\\to G$ 的转移系统，且包含于每个含 $e\\to G$ 的相容转移系统；(4) $T$ 为 LSP 当且仅当 $|G|$ 为素数。反之，介于 $P$ 与 $V$ 之间的每个转移系统都满足分量假设。",
+     "motivation": "Klanderman、Lewis、Monson、Shibata 与 Van Niel 猜想：仅有含 $e$ 的分量与孤立顶点 $G$ 的转移系统永不是 LSP，且总与由 $e\\to G$ 通常生成的扩张相容。该定理精确地解决了这两个论断，并说明通常生成与相容闭包的区别。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。相容性判据特化自 DeMark、Hill、Kamel、Niu、Stoeckl、Van Niel 与 Yan 的 tulip 定理（命题 3.17），以及 Mazur、Osorno、Roitzheim、Santhanam、Van Niel 与 Zapata Castro 的 hull 结果（命题 2.14、3.5）。它修正了 Klanderman 等人的猜想 4.2。循环群的 LSP 情形已知（Mazur 等，注 4.18）。",
+     "contribution": "仅用转移系统公理，限制性质与孤立顶点迫使每个箭头位于 $P$ 与 $V$ 之间。随后证明与 $T$ 相容等价于包含 $V$，由此得 $\\mathrm{Hull}(T)=V$，且通常扩张仅在 $T=V$ 时相容。当且仅当 $G$ 有非平凡真子群（即 $|G|$ 为合数）时，$W$ 是严格介于 $V$ 与 $\\mathcal C$ 之间的相容扩张，从而得到 LSP 判据。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained theorem using only the transfer-system axioms; every other target builds on it.",
+     "zh": "自包含，仅用转移系统公理；其余目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The shared definitions follow Section 1 literally. `KT.IsTransferSystem` has refinement of ≤, reflexivity, transitivity, restriction `R (K ⊓ L) L` for `L ≤ H`, and conjugation, and antisymmetry follows from refinement. `KT.Compatible` is eq. (1) together with T ⊆ U. `hull` and `gen` are the least (saturated) transfer systems containing their argument. `LSP` quantifies over transfer systems U compatible with T, which is the same as compatible greater systems because Compatible includes T ⊆ U. P, V and W match the displayed `P=id∪{(e,H):H<G}`, `V=id∪{(K,H):K≤H<G}` and `W=V∪{(e,G)}` exactly. `ComponentHyp`, built on `SimpleGraph.fromRel T` (an undirected graph whose edges are the nonidentity arrows), says that every proper subgroup lies in ⊥'s component and that ⊤'s component is {⊤}. Since G is nontrivial, ⊥ ≠ ⊤, so this is exactly the two-component, isolated-top hypothesis. Each conclusion is encoded faithfully: P ⊆ T ⊆ V; items (1) to (4); 'least compatible extension containing e→G is W', stated as W being such an extension and lying below every other one; and the converse over transfer systems between P and V. The hypotheses are satisfiable, for example by T=P on Q8 (c5) or on C_p."
+   },
+   "provenance": {
+    "whole_key": "56325895f799c11b5d1b002f3e1666c726045b6056001fe2f0ddeed4109a6354",
+    "child_key": "4915a8ec762849e340cfad3ce86fdd7d6f08066b0cc5f1ffa789277470e1c8b2",
+    "whole_proposal_sha256": "eefee6c9d64a90130cf942d87204f17eae89ea860cefad854ea49371f13c4662",
+    "whole_audit_sha256": "01588f76dc9d0ee3624abb4c9df03758fb77f06220a5e1664a9d43e2fd23f976",
+    "proposal_sha256": "0b151d2444aa24e614190e5a4e6078d9f9ae1767032831f7ddeeb898c4d9fedb",
+    "audit_sha256": "764aaf44d47f61196dbadc834a3e4f65b40b1618b186577c4494ad7a7d40afe5"
+   }
+  },
+  {
+   "id": "direct-f5e27e3ba348787466fffcee",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7397dc5fdbadd75cf7bdaa8acf1422904b045da93a2640d7d2443efc5896764c",
+    "bytes": 21946,
+    "locator": "quote_1: bytes 10336..10900 sha256 47fd1978620ac1798a5ece008dba65662a3005e00af47cf6970d329b7abf12c3"
+   },
+   "lean": "import Mathlib\n\n-- Conjugate subgroup g H g⁻¹ (used for \"simultaneous G-conjugation\", Section 1).\ndef KT.conjSub {G : Type} [Group G] (g : G) (H : Subgroup G) : Subgroup G :=\n  H.map (MulAut.conj g).toMonoidHom\n\n-- Section 1: a G-transfer system is a partial order refining subgroup inclusion,\n-- containing identities, closed under composition, restriction and conjugation.\n-- (Antisymmetry follows from refinement of inclusion.)\ndef KT.IsTransferSystem {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, R K H → K ≤ H) ∧ (∀ H, R H H) ∧ (∀ K H L, R K H → R H L → R K L) ∧\n  (∀ K H L, R K H → L ≤ H → R (K ⊓ L) L) ∧\n  (∀ K H (g : G), R K H → R (KT.conjSub g K) (KT.conjSub g H))\n\n-- Section 1, equation (1): ordered compatibility of (T,U).\ndef KT.Compatible {G : Type} [Group G] (T U : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, T K H → U K H) ∧\n  (∀ A B C : Subgroup G, B ≤ A → C ≤ A → T B A → U (B ⊓ C) B → U C A)\n\n-- Section 1: saturated.\ndef KT.Saturated {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ L K H : Subgroup G, L ≤ K → K ≤ H → R L H → R K H\n\n-- Section 2: complete system C.\ndef KT.completeRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K ≤ H\n\n-- Section 1: undirected graph of nonidentity arrows.\ndef KT.compGraph {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    SimpleGraph (Subgroup G) :=\n  SimpleGraph.fromRel T\n\n-- Component hypotheses of Conjecture 4.2: exactly the two components of e and G,\n-- the G-component being the isolated vertex G.\ndef KT.ComponentHyp {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ H : Subgroup G, H ≠ ⊤ → (KT.compGraph T).Reachable ⊥ H) ∧\n  (∀ H : Subgroup G, (KT.compGraph T).Reachable ⊤ H → H = ⊤)\n\n-- Section 2: V = id ∪ {(K,H) : K ≤ H < G}.\ndef KT.V {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => K = H ∨ (K ≤ H ∧ H ≠ ⊤)\n\n-- Corollary 2: conjugation-invariant order ideals of the poset of proper subgroups\n-- (closed under passage to smaller subgroups; the empty set allowed).\ndef KT.IsConjIdeal {G : Type} [Group G] (I : Set (Subgroup G)) : Prop :=\n  (∀ K, K ∈ I → K ≠ ⊤) ∧ (∀ K L, K ∈ I → L ≤ K → L ∈ I) ∧\n  (∀ K (g : G), K ∈ I → KT.conjSub g K ∈ I)\n\n-- Corollary 2: U_I = V ∪ {(K,G) : K ∈ I}.\ndef KT.UI {G : Type} [Group G] (I : Set (Subgroup G)) : Subgroup G → Subgroup G → Prop :=\n  fun K H => KT.V K H ∨ (H = ⊤ ∧ K ∈ I)\n\n-- Corollary 2.\ndef wishpool_target_prop : Prop :=\n  (∀ (G : Type) [Group G] [Finite G] [Nontrivial G],\n    ∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → KT.ComponentHyp T →\n        -- the compatible greater systems are exactly the U_I\n        (∀ U, KT.IsTransferSystem U →\n          (KT.Compatible T U ↔ ∃ I : Set (Subgroup G), KT.IsConjIdeal I ∧ U = KT.UI I)) ∧\n        (∀ I : Set (Subgroup G), KT.IsConjIdeal I → KT.IsTransferSystem (KT.UI I) ∧ KT.Compatible T (KT.UI I)) ∧\n        -- lattice isomorphism (order embedding; intersections and unions preserved)\n        (∀ I J : Set (Subgroup G), KT.IsConjIdeal I → KT.IsConjIdeal J →\n          ((I ⊆ J ↔ ∀ K H, KT.UI I K H → KT.UI J K H) ∧\n           KT.IsConjIdeal (I ∩ J) ∧ KT.IsConjIdeal (I ∪ J) ∧\n           (∀ K H, KT.UI (I ∩ J) K H ↔ (KT.UI I K H ∧ KT.UI J K H)) ∧\n           (∀ K H, KT.UI (I ∪ J) K H ↔ (KT.UI I K H ∨ KT.UI J K H)))) ∧\n        -- the only saturated members are V and C\n        (∀ I : Set (Subgroup G), KT.IsConjIdeal I →\n          (KT.Saturated (KT.UI I) ↔ (KT.UI I = KT.V ∨ KT.UI I = KT.completeRel)))) ∧\n  -- cyclic case G = C_{p^n}, n ≥ 1: exactly n+1 compatible greater systems\n  (∀ p n : ℕ, p.Prime → 1 ≤ n →\n    ∀ T : Subgroup (Multiplicative (ZMod (p ^ n))) →\n        Subgroup (Multiplicative (ZMod (p ^ n))) → Prop,\n      KT.IsTransferSystem T → KT.ComponentHyp T →\n        {U : Subgroup (Multiplicative (ZMod (p ^ n))) →\n            Subgroup (Multiplicative (ZMod (p ^ n))) → Prop |\n          KT.IsTransferSystem U ∧ KT.Compatible T U}.ncard = n + 1)\n",
+   "target_sha256": "cae57afcff15f0c047a67d0e5ed21e9b8a74c63115d5e53c1278e79770f523df",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cae57afcff15f0c047a67d0e5ed21e9b8a74c63115d5e53c1278e79770f523df",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:36:04.877125839Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Transfer system, component hypotheses, compatibility, saturated, V and $\\mathcal C$ as in c1. A conjugation-invariant order ideal of the poset of proper subgroups is a set I of proper subgroups of G such that $K\\in I$, $L\\le K$ implies $L\\in I$, and $K\\in I$ implies $gKg^{-1}\\in I$. The empty set is allowed. $U_I=V\\cup\\{(K,G):K\\in I\\}$.",
+     "domains": "G is a nontrivial finite group; T, U are relations on subgroups of G; I, J are sets of subgroups of G. In the cyclic part, p and n are natural numbers and $G=C_{p^n}$, encoded as `Multiplicative (ZMod (p^n))`.",
+     "quantifiers": "For every nontrivial finite G and every transfer system T satisfying the component hypotheses: for all transfer systems U, compatible iff U = U_I for some ideal I. For all ideals I, U_I is a compatible transfer system. For all ideals I, J, the lattice properties hold. For every ideal I, U_I is saturated iff it is V or $\\mathcal C$. Separately: for every prime p, every n ≥ 1 and every transfer system T on $C_{p^n}$ satisfying the component hypotheses, the number of compatible greater systems is n+1.",
+     "assumptions": "T is a G-transfer system satisfying the component hypotheses of Conjecture 4.2. G is nontrivial and finite. For the cyclic count, p is prime and n ≥ 1.",
+     "conclusions": "(i) A transfer system U is compatible with T iff $U=U_I$ for a conjugation-invariant order ideal I of proper subgroups. (ii) Each such $U_I$ is a transfer system compatible with T. (iii) The map I ↦ U_I is an order embedding ($I\\subseteq J$ iff $U_I\\subseteq U_J$), and it carries intersections to intersections and unions to unions, with ideals closed under both. (iv) $U_I$ is saturated iff $U_I=V$ or $U_I=\\mathcal C$. (v) For $G=C_{p^n}$, $n\\ge1$, there are exactly n+1 compatible greater systems.",
+     "boundaries": "I=∅ gives V, and I = all proper subgroups gives $\\mathcal C$. Both are included. For n=1 the count is 2 (id and $\\mathcal C$), matching the prime case of c1.",
+     "nonvacuity": "T=P satisfies the hypotheses on any nontrivial finite G (Section 3). $C_{p^n}$ with $T=P$ satisfies them, and the source's proof counts the n+1 ideals of the n-element chain of proper subgroups.",
+     "why_useful": "It describes the complete set of compatible partners as a lattice and shows that the only saturated ones are V and $\\mathcal C$. This generalizes the cyclic prime-power count of Hill–Meng–Li.",
+     "prerequisites": "Theorem 1(2) (c1): compatible iff $V\\subseteq U$. Transfer-system axioms. For the cyclic case, the proper subgroups of $C_{p^n}$ form an n-chain. The source notes the cyclic case also follows from Hill–Meng–Li, Proposition 3.2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Compatible partners are the order-ideal systems $U_I$",
+     "statement": "Notation and hypotheses as in the classification theorem: $G$ is a nontrivial finite group, $T$ a $G$-transfer system satisfying the component hypotheses (two components, $e$'s and the isolated top $G$), $V=\\mathrm{id}\\cup\\{(K,H):K\\le H<G\\}$, $\\mathcal C$ the complete system. A conjugation-invariant order ideal is a set $I$ of proper subgroups of $G$ with $K\\in I$, $L\\le K\\Rightarrow L\\in I$ and $K\\in I\\Rightarrow gKg^{-1}\\in I$ (the empty set is allowed). Put $U_I=V\\cup\\{(K,G):K\\in I\\}$. Then: a transfer system $U$ is compatible with $T$ iff $U=U_I$ for some such $I$; each $U_I$ is a transfer system compatible with $T$; $I\\mapsto U_I$ is an order embedding ($I\\subseteq J$ iff $U_I\\subseteq U_J$) preserving intersections and unions, and ideals are closed under both, so it is a lattice isomorphism onto the compatible partners; $U_I$ is saturated iff $U_I=V$ or $U_I=\\mathcal C$. For $G=C_{p^n}$ ($p$ prime, $n\\ge1$) there are exactly $n+1$ transfer systems compatible with $T$.",
+     "motivation": "After the classification, one wants the full list of compatible partners of such a system, and to see which of them are saturated. The cyclic prime-power count recovers a known enumeration.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, building on their classification theorem. The paper notes that the cyclic special case also follows from Hill, Meng and Li, arXiv:2212.11250, Proposition 3.2.",
+     "contribution": "By the classification, $U$ is compatible with $T$ iff $V\\subseteq U$, so $U$ differs from $V$ only by arrows $K\\to G$. The restriction and conjugation axioms force the set of such $K$ to be a conjugation-invariant order ideal, and conversely each ideal gives a transfer system. The lattice statements are then immediate. For $C_{p^n}$ the proper subgroups form an $n$-element chain, which has $n+1$ order ideals."
+    },
+    "zh": {
+     "title": "相容伙伴恰为序理想系统 $U_I$",
+     "statement": "记号与假设同分类定理：$G$ 为非平凡有限群，$T$ 为满足分量假设（两个分量：含 $e$ 者与孤立顶点 $G$）的 $G$-转移系统，$V=\\mathrm{id}\\cup\\{(K,H):K\\le H<G\\}$，$\\mathcal C$ 为完全系统。共轭不变序理想是 $G$ 的真子群集合 $I$，满足 $K\\in I$、$L\\le K\\Rightarrow L\\in I$，且 $K\\in I\\Rightarrow gKg^{-1}\\in I$（允许空集）。令 $U_I=V\\cup\\{(K,G):K\\in I\\}$。则：转移系统 $U$ 与 $T$ 相容当且仅当对某个这样的 $I$ 有 $U=U_I$；每个 $U_I$ 都是与 $T$ 相容的转移系统；$I\\mapsto U_I$ 是保序嵌入（$I\\subseteq J$ 当且仅当 $U_I\\subseteq U_J$），保交与并，且理想对交与并封闭，因而是到相容伙伴集合上的格同构；$U_I$ 饱和当且仅当 $U_I=V$ 或 $U_I=\\mathcal C$。对 $G=C_{p^n}$（$p$ 素数，$n\\ge1$），与 $T$ 相容的转移系统恰有 $n+1$ 个。",
+     "motivation": "得到分类之后，自然希望列出这类系统的全部相容伙伴，并确定其中哪些是饱和的。循环 $p^n$ 阶群的计数恢复了已知的枚举结果。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在其分类定理基础上证明。文中指出循环群特例也可由 Hill、Meng 与 Li（arXiv:2212.11250，命题 3.2）得到。",
+     "contribution": "由分类定理，$U$ 与 $T$ 相容当且仅当 $V\\subseteq U$，故 $U$ 与 $V$ 的差别仅在若干箭头 $K\\to G$。限制与共轭公理迫使这些 $K$ 构成共轭不变序理想，反之每个理想给出一个转移系统。格结构的论断随之直接成立。对 $C_{p^n}$，真子群构成 $n$ 元链，其序理想共 $n+1$ 个。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct refinement of the classification once that theorem is known.",
+     "zh": "在掌握分类定理后，是其直接的细化推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc897ff2339ff3b1d58da818"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsConjIdeal` matches the source: a set of proper subgroups that is closed under passage to smaller subgroups and under conjugation, with the empty set allowed. `UI I = V ∪ {(K,⊤) : K ∈ I}` is the displayed U_I. The characterization 'compatible greater systems are exactly U_I' is stated over all transfer systems U. The claim that the only saturated members are V and C is stated as an iff for every ideal I, and this also forces V and C themselves to be saturated, which is what the source asserts. The cyclic count uses `Multiplicative (ZMod (p^n))` with p prime and n ≥ 1, and takes `Set.ncard` of the set of transfer systems compatible with T. That set is finite, so ncard is its true cardinality, and the statement is non-vacuous because T=P satisfies the hypotheses."
+   },
+   "provenance": {
+    "whole_key": "56325895f799c11b5d1b002f3e1666c726045b6056001fe2f0ddeed4109a6354",
+    "child_key": "ffab3085e71d2b6b770ba543d4f11c4aa096b765f76b2bee1bcfefb8ffc816bf",
+    "whole_proposal_sha256": "eefee6c9d64a90130cf942d87204f17eae89ea860cefad854ea49371f13c4662",
+    "whole_audit_sha256": "01588f76dc9d0ee3624abb4c9df03758fb77f06220a5e1664a9d43e2fd23f976",
+    "proposal_sha256": "7001960970373d1a19ad139ebcadd57e5d04ffa4e935693988284df2be361658",
+    "audit_sha256": "d700d944b8a3f1775a5b554027e41c8092b8dcfe1f42ac4cfed50947f6c2c270"
+   }
+  },
+  {
+   "id": "direct-7476f1ce9f8401d248996ab7",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7397dc5fdbadd75cf7bdaa8acf1422904b045da93a2640d7d2443efc5896764c",
+    "bytes": 21946,
+    "locator": "quote_1: bytes 11999..12383 sha256 00dbc027dc4c3620eb66bcec3062d5e941579918bcf43df1bb90a0aea16d84d4"
+   },
+   "lean": "import Mathlib\n\n-- Conjugate subgroup g H g⁻¹ (used for \"simultaneous G-conjugation\", Section 1).\ndef KT.conjSub {G : Type} [Group G] (g : G) (H : Subgroup G) : Subgroup G :=\n  H.map (MulAut.conj g).toMonoidHom\n\n-- Section 1: a G-transfer system is a partial order refining subgroup inclusion,\n-- containing identities, closed under composition, restriction and conjugation.\n-- (Antisymmetry follows from refinement of inclusion.)\ndef KT.IsTransferSystem {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, R K H → K ≤ H) ∧ (∀ H, R H H) ∧ (∀ K H L, R K H → R H L → R K L) ∧\n  (∀ K H L, R K H → L ≤ H → R (K ⊓ L) L) ∧\n  (∀ K H (g : G), R K H → R (KT.conjSub g K) (KT.conjSub g H))\n\n-- Section 1, equation (1): ordered compatibility of (T,U).\ndef KT.Compatible {G : Type} [Group G] (T U : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, T K H → U K H) ∧\n  (∀ A B C : Subgroup G, B ≤ A → C ≤ A → T B A → U (B ⊓ C) B → U C A)\n\n-- Section 1: saturated.\ndef KT.Saturated {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ L K H : Subgroup G, L ≤ K → K ≤ H → R L H → R K H\n\n-- Section 1: saturated hull = least saturated transfer system containing T.\ndef KT.hull {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → KT.Saturated R → (∀ a b, T a b → R a b) → R K H\n\n-- Section 1: gen = least ordinary transfer system containing the given arrows.\ndef KT.gen {G : Type} [Group G] (S : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → (∀ a b, S a b → R a b) → R K H\n\n-- Section 2: complete system C and identity relation id.\ndef KT.completeRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K ≤ H\ndef KT.idRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K = H\n\n-- Section 1: LSP = every compatible greater transfer system is the hull or complete.\ndef KT.LSP {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ U, KT.IsTransferSystem U → KT.Compatible T U → (U = KT.hull T ∨ U = KT.completeRel)\n\n-- Section 1: undirected graph of nonidentity arrows.\ndef KT.compGraph {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    SimpleGraph (Subgroup G) :=\n  SimpleGraph.fromRel T\n\n-- Isolated top: the vertex G has no nonidentity arrow (arrows out of G are\n-- identities by refinement of inclusion).\ndef KT.IsolatedTop {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ K : Subgroup G, T K ⊤ → K = ⊤\n\n-- [K, Definition 2.18] as recalled in Section 1: cosaturated = generated by\n-- arrows with target G.\ndef KT.Cosaturated {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∃ S : Subgroup G → Subgroup G → Prop,\n    (∀ K H, S K H → K ≤ H ∧ H = ⊤) ∧ T = KT.gen S\n\n-- Corollary 3.\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] [Nontrivial G],\n    (∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → KT.IsolatedTop T → (KT.LSP T ↔ (Nat.card G).Prime)) ∧\n    (∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → KT.IsolatedTop T → (KT.Cosaturated T ↔ T = KT.idRel)) ∧\n    (KT.IsTransferSystem (KT.idRel (G := G)) ∧ KT.IsolatedTop (KT.idRel (G := G)) ∧\n      KT.Saturated (KT.idRel (G := G)) ∧ KT.Cosaturated (KT.idRel (G := G))) ∧\n    (∀ T : Subgroup G → Subgroup G → Prop,\n      KT.IsTransferSystem T → (KT.compGraph T).Connected → KT.LSP T)\n",
+   "target_sha256": "5019042886d8316d49c1ce987c7b1993a455d1bfa3c351d748f93140cad0a46e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5019042886d8316d49c1ce987c7b1993a455d1bfa3c351d748f93140cad0a46e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:36:26.025342288Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Transfer system, compatibility, saturated, Hull, gen and LSP as in c1. Isolated G: the vertex G has no nonidentity arrow, i.e. $K\\to G$ implies K=G. Cosaturated ([K, Definition 2.18], as recalled): T is generated by arrows with target G, i.e. T=gen(S) for some set S of arrows $K\\to G$. Bisaturated: saturated and cosaturated. Connected: the undirected graph of nonidentity arrows on all subgroups is connected. The identity system is id = {(H,H)}.",
+     "domains": "G is a nontrivial finite group. T is a relation on subgroups of G.",
+     "quantifiers": "For every nontrivial finite G: for every transfer system T with isolated G, LSP(T) iff |G| prime. For every transfer system T with isolated G, T is cosaturated iff T = id. id is a transfer system with isolated G that is saturated and cosaturated. For every connected transfer system T, T is LSP.",
+     "assumptions": "G is nontrivial and finite. T is a transfer system, with isolated top for the first two parts and connected for the last part. The number of components is not restricted.",
+     "conclusions": "(a) LSP(T) iff |G| is prime, for isolated-top T. (b) Among isolated-top transfer systems, T is cosaturated iff T = id, and id is bisaturated (and is itself isolated-top). (c) Every connected transfer system is LSP.",
+     "boundaries": "Prime |G|: isolated top forces T = id, which is LSP. Composite |G|: there is $e<K<G$, so $V\\subsetneq W\\subsetneq\\mathcal C$. The generator set S = ∅ is allowed in cosaturation, and gen(∅) = id.",
+     "nonvacuity": "id is a transfer system with isolated G on every nontrivial G. The complete system $\\mathcal C$ is connected. The source's finite checker enumerates all isolated-top and connected systems on seven groups.",
+     "why_useful": "It shows that the two-component hypothesis of Conjecture 4.2 is irrelevant for the non-LSP conclusion, and that this conclusion fails exactly at prime order. It also classifies isolated-top cosaturated systems and reproves the connected-case LSP result.",
+     "prerequisites": "The arguments of Theorem 1 (c1): W is a compatible transfer system, and the path argument. Mazur et al., Corollary 2.15 and Theorem 3.11, for the connected case, which is reproved. DeMark et al., Proposition 3.17, as an alternative route."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Isolated top alone: LSP iff prime order; cosaturated systems; connected implies LSP",
+     "statement": "Let $G$ be a nontrivial finite group, with transfer systems, compatibility, saturation, $\\mathrm{Hull}$, $\\mathrm{gen}$ and LSP as in the classification theorem. Say $G$ is isolated in $T$ if $K\\to G$ implies $K=G$. $T$ is cosaturated if $T=\\mathrm{gen}(S)$ for some set $S$ of arrows with target $G$ (possibly empty); bisaturated means saturated and cosaturated. Then: (a) for every transfer system $T$ with $G$ isolated (any number of components), $T$ is LSP iff $|G|$ is prime; (b) among such $T$, $T$ is cosaturated iff $T=\\mathrm{id}$, and $\\mathrm{id}$ is saturated and cosaturated (bisaturated) with $G$ isolated; (c) every connected transfer system (connected undirected graph of non-identity arrows on all subgroups) is LSP.",
+     "motivation": "The note shows that the two-component hypothesis of the conjecture is irrelevant to the non-LSP conclusion: isolation of the top alone decides LSP via the primality of $|G|$. The opposite extreme, connected systems, is also LSP.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The connected-case statement is due to Mazur, Osorno, Roitzheim, Santhanam, Van Niel and Zapata Castro (Corollary 2.15, Theorem 3.11) and is reproved here. The isolated-top assertion also follows from DeMark et al., Proposition 3.17.",
+     "contribution": "For prime $|G|$, isolation forces $T=\\mathrm{id}$, which is LSP. For composite $|G|$, the arguments of the classification theorem produce a compatible system strictly between the hull and $\\mathcal C$ even without the two-component assumption. Cosaturation with isolated top leaves no arrow with target $G$ to generate anything, giving $T=\\mathrm{id}$. The connected case is a separate path argument."
+    },
+    "zh": {
+     "title": "仅孤立顶点：LSP 当且仅当阶为素数；余饱和系统；连通蕴含 LSP",
+     "statement": "设 $G$ 为非平凡有限群，转移系统、相容、饱和、$\\mathrm{Hull}$、$\\mathrm{gen}$ 与 LSP 的定义同分类定理。若 $K\\to G$ 蕴含 $K=G$，称 $G$ 在 $T$ 中孤立。若 $T=\\mathrm{gen}(S)$，其中 $S$ 是以 $G$ 为目标的箭头集合（可为空），则称 $T$ 余饱和；既饱和又余饱和称为双饱和。则：(a) 对每个 $G$ 孤立的转移系统 $T$（不限分量数），$T$ 为 LSP 当且仅当 $|G|$ 为素数；(b) 在这类 $T$ 中，$T$ 余饱和当且仅当 $T=\\mathrm{id}$，且 $\\mathrm{id}$ 饱和、余饱和（双饱和）并使 $G$ 孤立；(c) 每个连通转移系统（以全体子群为顶点、非恒等箭头为无向边的图连通）都是 LSP。",
+     "motivation": "该文表明猜想中的两分量假设对非 LSP 结论无关紧要：仅凭顶点孤立，LSP 就由 $|G|$ 是否为素数决定。另一极端，连通系统也是 LSP。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。连通情形的结论属于 Mazur、Osorno、Roitzheim、Santhanam、Van Niel 与 Zapata Castro（推论 2.15，定理 3.11），此处重新证明。孤立顶点的论断也可由 DeMark 等的命题 3.17 得到。",
+     "contribution": "当 $|G|$ 为素数时，孤立迫使 $T=\\mathrm{id}$，它是 LSP。当 $|G|$ 为合数时，分类定理的论证即使不假设两分量，也给出严格介于 hull 与 $\\mathcal C$ 之间的相容系统。孤立顶点下的余饱和意味着没有以 $G$ 为目标的箭头可供生成，故 $T=\\mathrm{id}$。连通情形则用另一个路径论证。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the isolated-top analysis with a separate connected-case argument and the cosaturation classification.",
+     "zh": "它结合了孤立顶点分析、单独的连通情形论证和余饱和分类。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc897ff2339ff3b1d58da818"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsolatedTop T := ∀ K, T K ⊤ → K = ⊤` is exactly 'G is isolated', because refinement makes every arrow out of ⊤ an identity, and no condition on the number of components is imposed, matching 'irrespective of its number of components'. The LSP equivalence `KT.LSP T ↔ (Nat.card G).Prime` is the source's first claim. `Cosaturated` (∃ S consisting of arrows with target ⊤ such that T = gen S) follows the source's reading of [K, Def. 2.18]. The uniqueness claim is stated as `Cosaturated T ↔ T = idRel` for isolated-top transfer systems, together with id being an isolated-top transfer system that is saturated and cosaturated, i.e. bisaturated. The connected-case LSP claim uses `(SimpleGraph.fromRel T).Connected`, and the source states and reproves it within this corollary."
+   },
+   "provenance": {
+    "whole_key": "56325895f799c11b5d1b002f3e1666c726045b6056001fe2f0ddeed4109a6354",
+    "child_key": "e393523ed386e2a89c1869aa88bb85edf2da7ec7d16fa2a561e0f7fb48a3d60b",
+    "whole_proposal_sha256": "eefee6c9d64a90130cf942d87204f17eae89ea860cefad854ea49371f13c4662",
+    "whole_audit_sha256": "01588f76dc9d0ee3624abb4c9df03758fb77f06220a5e1664a9d43e2fd23f976",
+    "proposal_sha256": "f9e2cd97d7dfc7a3a1565dd04ddd0d149a6cf913b28d39a1b55e34d934f3ba70",
+    "audit_sha256": "a6b5579969eb0be9d2f80cbc391c673cc7ccf8840f3aa68b0722f4862b486b27"
+   }
+  },
+  {
+   "id": "direct-89f7977df9781991755c319b",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7397dc5fdbadd75cf7bdaa8acf1422904b045da93a2640d7d2443efc5896764c",
+    "bytes": 21946,
+    "locator": "quote_1: bytes 13635..13906 sha256 9891bea82cf5b2e710bf10cc222ecaa887630c0c038ac8b67d3b6ad3973e6bfa"
+   },
+   "lean": "import Mathlib\n\n-- Conjugate subgroup g H g⁻¹ (used for \"simultaneous G-conjugation\", Section 1).\ndef KT.conjSub {G : Type} [Group G] (g : G) (H : Subgroup G) : Subgroup G :=\n  H.map (MulAut.conj g).toMonoidHom\n\n-- Section 1: a G-transfer system is a partial order refining subgroup inclusion,\n-- containing identities, closed under composition, restriction and conjugation.\n-- (Antisymmetry follows from refinement of inclusion.)\ndef KT.IsTransferSystem {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, R K H → K ≤ H) ∧ (∀ H, R H H) ∧ (∀ K H L, R K H → R H L → R K L) ∧\n  (∀ K H L, R K H → L ≤ H → R (K ⊓ L) L) ∧\n  (∀ K H (g : G), R K H → R (KT.conjSub g K) (KT.conjSub g H))\n\n-- Section 1, equation (1): ordered compatibility of (T,U).\ndef KT.Compatible {G : Type} [Group G] (T U : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, T K H → U K H) ∧\n  (∀ A B C : Subgroup G, B ≤ A → C ≤ A → T B A → U (B ⊓ C) B → U C A)\n\n-- Section 1: gen = least ordinary transfer system containing the given arrows.\ndef KT.gen {G : Type} [Group G] (S : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → (∀ a b, S a b → R a b) → R K H\n\n-- Section 1: undirected graph of nonidentity arrows.\ndef KT.compGraph {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    SimpleGraph (Subgroup G) :=\n  SimpleGraph.fromRel T\n\n-- Component hypotheses of Conjecture 4.2: exactly the two components of e and G,\n-- the G-component being the isolated vertex G.\ndef KT.ComponentHyp {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ H : Subgroup G, H ≠ ⊤ → (KT.compGraph T).Reachable ⊥ H) ∧\n  (∀ H : Subgroup G, (KT.compGraph T).Reachable ⊤ H → H = ⊤)\n\n-- Section 2: P = id ∪ {(e,H) : H < G}.\ndef KT.P {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => K = H ∨ (K = ⊥ ∧ H ≠ ⊤)\n\n-- T ∪ {e → G}\ndef KT.addEdge {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => T K H ∨ (K = ⊥ ∧ H = ⊤)\n\n-- Corollary 4 (the proper-subgroup star P).\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] [Nontrivial G],\n    KT.gen (KT.addEdge (KT.P (G := G))) = (fun K H => K = H ∨ K = ⊥) ∧\n    (¬ KT.Compatible (KT.P (G := G)) (KT.gen (KT.addEdge (KT.P (G := G)))) ↔\n      ∃ C A : Subgroup G, ⊥ < C ∧ C < A ∧ A < ⊤) ∧\n    ((∀ T : Subgroup G → Subgroup G → Prop,\n        KT.IsTransferSystem T → KT.ComponentHyp T →\n          KT.Compatible T (KT.gen (KT.addEdge T))) ↔\n      ¬ ∃ C A : Subgroup G, ⊥ < C ∧ C < A ∧ A < ⊤)\n",
+   "target_sha256": "b1957d1b8b5a3b5fd415f892bf53e85af279429e826dda89500f07c4a70f3757",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b1957d1b8b5a3b5fd415f892bf53e85af279429e826dda89500f07c4a70f3757",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:36:35.434303100Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Transfer system, compatibility, gen, component hypotheses and $P=\\id\\cup\\{(e,H):H<G\\}$ as in c1. The ordinary generated extension of T is gen$(T\\cup\\{e\\to G\\})$.",
+     "domains": "G is a nontrivial finite group. C and A are subgroups of G. T is a relation on subgroups.",
+     "quantifiers": "For every nontrivial finite G: (i) gen$(P\\cup\\{e\\to G\\})$ equals $\\id\\cup\\{(e,H):H\\le G\\}$. (ii) $(P,$ gen$(P\\cup\\{e\\to G\\}))$ is not compatible iff there exist subgroups C, A with $e<C<A<G$. (iii) [for all transfer systems T satisfying the component hypotheses, $(T,$ gen$(T\\cup\\{e\\to G\\}))$ is compatible] iff no such C, A exist.",
+     "assumptions": "G is nontrivial and finite.",
+     "conclusions": "The three statements (i)–(iii) above, with strict inclusions $e<C<A<G$.",
+     "boundaries": "Strict inclusions are used throughout. If G has no chain of length 3 (e.g. $C_p$, $C_4$, $C_{pq}$, $C_2\\times C_2$, $S_3$), then P = V and ordinary generation is always compatible. $Q_8$ and $C_8$ have such a chain.",
+     "nonvacuity": "Both sides of each iff occur: for $Q_8$, the chain $e<\\{\\pm1\\}<\\langle i\\rangle<Q_8$ exists; for $C_4$, no chain exists (Section 3).",
+     "why_useful": "It gives a universal group-theoretic criterion (existence of a 3-step proper chain) for when the compatibility clause of Conjecture 4.2 holds on a given group.",
+     "prerequisites": "Theorem 1 parts (1) and (3) (c1). The source notes that the star formula is also the K=e, H=G case of Rubin, Proposition A.6."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Star system $P$: generated extension and the chain obstruction",
+     "statement": "Let $G$ be a nontrivial finite group, $P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$, and $\\mathrm{gen}$, compatibility and the component hypotheses as in the classification theorem. Then: (i) $\\mathrm{gen}(P\\cup\\{e\\to G\\})=\\mathrm{id}\\cup\\{(e,H):H\\le G\\}$; (ii) $(P,\\mathrm{gen}(P\\cup\\{e\\to G\\}))$ is not compatible iff there are subgroups $C,A$ with $e<C<A<G$; (iii) $(T,\\mathrm{gen}(T\\cup\\{e\\to G\\}))$ is compatible for every transfer system $T$ satisfying the component hypotheses iff there are no subgroups $C,A$ with $e<C<A<G$.",
+     "motivation": "It gives a group-theoretic criterion, the existence of a strict 3-step chain $e<C<A<G$, for when the compatibility clause of the conjecture holds in a given group.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The paper notes that the generated-star formula is also a case of J. Rubin, arXiv:1903.08723, Proposition A.6.",
+     "contribution": "Part (i) follows from the classification theorem's description of the generated extension. Incompatibility with $P$ happens exactly when $e\\to A$ in $P$ and $e\\to e$ in the extension would force $C\\to A$ for a middle subgroup $C$ that is missing from the extension; this needs $e<C<A<G$. For (iii) the classification gives $V=P$ exactly when no such chain exists."
+    },
+    "zh": {
+     "title": "星形系统 $P$：生成扩张与链障碍",
+     "statement": "设 $G$ 为非平凡有限群，$P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$，$\\mathrm{gen}$、相容性与分量假设同分类定理。则：(i) $\\mathrm{gen}(P\\cup\\{e\\to G\\})=\\mathrm{id}\\cup\\{(e,H):H\\le G\\}$；(ii) $(P,\\mathrm{gen}(P\\cup\\{e\\to G\\}))$ 不相容当且仅当存在子群 $C,A$ 满足 $e<C<A<G$；(iii) 对每个满足分量假设的转移系统 $T$，$(T,\\mathrm{gen}(T\\cup\\{e\\to G\\}))$ 都相容，当且仅当不存在满足 $e<C<A<G$ 的子群 $C,A$。",
+     "motivation": "它给出一个群论判据，即是否存在严格的三步链 $e<C<A<G$，用以判定猜想的相容性论断在给定群中是否成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。文中指出该生成星形公式也是 J. Rubin（arXiv:1903.08723，命题 A.6）的一个特例。",
+     "contribution": "(i) 由分类定理对生成扩张的描述得出。与 $P$ 不相容恰在于：$P$ 中的 $e\\to A$ 与扩张中的 $e\\to e$ 会迫使对某个中间子群 $C$ 有 $C\\to A$，而扩张中缺少它；这需要 $e<C<A<G$。对 (iii)，由分类定理，$V=P$ 当且仅当不存在这样的链。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of the classification giving a concrete group-theoretic test.",
+     "zh": "分类定理的简短推论，给出具体的群论检验。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc897ff2339ff3b1d58da818"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The generated-star formula `gen (addEdge P) = fun K H => K = H ∨ K = ⊥` is the source's `U=id∪{(e,H):H≤G}`. The incompatibility criterion uses the strict chain `⊥ < C ∧ C < A ∧ A < ⊤`, which matches 'e<C<A<G'. The universal criterion is a literal iff between compatibility of ordinary generation for every transfer system satisfying `ComponentHyp` and the nonexistence of such a chain. G is a nontrivial finite group, as assumed throughout, and both sides of each iff occur (Q8 vs C4)."
+   },
+   "provenance": {
+    "whole_key": "56325895f799c11b5d1b002f3e1666c726045b6056001fe2f0ddeed4109a6354",
+    "child_key": "c044d26e32dd3f6cb5e6ae75e070f9811e2b60fa868e3f22cce436d2b4b9ae18",
+    "whole_proposal_sha256": "eefee6c9d64a90130cf942d87204f17eae89ea860cefad854ea49371f13c4662",
+    "whole_audit_sha256": "01588f76dc9d0ee3624abb4c9df03758fb77f06220a5e1664a9d43e2fd23f976",
+    "proposal_sha256": "f46d0367b1e9a336613c25079c47bba7cf836670f52ff4157aca12b363918172",
+    "audit_sha256": "8bbde1d50c51ed7dc80b5a991dc1a57e49c20ec596d85043fef50336dfbbdd41"
+   }
+  },
+  {
+   "id": "direct-7b4a539d694b49267dc0b040",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7397dc5fdbadd75cf7bdaa8acf1422904b045da93a2640d7d2443efc5896764c",
+    "bytes": 21946,
+    "locator": "quote_1: bytes 14652..14816 sha256 1365702b11f3444863b880b23bf1d584263e66b977fc723f0665657fdbcbe7bf; quote_2: bytes 14967..15146 sha256 113d1f081e3a1fcbb66fad233ec0acc562ef7e4c4716e70fb4df62d9a0eca05e; quote_3: bytes 15259..15488 sha256 34d88fd64e7bb5788755c642275863998f8b3df1e8e1920e7cc35f4b78229fba"
+   },
+   "lean": "import Mathlib\n\n-- Conjugate subgroup g H g⁻¹ (used for \"simultaneous G-conjugation\", Section 1).\ndef KT.conjSub {G : Type} [Group G] (g : G) (H : Subgroup G) : Subgroup G :=\n  H.map (MulAut.conj g).toMonoidHom\n\n-- Section 1: a G-transfer system is a partial order refining subgroup inclusion,\n-- containing identities, closed under composition, restriction and conjugation.\n-- (Antisymmetry follows from refinement of inclusion.)\ndef KT.IsTransferSystem {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, R K H → K ≤ H) ∧ (∀ H, R H H) ∧ (∀ K H L, R K H → R H L → R K L) ∧\n  (∀ K H L, R K H → L ≤ H → R (K ⊓ L) L) ∧\n  (∀ K H (g : G), R K H → R (KT.conjSub g K) (KT.conjSub g H))\n\n-- Section 1, equation (1): ordered compatibility of (T,U).\ndef KT.Compatible {G : Type} [Group G] (T U : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ K H, T K H → U K H) ∧\n  (∀ A B C : Subgroup G, B ≤ A → C ≤ A → T B A → U (B ⊓ C) B → U C A)\n\n-- Section 1: saturated.\ndef KT.Saturated {G : Type} [Group G] (R : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ L K H : Subgroup G, L ≤ K → K ≤ H → R L H → R K H\n\n-- Section 1: saturated hull = least saturated transfer system containing T.\ndef KT.hull {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → KT.Saturated R → (∀ a b, T a b → R a b) → R K H\n\n-- Section 1: gen = least ordinary transfer system containing the given arrows.\ndef KT.gen {G : Type} [Group G] (S : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => ∀ R, KT.IsTransferSystem R → (∀ a b, S a b → R a b) → R K H\n\n-- Section 2: complete system C.\ndef KT.completeRel {G : Type} [Group G] : Subgroup G → Subgroup G → Prop := fun K H => K ≤ H\n\n-- Section 1: LSP = every compatible greater transfer system is the hull or complete.\ndef KT.LSP {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  ∀ U, KT.IsTransferSystem U → KT.Compatible T U → (U = KT.hull T ∨ U = KT.completeRel)\n\n-- Section 1: undirected graph of nonidentity arrows.\ndef KT.compGraph {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    SimpleGraph (Subgroup G) :=\n  SimpleGraph.fromRel T\n\n-- Component hypotheses of Conjecture 4.2: exactly the two components of e and G,\n-- the G-component being the isolated vertex G.\ndef KT.ComponentHyp {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) : Prop :=\n  (∀ H : Subgroup G, H ≠ ⊤ → (KT.compGraph T).Reachable ⊥ H) ∧\n  (∀ H : Subgroup G, (KT.compGraph T).Reachable ⊤ H → H = ⊤)\n\n-- Section 2: P = id ∪ {(e,H) : H < G}.\ndef KT.P {G : Type} [Group G] : Subgroup G → Subgroup G → Prop :=\n  fun K H => K = H ∨ (K = ⊥ ∧ H ≠ ⊤)\n\n-- T ∪ {e → G}\ndef KT.addEdge {G : Type} [Group G] (T : Subgroup G → Subgroup G → Prop) :\n    Subgroup G → Subgroup G → Prop :=\n  fun K H => T K H ∨ (K = ⊥ ∧ H = ⊤)\n\n-- Section 3: Q8 (Mathlib's `QuaternionGroup 2`, order 8) counterexample to the\n-- compatibility clause of Conjecture 4.2 (non-LSP clause true there), and the\n-- C_p boundary counterexample to the non-LSP clause.\ndef wishpool_target_prop : Prop :=\n  (KT.IsTransferSystem (KT.P (G := QuaternionGroup 2)) ∧\n    KT.ComponentHyp (KT.P (G := QuaternionGroup 2)) ∧\n    ¬ KT.LSP (KT.P (G := QuaternionGroup 2)) ∧\n    ¬ KT.Compatible (KT.P (G := QuaternionGroup 2))\n        (KT.gen (KT.addEdge (KT.P (G := QuaternionGroup 2))))) ∧\n  (∀ p : ℕ, p.Prime →\n    KT.IsTransferSystem (KT.P (G := Multiplicative (ZMod p))) ∧\n    KT.ComponentHyp (KT.P (G := Multiplicative (ZMod p))) ∧\n    KT.LSP (KT.P (G := Multiplicative (ZMod p))) ∧\n    KT.Compatible (KT.P (G := Multiplicative (ZMod p)))\n        (KT.gen (KT.addEdge (KT.P (G := Multiplicative (ZMod p))))))\n",
+   "target_sha256": "9a52110c099ed3fb39ecaed9e707e1f74de0f2102d93176868b46974d0a0d83c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9a52110c099ed3fb39ecaed9e707e1f74de0f2102d93176868b46974d0a0d83c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:36:45.753398989Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Transfer system, component hypotheses, compatibility, gen, Hull, LSP and P as in c1. $Q_8$ is the quaternion group of order 8. $C_p$ is the cyclic group of prime order p.",
+     "domains": "The group $Q_8$, and $C_p$ for every prime p.",
+     "quantifiers": "Part (a) is about the single group $Q_8$. Part (b) holds for every prime p.",
+     "assumptions": "None beyond p prime in part (b).",
+     "conclusions": "(a) On $Q_8$, P is a transfer system satisfying the component hypotheses, P is not LSP, and $(P,$ gen$(P\\cup\\{e\\to Q_8\\}))$ is not compatible. This refutes the compatibility clause of Conjecture 4.2. (b) For every prime p, on $C_p$, P is a transfer system satisfying the component hypotheses, P is LSP, and $(P,$ gen$(P\\cup\\{e\\to C_p\\}))$ is compatible. This refutes the non-LSP clause in the printed finite-group scope.",
+     "boundaries": "Part (b) is the prime-order endpoint excluded by the corrected statement (Theorem 1(4)).",
+     "nonvacuity": "These are concrete existence and non-existence statements about explicit systems on explicit groups, so there is no vacuity issue. The source exhibits $Z=\\{\\pm1\\}$, $A=\\langle i\\rangle$ and the failing implication $(e\\to A)\\in T$, $(e\\to e)\\in U$ but $(Z\\to A)\\notin U$.",
+     "why_useful": "It is the explicit refutation of both clauses of the published Conjecture 4.2. The source has a Lean proof of the negation of the conjecture via the $Q_8$ witness in an external repository.",
+     "prerequisites": "Theorem 1 (c1) and Corollary 4 (c4), or a direct computation. The structure of the subgroup lattice of $Q_8$ (five proper subgroups, chain $e<Z<A<Q_8$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexamples to Conjecture 4.2: the $Q_8$ star and prime-order groups",
+     "statement": "With $P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$ and the notions of the classification theorem: (a) on the quaternion group $Q_8$, $P$ is a transfer system satisfying the component hypotheses, $P$ is not LSP, and $(P,\\mathrm{gen}(P\\cup\\{e\\to Q_8\\}))$ is not compatible; this refutes the compatibility clause of Conjecture 4.2. (b) For every prime $p$, on $C_p$, $P$ is a transfer system satisfying the component hypotheses, $P$ is LSP, and $(P,\\mathrm{gen}(P\\cup\\{e\\to C_p\\}))$ is compatible; this refutes the non-LSP clause.",
+     "motivation": "Explicit counterexamples show concretely that both clauses of the published conjecture fail, one for a nonabelian group and one at the prime-order endpoint.",
+     "credit": "Counterexamples given by Haobo Ma and Wenlin Zhang to Conjecture 4.2 of Klanderman, Lewis, Monson, Shibata and Van Niel (arXiv:2511.13439v2).",
+     "contribution": "In $Q_8$ take $Z=\\{\\pm1\\}$ and $A=\\langle i\\rangle$, so $e<Z<A<Q_8$. Then $e\\to A$ lies in $P$ and $e\\to e$ in the extension, but $Z\\to A$ does not, so compatibility fails. Non-LSP holds because $W$ lies strictly between the hull and $\\mathcal C$. On $C_p$ there are only two transfer systems, so $P=\\mathrm{id}$ is LSP and its generated extension is complete."
+    },
+    "zh": {
+     "title": "猜想 4.2 的反例：$Q_8$ 星形系统与素数阶群",
+     "statement": "设 $P=\\mathrm{id}\\cup\\{(e,H):H<G\\}$，概念同分类定理。(a) 在四元数群 $Q_8$ 上，$P$ 是满足分量假设的转移系统，$P$ 不是 LSP，且 $(P,\\mathrm{gen}(P\\cup\\{e\\to Q_8\\}))$ 不相容；这反驳了猜想 4.2 的相容性论断。(b) 对每个素数 $p$，在 $C_p$ 上，$P$ 是满足分量假设的转移系统，$P$ 是 LSP，且 $(P,\\mathrm{gen}(P\\cup\\{e\\to C_p\\}))$ 相容；这反驳了非 LSP 论断。",
+     "motivation": "显式反例具体表明已发表猜想的两个论断均不成立：一个出现在非阿贝尔群上，另一个出现在素数阶端点。",
+     "credit": "反例由 Haobo Ma 与 Wenlin Zhang 给出，针对 Klanderman、Lewis、Monson、Shibata 与 Van Niel 的猜想 4.2（arXiv:2511.13439v2）。",
+     "contribution": "在 $Q_8$ 中取 $Z=\\{\\pm1\\}$、$A=\\langle i\\rangle$，则 $e<Z<A<Q_8$。$e\\to A$ 属于 $P$，$e\\to e$ 属于扩张，但 $Z\\to A$ 不属于，故相容性失败。非 LSP 成立是因为 $W$ 严格介于 hull 与 $\\mathcal C$ 之间。在 $C_p$ 上仅有两个转移系统，故 $P=\\mathrm{id}$ 是 LSP，其生成扩张为完全系统。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Concrete, checkable examples that show why the conjecture fails; good for building intuition after c1.",
+     "zh": "具体、可检验的例子，说明猜想为何不成立；适合在 c1 之后建立直觉。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-cc897ff2339ff3b1d58da818"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-89f7977df9781991755c319b"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`QuaternionGroup 2` is Mathlib's quaternion group of order 8, so it is the source's Q8. The statement asserts what Section 3 says about it: P is a transfer system, satisfies the component hypotheses, is not LSP ('the non-LSP clause is true'), and is incompatible with its ordinary generated extension. For every prime p, on `Multiplicative (ZMod p)` it asserts that P is a transfer system satisfying the hypotheses, is LSP, and is compatible with its generated extension, which is the source's C_p boundary counterexample. Together these refute both clauses of Conjecture 4.2 exactly as the note says. Since the source paragraph has no claim id, `claims: []` is appropriate."
+   },
+   "provenance": {
+    "whole_key": "56325895f799c11b5d1b002f3e1666c726045b6056001fe2f0ddeed4109a6354",
+    "child_key": "976ae0d690880eaed476b4f2cb97b8e1f355c7b48e9bf83015df785d2d85c8dc",
+    "whole_proposal_sha256": "eefee6c9d64a90130cf942d87204f17eae89ea860cefad854ea49371f13c4662",
+    "whole_audit_sha256": "01588f76dc9d0ee3624abb4c9df03758fb77f06220a5e1664a9d43e2fd23f976",
+    "proposal_sha256": "6a226002314c3a6fc618e19d59605e1d0468929922ed880491be2073dceb4813",
+    "audit_sha256": "c01a99aaa8cabf8dd3a9e66a305ef04c9eff2568de31922fa4fa2c76e855927f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

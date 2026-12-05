@@ -1,0 +1,435 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "su-hu-2026-minimum-rectangular-size",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24578022-the-minimum-rectangular-size-in-su-and-hu-s-negative-association-problem",
+  "revision": "c3dad2316039b1237289c2834b72c45343cf0cf5",
+  "tree": "1ebeec41f9e0ac8cd28f2b65c879d87a156cda6a"
+ },
+ "archive_sha256": "e698ade27179969c4301034d33fdc6f1e8d191cb866099d0703fbbdf28a06065",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24578022\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24578023\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 9372, \"sha256\": \"e698ade27179969c4301034d33fdc6f1e8d191cb866099d0703fbbdf28a06065\", \"url\": \"/api/v1/collected-papers/su-hu-2026-minimum-rectangular-size/files/source?version=2\"}, \"work\": \"su-hu-2026-minimum-rectangular-size\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-7f951908002c4335bfd2d341",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c33652b22bf5dbfe62903189e075edaa6f707ddedcfe6aaf90c7f4d9e4ec0d29",
+    "bytes": 13940,
+    "locator": "quote_1: bytes 2796..3080 sha256 66092082257439c5fd06420f053a31a0bfff4f3f5c2ce9743a34bc4398fcf9e0; quote_2: bytes 2173..2419 sha256 272d3d7f0c836884aaa0e6d07502f60c0429f7ebdf3ba9011b4d2fc6422661f4; quote_3: bytes 2467..2667 sha256 fa0cfe7732a3b63bf1ee6674713d0374df159dd7de0ed91d735fb3c1e2c6135d"
+   },
+   "lean": "import Mathlib\n\n/-! Theorem `thm:main`, Ma–Zhang, \"The minimum rectangular size in Su and Hu's\nnegative-association problem\".\nA law of `X = (X_i)_{i<n}` on the product of finite chains `Fin (m i)` is a\nprobability mass function `p` on points `x : (i : Fin n) → Fin (m i)`. -/\n\n/-- A law: nonnegative masses summing to one. -/\ndef SHIsLaw {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- An increasing real test of the block `X_I` (source: \"increasing real test\",\nequality allowed). Encoded as a function of the whole point that is monotone in the\ncoordinates of `I`; this forces it to depend on `x_I` only. -/\ndef SHIncOn {n : ℕ} {m : Fin n → ℕ} (I : Finset (Fin n))\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ x y : (i : Fin n) → Fin (m i), (∀ i ∈ I, x i ≤ y i) → f x ≤ f y\n\n/-- Mass of the fiber `{X_J = x_J}`. -/\nnoncomputable def SHFiberMass {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z\n\n/-- `E[f ; X_J = x_J]`. -/\nnoncomputable def SHFiberSum {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (f : ((i : Fin n) → Fin (m i)) → ℝ) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z * f z\n\n/-- Full negative regression dependence: for disjoint blocks `I, J` and increasing `f`\nof `X_I`, `E[f(X_I) | X_J = b]` is nonincreasing in `b` among comparable positive-mass\nfibers. -/\ndef SHFullNRD {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J → ∀ f, SHIncOn I f →\n    ∀ x y : (i : Fin n) → Fin (m i), (∀ j ∈ J, x j ≤ y j) →\n      0 < SHFiberMass p J x → 0 < SHFiberMass p J y →\n        SHFiberSum p J f y / SHFiberMass p J y ≤ SHFiberSum p J f x / SHFiberMass p J x\n\n/-- Expectation. -/\nnoncomputable def SHExp {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  ∑ x, p x * f x\n\n/-- Covariance. -/\nnoncomputable def SHCov {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f g : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  SHExp p (fun x => f x * g x) - SHExp p f * SHExp p g\n\n/-- Negative association: `Cov(f(X_I), g(X_J)) ≤ 0` for disjoint blocks and increasing\ntests. -/\ndef SHNA {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J →\n    ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g → SHCov p f g ≤ 0\n\n/-- Marginal mass `P(X_i = a)`. -/\nnoncomputable def SHMarg {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) (a : Fin (m i)) : ℝ :=\n  ∑ x ∈ Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => x i = a), p x\n\n/-- `d_i = |supp X_i|`. -/\nnoncomputable def SHSuppSize {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) : ℕ :=\n  (Finset.univ.filter (fun a : Fin (m i) => 0 < SHMarg p i a)).card\n\n/-- Rectangular size `R = ∏_i d_i`. -/\nnoncomputable def SHRect {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : ℕ :=\n  ∏ i, SHSuppSize p i\n\ndef wishpool_target_prop : Prop :=\n  -- (1) every finite full-NRD law with R < 81 is NA\n  (∀ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p → SHFullNRD p → SHRect p < 81 → SHNA p) ∧\n  -- (2) there is a full-NRD law with R = 81 that is not NA\n  (∃ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p ∧ SHFullNRD p ∧ SHRect p = 81 ∧ ¬ SHNA p) ∧\n  -- (3) shape of every violation at R = 81\n  (∀ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p → SHFullNRD p → SHRect p = 81 → ¬ SHNA p →\n      ∃ S : Finset (Fin n), S.card = 4 ∧ (∀ i, i ∈ S ↔ 2 ≤ SHSuppSize p i) ∧\n        (∀ i ∈ S, SHSuppSize p i = 3) ∧\n        ∀ I J : Finset (Fin n), Disjoint I J →\n          ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g →\n            0 < SHCov p f g → (S ∩ I).card = 2 ∧ (S ∩ J).card = 2)\n",
+   "target_sha256": "b2d9f15e4f3f6e6302d7a2888a45e31125a50caefa89ae0742ec273c2201ce45",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b2d9f15e4f3f6e6302d7a2888a45e31125a50caefa89ae0742ec273c2201ce45",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:32:06.966830060Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X=(X_i)_{i=1}^n$ has a law (probability mass function) on a product of finite chains, ordered coordinatewise; $X_J=(X_j)_{j\\in J}$. Increasing means weakly increasing. Full NRD: for every pair of disjoint blocks $I,J$ and every increasing real $f$ of $X_I$, $\\mathbb E[f(X_I)\\mid X_J=b]$ is nonincreasing in $b$ among comparable values $b\\le b'$ whose fibers $\\{X_J=b\\}$ have positive mass. NA: $\\operatorname{Cov}(f(X_I),g(X_J))\\le 0$ for all disjoint blocks and increasing real $f,g$. $d_i=|\\operatorname{supp}X_i|$ (number of values of $X_i$ with positive marginal mass), $R=\\prod_i d_i$. A coordinate is nonconstant iff $d_i\\ge2$; a violating pair of blocks is $(I,J,f,g)$ with $I,J$ disjoint, $f,g$ increasing and $\\operatorname{Cov}(f(X_I),g(X_J))>0$.",
+     "domains": "$n\\in\\mathbb N$; chain sizes $m_i\\in\\mathbb N$; points $x\\in\\prod_i\\{0,\\dots,m_i-1\\}$; masses $p(x)\\in\\mathbb R$; blocks $I,J\\subseteq\\{1..n\\}$; tests $f,g$ real valued.",
+     "quantifiers": "(1) For all $n,m,p$: law, full NRD, $R<81$ imply NA. (2) There exist $n,m,p$: law, full NRD, $R=81$, not NA. (3) For all $n,m,p$ with law, full NRD, $R=81$, not NA: there is a set $S$ of exactly four coordinates, equal to the set of nonconstant coordinates, each with $d_i=3$, such that for all disjoint $I,J$ and increasing $f,g$ with positive covariance, $|S\\cap I|=|S\\cap J|=2$.",
+     "assumptions": "Finite law on a product of finite chains; full NRD; the respective condition on $R$ (and failure of NA in part 3). No positivity of atoms is assumed (zero masses allowed).",
+     "conclusions": "R<81 implies NA; R=81 is attained by a non-NA full-NRD law; at R=81 every non-NA full-NRD law has exactly four nonconstant coordinates, all ternary, and every violating pair of blocks contains exactly two of them on each side.",
+     "boundaries": "Strict $R<81$ in part 1; $R=81$ exactly in parts 2 and 3. Empty blocks are allowed in the definitions; they are harmless (constant tests, trivial fibers). Laws with zero-mass atoms are included.",
+     "nonvacuity": "Part 2 is witnessed by Su and Hu's Table 4.1 (weights over 99999 on $\\{0,1,2\\}^4$), with $W(A)=W(B)=39649$, $W(A\\cap B)=15732$, indicator covariance $1141067/9999800001>0$; part 3's hypotheses are therefore satisfiable. Part 1's hypotheses hold e.g. for any product (independent) law of small size.",
+     "why_useful": "Settles the minimal rectangular size left undetermined in Su and Hu's Remark 4.7 for the Dubhashi–Ranjan question whether negative regression implies negative association, and describes the shape of all minimal counterexamples.",
+     "prerequisites": "Lemma lem:small (c2), Corollary cor:blocks (c3), covariance symmetry, the bound (block sizes product) $\\le R$; for attainment, a finite check of Su and Hu's Table 4.1 (their Propositions 4.1, 4.2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The minimum rectangular size of a full-NRD law that is not NA is 81",
+     "statement": "Setting: a finite law $p$ (probability mass function, zero masses allowed) of $X=(X_1,\\dots,X_n)$ on a product of finite chains $\\prod_i\\{0,\\dots,m_i-1\\}$, ordered coordinatewise; 'increasing' means weakly increasing. The law is full NRD (full negative regression dependence) if for all disjoint blocks $I,J$ and every increasing real $f$ of $X_I$, $\\mathbb E[f(X_I)\\mid X_J=b]$ is nonincreasing in $b$ among comparable values $b\\le b'$ whose fibers $\\{X_J=b\\}$ have positive mass. It is NA (negatively associated) if $\\operatorname{Cov}(f(X_I),g(X_J))\\le0$ for all disjoint blocks $I,J$ and increasing real $f,g$. Let $d_i=|\\operatorname{supp}X_i|$ (number of values of $X_i$ with positive mass) and $R=\\prod_i d_i$; coordinate $i$ is nonconstant iff $d_i\\ge2$. Theorem: (1) every finite full-NRD law with $R<81$ is NA; (2) there is a full-NRD law with $R=81$ that is not NA; (3) for every full-NRD law with $R=81$ that is not NA, the nonconstant coordinates are exactly four, each with $d_i=3$, and every violating test ($I,J$ disjoint, $f,g$ increasing, $\\operatorname{Cov}(f(X_I),g(X_J))>0$) has exactly two of these four coordinates in $I$ and two in $J$.",
+     "motivation": "Dubhashi and Ranjan asked whether negative regression dependence implies negative association. Su and Hu gave a counterexample on $\\{0,1,2\\}^4$ but, in their Remark 4.7, left open the least total rectangular size of such a counterexample. This result settles that size and describes the shape of the minimal examples.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The attaining law is Su and Hu's Table 4.1 (arXiv:2609.23313v1), and the result answers the question left in their Remark 4.7; the original implication question is due to Dubhashi and Ranjan.",
+     "contribution": "Below 81, any covariance test has a side whose marginal-state product is at most 8, and such a side cannot witness positive covariance (c2), so the law is NA. Attainment at 81 is a finite check of Su and Hu's Table 4.1. The shape statement at 81 follows from the shape restrictions on violations (c3): four ternary coordinates, two on each side."
+    },
+    "zh": {
+     "title": "全 NRD 但非 NA 的律的最小矩形尺寸为 81",
+     "statement": "设定：$X=(X_1,\\dots,X_n)$ 的有限律 $p$（概率质量函数，允许零质量）定义在有限链的乘积 $\\prod_i\\{0,\\dots,m_i-1\\}$ 上，按坐标序排序；“递增”指弱递增。律称为全 NRD（全负回归相依），若对任意不相交的块 $I,J$ 及 $X_I$ 的任意递增实函数 $f$，$\\mathbb E[f(X_I)\\mid X_J=b]$ 在满足 $b\\le b'$ 且纤维 $\\{X_J=b\\}$ 质量为正的可比取值上关于 $b$ 不增。称其为 NA（负相协），若对任意不相交块 $I,J$ 及递增实函数 $f,g$ 有 $\\operatorname{Cov}(f(X_I),g(X_J))\\le0$。记 $d_i=|\\operatorname{supp}X_i|$（$X_i$ 取正质量的值的个数），$R=\\prod_i d_i$；坐标 $i$ 非常值当且仅当 $d_i\\ge2$。定理：(1) 每个 $R<81$ 的有限全 NRD 律都是 NA；(2) 存在 $R=81$ 的全 NRD 非 NA 律；(3) 对任意 $R=81$ 的全 NRD 非 NA 律，其非常值坐标恰为四个，且都满足 $d_i=3$，并且每个违反检验（$I,J$ 不相交，$f,g$ 递增，$\\operatorname{Cov}(f(X_I),g(X_J))>0$）恰在 $I$ 中含这四个坐标中的两个、在 $J$ 中含另外两个。",
+     "motivation": "Dubhashi 与 Ranjan 提出负回归相依是否蕴含负相协的问题。Su 与 Hu 在 $\\{0,1,2\\}^4$ 上给出反例，但在其 Remark 4.7 中未确定这类反例的最小总矩形尺寸。本结果确定了该尺寸，并刻画了最小例子的形状。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。达到下界的律是 Su 与 Hu 的 Table 4.1（arXiv:2609.23313v1），本结果回答了其 Remark 4.7 中遗留的问题；原始蕴含问题来自 Dubhashi 与 Ranjan。",
+     "contribution": "尺寸小于 81 时，任何协方差检验都有一侧的边缘状态数之积不超过 8，而这样的一侧无法体现正协方差（c2），故该律为 NA。在 81 处的可达性是对 Su 与 Hu 的 Table 4.1 的有限验证。81 处的形状结论来自对违反检验的形状限制（c3）：四个三值坐标，每侧两个。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Main theorem; it combines c2 and c3 with a finite check, so it is best approached after them.",
+     "zh": "主定理；它结合 c2、c3 与一个有限验证，宜在它们之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-494156924c1e847596dea0ca"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a5ac1092cef7fea16c06bb07"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions follow the source closely. Laws are nonnegative masses summing to 1 on ∏ Fin (m i). `SHIncOn I f` is monotonicity in the coordinates of I only, which forces f to depend on x_I alone. `SHFullNRD` compares conditional means `SHFiberSum/SHFiberMass` for x_J ≤ y_J when both fibers have positive mass, which is exactly 'nonincreasing in b among comparable positive-mass fibers'. `SHNA`, covariance, d_i as the number of positive-mass marginal values, and R = ∏ d_i in ℕ also match the source. The three conjuncts reproduce the theorem: R < 81 ⇒ NA; there exists a full-NRD law with R = 81 that is not NA; and at R = 81 every non-NA full-NRD law has exactly four ternary nonconstant coordinates, with every positive-covariance test meeting them 2+2 (`(S ∩ I).card = 2 ∧ (S ∩ J).card = 2`). Zero masses are allowed, as in the paper. Degenerate encodings are harmless: m i = 0 makes the sum-to-1 condition unsatisfiable, and n = 0 gives R = 1 with trivial NA. Part 2's witness is Table 4.1, and that witness also makes part 3 nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "9f13373a208fcf545bfe4b92ff5706f754f8caa7bb9a2ddb60de9e8b0bfbc758",
+    "child_key": "af35ba143785048f8ac5d4769ddefc63e15d0890bcd7f7c6616b5b964fb0a032",
+    "whole_proposal_sha256": "e4d913ea9f69a65c6376a454333de798359e5251c8ad9669ddb70f5d094c4656",
+    "whole_audit_sha256": "db8cd43a0c7c8c304c68074753d78db192f160eee5ac1247e186e0d9e78646f6",
+    "proposal_sha256": "29cd8eaecc97d36951eaef6b07294be9142ce09362e5af419e27e5368fa3f1b0",
+    "audit_sha256": "cfb7de5809c16d4cdb6c182affc1e29c074748fc07caccc20cdb555e9a8a1b9f"
+   }
+  },
+  {
+   "id": "direct-494156924c1e847596dea0ca",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c33652b22bf5dbfe62903189e075edaa6f707ddedcfe6aaf90c7f4d9e4ec0d29",
+    "bytes": 13940,
+    "locator": "quote_1: bytes 4329..4427 sha256 7bf6b381467a276425062093c8d97f5737b61f30331ad58614a5a6ac24db7b59; quote_2: bytes 3119..3203 sha256 f17814dcd2ded15efb3ebe247a3f105bad8c7281b2bce96c6cfcacc61c23994e"
+   },
+   "lean": "import Mathlib\n\n/-! Lemma (small test block), Ma–Zhang, \"The minimum rectangular size in Su and Hu's\nnegative-association problem\", Lemma `lem:small`.\nA law of `X = (X_i)_{i<n}` on the product of finite chains `Fin (m i)` is a\nprobability mass function `p` on points `x : (i : Fin n) → Fin (m i)`. -/\n\n/-- A law: nonnegative masses summing to one. -/\ndef SHIsLaw {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- An increasing real test of the block `X_I` (source: \"increasing real test\",\nequality allowed). Encoded as a function of the whole point that is monotone in the\ncoordinates of `I`; this forces it to depend on `x_I` only. -/\ndef SHIncOn {n : ℕ} {m : Fin n → ℕ} (I : Finset (Fin n))\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ x y : (i : Fin n) → Fin (m i), (∀ i ∈ I, x i ≤ y i) → f x ≤ f y\n\n/-- Mass of the fiber `{X_J = x_J}`. -/\nnoncomputable def SHFiberMass {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z\n\n/-- `E[f ; X_J = x_J]`. -/\nnoncomputable def SHFiberSum {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (f : ((i : Fin n) → Fin (m i)) → ℝ) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z * f z\n\n/-- Full negative regression dependence: for disjoint blocks `I, J` and increasing `f`\nof `X_I`, `E[f(X_I) | X_J = b]` is nonincreasing in `b` among comparable positive-mass\nfibers. -/\ndef SHFullNRD {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J → ∀ f, SHIncOn I f →\n    ∀ x y : (i : Fin n) → Fin (m i), (∀ j ∈ J, x j ≤ y j) →\n      0 < SHFiberMass p J x → 0 < SHFiberMass p J y →\n        SHFiberSum p J f y / SHFiberMass p J y ≤ SHFiberSum p J f x / SHFiberMass p J x\n\n/-- Expectation. -/\nnoncomputable def SHExp {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  ∑ x, p x * f x\n\n/-- Covariance. -/\nnoncomputable def SHCov {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f g : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  SHExp p (fun x => f x * g x) - SHExp p f * SHExp p g\n\n/-- Marginal mass `P(X_i = a)`. -/\nnoncomputable def SHMarg {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) (a : Fin (m i)) : ℝ :=\n  ∑ x ∈ Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => x i = a), p x\n\n/-- `d_i = |supp X_i|`. -/\nnoncomputable def SHSuppSize {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) : ℕ :=\n  (Finset.univ.filter (fun a : Fin (m i) => 0 < SHMarg p i a)).card\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p → SHFullNRD p →\n    ∀ I J : Finset (Fin n), Disjoint I J →\n      ∏ j ∈ J, SHSuppSize p j ≤ 8 →\n      ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g →\n        SHCov p f g ≤ 0\n",
+   "target_sha256": "9cd88dec686e4ef9d73dbdac654257bb1a593ceb6879a6f9e2be37da303057da",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9cd88dec686e4ef9d73dbdac654257bb1a593ceb6879a6f9e2be37da303057da",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:32:19.044353834Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same as c1: finite law on a product of finite chains, increasing tests, full NRD, $d_j=|\\operatorname{supp}X_j|$, covariance.",
+     "domains": "$n\\in\\mathbb N$, chain sizes $m_i$, law $p$ with real masses, disjoint blocks $I,J\\subseteq\\{1..n\\}$, real tests $f,g$.",
+     "quantifiers": "For all $n,m,p$ with $p$ a full-NRD law, for all disjoint $I,J$ with $\\prod_{j\\in J}d_j\\le 8$, for all increasing $f$ of $X_I$ and $g$ of $X_J$: $\\operatorname{Cov}(f(X_I),g(X_J))\\le 0$.",
+     "assumptions": "Finite law (zero masses allowed); full NRD; $I\\cap J=\\emptyset$; $\\prod_{j\\in J}d_j\\le 8$.",
+     "conclusions": "$\\operatorname{Cov}(f(X_I),g(X_J))\\le 0$.",
+     "boundaries": "Equality $\\prod d_j=8$ included (e.g. the three-bit cube). Empty $J$ (product 1) included, trivially.",
+     "nonvacuity": "Any full-NRD law (e.g. Su and Hu's Table 4.1) with $J$ a single coordinate ($d_j=3\\le8$) satisfies the hypotheses.",
+     "why_useful": "This is the engine of the lower bound $R\\ge81$: below 81 some side of any covariance test has at most eight states. It also recovers the finite case of Su and Hu's Proposition 4.4 and removes strict positivity from their Proposition 4.6.",
+     "prerequisites": "Decomposition of an increasing test into nonnegative combinations of upper-set indicators; the sign condition (eq:sign) derived from full NRD; case analysis: one chain, binary-by-chain, three-bit cube."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Test blocks with at most eight marginal states cannot witness positive covariance",
+     "statement": "Setting: a finite law $p$ (zero masses allowed) of $X=(X_1,\\dots,X_n)$ on a product of finite chains, ordered coordinatewise; 'increasing' means weakly increasing. Full NRD: for all disjoint blocks $I,J$ and every increasing real $f$ of $X_I$, $\\mathbb E[f(X_I)\\mid X_J=b]$ is nonincreasing in $b$ among comparable values $b\\le b'$ whose fibers $\\{X_J=b\\}$ have positive mass. Let $d_j=|\\operatorname{supp}X_j|$ (number of values of $X_j$ with positive mass). Lemma: in a full-NRD law, for disjoint blocks $I,J$ with $\\prod_{j\\in J}d_j\\le8$, and all increasing $f$ of $X_I$ and $g$ of $X_J$, $\\operatorname{Cov}(f(X_I),g(X_J))\\le0$.",
+     "motivation": "It is the engine of the lower bound $R\\ge81$: below 81 some side of every covariance test has at most eight states. It also recovers the finite case of Su and Hu's Proposition 4.4 and removes strict positivity from their Proposition 4.6.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it extends Su and Hu's Propositions 4.4 and 4.6.",
+     "contribution": "An increasing test is written as a nonnegative combination of upper-set indicators, and full NRD yields a sign condition on the covariances of such indicators. A case analysis on the shape of $J$ (one chain, a binary-by-chain rectangle, the three-bit cube) then shows every covariance is nonpositive."
+    },
+    "zh": {
+     "title": "边缘状态数不超过八的检验块无法体现正协方差",
+     "statement": "设定：$X=(X_1,\\dots,X_n)$ 的有限律 $p$（允许零质量）定义在有限链的乘积上，按坐标序排序；“递增”指弱递增。全 NRD：对任意不相交的块 $I,J$ 及 $X_I$ 的任意递增实函数 $f$，$\\mathbb E[f(X_I)\\mid X_J=b]$ 在满足 $b\\le b'$ 且纤维 $\\{X_J=b\\}$ 质量为正的可比取值上关于 $b$ 不增。记 $d_j=|\\operatorname{supp}X_j|$（$X_j$ 取正质量的值的个数）。引理：在全 NRD 律中，对不相交的块 $I,J$，若 $\\prod_{j\\in J}d_j\\le8$，则对 $X_I$ 的任意递增 $f$ 与 $X_J$ 的任意递增 $g$，有 $\\operatorname{Cov}(f(X_I),g(X_J))\\le0$。",
+     "motivation": "它是下界 $R\\ge81$ 的核心：尺寸小于 81 时，每个协方差检验都有一侧状态数不超过 8。它还恢复了 Su 与 Hu 命题 4.4 的有限情形，并去掉了命题 4.6 中的严格正性假设。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；推广了 Su 与 Hu 的命题 4.4 和 4.6。",
+     "contribution": "把递增检验写成上集示性函数的非负组合，由全 NRD 得到这些示性函数协方差的符号条件。然后对 $J$ 的形状（单链、二值乘链的矩形、三比特立方体）分情形讨论，证明所有协方差均不为正。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained lemma with a finite case analysis; it is the engine for the other results and a good first target.",
+     "zh": "这是一个自足的引理，只需有限情形分析；它是其他结果的核心，适合作为入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement matches Lemma lem:small word for word in its setting: a full-NRD law, disjoint blocks I and J, `∏ j ∈ J, SHSuppSize p j ≤ 8` (in ℕ, equality included), and increasing f on I and g on J give `SHCov p f g ≤ 0`. Full NRD is assumed for the whole law, as in the paper's 'in a full-NRD law'. No positivity is assumed, which matches 'even with zero masses'. The hypotheses are satisfiable, for example by Table 4.1 with J a single coordinate."
+   },
+   "provenance": {
+    "whole_key": "9f13373a208fcf545bfe4b92ff5706f754f8caa7bb9a2ddb60de9e8b0bfbc758",
+    "child_key": "603a3dea947371455fe7c439e5fbf34bacf8fe48879c7d028c38b1c509eb03ce",
+    "whole_proposal_sha256": "e4d913ea9f69a65c6376a454333de798359e5251c8ad9669ddb70f5d094c4656",
+    "whole_audit_sha256": "db8cd43a0c7c8c304c68074753d78db192f160eee5ac1247e186e0d9e78646f6",
+    "proposal_sha256": "259a65257d7ef67051c93cbbc5c520caee8ec92ea3c22dd70ebb5791168ebf58",
+    "audit_sha256": "dd3006527eb19982e3f54fdd9937ddda17acf9085e411a4c4f0389715b2afbf8"
+   }
+  },
+  {
+   "id": "direct-a5ac1092cef7fea16c06bb07",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c33652b22bf5dbfe62903189e075edaa6f707ddedcfe6aaf90c7f4d9e4ec0d29",
+    "bytes": 13940,
+    "locator": "quote_1: bytes 7697..8083 sha256 0739f265f9cfdf7ddd862a7a9a07774ce4a3002097d4d5b1974ec6708a75ac4e"
+   },
+   "lean": "import Mathlib\n\n/-! Corollary `cor:blocks`, Ma–Zhang, \"The minimum rectangular size in Su and Hu's\nnegative-association problem\".\nA law of `X = (X_i)_{i<n}` on the product of finite chains `Fin (m i)` is a\nprobability mass function `p` on points `x : (i : Fin n) → Fin (m i)`. -/\n\n/-- A law: nonnegative masses summing to one. -/\ndef SHIsLaw {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- An increasing real test of the block `X_I` (source: \"increasing real test\",\nequality allowed). Encoded as a function of the whole point that is monotone in the\ncoordinates of `I`; this forces it to depend on `x_I` only. -/\ndef SHIncOn {n : ℕ} {m : Fin n → ℕ} (I : Finset (Fin n))\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ x y : (i : Fin n) → Fin (m i), (∀ i ∈ I, x i ≤ y i) → f x ≤ f y\n\n/-- Mass of the fiber `{X_J = x_J}`. -/\nnoncomputable def SHFiberMass {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z\n\n/-- `E[f ; X_J = x_J]`. -/\nnoncomputable def SHFiberSum {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (f : ((i : Fin n) → Fin (m i)) → ℝ) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z * f z\n\n/-- Full negative regression dependence: for disjoint blocks `I, J` and increasing `f`\nof `X_I`, `E[f(X_I) | X_J = b]` is nonincreasing in `b` among comparable positive-mass\nfibers. -/\ndef SHFullNRD {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J → ∀ f, SHIncOn I f →\n    ∀ x y : (i : Fin n) → Fin (m i), (∀ j ∈ J, x j ≤ y j) →\n      0 < SHFiberMass p J x → 0 < SHFiberMass p J y →\n        SHFiberSum p J f y / SHFiberMass p J y ≤ SHFiberSum p J f x / SHFiberMass p J x\n\n/-- Expectation. -/\nnoncomputable def SHExp {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  ∑ x, p x * f x\n\n/-- Covariance. -/\nnoncomputable def SHCov {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f g : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  SHExp p (fun x => f x * g x) - SHExp p f * SHExp p g\n\n/-- Marginal mass `P(X_i = a)`. -/\nnoncomputable def SHMarg {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) (a : Fin (m i)) : ℝ :=\n  ∑ x ∈ Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => x i = a), p x\n\n/-- `d_i = |supp X_i|`. -/\nnoncomputable def SHSuppSize {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) : ℕ :=\n  (Finset.univ.filter (fun a : Fin (m i) => 0 < SHMarg p i a)).card\n\n/-- Rectangular size `R = ∏_i d_i`. -/\nnoncomputable def SHRect {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : ℕ :=\n  ∏ i, SHSuppSize p i\n\n/-- Non-degenerate coordinates (`d_i ≥ 2`) of a block. -/\nnoncomputable def SHNonconst {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (I : Finset (Fin n)) : Finset (Fin n) :=\n  I.filter (fun i => 2 ≤ SHSuppSize p i)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p → SHFullNRD p →\n    ∀ I J : Finset (Fin n), Disjoint I J →\n      ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g →\n        0 < SHCov p f g →\n          -- (a) at least two non-degenerate coordinates on each side\n          (2 ≤ (SHNonconst p I).card ∧ 2 ≤ (SHNonconst p J).card) ∧\n          -- (b) a side with exactly two non-degenerate coordinates has no binary marginal\n          ((SHNonconst p I).card = 2 → ∀ i ∈ SHNonconst p I, SHSuppSize p i ≠ 2) ∧\n          ((SHNonconst p J).card = 2 → ∀ j ∈ SHNonconst p J, SHSuppSize p j ≠ 2) ∧\n          -- (c) all marginals of support size ≤ 2 ⇒ at least eight non-degenerate coordinates\n          ((∀ i, SHSuppSize p i ≤ 2) →\n            8 ≤ (SHNonconst p I).card + (SHNonconst p J).card) ∧\n          -- (d) R < 108 ⇒ exactly four non-degenerate ternary coordinates, two on each side\n          (SHRect p < 108 →\n            (SHNonconst p I).card = 2 ∧ (SHNonconst p J).card = 2 ∧\n            (∀ i ∈ SHNonconst p I ∪ SHNonconst p J, SHSuppSize p i = 3) ∧\n            (∀ i, 2 ≤ SHSuppSize p i → i ∈ I ∪ J))\n",
+   "target_sha256": "27e94dacd1ff8c67ffbd1a1fbb2e41b479f114c17a68a6bba19e052c1da42dfb",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "27e94dacd1ff8c67ffbd1a1fbb2e41b479f114c17a68a6bba19e052c1da42dfb",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:32:29.944815467Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1. A coordinate is nonconstant iff $d_i\\ge2$, binary iff $d_i=2$, ternary iff $d_i=3$. A violating covariance test is $(I,J,f,g)$, $I,J$ disjoint, $f,g$ increasing, $\\operatorname{Cov}(f(X_I),g(X_J))>0$. Its sides are $I$ and $J$.",
+     "domains": "As in c1.",
+     "quantifiers": "For all $n,m,p$ full-NRD law, for all violating $(I,J,f,g)$: (a) $|N_I|\\ge2$ and $|N_J|\\ge2$ where $N_I=\\{i\\in I: d_i\\ge2\\}$; (b) if $|N_I|=2$ then no $i\\in N_I$ has $d_i=2$, same for $J$; (c) if all $d_i\\le2$ then $|N_I|+|N_J|\\ge8$; (d) if $R<108$ then $|N_I|=|N_J|=2$, every $i\\in N_I\\cup N_J$ has $d_i=3$, and every nonconstant coordinate of the law lies in $I\\cup J$.",
+     "assumptions": "Finite law, full NRD, a violating covariance test; for (c) all marginals binary or constant; for (d) $R<108$.",
+     "conclusions": "(a)–(d) above.",
+     "boundaries": "$R<108$ strict. In (c) 'needs at least eight nonconstant coordinates' is read as eight nonconstant coordinates used by the test ($|N_I|+|N_J|\\ge8$; the proof gives at least four per side), which implies the law has at least eight. In (d) 'uses exactly four' is encoded as two per side plus no unused nonconstant coordinate, as the proof states.",
+     "nonvacuity": "Su and Hu's Table 4.1 law with $I=\\{1,2\\}$, $J=\\{3,4\\}$ and the indicators of $A,B$ is a violating test with $R=81<108$.",
+     "why_useful": "Gives the shape statement of the main theorem at $R=81$ and constrains the search for counterexamples (no binary coordinates in two-coordinate sides; all-binary examples need at least eight coordinates).",
+     "prerequisites": "Lemma lem:small (c2), whose chain and binary-by-chain cases have no chain-length restriction; $9\\cdot12=108$; side sizes 10 and 11 reduce to a chain or binary-by-chain rectangle."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Shape restrictions on covariance violations in full-NRD laws",
+     "statement": "Setting and definitions as in c2 (finite law on a product of finite chains, full NRD, $d_i=|\\operatorname{supp}X_i|$; coordinate $i$ is nonconstant iff $d_i\\ge2$, binary iff $d_i=2$, ternary iff $d_i=3$), and $R=\\prod_i d_i$. Call $(I,J,f,g)$ a violating test if $I,J$ are disjoint, $f,g$ increasing and $\\operatorname{Cov}(f(X_I),g(X_J))>0$; let $N_I=\\{i\\in I:d_i\\ge2\\}$ and $N_J$ likewise. In a full-NRD law, for every violating test: (a) $|N_I|\\ge2$ and $|N_J|\\ge2$; (b) if $|N_I|=2$ then no $i\\in N_I$ has $d_i=2$, and likewise for $J$; (c) if all $d_i\\le2$ then $|N_I|+|N_J|\\ge8$; (d) if $R<108$ then $|N_I|=|N_J|=2$, every $i\\in N_I\\cup N_J$ has $d_i=3$, and every nonconstant coordinate lies in $I\\cup J$.",
+     "motivation": "It gives the shape statement of the main theorem at $R=81$ and constrains the search for counterexamples: no binary coordinates on a two-coordinate side, and all-binary examples need many coordinates.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; it recovers the finite case of Su and Hu's Proposition 4.4 and removes strict positivity from their Proposition 4.6.",
+     "contribution": "Each part follows from the lemma c2 on blocks with at most eight states (whose chain and binary-by-chain cases have no length restriction). For (d), $9\\cdot12=108$ together with the reduction of side sizes 10 and 11 to a chain or binary-by-chain rectangle forces two ternary coordinates per side."
+    },
+    "zh": {
+     "title": "全 NRD 律中协方差违反的形状限制",
+     "statement": "设定与定义同 c2（有限链乘积上的有限律，全 NRD，$d_i=|\\operatorname{supp}X_i|$；坐标 $i$ 非常值当且仅当 $d_i\\ge2$，二值当且仅当 $d_i=2$，三值当且仅当 $d_i=3$），并记 $R=\\prod_i d_i$。称 $(I,J,f,g)$ 为违反检验，若 $I,J$ 不相交，$f,g$ 递增且 $\\operatorname{Cov}(f(X_I),g(X_J))>0$；记 $N_I=\\{i\\in I:d_i\\ge2\\}$，$N_J$ 类似。在全 NRD 律中，对每个违反检验：(a) $|N_I|\\ge2$ 且 $|N_J|\\ge2$；(b) 若 $|N_I|=2$，则 $N_I$ 中没有 $d_i=2$ 的坐标，$J$ 同理；(c) 若所有 $d_i\\le2$，则 $|N_I|+|N_J|\\ge8$；(d) 若 $R<108$，则 $|N_I|=|N_J|=2$，$N_I\\cup N_J$ 中每个 $i$ 满足 $d_i=3$，且每个非常值坐标都属于 $I\\cup J$。",
+     "motivation": "它给出主定理在 $R=81$ 处的形状结论，并约束反例的搜索：两坐标一侧不能含二值坐标，全二值的例子需要很多坐标。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；恢复了 Su 与 Hu 命题 4.4 的有限情形，并去掉了命题 4.6 中的严格正性假设。",
+     "contribution": "各部分均由关于状态数不超过八的块的引理 c2 推出（其单链与二值乘链情形对链长无限制）。对 (d)，利用 $9\\cdot12=108$ 以及把一侧大小 10、11 归约为单链或二值乘链矩形，推出每侧恰有两个三值坐标。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Builds directly on c2 with several short counting arguments.",
+     "zh": "直接建立在 c2 之上，需要若干简短的计数论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-494156924c1e847596dea0ca"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The four parts of Corollary cor:blocks appear as conjuncts under one universal quantifier over violating tests (disjoint I and J, increasing f and g, `0 < SHCov p f g`). (a) Each side has at least 2 coordinates with d_i ≥ 2. (b) A side with exactly two such coordinates has no coordinate with d_i = 2. (c) If every d_i ≤ 2, the test uses at least 8 nonconstant coordinates. (d) If R < 108, the test has two ternary coordinates on each side and no unused nonconstant coordinate. 'Nonconstant' is correctly d_i ≥ 2, using actual marginal supports. No hypothesis is added or dropped, and the strict R < 108 matches the source. Table 4.1 with the indicators of A and B gives a satisfying instance."
+   },
+   "provenance": {
+    "whole_key": "9f13373a208fcf545bfe4b92ff5706f754f8caa7bb9a2ddb60de9e8b0bfbc758",
+    "child_key": "d6b91fd77b799825a507a6522a593c25c1e3fd0155e8999eb2365b9dac485ace",
+    "whole_proposal_sha256": "e4d913ea9f69a65c6376a454333de798359e5251c8ad9669ddb70f5d094c4656",
+    "whole_audit_sha256": "db8cd43a0c7c8c304c68074753d78db192f160eee5ac1247e186e0d9e78646f6",
+    "proposal_sha256": "ee20e99e7c26a2c47d4ed4245a58ad90a718ea0aba57c6b63784c96cc6041734",
+    "audit_sha256": "41bd183411ce9e056d73d3aa9c231955788e088ce2d63030ac8c39d3805cab48"
+   }
+  },
+  {
+   "id": "direct-0f70326d15d9a09086f761c1",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c33652b22bf5dbfe62903189e075edaa6f707ddedcfe6aaf90c7f4d9e4ec0d29",
+    "bytes": 13940,
+    "locator": "quote_1: bytes 10965..11051 sha256 dee7810bbb053ad4ede189dc7c0be9f5c83962d4270c7f73a740ce69b08a8f32"
+   },
+   "lean": "import Mathlib\n\n/-! Corollary `cor:atoms`, Ma–Zhang, \"The minimum rectangular size in Su and Hu's\nnegative-association problem\".\nA law of `X = (X_i)_{i<n}` on the product of finite chains `Fin (m i)` is a\nprobability mass function `p` on points `x : (i : Fin n) → Fin (m i)`. -/\n\n/-- A law: nonnegative masses summing to one. -/\ndef SHIsLaw {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- An increasing real test of the block `X_I` (source: \"increasing real test\",\nequality allowed). Encoded as a function of the whole point that is monotone in the\ncoordinates of `I`; this forces it to depend on `x_I` only. -/\ndef SHIncOn {n : ℕ} {m : Fin n → ℕ} (I : Finset (Fin n))\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ x y : (i : Fin n) → Fin (m i), (∀ i ∈ I, x i ≤ y i) → f x ≤ f y\n\n/-- Mass of the fiber `{X_J = x_J}`. -/\nnoncomputable def SHFiberMass {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z\n\n/-- `E[f ; X_J = x_J]`. -/\nnoncomputable def SHFiberSum {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (f : ((i : Fin n) → Fin (m i)) → ℝ) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z * f z\n\n/-- Full negative regression dependence: for disjoint blocks `I, J` and increasing `f`\nof `X_I`, `E[f(X_I) | X_J = b]` is nonincreasing in `b` among comparable positive-mass\nfibers. -/\ndef SHFullNRD {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J → ∀ f, SHIncOn I f →\n    ∀ x y : (i : Fin n) → Fin (m i), (∀ j ∈ J, x j ≤ y j) →\n      0 < SHFiberMass p J x → 0 < SHFiberMass p J y →\n        SHFiberSum p J f y / SHFiberMass p J y ≤ SHFiberSum p J f x / SHFiberMass p J x\n\n/-- Expectation. -/\nnoncomputable def SHExp {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  ∑ x, p x * f x\n\n/-- Covariance. -/\nnoncomputable def SHCov {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f g : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  SHExp p (fun x => f x * g x) - SHExp p f * SHExp p g\n\n/-- Negative association: `Cov(f(X_I), g(X_J)) ≤ 0` for disjoint blocks and increasing\ntests. -/\ndef SHNA {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J →\n    ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g → SHCov p f g ≤ 0\n\n/-- Marginal mass `P(X_i = a)`. -/\nnoncomputable def SHMarg {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) (a : Fin (m i)) : ℝ :=\n  ∑ x ∈ Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => x i = a), p x\n\n/-- `d_i = |supp X_i|`. -/\nnoncomputable def SHSuppSize {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (i : Fin n) : ℕ :=\n  (Finset.univ.filter (fun a : Fin (m i) => 0 < SHMarg p i a)).card\n\n/-- Rectangular size `R = ∏_i d_i`. -/\nnoncomputable def SHRect {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : ℕ :=\n  ∏ i, SHSuppSize p i\n\ndef wishpool_target_prop : Prop :=\n  ∃ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p ∧ SHFullNRD p ∧\n    (Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => 0 < p x)).card = 79 ∧\n    SHRect p = 81 ∧ ¬ SHNA p\n",
+   "target_sha256": "c7df7800dcbd2a68b66eeeb936c56467893c83288157bf506ef7018fed70e9ff",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c7df7800dcbd2a68b66eeeb936c56467893c83288157bf506ef7018fed70e9ff",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:32:40.943293713Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; positive atoms are points $x$ with $p(x)>0$.",
+     "domains": "As in c1.",
+     "quantifiers": "There exist $n,m,p$ such that $p$ is a law, full NRD, has exactly 79 positive atoms, $R=81$, and is not NA.",
+     "assumptions": "None (existence statement).",
+     "conclusions": "Existence of such a law.",
+     "boundaries": "Exactly 79 positive atoms, exactly $R=81$.",
+     "nonvacuity": "Witness: Table 4.1 with weights at $(0,0,0,0)$ and $(2,2,2,2)$ set to zero, total 99997; $W(A)=W(B)=39648$, $W(A\\cap B)=15731$, covariance $1088903/9999400009>0$.",
+     "why_useful": "Upper bound 79 for the least number of positive atoms of a full-NRD non-NA law, a question separate from rectangular size.",
+     "prerequisites": "Su and Hu's Table 4.1 and its full-NRD verification; monotonicity argument for removing the bottom and top atoms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A 79-atom full-NRD law with R = 81 that is not NA",
+     "statement": "Setting and definitions as in c1: a finite law on a product of finite chains (coordinatewise order), full NRD, NA, $d_i$ and $R=\\prod_i d_i$; a positive atom is a point $x$ with $p(x)>0$. Theorem: there is a finite full-NRD law with exactly $79$ positive atoms and $R=81$ that is not NA.",
+     "motivation": "It gives an upper bound of 79 for the least number of positive atoms of a full-NRD law that is not NA, a question separate from rectangular size.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, by modifying Su and Hu's Table 4.1.",
+     "contribution": "Delete the two corner atoms $(0,0,0,0)$ and $(2,2,2,2)$ of Su and Hu's Table 4.1 on $\\{0,1,2\\}^4$. A monotonicity argument preserves full NRD, and the covariance of the indicators of the sets $A,B$ remains positive. The paper notes this is only an upper bound, not the exact minimum."
+    },
+    "zh": {
+     "title": "一个 R = 81 的 79 原子全 NRD 非 NA 律",
+     "statement": "设定与定义同 c1：有限链乘积（坐标序）上的有限律，全 NRD、NA、$d_i$ 与 $R=\\prod_i d_i$；正原子指满足 $p(x)>0$ 的点 $x$。定理：存在恰有 $79$ 个正原子且 $R=81$ 的有限全 NRD 律，它不是 NA。",
+     "motivation": "它给出全 NRD 非 NA 律的最少正原子数的上界 79；这是与矩形尺寸不同的问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 通过修改 Su 与 Hu 的 Table 4.1 得到。",
+     "contribution": "删除 Su 与 Hu 的 Table 4.1（位于 $\\{0,1,2\\}^4$）中的两个角原子 $(0,0,0,0)$ 与 $(2,2,2,2)$。单调性论证保持全 NRD，集合 $A,B$ 的示性函数的协方差仍为正。论文指出这只是上界，而非精确最小值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete existence statement, but verifying full NRD on 79 atoms needs a sizeable finite check.",
+     "zh": "这是具体的存在性命题，但在 79 个原子上验证全 NRD 需要较大的有限检验。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement is the existential in Corollary cor:atoms: a law that is full NRD, has `(univ.filter (0 < p x)).card = 79`, has `SHRect p = 81`, and is not NA. Positive atoms are counted correctly as points of positive mass, and the count does not depend on the ambient chain sizes. The paper's witness is Table 4.1 with its two corner atoms removed, on Fin 3 ^ 4, and it fits this encoding directly."
+   },
+   "provenance": {
+    "whole_key": "9f13373a208fcf545bfe4b92ff5706f754f8caa7bb9a2ddb60de9e8b0bfbc758",
+    "child_key": "b7a2fbc03ad3b65a7081b505f04972756a12e5c628d3eb9baf50170a474c7609",
+    "whole_proposal_sha256": "e4d913ea9f69a65c6376a454333de798359e5251c8ad9669ddb70f5d094c4656",
+    "whole_audit_sha256": "db8cd43a0c7c8c304c68074753d78db192f160eee5ac1247e186e0d9e78646f6",
+    "proposal_sha256": "b3ce9e6cc9900772f3001628b87971dc6657aa2262d746fdde3b63e313f93ebd",
+    "audit_sha256": "0df7145000afab0cf3b3421aa716aedcb2512dd9068e61c4375627b39bec8d39"
+   }
+  },
+  {
+   "id": "direct-2645253d897891676e3b420d",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "c33652b22bf5dbfe62903189e075edaa6f707ddedcfe6aaf90c7f4d9e4ec0d29",
+    "bytes": 13940,
+    "locator": "quote_1: bytes 12010..12096 sha256 e7cd73b0b24f763d52286285c9652956ff511c93a24fd5ae9744f8f81eb9c0ed; quote_2: bytes 1320..1460 sha256 bfdf37b3bdeae79d2d146f4b386f84a09d019461236f904fcc182bdb6691d4ca"
+   },
+   "lean": "import Mathlib\n\n/-! Open question left after Corollary `cor:atoms` (least number of positive atoms),\nMa–Zhang, \"The minimum rectangular size in Su and Hu's negative-association problem\".\nA law of `X = (X_i)_{i<n}` on the product of finite chains `Fin (m i)` is a\nprobability mass function `p` on points `x : (i : Fin n) → Fin (m i)`. -/\n\n/-- A law: nonnegative masses summing to one. -/\ndef SHIsLaw {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  (∀ x, 0 ≤ p x) ∧ ∑ x, p x = 1\n\n/-- An increasing real test of the block `X_I` (source: \"increasing real test\",\nequality allowed). Encoded as a function of the whole point that is monotone in the\ncoordinates of `I`; this forces it to depend on `x_I` only. -/\ndef SHIncOn {n : ℕ} {m : Fin n → ℕ} (I : Finset (Fin n))\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ x y : (i : Fin n) → Fin (m i), (∀ i ∈ I, x i ≤ y i) → f x ≤ f y\n\n/-- Mass of the fiber `{X_J = x_J}`. -/\nnoncomputable def SHFiberMass {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z\n\n/-- `E[f ; X_J = x_J]`. -/\nnoncomputable def SHFiberSum {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (J : Finset (Fin n)) (f : ((i : Fin n) → Fin (m i)) → ℝ) (x : (i : Fin n) → Fin (m i)) : ℝ :=\n  ∑ z ∈ Finset.univ.filter (fun z : (i : Fin n) → Fin (m i) => ∀ j ∈ J, z j = x j), p z * f z\n\n/-- Full negative regression dependence: for disjoint blocks `I, J` and increasing `f`\nof `X_I`, `E[f(X_I) | X_J = b]` is nonincreasing in `b` among comparable positive-mass\nfibers. -/\ndef SHFullNRD {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J → ∀ f, SHIncOn I f →\n    ∀ x y : (i : Fin n) → Fin (m i), (∀ j ∈ J, x j ≤ y j) →\n      0 < SHFiberMass p J x → 0 < SHFiberMass p J y →\n        SHFiberSum p J f y / SHFiberMass p J y ≤ SHFiberSum p J f x / SHFiberMass p J x\n\n/-- Expectation. -/\nnoncomputable def SHExp {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  ∑ x, p x * f x\n\n/-- Covariance. -/\nnoncomputable def SHCov {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ)\n    (f g : ((i : Fin n) → Fin (m i)) → ℝ) : ℝ :=\n  SHExp p (fun x => f x * g x) - SHExp p f * SHExp p g\n\n/-- Negative association: `Cov(f(X_I), g(X_J)) ≤ 0` for disjoint blocks and increasing\ntests. -/\ndef SHNA {n : ℕ} {m : Fin n → ℕ} (p : ((i : Fin n) → Fin (m i)) → ℝ) : Prop :=\n  ∀ I J : Finset (Fin n), Disjoint I J →\n    ∀ f g : ((i : Fin n) → Fin (m i)) → ℝ, SHIncOn I f → SHIncOn J g → SHCov p f g ≤ 0\n\n/-- Open: is there a finite full-NRD law that is not NA with fewer than 79 positive\natoms? (A proof of the negation shows 79 is the least number of positive atoms.) -/\ndef wishpool_target_prop : Prop :=\n  ∃ (n : ℕ) (m : Fin n → ℕ) (p : ((i : Fin n) → Fin (m i)) → ℝ),\n    SHIsLaw p ∧ SHFullNRD p ∧\n    (Finset.univ.filter (fun x : (i : Fin n) → Fin (m i) => 0 < p x)).card < 79 ∧\n    ¬ SHNA p\n",
+   "target_sha256": "4cfefe2133dbe15d9c89323106d195fc63d2677f8e0423c73b0181bb0152aec6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4cfefe2133dbe15d9c89323106d195fc63d2677f8e0423c73b0181bb0152aec6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:32:52.112542573Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1; positive atoms are points with positive mass.",
+     "domains": "As in c1; $n$ and the chain sizes are arbitrary (no restriction on $R$).",
+     "quantifiers": "Does there exist $n,m,p$ with $p$ a full-NRD law, not NA, with fewer than 79 positive atoms?",
+     "assumptions": "None.",
+     "conclusions": "Open proposition: there is a finite full-NRD law that is not NA and has at most 78 positive atoms. Its negation says the least number of positive atoms is exactly 79 (given c4).",
+     "boundaries": "Strictly fewer than 79 atoms; no restriction on dimension or chain lengths.",
+     "nonvacuity": "c4 gives such a law with exactly 79 atoms, so the question is the exact value of a well-defined minimum; the paper states it does not determine it.",
+     "why_useful": "Determines the least support size of a counterexample to the Dubhashi–Ranjan implication, the 'separate support-size question' the paper leaves open.",
+     "prerequisites": "c1, c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Is there a non-NA full-NRD law with fewer than 79 positive atoms?",
+     "statement": "Setting and definitions as in c1 (finite law on a product of finite chains, full NRD, NA; a positive atom is a point of positive mass). Open question: does there exist a finite full-NRD law, with no restriction on $n$ or the chain lengths, that is not NA and has at most $78$ positive atoms? (By c4, the least number of positive atoms is at most 79.)",
+     "motivation": "It asks for the least support size of a counterexample to the Dubhashi–Ranjan implication, the separate support-size question the paper leaves open.",
+     "credit": "Left open by Haobo Ma and Wenlin Zhang after their corollary on atoms; the underlying implication question is due to Dubhashi and Ranjan.",
+     "contribution": "Known: a 79-atom example exists (c4), and $R=81$ is the least rectangular size (c1). The paper states that 79 is only an upper bound; whether fewer positive atoms are possible, possibly with larger rectangular size, remains open."
+    },
+    "zh": {
+     "title": "是否存在正原子数少于 79 的全 NRD 非 NA 律？",
+     "statement": "设定与定义同 c1（有限链乘积上的有限律，全 NRD、NA；正原子指质量为正的点）。开放问题：是否存在有限全 NRD 律（对 $n$ 与链长不加限制），它不是 NA 且至多有 $78$ 个正原子？（由 c4，最少正原子数至多为 79。）",
+     "motivation": "它询问 Dubhashi–Ranjan 蕴含问题的反例的最小支撑大小，即论文留下的独立的支撑大小问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在其关于原子数的推论之后留作开放；背后的蕴含问题来自 Dubhashi 与 Ranjan。",
+     "contribution": "已知：存在 79 原子的例子（c4），且最小矩形尺寸为 81（c1）。论文指出 79 只是上界；是否可能有更少的正原子（可能以更大的矩形尺寸为代价）仍未解决。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem with no known approach beyond the bounds in c1 and c4.",
+     "zh": "这是开放问题，除 c1 与 c4 的界之外尚无已知思路。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7f951908002c4335bfd2d341"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-0f70326d15d9a09086f761c1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean proposition asks whether some full-NRD law that is not NA has fewer than 79 positive atoms. The dimension and chain sizes are unrestricted, matching the 'separate support-size question', which is distinct from rectangular size. Together with c4, a proof of the negation would show that the least support size is exactly 79. The paper leaves this undetermined. The proposition is not trivial by an encoding accident: the not-NA condition together with full NRD is nontrivial, and the atom bound applies to genuine positive masses."
+   },
+   "provenance": {
+    "whole_key": "9f13373a208fcf545bfe4b92ff5706f754f8caa7bb9a2ddb60de9e8b0bfbc758",
+    "child_key": "021408eb01aa3b47280546c890ca19edb4907cb135815552535908ca33fb8d0b",
+    "whole_proposal_sha256": "e4d913ea9f69a65c6376a454333de798359e5251c8ad9669ddb70f5d094c4656",
+    "whole_audit_sha256": "db8cd43a0c7c8c304c68074753d78db192f160eee5ac1247e186e0d9e78646f6",
+    "proposal_sha256": "f708d62c4cb318f7d2eee0cb0d9b1b53130b4d2d18b53216d6b31782a8b80fae",
+    "audit_sha256": "8c3735c707d950b5c63058dabd760ebcb9166339eae992e5ba6527f5ad40e6d6"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

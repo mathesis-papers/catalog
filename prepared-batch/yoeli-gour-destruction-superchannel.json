@@ -1,0 +1,510 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "yoeli-gour-destruction-superchannel",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24410103-fixed-points-of-superchannels-for-dephasing-covariant-channels",
+  "revision": "33beec09c18de907f03a273c2833d644c25f6226",
+  "tree": "bdcc0fc7e52c36a59236b556ec87dfd93c9ab6fc"
+ },
+ "archive_sha256": "b021b870e21b5220689f1c10954390036787ec00d8e01adfa8d6cd75f85ef9b4",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24410103\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.24410104\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 107950, \"sha256\": \"b021b870e21b5220689f1c10954390036787ec00d8e01adfa8d6cd75f85ef9b4\", \"url\": \"/api/v1/collected-papers/yoeli-gour-destruction-superchannel/files/source?version=4\"}, \"work\": \"yoeli-gour-destruction-superchannel\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d42268ee14ed4e5e494f3990",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 4377..4686 sha256 6e578889af6c6f2878b490adfb8de0479cf88dd175d8fd424981ba01a08e4ed0; quote_2: bytes 2852..2983 sha256 b984446d2c75da889fcaf565d5cf4e41f3fa099fd4ca129996ce0e41aa1ea31a"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Complete positivity of a linear map `T : M_κ → M_μ`: every ampliation\n`id_n ⊗ T` (applied blockwise to `M_n(M_κ) = M_{n × κ}`) maps positive\nsemidefinite matrices to positive semidefinite matrices. -/\ndef IsCP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ (n : ℕ) (X : Matrix (Fin n × κ) (Fin n × κ) ℂ), X.PosSemidef →\n    (Matrix.of fun (p q : Fin n × μ) =>\n      T (Matrix.of fun (a b : κ) => X (p.1, a) (q.1, b)) p.2 q.2).PosSemidef\n\n/-- Trace preservation. -/\ndef IsTP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ X, (T X).trace = X.trace\n\n/-- A channel is a CPTP map. -/\ndef IsChannel {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  IsCP T ∧ IsTP T\n\n/-- Input-first Choi matrix `J_N = ∑_{j,k} E_{jk} ⊗ N(E_{jk})` (source, Section 1);\nentry `((j,a),(k,b))` is `N(E_{jk})_{ab}`. -/\ndef choi {ι : Type} [Fintype ι] [DecidableEq ι]\n    (N : Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) : Matrix (ι × ι) (ι × ι) ℂ :=\n  Matrix.of fun p q => N (Matrix.single p.1 q.1 1) p.2 q.2\n\n/-- `Θ` has completely positive Choi action: there is a CP map `T` on the Choi\nspace with `T(J_N) = J_{Θ(N)}` for every linear map `N` (source, Section 1). -/\ndef HasCPChoiAction {ι : Type} [Fintype ι] [DecidableEq ι]\n    (Θ : (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) →ₗ[ℂ] (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)) :\n    Prop :=\n  ∃ T : Matrix (ι × ι) (ι × ι) ℂ →ₗ[ℂ] Matrix (ι × ι) (ι × ι) ℂ,\n    IsCP T ∧ ∀ N, T (choi N) = choi (Θ N)\n\n/-- `N ⊗ id_m` acting on `M_ι ⊗ M_m = M_{ι × Fin m}` (system factor first). -/\ndef tensorId {ι : Type} [Fintype ι] [DecidableEq ι] (m : ℕ)\n    (N : Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)\n    (X : Matrix (ι × Fin m) (ι × Fin m) ℂ) : Matrix (ι × Fin m) (ι × Fin m) ℂ :=\n  Matrix.of fun p q => N (Matrix.of fun (a b : ι) => X (a, p.2) (b, q.2)) p.1 q.1\n\n/-- Deterministic superchannel (Chiribella–D'Ariano–Perinotti, cited as [CDP]):\na pre-processing channel into system ⊗ memory, the input map tensored with the\nidentity on the memory, and a post-processing channel. -/\ndef IsDetSuperchannel {ι : Type} [Fintype ι] [DecidableEq ι]\n    (Θ : (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) → (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)) : Prop :=\n  ∃ (m : ℕ) (pre : Matrix ι ι ℂ →ₗ[ℂ] Matrix (ι × Fin m) (ι × Fin m) ℂ)\n    (post : Matrix (ι × Fin m) (ι × Fin m) ℂ →ₗ[ℂ] Matrix ι ι ℂ),\n    IsChannel pre ∧ IsChannel post ∧ ∀ N X, Θ N X = post (tensorId m N (pre X))\n\n/-- Complete dephasing `Δ_d(X) = ∑_j E_{jj} X E_{jj}` (source, Section 1). -/\ndef dephasing (d : ℕ) : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ where\n  toFun X := Matrix.diagonal (fun j => X j j)\n  map_add' X Y := by ext i j; simp [Matrix.diagonal_apply]; split_ifs <;> simp_all\n  map_smul' c X := by ext i j; simp [Matrix.diagonal_apply]\n\n/-- Theorem 1: for `d ≥ 3`, a complex-linear `Θ` on `L_d` with CP Choi action\nfixing every dephasing-covariant channel is the identity; consequently no\ndeterministic superchannel has fixed CPTP set exactly `DIO_d`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 3 ≤ d →\n    (∀ Θ : (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) →ₗ[ℂ]\n        (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ),\n      HasCPChoiAction Θ →\n      (∀ N, IsChannel N → N ∘ₗ dephasing d = dephasing d ∘ₗ N → Θ N = N) →\n      Θ = LinearMap.id) ∧\n    ¬ ∃ Θ : (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) →\n        (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ),\n      IsDetSuperchannel Θ ∧\n      ∀ N, IsChannel N → (Θ N = N ↔ N ∘ₗ dephasing d = dephasing d ∘ₗ N)\n",
+   "target_sha256": "3eaa6be462878184262ead4ce01a1fc359e96968815135dcbc22676fdf1f5800",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3eaa6be462878184262ead4ce01a1fc359e96968815135dcbc22676fdf1f5800",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:57:59.305656078Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$M_d$: complex $d\\times d$ matrices; $\\mathsf L_d$: all complex-linear maps $M_d\\to M_d$. $\\Delta_d(X)=\\sum_j E_{jj}XE_{jj}$ (complete dephasing). A channel is a completely positive trace-preserving (CPTP) linear map; complete positivity means every ampliation $\\mathrm{id}_n\\otimes\\mathcal N$ is positive. $\\DIO_d$ = channels $\\mathcal N$ with $\\mathcal N\\Delta_d=\\Delta_d\\mathcal N$. Choi matrix (input first) $J_{\\mathcal N}=\\sum_{j,k}E_{jk}\\otimes\\mathcal N(E_{jk})$. $\\Theta$ has completely positive Choi action if there is a CP map $T:M_{d^2}\\to M_{d^2}$ with $T(J_{\\mathcal N})=J_{\\Theta(\\mathcal N)}$ for all $\\mathcal N\\in\\mathsf L_d$. A deterministic superchannel (Chiribella-D'Ariano-Perinotti) is $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$ with CPTP pre-processing $\\mathcal A:M_d\\to M_d\\otimes M_m$ and CPTP post-processing $\\mathcal B:M_d\\otimes M_m\\to M_d$ (finite memory $m$).",
+     "domains": "$d\\in\\mathbb N$, $d\\ge3$; $\\Theta$ a $\\mathbb C$-linear map $\\mathsf L_d\\to\\mathsf L_d$; $\\mathcal N\\in\\mathsf L_d$; for the consequence, $\\Theta$ ranges over deterministic superchannels (functions $\\mathsf L_d\\to\\mathsf L_d$ of the pre/post form).",
+     "quantifiers": "For all $d\\ge3$: (i) for all linear $\\Theta$ with CP Choi action, if for all channels $\\mathcal N\\in\\DIO_d$ we have $\\Theta(\\mathcal N)=\\mathcal N$, then $\\Theta=\\mathrm{id}$; and (ii) there is no deterministic superchannel $\\Theta$ such that for all channels $\\mathcal N$: $\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\in\\DIO_d$.",
+     "assumptions": "$d\\ge3$; $\\Theta$ complex-linear with completely positive Choi action; $\\Theta$ fixes every DIO channel. No idempotence assumed.",
+     "conclusions": "$\\Theta=\\mathrm{id}$ on $\\mathsf L_d$; consequently no deterministic superchannel (idempotent or not) has fixed CPTP set exactly $\\DIO_d$.",
+     "boundaries": "$d=1,2$ excluded (and the conclusion fails there: Corollary 3 gives a positive answer). $d\\ge3$ inclusive at $3$.",
+     "nonvacuity": "The identity superchannel has CP Choi action and fixes every DIO channel, so the hypotheses of (i) are satisfiable; the content is that it is the only such $\\Theta$. DIO_d is nonempty: it contains $\\mathcal D_d$ and the monomial unitary channels $\\Ad_{U_{p,q}}$ (proof of Theorem 1).",
+     "why_useful": "Answers negatively the 'key open question' of Yoeli-Gour (arXiv:2602.18323v1, p. 5) whether destruction-covariant channels arise as fixed points of a superchannel, for complete dephasing in all dimensions $d\\ge3$.",
+     "prerequisites": "Lemma 2 (rigidity of unital CP maps fixing a connected spanning family of rank-one projections; special case of Arias-Gheondea-Gudder Cor. 3.4); Choi isomorphism; CDP characterization that deterministic superchannels induce CP Choi actions; explicit monomial unitary family and rotation $R$ with $\\Ad_R\\notin\\DIO_d$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Superchannels fixing all dephasing-covariant channels are trivial for d ≥ 3",
+     "statement": "Let $M_d$ be the complex $d\\times d$ matrices, $\\mathsf L_d$ the space of all complex-linear maps $M_d\\to M_d$, and $\\Delta_d(X)=\\sum_j E_{jj}XE_{jj}$ complete dephasing. A channel is a completely positive trace-preserving (CPTP) linear map (complete positivity: every ampliation $\\mathrm{id}_n\\otimes\\mathcal N$ is positive). $\\mathrm{DIO}_d$ is the set of channels with $\\mathcal N\\Delta_d=\\Delta_d\\mathcal N$. The Choi matrix is $J_{\\mathcal N}=\\sum_{j,k}E_{jk}\\otimes\\mathcal N(E_{jk})$. A linear $\\Theta:\\mathsf L_d\\to\\mathsf L_d$ has completely positive Choi action if there is a CP map $T:M_{d^2}\\to M_{d^2}$ with $T(J_{\\mathcal N})=J_{\\Theta(\\mathcal N)}$ for all $\\mathcal N\\in\\mathsf L_d$. A deterministic superchannel has the form $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$ with CPTP $\\mathcal A:M_d\\to M_d\\otimes M_m$ and $\\mathcal B:M_d\\otimes M_m\\to M_d$ (finite memory $m$). Claim: for every $d\\ge 3$, (i) if a complex-linear $\\Theta$ with completely positive Choi action satisfies $\\Theta(\\mathcal N)=\\mathcal N$ for every $\\mathcal N\\in\\mathrm{DIO}_d$, then $\\Theta=\\mathrm{id}$ on $\\mathsf L_d$; and (ii) there is no deterministic superchannel $\\Theta$ such that for all channels $\\mathcal N$, $\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\in\\mathrm{DIO}_d$ (no idempotence is assumed).",
+     "motivation": "Yoeli and Gour asked whether destruction-covariant channels arise exactly as the fixed points of a (idempotent) superchannel, which would give a physical way to retract onto the covariant class. This result settles the question for complete dephasing.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers the question posed by Yoeli and Gour (arXiv:2602.18323v1, Open directions). It uses the Choi-action characterization of superchannels of Chiribella, D'Ariano and Perinotti, and the fixed-point result of Arias, Gheondea and Gudder (Corollary 3.4).",
+     "contribution": "A superchannel induces a CP map on Choi matrices. Fixing a family of monomial unitary DIO channels makes this Choi action fix a connected spanning family of rank-one projections, and the rigidity lemma (c2) then forces it to be the identity. Since a rotation $R$ gives a channel $\\mathrm{Ad}_R\\notin\\mathrm{DIO}_d$ that is fixed by the identity, no superchannel can have fixed channel set exactly $\\mathrm{DIO}_d$."
+    },
+    "zh": {
+     "title": "对 d ≥ 3，固定所有退相位协变信道的超信道是平凡的",
+     "statement": "设 $M_d$ 为复 $d\\times d$ 矩阵，$\\mathsf L_d$ 为所有复线性映射 $M_d\\to M_d$ 的空间，$\\Delta_d(X)=\\sum_j E_{jj}XE_{jj}$ 为完全退相位映射。信道指完全正且保迹（CPTP）的线性映射（完全正性：所有扩充 $\\mathrm{id}_n\\otimes\\mathcal N$ 均为正映射）。$\\mathrm{DIO}_d$ 为满足 $\\mathcal N\\Delta_d=\\Delta_d\\mathcal N$ 的信道全体。Choi 矩阵为 $J_{\\mathcal N}=\\sum_{j,k}E_{jk}\\otimes\\mathcal N(E_{jk})$。线性映射 $\\Theta:\\mathsf L_d\\to\\mathsf L_d$ 具有完全正的 Choi 作用，是指存在完全正映射 $T:M_{d^2}\\to M_{d^2}$，使得对所有 $\\mathcal N\\in\\mathsf L_d$ 有 $T(J_{\\mathcal N})=J_{\\Theta(\\mathcal N)}$。确定性超信道形如 $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$，其中 $\\mathcal A:M_d\\to M_d\\otimes M_m$ 与 $\\mathcal B:M_d\\otimes M_m\\to M_d$ 均为 CPTP（有限记忆 $m$）。命题：对每个 $d\\ge 3$，(i) 若复线性映射 $\\Theta$ 具有完全正的 Choi 作用，且对每个 $\\mathcal N\\in\\mathrm{DIO}_d$ 都有 $\\Theta(\\mathcal N)=\\mathcal N$，则 $\\Theta$ 在 $\\mathsf L_d$ 上等于恒等映射；(ii) 不存在确定性超信道 $\\Theta$，使得对所有信道 $\\mathcal N$ 有 $\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\in\\mathrm{DIO}_d$（不要求幂等）。",
+     "motivation": "Yoeli 与 Gour 提出：破坏协变信道是否恰好是某个（幂等）超信道的不动点，若是则可得到向协变类收缩的物理方式。本结果对完全退相位情形解决了该问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它回答了 Yoeli 与 Gour 提出的问题（arXiv:2602.18323v1，Open directions）。证明使用了 Chiribella、D'Ariano 与 Perinotti 对超信道的 Choi 作用刻画，以及 Arias、Gheondea 与 Gudder 的不动点结果（Corollary 3.4）。",
+     "contribution": "超信道在 Choi 矩阵上诱导一个完全正映射。固定一族单项式酉 DIO 信道，使该 Choi 作用固定一个连通且张成全空间的秩一投影族，再由刚性引理（c2）得其为恒等。又因旋转 $R$ 给出恒等映射所固定、却不属于 $\\mathrm{DIO}_d$ 的信道 $\\mathrm{Ad}_R$，故没有超信道的不动信道集恰为 $\\mathrm{DIO}_d$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result, but it needs the rigidity lemma and the Choi-action setup before it can be attacked.",
+     "zh": "这是核心结果，但需要先掌握刚性引理与 Choi 作用的设定。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-89097e6709f27611cf8f3656"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement quantifies over all d ≥ 3 and conjoins (i) every ℂ-linear Θ on L_d with `HasCPChoiAction Θ` that fixes every channel N with `N ∘ₗ dephasing d = dephasing d ∘ₗ N` equals `LinearMap.id`, and (ii) no Θ with `IsDetSuperchannel Θ` has fixed CPTP set exactly DIO_d, without idempotence; this is exactly Theorem 1 including its 'even without requiring idempotence' consequence. The definitions agree with the source: `dephasing` is X ↦ diag(X) = Σ_j E_jj X E_jj, `choi` has entry ((j,a),(k,b)) = N(E_jk)_ab, matching the input-first J_N = Σ E_jk ⊗ N(E_jk), `IsCP` is positivity of all ampliations, and `IsDetSuperchannel` is the CDP pre-channel/memory/post-channel form with `tensorId` correctly acting as N ⊗ id_m. The hypotheses can be satisfied (the identity has CP Choi action), so (i) is not vacuous, and (ii) is a real nonexistence claim because Ad_R is a non-DIO channel fixed by the identity."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "1c91243b2af66d3a0c3bd4e6e69ee6a75127b4a8704c8a2b9e5e057df9b72fa0",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "6438ba4dbc6ee7bed48c8f8767c6e56c7874528589ff9490b5a45e0e8a01eb77",
+    "audit_sha256": "9ec2d09886b1368bce7492a27a730f1bf7eb69977461ac5bdcef3f4f736eef67"
+   }
+  },
+  {
+   "id": "direct-89097e6709f27611cf8f3656",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 4959..5216 sha256 d9296e3dcd9e62ed5aca17c41184d9cf7130e20c6c8cff14bcf1084480a3e055"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Complete positivity of a linear map `T : M_κ → M_μ`: every ampliation\n`id_n ⊗ T` (applied blockwise to `M_n(M_κ) = M_{n × κ}`) maps positive\nsemidefinite matrices to positive semidefinite matrices. -/\ndef IsCP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ (n : ℕ) (X : Matrix (Fin n × κ) (Fin n × κ) ℂ), X.PosSemidef →\n    (Matrix.of fun (p q : Fin n × μ) =>\n      T (Matrix.of fun (a b : κ) => X (p.1, a) (q.1, b)) p.2 q.2).PosSemidef\n\n/-- Lemma 2: a unital CP map on `M_n` fixing the rank-one projections\n`|v_α⟩⟨v_α|` of a spanning family of unit vectors whose overlap graph\n(edge iff `⟨v_α, v_β⟩ ≠ 0`) is connected is the identity. -/\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (T : Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] Matrix (Fin n) (Fin n) ℂ)\n    (ι : Type) (v : ι → Fin n → ℂ),\n    IsCP T →\n    T 1 = 1 →\n    (∀ α, dotProduct (star (v α)) (v α) = 1) →\n    (∀ α, T (Matrix.vecMulVec (v α) (star (v α))) = Matrix.vecMulVec (v α) (star (v α))) →\n    Submodule.span ℂ (Set.range v) = ⊤ →\n    (SimpleGraph.fromRel fun α β => dotProduct (star (v α)) (v β) ≠ 0).Connected →\n    T = LinearMap.id\n",
+   "target_sha256": "c4b97cac9f586662572ed2269edc2d5dcefe7ce4fc6019636738fdaca60dc324",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c4b97cac9f586662572ed2269edc2d5dcefe7ce4fc6019636738fdaca60dc324",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:58:09.265202635Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Complete positivity: all ampliations $\\mathrm{id}_k\\otimes T$ are positive. Unital: $T(I)=I$. Rank-one projection onto unit vector $v$: $|v\\rangle\\langle v|$. Overlap graph on the index set: $\\alpha\\sim\\beta$ iff $\\alpha\\ne\\beta$ and $\\langle v_\\alpha,v_\\beta\\rangle\\ne0$.",
+     "domains": "$n\\in\\mathbb N$; $T$ a $\\mathbb C$-linear map $M_n\\to M_n$; index set $\\iota$ an arbitrary type; $v:\\iota\\to\\mathbb C^n$.",
+     "quantifiers": "For all $n$, $T$, index type $\\iota$ and families $v$: if $T$ is CP, unital, each $v_\\alpha$ is a unit vector, $T(|v_\\alpha\\rangle\\langle v_\\alpha|)=|v_\\alpha\\rangle\\langle v_\\alpha|$ for all $\\alpha$, the $v_\\alpha$ span $\\mathbb C^n$ and the overlap graph is connected, then $T=\\mathrm{id}$.",
+     "assumptions": "$T$ completely positive and unital; $\\|v_\\alpha\\|=1$; $T$ fixes each $|v_\\alpha\\rangle\\langle v_\\alpha|$; $\\mathrm{span}\\{v_\\alpha\\}=\\mathbb C^n$; overlap graph connected.",
+     "conclusions": "$T=\\mathrm{id}_{M_n}$.",
+     "boundaries": "Connectedness in Mathlib includes nonemptiness of the index set; for $n\\ge1$ spanning already forces a nonempty family, so this adds nothing. A single vector ($n=1$) gives a connected one-vertex graph.",
+     "nonvacuity": "The identity map with the standard-basis-plus-$(1,1,\\dots,1)/\\sqrt n$ family, or the monomial Choi vectors $v_{p,q}$ in the proof of Theorem 1, satisfy all hypotheses.",
+     "why_useful": "The engine of all rigidity results in the note (Theorem 1 and Corollary 4): once a CP Choi action is unital and fixes enough unitary Choi vectors, it is trivial.",
+     "prerequisites": "Kraus representation of CP maps; the projection-commutation step is a special case of Arias-Gheondea-Gudder, Corollary 3.4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A unital CP map fixing a connected spanning family of rank-one projections is the identity",
+     "statement": "Let $T:M_n\\to M_n$ be a complex-linear, completely positive (all ampliations $\\mathrm{id}_k\\otimes T$ positive) and unital ($T(I)=I$) map. Let $(v_\\alpha)_{\\alpha\\in\\iota}$ be a family of unit vectors in $\\mathbb C^n$, indexed by an arbitrary set, that spans $\\mathbb C^n$ and satisfies $T(|v_\\alpha\\rangle\\langle v_\\alpha|)=|v_\\alpha\\rangle\\langle v_\\alpha|$ for all $\\alpha$. Join distinct indices $\\alpha,\\beta$ by an edge when $\\langle v_\\alpha,v_\\beta\\rangle\\neq0$. If this graph is connected, then $T=\\mathrm{id}_{M_n}$.",
+     "motivation": "It is the engine behind the rigidity results of the note: once a CP Choi action is unital and fixes enough unitary Choi vectors, it must be trivial.",
+     "credit": "Proved in this note by Haobo Ma and Wenlin Zhang. The projection-commutation step is a special case of Arias, Gheondea and Gudder (2002), Corollary 3.4.",
+     "contribution": "Using a Kraus representation, fixing a rank-one projection forces every Kraus operator to have each fixed unit vector as an eigenvector, so $T$ commutes with these projections. Connectedness of the overlap graph makes the eigenvalues agree across the family, so each Kraus operator is a scalar. Spanning and unitality then give $T=\\mathrm{id}$."
+    },
+    "zh": {
+     "title": "固定一族连通且张成全空间的秩一投影的保幺完全正映射必为恒等",
+     "statement": "设 $T:M_n\\to M_n$ 为复线性、完全正（所有扩充 $\\mathrm{id}_k\\otimes T$ 为正）且保幺（$T(I)=I$）的映射。设 $(v_\\alpha)_{\\alpha\\in\\iota}$ 为 $\\mathbb C^n$ 中以任意集合为指标的单位向量族，它张成 $\\mathbb C^n$，且对所有 $\\alpha$ 有 $T(|v_\\alpha\\rangle\\langle v_\\alpha|)=|v_\\alpha\\rangle\\langle v_\\alpha|$。当 $\\langle v_\\alpha,v_\\beta\\rangle\\neq0$ 时，在不同指标 $\\alpha,\\beta$ 之间连边。若该图连通，则 $T=\\mathrm{id}_{M_n}$。",
+     "motivation": "它是本文各刚性结果的核心引擎：一旦完全正的 Choi 作用保幺并固定足够多的酉 Choi 向量，它就必为平凡映射。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。其中投影交换这一步是 Arias、Gheondea 与 Gudder（2002）Corollary 3.4 的特例。",
+     "contribution": "利用 Kraus 表示，固定秩一投影迫使每个 Kraus 算子以各固定单位向量为特征向量，从而 $T$ 与这些投影交换。重叠图的连通性使特征值在整个向量族上一致，因此每个 Kraus 算子是标量。再由张成性与保幺性得 $T=\\mathrm{id}$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained statement about matrices and Kraus operators, with no superchannel machinery.",
+     "zh": "这是关于矩阵与 Kraus 算子的自足命题，不涉及超信道的相关工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses are exactly those of Lemma 2: T is CP (`IsCP`) and unital (`T 1 = 1`), each v_α is a unit vector, T fixes `vecMulVec (v α) (star (v α))` = |v_α⟩⟨v_α|, the family spans ℂ^n, and the graph `SimpleGraph.fromRel` of nonzero overlaps ⟨v_α,v_β⟩ is connected; the conclusion is `T = LinearMap.id`. `fromRel` symmetrises the relation and removes loops, which matches 'join two indices'. Mathlib's `Connected` also requires the index set to be nonempty, which only affects the trivial n = 0 case. The index type is arbitrary, as in the source."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "908ba262ede0d7d6e4dc5343b5e01f08f8ae016ad2d283db311fae02fcc6df08",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "b95839bb36083855d1d4e8e5e71faa9c5f9a5e71b9fc3f5cc44436b0a005cab5",
+    "audit_sha256": "2a79e739866f5015200105b260424131801843969fbf97ccbf9d003bb14cbb20"
+   }
+  },
+  {
+   "id": "direct-0e4a6a8ac8357f286f6c22c5",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 7832..8148 sha256 5c086f748ab69a1466609597e69dafd50e611def7ef5c44148cfdd38496068c8"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Complete positivity of a linear map `T : M_κ → M_μ`: every ampliation\n`id_n ⊗ T` (applied blockwise to `M_n(M_κ) = M_{n × κ}`) maps positive\nsemidefinite matrices to positive semidefinite matrices. -/\ndef IsCP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ (n : ℕ) (X : Matrix (Fin n × κ) (Fin n × κ) ℂ), X.PosSemidef →\n    (Matrix.of fun (p q : Fin n × μ) =>\n      T (Matrix.of fun (a b : κ) => X (p.1, a) (q.1, b)) p.2 q.2).PosSemidef\n\n/-- Trace preservation. -/\ndef IsTP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ X, (T X).trace = X.trace\n\n/-- A channel is a CPTP map. -/\ndef IsChannel {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  IsCP T ∧ IsTP T\n\n/-- `N ⊗ id_m` acting on `M_ι ⊗ M_m = M_{ι × Fin m}` (system factor first). -/\ndef tensorId {ι : Type} [Fintype ι] [DecidableEq ι] (m : ℕ)\n    (N : Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)\n    (X : Matrix (ι × Fin m) (ι × Fin m) ℂ) : Matrix (ι × Fin m) (ι × Fin m) ℂ :=\n  Matrix.of fun p q => N (Matrix.of fun (a b : ι) => X (a, p.2) (b, q.2)) p.1 q.1\n\n/-- Deterministic superchannel (Chiribella–D'Ariano–Perinotti, cited as [CDP]):\na pre-processing channel into system ⊗ memory, the input map tensored with the\nidentity on the memory, and a post-processing channel. -/\ndef IsDetSuperchannel {ι : Type} [Fintype ι] [DecidableEq ι]\n    (Θ : (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) → (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)) : Prop :=\n  ∃ (m : ℕ) (pre : Matrix ι ι ℂ →ₗ[ℂ] Matrix (ι × Fin m) (ι × Fin m) ℂ)\n    (post : Matrix (ι × Fin m) (ι × Fin m) ℂ →ₗ[ℂ] Matrix ι ι ℂ),\n    IsChannel pre ∧ IsChannel post ∧ ∀ N X, Θ N X = post (tensorId m N (pre X))\n\n/-- Two-sector pinching `Λ(X) = P X P + Q X Q` with `Q = I - P` (Corollary 3). -/\ndef pinch (d : ℕ) (P : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ where\n  toFun X := P * X * P + (1 - P) * X * (1 - P)\n  map_add' X Y := by simp only [Matrix.mul_add, Matrix.add_mul]; abel\n  map_smul' c X := by simp [smul_add]\n\n/-- Complete dephasing `Δ_d(X) = ∑_j E_{jj} X E_{jj}` (source, Section 1). -/\ndef dephasing (d : ℕ) : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ where\n  toFun X := Matrix.diagonal (fun j => X j j)\n  map_add' X Y := by ext i j; simp [Matrix.diagonal_apply]; split_ifs <;> simp_all\n  map_smul' c X := by ext i j; simp [Matrix.diagonal_apply]\n\n/-- Corollary 3: for every orthogonal projection `P` on `ℂ^d` there is an\nidempotent deterministic superchannel whose fixed linear maps are exactly those\ncommuting with the pinching `Λ`; in particular the fixed-set question for\ncomplete dephasing has a positive answer for `d = 1, 2`. -/\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) (P : Matrix (Fin d) (Fin d) ℂ), P * P = P → P.conjTranspose = P →\n    ∃ Θ : (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) →\n        (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ),\n      IsDetSuperchannel Θ ∧ (∀ N, Θ (Θ N) = Θ N) ∧\n      ∀ N, (Θ N = N ↔ N ∘ₗ pinch d P = pinch d P ∘ₗ N)) ∧\n  (∀ d : ℕ, 1 ≤ d → d ≤ 2 →\n    ∃ Θ : (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ) →\n        (Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ),\n      IsDetSuperchannel Θ ∧ (∀ N, Θ (Θ N) = Θ N) ∧\n      ∀ N, IsChannel N → (Θ N = N ↔ N ∘ₗ dephasing d = dephasing d ∘ₗ N))\n",
+   "target_sha256": "90532ce34b1a1804f762c8177a6d5bb6288e2b641851eab118bd09e36b610323",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "90532ce34b1a1804f762c8177a6d5bb6288e2b641851eab118bd09e36b610323",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:58:19.640397423Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Orthogonal projection: $P^2=P=P^*$. $\\Lambda(X)=PXP+QXQ$, $Q=I-P$. Deterministic superchannel: $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$ with CPTP $\\mathcal A,\\mathcal B$ and finite memory $m$ (Chiribella-D'Ariano-Perinotti). Idempotent: $\\Theta\\circ\\Theta=\\Theta$. Complete dephasing $\\Delta_d$ as in Section 1; the 'fixed-set question' asks for a deterministic idempotent superchannel whose fixed channels are exactly the channels commuting with $\\Delta_d$.",
+     "domains": "$d\\in\\mathbb N$; $P\\in M_d(\\mathbb C)$; $\\Theta:\\mathsf L_d\\to\\mathsf L_d$; $\\mathcal N\\in\\mathsf L_d$ (all linear maps).",
+     "quantifiers": "For all $d$ and orthogonal projections $P$ there exists $\\Theta$ (deterministic superchannel, idempotent) such that for all linear $\\mathcal N$: $\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\Lambda=\\Lambda\\mathcal N$. Plus: for $d\\in\\{1,2\\}$ there exists an idempotent deterministic superchannel whose fixed channels are exactly the channels commuting with $\\Delta_d$.",
+     "assumptions": "$P$ orthogonal projection. No restriction on $d$ in the main part.",
+     "conclusions": "Existence of an idempotent deterministic superchannel with fixed linear maps exactly the $\\Lambda$-commuting ones; and the positive answer for complete dephasing in $d=1,2$.",
+     "boundaries": "$P=0$ or $P=I$ gives $\\Lambda=\\mathrm{id}$ and every map commutes (identity superchannel works). $d=1$ handled separately in the source via the identity superchannel.",
+     "nonvacuity": "Explicit: $Z=P-Q$, $\\Theta(\\mathcal N)=(\\mathcal N+\\Ad_Z\\mathcal N\\Ad_Z)/2$; for $d=2$, $P=E_{00}$ gives $\\Lambda=\\Delta_2$.",
+     "why_useful": "Shows the obstruction of Theorem 1 is genuinely dimension-dependent: qubit complete dephasing and all two-sector pinchings do have a physical fixed-set projection; it supplies the positive half of the classification in Corollary 4.",
+     "prerequisites": "Mixtures of pre/post-processings are deterministic superchannels; $\\Lambda=(\\mathrm{id}+\\Ad_Z)/2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "An idempotent superchannel projecting onto maps commuting with a two-sector pinching",
+     "statement": "Let $P$ be an orthogonal projection on $\\mathbb C^d$ ($P^2=P=P^*$), $Q=I-P$, and $\\Lambda(X)=PXP+QXQ$. A deterministic superchannel has the form $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$ with CPTP $\\mathcal A,\\mathcal B$ and finite memory $m$, and it is idempotent if $\\Theta\\circ\\Theta=\\Theta$. Claim: for every $d$ and every such $P$ there is an idempotent deterministic superchannel $\\Theta$ such that, for every linear map $\\mathcal N$ on $M_d$, $\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\Lambda=\\Lambda\\mathcal N$. In particular, for $d\\in\\{1,2\\}$ there is an idempotent deterministic superchannel whose fixed channels are exactly the channels commuting with complete dephasing $\\Delta_d$.",
+     "motivation": "It shows that the obstruction of c1 is genuinely dimension-dependent: qubit dephasing and all two-sector pinchings do have a physical fixed-set projection. It supplies the positive half of the classification in c4.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It uses the Chiribella–D'Ariano–Perinotti notion of deterministic superchannel.",
+     "contribution": "With $Z=P-Q$ one has $\\Lambda=(\\mathrm{id}+\\mathrm{Ad}_Z)/2$. The map $\\Theta(\\mathcal N)=(\\mathcal N+\\mathrm{Ad}_Z\\mathcal N\\mathrm{Ad}_Z)/2$ is a mixture of pre- and post-processings, hence a deterministic superchannel (a two-level memory realizes the mixture). It is idempotent, and its fixed maps are exactly those commuting with $\\mathrm{Ad}_Z$, equivalently with $\\Lambda$. For $d=2$ and $P=E_{00}$, $\\Lambda=\\Delta_2$."
+    },
+    "zh": {
+     "title": "投影到与两扇区钳制映射交换的映射的幂等超信道",
+     "statement": "设 $P$ 为 $\\mathbb C^d$ 上的正交投影（$P^2=P=P^*$），$Q=I-P$，$\\Lambda(X)=PXP+QXQ$。确定性超信道形如 $\\Theta(\\mathcal N)=\\mathcal B\\circ(\\mathcal N\\otimes\\mathrm{id}_m)\\circ\\mathcal A$，其中 $\\mathcal A,\\mathcal B$ 为 CPTP，记忆维数 $m$ 有限；若 $\\Theta\\circ\\Theta=\\Theta$ 则称其幂等。命题：对每个 $d$ 与每个这样的 $P$，存在幂等的确定性超信道 $\\Theta$，使得对 $M_d$ 上每个线性映射 $\\mathcal N$，$\\Theta(\\mathcal N)=\\mathcal N\\iff\\mathcal N\\Lambda=\\Lambda\\mathcal N$。特别地，当 $d\\in\\{1,2\\}$ 时，存在幂等的确定性超信道，其不动信道恰为与完全退相位 $\\Delta_d$ 交换的信道。",
+     "motivation": "它表明 c1 中的障碍确实依赖于维数：量子比特退相位及所有两扇区钳制映射都存在物理的不动集投影。它给出 c4 分类结果的正面部分。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。使用了 Chiribella–D'Ariano–Perinotti 的确定性超信道概念。",
+     "contribution": "取 $Z=P-Q$，则 $\\Lambda=(\\mathrm{id}+\\mathrm{Ad}_Z)/2$。映射 $\\Theta(\\mathcal N)=(\\mathcal N+\\mathrm{Ad}_Z\\mathcal N\\mathrm{Ad}_Z)/2$ 是前后处理的混合，因而是确定性超信道（用二能级记忆实现该混合）。它幂等，其不动映射恰为与 $\\mathrm{Ad}_Z$（等价地与 $\\Lambda$）交换的映射。当 $d=2$、$P=E_{00}$ 时，$\\Lambda=\\Delta_2$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "An explicit construction with a short verification, but it needs the superchannel definition first.",
+     "zh": "这是一个显式构造，验证较短，但需先熟悉超信道的定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The first conjunct says that for every d and every P with P*P = P and Pᴴ = P there is a deterministic superchannel Θ that is idempotent and whose fixed linear maps (all ℂ-linear N, not only channels) are exactly those commuting with `pinch d P` = PXP + (1-P)X(1-P). This is precisely the main sentence of Corollary 3, and the source's construction (id + Ad_Z·Ad_Z)/2 can be written in the CDP form with a two-level memory. The second conjunct gives the 'in particular' clause for 1 ≤ d ≤ 2 as the source's fixed-set question: an idempotent deterministic superchannel whose fixed CPTP set is exactly the channels commuting with Δ_d. Nothing is dropped or strengthened."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "887709bfc5d407df6af45f84d23ffe54b5d0f1bbb8e56cabfff2036254b6ff78",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "ae8213ebf9d8d5daf08ebf5f9155475df8ef088c9a9a378f7cb5e9a4576a8e28",
+    "audit_sha256": "855e71d2409d76f574245630520c015fa22dbb6ef71167df9221835106036c55"
+   }
+  },
+  {
+   "id": "direct-fbcb0041ab776c8b5f4218c0",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 9034..9471 sha256 5ae90323c8728ca3dae3d47952779b9c33409b774eb3aaa7142c72988c5d2cb4"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Complete positivity of a linear map `T : M_κ → M_μ`: every ampliation\n`id_n ⊗ T` (applied blockwise to `M_n(M_κ) = M_{n × κ}`) maps positive\nsemidefinite matrices to positive semidefinite matrices. -/\ndef IsCP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ (n : ℕ) (X : Matrix (Fin n × κ) (Fin n × κ) ℂ), X.PosSemidef →\n    (Matrix.of fun (p q : Fin n × μ) =>\n      T (Matrix.of fun (a b : κ) => X (p.1, a) (q.1, b)) p.2 q.2).PosSemidef\n\n/-- Trace preservation. -/\ndef IsTP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ X, (T X).trace = X.trace\n\n/-- A channel is a CPTP map. -/\ndef IsChannel {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  IsCP T ∧ IsTP T\n\n/-- Input-first Choi matrix `J_N = ∑_{j,k} E_{jk} ⊗ N(E_{jk})` (source, Section 1). -/\ndef choi {ι : Type} [Fintype ι] [DecidableEq ι]\n    (N : Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) : Matrix (ι × ι) (ι × ι) ℂ :=\n  Matrix.of fun p q => N (Matrix.single p.1 q.1 1) p.2 q.2\n\n/-- `Θ` has completely positive Choi action: a CP map `T` on the Choi space with\n`T(J_N) = J_{Θ(N)}` for every linear map `N` (source, Section 1). -/\ndef HasCPChoiAction {ι : Type} [Fintype ι] [DecidableEq ι]\n    (Θ : (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) →ₗ[ℂ] (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)) :\n    Prop :=\n  ∃ T : Matrix (ι × ι) (ι × ι) ℂ →ₗ[ℂ] Matrix (ι × ι) (ι × ι) ℂ,\n    IsCP T ∧ ∀ N, T (choi N) = choi (Θ N)\n\n/-- `N ⊗ id_m` acting on `M_ι ⊗ M_m = M_{ι × Fin m}` (system factor first). -/\ndef tensorId {ι : Type} [Fintype ι] [DecidableEq ι] (m : ℕ)\n    (N : Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)\n    (X : Matrix (ι × Fin m) (ι × Fin m) ℂ) : Matrix (ι × Fin m) (ι × Fin m) ℂ :=\n  Matrix.of fun p q => N (Matrix.of fun (a b : ι) => X (a, p.2) (b, q.2)) p.1 q.1\n\n/-- Deterministic superchannel (Chiribella–D'Ariano–Perinotti, cited as [CDP]). -/\ndef IsDetSuperchannel {ι : Type} [Fintype ι] [DecidableEq ι]\n    (Θ : (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ) → (Matrix ι ι ℂ →ₗ[ℂ] Matrix ι ι ℂ)) : Prop :=\n  ∃ (m : ℕ) (pre : Matrix ι ι ℂ →ₗ[ℂ] Matrix (ι × Fin m) (ι × Fin m) ℂ)\n    (post : Matrix (ι × Fin m) (ι × Fin m) ℂ →ₗ[ℂ] Matrix ι ι ℂ),\n    IsChannel pre ∧ IsChannel post ∧ ∀ N X, Θ N X = post (tensorId m N (pre X))\n\n/-- `𝒟_a ⊗ id_b` on `M_a ⊗ M_b = M_{Fin a × Fin b}`:\n`X ↦ (I_a / a) ⊗ Tr_A X`, with `𝒟_a(X) = Tr(X) I/a`. -/\nnoncomputable def depolTensor (a b : ℕ) :\n    Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ] Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ where\n  toFun X := Matrix.of fun p q =>\n    (if p.1 = q.1 then (1 / (a : ℂ)) else 0) * ∑ m : Fin a, X (m, p.2) (m, q.2)\n  map_add' X Y := by ext p q; simp [Finset.sum_add_distrib, mul_add]\n  map_smul' c X := by\n    ext p q\n    simp only [Matrix.of_apply, Matrix.smul_apply, smul_eq_mul, RingHom.id_apply]\n    rw [← Finset.mul_sum]; ring\n\n/-- `Δ_a ⊗ id_b` on `M_a ⊗ M_b`: kill blocks with distinct first-factor indices. -/\ndef dephTensor (a b : ℕ) :\n    Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ] Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ where\n  toFun X := Matrix.of fun p q => if p.1 = q.1 then X p q else 0\n  map_add' X Y := by ext p q; simp; split_ifs <;> simp\n  map_smul' c X := by ext p q; simp\n\n/-- Corollary 4 (mathematical content). -/\ndef wishpool_target_prop : Prop :=\n  ∀ a b : ℕ, 1 ≤ a → 1 ≤ b →\n    -- destruction `𝒟_a ⊗ id_b`, `a ≥ 2`: rigidity and no exact physical fixed set\n    (2 ≤ a →\n      (∀ Θ : (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) →ₗ[ℂ]\n            (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ),\n        HasCPChoiAction Θ →\n        (∀ N, IsChannel N → N ∘ₗ depolTensor a b = depolTensor a b ∘ₗ N → Θ N = N) →\n        Θ = LinearMap.id) ∧\n      ¬ ∃ Θ : (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) →\n            (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ),\n        IsDetSuperchannel Θ ∧\n        ∀ N, IsChannel N → (Θ N = N ↔ N ∘ₗ depolTensor a b = depolTensor a b ∘ₗ N)) ∧\n    -- destruction `Δ_a ⊗ id_b`, `a ≥ 3`: rigidity and no exact physical fixed set\n    (3 ≤ a →\n      (∀ Θ : (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) →ₗ[ℂ]\n            (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ),\n        HasCPChoiAction Θ →\n        (∀ N, IsChannel N → N ∘ₗ dephTensor a b = dephTensor a b ∘ₗ N → Θ N = N) →\n        Θ = LinearMap.id) ∧\n      ¬ ∃ Θ : (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) →\n            (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ),\n        IsDetSuperchannel Θ ∧\n        ∀ N, IsChannel N → (Θ N = N ↔ N ∘ₗ dephTensor a b = dephTensor a b ∘ₗ N)) ∧\n    -- for `Δ_a ⊗ id_b`, an idempotent physical fixed-set projection exists iff `a ≤ 2`\n    ((∃ Θ : (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ) →\n            (Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ →ₗ[ℂ]\n              Matrix (Fin a × Fin b) (Fin a × Fin b) ℂ),\n        IsDetSuperchannel Θ ∧ (∀ N, Θ (Θ N) = Θ N) ∧\n        ∀ N, IsChannel N → (Θ N = N ↔ N ∘ₗ dephTensor a b = dephTensor a b ∘ₗ N)) ↔\n      a ≤ 2)\n",
+   "target_sha256": "86b340deb3f5e6418044f5e08ecc1c69e83886c907d34b1e11406340d4fcef3a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "86b340deb3f5e6418044f5e08ecc1c69e83886c907d34b1e11406340d4fcef3a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:58:30.228135933Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal D_a(X)=\\Tr(X)I/a$; $(\\mathcal D_a\\otimes\\mathrm{id}_b)(X)=(I_a/a)\\otimes\\Tr_A X$; $(\\Delta_a\\otimes\\mathrm{id}_b)$ zeroes blocks $(i,k),(j,l)$ with $i\\ne j$. A channel $\\mathcal N$ on $M_a\\otimes M_b$ is destruction-covariant if it commutes with the destruction. CP Choi action, channel, deterministic superchannel as in c1 (with $M_a\\otimes M_b$ in place of $M_d$). 'Fixed-set projection': an idempotent deterministic superchannel whose fixed channels are exactly the covariant channels.",
+     "domains": "$a,b\\in\\mathbb N$, $a,b\\ge1$; maps on $M_{ab}\\cong M_a\\otimes M_b$; $\\Theta$ linear on $\\mathsf L_{ab}$ (rigidity) or a deterministic superchannel (fixed-set statements).",
+     "quantifiers": "For all $a,b\\ge1$: (1) if $a\\ge2$, every $\\Theta$ with CP Choi action fixing all $\\mathcal D_a\\otimes\\mathrm{id}_b$-covariant channels is the identity, and no deterministic superchannel has fixed channel set exactly that class; (2) if $a\\ge3$, the same two statements for $\\Delta_a\\otimes\\mathrm{id}_b$; (3) an idempotent deterministic superchannel with fixed channel set exactly the $\\Delta_a\\otimes\\mathrm{id}_b$-covariant channels exists iff $a\\le2$.",
+     "assumptions": "$a,b\\ge1$; the dimension thresholds $a\\ge2$ (depolarizing) and $a\\ge3$ (dephasing) for the rigidity parts.",
+     "conclusions": "Rigidity ($\\Theta=\\mathrm{id}$) and non-existence of an exact physical fixed set in the stated ranges; for dephasing on the first factor, existence of an idempotent physical fixed-set projection exactly when $a\\le2$.",
+     "boundaries": "$a=1$: $\\Delta_1\\otimes\\mathrm{id}_b=\\mathrm{id}$, identity superchannel works; $a=2$ is two-sector pinching (Corollary 3). $b=1$ recovers the single-system cases, including uniformity-preserving channels for $d\\ge2$.",
+     "nonvacuity": "The identity transformation satisfies the rigidity hypotheses; covariant classes contain the global completely depolarizing channel and product monomial unitaries (proof of Corollary 4). Non-covariant fixed witnesses: $\\mathcal N_0\\otimes\\mathrm{id}_b$ with $\\mathcal N_0(X)=\\Tr(X)E_{00}$, and $\\Ad_R\\otimes\\mathrm{id}_b$.",
+     "why_useful": "Extends the negative answer to nonuniformity and conditional nonuniformity (Table I of Yoeli-Gour) and to dephasing with an unrestricted quantum side system, and gives a complete classification by the dephased dimension.",
+     "prerequisites": "Lemma 2 (c2), the monomial family from Theorem 1 (c1), the seven-vector qubit family with the rotation $R$, Corollary 3 (c3), CDP Choi-action characterization."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rigidity for uniformity-preserving and side-system dephasing destructions, classified by a ≤ 2",
+     "statement": "Let $a,b\\ge1$ and consider channels on $M_a\\otimes M_b$ (first factor $A$). Let $\\mathcal D_a(X)=\\mathrm{Tr}(X)I/a$, so $(\\mathcal D_a\\otimes\\mathrm{id}_b)(X)=(I_a/a)\\otimes\\mathrm{Tr}_AX$, and let $\\Delta_a\\otimes\\mathrm{id}_b$ be dephasing of the first factor, which keeps the blocks $(i,k),(j,l)$ with $i=j$ and zeroes the others. A channel is destruction-covariant if it commutes with the destruction map. Claim: (1) if $a\\ge2$, every linear $\\Theta$ with completely positive Choi action that fixes all $(\\mathcal D_a\\otimes\\mathrm{id}_b)$-covariant channels is the identity, and no deterministic superchannel has fixed channel set exactly that class; (2) if $a\\ge3$, the same two statements hold for $\\Delta_a\\otimes\\mathrm{id}_b$; (3) an idempotent deterministic superchannel whose fixed channels are exactly the $(\\Delta_a\\otimes\\mathrm{id}_b)$-covariant channels exists if and only if $a\\le2$. (Choi action, channel and deterministic superchannel are as in c1.)",
+     "motivation": "It extends the negative answer of c1 to uniformity-preserving destruction (nonuniformity, and conditional nonuniformity as in Table I of Yoeli–Gour) and to dephasing with an unrestricted quantum side system. Together with c3 it gives a complete classification by the dephased dimension $a$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It addresses the destruction classes in Table I of Yoeli and Gour (arXiv:2602.18323v1).",
+     "contribution": "The proof reuses the rigidity lemma (c2) with the monomial unitary family from c1, tensored with $\\mathrm{id}_b$ or paired with a seven-vector qubit family for the depolarizing case. Each covariant class contains the completely depolarizing channel and product monomial unitaries, while non-covariant channels such as $\\mathcal N_0\\otimes\\mathrm{id}_b$ with $\\mathcal N_0(X)=\\mathrm{Tr}(X)E_{00}$ and $\\mathrm{Ad}_R\\otimes\\mathrm{id}_b$ are fixed by the identity, which rules out an exact fixed set. For $a\\le2$, existence comes from the two-sector pinching construction (c3), and $a=1$ is the identity."
+    },
+    "zh": {
+     "title": "均匀性保持与带辅助系统退相位破坏映射的刚性，及按 a ≤ 2 的分类",
+     "statement": "设 $a,b\\ge1$，考虑 $M_a\\otimes M_b$ 上的信道（第一因子为 $A$）。令 $\\mathcal D_a(X)=\\mathrm{Tr}(X)I/a$，则 $(\\mathcal D_a\\otimes\\mathrm{id}_b)(X)=(I_a/a)\\otimes\\mathrm{Tr}_AX$；令 $\\Delta_a\\otimes\\mathrm{id}_b$ 为对第一因子的退相位，即保留满足 $i=j$ 的分块 $(i,k),(j,l)$，其余置零。若信道与破坏映射交换，则称其为破坏协变的。命题：(1) 若 $a\\ge2$，则每个具有完全正 Choi 作用并固定所有 $(\\mathcal D_a\\otimes\\mathrm{id}_b)$-协变信道的线性映射 $\\Theta$ 都是恒等映射，且没有确定性超信道的不动信道集恰为该类；(2) 若 $a\\ge3$，对 $\\Delta_a\\otimes\\mathrm{id}_b$ 上述两条同样成立；(3) 存在幂等的确定性超信道，其不动信道恰为 $(\\Delta_a\\otimes\\mathrm{id}_b)$-协变信道，当且仅当 $a\\le2$。（Choi 作用、信道与确定性超信道的定义同 c1。）",
+     "motivation": "它把 c1 的否定回答推广到保均匀性的破坏映射（即 Yoeli–Gour 表 I 中的非均匀性与条件非均匀性），以及带任意量子辅助系统的退相位情形。结合 c3，得到按被退相位维数 $a$ 的完整分类。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它处理了 Yoeli 与 Gour（arXiv:2602.18323v1）表 I 中的破坏类。",
+     "contribution": "证明复用刚性引理（c2），并使用 c1 中的单项式酉族与 $\\mathrm{id}_b$ 作张量积；退极化情形则配合一个七向量的量子比特族。每个协变类都含有完全退极化信道与乘积单项式酉信道，而 $\\mathcal N_0\\otimes\\mathrm{id}_b$（其中 $\\mathcal N_0(X)=\\mathrm{Tr}(X)E_{00}$）与 $\\mathrm{Ad}_R\\otimes\\mathrm{id}_b$ 这类非协变信道被恒等映射固定，从而排除了精确的不动集。当 $a\\le2$ 时，存在性来自两扇区钳制构造（c3），$a=1$ 时即恒等。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It combines the rigidity lemma, the monomial family, the pinching construction and extra case analysis over several destruction classes.",
+     "zh": "它综合了刚性引理、单项式族、钳制构造，并需对多个破坏类做额外的分情形讨论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d42268ee14ed4e5e494f3990"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-89097e6709f27611cf8f3656"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0e4a6a8ac8357f286f6c22c5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`depolTensor a b` has entry ((i,k),(j,l)) = δ_ij/a · Σ_m X_{(m,k),(m,l)}, which is (I_a/a) ⊗ Tr_A X = (D_a ⊗ id_b)(X), and `dephTensor` keeps only the blocks with equal first-factor indices, which is Δ_a ⊗ id_b. Under a, b ≥ 1 the statement conjoins: rigidity plus no exact physical fixed set for D_a ⊗ id_b when a ≥ 2; the same for Δ_a ⊗ id_b when a ≥ 3; and the existence of an idempotent deterministic superchannel with fixed CPTP set exactly the Δ_a ⊗ id_b-covariant channels iff a ≤ 2. These three parts match the three assertions of Corollary 4 with the correct thresholds and boundaries: a = 1 is the identity destruction and a = 2 is two-sector pinching. The rigidity parts are not vacuous, because the identity transformation satisfies the hypotheses."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "4fc97f4736f27dd753d304de432f469030811f18696ae78a241f83b2d5d0bd85",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "4560a3b790792211a4f7734311e4d84e0c4115ff308143669ba431fc0c23a1fd",
+    "audit_sha256": "6d725585c0efa80edfcc9a055bfbaaa314ec59ea71cf7819e01f099d24aad237"
+   }
+  },
+  {
+   "id": "direct-be53097e09d7ad01af08c17a",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 13794..14182 sha256 f687bd4ecb0db6a06f7b38cdf706ddf3348079928715bf88752687da4a720366"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Complete positivity of a linear map `T : M_κ → M_μ`: every ampliation\n`id_n ⊗ T` (applied blockwise to `M_n(M_κ) = M_{n × κ}`) maps positive\nsemidefinite matrices to positive semidefinite matrices. -/\ndef IsCP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ (n : ℕ) (X : Matrix (Fin n × κ) (Fin n × κ) ℂ), X.PosSemidef →\n    (Matrix.of fun (p q : Fin n × μ) =>\n      T (Matrix.of fun (a b : κ) => X (p.1, a) (q.1, b)) p.2 q.2).PosSemidef\n\n/-- Trace preservation. -/\ndef IsTP {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  ∀ X, (T X).trace = X.trace\n\n/-- A channel is a CPTP map. -/\ndef IsChannel {κ μ : Type} [Fintype κ] [DecidableEq κ] [Fintype μ] [DecidableEq μ]\n    (T : Matrix κ κ ℂ →ₗ[ℂ] Matrix μ μ ℂ) : Prop :=\n  IsCP T ∧ IsTP T\n\n/-- Complete dephasing `Δ_d(X) = ∑_j E_{jj} X E_{jj}` (source, Section 1). -/\ndef dephasing (d : ℕ) : Matrix (Fin d) (Fin d) ℂ →ₗ[ℂ] Matrix (Fin d) (Fin d) ℂ where\n  toFun X := Matrix.diagonal (fun j => X j j)\n  map_add' X Y := by ext i j; simp [Matrix.diagonal_apply]; split_ifs <;> simp_all\n  map_smul' c X := by ext i j; simp [Matrix.diagonal_apply]\n\n/-- The linear projection of Corollary 5:\n`𝒬(N) = Δ_B N Δ_A + (id - Δ_B) N (id - Δ_A)`. -/\ndef Qproj {dA dB : ℕ}\n    (ΔA : Matrix (Fin dA) (Fin dA) ℂ →ₗ[ℂ] Matrix (Fin dA) (Fin dA) ℂ)\n    (ΔB : Matrix (Fin dB) (Fin dB) ℂ →ₗ[ℂ] Matrix (Fin dB) (Fin dB) ℂ)\n    (N : Matrix (Fin dA) (Fin dA) ℂ →ₗ[ℂ] Matrix (Fin dB) (Fin dB) ℂ) :\n    Matrix (Fin dA) (Fin dA) ℂ →ₗ[ℂ] Matrix (Fin dB) (Fin dB) ℂ :=\n  ΔB ∘ₗ N ∘ₗ ΔA + (LinearMap.id - ΔB) ∘ₗ N ∘ₗ (LinearMap.id - ΔA)\n\n/-- Corollary 5: `𝒬` is an idempotent projection whose fixed space is exactly\n`{N : Δ_B N = N Δ_A}`; for complete dephasing on `M_3` it maps some CPTP map\nto a map that is not completely positive. -/\ndef wishpool_target_prop : Prop :=\n  (∀ (dA dB : ℕ)\n      (ΔA : Matrix (Fin dA) (Fin dA) ℂ →ₗ[ℂ] Matrix (Fin dA) (Fin dA) ℂ)\n      (ΔB : Matrix (Fin dB) (Fin dB) ℂ →ₗ[ℂ] Matrix (Fin dB) (Fin dB) ℂ),\n      ΔA ∘ₗ ΔA = ΔA → ΔB ∘ₗ ΔB = ΔB →\n      (∀ N, Qproj ΔA ΔB (Qproj ΔA ΔB N) = Qproj ΔA ΔB N) ∧\n      (∀ N, Qproj ΔA ΔB N = N ↔ ΔB ∘ₗ N = N ∘ₗ ΔA)) ∧\n  (∃ N : Matrix (Fin 3) (Fin 3) ℂ →ₗ[ℂ] Matrix (Fin 3) (Fin 3) ℂ,\n      IsChannel N ∧ ¬ IsCP (Qproj (dephasing 3) (dephasing 3) N))\n",
+   "target_sha256": "ff1ad9d1d62cf7d7e75b531e3fa2857bb3e943c5a0984f1a838d71f5040f6c9c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ff1ad9d1d62cf7d7e75b531e3fa2857bb3e943c5a0984f1a838d71f5040f6c9c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:58:39.878920547Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal Q(\\mathcal N)=\\Delta_B\\mathcal N\\Delta_A+(\\mathrm{id}-\\Delta_B)\\mathcal N(\\mathrm{id}-\\Delta_A)$ for linear $\\mathcal N:M_{d_A}\\to M_{d_B}$. CP and CPTP as in c1. $\\Delta_3$ complete dephasing.",
+     "domains": "$d_A,d_B\\in\\mathbb N$; $\\Delta_A,\\Delta_B$ ℂ-linear idempotents on $M_{d_A}$, $M_{d_B}$; $\\mathcal N$ linear $M_{d_A}\\to M_{d_B}$. Second part: $d_A=d_B=3$, $\\Delta_A=\\Delta_B=\\Delta_3$.",
+     "quantifiers": "For all $d_A,d_B$ and idempotent $\\Delta_A,\\Delta_B$: for all $\\mathcal N$, $\\mathcal Q(\\mathcal Q(\\mathcal N))=\\mathcal Q(\\mathcal N)$, and for all $\\mathcal N$, $\\mathcal Q(\\mathcal N)=\\mathcal N\\iff\\Delta_B\\mathcal N=\\mathcal N\\Delta_A$. And there exists a CPTP $\\mathcal N$ on $M_3$ such that $\\mathcal Q(\\mathcal N)$ is not CP.",
+     "assumptions": "$\\Delta_A^2=\\Delta_A$, $\\Delta_B^2=\\Delta_B$ (only idempotence, arbitrary linear).",
+     "conclusions": "$\\mathcal Q$ idempotent with fixed space exactly the covariant maps; for qutrit dephasing, $\\mathcal Q$ maps some channel outside CP maps.",
+     "boundaries": "Degenerate idempotents ($0$ or $\\mathrm{id}$) included; then the fixed space is all maps.",
+     "nonvacuity": "Explicit witness: $\\mathcal N=\\Ad_U$ with $U=I-\\frac29(1,2,2)^T(1,2,2)$; the principal $3\\times3$ Choi submatrix of $\\mathcal Q(\\Ad_U)$ indexed by $(0,0),(1,1),(0,2)$ has determinant $-784/531441<0$.",
+     "why_useful": "Shows the natural linear retraction onto covariant maps is not physical, separating linear projection from physical retraction.",
+     "prerequisites": "Block decomposition by ranges/kernels of idempotents; explicit determinant computation."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The natural linear projection onto covariant maps is idempotent but not CP-preserving for qutrit dephasing",
+     "statement": "For linear idempotents $\\Delta_A$ on $M_{d_A}$ and $\\Delta_B$ on $M_{d_B}$ ($\\Delta_A^2=\\Delta_A$, $\\Delta_B^2=\\Delta_B$) and a linear map $\\mathcal N:M_{d_A}\\to M_{d_B}$, define $\\mathcal Q(\\mathcal N)=\\Delta_B\\mathcal N\\Delta_A+(\\mathrm{id}-\\Delta_B)\\mathcal N(\\mathrm{id}-\\Delta_A)$. Then $\\mathcal Q(\\mathcal Q(\\mathcal N))=\\mathcal Q(\\mathcal N)$ for all $\\mathcal N$, and $\\mathcal Q(\\mathcal N)=\\mathcal N\\iff\\Delta_B\\mathcal N=\\mathcal N\\Delta_A$. Moreover, for complete dephasing $\\Delta_3$ on $M_3$ (with $\\Delta_A=\\Delta_B=\\Delta_3$), there exists a CPTP map $\\mathcal N$ on $M_3$ such that $\\mathcal Q(\\mathcal N)$ is not completely positive.",
+     "motivation": "It separates the natural linear retraction onto covariant maps from a physical one: even though a linear projection with the right fixed space exists, it does not map channels to channels.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "Idempotence and the fixed space follow by decomposing along the ranges and kernels of the idempotents. For the failure of complete positivity, take $\\mathcal N=\\mathrm{Ad}_U$ with $U=I-\\tfrac29(1,2,2)^T(1,2,2)$. The $3\\times3$ principal submatrix of the Choi matrix of $\\mathcal Q(\\mathrm{Ad}_U)$ indexed by $(0,0),(1,1),(0,2)$ has determinant $-784/531441<0$."
+    },
+    "zh": {
+     "title": "对三能级退相位，向协变映射的自然线性投影幂等但不保持完全正性",
+     "statement": "设 $\\Delta_A$ 为 $M_{d_A}$ 上的线性幂等映射，$\\Delta_B$ 为 $M_{d_B}$ 上的线性幂等映射（$\\Delta_A^2=\\Delta_A$，$\\Delta_B^2=\\Delta_B$），$\\mathcal N:M_{d_A}\\to M_{d_B}$ 为线性映射，定义 $\\mathcal Q(\\mathcal N)=\\Delta_B\\mathcal N\\Delta_A+(\\mathrm{id}-\\Delta_B)\\mathcal N(\\mathrm{id}-\\Delta_A)$。则对所有 $\\mathcal N$ 有 $\\mathcal Q(\\mathcal Q(\\mathcal N))=\\mathcal Q(\\mathcal N)$，且 $\\mathcal Q(\\mathcal N)=\\mathcal N\\iff\\Delta_B\\mathcal N=\\mathcal N\\Delta_A$。此外，对 $M_3$ 上的完全退相位 $\\Delta_3$（取 $\\Delta_A=\\Delta_B=\\Delta_3$），存在 $M_3$ 上的 CPTP 映射 $\\mathcal N$，使得 $\\mathcal Q(\\mathcal N)$ 不是完全正的。",
+     "motivation": "它区分了向协变映射的自然线性收缩与物理收缩：虽然存在具有正确不动空间的线性投影，但它不把信道映为信道。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。",
+     "contribution": "幂等性与不动空间由沿幂等映射的值域与核做分解得到。至于完全正性的失效，取 $\\mathcal N=\\mathrm{Ad}_U$，$U=I-\\tfrac29(1,2,2)^T(1,2,2)$。$\\mathcal Q(\\mathrm{Ad}_U)$ 的 Choi 矩阵中，以 $(0,0),(1,1),(0,2)$ 为指标的 $3\\times3$ 主子矩阵行列式为 $-784/531441<0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Elementary algebra plus one explicit determinant computation, independent of the other results.",
+     "zh": "只需初等代数加一次显式行列式计算，且独立于其他结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Qproj ΔA ΔB N = ΔB ∘ N ∘ ΔA + (id-ΔB) ∘ N ∘ (id-ΔA)` is the source's formula for 𝒬, on maps M_dA → M_dB with arbitrary ℂ-linear idempotents ΔA, ΔB. The statement asserts idempotence of 𝒬 and that its fixed space is exactly {N : ΔB N = N ΔA}, which is the first sentence of Corollary 5 (linearity of 𝒬 is evident from the definition). The second conjunct, ∃ N with `IsChannel N ∧ ¬ IsCP (Qproj (dephasing 3) (dephasing 3) N)`, is exactly 'for complete dephasing on M_3 it sends some CPTP maps to maps that are not completely positive'."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "fec62720381a0083d2de0f4b7a81dcfd041d20fe1c8c52df0ffba43965074478",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "f7929001d32719132e0b52e60601dc95b1fcc696e15abe450bc43696c28ef6ac",
+    "audit_sha256": "7add57e8f4c39713583d892644092cf0dc44c5e69354a656f7c268b0c302c9b7"
+   }
+  },
+  {
+   "id": "direct-3cbfd171cdb3f1e2045f54c5",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/yoeli-gour-destruction-superchannel-r4/note.tex",
+    "sha256": "b5eaaf325c7b6824ca86aa902a9b9abf9200d6d471e881332f3b2d04086e62ef",
+    "bytes": 22088,
+    "locator": "quote_1: bytes 15622..15859 sha256 ff17fba6d7bd5e503d8ad0d707209dc70757aee699aafa39386d58f51f937824"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- A state (density matrix) on `ℂ^3`: positive semidefinite with unit trace. -/\ndef IsState3 (ρ : Matrix (Fin 3) (Fin 3) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Membership in `F = {ρ ∈ M_3 : ρ ≥ 0, Tr ρ = 1, ρ_{02} = 0}` (Corollary 6). -/\ndef InF (ρ : Matrix (Fin 3) (Fin 3) ℂ) : Prop :=\n  IsState3 ρ ∧ ρ 0 2 = 0\n\n/-- Corollary 6: no Hilbert–Schmidt self-adjoint linear map on `M_3` takes every\nstate into `F` and fixes every state in `F`. -/\ndef wishpool_target_prop : Prop :=\n  ¬ ∃ Φ : Matrix (Fin 3) (Fin 3) ℂ →ₗ[ℂ] Matrix (Fin 3) (Fin 3) ℂ,\n    (∀ X Y : Matrix (Fin 3) (Fin 3) ℂ,\n      (X.conjTranspose * Φ Y).trace = ((Φ X).conjTranspose * Y).trace) ∧\n    (∀ ρ, IsState3 ρ → InF (Φ ρ)) ∧\n    (∀ ρ, InF ρ → Φ ρ = ρ)\n",
+   "target_sha256": "c777231be8b499ccb042dac9c955c455766f8a6095cc16c26569119945697e5c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c777231be8b499ccb042dac9c955c455766f8a6095cc16c26569119945697e5c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:58:48.955282633Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "State on $\\mathbb C^3$: $\\rho\\ge0$, $\\Tr\\rho=1$. $F$: states with $\\rho_{02}=0$. Hilbert-Schmidt self-adjoint: $\\Tr(X^*\\Phi(Y))=\\Tr(\\Phi(X)^*Y)$ for all $X,Y$. Resource-destroying map for $F$: maps every state into $F$ and fixes every element of $F$.",
+     "domains": "$\\Phi$ a $\\mathbb C$-linear map $M_3\\to M_3$; $\\rho\\in M_3(\\mathbb C)$.",
+     "quantifiers": "There is no $\\Phi$ such that (HS self-adjoint) and (for all states $\\rho$, $\\Phi(\\rho)\\in F$) and (for all $\\rho\\in F$, $\\Phi(\\rho)=\\rho$).",
+     "assumptions": "None beyond the definition of $F$.",
+     "conclusions": "Non-existence of a self-adjoint linear resource-destroying map for $F$; refutes the assertion of Theorem 9.2 of arXiv:2402.05474v2 that every affine set has a unique self-adjoint RDM.",
+     "boundaries": "Not applicable (fixed dimension 3, fixed set F).",
+     "nonvacuity": "$F$ is nonempty ($I/3\\in F$) and spans the Hermitian subspace $\\{H_{02}=0\\}$; the witness state $\\frac13(1,1,1)^T(1,1,1)$ is mapped by the only candidate (orthogonal projection) to a matrix of determinant $-1/27$.",
+     "why_useful": "A counterexample to Theorem 9.2 of Gour's 'Resources of the Quantum World' (arXiv:2402.05474v2), and an illustration at the level of states of the linear-vs-physical retraction gap.",
+     "prerequisites": "Real span of F; self-adjoint idempotent is the orthogonal projection; explicit determinant."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Counterexample: an affine qutrit state set with no self-adjoint resource-destroying map",
+     "statement": "Let $F=\\{\\rho\\in M_3:\\rho\\ge0,\\ \\mathrm{Tr}\\rho=1,\\ \\rho_{02}=0\\}$ (indices $0,1,2$). A complex-linear map $\\Phi:M_3\\to M_3$ is Hilbert–Schmidt self-adjoint if $\\mathrm{Tr}(X^*\\Phi(Y))=\\mathrm{Tr}(\\Phi(X)^*Y)$ for all $X,Y$, and it is a resource-destroying map for $F$ if it sends every state into $F$ and fixes every element of $F$. Claim: there is no Hilbert–Schmidt self-adjoint linear map $\\Phi$ that sends every state into $F$ and fixes every state in $F$.",
+     "motivation": "A claim in the literature asserts that every affine set of states has a unique self-adjoint resource-destroying map. This explicit qutrit set refutes that claim, and it illustrates at the level of states the gap between linear and physical retraction.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It gives a counterexample to the assertion in Theorem 9.2 of arXiv:2402.05474v2 (Gour, Resources of the Quantum World), which concerns the affine-set Definition 9.7 there.",
+     "contribution": "Since $F$ spans the Hermitian subspace $\\{H_{02}=0\\}$, a self-adjoint map fixing $F$ must be the orthogonal projection onto it, so the only candidate is that projection. It sends the state $\\tfrac13(1,1,1)^T(1,1,1)$ to a matrix with determinant $-1/27<0$, which is not a state, so it does not map states into $F$."
+    },
+    "zh": {
+     "title": "反例：不存在自伴资源破坏映射的三能级仿射态集",
+     "statement": "令 $F=\\{\\rho\\in M_3:\\rho\\ge0,\\ \\mathrm{Tr}\\rho=1,\\ \\rho_{02}=0\\}$（指标为 $0,1,2$）。复线性映射 $\\Phi:M_3\\to M_3$ 称为 Hilbert–Schmidt 自伴的，若对所有 $X,Y$ 有 $\\mathrm{Tr}(X^*\\Phi(Y))=\\mathrm{Tr}(\\Phi(X)^*Y)$；称其为 $F$ 的资源破坏映射，若它把每个态映入 $F$ 且固定 $F$ 中每个元素。命题：不存在这样的 Hilbert–Schmidt 自伴线性映射 $\\Phi$，使其把每个态映入 $F$ 且固定 $F$ 中每个态。",
+     "motivation": "文献中有一断言称，每个仿射态集都有唯一的自伴资源破坏映射。这个显式的三能级态集推翻了该断言，并在态的层面上说明了线性收缩与物理收缩之间的差距。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它给出了 arXiv:2402.05474v2（Gour, Resources of the Quantum World）中 Theorem 9.2 断言的反例，该断言涉及其中仿射集的 Definition 9.7。",
+     "contribution": "由于 $F$ 张成 Hermite 子空间 $\\{H_{02}=0\\}$，固定 $F$ 的自伴映射必为向该子空间的正交投影，故唯一的候选就是该投影。它把态 $\\tfrac13(1,1,1)^T(1,1,1)$ 映为行列式 $-1/27<0$ 的矩阵，该矩阵不是态，因此它并不把态映入 $F$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite-dimensional counterexample, approachable, but a more peripheral part of the note than c2.",
+     "zh": "这是具体的有限维反例，较易入手，但比 c2 更偏离本文主线。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement denies the existence of a ℂ-linear Φ on M_3 that is Hilbert–Schmidt self-adjoint (Tr(Xᴴ Φ Y) = Tr((ΦX)ᴴ Y)), maps every state into F, and fixes every state in F, where F = {ρ ≥ 0, Tr ρ = 1, ρ_02 = 0} with the source's 0-based indices. This is exactly Corollary 6. Using ℂ-linear maps on M_3 rather than real-linear maps on Hermitian matrices loses nothing: a real-linear self-adjoint map on Hermitian matrices extends complexly to a ℂ-linear HS-self-adjoint map, so the two nonexistence statements are equivalent. The claim is not vacuous: the source witness J/3 shows the constraints are inconsistent for a nontrivial reason."
+   },
+   "provenance": {
+    "whole_key": "805b9ca98ac54dc52d287ed6e4b3486d23196b2618f625c44f3f1d45b11446db",
+    "child_key": "8df161c8adc6e34cba283cf0a2f3841805fd159050e69e6b45b961b92f5367dc",
+    "whole_proposal_sha256": "8832c2c4e6b680a83b8409f761a116a61e4abe38b9b306fb17eaccb344e0b8a6",
+    "whole_audit_sha256": "14399b0cd51b07c14b29ca4e5fffe8b31a8a726cf4a268dd10bbdf7f0116e7f9",
+    "proposal_sha256": "2a2822e3e28acb3a2c07f19c05120d1f0fd9a18158051b661bfa50901c18d6ef",
+    "audit_sha256": "9354df9d78e6c426d4f9d486b1f1cc573c46c1816ca1ea3597c53bcb688b24c0"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

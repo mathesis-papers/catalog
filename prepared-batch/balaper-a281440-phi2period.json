@@ -1,0 +1,523 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "balaper-a281440-phi2period",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24411961-an-elementary-proof-of-su-s-theorem-on-bala-s-inverse-function-period",
+  "revision": "410d57b456fa7e12b38c116482c2adb310d5a8ee",
+  "tree": "16e243fabc28b4ae261314673f2140f770c95d7c"
+ },
+ "archive_sha256": "be940df2bc7526adf2edc375ea1038b5cb43c8aec6b1e816d5a964d534d88718",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24411961\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24411962\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 29206, \"sha256\": \"be940df2bc7526adf2edc375ea1038b5cb43c8aec6b1e816d5a964d534d88718\", \"url\": \"/api/v1/collected-papers/balaper-a281440-phi2period/files/source?version=2\"}, \"work\": \"balaper-a281440-phi2period\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-39e2cac1c56d373cbf243f23",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 4554..5140 sha256 ce22e6984240568b4ce12d0b19ae0873190091686fa95cff4e4e099c57fbb1ce; quote_2: bytes 3561..3640 sha256 35c03f67cebe520a8f7a64ff03dee036778f204ae3a09e13fb2868e13a6aa1b1; quote_3: bytes 3920..3973 sha256 0f724b5cade63615d80681397c0b633a067ebe1f5da025eeb60a9c7db6341901"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (derivation): on Z[s,c] (s = X 0, c = X 1), D(s) = c^a, D(c) = s c^(a-1),\n-- extended as a derivation: D f = c^a ∂f/∂s + s c^(a-1) ∂f/∂c.\n-- (D preserves the ideal (c^2 - s^2 - 1) and E kills it, so E ∘ D^j is the same on\n-- the free polynomial ring as on R = Z[s,c]/(c^2-s^2-1).)\nnoncomputable def balaD (a : ℕ) (f : MvPolynomial (Fin 2) ℤ) : MvPolynomial (Fin 2) ℤ :=\n  MvPolynomial.X 1 ^ a * MvPolynomial.pderiv 0 f\n    + MvPolynomial.X 0 * MvPolynomial.X 1 ^ (a - 1) * MvPolynomial.pderiv 1 f\n\n-- Source eq. (columns): b_{a,k}(n) = E(D^{2n} c^k), E(f) = f(0,1).\nnoncomputable def balaB (a k n : ℕ) : ℤ :=\n  MvPolynomial.eval ![(0 : ℤ), 1] ((balaD a)^[2 * n] (MvPolynomial.X 1 ^ k))\n\n-- Theorem 1: α_{a,p} = (-1)^h binom(d+h-1, h) mod p, h = (p-1)/2, a = 2d.\ndef balaAlphaEven (d p : ℕ) : ZMod p :=\n  (-1) ^ ((p - 1) / 2) * ((Nat.choose (d + (p - 1) / 2 - 1) ((p - 1) / 2) : ℕ) : ZMod p)\n\n-- Theorem 1: N_a(p^r), with ⌈x/2⌉ = (x+1)/2 in ℕ.\nnoncomputable def balaNlocal (d p r : ℕ) : ℕ :=\n  if p = 2 ∨ balaAlphaEven d p ≠ 0 then r\n  else (r * (1 + (p - 1) * p ^ (r - 1)) + 1) / 2\n\n-- Theorem 1: N_a(m) = max over p^r ∥ m of N_a(p^r).\nnoncomputable def balaN (d m : ℕ) : ℕ :=\n  m.primeFactors.sup (fun p => balaNlocal d p (m.factorization p))\n\ndef wishpool_target_prop : Prop :=\n  ∀ d : ℕ, 1 ≤ d → ∀ k : ℕ,\n    (∀ m : ℕ, 3 ≤ m → ∀ n : ℕ, balaN d m ≤ n →\n      balaB (2 * d) k (n + Nat.totient m ^ 2 / 2) ≡ balaB (2 * d) k n [ZMOD (m : ℤ)]) ∧\n    (∀ m : ℕ, (m = 1 ∨ m = 2) → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      balaB (2 * d) k (n + 1) ≡ balaB (2 * d) k n [ZMOD (m : ℤ)])\n",
+   "target_sha256": "06c2046f546f78d6f2fb7d6ce3e4ebd08ba153a78b4c3e27c421a21ed212e474",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "06c2046f546f78d6f2fb7d6ce3e4ebd08ba153a78b4c3e27c421a21ed212e474",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:10.311054496Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R=\\mathbb Z[s,c]/(c^2-s^2-1)$ with the derivation $D(s)=c^a$, $D(c)=sc^{a-1}$ and evaluation $E(f)=f(0,1)$; $b_{a,k}(n)=E(D^{2n}c^k)$ (equal to $(2n)![x^{2n}]C_a(x)^k$ where $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$). For odd prime $p$, $h=(p-1)/2$ and $\\alpha_{a,p}=(-1)^h\\binom{d+h-1}{h}\\bmod p$. For $p^r\\Vert m$: $N_a(p^r)=r$ if $p=2$ or $\\alpha_{a,p}\\ne0$, and $N_a(p^r)=\\lceil r(1+(p-1)p^{r-1})/2\\rceil$ if $p$ odd and $\\alpha_{a,p}=0$; $N_a(m)=\\max_{p^r\\Vert m}N_a(p^r)$. $\\varphi$ is Euler's totient.",
+     "domains": "$d\\ge1$ integer ($a=2d$), $k\\ge0$ integer, $m$ positive integer, $n\\ge0$ integer; $b_{a,k}(n)\\in\\mathbb Z$.",
+     "quantifiers": "For all $d\\ge1$, all $k\\ge0$: (i) for all $m\\ge3$ and all $n\\ge N_a(m)$, $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$; (ii) for $m\\in\\{1,2\\}$ there exists $N$ such that for all $n\\ge N$, $b_{a,k}(n+1)\\equiv b_{a,k}(n)\\pmod m$.",
+     "assumptions": "$a=2d\\ge2$ even, $k\\ge0$, $m\\ge3$ (resp. $m=1,2$ for the period-one clause).",
+     "conclusions": "Eventual period $\\varphi(m)^2/2$ modulo $m\\ge3$ with explicit threshold $N_a(m)$; eventual period one modulo $1$ and $2$ (no explicit threshold stated, so existential).",
+     "boundaries": "$k=0$ allowed (column identically $E(D^{2n}1)$, which is $1$ for $n=0$ and $0$ afterwards). $m=3,4$ included (then $\\varphi(m)^2/2=2$). $d=1$ ($a=2$) included. The threshold is inclusive ($n\\ge N_a(m)$).",
+     "nonvacuity": "The hypotheses are satisfied by $a=8,k=1$, which is A281440 ($b_{8,1}$), and e.g. $m=13$, where the paper certifies period 72 $=\\varphi(13)^2/2$ from index 0; the statement is a genuine congruence about nonconstant integer sequences.",
+     "why_useful": "Resolves Bala's totient-square period conjectures for A281440 and companions with the sharper bound $\\varphi(m)^2/2$ and explicit thresholds, including the vanishing branch at primes where $\\alpha_{a,p}=0$ (e.g. $p=5$ for A281440).",
+     "prerequisites": "Lemma 1 (lifting lemma, candidate c2); the restricted-derivation identity $D^p=\\lambda D$ in characteristic $p$, Wilson's theorem, Frobenius; the Chinese remainder theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Half-square eventual period for even-exponent quadratic-derivation columns (Su's theorem)",
+     "statement": "Let $R=\\mathbb Z[s,c]/(c^2-s^2-1)$ with the derivation $D$ determined by $D(s)=c^a$, $D(c)=sc^{a-1}$, and evaluation $E(f)=f(0,1)$. Put $b_{a,k}(n)=E(D^{2n}c^k)\\in\\mathbb Z$; this equals $(2n)![x^{2n}]C_a(x)^k$ where $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$. Let $a=2d$ with $d\\ge1$ and $k\\ge0$. For an odd prime $p$ let $h=(p-1)/2$ and $\\alpha_{a,p}=(-1)^h\\binom{d+h-1}{h}\\bmod p$. For $p^r\\Vert m$ define $N_a(p^r)=r$ if $p=2$ or ($p$ odd and $\\alpha_{a,p}\\ne0$), and $N_a(p^r)=\\lceil r(1+(p-1)p^{r-1})/2\\rceil$ if $p$ is odd and $\\alpha_{a,p}=0$; let $N_a(m)=\\max_{p^r\\Vert m}N_a(p^r)$. Then for every $m\\ge3$ and every $n\\ge N_a(m)$: $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$, where $\\varphi$ is Euler's totient. For $m=1,2$ there is an $N$ such that $b_{a,k}(n+1)\\equiv b_{a,k}(n)\\pmod m$ for all $n\\ge N$.",
+     "motivation": "Bala conjectured, in OEIS A281440 and four companion entries, that the even exponential coefficients of $C(x)=\\cosh(\\int_0^xC^7)$ (the case $a=8$, $k=1$) are eventually periodic modulo every $m$ with period dividing $\\varphi(m)^2$. The theorem gives the sharper half-square period together with explicit thresholds, including the vanishing branch at primes where $\\alpha_{a,p}=0$ (e.g. $p=5$ for A281440).",
+     "credit": "Theorem first proved by Lien-Hung Su (Theorem 3.2 and Corollary 3.3 of his 2026 paper on quadratic derivations and uniform modular periods); the note by Haobo Ma and Wenlin Zhang gives an alternative elementary proof. The period conjecture is due to Peter Bala (OEIS A281440 and companions).",
+     "contribution": "The proof reduces modulo each prime power $p^r\\Vert m$ and works with the operator $D$ on the finite free $\\mathbb Z/p^r$-module of polynomials of bounded degree. In characteristic $p$ a restricted-derivation identity $D^p=\\lambda D$ (using Wilson's theorem and Frobenius) gives periodicity mod $p$ with scalar $\\alpha_{a,p}$. The binomial lifting lemma (c2) lifts this to $p^r$, and the Chinese remainder theorem combines the prime powers."
+    },
+    "zh": {
+     "title": "偶指数二次导子各列的半平方最终周期(Su 定理)",
+     "statement": "设 $R=\\mathbb Z[s,c]/(c^2-s^2-1)$,$D$ 为由 $D(s)=c^a$、$D(c)=sc^{a-1}$ 确定的导子,$E(f)=f(0,1)$。令 $b_{a,k}(n)=E(D^{2n}c^k)\\in\\mathbb Z$,它等于 $(2n)![x^{2n}]C_a(x)^k$,其中 $S_a'=C_a^a$,$C_a'=S_aC_a^{a-1}$,$S_a(0)=0$,$C_a(0)=1$。设 $a=2d$,$d\\ge1$,$k\\ge0$。对奇素数 $p$,令 $h=(p-1)/2$,$\\alpha_{a,p}=(-1)^h\\binom{d+h-1}{h}\\bmod p$。对 $p^r\\Vert m$:若 $p=2$ 或($p$ 为奇数且 $\\alpha_{a,p}\\ne0$)则 $N_a(p^r)=r$;若 $p$ 为奇数且 $\\alpha_{a,p}=0$ 则 $N_a(p^r)=\\lceil r(1+(p-1)p^{r-1})/2\\rceil$;并令 $N_a(m)=\\max_{p^r\\Vert m}N_a(p^r)$。则对每个 $m\\ge3$ 及所有 $n\\ge N_a(m)$,有 $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$,其中 $\\varphi$ 为欧拉函数。对 $m=1,2$,存在 $N$ 使得所有 $n\\ge N$ 满足 $b_{a,k}(n+1)\\equiv b_{a,k}(n)\\pmod m$。",
+     "motivation": "Bala 在 OEIS A281440 及四个相关条目中猜想,$C(x)=\\cosh(\\int_0^xC^7)$(即 $a=8$,$k=1$)的偶次指数型系数模任意 $m$ 最终周期,且周期整除 $\\varphi(m)^2$。该定理给出更强的半平方周期及显式阈值,包括 $\\alpha_{a,p}=0$ 的素数处的消失分支(如 A281440 中的 $p=5$)。",
+     "credit": "该定理最先由 Lien-Hung Su 证明(其 2026 年关于二次导子与一致模周期的论文中的定理 3.2 与推论 3.3);Haobo Ma 与 Wenlin Zhang 的这篇短文给出另一种初等证明。周期猜想由 Peter Bala 提出(OEIS A281440 及其相关条目)。",
+     "contribution": "证明先对每个素数幂 $p^r\\Vert m$ 约化,并在有界次数多项式构成的有限自由 $\\mathbb Z/p^r$-模上研究算子 $D$。在特征 $p$ 下,受限导子恒等式 $D^p=\\lambda D$(用到 Wilson 定理与 Frobenius)给出模 $p$ 的周期性,标量为 $\\alpha_{a,p}$。二项式提升引理(c2)将其提升到 $p^r$,再用中国剩余定理合并各素数幂。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the central theorem; its proof needs the lifting lemma (c2) and the characteristic-$p$ computation, so it is better attacked after c2.",
+     "zh": "这是核心定理,证明需要提升引理(c2)和特征 $p$ 的计算,宜在 c2 之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e0ba8c14d5f4a188f80cd16f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The derivation `balaD a f = X 1 ^ a * pderiv 0 f + X 0 * X 1 ^ (a - 1) * pderiv 1 f` is the unique derivation of Z[s,c] with D(s)=c^a, D(c)=sc^{a-1}. Working on the free ring is harmless because D(c^2-s^2-1)=2c·sc^{a-1}-2s·c^a=0, so D preserves the ideal, and E=eval(0,1) kills it. So `balaB a k n = eval ![0,1] (D^[2n] (X 1 ^ k))` is exactly b_{a,k}(n)=E(D^{2n}c^k) of eq. (columns). The scalar `(-1)^((p-1)/2) * choose (d + (p-1)/2 - 1) ((p-1)/2)` matches the source binomial, and d ≥ 1 means the subtraction never truncates. The ceiling ⌈x/2⌉ is encoded as (x+1)/2. N_a(m) is a sup over `m.primeFactors` with r = `m.factorization p`, and `Nat.totient m ^ 2 / 2` is exact because φ(m) is even for m ≥ 3. The bound n ≥ N_a(m) is inclusive, as in the source, and a=2d with d ≥ 1 is exactly a=2d ≥ 2. The theorem gives no threshold for m = 1, 2, so encoding 'eventual period one' existentially is faithful. Every hypothesis is satisfiable, e.g. (d,k)=(4,1) is A281440."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "cc7673f11a1a24ff5bfe281183c492a6a61ddab5b1736eae59441a7df9b741f7",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "c0fd563ba7dde1bd50da27f1b13806aa88f7a3493909d993d0a433ce9ba24619",
+    "audit_sha256": "88792ae96913271a5d712ac5bb8facc047fdfbb1bf9d9b863bd3a744d586f2e1"
+   }
+  },
+  {
+   "id": "direct-e0ba8c14d5f4a188f80cd16f",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 5228..5384 sha256 6adc5ec5f5c0067d063db3f7504ee00b2f35d657a15fa006e4b1474087d6e67b"
+   },
+   "lean": "import Mathlib\n\n-- Lemma 1 (lifting lemma). \"A^{T+1} ≡ A (mod p)\" is encoded as: A^{T+1} - A = p • B\n-- for some endomorphism B of M.\ndef wishpool_target_prop : Prop :=\n  ∀ (p r T : ℕ), p.Prime → 1 ≤ r → 1 ≤ T →\n    ∀ (M : Type) [AddCommGroup M] [Module (ZMod (p ^ r)) M]\n      [Module.Free (ZMod (p ^ r)) M] [Module.Finite (ZMod (p ^ r)) M]\n      (A : Module.End (ZMod (p ^ r)) M),\n      (∃ B : Module.End (ZMod (p ^ r)) M, A ^ (T + 1) - A = ((p : ZMod (p ^ r))) • B) →\n      (A ^ (T * p ^ (r - 1)) - 1) * A ^ r = 0\n",
+   "target_sha256": "0d575b283067cc5459e2a98d9b83d6ccad507d47b9fe55c591f1cf3c9d39551a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0d575b283067cc5459e2a98d9b83d6ccad507d47b9fe55c591f1cf3c9d39551a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:19.799203145Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A^{T+1}\\equiv A\\pmod p$ means $A^{T+1}-A=pB$ for some endomorphism $B$ of $M$ (as used in the proof: 'Since $BA$ is divisible by $p$'). All other notions (finite free module, endomorphism ring) are standard Mathlib vocabulary.",
+     "domains": "$p$ prime, $r\\ge1$, $T\\ge1$ natural numbers; $M$ a finite free $\\mathbb Z/p^r\\mathbb Z$-module; $A\\in\\operatorname{End}(M)$.",
+     "quantifiers": "For all primes $p$, all $r\\ge1$, $T\\ge1$, all finite free $M$, all $A$: if $\\exists B$ with $A^{T+1}-A=pB$, then $(A^{Tp^{r-1}}-I)A^r=0$.",
+     "assumptions": "$p$ prime (implicit in the notation $p^r$ and the proof's use of $v_p$); $M$ finite free over $\\mathbb Z/p^r$; $A^{T+1}\\equiv A\\pmod p$; $T\\ge1$.",
+     "conclusions": "$(A^{Tp^{r-1}}-I)A^r=0$ in $\\operatorname{End}(M)$.",
+     "boundaries": "$r=1$: conclusion $(A^T-I)A=0$, i.e. the hypothesis itself over $\\mathbb F_p$. $M=0$ allowed (trivial). $r\\ge1$ is required for $p^{r-1}$ to be an integer; $r=0$ is excluded.",
+     "nonvacuity": "Satisfied e.g. by $A=D$ on $M_{p^r}$ with $T=(p-1)^2p^{r-1}$ as used in the proof of Theorem 1, or trivially by $A=I$; with $A=D$ the conclusion is the key period statement.",
+     "why_useful": "Replaces idempotent lifting in Su's proof: lifts a mod-$p$ periodicity of an operator to a mod-$p^r$ eventual periodicity with period multiplied by $p^{r-1}$ and threshold $r$; used for both odd primes and $p=2$.",
+     "prerequisites": "Binomial theorem for commuting endomorphisms; the identity $j\\binom Lj=L\\binom{L-1}{j-1}$ and $p$-adic valuation estimates."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binomial lifting lemma for endomorphisms over Z/p^r",
+     "statement": "Let $p$ be prime, $r\\ge1$, $T\\ge1$, let $M$ be a finite free module over $\\mathbb Z/p^r\\mathbb Z$ and $A\\in\\operatorname{End}(M)$. Suppose $A^{T+1}\\equiv A\\pmod p$, i.e. $A^{T+1}-A=pB$ for some $B\\in\\operatorname{End}(M)$. Then $(A^{Tp^{r-1}}-I)A^r=0$.",
+     "motivation": "It lifts a mod-$p$ periodicity of an operator to eventual periodicity mod $p^r$, with the period multiplied by $p^{r-1}$ and threshold $r$. This replaces the idempotent-lifting step in Su's proof.",
+     "credit": "Lemma by Haobo Ma and Wenlin Zhang (this note), as an elementary replacement for idempotent lifting in Su's proof.",
+     "contribution": "Write $A^{T+1}=A+pB$ and expand powers of $A^T$ with the binomial theorem for commuting endomorphisms. The identity $j\\binom Lj=L\\binom{L-1}{j-1}$ and $p$-adic valuation estimates show the correction terms are killed after multiplying by $A^r$, giving $(A^{Tp^{r-1}}-I)A^r=0$."
+    },
+    "zh": {
+     "title": "Z/p^r 上自同态的二项式提升引理",
+     "statement": "设 $p$ 为素数,$r\\ge1$,$T\\ge1$,$M$ 为 $\\mathbb Z/p^r\\mathbb Z$ 上的有限自由模,$A\\in\\operatorname{End}(M)$。若 $A^{T+1}\\equiv A\\pmod p$,即存在 $B\\in\\operatorname{End}(M)$ 使 $A^{T+1}-A=pB$,则 $(A^{Tp^{r-1}}-I)A^r=0$。",
+     "motivation": "它把算子模 $p$ 的周期性提升为模 $p^r$ 的最终周期性,周期乘以 $p^{r-1}$,阈值为 $r$。这取代了 Su 证明中的幂等元提升步骤。",
+     "credit": "引理由 Haobo Ma 与 Wenlin Zhang(本文)给出,作为 Su 证明中幂等元提升的初等替代。",
+     "contribution": "将 $A^{T+1}=A+pB$ 代入,对可交换自同态用二项式定理展开 $A^T$ 的幂。利用恒等式 $j\\binom Lj=L\\binom{L-1}{j-1}$ 与 $p$-进赋值估计,可知修正项在乘以 $A^r$ 后被消去,从而得到 $(A^{Tp^{r-1}}-I)A^r=0$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, self-contained linear-algebra statement with an elementary binomial proof; no knowledge of the sequences is needed.",
+     "zh": "陈述简短、自成一体,只需初等二项式论证,无需了解相关序列。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "M is a finite free ZMod(p^r)-module and A is in End(M). The hypothesis A^{T+1} ≡ A (mod p) is encoded as `∃ B, A ^ (T + 1) - A = (p : ZMod (p ^ r)) • B`. For free M this is exactly congruence modulo p in End(M) ≅ matrices, and it is how the proof uses it ('BA is divisible by p'). The conclusion `(A ^ (T * p ^ (r - 1)) - 1) * A ^ r = 0` is verbatim. Making p prime and r ≥ 1 explicit only spells out what the notation p^r, p^{r-1} and the proof's use of v_p already imply. T ≥ 1 is kept, and nothing is added or weakened. Restricting M to `Type` (universe 0) is a harmless technicality. The statement is not vacuous: at r=1 it reduces to the hypothesis over F_p, and A=I satisfies it."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "f39d6292ce6a27d4a02e12495008544f0c68135fe0611740f24cf3b96614c3d2",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "7b408ddab579f1610ead7ca11e102acb3ee39db40f8e1e510cb8feff4ac99768",
+    "audit_sha256": "fcf9b92e4e41d6cb719cfed5415e4764def63becb4aac5741f2b87a028db4f6a"
+   }
+  },
+  {
+   "id": "direct-3e37ab79e983b1cad61daa13",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 9718..10179 sha256 455cf56870d5e6fbfa03e0ea8ac74dc24b5dce996ea2887432bd8f272c59a9a0"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (derivation): on Z[s,c] (s = X 0, c = X 1), D(s) = c^a, D(c) = s c^(a-1),\n-- extended as a derivation: D f = c^a ∂f/∂s + s c^(a-1) ∂f/∂c.\nnoncomputable def balaD (a : ℕ) (f : MvPolynomial (Fin 2) ℤ) : MvPolynomial (Fin 2) ℤ :=\n  MvPolynomial.X 1 ^ a * MvPolynomial.pderiv 0 f\n    + MvPolynomial.X 0 * MvPolynomial.X 1 ^ (a - 1) * MvPolynomial.pderiv 1 f\n\n-- Source eq. (columns): b_{a,k}(n) = E(D^{2n} c^k), E(f) = f(0,1).\nnoncomputable def balaB (a k n : ℕ) : ℤ :=\n  MvPolynomial.eval ![(0 : ℤ), 1] ((balaD a)^[2 * n] (MvPolynomial.X 1 ^ k))\n\n-- Corollary 1: α_{a,p} = (-1)^h ∏_{j=0}^{h-1} (a+2j)/(2(j+1)) in F_p, h = (p-1)/2.\n-- (For odd prime p the denominators 2(j+1), j+1 ≤ h < p, are units of ZMod p.)\ndef balaAlpha (a p : ℕ) : ZMod p :=\n  (-1) ^ ((p - 1) / 2) *\n    ∏ j ∈ Finset.range ((p - 1) / 2),\n      ((a + 2 * j : ℕ) : ZMod p) * ((2 * (j + 1) : ℕ) : ZMod p)⁻¹\n\n-- Theorem 1 threshold, with the Corollary 1 scalar: N_a(p^r).\nnoncomputable def balaNlocal (a p r : ℕ) : ℕ :=\n  if p = 2 ∨ balaAlpha a p ≠ 0 then r\n  else (r * (1 + (p - 1) * p ^ (r - 1)) + 1) / 2\n\n-- N_a(m) = max over p^r ∥ m of N_a(p^r).\nnoncomputable def balaN (a m : ℕ) : ℕ :=\n  m.primeFactors.sup (fun p => balaNlocal a p (m.factorization p))\n\ndef wishpool_target_prop : Prop :=\n  -- (i) Theorem 1 for every integer a ≥ 2 with the product scalar\n  (∀ a : ℕ, 2 ≤ a → ∀ k : ℕ,\n    (∀ m : ℕ, 3 ≤ m → ∀ n : ℕ, balaN a m ≤ n →\n      balaB a k (n + Nat.totient m ^ 2 / 2) ≡ balaB a k n [ZMOD (m : ℤ)]) ∧\n    (∀ m : ℕ, (m = 1 ∨ m = 2) → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      balaB a k (n + 1) ≡ balaB a k n [ZMOD (m : ℤ)])) ∧\n  -- (ii) for odd a ≥ 3 the scalar vanishes at every (odd) prime p ≥ a\n  (∀ a p : ℕ, 3 ≤ a → Odd a → p.Prime → a ≤ p → balaAlpha a p = 0) ∧\n  -- (iii) nonvanishing odd primes for a = 5, 7, 9\n  (∀ p : ℕ, p.Prime → p ≠ 2 → (balaAlpha 5 p ≠ 0 ↔ p = 3)) ∧\n  (∀ p : ℕ, p.Prime → p ≠ 2 → (balaAlpha 7 p ≠ 0 ↔ p = 3 ∨ p = 5)) ∧\n  (∀ p : ℕ, p.Prime → p ≠ 2 → (balaAlpha 9 p ≠ 0 ↔ p = 5 ∨ p = 7)) ∧\n  -- (iv) eventual vanishing of all columns modulo integers coprime to 6, 30, 70\n  (∀ k m : ℕ, 1 ≤ m → Nat.Coprime m 6 →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (m : ℤ) ∣ balaB 5 k n) ∧\n  (∀ k m : ℕ, 1 ≤ m → Nat.Coprime m 30 →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (m : ℤ) ∣ balaB 7 k n) ∧\n  (∀ k m : ℕ, 1 ≤ m → Nat.Coprime m 70 →\n    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → (m : ℤ) ∣ balaB 9 k n)\n",
+   "target_sha256": "41bc79f00ec61baa5fc7fd5bdcef1c231f1853256d4df3c57cf93b217942e70b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "41bc79f00ec61baa5fc7fd5bdcef1c231f1853256d4df3c57cf93b217942e70b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:29.085368837Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_{a,k}(n)=E(D^{2n}c^k)$ for the derivation $D(s)=c^a$, $D(c)=sc^{a-1}$ on $\\mathbb Z[s,c]/(c^2-s^2-1)$, $E(f)=f(0,1)$, now for any integer $a\\ge2$. For odd prime $p$, $h=(p-1)/2$, $\\alpha_{a,p}=(-1)^h\\prod_{j=0}^{h-1}\\frac{a+2j}{2(j+1)}\\in\\mathbb F_p$. $N_a(p^r)$ and $N_a(m)$ as in Theorem 1 with this $\\alpha_{a,p}$.",
+     "domains": "$a\\ge2$, $k\\ge0$, $m\\ge1$, $n\\ge0$ integers; $p$ prime.",
+     "quantifiers": "(i) For all $a\\ge2$, $k\\ge0$: for all $m\\ge3$, $n\\ge N_a(m)$, $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$; for $m\\in\\{1,2\\}$, $\\exists N\\,\\forall n\\ge N$, $b_{a,k}(n+1)\\equiv b_{a,k}(n)$. (ii) For all odd $a\\ge3$ and primes $p\\ge a$, $\\alpha_{a,p}=0$. (iii) For odd primes $p$: $\\alpha_{5,p}\\ne0\\iff p=3$; $\\alpha_{7,p}\\ne0\\iff p\\in\\{3,5\\}$; $\\alpha_{9,p}\\ne0\\iff p\\in\\{5,7\\}$. (iv) For all $k\\ge0$ and $m\\ge1$ coprime to $6$ (resp. $30$, $70$), $\\exists N\\,\\forall n\\ge N$, $m\\mid b_{5,k}(n)$ (resp. $b_{7,k}(n)$, $b_{9,k}(n)$).",
+     "assumptions": "$a\\ge2$ integer (any parity); $m\\ge3$ for the half-square clause; for (ii) $a$ odd, $a\\ge3$, $p$ prime $\\ge a$; for (iv) $m$ a positive integer coprime to the stated number.",
+     "conclusions": "As in quantifiers: the half-square period theorem for all $a\\ge2$, the scalar vanishing pattern, and eventual vanishing of all columns of the $a=5,7,9$ flows modulo integers coprime to $6,30,70$.",
+     "boundaries": "$a=2$ and even $a$ included (where the product agrees with the binomial scalar). $p=a$ included in (ii) when $a$ is prime. $m=1$ included in (iv) (trivial). $k=0$ included.",
+     "nonvacuity": "$a=5,k=1$ is A281428 and $a=7,k=1$ is A281436 (paper's table); the paper certifies A281428 vanishes modulo $385=5\\cdot7\\cdot11$ from index 6, an instance of (iv).",
+     "why_useful": "Extends Su's half-square bound to odd exponents (A281427, A281428, A281436, A281443, A281444) and yields eventual vanishing away from $6,30,70$, explaining the source's observed zero residues.",
+     "prerequisites": "Theorem 1 proof (candidate c1), Lemma 1 (candidate c2), the restricted-derivation computation with $f=u^a$, $u^2=1+s^2$, and the Chinese remainder theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Half-square period for every integer exponent a ≥ 2, and eventual vanishing for a = 5, 7, 9",
+     "statement": "For any integer $a\\ge2$ let $R$, $D$, $E$ and $b_{a,k}(n)=E(D^{2n}c^k)$ be as in c1 ($D(s)=c^a$, $D(c)=sc^{a-1}$). For an odd prime $p$, $h=(p-1)/2$ and $\\alpha_{a,p}=(-1)^h\\prod_{j=0}^{h-1}\\frac{a+2j}{2(j+1)}\\in\\mathbb F_p$; define $N_a(m)$ as in c1 with this scalar. Then: (i) for all $a\\ge2$, $k\\ge0$, $m\\ge3$, $n\\ge N_a(m)$: $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$, and for $m=1,2$ there is an eventual period one. (ii) For odd $a\\ge3$ and every prime $p\\ge a$, $\\alpha_{a,p}=0$. (iii) For odd primes $p$: $\\alpha_{5,p}\\ne0\\iff p=3$; $\\alpha_{7,p}\\ne0\\iff p\\in\\{3,5\\}$; $\\alpha_{9,p}\\ne0\\iff p\\in\\{5,7\\}$. (iv) For every $k\\ge0$, the columns $b_{5,k}$, $b_{7,k}$, $b_{9,k}$ eventually vanish modulo every positive integer $m$ coprime to $6$, $30$, $70$ respectively.",
+     "motivation": "It extends Su's half-square bound from even to all exponents, covering the odd-exponent sequences A281427, A281428, A281436, A281443, A281444, and explains the observed zero residues of these sequences away from small primes.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), extending Su's Theorem 3.2 (even exponents) to all integer exponents.",
+     "contribution": "The proof of c1 is rerun with the scalar $\\alpha_{a,p}$ computed from the restricted-derivation identity for $f=u^a$, $u^2=1+s^2$; this product formula agrees with the binomial one for even $a$. For odd $a$ the product contains a factor divisible by $p$ when $p\\ge a$, so the scalar vanishes, and the vanishing branch of the threshold together with the Chinese remainder theorem gives eventual vanishing modulo integers coprime to $6,30,70$."
+    },
+    "zh": {
+     "title": "任意整数指数 a ≥ 2 的半平方周期,及 a = 5, 7, 9 的最终消失",
+     "statement": "对任意整数 $a\\ge2$,$R$、$D$、$E$、$b_{a,k}(n)=E(D^{2n}c^k)$ 如 c1 所定义($D(s)=c^a$,$D(c)=sc^{a-1}$)。对奇素数 $p$,$h=(p-1)/2$,$\\alpha_{a,p}=(-1)^h\\prod_{j=0}^{h-1}\\frac{a+2j}{2(j+1)}\\in\\mathbb F_p$,$N_a(m)$ 如 c1 但使用此标量。则:(i) 对所有 $a\\ge2$,$k\\ge0$,$m\\ge3$,$n\\ge N_a(m)$,有 $b_{a,k}(n+\\varphi(m)^2/2)\\equiv b_{a,k}(n)\\pmod m$;$m=1,2$ 时最终周期为 1。(ii) 对奇数 $a\\ge3$ 及每个素数 $p\\ge a$,$\\alpha_{a,p}=0$。(iii) 对奇素数 $p$:$\\alpha_{5,p}\\ne0\\iff p=3$;$\\alpha_{7,p}\\ne0\\iff p\\in\\{3,5\\}$;$\\alpha_{9,p}\\ne0\\iff p\\in\\{5,7\\}$。(iv) 对每个 $k\\ge0$,列 $b_{5,k}$、$b_{7,k}$、$b_{9,k}$ 分别模每个与 $6$、$30$、$70$ 互素的正整数 $m$ 最终为零。",
+     "motivation": "它把 Su 的半平方界从偶指数推广到所有指数,涵盖奇指数序列 A281427、A281428、A281436、A281443、A281444,并解释了这些序列在小素数之外观察到的零余数。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文),将 Su 的定理 3.2(偶指数)推广到所有整数指数。",
+     "contribution": "重复 c1 的证明,标量 $\\alpha_{a,p}$ 由 $f=u^a$,$u^2=1+s^2$ 的受限导子恒等式算出;该乘积公式在 $a$ 为偶数时与二项式公式一致。对奇数 $a$,当 $p\\ge a$ 时乘积含被 $p$ 整除的因子,故标量为零;再结合阈值的消失分支与中国剩余定理,得到模与 $6,30,70$ 互素的整数最终为零。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the full machinery of c1 and c2 plus the general-exponent scalar computation and the case analysis for $a=5,7,9$.",
+     "zh": "它需要 c1、c2 的全部机制,加上一般指数标量的计算及 $a=5,7,9$ 的分情况讨论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-39e2cac1c56d373cbf243f23"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e0ba8c14d5f4a188f80cd16f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Clause (i) restates Theorem 1 in full for every a ≥ 2. It uses `balaAlpha a p = (-1)^h * ∏_{j<h} (a+2j) * (2(j+1))⁻¹` in ZMod p, and that inverse is the true F_p inverse because 2(j+1) ≤ p-1 for every odd prime p where it is used. For even a the product reduces to the binomial of Theorem 1. For general a it equals [s^{p-1}](1+s^2)^{-a/2}, as the proof uses. The threshold, the half-square shift and the period-one clause for m=1,2 are encoded the same way as in c1. Clause (ii), 'vanishes at every prime p ≥ a' for odd a ≥ 3, is encoded literally. (iii) encodes 'the only nonvanishing odd primes are {3},{3,5},{5,7}' as an iff over odd primes. I checked α_{9,3}=9/2≡0 mod 3, α_{7,5}≠0 and α_{9,5},α_{9,7}≠0, so the sets agree with the source. (iv) says all columns (every k) eventually vanish modulo every m ≥ 1 coprime to 6, 30, 70. The ∃N encoding matches the source, which gives no explicit threshold there."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "253d59d42a63e86daeb02c6d5fa9066e144d828a1f26b0ec2bc3033745648a59",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "0137fef4fcd01e148dff8522c8d7f1d8448836a32d1c42e9add813b00ef4c346",
+    "audit_sha256": "a109a104d21207d803ff0ae69c7db14e198cee505ec51d37fc3e68762e18f0b0"
+   }
+  },
+  {
+   "id": "direct-c6f258b56fb621418722d0db",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 13220..13689 sha256 dea9a20e34ee61157fe19e87a4cd0b11f70e8ee6b0c36628ef63654540f69cbe; quote_2: bytes 13847..14036 sha256 0acdc9652a43104f134903e12e982983b015fa536f49e5bfbaeb1d9685d41e61; quote_3: bytes 2878..2946 sha256 4b5a21ee0cbfa4f13f41a947d57fe3dc027ca6d1f1454f4159cbc63ae20bbbf6"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (flow): S_a, C_a ∈ Q[[x]] with S_a' = C_a^a, C_a' = S_a C_a^(a-1),\n-- S_a(0) = 0, C_a(0) = 1.\ndef IsBalaFlow (a : ℕ) (S C : PowerSeries ℚ) : Prop :=\n  (PowerSeries.derivative (R := ℚ)) S = C ^ a ∧\n  (PowerSeries.derivative (R := ℚ)) C = S * C ^ (a - 1) ∧\n  PowerSeries.constantCoeff S = 0 ∧ PowerSeries.constantCoeff C = 1\n\n-- Corollary 3: the operator sec^{a-2}θ · d/dθ acting on real functions.\nnoncomputable def secOp (a : ℕ) (f : ℝ → ℝ) : ℝ → ℝ :=\n  fun θ => (1 / Real.cos θ) ^ (a - 2) * deriv f θ\n\n-- Proof of Corollary 3 (A281183 formula): L f = u ∂_z(u f), u(z) = 1 + z^2.\nnoncomputable def balaL (f : ℝ → ℝ) : ℝ → ℝ :=\n  fun z => (1 + z ^ 2) * deriv (fun w => (1 + w ^ 2) * f w) z\n\ndef wishpool_target_prop : Prop :=\n  (∀ a : ℕ, 2 ≤ a → ∀ S C : PowerSeries ℚ, IsBalaFlow a S C → ∀ n : ℕ,\n    (((Nat.factorial (2 * n) : ℚ) * PowerSeries.coeff (2 * n) C : ℚ) : ℝ) =\n      (secOp a)^[2 * n] (fun θ => 1 / Real.cos θ) 0) ∧\n  (∀ S C : PowerSeries ℚ, IsBalaFlow 4 S C → ∀ n : ℕ,\n    (((Nat.factorial (2 * n) : ℚ) * PowerSeries.coeff (2 * n) (C ^ 2) : ℚ) : ℝ) =\n      balaL^[2 * n] (fun _ => (1 : ℝ)) 0)\n",
+   "target_sha256": "3a698a232b34ccfa25b0bd53f8c89cf3a939e3571fea0ac33e93aa66ca61a6aa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3a698a232b34ccfa25b0bd53f8c89cf3a939e3571fea0ac33e93aa66ca61a6aa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:37.961268959Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_a,C_a\\in\\mathbb Q[[x]]$ are the unique formal power series with $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$. The operator $\\sec^{a-2}\\theta\\,\\frac d{d\\theta}$ acts on real functions of $\\theta$. The A281183 formula: $u(z)=1+z^2$, $Lf=u\\,\\partial_z(uf)$, and the assertion is $L^{2n}1(0)=b_{4,2}(n)=(2n)![x^{2n}]C_4^2$.",
+     "domains": "$a\\ge2$, $n\\ge0$ integers; $S,C\\in\\mathbb Q[[x]]$; functions $\\mathbb R\\to\\mathbb R$.",
+     "quantifiers": "For all $a\\ge2$, all $S,C$ satisfying the flow, all $n\\ge0$: $(2n)![x^{2n}]C=(\\sec^{a-2}\\theta\\,d/d\\theta)^{2n}\\sec\\theta|_{\\theta=0}$. And for all $S,C$ satisfying the $a=4$ flow and all $n$: $(2n)![x^{2n}]C^2=(L^{2n}1)(0)$.",
+     "assumptions": "$a\\ge2$; $(S,C)$ solve the flow equations (the solution exists and is unique, Section 1).",
+     "conclusions": "The two identities above.",
+     "boundaries": "$n=0$: both sides equal $1$. $a=2$ included: the operator is plain $d/d\\theta$ and the identity says the even exponential coefficients of $C_2$ are the even derivatives of $\\sec$ at $0$.",
+     "nonvacuity": "The flow has a (unique) solution in $\\mathbb Q[[x]]$ by coefficient recursion (Section 1); e.g. $a=8$ gives A281440.",
+     "why_useful": "Confirms Bala's questioned derivative formula in A281436 and the displayed formulas in A281432, A281440, A281444, and the tentative A281183 formula; links the flow to Dominici's nested-derivative method.",
+     "prerequisites": "Uniqueness of the flow solution; the substitution $s=\\tan\\theta$, $c=\\sec\\theta$ and the chain rule; conjugation $L=u^{-1}D_0u$; Su's Proposition 3.5 for A281183."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Nested-derivative formula for the flow coefficients and Bala's A281183 formula",
+     "statement": "Let $a\\ge2$ and let $S_a,C_a\\in\\mathbb Q[[x]]$ be the unique series with $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$. Then for all $n\\ge0$: $(2n)![x^{2n}]C_a(x)=\\left.\\left(\\sec^{a-2}\\theta\\,\\frac d{d\\theta}\\right)^{2n}\\sec\\theta\\right|_{\\theta=0}$. Moreover for $a=4$, with $u(z)=1+z^2$ and $Lf=u\\,\\partial_z(uf)$, one has $(L^{2n}1)(0)=(2n)![x^{2n}]C_4^2=b_{4,2}(n)$.",
+     "motivation": "It confirms the derivative formula marked with a question mark in OEIS A281436 and the displayed formulas in A281432, A281440, A281444, and the tentative A281183 formula, linking the flow to nested-derivative methods.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the A281183 formula was proved earlier by Su (Proposition 3.5). The method relates to Dominici's nested-derivative method (Theorem 4.1) and Bala's Graves-type method (Corollary 1), as cited in the note.",
+     "contribution": "Substitute $s=\\tan\\theta$, $c=\\sec\\theta$, so the flow becomes $\\theta'=\\sec^{a-2}\\theta$ and the chain rule turns $D$ into the operator $\\sec^{a-2}\\theta\\,d/d\\theta$ applied to $\\sec\\theta$. For A281183, the conjugation $L=u^{-1}D_0u$ with $D_0=u^2\\partial_z$ gives $L^j1=u^{-1}D_0^ju$, and evaluating at zero with the $a=4$ flow gives $b_{4,2}(n)$."
+    },
+    "zh": {
+     "title": "流系数的嵌套导数公式与 Bala 的 A281183 公式",
+     "statement": "设 $a\\ge2$,$S_a,C_a\\in\\mathbb Q[[x]]$ 为满足 $S_a'=C_a^a$,$C_a'=S_aC_a^{a-1}$,$S_a(0)=0$,$C_a(0)=1$ 的唯一幂级数。则对所有 $n\\ge0$:$(2n)![x^{2n}]C_a(x)=\\left.\\left(\\sec^{a-2}\\theta\\,\\frac d{d\\theta}\\right)^{2n}\\sec\\theta\\right|_{\\theta=0}$。此外对 $a=4$,令 $u(z)=1+z^2$,$Lf=u\\,\\partial_z(uf)$,则 $(L^{2n}1)(0)=(2n)![x^{2n}]C_4^2=b_{4,2}(n)$。",
+     "motivation": "它证实了 OEIS A281436 中带问号的导数公式、A281432、A281440、A281444 中给出的公式,以及 A281183 的暂定公式,并把该流与嵌套导数方法联系起来。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文);A281183 公式此前已由 Su 证明(命题 3.5)。方法与文中引用的 Dominici 嵌套导数方法(定理 4.1)及 Bala 的 Graves 型方法(推论 1)相关。",
+     "contribution": "作代换 $s=\\tan\\theta$,$c=\\sec\\theta$,流化为 $\\theta'=\\sec^{a-2}\\theta$,由链式法则 $D$ 变为作用于 $\\sec\\theta$ 的算子 $\\sec^{a-2}\\theta\\,d/d\\theta$。对 A281183,取 $D_0=u^2\\partial_z$,共轭关系 $L=u^{-1}D_0u$ 给出 $L^j1=u^{-1}D_0^ju$,再在零点取值并结合 $a=4$ 的流即得 $b_{4,2}(n)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained calculus/formal-series identity, independent of the modular arguments, but it requires care in passing between formal and analytic series.",
+     "zh": "这是独立于模论证的微积分/形式幂级数恒等式,但在形式与解析之间过渡时需要小心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The flow `IsBalaFlow a S C` is exactly eq. (flow) over Q[[x]]. The left side, (2n)!·coeff(2n) C cast to ℝ, is (2n)![x^{2n}]C_a. The right side iterates `secOp a f θ = (1/cos θ)^(a-2) * deriv f θ` 2n times on sec and evaluates at 0. Since every iterate agrees with the genuine smooth function on (-π/2, π/2), Lean's junk values for 1/cos and deriv elsewhere do not affect the value at 0. The identity is correct: with θ'=sec^{a-2}θ, s=tan θ and c=sec θ satisfy the flow, and d/dx = sec^{a-2}θ d/dθ. The second clause, L f = (1+z^2)(d/dz)((1+z^2)f) with L^{2n}1(0) = (2n)![x^{2n}]C_4^2 = b_{4,2}(n), is exactly the paper's A281183 formula from its proof. Both clauses quantify over flow solutions, which exist and are unique, so neither is vacuous."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "1ca131d256a24b7c6979c0290400f590e7017d5e12989a36b15962e2733abdf6",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "153a1b39805643c3ab70e832873430ec2f5648161eb06f6b0c098bbc172d8a64",
+    "audit_sha256": "633306c2ace9709f5b024e07f1d7a1916b4b3216c1650734dad09ec4f980709c"
+   }
+  },
+  {
+   "id": "direct-f3bac76503e9624cfe6fe5ce",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 15019..15492 sha256 bd9f116073601fb8492bedc5f4d25df423e92f1715ff314bc8441716dc9b404c; quote_2: bytes 15705..15731 sha256 0334d70ac2ebf3cb70858fbc99d1e6ad2f27c24500bb8a3909f0a99305ba4e9b; quote_3: bytes 15771..15823 sha256 bc7ede5438158a677a403307b84e5804b786bc88236594cba4b13d3cc776607d; quote_4: bytes 15897..15939 sha256 271bd28dda2dfa08271f24a1cda0261857134d050dee9488d421cd65b8e4e035"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (flow): S_a, C_a ∈ Q[[x]] with S_a' = C_a^a, C_a' = S_a C_a^(a-1),\n-- S_a(0) = 0, C_a(0) = 1.\ndef IsBalaFlow (a : ℕ) (S C : PowerSeries ℚ) : Prop :=\n  (PowerSeries.derivative (R := ℚ)) S = C ^ a ∧\n  (PowerSeries.derivative (R := ℚ)) C = S * C ^ (a - 1) ∧\n  PowerSeries.constantCoeff S = 0 ∧ PowerSeries.constantCoeff C = 1\n\ndef wishpool_target_prop : Prop :=\n  -- general odd exponent a = 2d+1 ≥ 3, T = S_a / C_a\n  (∀ d : ℕ, 1 ≤ d → ∀ S C : PowerSeries ℚ, IsBalaFlow (2 * d + 1) S C →\n    (PowerSeries.X : PowerSeries ℚ) =\n      ∑ j ∈ Finset.range d,\n        (((-1 : ℚ) ^ j * (Nat.choose (d - 1) j : ℚ) / (2 * j + 1)) •\n          (S * C⁻¹) ^ (2 * j + 1)) ∧\n    C ^ 2 * (1 - (S * C⁻¹) ^ 2) = 1 ∧\n    S = (S * C⁻¹) * C) ∧\n  -- a = 5: algebraic equations for C_5 and S_5\n  (∀ S C : PowerSeries ℚ, IsBalaFlow 5 S C →\n    (4 - 9 * PowerSeries.X ^ 2) * C ^ 6 - 3 * C ^ 2 - 1 = 0 ∧\n    (4 - 9 * PowerSeries.X ^ 2) * S ^ 6 + 3 * (4 - 9 * PowerSeries.X ^ 2) * S ^ 4\n      + 9 * (1 - 3 * PowerSeries.X ^ 2) * S ^ 2 - 9 * PowerSeries.X ^ 2 = 0) ∧\n  -- a = 7: algebraic equation for C_7\n  (∀ S C : PowerSeries ℚ, IsBalaFlow 7 S C →\n    (225 * PowerSeries.X ^ 2 - 64) * C ^ 10 + 40 * C ^ 4 + 15 * C ^ 2 + 9 = 0) ∧\n  -- a = 4: the x^5 coefficient of T = S_4/C_4 is 13/5!, not 13/6!\n  (∀ S C : PowerSeries ℚ, IsBalaFlow 4 S C →\n    PowerSeries.coeff 5 (S * C⁻¹) = 13 / 120 ∧\n    PowerSeries.coeff 5 (S * C⁻¹) ≠ 13 / 720)\n",
+   "target_sha256": "2dcac49970584fee6dcd322d211fd80f3ecdbdab820d47a8901b1230e64cba59",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2dcac49970584fee6dcd322d211fd80f3ecdbdab820d47a8901b1230e64cba59",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:48.722534771Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S_a,C_a\\in\\mathbb Q[[x]]$ solve $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$; $T=S_a/C_a$ (formal quotient; $C_a$ is invertible). $(1-T^2)^{-1/2}$ is the formal series with constant term 1 whose square is $(1-T^2)^{-1}$.",
+     "domains": "$d\\ge1$ integer, $a=2d+1$; $S,C\\in\\mathbb Q[[x]]$.",
+     "quantifiers": "For all $d\\ge1$ and all flow solutions $(S,C)$ for $a=2d+1$: the three identities. For all flow solutions with $a=5$, resp. $a=7$, resp. $a=4$: the specific equations / coefficient value.",
+     "assumptions": "$(S,C)$ solves the flow with the given exponent.",
+     "conclusions": "(1) $x=\\sum_{j=0}^{d-1}\\frac{(-1)^j\\binom{d-1}{j}}{2j+1}T^{2j+1}$, $C_a^2(1-T^2)=1$ (equivalently $C_a=(1-T^2)^{-1/2}$ given $C_a(0)=1$), $S_a=TC_a$. (2) $a=5$: $(4-9x^2)C_5^6-3C_5^2-1=0$ and $(4-9x^2)S_5^6+3(4-9x^2)S_5^4+9(1-3x^2)S_5^2-9x^2=0$. (3) $a=7$: $(225x^2-64)C_7^{10}+40C_7^4+15C_7^2+9=0$. (4) $a=4$: $[x^5](S_4/C_4)=13/5!=13/120$, refuting the printed $13/6!$.",
+     "boundaries": "$d=1$ ($a=3$): $x=T$. Equalities are identities of formal power series (all coefficients).",
+     "nonvacuity": "The flow has a unique solution for each $a$ (Section 1); $a=5$ is A281427/A281428, $a=7$ is A281436, $a=4$ is A281181.",
+     "why_useful": "Proves Bala's recorded algebraic equations for A281427 and A281436 and corrects an erroneous displayed coefficient in A281181.",
+     "prerequisites": "Quotient rule: $T'=C_a^{a-3}$, $1-T^2=C_a^{-2}$; integration of $dx/dT=(1-T^2)^{d-1}$; recurrence for $C_4$ coefficients."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Algebraic identities for odd-exponent flows and correction of the A281181 coefficient",
+     "statement": "Let $S_a,C_a\\in\\mathbb Q[[x]]$ solve $S_a'=C_a^a$, $C_a'=S_aC_a^{a-1}$, $S_a(0)=0$, $C_a(0)=1$, and $T=S_a/C_a$. For $a=2d+1\\ge3$: $x=\\sum_{j=0}^{d-1}\\frac{(-1)^j\\binom{d-1}{j}}{2j+1}T^{2j+1}$, $C_a=(1-T^2)^{-1/2}$ (i.e. $C_a^2(1-T^2)=1$), and $S_a=TC_a$. In particular, for $a=5$: $(4-9x^2)C_5^6-3C_5^2-1=0$ and $(4-9x^2)S_5^6+3(4-9x^2)S_5^4+9(1-3x^2)S_5^2-9x^2=0$; for $a=7$: $(225x^2-64)C_7^{10}+40C_7^4+15C_7^2+9=0$. Finally for $a=4$, $[x^5](S_4/C_4)=13/5!$, not $13/6!$.",
+     "motivation": "It proves the algebraic equations recorded by Bala for A281427 ($a=5$) and A281436 ($a=7$), and corrects a misprinted coefficient in the A281181 formula.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the formulas were recorded by Peter Bala in OEIS A281427, A281436 and A281181.",
+     "contribution": "With $T=S_a/C_a$ one gets $T'=C_a^{a-3}$ and $1-T^2=C_a^{-2}$, hence $dx/dT=(1-T^2)^{d-1}$; integrating gives the displayed polynomial relation for $x$ in $T$. The $a=5,7$ equations follow by elimination, and the $a=4$ coefficient is checked from the coefficient recurrence."
+    },
+    "zh": {
+     "title": "奇指数流的代数恒等式及 A281181 系数的更正",
+     "statement": "设 $S_a,C_a\\in\\mathbb Q[[x]]$ 满足 $S_a'=C_a^a$,$C_a'=S_aC_a^{a-1}$,$S_a(0)=0$,$C_a(0)=1$,$T=S_a/C_a$。对 $a=2d+1\\ge3$:$x=\\sum_{j=0}^{d-1}\\frac{(-1)^j\\binom{d-1}{j}}{2j+1}T^{2j+1}$,$C_a=(1-T^2)^{-1/2}$(即 $C_a^2(1-T^2)=1$),$S_a=TC_a$。特别地,$a=5$ 时:$(4-9x^2)C_5^6-3C_5^2-1=0$ 与 $(4-9x^2)S_5^6+3(4-9x^2)S_5^4+9(1-3x^2)S_5^2-9x^2=0$;$a=7$ 时:$(225x^2-64)C_7^{10}+40C_7^4+15C_7^2+9=0$。最后,对 $a=4$,$[x^5](S_4/C_4)=13/5!$,而非 $13/6!$。",
+     "motivation": "它证明了 Bala 在 A281427($a=5$)与 A281436($a=7$)中记录的代数方程,并更正了 A281181 公式中印错的系数。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文);这些公式由 Peter Bala 记录于 OEIS A281427、A281436 和 A281181。",
+     "contribution": "令 $T=S_a/C_a$,得 $T'=C_a^{a-3}$,$1-T^2=C_a^{-2}$,故 $dx/dT=(1-T^2)^{d-1}$,积分即得 $x$ 关于 $T$ 的多项式关系。$a=5,7$ 的方程由消元得到,$a=4$ 的系数由系数递推核验。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary formal power series computation with explicit, checkable identities; no modular arithmetic is involved.",
+     "zh": "基于形式幂级数的初等计算,恒等式明确可检验,不涉及模运算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For a=2d+1 with d ≥ 1, the Lean sum `∑_{j<d} ((-1)^j * choose (d-1) j / (2j+1)) • T^(2j+1)` with T = S*C⁻¹ is eq. (algebraic). C_a=(1-T^2)^{-1/2} is encoded as C^2(1-T^2)=1. Together with constantCoeff C = 1 this pins down the principal inverse square root, so the two are equivalent. S = T·C holds by definition of T in both the source and Lean. I checked the a=5 equations for C_5 and S_5 and the a=7 equation (225x^2-64)C^10+40C^4+15C^2+9=0 algebraically from 3x=3T-T^3 and 15x=15T-10T^3+3T^5; they are exactly the source's equations. The A281181 correction, coeff 5 of S_4/C_4 = 13/120 ≠ 13/720, matches the source's '13x^5/5!' versus the printed '13*x^5/6!'. I checked it from T'=C_4 and b_{4,1}(2)=13."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "847493e17c7acbf3cfc84ee1c10c34015b599c63a2b0e69aa2f30b87f07bc30b",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "d331c72f4ab259bb622e3c5422d785e42a8215dca729f40fe9c942232ccc422c",
+    "audit_sha256": "149ffd93d142ebedd37e98c838681306f17a9f26cfb11e01d61377fb40b2fda9"
+   }
+  },
+  {
+   "id": "direct-ff49495d7434b6ca40099c67",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "f4f76bdaeea2eb7ff1d076b80d525d77f7d6ecc80c744e7a89ce52911e121d88",
+    "bytes": 29151,
+    "locator": "quote_1: bytes 20721..21289 sha256 a20aeb119d11d480b56d7d34bccbd5c8ffc5140a278baf83f294d6336c375b41"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (derivation): on Z[s,c] (s = X 0, c = X 1), D(s) = c^a, D(c) = s c^(a-1),\n-- extended as a derivation: D f = c^a ∂f/∂s + s c^(a-1) ∂f/∂c.\nnoncomputable def balaD (a : ℕ) (f : MvPolynomial (Fin 2) ℤ) : MvPolynomial (Fin 2) ℤ :=\n  MvPolynomial.X 1 ^ a * MvPolynomial.pderiv 0 f\n    + MvPolynomial.X 0 * MvPolynomial.X 1 ^ (a - 1) * MvPolynomial.pderiv 1 f\n\n-- Source eq. (columns): b_{a,k}(n) = E(D^{2n} c^k), E(f) = f(0,1).\nnoncomputable def balaB (a k n : ℕ) : ℤ :=\n  MvPolynomial.eval ![(0 : ℤ), 1] ((balaD a)^[2 * n] (MvPolynomial.X 1 ^ k))\n\n-- Theorem 1 scalar for a = 4 (d = 2): α_{4,p} = (-1)^h binom(h+1, h) mod p, h = (p-1)/2.\ndef balaAlpha4 (p : ℕ) : ZMod p :=\n  (-1) ^ ((p - 1) / 2) * ((Nat.choose (2 + (p - 1) / 2 - 1) ((p - 1) / 2) : ℕ) : ZMod p)\n\n-- Corollary 5: h_{p^r} = (p-1)p^(r-1)/2 (p odd), h_2 = 1, h_{2^r} = 2^(r-2) (r ≥ 2).\ndef balaH (p r : ℕ) : ℕ :=\n  if p = 2 then (if r = 1 then 1 else 2 ^ (r - 2)) else (p - 1) * p ^ (r - 1) / 2\n\n-- Corollary 5: H = lcm over p^r ∥ m of h_{p^r}.\nnoncomputable def balaHH (m : ℕ) : ℕ :=\n  m.primeFactors.lcm (fun p => balaH p (m.factorization p))\n\n-- Corollary 5: r_* = max_{p | m} v_p(m).\nnoncomputable def balaRstar (m : ℕ) : ℕ :=\n  m.primeFactors.sup (fun p => m.factorization p)\n\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 2 ≤ m → ∀ Cm : ℤ,\n    (∀ p : ℕ, p.Prime → p ∣ m → p ≠ 2 →\n      (Cm : ZMod p) = balaAlpha4 p ^ (balaHH m / balaH p (m.factorization p))) →\n    (2 ∣ m → (Cm : ZMod 2) = 1) →\n    (∀ k n j : ℕ, balaRstar m ≤ n →\n      (∑ t ∈ Finset.range (balaRstar m + 1),\n        (-1 : ℤ) ^ (balaRstar m - t) * (Nat.choose (balaRstar m) t : ℤ) *\n          Cm ^ (balaRstar m - t) * balaB 4 k (n + (j + t) * balaHH m))\n        ≡ 0 [ZMOD (m : ℤ)]) ∧\n    (Squarefree m → ∀ k n j : ℕ, balaRstar m ≤ n →\n      balaB 4 k (n + (j + 1) * balaHH m) ≡ Cm * balaB 4 k (n + j * balaHH m) [ZMOD (m : ℤ)])\n",
+   "target_sha256": "b73bd820e7894c0b3ed2ceddf51ceb5cdd4fb984eb8d9f4b31351fcb4df161ee",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b73bd820e7894c0b3ed2ceddf51ceb5cdd4fb984eb8d9f4b31351fcb4df161ee",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:57.563388225Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_{4,k}(n)=E(D^{2n}c^k)$ with $D(s)=c^4$, $D(c)=sc^3$. $\\alpha_{4,p}=(-1)^h\\binom{h+1}{h}\\bmod p$, $h=(p-1)/2$ (Theorem 1 with $d=2$). $r_*=\\max_{p\\mid m}v_p(m)$; $h_{p^r}=(p-1)p^{r-1}/2$ for odd $p$, $h_2=1$, $h_{2^r}=2^{r-2}$ for $r\\ge2$; $H=\\operatorname{lcm}_{p^r\\Vert m}h_{p^r}$.",
+     "domains": "$m\\ge2$, $k,n,j\\ge0$ integers; $C_m$ an integer (residue mod $m$).",
+     "quantifiers": "For all $m\\ge2$, all integers $C_m$ with $C_m\\equiv\\alpha_{4,p}^{H/h_{p^r}}\\pmod p$ for each odd prime $p\\mid m$ and $C_m\\equiv1\\pmod2$ if $2\\mid m$; for all $k\\ge0$, $n\\ge r_*$, $j\\ge0$: $\\sum_{t=0}^{r_*}(-1)^{r_*-t}\\binom{r_*}{t}C_m^{r_*-t}b_{4,k}(n+(j+t)H)\\equiv0\\pmod m$; and if $m$ is squarefree, $b_{4,k}(n+(j+1)H)\\equiv C_m b_{4,k}(n+jH)\\pmod m$.",
+     "assumptions": "$m\\ge2$; $C_m$ has the prescribed reductions (which make it a unit mod $m$, since $\\alpha_{4,p}=(-1)^h/2\\ne0$); $n\\ge r_*$.",
+     "conclusions": "The order-$r_*$ linear row relation modulo $m$, and the geometric law in the squarefree case ($r_*=1$).",
+     "boundaries": "$m$ prime: $r_*=1$, the relation is $u_{j+1}\\equiv C_mu_j$. $m=2$: $H=1$, $C_m\\equiv1$. $n=r_*$ included.",
+     "nonvacuity": "Any $m\\ge2$ admits such $C_m$ by CRT (paper: 'Choose a unit $C_m$'); e.g. $m=13$, A281181 ($k=1$) has shift 6 and multiplier 7 (Section 4).",
+     "why_useful": "Gives the structured rectangular layout of residues for the $a=4$ family (A281180, A281181, A281183, A281184) at composite moduli, explaining the source's geometric rows.",
+     "prerequisites": "The restricted identity $D^J=\\alpha D\\pmod p$ (eq. restricted), the 2-adic computation $A^{h_{2^r}+1}=A\\pmod2$, Chinese remainder theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Composite-modulus row relation for the a = 4 columns (Su's Proposition 3.4)",
+     "statement": "Take $a=4$, so $b_{4,k}(n)=E(D^{2n}c^k)$ with $D(s)=c^4$, $D(c)=sc^3$, and $\\alpha_{4,p}=(-1)^h\\binom{h+1}{h}\\bmod p$, $h=(p-1)/2$. Let $m\\ge2$, $r_*=\\max_{p\\mid m}v_p(m)$. For $p^r\\Vert m$ put $h_{p^r}=(p-1)p^{r-1}/2$ for odd $p$, $h_2=1$, $h_{2^r}=2^{r-2}$ ($r\\ge2$), and $H=\\operatorname{lcm}_{p^r\\Vert m}h_{p^r}$. Let $C_m$ be an integer with $C_m\\equiv\\alpha_{4,p}^{H/h_{p^r}}\\pmod p$ for each odd $p^r\\Vert m$ and $C_m\\equiv1\\pmod 2$ if $2\\mid m$. Then for all $k\\ge0$, $n\\ge r_*$, $j\\ge0$, with $u_j=b_{4,k}(n+jH)$: $\\sum_{t=0}^{r_*}(-1)^{r_*-t}\\binom{r_*}{t}C_m^{r_*-t}u_{j+t}\\equiv0\\pmod m$. For squarefree $m$ this reads $u_{j+1}\\equiv C_mu_j\\pmod m$.",
+     "motivation": "It describes the rectangular layout of residues for the $a=4$ family (A281180, A281181, A281183, A281184) at composite moduli, explaining the geometric rows seen in the OEIS data.",
+     "credit": "This is Su's Proposition 3.4; the note by Haobo Ma and Wenlin Zhang gives a direct deduction from its own period argument.",
+     "contribution": "Modulo each odd $p$ the restricted identity $D^J=\\alpha D$ makes the shift by $h_{p^r}$ act as the scalar $\\alpha_{4,p}$ on the relevant module, up to nilpotent corrections of order $r$ given by the lifting lemma; a 2-adic computation handles $p=2$. Combining the primes by the Chinese remainder theorem produces the binomial-type linear recurrence of order $r_*$ in $j$."
+    },
+    "zh": {
+     "title": "a = 4 各列的合数模行关系(Su 命题 3.4)",
+     "statement": "取 $a=4$,$b_{4,k}(n)=E(D^{2n}c^k)$,$D(s)=c^4$,$D(c)=sc^3$,$\\alpha_{4,p}=(-1)^h\\binom{h+1}{h}\\bmod p$,$h=(p-1)/2$。设 $m\\ge2$,$r_*=\\max_{p\\mid m}v_p(m)$。对 $p^r\\Vert m$,令奇素数时 $h_{p^r}=(p-1)p^{r-1}/2$,$h_2=1$,$h_{2^r}=2^{r-2}$($r\\ge2$),$H=\\operatorname{lcm}_{p^r\\Vert m}h_{p^r}$。设整数 $C_m$ 满足:对每个奇素数 $p^r\\Vert m$,$C_m\\equiv\\alpha_{4,p}^{H/h_{p^r}}\\pmod p$;若 $2\\mid m$ 则 $C_m\\equiv1\\pmod 2$。则对所有 $k\\ge0$,$n\\ge r_*$,$j\\ge0$,记 $u_j=b_{4,k}(n+jH)$,有 $\\sum_{t=0}^{r_*}(-1)^{r_*-t}\\binom{r_*}{t}C_m^{r_*-t}u_{j+t}\\equiv0\\pmod m$。当 $m$ 无平方因子时即 $u_{j+1}\\equiv C_mu_j\\pmod m$。",
+     "motivation": "它刻画了 $a=4$ 族(A281180、A281181、A281183、A281184)在合数模下残差的矩形排布,解释了 OEIS 数据中的几何行。",
+     "credit": "此为 Su 的命题 3.4;Haobo Ma 与 Wenlin Zhang 在本文中从自己的周期论证出发给出直接推导。",
+     "contribution": "模每个奇素数 $p$,受限恒等式 $D^J=\\alpha D$ 使移位 $h_{p^r}$ 在相应模上作用为标量 $\\alpha_{4,p}$,其幂零修正的阶由提升引理控制为 $r$;$p=2$ 由 2-进计算处理。再用中国剩余定理合并各素数,得到关于 $j$ 的 $r_*$ 阶二项式型线性递推。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A refinement of c1's machinery specialized to $a=4$; best read after c1 and c2.",
+     "zh": "这是 c1 机制在 $a=4$ 情形的细化,宜在 c1、c2 之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-39e2cac1c56d373cbf243f23"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e0ba8c14d5f4a188f80cd16f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions match the source. `balaH` gives h_{p^r}=(p-1)p^{r-1}/2 for odd p, h_2=1 and h_{2^r}=2^{r-2} for r ≥ 2. H is the lcm over the prime factors and r_* is the max of the valuations. `balaAlpha4 p = (-1)^h * choose (h+1) h` is Theorem 1's α_{4,p}. The phrase 'Choose a unit C_m whose reduction mod each odd p is α_{4,p}^{H/h_{p^r}} and mod two is one' is encoded with those congruences for odd p | m and with Cm ≡ 1 mod 2 when 2 | m. The unit property follows from these conditions, since α_{4,p}=(-1)^h(p+1)/2 ≠ 0. The unconstrained parity when m is odd is irrelevant modulo m. The signed binomial sum with u_{j+t}=b_{4,k}(n+(j+t)H) and n ≥ r_* is verbatim, and ℕ subtraction r_*-t is safe because t ≤ r_*. The squarefree clause is the r_*=1 geometric law u_{j+1} ≡ C_m u_j. The paper's proof, ((A^H-C_m)A)^{r} ≡ 0 mod p^r and then CRT, supports exactly this statement."
+   },
+   "provenance": {
+    "whole_key": "dc3f2773175efb2cea5274b416235fe4e938a1027dc6207d6c5b74d5fdadb6a1",
+    "child_key": "b808039c1d13f729e9f06f2e9908f7505d11431052ac387a6ffa4f491b219fcb",
+    "whole_proposal_sha256": "87a0943534ccefd4ca3010a2dc212b0a65111e3e5c3fd6a8d6c5f990413a7382",
+    "whole_audit_sha256": "6ae64c65be32fb8b4d1cd57d6038384591d7e5390d30909e3894a15f2d7de939",
+    "proposal_sha256": "ed475b45b1ee14ee1414781fc00b6280e995546c27c68640d09e986eecae96dd",
+    "audit_sha256": "39f51a9114852a18167c7ff1011777a7bb74901136359821e310c60271f168ae"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Source periods for the OEIS rows (A281180, A281181, A281183, A281184, A281440 and odd-exponent companions)",
+   "reason": "trivial_specialization_of:c3 — each row is a column b_{a,k}(n) or b_{a,a}(n-1) for fixed (a,k) (paper's table); the statement is Theorem 1 / Corollary 1 (c1, c3) at those parameters, with the index shift by one accounting for the +1 threshold."
+  }
+ ]
+}

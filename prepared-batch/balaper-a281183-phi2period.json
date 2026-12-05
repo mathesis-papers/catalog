@@ -1,0 +1,672 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "balaper-a281183-phi2period",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24411952-explicit-onsets-and-residue-certificates-for-bala-s-totient-square-period",
+  "revision": "cbfd07a492732a5d3647a80b873d13fc39f71352",
+  "tree": "2854664b9226889c438288b60a96423096ed7e3e"
+ },
+ "archive_sha256": "5b9addd7a41bc20056b26ea920b3bed688fa7d1248eabd895a10ea20d6bef9be",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24411952\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24411953\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 111468, \"sha256\": \"5b9addd7a41bc20056b26ea920b3bed688fa7d1248eabd895a10ea20d6bef9be\", \"url\": \"/api/v1/collected-papers/balaper-a281183-phi2period/files/source?version=2\"}, \"work\": \"balaper-a281183-phi2period\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-de5a3634be06cf87161f50e1",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 3427..3690 sha256 dbf4be13ab9c328313adb48b604f721e7303fa4602fe361b78b65a2e7b4708e7; quote_2: bytes 2781..2872 sha256 54ca19c80c4ee77f109a17bf71246cff12e24bdeb08e4d2526ec55639d773e6e; quote_3: bytes 3316..3397 sha256 88679cfa1887e317c4a831470be222b41b644556a7f96f9d66b07d3e73f022ae; quote_4: bytes 2280..2346 sha256 04672f0ddd965880484574ee8bbf8b2e5b58c2681a99ee46d04711ac8f23bb2e"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `D = u(s)^2 d/ds` with `u(s) = 1 + s^2`, acting on `ℤ[s]`. -/\nnoncomputable def balaD (f : Polynomial ℤ) : Polynomial ℤ :=\n  (1 + Polynomial.X ^ 2) ^ 2 * Polynomial.derivative f\n\n/-- Source §1: `b_f(n) = (D^{2n} f)(0)`. -/\nnoncomputable def balaB (f : Polynomial ℤ) (n : ℕ) : ℤ :=\n  (balaD^[2 * n] f).eval 0\n\n/-- Source §1: `N(1) = 0`; for `m > 1`,\n`N(m) = max({v_2(m)} ∪ {⌈v_p(m)/2⌉ : p ∣ m, p odd})`\n(`⌈v/2⌉` is `(v+1)/2` in `ℕ`). -/\ndef balaN (m : ℕ) : ℕ :=\n  if m ≤ 1 then 0\n  else max (padicValNat 2 m)\n    ((m.primeFactors.filter (fun p => p ≠ 2)).sup (fun p => (padicValNat p m + 1) / 2))\n\n/-- Source §1: `L(m) = 1` for `m = 1, 2`, and `L(m) = φ(m)^2/2` for `m ≥ 3`\n(`φ(m)` is even for `m ≥ 3`, so the division is exact). -/\ndef balaL (m : ℕ) : ℕ :=\n  if m ≤ 2 then 1 else Nat.totient m ^ 2 / 2\n\ndef wishpool_target_prop : Prop :=\n  (∀ f : Polynomial ℤ,\n    (∀ m : ℕ, 1 ≤ m → ∀ n : ℕ, balaN m ≤ n →\n      balaB f (n + balaL m) ≡ balaB f n [ZMOD (m : ℤ)]) ∧\n    (∀ n : ℕ, (2 : ℤ) ^ n ∣ balaB f n)) ∧\n  -- Consequence for A281183: `S' = (1+S^2)^2`, `S(0) = 0`, `C^2 = 1 + S^2`,\n  -- `a_n = (2n)! [x^{2n}] C^2` is integral with eventual period `φ(m)^2` mod every `m ≥ 1`.\n  (∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n    ∃ a : ℕ → ℤ,\n      (∀ n : ℕ, (a n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (1 + S ^ 2)) ∧\n      ∀ m : ℕ, 1 ≤ m → ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n        a (n + Nat.totient m ^ 2) ≡ a n [ZMOD (m : ℤ)])\n",
+   "target_sha256": "064a4375bbc08ca9a24dd7c018dd5603a7a2869f9683de8ca283e9424829b17e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "064a4375bbc08ca9a24dd7c018dd5603a7a2869f9683de8ca283e9424829b17e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:20:55.765945134Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$u(s)=1+s^2$; $D=u(s)^2\\,d/ds$ acting on $\\mathbb Z[s]$; $b_f(n)=(D^{2n}f)(0)$. $N(1)=0$ and for $m>1$, $N(m)=\\max(\\{v_2(m)\\}\\cup\\{\\lceil v_p(m)/2\\rceil: p\\mid m,\\ p\\text{ odd}\\})$. $L(m)=1$ for $m=1,2$ and $L(m)=\\varphi(m)^2/2$ for $m\\ge3$. $S$ is the unique formal series over $\\mathbb Q$ with $S'=(1+S^2)^2$, $S(0)=0$; $C=(1+S^2)^{1/2}$ with $C(0)=1$ (the paper proves this equals Bala's $C=\\cosh(\\int_0^x C^3)$), and $a_n=(2n)![x^{2n}]C^2=(2n)![x^{2n}](1+S^2)$.",
+     "domains": "$f\\in\\mathbb Z[s]$; $m,n$ natural numbers; $S\\in\\mathbb Q[[x]]$; $a:\\mathbb N\\to\\mathbb Z$.",
+     "quantifiers": "(i) For all $f$, for all $m\\ge1$, for all $n\\ge N(m)$: $b_f(n+L(m))\\equiv b_f(n)\\pmod m$; and for all $n$: $2^n\\mid b_f(n)$. (ii) For the (unique) $S$: there exists an integer sequence $a$ with $a_n=(2n)![x^{2n}](1+S^2)$ for all $n$, such that for every $m\\ge1$ there exists $N$ with $a_{n+\\varphi(m)^2}\\equiv a_n\\pmod m$ for all $n\\ge N$.",
+     "assumptions": "None beyond $f$ integral, $m\\ge1$, $n\\ge N(m)$; $S$ satisfies $S(0)=0$, $S'=(1+S^2)^2$.",
+     "conclusions": "Eventual congruence $b_f(n+L(m))\\equiv b_f(n)\\pmod m$ from $n=N(m)$ on; $2^n\\mid b_f(n)$ for all $n\\ge0$; the coefficients $a_n$ of A281183 are integers and have eventual period $\\varphi(m)^2$ modulo every positive $m$.",
+     "boundaries": "$m=1$: trivial, $N(1)=0$, $L=1$. $m=2$: $N(2)=1$, $L=1$. $n=N(m)$ included. $n=0$ included in the divisibility statement ($2^0=1$).",
+     "nonvacuity": "Every $f\\in\\mathbb Z[s]$ and $m\\ge1$ is allowed; e.g. $f=u$ gives A281183 with prefix 1, 2, 32, 1376 (verify.py PREFIX). The series $S$ exists and is unique by coefficient recursion (source §1), so the second part is not vacuous.",
+     "why_useful": "Resolves Bala's conjecture with an explicit onset and the stronger half-size period $\\varphi(m)^2/2$, for every integral polynomial observable of the flow.",
+     "prerequisites": "The flow identity $(D^jf)(0)=j![x^j]f(S(x))$; Lemma 1 (lifting lemma, c3); the characteristic-$p$ computation $D^p=\\lambda D$, $\\lambda(0)=\\gamma_p$ (following Su, Theorem 2.2); Wilson's theorem; $D^2=2B$ on $\\mathbb Z[s]$; Chinese remainder theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit-onset half-totient-square periods for Bala's sequence A281183",
+     "statement": "Let $u=1+s^2$, let $D=u^2\\,d/ds$ act on $\\mathbb Z[s]$, and for $f\\in\\mathbb Z[s]$ put $b_f(n)=(D^{2n}f)(0)$. Put $N(1)=0$ and, for $m>1$, $N(m)=\\max(\\{v_2(m)\\}\\cup\\{\\lceil v_p(m)/2\\rceil: p\\mid m,\\ p \\text{ odd}\\})$. Put $L(m)=1$ for $m=1,2$ and $L(m)=\\varphi(m)^2/2$ for $m\\ge3$. Then for every $f\\in\\mathbb Z[s]$, every $m\\ge1$ and every $n\\ge N(m)$ we have $b_f(n+L(m))\\equiv b_f(n)\\pmod m$; moreover $2^n\\mid b_f(n)$ for all $n\\ge0$. Consequently, let $S\\in\\mathbb Q[[x]]$ be the series with $S(0)=0$, $S'=(1+S^2)^2$, let $C=(1+S^2)^{1/2}$ with $C(0)=1$ (the paper shows this equals Bala's $C=\\cosh(\\int_0^x C^3)$), and $a_n=(2n)![x^{2n}]C^2=(2n)![x^{2n}](1+S^2)$. Then every $a_n$ is an integer, and for every $m\\ge1$ there is $N$ with $a_{n+\\varphi(m)^2}\\equiv a_n\\pmod m$ for all $n\\ge N$.",
+     "motivation": "Peter Bala conjectured in OEIS A281183 that this integer sequence is eventually periodic modulo every $m$ with a period dividing $\\varphi(m)^2$. The note makes this precise with an explicit onset and a period half the conjectured size, and proves it for every integral polynomial observable of the flow $S'=(1+S^2)^2$.",
+     "credit": "Haobo Ma and Wenlin Zhang give the binomial-lifting proof and the explicit onset $N(m)$. The totient-square period theorem and the half-size bound were previously proved by Lien-Hung Su (2026), Theorem 3.2 and Corollary 3.3. The question is Peter Bala's (OEIS A281183, comment of 16 Feb 2026).",
+     "contribution": "The proof uses the flow identity $(D^jf)(0)=j![x^j]f(S(x))$ to turn the sequence into matrix powers of $D$ on a truncated polynomial ring. In characteristic $p$ it computes $D^p=\\lambda D$ with $\\lambda(0)=\\gamma_p$, using Wilson's theorem. The binomial lifting lemma then lifts the period from mod $p$ to mod $p^r$ at onset about $r$ (halved in the exponent via $D^2=2B$). The Chinese remainder theorem combines the prime-power moduli."
+    },
+    "zh": {
+     "title": "Bala 序列 A281183 的显式起始点与半个欧拉函数平方周期",
+     "statement": "设 $u=1+s^2$，$D=u^2\\,d/ds$ 作用于 $\\mathbb Z[s]$，对 $f\\in\\mathbb Z[s]$ 令 $b_f(n)=(D^{2n}f)(0)$。令 $N(1)=0$，当 $m>1$ 时 $N(m)=\\max(\\{v_2(m)\\}\\cup\\{\\lceil v_p(m)/2\\rceil: p\\mid m,\\ p\\text{ 为奇素数}\\})$。令 $L(m)=1$（$m=1,2$），$L(m)=\\varphi(m)^2/2$（$m\\ge3$）。则对每个 $f\\in\\mathbb Z[s]$、每个 $m\\ge1$ 及每个 $n\\ge N(m)$，有 $b_f(n+L(m))\\equiv b_f(n)\\pmod m$；并且对所有 $n\\ge0$ 有 $2^n\\mid b_f(n)$。作为推论，设 $S\\in\\mathbb Q[[x]]$ 满足 $S(0)=0$，$S'=(1+S^2)^2$，$C=(1+S^2)^{1/2}$，$C(0)=1$（文中证明其等于 Bala 的 $C=\\cosh(\\int_0^x C^3)$），并令 $a_n=(2n)![x^{2n}]C^2=(2n)![x^{2n}](1+S^2)$。则每个 $a_n$ 都是整数，且对每个 $m\\ge1$，存在 $N$ 使得对所有 $n\\ge N$ 有 $a_{n+\\varphi(m)^2}\\equiv a_n\\pmod m$。",
+     "motivation": "Peter Bala 在 OEIS A281183 中猜想这个整数序列对每个模 $m$ 最终周期，且周期整除 $\\varphi(m)^2$。本文给出显式起始点，得到只有猜想一半大小的周期，并且对流 $S'=(1+S^2)^2$ 的每个整系数多项式观测量都成立。",
+     "credit": "马浩博（Haobo Ma）与张文林（Wenlin Zhang）给出二项式提升证明及显式起始点 $N(m)$。欧拉函数平方周期定理及半大小界此前已由 Lien-Hung Su（2026）在定理 3.2 和推论 3.3 中证明。问题由 Peter Bala 提出（OEIS A281183，2026 年 2 月 16 日评论）。",
+     "contribution": "证明利用流恒等式 $(D^jf)(0)=j![x^j]f(S(x))$，把序列化为 $D$ 在截断多项式环上的矩阵幂。在特征 $p$ 下借助 Wilson 定理算出 $D^p=\\lambda D$，$\\lambda(0)=\\gamma_p$。二项式提升引理再把模 $p$ 的周期提升到模 $p^r$，起始点约为 $r$（利用 $D^2=2B$ 使指数减半）。最后用中国剩余定理合并各素数幂模数。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem and combines the flow identity, the characteristic-$p$ computation, lifting and CRT, so it is the hardest target.",
+     "zh": "这是主定理，综合了流恒等式、特征 $p$ 计算、提升引理与中国剩余定理，是最难的目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-f652720cdc43a0e0e0791f11"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-fa5d03efd04d9b9a1d23e612"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`balaD` = (1+X^2)^2·derivative on ℤ[X] and `balaB f n` = eval 0 of the 2n-th iterate match D and b_f(n) exactly. `balaN` reproduces N(m): N(1)=0, and for m>1 the max of v_2(m) and ⌈v_p(m)/2⌉=(v+1)/2 over odd prime factors (an empty sup giving 0 is harmless because v_2(m) is in the max); `balaL` gives 1 for m=1,2 and φ(m)^2/2 otherwise, with exact division. The quantifier order (∀f ∀m≥1 ∀n≥N(m)), the 2^n-divisibility for all n≥0, and the 'consequently' part (integrality of a_n and eventual shift φ(m)^2 for every m≥1) are exactly the source's Theorem 1; the hypotheses on S are satisfiable (unique formal solution), so nothing is vacuous."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "aa292cf3167db8a2b36e8f1f4c98efdf8bc3a6f14ff48451eb64c595f11d797e",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "301e93b3bd40d373dde71eac571ef3b521198322763461c5c1cf7d498145ce40",
+    "audit_sha256": "ece46564dec47bd07831a1fe996aa9ff12132ba8a8de3d52ad8a4df4b571ebe0"
+   }
+  },
+  {
+   "id": "direct-d872035bf3c2d88c1e6be5ef",
+   "candidate": "c2",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 7467..7648 sha256 7b6d57cce0cb27aec3893bceaa9ad6dd10e2c3a6d0e20f6a73209d3918ad9fa5"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1/Cor. 1: `D = u(s)^2 d/ds`, `u(s) = 1 + s^2`, acting on `ℤ[[s]]`. -/\nnoncomputable def balaDS (f : PowerSeries ℤ) : PowerSeries ℤ :=\n  (1 + PowerSeries.X ^ 2) ^ 2 * PowerSeries.derivative (R := ℤ) f\n\n/-- Source: `b_f(n) = (D^{2n} f)(0)` for `f ∈ ℤ[[s]]`. -/\nnoncomputable def balaBS (f : PowerSeries ℤ) (n : ℕ) : ℤ :=\n  PowerSeries.coeff 0 (balaDS^[2 * n] f)\n\n/-- Source §1: `N(1) = 0`; for `m > 1`,\n`N(m) = max({v_2(m)} ∪ {⌈v_p(m)/2⌉ : p ∣ m, p odd})`. -/\ndef balaN (m : ℕ) : ℕ :=\n  if m ≤ 1 then 0\n  else max (padicValNat 2 m)\n    ((m.primeFactors.filter (fun p => p ≠ 2)).sup (fun p => (padicValNat p m + 1) / 2))\n\n/-- Source §1: `L(m) = 1` for `m = 1, 2`, `L(m) = φ(m)^2/2` for `m ≥ 3`. -/\ndef balaL (m : ℕ) : ℕ :=\n  if m ≤ 2 then 1 else Nat.totient m ^ 2 / 2\n\n/-- Conclusion of the main theorem for an integer sequence `c`. -/\ndef balaPeriodic (c : ℕ → ℤ) : Prop :=\n  (∀ m : ℕ, 1 ≤ m → ∀ n : ℕ, balaN m ≤ n → c (n + balaL m) ≡ c n [ZMOD (m : ℤ)]) ∧\n  (∀ n : ℕ, (2 : ℤ) ^ n ∣ c n)\n\ndef wishpool_target_prop : Prop :=\n  (∀ f : PowerSeries ℤ, balaPeriodic (balaBS f)) ∧\n  -- In particular: factorial-scaled even coefficients of `C^{2k} = (1+S^2)^k`, `k ∈ ℤ`\n  -- (encoded as `(1+S^2)^k` and `((1+S^2)⁻¹)^k` for `k ∈ ℕ`).\n  (∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n    ∀ k : ℕ, ∀ F ∈ ({(1 + S ^ 2) ^ k, ((1 + S ^ 2)⁻¹) ^ k} : Set (PowerSeries ℚ)),\n      ∃ c : ℕ → ℤ,\n        (∀ n : ℕ, (c n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) F) ∧\n        balaPeriodic c)\n",
+   "target_sha256": "aaeaa592fa2511dcc403a2cc84158f9d2f78d61e11733e968f189c5955dcf608",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aaeaa592fa2511dcc403a2cc84158f9d2f78d61e11733e968f189c5955dcf608",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:04.970103872Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D=(1+s^2)^2\\,d/ds$ on $\\mathbb Z[[s]]$, $b_f(n)=(D^{2n}f)(0)$ (constant coefficient). $N(m)$, $L(m)$ as in the main theorem (c1). $S$: $S(0)=0$, $S'=(1+S^2)^2$ over $\\mathbb Q$; $C^2=1+S^2$, so $C^{2k}=(1+S^2)^k$ for $k\\in\\mathbb Z$.",
+     "domains": "$f\\in\\mathbb Z[[s]]$; $m,n,k\\in\\mathbb N$ (negative exponents via inverses); $S\\in\\mathbb Q[[x]]$; $c:\\mathbb N\\to\\mathbb Z$.",
+     "quantifiers": "For all $f\\in\\mathbb Z[[s]]$: for all $m\\ge1$, all $n\\ge N(m)$, $b_f(n+L(m))\\equiv b_f(n)\\pmod m$, and for all $n$, $2^n\\mid b_f(n)$. For the flow series $S$ and every $k\\in\\mathbb N$ and each $F\\in\\{(1+S^2)^k,(1+S^2)^{-k}\\}$, there is an integer sequence $c$ with $c(n)=(2n)![x^{2n}]F$ satisfying the same two conclusions.",
+     "assumptions": "$f$ has integer coefficients; $S(0)=0$, $S'=(1+S^2)^2$.",
+     "conclusions": "Theorem 1's conclusions (eventual period $L(m)$ from $N(m)$, and $2^n$-divisibility) for every integral formal series observable, and for the factorial-scaled even coefficients of $C^{2k}$, every $k\\in\\mathbb Z$ (positive and negative).",
+     "boundaries": "$k=0$ gives the constant 1 sequence $(1,0,0,\\dots)$; included. Negative $k$ included via $((1+S^2)^{-1})^{|k|}$.",
+     "nonvacuity": "The source and verify.py test $f=(1+s^2)^{-1}$, i.e. $k=-1$, and its $2^n$-divisibility (integral_series_example in checks.json).",
+     "why_useful": "Extends the period theorem beyond polynomial observables, covering negative even powers of C, not posed in the source.",
+     "prerequisites": "Theorem 1 (c1) proof: reduction modulo $(p^r,s^{p^r})$ intertwines $D$; $D^2=2B$ on $\\mathbb Z[[s]]$; $(1+s^2)^k\\in\\mathbb Z[[s]]$; flow identity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Period theorem for integral power-series observables and all even powers of C",
+     "statement": "Let $D=(1+s^2)^2\\,d/ds$ act on $\\mathbb Z[[s]]$ and $b_f(n)=(D^{2n}f)(0)$, with $N(m)$, $L(m)$ as in the main theorem. For every $f\\in\\mathbb Z[[s]]$, every $m\\ge1$ and every $n\\ge N(m)$, $b_f(n+L(m))\\equiv b_f(n)\\pmod m$, and $2^n\\mid b_f(n)$ for all $n$. In particular, with $S(0)=0$, $S'=(1+S^2)^2$ and $C^2=1+S^2$, for every integer $k$ (positive, zero or negative) the numbers $(2n)![x^{2n}]C^{2k}=(2n)![x^{2n}](1+S^2)^k$ are integers satisfying the same two conclusions.",
+     "motivation": "Polynomial observables only cover non-negative powers of $C$. Allowing power series also covers inverse powers such as $(1+s^2)^{-1}$, giving an equally natural family of sequences.",
+     "credit": "Ma and Zhang (this note). It builds on the main theorem, which is itself an alternative proof of Su (2026), Theorem 3.2 and Corollary 3.3.",
+     "contribution": "The proof of the main theorem works verbatim after reducing modulo $(p^r,s^{p^r})$, which intertwines $D$ with its truncation. The identity $D^2=2B$ and the flow identity hold on $\\mathbb Z[[s]]$. Since $(1+s^2)^k\\in\\mathbb Z[[s]]$ for every integer $k$, the even powers of $C$ are covered."
+    },
+    "zh": {
+     "title": "整系数幂级数观测量与 C 的所有偶次幂的周期定理",
+     "statement": "设 $D=(1+s^2)^2\\,d/ds$ 作用于 $\\mathbb Z[[s]]$，$b_f(n)=(D^{2n}f)(0)$，$N(m)$、$L(m)$ 同主定理。则对每个 $f\\in\\mathbb Z[[s]]$、每个 $m\\ge1$ 及每个 $n\\ge N(m)$，$b_f(n+L(m))\\equiv b_f(n)\\pmod m$，并且对所有 $n$ 有 $2^n\\mid b_f(n)$。特别地，设 $S(0)=0$，$S'=(1+S^2)^2$，$C^2=1+S^2$，则对每个整数 $k$（正、零或负），数 $(2n)![x^{2n}]C^{2k}=(2n)![x^{2n}](1+S^2)^k$ 都是整数且满足同样的两个结论。",
+     "motivation": "多项式观测量只覆盖 $C$ 的非负次幂。允许幂级数后，也涵盖 $(1+s^2)^{-1}$ 这样的负幂，得到同样自然的一族序列。",
+     "credit": "马浩博与张文林（本文）。它建立在主定理之上，而主定理本身是 Su（2026）定理 3.2 与推论 3.3 的另一证明。",
+     "contribution": "在模 $(p^r,s^{p^r})$ 下约化后，$D$ 与其截断算子相交织，主定理的证明可原样进行。恒等式 $D^2=2B$ 与流恒等式在 $\\mathbb Z[[s]]$ 上仍成立。由于对每个整数 $k$ 有 $(1+s^2)^k\\in\\mathbb Z[[s]]$，$C$ 的偶次幂被涵盖。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short extension once the main theorem and its proof are understood.",
+     "zh": "理解主定理及其证明之后，它只是一个简短的推广。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-de5a3634be06cf87161f50e1"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-f652720cdc43a0e0e0791f11"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 1 says Theorem 1 holds for f∈ℤ[[s]]; the Lean `balaPeriodic (balaBS f)` bundles the period-L(m)-from-N(m) congruence and 2^n | b_f(n), with D=(1+X^2)^2·d/ds on ℤ⟦X⟧ and evaluation at 0 as `coeff 0`. The 'in particular' clause for C^{2k}, k∈ℤ, is encoded via C^2=1+S^2 as F∈{(1+S^2)^k, ((1+S^2)⁻¹)^k} for k∈ℕ, covering all integer k including negatives, with integrality expressed by an integer sequence c matching (2n)!·coeff_{2n}F; this is exactly b_{(1+s^2)^k}(n) and so the source's claim, neither weaker nor stronger."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "3252ad629e5862dd2d83502b74b931960db9e2504ecbeaf056fbe9e516c89fb7",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "97eb45dc973e876c178e6496b7816878ae4cac5ba40026cd113bc2d27370cd25",
+    "audit_sha256": "bb64360962341d6fbad162659a21c9c24e488720a8e36c9ea2119c3535183aa9"
+   }
+  },
+  {
+   "id": "direct-f652720cdc43a0e0e0791f11",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 3770..3985 sha256 4948e8df75305ddccad81e6bf78109872e5939258f798e237afb242947178f1e"
+   },
+   "lean": "import Mathlib\n\n-- Lemma 1 (lifting lemma). An endomorphism of a finite free `ℤ/p^rℤ`-module of rank `k`\n-- is encoded by its matrix in a basis: `A : Matrix (Fin k) (Fin k) (ZMod (p^r))`.\n-- \"`A(A^T - I)` is divisible by `p`\" means `A(A^T - I) = p • B` for some endomorphism `B`.\ndef wishpool_target_prop : Prop :=\n  ∀ p r T k : ℕ, p.Prime → 1 ≤ r → 1 ≤ T →\n    ∀ A : Matrix (Fin k) (Fin k) (ZMod (p ^ r)),\n      (∃ B : Matrix (Fin k) (Fin k) (ZMod (p ^ r)), A * (A ^ T - 1) = (p : ZMod (p ^ r)) • B) →\n        A ^ r * (A ^ (T * p ^ (r - 1)) - 1) = 0\n",
+   "target_sha256": "3484885abef278ec04679a74e5f1ed64eb8e82dad73f7d002438e02c298fae5c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3484885abef278ec04679a74e5f1ed64eb8e82dad73f7d002438e02c298fae5c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:15.095417442Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "None beyond standard: an endomorphism of a finite free $\\mathbb Z/p^r$-module; \"divisible by $p$\" means equal to $p$ times some endomorphism.",
+     "domains": "$p$ prime, $r\\ge1$, $T\\ge1$ natural numbers; module rank $k\\in\\mathbb N$; $A$ a $k\\times k$ matrix over $\\mathbb Z/p^r$.",
+     "quantifiers": "For all $p,r,T,k$ with the side conditions and all $A$: if there is $B$ with $A(A^T-I)=pB$ then $A^r(A^{Tp^{r-1}}-I)=0$.",
+     "assumptions": "$p$ prime, $r\\ge1$, $T\\ge1$, $A(A^T-I)\\in p\\,\\mathrm{End}$.",
+     "conclusions": "$A^r(A^{Tp^{r-1}}-I)=0$.",
+     "boundaries": "$r=1$ included (then $A(A^T-I)=0$). Rank 0 trivially included.",
+     "nonvacuity": "Applied in the source to the matrix of $D$ on $R=(\\mathbb Z/p^r)[s]/(s^{p^r})$ with $T=(p-1)^2p^{r-1}$; also e.g. $A=I$ satisfies the hypothesis.",
+     "why_useful": "Lifts a period valid modulo $p$ (after one step) to modulo $p^r$ (after $r$ steps), giving the explicit onset in the main theorem; replaces Su's idempotent lifting.",
+     "prerequisites": "Binomial theorem; $v_p\\binom{M}{j}\\ge r-1-v_p(j)$ for $M=p^{r-1}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Binomial lifting lemma for matrices modulo prime powers",
+     "statement": "Let $p$ be a prime, $r\\ge1$, $T\\ge1$, and let $A$ be an endomorphism of a finite free $\\mathbb Z/p^r\\mathbb Z$-module (equivalently a square matrix over $\\mathbb Z/p^r$). If $A(A^T-I)$ is divisible by $p$, i.e. equals $p$ times some endomorphism, then $A^r\\bigl(A^{Tp^{r-1}}-I\\bigr)=0$.",
+     "motivation": "A relation valid modulo $p$ (a period after one step) is needed at modulus $p^r$. This lemma lifts it and costs only $r$ extra steps, which is what gives the explicit onset in the main theorem.",
+     "credit": "Ma and Zhang (this note). It replaces the idempotent lifting used in Su's proof.",
+     "contribution": "Write $A^T=I+E$ with $AE=pB$. Expand $(I+E)^{p^{r-1}}$ by the binomial theorem after multiplying by $A^r$. Use $v_p\\binom{p^{r-1}}{j}\\ge r-1-v_p(j)$ to show each term is divisible by $p^r$ and so vanishes. The case $r=1$ is the hypothesis itself."
+    },
+    "zh": {
+     "title": "素数幂模下矩阵的二项式提升引理",
+     "statement": "设 $p$ 为素数，$r\\ge1$，$T\\ge1$，$A$ 为有限自由 $\\mathbb Z/p^r\\mathbb Z$-模的自同态（等价于 $\\mathbb Z/p^r$ 上的方阵）。若 $A(A^T-I)$ 可被 $p$ 整除，即等于 $p$ 乘某个自同态，则 $A^r\\bigl(A^{Tp^{r-1}}-I\\bigr)=0$。",
+     "motivation": "模 $p$ 成立的关系（一步后即为周期）需要在模 $p^r$ 下使用。该引理将其提升，仅多付出 $r$ 步，这正是主定理中显式起始点的来源。",
+     "credit": "马浩博与张文林（本文）。它取代了 Su 证明中使用的幂等元提升。",
+     "contribution": "记 $A^T=I+E$，$AE=pB$。乘以 $A^r$ 后对 $(I+E)^{p^{r-1}}$ 用二项式展开。利用 $v_p\\binom{p^{r-1}}{j}\\ge r-1-v_p(j)$ 说明每一项都被 $p^r$ 整除从而为零。$r=1$ 的情形即为假设本身。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained piece of linear algebra and elementary number theory with no sequence or flow background needed.",
+     "zh": "它是自包含的线性代数与初等数论结果，无需序列或流的背景知识。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A finite free ℤ/p^r-module endomorphism is faithfully encoded, after choosing a basis, by a k×k matrix over `ZMod (p^r)` with k arbitrary; 'divisible by p' is `∃ B, A * (A ^ T - 1) = (p : ZMod (p ^ r)) • B`. Hypotheses p prime, r≥1, T≥1 match the source, `r - 1` is not truncated because r≥1, and the conclusion `A ^ r * (A ^ (T * p ^ (r - 1)) - 1) = 0` is exactly Lemma 1."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "6fda7c072500e71dcf609b6c6b26061d77aee2fcbd914de4e18e1ac7526216d0",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "834e74290f69a2cc8e48211b5000245662496620e7329c11dd9c99c3e11eff8c",
+    "audit_sha256": "249c79b9470716b40dd495f4093310c31e7b662a70ee813546155ee13ce8c1e6"
+   }
+  },
+  {
+   "id": "direct-82646d537143f945820c0466",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 8478..8727 sha256 a646b87c285df8c3ac9e9a0393da7a620da2b589b7f6a13fc4b916a4e7bbd901"
+   },
+   "lean": "import Mathlib\n\n/-- `sec^2(z) = 1 / cos(z)^2` as a formal power series over `ℚ`. -/\nnoncomputable def secSq : PowerSeries ℚ := ((PowerSeries.cos ℚ) ^ 2)⁻¹\n\n/-- Corollary 2: `f_0 = 1`, `f_{j+1} = (sec^2(z) f_j)'`. -/\nnoncomputable def balaF (j : ℕ) : PowerSeries ℚ :=\n  (fun g : PowerSeries ℚ => PowerSeries.derivative (R := ℚ) (secSq * g))^[j] 1\n\n/-- Corollary 2: `h_0 = q`, `h_{j+1} = (q h_j)'`, where `q = (1-z^2)^{-1/2}`. -/\nnoncomputable def balaH (q : PowerSeries ℚ) (j : ℕ) : PowerSeries ℚ :=\n  (fun g : PowerSeries ℚ => PowerSeries.derivative (R := ℚ) (q * g))^[j] q\n\ndef wishpool_target_prop : Prop :=\n  ∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n  -- `q = (1-z^2)^{-1/2}`: the series with `q(0) = 1` and `q^2 (1 - z^2) = 1`\n  ∀ q : PowerSeries ℚ, PowerSeries.coeff 0 q = 1 → q ^ 2 * (1 - PowerSeries.X ^ 2) = 1 →\n    ∀ n : ℕ,\n      PowerSeries.coeff 0 (balaF (2 * n)) =\n          ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (1 + S ^ 2) ∧\n      PowerSeries.coeff 0 (balaH q (2 * n)) =\n          ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (1 + S ^ 2)\n",
+   "target_sha256": "8395e56100c18c5b7d46a19f21990de4e1ccb7fc8f7f70cf0892f3523d45284c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8395e56100c18c5b7d46a19f21990de4e1ccb7fc8f7f70cf0892f3523d45284c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:24.423092315Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal power series in $z$ over $\\mathbb Q$. $\\sec^2 z=1/\\cos^2 z$. $q=(1-z^2)^{-1/2}$ is the series with $q(0)=1$ and $q^2(1-z^2)=1$. $f_0=1$, $f_{j+1}=(\\sec^2(z)f_j)'$; $h_0=q$, $h_{j+1}=(q h_j)'$. $a_n=(2n)![x^{2n}]C^2=(2n)![x^{2n}](1+S^2)$ with $S(0)=0$, $S'=(1+S^2)^2$.",
+     "domains": "$n\\in\\mathbb N$; series in $\\mathbb Q[[z]]$.",
+     "quantifiers": "For the flow series $S$, the series $q$, and all $n\\ge0$: $f_{2n}(0)=a_n$ and $h_{2n}(0)=a_n$.",
+     "assumptions": "Defining equations of $S$ and $q$ only.",
+     "conclusions": "$f_{2n}(0)=h_{2n}(0)=a_n$ for all $n\\ge0$.",
+     "boundaries": "$n=0$ included: $f_0(0)=h_0(0)=1=a_0$.",
+     "nonvacuity": "$S$ and $q$ exist uniquely (coefficient recursion; $q=\\sum\\binom{2k}{k}4^{-k}z^{2k}$); verify.py compares both formulas with A281183 for $n\\le12$.",
+     "why_useful": "Confirms at every index the derivative formulas recorded in OEIS A281183, previously only checked numerically.",
+     "prerequisites": "Inverse-flow method (Bala, The method of Graves, Corollary 1): for $E=q\\,d/dz$, $((d/dz\\circ q)^jv)(0)=j![x^j](q(T)v(T))$ when $T'=q(T)$; $S=\\tan T$ and $T=S/C$ substitutions; flow identity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bala's secant-square and inverse-square-root derivative formulas hold at every index",
+     "statement": "Work with formal power series over $\\mathbb Q$. Let $f_0=1$ and $f_{j+1}=(\\sec^2(z)\\,f_j)'$, where $\\sec^2 z=1/\\cos^2 z$. Let $q=(1-z^2)^{-1/2}$ be the series with $q(0)=1$ and $q^2(1-z^2)=1$, and let $h_0=q$, $h_{j+1}=(q\\,h_j)'$. With $S(0)=0$, $S'=(1+S^2)^2$ and $a_n=(2n)![x^{2n}](1+S^2)$ (the A281183 sequence), we have $f_{2n}(0)=h_{2n}(0)=a_n$ for all $n\\ge0$.",
+     "motivation": "Bala recorded these two nested-derivative formulas in the OEIS entry A281183, supported only by numerical checks. They give a closed description of the sequence by repeated differentiation.",
+     "credit": "Ma and Zhang (this note), applying Peter Bala's inverse-flow method (The method of Graves). The formulas were posed by Bala in OEIS A281183 (22 Dec 2025 and 9 Jan 2026).",
+     "contribution": "The inverse-flow method converts iterated applications of $d/dz\\circ q$ into coefficients $j![x^j]\\,q(T)v(T)$ of a composition with the flow $T'=q(T)$. The substitutions $S=\\tan T$ and $T=S/C$ then identify the resulting series with $1+S^2$, so the flow identity gives $a_n$ at even indices."
+    },
+    "zh": {
+     "title": "Bala 的正割平方与逆平方根嵌套导数公式在所有指标上成立",
+     "statement": "在 $\\mathbb Q$ 上的形式幂级数中，令 $f_0=1$，$f_{j+1}=(\\sec^2(z)\\,f_j)'$，其中 $\\sec^2 z=1/\\cos^2 z$。令 $q=(1-z^2)^{-1/2}$ 为满足 $q(0)=1$ 且 $q^2(1-z^2)=1$ 的级数，并令 $h_0=q$，$h_{j+1}=(q\\,h_j)'$。设 $S(0)=0$，$S'=(1+S^2)^2$，$a_n=(2n)![x^{2n}](1+S^2)$（即 A281183 序列），则对所有 $n\\ge0$ 有 $f_{2n}(0)=h_{2n}(0)=a_n$。",
+     "motivation": "Bala 在 OEIS 条目 A281183 中记录了这两个嵌套导数公式，此前只有数值验证。它们用反复求导给出该序列的封闭描述。",
+     "credit": "马浩博与张文林（本文），应用了 Peter Bala 的逆流方法（The method of Graves）。这些公式由 Bala 在 OEIS A281183 中提出（2025 年 12 月 22 日与 2026 年 1 月 9 日）。",
+     "contribution": "逆流方法把 $d/dz\\circ q$ 的迭代作用转化为与流 $T'=q(T)$ 复合后的系数 $j![x^j]\\,q(T)v(T)$。再用代换 $S=\\tan T$ 与 $T=S/C$ 把所得级数识别为 $1+S^2$，于是由流恒等式得到偶指标处的 $a_n$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs the inverse-flow method as background but is independent of the congruence machinery.",
+     "zh": "它需要逆流方法作背景，但与同余部分相互独立。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "sec^2 z is ((PowerSeries.cos ℚ)^2)⁻¹, which is well defined since cos has constant term 1, and (1-z^2)^{-1/2} is uniquely characterized by q(0)=1 and q^2(1-z^2)=1. The recursions f_0=1, f_{j+1}=(sec^2·f_j)' and h_0=q, h_{j+1}=(q·h_j)' are exactly the source's, and the conclusion asserts f_{2n}(0)=h_{2n}(0)=(2n)!·[x^{2n}](1+S^2)=a_n for every n≥0, as Corollary 2 states."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "b5779bc39555d86d2a8cdfd9f9c8c4d685c76d30accb5ae0f13a62216ff90366",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "9a56f746be6fa729a10f13ef9bca5cb4680f2c1525aeba743e5ca110f126f858",
+    "audit_sha256": "8f291e98b18357337c3bf788184393738b293d68ffa9afe5e325f17b4697cb14"
+   }
+  },
+  {
+   "id": "direct-a419363410933af55c5db4cd",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 8106..8191 sha256 ad98f8b48cc4a7f1df887c3dee66a86f74ffd9111885582477e58c8857d6356b; quote_2: bytes 8261..8402 sha256 828b7a9a057a0a9dd78d89b97adb0769ad1e5e40df66954da6b0ed56fa8d9960"
+   },
+   "lean": "import Mathlib\n\n/-- Bala's 22 Dec 2025 formula (source §3): `g_0 = 1`, `g_{j+1} = u (u g_j)'`, `u = 1 + s^2`. -/\nnoncomputable def balaG (j : ℕ) : Polynomial ℚ :=\n  (fun g : Polynomial ℚ =>\n    (1 + Polynomial.X ^ 2) * Polynomial.derivative ((1 + Polynomial.X ^ 2) * g))^[j] 1\n\ndef wishpool_target_prop : Prop :=\n  ∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n    ∀ n : ℕ, (balaG (2 * n)).eval 0 =\n      ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (1 + S ^ 2)\n",
+   "target_sha256": "f066af027687a1baa2fbc43331f30f816eacc678468e4a660595168ebad4a4ba",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f066af027687a1baa2fbc43331f30f816eacc678468e4a660595168ebad4a4ba",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:35.169194109Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$u=1+s^2$; $g_0=1$, $g_{j+1}=u\\,(u g_j)'$ (polynomials in $s$); $a_n=(2n)![x^{2n}](1+S^2)$ with $S(0)=0$, $S'=(1+S^2)^2$.",
+     "domains": "$n\\in\\mathbb N$; $g_j\\in\\mathbb Q[s]$ (in fact integral).",
+     "quantifiers": "For the flow series $S$ and all $n\\ge0$: $g_{2n}(0)=a_n$.",
+     "assumptions": "Defining equations of $S$.",
+     "conclusions": "$g_{2n}(0)=a_n$ for every $n\\ge0$.",
+     "boundaries": "$n=0$: $g_0(0)=1=a_0$, included.",
+     "nonvacuity": "$S$ exists; verify.py compares the nested formula with A281183 for $n\\le96$ modulo $m\\le32$.",
+     "why_useful": "Proves the tentative formula Bala recorded in OEIS A281183 at all indices.",
+     "prerequisites": "Conjugation $L=u^{-1}Du$; flow identity $(D^jf)(0)=j![x^j]f(S)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bala's nested-derivative identity $g_{2n}(0)=a_n$",
+     "statement": "Let $u=1+s^2$, $g_0=1$ and $g_{j+1}=u\\,(u\\,g_j)'$, polynomials in $s$. With $S(0)=0$, $S'=(1+S^2)^2$ and $a_n=(2n)![x^{2n}](1+S^2)$, we have $g_{2n}(0)=a_n$ for every $n\\ge0$.",
+     "motivation": "Bala recorded this tentative formula in OEIS A281183. It makes the integrality of $a_n$ visible, since the $g_j$ are integral polynomials.",
+     "credit": "Proved by conjugation in this note (Ma and Zhang). It was previously proved by Lien-Hung Su (2026), Proposition 3.5. The formula was posed by Peter Bala (22 Dec 2025).",
+     "contribution": "The operator $g\\mapsto u(ug)'$ is the conjugation $u^{-1}Du$ of $D=u^2\\,d/ds$, so $g_j=u^{-1}D^ju$. The flow identity $(D^jf)(0)=j![x^j]f(S)$ with $f=u$ and $u(0)=1$ gives $g_{2n}(0)=(2n)![x^{2n}](1+S^2)=a_n$."
+    },
+    "zh": {
+     "title": "Bala 的嵌套导数恒等式 $g_{2n}(0)=a_n$",
+     "statement": "令 $u=1+s^2$，$g_0=1$，$g_{j+1}=u\\,(u\\,g_j)'$（均为 $s$ 的多项式）。设 $S(0)=0$，$S'=(1+S^2)^2$，$a_n=(2n)![x^{2n}](1+S^2)$，则对每个 $n\\ge0$ 有 $g_{2n}(0)=a_n$。",
+     "motivation": "Bala 在 OEIS A281183 中记录了这个暂定公式。由于 $g_j$ 是整系数多项式，它使 $a_n$ 的整性一目了然。",
+     "credit": "本文（马浩博与张文林）用共轭方法证明。此前已由 Lien-Hung Su（2026）在命题 3.5 中证明。该公式由 Peter Bala 提出（2025 年 12 月 22 日）。",
+     "contribution": "算子 $g\\mapsto u(ug)'$ 是 $D=u^2\\,d/ds$ 的共轭 $u^{-1}Du$，因此 $g_j=u^{-1}D^ju$。取 $f=u$ 并利用 $u(0)=1$，由流恒等式 $(D^jf)(0)=j![x^j]f(S)$ 得 $g_{2n}(0)=(2n)![x^{2n}](1+S^2)=a_n$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The proof is a short conjugation computation plus the flow identity, so it is the most approachable entry point.",
+     "zh": "证明只是一次简短的共轭计算加上流恒等式，是最容易入手的切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "g_0=1, g_{j+1}=u·(u·g_j)' with u=1+X^2 over ℚ[X] is Bala's 22 Dec 2025 recursion as given in the paper, and the conclusion g_{2n}(0)=a_n for all n≥0 is the all-index identity proved in the paragraph before Corollary 2. This is not a numbered claim, but it is a proved statement that the paper explicitly lists in its coverage table, so including it is appropriate."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "cc6d7d61ffc63a082f92a0a498d36b65a8fc8ce374646654ddbe2dedd6830106",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "6240416098543abf59bbe9a9704699e2177162c4dce1c2ad991955af7e4cd057",
+    "audit_sha256": "28bda704619407c4446f703f42fb70543b7716fc88479cd4c69ef52d09458b74"
+   }
+  },
+  {
+   "id": "direct-fa5d03efd04d9b9a1d23e612",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 9314..9397 sha256 7fa76e5b4932c7a2a10f742e65583e9a1e2d4c43c870d3971ffe1a2c29b215f9; quote_2: bytes 5689..5828 sha256 a02a48d894c03300e7903eb037594e1ed4f6b63c6826e47ecde8e9311facd7de"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `D = u(s)^2 d/ds` with `u(s) = 1 + s^2`, acting on `ℤ[s]`. -/\nnoncomputable def balaD (f : Polynomial ℤ) : Polynomial ℤ :=\n  (1 + Polynomial.X ^ 2) ^ 2 * Polynomial.derivative f\n\n/-- Source §1: `b_f(n) = (D^{2n} f)(0)`. -/\nnoncomputable def balaB (f : Polynomial ℤ) (n : ℕ) : ℤ :=\n  (balaD^[2 * n] f).eval 0\n\n-- Source §3 (modulus-11 paragraph, `r = 1`): for an odd prime `p`, `h = (p-1)/2`,\n-- `γ_p = (-1)^h (h+1)` in `𝔽_p`, and `b_f(n + h) ≡ γ_p b_f(n) (mod p)` for `n ≥ 1`.\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, p.Prime → p ≠ 2 → ∀ f : Polynomial ℤ, ∀ n : ℕ, 1 ≤ n →\n    ((balaB f (n + (p - 1) / 2) : ℤ) : ZMod p) =\n      ((-1 : ZMod p) ^ ((p - 1) / 2) * (((p - 1) / 2 : ℕ) + 1 : ZMod p)) *\n        ((balaB f n : ℤ) : ZMod p)\n",
+   "target_sha256": "087dd03d99f4495d9cee05f793203cdf8c2faae74b0057fbb467afe520955dad",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "087dd03d99f4495d9cee05f793203cdf8c2faae74b0057fbb467afe520955dad",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:47.966886332Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$D=(1+s^2)^2d/ds$ on $\\mathbb Z[s]$, $b_f(n)=(D^{2n}f)(0)$; for odd prime $p$, $h=(p-1)/2$ and $\\gamma_p=(-1)^h(h+1)\\in\\mathbb F_p$.",
+     "domains": "$p$ odd prime; $f\\in\\mathbb Z[s]$; $n\\ge1$ natural.",
+     "quantifiers": "For all odd primes $p$, all $f$, all $n\\ge1$.",
+     "assumptions": "$p$ prime, $p\\ne2$, $n\\ge1$.",
+     "conclusions": "$b_f(n+(p-1)/2)\\equiv\\gamma_p\\,b_f(n)\\pmod p$.",
+     "boundaries": "$n=0$ excluded (source states $n\\ge1$).",
+     "nonvacuity": "For $p=11$, $\\gamma_{11}=5$, and A281183 satisfies $a_{n+5}\\equiv5a_n\\pmod{11}$ (verify.py checks $1\\le n\\le95$); $p=3$: $a=1,2,32,1376$ gives $a_{n+1}\\equiv a_n$ for $n\\ge1$.",
+     "why_useful": "Gives geometric residue columns (Bala's mod-11 example with ratio 5) and, via CRT, the squarefree row law $b_f(n+H)=c_mb_f(n)$.",
+     "prerequisites": "$D^p=\\lambda D$ on $\\mathbb F_p[s]/(s^p)$ with $\\lambda(0)=b_{p-1}$ (Su, Theorem 2.2 argument), Wilson's theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Geometric column relation modulo an odd prime",
+     "statement": "Let $D=(1+s^2)^2\\,d/ds$ on $\\mathbb Z[s]$ and $b_f(n)=(D^{2n}f)(0)$. For an odd prime $p$ put $h=(p-1)/2$ and $\\gamma_p=(-1)^h(h+1)\\in\\mathbb F_p$. Then for every $f\\in\\mathbb Z[s]$ and every $n\\ge1$, $b_f(n+(p-1)/2)\\equiv\\gamma_p\\,b_f(n)\\pmod p$.",
+     "motivation": "It explains residue columns that grow geometrically, such as Bala's mod-11 example with ratio 5. By the Chinese remainder theorem it also gives a row law for squarefree moduli.",
+     "credit": "Ma and Zhang (this note). The scalar calculation follows Su's characteristic-$p$ argument (Su 2026, Theorem 2.2). Su's Propositions 3.4 and 3.6 give the same mod-11 conclusion.",
+     "contribution": "On $\\mathbb F_p[s]/(s^p)$ one has $D^p=\\lambda D$ with $\\lambda(0)=b_{p-1}$. Wilson's theorem evaluates this scalar as $(-1)^h(h+1)=(-1)^h/2\\ne0$ in $\\mathbb F_p$. Applying $D^p=\\lambda D$ to $f$ and evaluating at $0$ gives the stated relation for $n\\ge1$."
+    },
+    "zh": {
+     "title": "奇素数模下的等比列关系",
+     "statement": "设 $D=(1+s^2)^2\\,d/ds$ 作用于 $\\mathbb Z[s]$，$b_f(n)=(D^{2n}f)(0)$。对奇素数 $p$，令 $h=(p-1)/2$，$\\gamma_p=(-1)^h(h+1)\\in\\mathbb F_p$。则对每个 $f\\in\\mathbb Z[s]$ 及每个 $n\\ge1$，有 $b_f(n+(p-1)/2)\\equiv\\gamma_p\\,b_f(n)\\pmod p$。",
+     "motivation": "它解释了按等比增长的剩余列，例如 Bala 的模 11 例子（公比 5）。结合中国剩余定理，还给出无平方因子模数的行规律。",
+     "credit": "马浩博与张文林（本文）。标量的计算沿用 Su 的特征 $p$ 论证（Su 2026，定理 2.2）。Su 的命题 3.4 与 3.6 给出同样的模 11 结论。",
+     "contribution": "在 $\\mathbb F_p[s]/(s^p)$ 上有 $D^p=\\lambda D$，$\\lambda(0)=b_{p-1}$。由 Wilson 定理，该标量在 $\\mathbb F_p$ 中等于 $(-1)^h(h+1)=(-1)^h/2\\ne0$。将 $D^p=\\lambda D$ 作用于 $f$ 并在 $0$ 处取值，即得 $n\\ge1$ 时的关系。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a concrete mod-$p$ statement that is a stepping stone to the main theorem.",
+     "zh": "这是一个具体的模 $p$ 命题，是通向主定理的台阶。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For an odd prime p, the Lean states b_f(n+(p-1)/2) ≡ γ_p·b_f(n) in ZMod p for n≥1, where γ_p=(-1)^h(h+1), h=(p-1)/2 (exact since p is odd). This matches the source's equation (gamma) and the r=1 displayed relation, including the boundary n≥1 (it can fail at n=0, since the relation comes from D^{j+p-1}=λD^j for j≥1). As a sanity check, p=3 gives γ=1 and a=1,2,32,1376 is constant mod 3 from n=1."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "2263803db05a7af02040a4bd511a95859a52365c821cefc4519ea77ea7b6a425",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "83d2fdbcf4bed7b92fe920d044e2c2d55c25ef107680b0679afab0ababd7d3ba",
+    "audit_sha256": "93cb33aa24787b4aa81fd528c4d9eda54783eadfc29e5ee71585a7f67c5bde71"
+   }
+  },
+  {
+   "id": "direct-b12b43a9a1ba38b4ffa4c540",
+   "candidate": "c7",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 10419..10891 sha256 e482b1d24365312ff9401d4f51bd16eefe25a17b5c74b43f775b3ca09069cf19"
+   },
+   "lean": "import Mathlib\n\n/-- Source §1: `D = u(s)^2 d/ds` with `u(s) = 1 + s^2`, acting on `ℤ[s]`. -/\nnoncomputable def balaD (f : Polynomial ℤ) : Polynomial ℤ :=\n  (1 + Polynomial.X ^ 2) ^ 2 * Polynomial.derivative f\n\n/-- Source §1: `b_f(n) = (D^{2n} f)(0)`. -/\nnoncomputable def balaB (f : Polynomial ℤ) (n : ℕ) : ℤ :=\n  (balaD^[2 * n] f).eval 0\n\n/-- Source §1: `N(1) = 0`; for `m > 1`,\n`N(m) = max({v_2(m)} ∪ {⌈v_p(m)/2⌉ : p ∣ m, p odd})`. -/\ndef balaN (m : ℕ) : ℕ :=\n  if m ≤ 1 then 0\n  else max (padicValNat 2 m)\n    ((m.primeFactors.filter (fun p => p ≠ 2)).sup (fun p => (padicValNat p m + 1) / 2))\n\n/-- Source §1: `L(m) = 1` for `m = 1, 2`, `L(m) = φ(m)^2/2` for `m ≥ 3`. -/\ndef balaL (m : ℕ) : ℕ :=\n  if m ≤ 2 then 1 else Nat.totient m ^ 2 / 2\n\n/-- Corollary 3: `R(m) = max_{p ∣ m} v_p(m)` for `m > 1`, `R(1) = 0`. -/\ndef balaR (m : ℕ) : ℕ :=\n  m.primeFactors.sup (fun p => padicValNat p m)\n\ndef wishpool_target_prop : Prop :=\n  ∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n  ∀ C : PowerSeries ℚ, PowerSeries.coeff 0 C = 1 → C ^ 2 = 1 + S ^ 2 →\n    -- A281180: `s_n = (2n-1)! [x^{2n-1}] S` (offset 1) equals `b_{u^2}(n-1)`, period `L(m)` from `N(m)+1`\n    (∀ n : ℕ, 1 ≤ n →\n      ((2 * n - 1).factorial : ℚ) * PowerSeries.coeff (2 * n - 1) S =\n        (balaB ((1 + Polynomial.X ^ 2) ^ 2) (n - 1) : ℚ)) ∧\n    (∀ m : ℕ, 1 ≤ m → ∀ n : ℕ, balaN m + 1 ≤ n →\n      balaB ((1 + Polynomial.X ^ 2) ^ 2) (n + balaL m - 1) ≡\n        balaB ((1 + Polynomial.X ^ 2) ^ 2) (n - 1) [ZMOD (m : ℤ)]) ∧\n    -- A281182: `t_j = j! [x^j] (C + S)`\n    (∃ t : ℕ → ℤ,\n      (∀ j : ℕ, (t j : ℚ) = (j.factorial : ℚ) * PowerSeries.coeff j (C + S)) ∧\n      (∀ m : ℕ, 3 ≤ m → ∀ j : ℕ, 2 * balaR m ≤ j →\n        t (j + Nat.totient m ^ 2) ≡ t j [ZMOD (m : ℤ)]) ∧\n      -- least eventual period modulo 2 is 2\n      (∃ N : ℕ, ∀ j : ℕ, N ≤ j → t (j + 2) ≡ t j [ZMOD 2]) ∧\n      ¬ (∃ N : ℕ, ∀ j : ℕ, N ≤ j → t (j + 1) ≡ t j [ZMOD 2]))\n",
+   "target_sha256": "167daf4252841d387997944e74b98c9f5ee7a9a6530d08c598b973ce4d2fca89",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "167daf4252841d387997944e74b98c9f5ee7a9a6530d08c598b973ce4d2fca89",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:21:59.566213769Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S$: $S(0)=0$, $S'=(1+S^2)^2$; $C$: $C(0)=1$, $C^2=1+S^2$. A281180: $s_n=(2n-1)![x^{2n-1}]S$, $n\\ge1$. A281182: $t_j=j![x^j](C+S)$. $b_f$, $N$, $L$ as in c1. $R(m)=\\max_{p\\mid m}v_p(m)$ for $m>1$, $R(1)=0$.",
+     "domains": "$n,j,m\\in\\mathbb N$; $t:\\mathbb N\\to\\mathbb Z$.",
+     "quantifiers": "(a) For all $n\\ge1$: $s_n=b_{u^2}(n-1)$. (b) For all $m\\ge1$ and $n\\ge N(m)+1$: $s_{n+L(m)}\\equiv s_n\\pmod m$. (c) There is an integer sequence $t$ equal to $j![x^j](C+S)$ such that for all $m\\ge3$, $j\\ge2R(m)$: $t_{j+\\varphi(m)^2}\\equiv t_j\\pmod m$; and modulo 2 the least eventual period is 2.",
+     "assumptions": "Defining equations of $S$, $C$; $m\\ge1$ resp. $m\\ge3$.",
+     "conclusions": "As in quantifiers; 'least eventual period 2 mod 2' means $t$ is eventually 2-periodic mod 2 but not eventually 1-periodic (constant) mod 2.",
+     "boundaries": "$m=1,2$ excluded for $t$ (the all-modulus extension fails at $m=2$, as the source notes). Onsets $N(m)+1$, $2R(m)$ included.",
+     "nonvacuity": "$S$, $C$ exist; e.g. $s_1=1$, $s_2=4$; verify.py checks A281180 periods for $m\\le60$ and parity of the interleaved sequence for indices $\\le48$.",
+     "why_useful": "Transfers the period theorem to the companion sequence A281180 and to the interleaved sequence A281182 (not posed in the source), and identifies exactly where the totient-square pattern fails.",
+     "prerequisites": "Theorem 1 (c1); flow identity; Su (2026) Theorem 3.2 for A281181 (cited, onset $R(m)$); Manyama's recurrence in A281181 for the parity argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Periods for the companion sequences A281180 and A281182",
+     "statement": "Let $S(0)=0$, $S'=(1+S^2)^2$, $C(0)=1$, $C^2=1+S^2$, and $u=1+s^2$. (a) For A281180, $s_n=(2n-1)![x^{2n-1}]S$ for $n\\ge1$, one has $s_n=b_{u^2}(n-1)$. (b) For every $m\\ge1$ and $n\\ge N(m)+1$, $s_{n+L(m)}\\equiv s_n\\pmod m$. (c) For A281182, $t_j=j![x^j](C+S)$, the $t_j$ are integers, and for every $m\\ge3$ and $j\\ge2R(m)$, $t_{j+\\varphi(m)^2}\\equiv t_j\\pmod m$, where $R(1)=0$ and $R(m)=\\max_{p\\mid m}v_p(m)$ for $m>1$. Modulo $2$ the least eventual period of $t$ is $2$, i.e. it is eventually 2-periodic but not eventually constant mod 2. Here $b_f$, $N$, $L$ are as in the main theorem.",
+     "motivation": "The same totient-square period phenomenon is observed for the neighbouring OEIS sequences A281180 and A281182, which come from the same flow. It is also worth knowing where the pattern breaks, namely at modulus 2 for A281182.",
+     "credit": "Ma and Zhang (this note). The A281180 conclusion is already in Su (2026), Corollary 3.3. The A281182 part uses Su's Theorem 3.2 for A281181 and Seiichi Manyama's recurrence.",
+     "contribution": "Since $S'=C^4=u(S)^2$, one gets $s_n=b_{u^2}(n-1)$, so the main theorem applies with onset shifted by one. For $t_j$ the even terms come from A281181, whose period is known from Su's theorem. The odd terms are handled through that sequence and Manyama's recurrence. A parity argument shows the mod-2 period cannot be $1$."
+    },
+    "zh": {
+     "title": "伴随序列 A281180 与 A281182 的周期",
+     "statement": "设 $S(0)=0$，$S'=(1+S^2)^2$，$C(0)=1$，$C^2=1+S^2$，$u=1+s^2$。(a) 对 A281180，即 $s_n=(2n-1)![x^{2n-1}]S$（$n\\ge1$），有 $s_n=b_{u^2}(n-1)$。(b) 对每个 $m\\ge1$ 及 $n\\ge N(m)+1$，$s_{n+L(m)}\\equiv s_n\\pmod m$。(c) 对 A281182，即 $t_j=j![x^j](C+S)$，$t_j$ 为整数，且对每个 $m\\ge3$ 及 $j\\ge2R(m)$ 有 $t_{j+\\varphi(m)^2}\\equiv t_j\\pmod m$，其中 $R(1)=0$，$m>1$ 时 $R(m)=\\max_{p\\mid m}v_p(m)$。模 $2$ 时 $t$ 的最小最终周期为 $2$，即最终以 2 为周期但模 2 下最终不为常数。这里 $b_f$、$N$、$L$ 同主定理。",
+     "motivation": "来自同一流的相邻 OEIS 序列 A281180 与 A281182 也观察到同样的欧拉函数平方周期现象。同样值得了解该规律在何处失效，即 A281182 在模 2 时。",
+     "credit": "马浩博与张文林（本文）。A281180 的结论已见于 Su（2026）推论 3.3。A281182 的部分用到 Su 关于 A281181 的定理 3.2 以及 Seiichi Manyama 的递推。",
+     "contribution": "由于 $S'=C^4=u(S)^2$，得 $s_n=b_{u^2}(n-1)$，于是主定理适用，起始点平移一位。对 $t_j$，偶数项来自 A281181，其周期由 Su 的定理得知。奇数项通过该序列及 Manyama 递推处理。奇偶性论证说明模 2 的周期不可能为 $1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Part (a) and (b) are quick corollaries of the main theorem, while (c) needs extra external input.",
+     "zh": "(a)(b) 是主定理的快速推论，而 (c) 还需要额外的外部输入。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-de5a3634be06cf87161f50e1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (a) s_n=(2n-1)!·[x^{2n-1}]S = b_{u^2}(n-1) for n≥1 and part (b), with onset N(m)+1 and shift L(m), match the first paragraph of Corollary 3. For A281182, t is an integer sequence equal to j!·[x^j](C+S), where C is pinned down uniquely by C(0)=1 and C^2=1+S^2. The Lean states the shift φ(m)^2 for m≥3 and j≥2R(m), with R(m) the sup of v_p(m) over prime factors (0 for m=1), and least eventual period 2 mod 2, encoded as eventually 2-periodic but not eventually constant. All of this is exactly the source's claim."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "4ed95fca96a1be324c4d409c0a283a6ce5fcc27233534e0c02e2b299077d7c7d",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "5a4f53ce4ad6ddab8e5059ebcb3dcbbab814dde7e54a6c2ecb5af81a6cfec4f6",
+    "audit_sha256": "f6cd565d0fbfc174fccaacd5469f4b9b6d917331e32085a76d2fa12bc4fe954f"
+   }
+  },
+  {
+   "id": "direct-e58f70799b831cfbb952786a",
+   "candidate": "c8",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "60ea2b6060fe42cf6bcea54231b0b3678c975cd6f69e85b829e1a09e9bdd0984",
+    "bytes": 21776,
+    "locator": "quote_1: bytes 11681..11795 sha256 0729b7a75951255c33acb2907f9e717f6b5be133d5d55208735f76a16950ed64; quote_2: bytes 11914..12105 sha256 1fef5f14585d42e5dc3a27d59acb2fbc52d9c5ca224b84c1e9bff8e402aae855; quote_3: bytes 12145..12201 sha256 aca86df5cd884fb7eff39b12a50f0c43facff4b9b9d44136f70380fc4c54c3df; quote_4: bytes 12406..12516 sha256 57841d890ae86901d25a257ff3da5f376b934a6cb6bf79f7a12d8286986b7cd5; quote_5: bytes 13185..13390 sha256 079aab430a98c6d590e09a9d02c5eb0ecf4aa4cfa157300e0587b415cd83388e"
+   },
+   "lean": "import Mathlib\n\n/-- `P` is the least eventual period of `a` modulo `m`, and the period already holds\nfrom index `n0` (Corollary 4). -/\ndef leastEventualPeriodFrom (a : ℕ → ℤ) (m P n0 : ℕ) : Prop :=\n  0 < P ∧\n  (∀ n : ℕ, n0 ≤ n → a (n + P) ≡ a n [ZMOD (m : ℤ)]) ∧\n  ∀ P' : ℕ, 0 < P' → (∃ N : ℕ, ∀ n : ℕ, N ≤ n → a (n + P') ≡ a n [ZMOD (m : ℤ)]) → P ≤ P'\n\ndef wishpool_target_prop : Prop :=\n  -- flow `d = 2`: `S' = (1+S^2)^2 = C^4`, `S(0) = 0`, `C^2 = 1 + S^2`, `C(0) = 1`\n  ∀ S : PowerSeries ℚ, PowerSeries.coeff 0 S = 0 →\n    PowerSeries.derivative (R := ℚ) S = (1 + S ^ 2) ^ 2 →\n  ∀ C : PowerSeries ℚ, PowerSeries.coeff 0 C = 1 → C ^ 2 = 1 + S ^ 2 →\n  -- flow `d = 4` (A281440): `S₄' = (1+S₄^2)^4 = C₄^8`, `S₄(0) = 0`, `C₄^2 = 1 + S₄^2`, `C₄(0) = 1`\n  ∀ S₄ : PowerSeries ℚ, PowerSeries.coeff 0 S₄ = 0 →\n    PowerSeries.derivative (R := ℚ) S₄ = (1 + S₄ ^ 2) ^ 4 →\n  ∀ C₄ : PowerSeries ℚ, PowerSeries.coeff 0 C₄ = 1 → C₄ ^ 2 = 1 + S₄ ^ 2 →\n  ∃ a180 a181 a183 a184 a440 : ℕ → ℤ,\n    (∀ n : ℕ, 1 ≤ n →\n      (a180 n : ℚ) = ((2 * n - 1).factorial : ℚ) * PowerSeries.coeff (2 * n - 1) S) ∧\n    (∀ n : ℕ, (a181 n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) C) ∧\n    (∀ n : ℕ, (a183 n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (C ^ 2)) ∧\n    (∀ n : ℕ, (a184 n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) (C ^ 3)) ∧\n    (∀ n : ℕ, (a440 n : ℚ) = ((2 * n).factorial : ℚ) * PowerSeries.coeff (2 * n) C₄) ∧\n    -- the table (indices are OEIS indices)\n    leastEventualPeriodFrom a180 7 18 1 ∧\n    leastEventualPeriodFrom a181 10 8 0 ∧\n    leastEventualPeriodFrom a181 9 3 1 ∧\n    leastEventualPeriodFrom a181 13 72 0 ∧\n    leastEventualPeriodFrom a183 11 25 1 ∧\n    leastEventualPeriodFrom a184 11 25 1 ∧\n    leastEventualPeriodFrom a440 13 72 0 ∧\n    -- A281181(n) ≡ 1 (mod 12)\n    (∀ n : ℕ, a181 n ≡ 1 [ZMOD 12]) ∧\n    -- mod-10 cycle (1,1,3,3,9,9,7,7)\n    (∀ n : ℕ, a181 n ≡ ([1, 1, 3, 3, 9, 9, 7, 7] : List ℤ).getD (n % 8) 0 [ZMOD 10]) ∧\n    -- mod 9: a(0) = 1 followed by the cycle (1,4,7)\n    a181 0 ≡ 1 [ZMOD 9] ∧\n    (∀ n : ℕ, 1 ≤ n → a181 n ≡ ([1, 4, 7] : List ℤ).getD ((n - 1) % 3) 0 [ZMOD 9])\n",
+   "target_sha256": "0f9178fed8ac312fe8c1be777f533ca614dfbc0dc1c2c7ded52225e95dd92eba",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0f9178fed8ac312fe8c1be777f533ca614dfbc0dc1c2c7ded52225e95dd92eba",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:22:08.179590965Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Flow $d=2$: $S(0)=0$, $S'=(1+S^2)^2=C^4$, $C^2=1+S^2$, $C(0)=1$. Flow $d=4$: $S_4(0)=0$, $S_4'=(1+S_4^2)^4=C_4^8$, $C_4^2=1+S_4^2$, $C_4(0)=1$. A281180$(n)=(2n-1)![x^{2n-1}]S$ ($n\\ge1$); A281181$(n)=(2n)![x^{2n}]C$; A281183$(n)=(2n)![x^{2n}]C^2$; A281184$(n)=(2n)![x^{2n}]C^3$; A281440$(n)=(2n)![x^{2n}]C_4$ (the source's triples $(d,k,\\text{offset})$). $P$ is the least eventual period of $a$ mod $m$ from $n_0$: $a(n+P)\\equiv a(n)$ for all $n\\ge n_0$, and every $P'>0$ that is an eventual period mod $m$ satisfies $P'\\ge P$.",
+     "domains": "OEIS indices $n\\in\\mathbb N$; integer sequences.",
+     "quantifiers": "For the flow series: there exist integer sequences equal to the five factorial-scaled coefficient sequences such that all table rows, the mod-12 identity, the mod-10 cycle and the mod-9 description hold.",
+     "assumptions": "Only the defining equations of the two flows.",
+     "conclusions": "(A281180,7,18,1), (A281181,10,8,0), (A281181,9,3,1), (A281181,13,72,0), (A281183,11,25,1), (A281184,11,25,1), (A281440,13,72,0) are (sequence, modulus, least eventual period, onset); A281181$(n)\\equiv1\\pmod{12}$ for all $n\\ge0$; A281181$(n)\\bmod 10$ equals $(1,1,3,3,9,9,7,7)$ at position $n\\bmod 8$; A281181$(0)\\equiv1\\pmod9$ and for $n\\ge1$ A281181$(n)\\equiv(1,4,7)_{(n-1)\\bmod3}\\pmod9$.",
+     "boundaries": "Onsets $n_0$ included. Dimension $h$ column is a proof parameter, not part of the assertion.",
+     "nonvacuity": "Flows exist; e.g. A281181 starts $1,1,13$ ($13\\equiv3\\bmod10$, $\\equiv4\\bmod9$, $\\equiv1\\bmod12$); minimality witnesses in the source table, e.g. $(a(1),a(6))=(2,10)$ for A281183 mod 11.",
+     "why_useful": "Settles Bala's and Curtz's specific residue observations in OEIS with all-index proofs via small matrix certificates.",
+     "prerequisites": "Operator $B_{d,e}$ on $(\\mathbb Z/m)[z]/(z^h)$; Cayley–Hamilton over $\\mathbb Z/m$; finite certificates in checks.json; eventual periods closed under gcd."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Seven least residue periods and Curtz's mod-9, 10 and 12 patterns",
+     "statement": "Let $S(0)=0$, $S'=(1+S^2)^2=C^4$, $C^2=1+S^2$, $C(0)=1$ (flow $d=2$), and $S_4(0)=0$, $S_4'=(1+S_4^2)^4=C_4^8$, $C_4^2=1+S_4^2$, $C_4(0)=1$ (flow $d=4$). Define A281180$(n)=(2n-1)![x^{2n-1}]S$ ($n\\ge1$), A281181$(n)=(2n)![x^{2n}]C$, A281183$(n)=(2n)![x^{2n}]C^2$, A281184$(n)=(2n)![x^{2n}]C^3$, A281440$(n)=(2n)![x^{2n}]C_4$. These are integer sequences, and the following hold. Each triple (sequence, modulus, period, onset) has $P$ the least eventual period from OEIS index $n_0$ (so $a(n+P)\\equiv a(n)$ for all $n\\ge n_0$ and no smaller positive $P'$ works): (A281180, 7, 18, 1), (A281181, 10, 8, 0), (A281181, 9, 3, 1), (A281181, 13, 72, 0), (A281183, 11, 25, 1), (A281184, 11, 25, 1), (A281440, 13, 72, 0). Moreover A281181$(n)\\equiv1\\pmod{12}$ for all $n\\ge0$; A281181$(n)\\bmod10$ is the $(n\\bmod 8)$-th entry of $(1,1,3,3,9,9,7,7)$; A281181$(0)\\equiv1\\pmod 9$ and for $n\\ge1$ A281181$(n)\\bmod 9$ is the $((n-1)\\bmod3)$-th entry of $(1,4,7)$.",
+     "motivation": "OEIS comments by Bala and Curtz record specific residue periods and cycles as numerical observations. The note turns them into proved statements, including minimality of the period, by small finite matrix certificates.",
+     "credit": "The certificates are by Ma and Zhang (this note). All the results were previously proved by Lien-Hung Su (2026), Proposition 3.6. The observations are due to Peter Bala and Mark Curtz (OEIS).",
+     "contribution": "Each sequence is realised as matrix powers of an operator $B_{d,e}$ on $(\\mathbb Z/m)[z]/(z^h)$ for a small dimension $h$. A finite matrix computation, with Cayley–Hamilton over $\\mathbb Z/m$, certifies the stated period from the stated onset. Minimality is witnessed by explicit pairs of terms, and eventual periods being closed under gcd shows no smaller period works."
+    },
+    "zh": {
+     "title": "七个最小剩余周期与 Curtz 的模 9、10、12 规律",
+     "statement": "设 $S(0)=0$，$S'=(1+S^2)^2=C^4$，$C^2=1+S^2$，$C(0)=1$（流 $d=2$）；以及 $S_4(0)=0$，$S_4'=(1+S_4^2)^4=C_4^8$，$C_4^2=1+S_4^2$，$C_4(0)=1$（流 $d=4$）。定义 A281180$(n)=(2n-1)![x^{2n-1}]S$（$n\\ge1$），A281181$(n)=(2n)![x^{2n}]C$，A281183$(n)=(2n)![x^{2n}]C^2$，A281184$(n)=(2n)![x^{2n}]C^3$，A281440$(n)=(2n)![x^{2n}]C_4$。它们都是整数序列，且下述结论成立。对每个组 (序列, 模数, 周期, 起始点)，$P$ 是自 OEIS 指标 $n_0$ 起的最小最终周期（即对所有 $n\\ge n_0$ 有 $a(n+P)\\equiv a(n)$，且没有更小的正整数 $P'$ 满足）：(A281180, 7, 18, 1)，(A281181, 10, 8, 0)，(A281181, 9, 3, 1)，(A281181, 13, 72, 0)，(A281183, 11, 25, 1)，(A281184, 11, 25, 1)，(A281440, 13, 72, 0)。此外，对所有 $n\\ge0$ 有 A281181$(n)\\equiv1\\pmod{12}$；A281181$(n)\\bmod10$ 等于 $(1,1,3,3,9,9,7,7)$ 的第 $(n\\bmod 8)$ 项；A281181$(0)\\equiv1\\pmod 9$，且对 $n\\ge1$，A281181$(n)\\bmod 9$ 等于 $(1,4,7)$ 的第 $((n-1)\\bmod3)$ 项。",
+     "motivation": "Bala 与 Curtz 在 OEIS 评论中记录了具体的剩余周期与循环，这些原本只是数值观察。本文用小规模有限矩阵证书把它们变成已证明的命题，包括周期的最小性。",
+     "credit": "证书由马浩博与张文林（本文）给出。所有结果此前已由 Lien-Hung Su（2026）在命题 3.6 中证明。这些观察归功于 Peter Bala 与 Mark Curtz（OEIS）。",
+     "contribution": "每个序列都表示为算子 $B_{d,e}$ 在 $(\\mathbb Z/m)[z]/(z^h)$（$h$ 为较小维数）上的矩阵幂。通过有限矩阵计算并结合 $\\mathbb Z/m$ 上的 Cayley–Hamilton 定理，验证所述周期自所述起始点起成立。最小性由具体的项对给出见证，而最终周期对 gcd 封闭，说明不存在更小的周期。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "These are finite certificate checks, concrete but numerous, and they rest on the main period theory.",
+     "zh": "这些是有限证书的验证，具体但数量较多，并依赖主周期理论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-de5a3634be06cf87161f50e1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The five sequences are defined from the paper's flows (d=2: S'=(1+S^2)^2, C^2=1+S^2; d=4: S4'=(1+S4^2)^4, C4^2=1+S4^2). They follow the source triples (d,k,offset): A281180 is the odd coefficients of S, and A281181/183/184/440 are the even coefficients of C, C^2, C^3 and C4. `leastEventualPeriodFrom` requires the period from the stated OEIS index n0 and minimality among all positive eventual periods, which matches 'least eventual periods; the stated periods already hold from n0'. All seven table rows, A281181 ≡ 1 mod 12, the mod-10 cycle (1,1,3,3,9,9,7,7) indexed by n mod 8, and the mod-9 prefix 1 followed by (1,4,7) indexed by (n-1) mod 3 for n≥1 are transcribed correctly. The dimension column h is a proof parameter and is correctly left out."
+   },
+   "provenance": {
+    "whole_key": "8565f09fb585e7e8f44309afd0ee969c2ba288b8c9464b7c6c6816847a1b43f8",
+    "child_key": "afb7af68b7a4a419d8685081c3c9bf24adc42d313c24772ab9728ba3b6f857c4",
+    "whole_proposal_sha256": "863aa0b2037cb91b165503b06dbc8e8b171ff1e923d2539e0d95547ed6544254",
+    "whole_audit_sha256": "dbd43a64fd24ef2d672e503b62826151b3f1d69a08a7547ade69b0a577598a08",
+    "proposal_sha256": "29d46009e845885b2ab47ab2a74e97f497fa6c63c02ba796895d8a695a680015",
+    "audit_sha256": "5d582183b1fb3e43cbd4cc588333a2ddfbaf4619ee43660531a3953627adcb1d"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

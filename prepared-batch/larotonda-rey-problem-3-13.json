@@ -1,0 +1,272 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "larotonda-rey-problem-3-13",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24765688-a-negative-answer-to-larotonda-and-rey-s-norming-commutation-question",
+  "revision": "5ee05cb07f124644264096adaf9e27894e295151",
+  "tree": "42e2eb7e8370037f67265aa1fe00c243ecf7f97c"
+ },
+ "archive_sha256": "4e2812179c67ccaa47f77631757a021ea6cd2f5b6123a0e25c8091fbedce1e8f",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24765688\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24765689\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 7480, \"sha256\": \"4e2812179c67ccaa47f77631757a021ea6cd2f5b6123a0e25c8091fbedce1e8f\", \"url\": \"/api/v1/collected-papers/larotonda-rey-problem-3-13/files/source?version=2\"}, \"work\": \"larotonda-rey-problem-3-13\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-2bdd62a6938b08ca2a133f29",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d0778a2e25baaddd262a81c2419749bacf3484686d6c37b09fe2f05223d4e8d4",
+    "bytes": 9407,
+    "locator": "quote_1: bytes 2451..2585 sha256 ae44950a0a0522e09996e4582167e3dfcd51fa4a582565028f857a73d460555e; quote_2: bytes 2741..2985 sha256 fe5a06c097cf6617143db4829af9998708a2f5550fdbfd22176b0536344ca094; quote_3: bytes 3019..3303 sha256 ac2b079104103ce319a15d349f07c7a65e8de4d359fe9bb333703f0600cea9af"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §2: c(Y) = tr(Y)/n.\nnoncomputable def lrC (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℂ :=\n  Y.trace / (n : ℂ)\n\n-- Source §2: r(Y) = ‖Y - c(Y) I_n‖_op, Euclidean operator norm.\nnoncomputable def lrR (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin n) (Y - lrC n Y • (1 : Matrix (Fin n) (Fin n) ℂ))‖\n\n-- Source eq. (norm): F(Y) = max_{0 ≤ q ≤ 1} ((1-q^2)|c(Y)| + 2 q r(Y)) / (1+q+q^2).\nnoncomputable def lrF (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sSup ((fun q : ℝ => ((1 - q ^ 2) * ‖lrC n Y‖ + 2 * q * lrR n Y) / (1 + q + q ^ 2)) ''\n    Set.Icc (0 : ℝ) 1)\n\n-- Source: E_{11}, the projection onto the first coordinate.\ndef lrE11 (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun j => if j.val = 0 then 1 else 0)\n\n-- Source eq. (norm): G(Y) = F(Y) / F(i E_{11}).\nnoncomputable def lrG (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  lrF n Y / lrF n (Complex.I • lrE11 n)\n\n-- Source: 𝔲(n) = {Y : Y^* = -Y}.\ndef lrSkew (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  Yᴴ = -Y\n\n-- Source §1: N ∈ 𝔲(n) is norming for V in the norm G if φ_N(Y) = -tr(NY) has\n-- dual norm one and φ_N(V) = G(V)  (φ_N is real on 𝔲(n); we take the real part).\ndef lrNorming (n : ℕ) (G : Matrix (Fin n) (Fin n) ℂ → ℝ) (N V : Matrix (Fin n) (Fin n) ℂ) :\n    Prop :=\n  lrSkew n N ∧\n  (∀ Y, lrSkew n Y → |(-(N * Y).trace).re| ≤ G Y) ∧\n  (-(N * V).trace).re = G V\n\n-- Source: V = i I_n + (1/2) diag(i, -i, 0, ..., 0).\nnoncomputable def lrV (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  Complex.I • (1 : Matrix (Fin n) (Fin n) ℂ) +\n    Matrix.diagonal (fun j => if j.val = 0 then Complex.I / 2\n      else if j.val = 1 then -Complex.I / 2 else 0)\n\n-- Source: X vanishes outside its leading 2×2 block [[0,1],[-1,0]].\ndef lrX (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => if j.val = 0 ∧ k.val = 1 then 1 else if j.val = 1 ∧ k.val = 0 then -1 else 0\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n →\n    -- G is a norm on 𝔲(n): nonnegative, definite, absolutely homogeneous, subadditive\n    (∀ Y, lrSkew n Y → 0 ≤ lrG n Y) ∧\n    (∀ Y, lrSkew n Y → lrG n Y = 0 → Y = 0) ∧\n    (∀ (a : ℝ) Y, lrSkew n Y → lrG n ((a : ℂ) • Y) = |a| * lrG n Y) ∧\n    (∀ Y Z, lrSkew n Y → lrSkew n Z → lrG n (Y + Z) ≤ lrG n Y + lrG n Z) ∧\n    -- conjugation invariance\n    (∀ U ∈ Matrix.unitaryGroup (Fin n) ℂ, ∀ Y, lrSkew n Y →\n        lrG n (U * Y * star U) = lrG n Y) ∧\n    -- rank-one normalization: G(iP) = 1 for every rank-one orthogonal projection P\n    (∀ P : Matrix (Fin n) (Fin n) ℂ, Pᴴ = P → P * P = P → P.rank = 1 →\n        lrG n (Complex.I • P) = 1) ∧\n    -- the norming matrix for V exists, is unique, and is scalar\n    (∃ N, lrNorming n (lrG n) N (lrV n) ∧ (∃ a : ℂ, N = a • (1 : Matrix (Fin n) (Fin n) ℂ)) ∧\n        ∀ N', lrNorming n (lrG n) N' (lrV n) → N' = N) ∧\n    -- strict increase along the commutator line\n    (∀ s : ℝ, s ≠ 0 →\n        lrG n (lrV n + (s : ℂ) • (lrX n * lrV n - lrV n * lrX n)) > lrG n (lrV n))\n",
+   "target_sha256": "918bc8f38ab4c13ee474a5d2d8435d9e018afbee55e0c046e20bee364e20b724",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "918bc8f38ab4c13ee474a5d2d8435d9e018afbee55e0c046e20bee364e20b724",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:50:14.125374189Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathfrak u(n)=\\{Y\\in M_n(\\mathbb C):Y^*=-Y\\}$. $c(Y)=\\operatorname{tr}(Y)/n$, $r(Y)=\\|Y-c(Y)I_n\\|_{op}$ (Euclidean operator norm). $F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r(Y)}{1+q+q^2}$, $G(Y)=F(Y)/F(iE_{11})$ with $E_{11}$ the projection onto the first coordinate. $V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$; $X$ is zero except $X_{12}=1$, $X_{21}=-1$. $[X,V]=XV-VX$. A matrix $N\\in\\mathfrak u(n)$ is norming for nonzero $V$ in $G$ if the real functional $\\varphi_N(Y)=-\\operatorname{tr}(NY)$ has dual norm one (w.r.t. $G$ on $\\mathfrak u(n)$) and $\\varphi_N(V)=G(V)$. $X_C=\\sum_{j\\ne k}P_jXP_k$ with $P_j$ the spectral projections of $V$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge 2$; matrices in $M_n(\\mathbb C)$, norm statements over $Y,Z\\in\\mathfrak u(n)$; scalars $a,s\\in\\mathbb R$; $U$ unitary; $P$ Hermitian idempotent of rank one; $N\\in\\mathfrak u(n)$.",
+     "quantifiers": "For all $n\\ge2$: (i) for all $Y,Z\\in\\mathfrak u(n)$, real $a$: $G$ is a norm ($G\\ge0$, $G(Y)=0\\Rightarrow Y=0$, $G(aY)=|a|G(Y)$, $G(Y+Z)\\le G(Y)+G(Z)$); (ii) for all unitary $U$ and $Y\\in\\mathfrak u(n)$, $G(UYU^*)=G(Y)$; (iii) for every rank-one orthogonal projection $P$, $G(iP)=1$; (iv) there exists a unique norming matrix $N$ for $V$, and it is scalar; (v) for all real $s\\ne0$, $G(V+s[X,V])>G(V)$.",
+     "assumptions": "Only $n\\ge2$; $G,V,X$ are the explicit objects defined in the source.",
+     "conclusions": "G is an absolutely homogeneous conjugation-invariant norm on $\\mathfrak u(n)$ with $G(iP)=1$ for rank-one orthogonal projections; the norming matrix at $V$ is unique and scalar (hence commutes with $X_C$); and $G(V+s[X,V])>G(V)$ for all real $s\\ne0$. This refutes the implication asked in Problem 3.13.",
+     "boundaries": "$s=0$ is excluded (equality trivially). $n=1$ excluded (all commutators vanish, as the source remarks). The maximum over $q$ includes endpoints $q=0,1$.",
+     "nonvacuity": "No hypotheses beyond $n\\ge 2$; the objects are explicit. The source computes $[X,V]$ as $\\begin{pmatrix}0&-i\\\\-i&0\\end{pmatrix}$ on the leading block, nonzero, so the commutator line is a genuine line and radius $\\sqrt{1/4+s^2}>1/2$.",
+     "why_useful": "Gives a negative answer to Larotonda–Rey Problem 3.13: commutation of the starting-point norming matrix with $X_C$ does not force local flatness of the norm along the commutator line, so the endpoint criterion of their Theorem 3.11 cannot be replaced by a starting-point one.",
+     "prerequisites": "Seminorm properties of $|c|$ and the operator-norm radius $r$; unitary invariance of the operator norm; the excess formula $\\frac{q(2r-1)-2q^2}{1+q+q^2}$ on the slice $c=i$; nondegeneracy of the pairing $-\\operatorname{tr}(NY)$ on $\\mathfrak u(n)$. Context: Larotonda–Rey, Theorem 3.11 (cited, not used for the conclusion)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A conjugation-invariant norm with scalar norming matrix but no flat commutator line",
+     "statement": "Throughout, $\\mathfrak u(n)=\\{Y\\in M_n(\\mathbb C):Y^*=-Y\\}$, $c(Y)=\\operatorname{tr}(Y)/n$, $r(Y)=\\|Y-c(Y)I_n\\|_{\\rm op}$ (Euclidean operator norm), $F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r(Y)}{1+q+q^2}$ and $G(Y)=F(Y)/F(iE_{11})$, where $E_{11}$ is the projection onto the first coordinate. Let $V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$, and let $X$ be zero except $X_{12}=1$, $X_{21}=-1$; $[A,B]=AB-BA$. For every $n\\ge2$: $G$ is an absolutely homogeneous, conjugation-invariant norm on $\\mathfrak u(n)$ (i.e. $G(UYU^*)=G(Y)$ for unitary $U$), with $G(iP)=1$ for every rank-one orthogonal projection $P$. A matrix $N\\in\\mathfrak u(n)$ is norming for $V$ if the functional $\\varphi_N(Y)=-\\operatorname{tr}(NY)$ has dual norm one with respect to $G$ and $\\varphi_N(V)=G(V)$. The norming matrix for $V$ exists, is unique, and is scalar (so it commutes with $X_C=\\sum_{j\\ne k}P_jXP_k$, $P_j$ the spectral projections of $V$). Nevertheless $G(V+s[X,V])>G(V)$ for every real $s\\ne0$.",
+     "motivation": "Larotonda and Rey ask (Problem 3.13) whether commutation of a norming matrix at the starting point with the off-diagonal part $X_C$ forces the norm to be locally constant along the commutator line $V+s[X,V]$. If so, the endpoint criterion of their Theorem 3.11 could be replaced by a starting-point one. This result shows it cannot.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note. It answers, in the negative, Problem 3.13 of G. Larotonda and I. Rey, 'Weakly invariant norms: Geometry of spheres in the space of skew-Hermitian matrices' (Linear Algebra Appl. 678, 2023).",
+     "contribution": "The note builds an explicit norm from the trace coordinate $|c|$ and the operator-norm radius $r$, normalized on rank-one projections. Norm properties and unitary invariance follow from those of $|c|$ and $r$. On the slice $c=i$ an explicit excess formula shows that the norm equals its base value exactly when $r\\le 1/2$, which gives the scalar norming matrix at $V$. Along $V+s[X,V]$ the radius becomes $\\sqrt{1/4+s^2}>1/2$, so the norm strictly increases."
+    },
+    "zh": {
+     "title": "具有标量赋范矩阵却无平坦换位子直线的共轭不变范数",
+     "statement": "全文中，$\\mathfrak u(n)=\\{Y\\in M_n(\\mathbb C):Y^*=-Y\\}$，$c(Y)=\\operatorname{tr}(Y)/n$，$r(Y)=\\|Y-c(Y)I_n\\|_{\\rm op}$（欧氏算子范数），$F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r(Y)}{1+q+q^2}$，$G(Y)=F(Y)/F(iE_{11})$，其中 $E_{11}$ 为到第一个坐标的投影。令 $V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$，$X$ 仅有 $X_{12}=1$、$X_{21}=-1$ 两个非零元；$[A,B]=AB-BA$。对每个 $n\\ge2$：$G$ 是 $\\mathfrak u(n)$ 上绝对齐次且共轭不变的范数（即对酉矩阵 $U$ 有 $G(UYU^*)=G(Y)$），并且对每个秩一正交投影 $P$ 有 $G(iP)=1$。称 $N\\in\\mathfrak u(n)$ 是 $V$ 的赋范矩阵，若泛函 $\\varphi_N(Y)=-\\operatorname{tr}(NY)$ 关于 $G$ 的对偶范数为 $1$ 且 $\\varphi_N(V)=G(V)$。$V$ 的赋范矩阵存在、唯一且为标量矩阵（因此与 $X_C=\\sum_{j\\ne k}P_jXP_k$ 可交换，其中 $P_j$ 为 $V$ 的谱投影）。然而对每个实数 $s\\ne0$ 都有 $G(V+s[X,V])>G(V)$。",
+     "motivation": "Larotonda 与 Rey 提出问题 3.13：起点处的赋范矩阵与非对角部分 $X_C$ 可交换，是否迫使范数沿换位子直线 $V+s[X,V]$ 局部为常数？若是，则其定理 3.11 中的端点判据可换成起点判据。本结果表明不可以。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明。它否定地回答了 G. Larotonda 与 I. Rey 的《Weakly invariant norms: Geometry of spheres in the space of skew-Hermitian matrices》（Linear Algebra Appl. 678, 2023）中的问题 3.13。",
+     "contribution": "本文利用迹坐标 $|c|$ 与算子范数半径 $r$ 构造显式范数，并在秩一投影上归一化。范数性质与酉不变性由 $|c|$ 与 $r$ 的相应性质得出。在切片 $c=i$ 上，显式的超出量公式表明当且仅当 $r\\le1/2$ 时范数取基准值，由此得到 $V$ 处的标量赋范矩阵。沿 $V+s[X,V]$ 半径变为 $\\sqrt{1/4+s^2}>1/2$，故范数严格增大。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is the paper's main result, fully explicit and self-contained, and the other targets build on it.",
+     "zh": "这是本文的主要结果，完全显式且自成一体，其余目标都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All definitions match note.tex l.39-44. c(Y)=tr Y/n. r is the norm of `toEuclideanCLM` (the Euclidean operator norm) applied to Y - c(Y)I. F is the sSup over q∈[0,1] of the continuous quotient, which equals the source's max by compactness. G=F/F(iE11) with E11=diag(1,0,…). V=iI+diag(i/2,-i/2,0,…). X has X_{01}=1 and X_{10}=-1, i.e. 0-indexed source entries (1,2) and (2,1). The commutator is XV-VX. Each part of Theorem 1 is encoded with the same quantifier structure and the hypothesis n≥2: the norm axioms over the real space 𝔲(n), unitary conjugation invariance, G(iP)=1 for Hermitian idempotent rank-one P, existence and uniqueness of the norming matrix within 𝔲(n) together with its scalarity, and strict increase for every real s≠0. I checked by hand that the statement is true and nonvacuous: [X,V] has leading block [[0,-i],[-i,0]], the radius is √(1/4+s²)>1/2, and the unique normer is (i/n)I/F(iE11)."
+   },
+   "provenance": {
+    "whole_key": "b4404dfac86c171b6222816e9c4bfc42ba299052ad5d2bd47f309b0e4e96cd99",
+    "child_key": "ef791843b1274bf498404b77134aaa722c5868f19353e5f20d91b831d18e3dfa",
+    "whole_proposal_sha256": "8134faa87ece517d81205323a624a51ebfd2d0ae2f037425b88f9d0cafe896ca",
+    "whole_audit_sha256": "0244cbe327d584f40d7190f17cb8f48b6fa11c1dc11554dc5d6f1f2c9dc2f5cb",
+    "proposal_sha256": "c965563dac8211dd407b229b3198b84324d2b5159a5d435f40db8c7c39751c93",
+    "audit_sha256": "84cd8f8b5ead874baae3e7add41204eb6261f4b03ea4ea6857dce3319b2a3bd9"
+   }
+  },
+  {
+   "id": "direct-5cd718cd2857620206d34ed6",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d0778a2e25baaddd262a81c2419749bacf3484686d6c37b09fe2f05223d4e8d4",
+    "bytes": 9407,
+    "locator": "quote_1: bytes 5712..6005 sha256 e02f98462fc010ed289443bad04e94a25091c7b97cc03c985578e6b492092767"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §2: c(Y) = tr(Y)/n.\nnoncomputable def lrC (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℂ :=\n  Y.trace / (n : ℂ)\n\n-- Source §2: r(Y) = ‖Y - c(Y) I_n‖_op, Euclidean operator norm.\nnoncomputable def lrR (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  ‖Matrix.toEuclideanCLM (𝕜 := ℂ) (n := Fin n) (Y - lrC n Y • (1 : Matrix (Fin n) (Fin n) ℂ))‖\n\n-- Source eq. (norm): F(Y) = max_{0 ≤ q ≤ 1} ((1-q^2)|c(Y)| + 2 q r(Y)) / (1+q+q^2).\nnoncomputable def lrF (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sSup ((fun q : ℝ => ((1 - q ^ 2) * ‖lrC n Y‖ + 2 * q * lrR n Y) / (1 + q + q ^ 2)) ''\n    Set.Icc (0 : ℝ) 1)\n\n-- Source: E_{11}, the projection onto the first coordinate.\ndef lrE11 (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun j => if j.val = 0 then 1 else 0)\n\n-- Source eq. (norm): G(Y) = F(Y) / F(i E_{11}).\nnoncomputable def lrG (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  lrF n Y / lrF n (Complex.I • lrE11 n)\n\n-- Source: V = i I_n + (1/2) diag(i, -i, 0, ..., 0).\nnoncomputable def lrV (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  Complex.I • (1 : Matrix (Fin n) (Fin n) ℂ) +\n    Matrix.diagonal (fun j => if j.val = 0 then Complex.I / 2\n      else if j.val = 1 then -Complex.I / 2 else 0)\n\n-- Source: X vanishes outside its leading 2×2 block [[0,1],[-1,0]].\ndef lrX (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  fun j k => if j.val = 0 ∧ k.val = 1 then 1 else if j.val = 1 ∧ k.val = 0 then -1 else 0\n\n-- Corollary (cor:double): along V - s[X,[X,V]], G equals G(V) exactly for\n-- -1/2 ≤ s ≤ 0 and is strictly larger otherwise.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ s : ℝ,\n    (lrG n (lrV n - (s : ℂ) • (lrX n * (lrX n * lrV n - lrV n * lrX n)\n        - (lrX n * lrV n - lrV n * lrX n) * lrX n)) = lrG n (lrV n)\n      ↔ (-1 / 2 ≤ s ∧ s ≤ 0)) ∧\n    (¬ (-1 / 2 ≤ s ∧ s ≤ 0) →\n      lrG n (lrV n - (s : ℂ) • (lrX n * (lrX n * lrV n - lrV n * lrX n)\n        - (lrX n * lrV n - lrV n * lrX n) * lrX n)) > lrG n (lrV n))\n",
+   "target_sha256": "cb3c5226134470bf6b33a5dacd14f3b24e5b128c6ff094bf35b6d5775cc86c0a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cb3c5226134470bf6b33a5dacd14f3b24e5b128c6ff094bf35b6d5775cc86c0a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:50:31.793026921Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same $c, r, F, G, V, X$ as in c1: $c(Y)=\\operatorname{tr}(Y)/n$, $r(Y)=\\|Y-c(Y)I_n\\|_{op}$, $F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2qr(Y)}{1+q+q^2}$, $G=F/F(iE_{11})$, $V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$, $X$ zero except $X_{12}=1,X_{21}=-1$; $[A,B]=AB-BA$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$; $s\\in\\mathbb R$.",
+     "quantifiers": "For all $n\\ge2$ and all real $s$: $G(V-s[X,[X,V]])=G(V)$ iff $-1/2\\le s\\le 0$, and if $s\\notin[-1/2,0]$ then $G(V-s[X,[X,V]])>G(V)$.",
+     "assumptions": "Only $n\\ge 2$.",
+     "conclusions": "$G(V-s[X,[X,V]])=G(V)$ exactly for $-1/2\\le s\\le0$ and $G(V-s[X,[X,V]])>G(V)$ otherwise. Hence no two-sided flat neighbourhood of $s=0$ for this direction.",
+     "boundaries": "Endpoints $s=-1/2$ and $s=0$ are included in the equality set (radius $|1/2+2s|=1/2$ there).",
+     "nonvacuity": "Unconditional statement about explicit objects; the source computes $-[X,[X,V]]=2\\operatorname{diag}(i,-i,0,\\dots,0)\\ne0$, so both the flat interval and the strict-increase region are nonempty.",
+     "why_useful": "Shows that even in the negative double-commutator direction (the second-order direction relevant to flatness) the starting-point commutation condition does not force two-sided local flatness.",
+     "prerequisites": "c1 (in particular the characterization $F(Y)=1$ iff $r(Y)\\le1/2$ on $c(Y)=i$ and strict excess for $r>1/2$, via eq. (excess)); computation of $[X,[X,V]]$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact flat interval of the norm along the negative double-commutator line",
+     "statement": "Use the same $\\mathfrak u(n)$, $c$, $r$, $F$, $G$, $V$, $X$ as in the main example: $c(Y)=\\operatorname{tr}(Y)/n$, $r(Y)=\\|Y-c(Y)I_n\\|_{\\rm op}$, $F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r(Y)}{1+q+q^2}$, $G=F/F(iE_{11})$, $V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$, $X$ zero except $X_{12}=1$, $X_{21}=-1$, and $[A,B]=AB-BA$. For every $n\\ge2$ and every real $s$: $G(V-s[X,[X,V]])=G(V)$ if and only if $-1/2\\le s\\le0$, and $G(V-s[X,[X,V]])>G(V)$ whenever $s\\notin[-1/2,0]$.",
+     "motivation": "The double-commutator direction is the second-order direction relevant to local flatness. The result shows that, for the same example, starting-point commutation does not give two-sided local flatness in this direction either.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, as a complement to their negative answer to Problem 3.13 of Larotonda and Rey.",
+     "contribution": "One computes $-[X,[X,V]]=2\\operatorname{diag}(i,-i,0,\\dots,0)$, so along the line the trace coordinate stays $i$ and the radius is $|1/2+2s|$. The excess formula from the main example then gives equality exactly when this radius is at most $1/2$, i.e. for $-1/2\\le s\\le0$, and strict increase otherwise."
+    },
+    "zh": {
+     "title": "范数沿负二重换位子直线的精确平坦区间",
+     "statement": "沿用主例子中的 $\\mathfrak u(n)$、$c$、$r$、$F$、$G$、$V$、$X$：$c(Y)=\\operatorname{tr}(Y)/n$，$r(Y)=\\|Y-c(Y)I_n\\|_{\\rm op}$，$F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r(Y)}{1+q+q^2}$，$G=F/F(iE_{11})$，$V=iI_n+\\tfrac12\\operatorname{diag}(i,-i,0,\\dots,0)$，$X$ 仅有 $X_{12}=1$、$X_{21}=-1$ 两个非零元，$[A,B]=AB-BA$。对每个 $n\\ge2$ 及每个实数 $s$：$G(V-s[X,[X,V]])=G(V)$ 当且仅当 $-1/2\\le s\\le0$；当 $s\\notin[-1/2,0]$ 时 $G(V-s[X,[X,V]])>G(V)$。",
+     "motivation": "二重换位子方向是与局部平坦性相关的二阶方向。该结果表明，对同一例子，起点处的可交换条件在此方向上同样不能给出双侧局部平坦性。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，补充了他们对 Larotonda 与 Rey 问题 3.13 的否定回答。",
+     "contribution": "计算得 $-[X,[X,V]]=2\\operatorname{diag}(i,-i,0,\\dots,0)$，因此沿该直线迹坐标保持为 $i$，半径为 $|1/2+2s|$。再由主例子的超出量公式，当且仅当该半径不超过 $1/2$（即 $-1/2\\le s\\le0$）时取等，否则严格增大。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short explicit computation once the main example is understood.",
+     "zh": "理解主例子之后，这只是一个简短的显式计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-2bdd62a6938b08ca2a133f29"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean line `lrV n - (s:ℂ) • (X*(XV-VX) - (XV-VX)*X)` is exactly V - s[X,[X,V]] for real s, using the same objects as c1. I verified that -[X,[X,V]] = diag(2i,-2i,0,…), so the radius is |1/2+2s| and the trace coordinate stays i. The conclusion is the source's 'equal exactly for -1/2≤s≤0 and strictly greater otherwise', stated as an iff plus a strict inequality off the closed interval, with both endpoints included as in the source. The interpretive 'in particular' sentence follows immediately and does not need to be encoded."
+   },
+   "provenance": {
+    "whole_key": "b4404dfac86c171b6222816e9c4bfc42ba299052ad5d2bd47f309b0e4e96cd99",
+    "child_key": "255b0c4115f3ee470957f26a26da4dbc42f22e4d201556d62204b6eda21831ed",
+    "whole_proposal_sha256": "8134faa87ece517d81205323a624a51ebfd2d0ae2f037425b88f9d0cafe896ca",
+    "whole_audit_sha256": "0244cbe327d584f40d7190f17cb8f48b6fa11c1dc11554dc5d6f1f2c9dc2f5cb",
+    "proposal_sha256": "c62688bdd0dbf2eead067f7304110c45e18f8448531a7a6b2e8ab20d5c37961b",
+    "audit_sha256": "9c6bca4c713fcee5fb1da5b447cd3c1bd4e511fec34641171718898e0221fd2c"
+   }
+  },
+  {
+   "id": "direct-85988e9453df9a2761050acb",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d0778a2e25baaddd262a81c2419749bacf3484686d6c37b09fe2f05223d4e8d4",
+    "bytes": 9407,
+    "locator": "quote_1: bytes 6705..6972 sha256 2103c7ce0af04eb3f3c66b9400ebc7eb59fbb88b8466bb3696d0eb0c9fb0a390; quote_2: bytes 7013..7334 sha256 3b16dc26c6279f93f677454e771bca9d7701b6aa87a6c09a1cfbc2421949ca9a"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Source §2: c(Y) = tr(Y)/n.\nnoncomputable def lrC (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℂ :=\n  Y.trace / (n : ℂ)\n\n-- Source §3: ‖A‖_F^2 = ⟨A,A⟩_F = Re tr(A^* A).\nnoncomputable def lrFrobSq (n : ℕ) (A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  (Aᴴ * A).trace.re\n\n-- Source §3: r_F(Y) = ‖Y - c(Y) I_n‖_F.\nnoncomputable def lrRF (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  Real.sqrt (lrFrobSq n (Y - lrC n Y • (1 : Matrix (Fin n) (Fin n) ℂ)))\n\n-- Source §3: F_F is eq. (norm) with r replaced by r_F.\nnoncomputable def lrFF (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  sSup ((fun q : ℝ => ((1 - q ^ 2) * ‖lrC n Y‖ + 2 * q * lrRF n Y) / (1 + q + q ^ 2)) ''\n    Set.Icc (0 : ℝ) 1)\n\n-- Source: E_{11}, the projection onto the first coordinate.\ndef lrE11 (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=\n  Matrix.diagonal (fun j => if j.val = 0 then 1 else 0)\n\n-- Source §3: G_F = F_F after rank-one normalization, G_F(Y) = F_F(Y) / F_F(i E_{11}).\nnoncomputable def lrGF (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : ℝ :=\n  lrFF n Y / lrFF n (Complex.I • lrE11 n)\n\n-- Source: 𝔲(n) = {Y : Y^* = -Y}.\ndef lrSkew (n : ℕ) (Y : Matrix (Fin n) (Fin n) ℂ) : Prop :=\n  Yᴴ = -Y\n\n-- Source §1: N ∈ 𝔲(n) is norming for V in the norm G if φ_N(Y) = -tr(NY) has\n-- dual norm one and φ_N(V) = G(V)  (φ_N is real on 𝔲(n); we take the real part).\ndef lrNorming (n : ℕ) (G : Matrix (Fin n) (Fin n) ℂ → ℝ) (N V : Matrix (Fin n) (Fin n) ℂ) :\n    Prop :=\n  lrSkew n N ∧\n  (∀ Y, lrSkew n Y → |(-(N * Y).trace).re| ≤ G Y) ∧\n  (-(N * V).trace).re = G V\n\n-- Corollary (cor:frobenius).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → ∀ V X : Matrix (Fin n) (Fin n) ℂ,\n    lrSkew n V → lrSkew n X → lrC n V = Complex.I → lrRF n V = 1 / 2 →\n    (∃ N, lrNorming n (lrGF n) N V ∧ (∃ a : ℂ, N = a • (1 : Matrix (Fin n) (Fin n) ℂ)) ∧\n        ∀ N', lrNorming n (lrGF n) N' V → N' = N) ∧\n    (X * V - V * X ≠ 0 →\n      (∀ s : ℝ, s ≠ 0 →\n        lrGF n (V + (s : ℂ) • (X * V - V * X)) > lrGF n V) ∧\n      (∀ t : ℝ,\n        lrGF n (V - (t : ℂ) • (X * (X * V - V * X) - (X * V - V * X) * X)) = lrGF n V ↔\n          (-2 * lrFrobSq n (X * V - V * X) /\n              lrFrobSq n (X * (X * V - V * X) - (X * V - V * X) * X) ≤ t ∧ t ≤ 0)))\n",
+   "target_sha256": "f1c64057c67d44b1cbf806d725260e3f0f230a27bb381a618479a7301cfba6e8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f1c64057c67d44b1cbf806d725260e3f0f230a27bb381a618479a7301cfba6e8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:50:41.202408685Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathfrak u(n)=\\{Y:Y^*=-Y\\}$; $c(Y)=\\operatorname{tr}(Y)/n$; $\\langle A,B\\rangle_F=\\operatorname{Re}\\operatorname{tr}(A^*B)$, $\\|A\\|_F^2=\\langle A,A\\rangle_F$; $r_F(Y)=\\|Y-c(Y)I_n\\|_F$; $F_F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r_F(Y)}{1+q+q^2}$, $G_F(Y)=F_F(Y)/F_F(iE_{11})$. Norming matrix as in c1: $N\\in\\mathfrak u(n)$ with $\\varphi_N(Y)=-\\operatorname{tr}(NY)$ of dual norm one w.r.t. $G_F$ and $\\varphi_N(V)=G_F(V)$. $B=[X,V]=XV-VX$, $C=[X,B]$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge2$; $V,X\\in\\mathfrak u(n)$; $s,t\\in\\mathbb R$.",
+     "quantifiers": "For all $n\\ge2$, all $V,X\\in\\mathfrak u(n)$ with $c(V)=i$ and $r_F(V)=1/2$: (a) there is a unique norming matrix for $V$ in $G_F$ and it is scalar; (b) if $B\\ne0$ then for all real $s\\ne0$, $G_F(V+sB)>G_F(V)$, and for all real $t$, $G_F(V-tC)=G_F(V)$ iff $-2\\|B\\|_F^2/\\|C\\|_F^2\\le t\\le0$.",
+     "assumptions": "$n\\ge2$; $V,X$ skew-Hermitian; $c(V)=i$; $r_F(V)=1/2$; for part (b), $B=[X,V]\\ne0$.",
+     "conclusions": "Unique scalar norming matrix at $V$; strict increase of $G_F$ along $V+sB$ for $s\\ne0$; the equality set on $V-tC$ is exactly $[-2\\|B\\|_F^2/\\|C\\|_F^2,0]$.",
+     "boundaries": "$s=0$ excluded from strict increase; both endpoints of the $t$-interval are included. $\\|C\\|_F\\ne0$ follows from $B\\ne0$ (source: $\\langle D,C\\rangle_F=-\\|B\\|_F^2$), so the interval is well defined.",
+     "nonvacuity": "Hypotheses are met e.g. by the source's construction with radius $1/2$ in Frobenius norm: $V=iI_n+\\frac{1}{2\\sqrt2}\\operatorname{diag}(i,-i,0,\\dots,0)$ and $X$ the leading $\\begin{pmatrix}0&1\\\\-1&0\\end{pmatrix}$ block, for which $B\\ne0$; in general any $V$ on this section with non-scalar traceless part admits $X$ with $[X,V]\\ne0$.",
+     "why_useful": "Upgrades the single counterexample to a whole boundary family: at every point of the boundary of the fixed-trace section of the $G_F$-ball, every noncommuting direction is a counterexample to Problem 3.13, and the double-commutator flat interval is computed exactly.",
+     "prerequisites": "The norm and norming-uniqueness argument of c1 (triangle inequality and unitary invariance of the radius norm, excess formula); adjointness $\\langle[X,A],H\\rangle_F=-\\langle A,[X,H]\\rangle_F$ for skew-Hermitian $X$; trace-zero of commutators."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Frobenius variant: every noncommuting direction fails at every boundary point",
+     "statement": "Let $\\langle A,B\\rangle_F=\\operatorname{Re}\\operatorname{tr}(A^*B)$, $\\|A\\|_F^2=\\langle A,A\\rangle_F$, $\\mathfrak u(n)=\\{Y:Y^*=-Y\\}$, $c(Y)=\\operatorname{tr}(Y)/n$, $r_F(Y)=\\|Y-c(Y)I_n\\|_F$, $F_F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r_F(Y)}{1+q+q^2}$ and $G_F(Y)=F_F(Y)/F_F(iE_{11})$. Norming matrices are defined as before, with $G_F$ in place of $G$. Let $n\\ge2$, $V,X\\in\\mathfrak u(n)$ with $c(V)=i$ and $r_F(V)=1/2$, and put $B=[X,V]$, $C=[X,B]$. Then $G_F$ has a unique norming matrix at $V$, and it is scalar. If $B\\ne0$, then $G_F(V+sB)>G_F(V)$ for all real $s\\ne0$, and for real $t$, $G_F(V-tC)=G_F(V)$ if and only if $-2\\|B\\|_F^2/\\|C\\|_F^2\\le t\\le0$.",
+     "motivation": "This upgrades the single counterexample to a whole family. At every boundary point of the fixed-trace section of the norm ball, every noncommuting direction is a counterexample to Problem 3.13, and the double-commutator flat interval is computed exactly.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang in this note, extending their negative answer to Problem 3.13 of Larotonda and Rey.",
+     "contribution": "The operator-norm radius is replaced by the Frobenius radius, which makes the argument Hilbert-space-like. The norming-matrix uniqueness argument of the main example carries over. Skew-adjointness of $[X,\\cdot]$ for the Frobenius inner product gives $C\\ne0$ when $B\\ne0$, and the radius computations along $V+sB$ and $V-tC$ give the strict increase and the exact flat interval."
+    },
+    "zh": {
+     "title": "Frobenius 变体：边界上每一点处的每个不可交换方向均失败",
+     "statement": "令 $\\langle A,B\\rangle_F=\\operatorname{Re}\\operatorname{tr}(A^*B)$，$\\|A\\|_F^2=\\langle A,A\\rangle_F$，$\\mathfrak u(n)=\\{Y:Y^*=-Y\\}$，$c(Y)=\\operatorname{tr}(Y)/n$，$r_F(Y)=\\|Y-c(Y)I_n\\|_F$，$F_F(Y)=\\max_{0\\le q\\le1}\\frac{(1-q^2)|c(Y)|+2q\\,r_F(Y)}{1+q+q^2}$，$G_F(Y)=F_F(Y)/F_F(iE_{11})$。赋范矩阵的定义同前，只需把 $G$ 换为 $G_F$。设 $n\\ge2$，$V,X\\in\\mathfrak u(n)$，$c(V)=i$，$r_F(V)=1/2$，并令 $B=[X,V]$，$C=[X,B]$。则 $G_F$ 在 $V$ 处的赋范矩阵唯一且为标量矩阵。若 $B\\ne0$，则对所有实数 $s\\ne0$ 有 $G_F(V+sB)>G_F(V)$；且对实数 $t$，$G_F(V-tC)=G_F(V)$ 当且仅当 $-2\\|B\\|_F^2/\\|C\\|_F^2\\le t\\le0$。",
+     "motivation": "这把单个反例提升为一整个族：在范数球的固定迹截面的每个边界点处，每个不可交换方向都是问题 3.13 的反例，并且二重换位子方向的平坦区间被精确算出。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中证明，推广了他们对 Larotonda 与 Rey 问题 3.13 的否定回答。",
+     "contribution": "把算子范数半径换成 Frobenius 半径，使论证具有类 Hilbert 空间的性质，主例子中赋范矩阵唯一性的论证可以沿用。$[X,\\cdot]$ 关于 Frobenius 内积的斜伴随性给出 $B\\ne0$ 时 $C\\ne0$；再对 $V+sB$ 与 $V-tC$ 计算半径，即得严格增大与精确的平坦区间。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the most general statement and needs the full norming-uniqueness argument plus Frobenius adjointness computations.",
+     "zh": "这是最一般的陈述，需要完整的赋范矩阵唯一性论证以及 Frobenius 伴随性计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-2bdd62a6938b08ca2a133f29"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-5cd718cd2857620206d34ed6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Frobenius objects match note.tex l.83. lrFrobSq is Re tr(AᴴA). r_F is the sqrt of lrFrobSq applied to Y-c(Y)I, and F_F and G_F are formed as in eq. (norm). The hypotheses n≥2, V,X∈𝔲(n), c(V)=i and r_F(V)=1/2 are exactly those of Corollary 3. As in the source, the norming conclusion holds unconditionally, while the line claims are conditioned on B=XV-VX≠0. The equality set on V-tC is an iff over all real t with closed endpoints -2‖B‖²/‖C‖² and 0. I checked the identity r_F(V-tC)² = 1/4+2t‖B‖²+t²‖C‖² and the fact that C≠0 whenever B≠0, so the real division is well defined and the statement is true. The hypotheses are satisfiable, for example with V=iI+(1/(2√2))diag(i,-i,0,…) and the standard X."
+   },
+   "provenance": {
+    "whole_key": "b4404dfac86c171b6222816e9c4bfc42ba299052ad5d2bd47f309b0e4e96cd99",
+    "child_key": "d61a473ae75a1daa73241fd4bb30349d50ae93a5cc49e95bdf39693848a37d60",
+    "whole_proposal_sha256": "8134faa87ece517d81205323a624a51ebfd2d0ae2f037425b88f9d0cafe896ca",
+    "whole_audit_sha256": "0244cbe327d584f40d7190f17cb8f48b6fa11c1dc11554dc5d6f1f2c9dc2f5cb",
+    "proposal_sha256": "c171317b923919f7b1fa8c6768176ae305fe2053dedf0cedc072ad60ebe910b3",
+    "audit_sha256": "bb245b56949f25820e27fbac4ff14f7a619f9baa3bddcf1051c8a0efa8b02d6a"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,517 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "consiglio-apollaro-wiesniak-2022-xmems-css-shape",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23904463-refuting-the-x-mems-closest-separable-state-conjecture-in-arxiv-2209",
+  "revision": "530d0ac3e702a7ef4116a51af548b8071c6c00c4",
+  "tree": "78aef908af4af83f7c7451567de165d764a12ca9"
+ },
+ "archive_sha256": "ae058574e3248138386a005ed0cdc912b938450bbe292da15000dce463670ec8",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23904463\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23904464\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15768, \"sha256\": \"ae058574e3248138386a005ed0cdc912b938450bbe292da15000dce463670ec8\", \"url\": \"/api/v1/collected-papers/consiglio-apollaro-wiesniak-2022-xmems-css-shape/files/source?version=2\"}, \"work\": \"consiglio-apollaro-wiesniak-2022-xmems-css-shape\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-a137559d18642003aa0a1cbf",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 2969..3079 sha256 9aa13efb1a1e2a54b93a6f73192be8338f45a50a8613bdd39f9a2f0933f89492; quote_2: bytes 3288..3459 sha256 abe0f66b1d66be1d89126ea24459c1aa7b6880ef4cbc9f0dba98ba58f1c8504e; quote_3: bytes 3670..3781 sha256 788e36edb04d92dbf2448719e1205dee5531a68955bd5145cd623980e090f58d; quote_4: bytes 3797..3932 sha256 50e6a267dc82dc3916a6ca70c016ddcfa3f7a1b49b2bab9f2fe826a87e5b4cf0"
+   },
+   "lean": "import Mathlib\n\n/-- Computational-basis words of `n` qubits; coordinate `0` is the first\n(most significant) qubit, as in the note's ordering `000, 001, …, 111`. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- Squared Hilbert–Schmidt distance `D_HS(ρ,σ) = Tr((ρ-σ)^2)` (real part; it is\nreal for Hermitian arguments). -/\nnoncomputable def hsDist {n : ℕ} (ρ σ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  (((ρ - σ) * (ρ - σ)).trace).re\n\n/-- Eq. (rho): `diag(1/5,1/5,1/5,1/5,0,0,0,1/5) + 11/112 (|000⟩⟨111| + |111⟩⟨000|)`. -/\nnoncomputable def rhoT : Matrix (QWord 3) (QWord 3) ℂ := fun i j =>\n  if i = j then (if i 0 = 0 ∨ i = (fun _ => 1) then (1/5 : ℂ) else 0)\n  else if (i = (fun _ => 0) ∧ j = (fun _ => 1)) ∨ (i = (fun _ => 1) ∧ j = (fun _ => 0))\n    then (11/112 : ℂ) else 0\n\n/-- Eq. (shape), the family (A11) for `n = 3`:\n`diag(a/2, b/3, b/3, b/3, (1-a-b)/3, (1-a-b)/3, (1-a-b)/3, a/2) + d|000⟩⟨111| + d̄|111⟩⟨000|`. -/\nnoncomputable def shapeS (a b : ℝ) (d : ℂ) : Matrix (QWord 3) (QWord 3) ℂ := fun i j =>\n  if i = j then\n    (if i = (fun _ => 0) ∨ i = (fun _ => 1) then ((a / 2 : ℝ) : ℂ)\n     else if i 0 = 0 then ((b / 3 : ℝ) : ℂ) else (((1 - a - b) / 3 : ℝ) : ℂ))\n  else if i = (fun _ => 0) ∧ j = (fun _ => 1) then d\n  else if i = (fun _ => 1) ∧ j = (fun _ => 0) then star d\n  else 0\n\ndef wishpool_target_prop : Prop :=\n  -- E_HS(ρ) ≤ 417965512477/90316800000000\n  (∃ σ ∈ fullySep 3, hsDist rhoT σ ≤ (417965512477 / 90316800000000 : ℝ)) ∧\n  -- strict inequality between the two constants\n  (417965512477 / 90316800000000 : ℝ) < 109 / 23520 ∧\n  -- every fully separable member of the shape family is at distance ≥ 109/23520\n  (∀ a b : ℝ, ∀ d : ℂ, 0 ≤ a → 0 ≤ b → a + b ≤ 1 → ‖d‖ ≤ a / 2 →\n      shapeS a b d ∈ fullySep 3 → (109 / 23520 : ℝ) ≤ hsDist rhoT (shapeS a b d)) ∧\n  -- and the restricted minimum 109/23520 is attained\n  (∃ a b : ℝ, ∃ d : ℂ, 0 ≤ a ∧ 0 ≤ b ∧ a + b ≤ 1 ∧ ‖d‖ ≤ a / 2 ∧\n      shapeS a b d ∈ fullySep 3 ∧ hsDist rhoT (shapeS a b d) = 109 / 23520) ∧\n  -- hence no fully separable member of the family is a closest fully separable state\n  (∀ a b : ℝ, ∀ d : ℂ, 0 ≤ a → 0 ≤ b → a + b ≤ 1 → ‖d‖ ≤ a / 2 →\n      shapeS a b d ∈ fullySep 3 →\n      ¬ ∀ σ ∈ fullySep 3, hsDist rhoT (shapeS a b d) ≤ hsDist rhoT σ)\n",
+   "target_sha256": "e475ed54558942623bf44c54e2b6d3c79b59320167890d1fbf46f7c1258fd8d0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e475ed54558942623bf44c54e2b6d3c79b59320167890d1fbf46f7c1258fd8d0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:51:46.460621926Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Three-qubit basis ordered $000,\\dots,111$, first qubit most significant. $\\mathcal S_3$ is the convex hull (real convex combinations) of pure product projectors $|u_1\\otimes u_2\\otimes u_3\\rangle\\langle u_1\\otimes u_2\\otimes u_3|$ with unit vectors $u_j\\in\\mathbb C^2$. $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$ (squared HS norm), $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_3}D_{HS}(\\rho,\\sigma)$. $\\rho=\\operatorname{diag}(1/5,1/5,1/5,1/5,0,0,0,1/5)+\\frac{11}{112}(|000\\rangle\\langle111|+|111\\rangle\\langle000|)$. $S(a,b,d)=\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$.",
+     "domains": "$a,b\\in\\mathbb R$, $d\\in\\mathbb C$; $\\sigma$ ranges over $8\\times8$ complex matrices in $\\mathcal S_3$.",
+     "quantifiers": "(i) there exists $\\sigma\\in\\mathcal S_3$ with $D(\\rho,\\sigma)\\le 417965512477/90316800000000$; (ii) that constant is $<109/23520$; (iii) for all admissible $(a,b,d)$ with $S(a,b,d)\\in\\mathcal S_3$, $D(\\rho,S)\\ge109/23520$; (iv) there exist admissible $(a,b,d)$ with $S\\in\\mathcal S_3$ and $D(\\rho,S)=109/23520$; (v) hence for all admissible fully separable $S(a,b,d)$, $S$ is not a minimizer of $D(\\rho,\\cdot)$ over $\\mathcal S_3$.",
+     "assumptions": "Family parameters $a,b\\ge0$, $a+b\\le1$, $|d|\\le a/2$, and full separability $S(a,b,d)\\in\\mathcal S_3$ (\"Full separability is an additional requirement\").",
+     "conclusions": "$E_{HS}(\\rho)\\le 417965512477/90316800000000<\\min_{S(a,b,d)\\in\\mathcal S_3}D_{HS}(\\rho,S(a,b,d))=109/23520$; consequently no fully separable member of the family (A8)/(A11) is a closest fully separable state to $\\rho$.",
+     "boundaries": "All boundary parameters ($a+b=1$, $|d|=a/2$, complex $d$) are included in the lower bound, as the source states. The upper bound on $E$ is witnessed by an explicit state $\\tau$ achieving equality.",
+     "nonvacuity": "The family admits fully separable members: $S_*=S(3/8,9/16,1/16)=\\frac56T(9/10,1/2,1/2)+\\frac16|111\\rangle\\langle111|$ is fully separable and attains $109/23520$; the competitor $\\tau=\\frac56T(9/10,199/400,199/400)+\\frac16|111\\rangle\\langle111|$ is a mixture of ten product projectors.",
+     "why_useful": "Refutes the closest-separable-state shape conjecture (A11) of Consiglio–Apollaro–Wieśniak (also in Consiglio's thesis, Eq. (C.12)) and hence the formulas (16), (A8) built on it; gives the exact restricted minimum.",
+     "prerequisites": "The full-separability inequality (witness) (candidate c4); the square-completion identity for $D(\\rho,S)$; the phase-twirl construction $T(t_1,t_2,t_3)$ showing the relevant states are fully separable; exact rational arithmetic for $D(\\rho,\\tau)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A three-qubit counterexample to the X-MEMS closest-separable-state shape conjecture",
+     "statement": "Order the three-qubit basis as $000,\\dots,111$, with the first qubit most significant. Let $\\mathcal S_3$ be the convex hull of the pure product projectors $|u_1\\otimes u_2\\otimes u_3\\rangle\\langle u_1\\otimes u_2\\otimes u_3|$ with unit vectors $u_j\\in\\mathbb C^2$. Put $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$ and $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_3}D_{HS}(\\rho,\\sigma)$. Let $\\rho=\\operatorname{diag}(1/5,1/5,1/5,1/5,0,0,0,1/5)+\\frac{11}{112}(|000\\rangle\\langle111|+|111\\rangle\\langle000|)$. For $a,b\\in\\mathbb R$, $d\\in\\mathbb C$ let $S(a,b,d)=\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$. Call $(a,b,d)$ admissible if $a,b\\ge0$, $a+b\\le1$ and $|d|\\le a/2$. Then: (i) there is $\\sigma\\in\\mathcal S_3$ with $D_{HS}(\\rho,\\sigma)\\le 417965512477/90316800000000$, and this constant is $<109/23520$; (ii) for every admissible $(a,b,d)$ with $S(a,b,d)\\in\\mathcal S_3$ we have $D_{HS}(\\rho,S(a,b,d))\\ge109/23520$; (iii) some admissible fully separable $S(a,b,d)$ attains $109/23520$. Hence $E_{HS}(\\rho)\\le 417965512477/90316800000000<\\min_{S(a,b,d)\\in\\mathcal S_3}D_{HS}(\\rho,S(a,b,d))=109/23520$, and no fully separable member of the family is a closest fully separable state to $\\rho$.",
+     "motivation": "Consiglio, Apollaro and Wieśniak proposed that the closest fully separable state to an X-MEMS state lies in an explicit population-restricted X-shaped family (Eq. (A11)). The formulas for the Hilbert–Schmidt geometric entanglement built on this shape (Eqs. (A8) and (16)) depend on it, so it is natural to test the shape at the smallest multi-qubit case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It refutes the conjecture of Consiglio, Apollaro and Wieśniak (arXiv:2209.01430v2, Appendix A, Eq. (A11)). The proof uses matrix-element separability inequalities in the spirit of Gühne–Seevinck and Chen–Han–Kye.",
+     "contribution": "The note exhibits an explicit mixture of ten product projectors whose squared distance to $\\rho$ is $417965512477/90316800000000$. It then computes the exact minimum $109/23520$ over fully separable members of the shape. The lower bound combines the linear full-separability inequality for three qubits (the witness) with a square-completion identity for $D_{HS}(\\rho,S)$. The minimum is attained at $S(3/8,9/16,1/16)$, which is fully separable by a phase-twirl construction."
+    },
+    "zh": {
+     "title": "X-MEMS 最近可分态形状猜想的三量子比特反例",
+     "statement": "将三量子比特基按 $000,\\dots,111$ 排序，第一个量子比特为最高位。令 $\\mathcal S_3$ 为纯积态投影 $|u_1\\otimes u_2\\otimes u_3\\rangle\\langle u_1\\otimes u_2\\otimes u_3|$（$u_j\\in\\mathbb C^2$ 为单位向量）的凸包。记 $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$，$E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_3}D_{HS}(\\rho,\\sigma)$。设 $\\rho=\\operatorname{diag}(1/5,1/5,1/5,1/5,0,0,0,1/5)+\\frac{11}{112}(|000\\rangle\\langle111|+|111\\rangle\\langle000|)$。对 $a,b\\in\\mathbb R$、$d\\in\\mathbb C$，令 $S(a,b,d)=\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$。若 $a,b\\ge0$、$a+b\\le1$ 且 $|d|\\le a/2$，则称 $(a,b,d)$ 为容许参数。则：(i) 存在 $\\sigma\\in\\mathcal S_3$ 使 $D_{HS}(\\rho,\\sigma)\\le 417965512477/90316800000000$，且该常数 $<109/23520$；(ii) 对每个使 $S(a,b,d)\\in\\mathcal S_3$ 的容许 $(a,b,d)$，有 $D_{HS}(\\rho,S(a,b,d))\\ge109/23520$；(iii) 存在容许的完全可分 $S(a,b,d)$ 取到 $109/23520$。因此 $E_{HS}(\\rho)\\le 417965512477/90316800000000<\\min_{S(a,b,d)\\in\\mathcal S_3}D_{HS}(\\rho,S(a,b,d))=109/23520$，即该族中没有任何完全可分成员是 $\\rho$ 的最近完全可分态。",
+     "motivation": "Consiglio、Apollaro 与 Wieśniak 提出：X-MEMS 态的最近完全可分态位于一个显式的、布居受限的 X 形族中（式 (A11)）。基于此形状得到的 Hilbert–Schmidt 几何纠缠公式（式 (A8) 与 (16)）依赖于该猜想，因此在最小的多量子比特情形检验该形状是很自然的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该结果驳斥了 Consiglio、Apollaro 与 Wieśniak 的猜想（arXiv:2209.01430v2，附录 A，式 (A11)）。证明采用了 Gühne–Seevinck 与 Chen–Han–Kye 风格的矩阵元可分性不等式。",
+     "contribution": "该文给出一个由十个积态投影混合而成的显式态，其到 $\\rho$ 的平方距离为 $417965512477/90316800000000$。随后精确计算了该形状中完全可分成员的最小距离 $109/23520$。下界由三量子比特的线性完全可分性不等式（见证）与 $D_{HS}(\\rho,S)$ 的配方恒等式结合得到。最小值在 $S(3/8,9/16,1/16)$ 处取到，其完全可分性由相位扭曲（phase-twirl）构造给出。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the paper's main result and needs both the witness inequality and exact rational computations with a ten-state competitor.",
+     "zh": "这是论文的主要结果，既需要见证不等式，又需要对十态竞争者做精确的有理数计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2fe38a54c9266489a57077e8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`rhoT` places 1/5 on the words whose first bit is 0 (000,001,010,011) and on 111, 0 on 100,101,110, and 11/112 on the two corners, exactly Eq. (rho) with most-significant-first ordering. `shapeS` places a/2 on 000 and 111, b/3 on 001,010,011 and (1-a-b)/3 on 100,101,110, with d at (000,111) and star d at (111,000), exactly Eq. (shape); the admissibility hypotheses `0 ≤ a`, `0 ≤ b`, `a + b ≤ 1`, `‖d‖ ≤ a / 2` plus `shapeS a b d ∈ fullySep 3` are the source's ('Full separability is an additional requirement'), with complex d and all boundary cases included. `fullySep 3` is the real convex hull of projectors onto u0⊗u1⊗u2 with unit u_k, the note's 𝒮_3, and `hsDist` = Re Tr((ρ-σ)²) equals the source's D because all compared matrices are Hermitian. The chain E(ρ) ≤ 417965512477/90316800000000 < min = 109/23520 is encoded as a witness σ (equivalent since the minimum exists), the strict numeric inequality, a lower bound over all admissible fully separable members, and attainment; the final conjunct is the source's 'Thus ... do not contain a closest fully separable state'. Hypotheses are satisfiable (S_* = S(3/8,9/16,1/16) is admissible and fully separable), so nothing is vacuous."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "b7c74f00a94e27d65707f10bbd218bbde169eb6ecb284cd9e3e04c934a321c1f",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "8c1e1be98f3737eb2efc8443da06922b0928940e62b6758af779265dde367bef",
+    "audit_sha256": "71ef9e10c13154d666ea1b6b3b7403b77117b456daa9380f3dd9266d9d022ead"
+   }
+  },
+  {
+   "id": "direct-9b16d299987e6bfa2c52dd15",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 9627..9899 sha256 f882c2106829f764d5072fd66aec2ffcbddd941a920f276929358787bd22447b"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Computational-basis words of 3 qubits; coordinate `0` is the first\n(most significant) qubit, as in the note's ordering `000, 001, …, 111`. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- Separability across the cut `{k} | (other two qubits)`: convex hull of projectors\nonto `u ⊗ w`, `u` a unit qubit vector on qubit `k`, `w` a unit vector on the other two. -/\ndef cutSep (k : Fin 3) : Set (Matrix (QWord 3) (QWord 3) ℂ) :=\n  convexHull ℝ {σ | ∃ (u : Fin 2 → ℂ) (w : ({m : Fin 3 // m ≠ k} → Fin 2) → ℂ),\n    ∑ j, Complex.normSq (u j) = 1 ∧ ∑ j, Complex.normSq (w j) = 1 ∧\n    σ = projOf (fun i => u (i k) * w (fun m => i m.1))}\n\n/-- Partial transpose on qubit `k` (one-versus-two cut). -/\ndef partialT (k : Fin 3) (ρ : Matrix (QWord 3) (QWord 3) ℂ) : Matrix (QWord 3) (QWord 3) ℂ :=\n  fun i j => ρ (Function.update i k (j k)) (Function.update j k (i k))\n\n/-- Eq. (shape), the family (A8)/(A11) for `n = 3`:\n`diag(a/2, b/3, b/3, b/3, (1-a-b)/3, (1-a-b)/3, (1-a-b)/3, a/2) + d|000⟩⟨111| + d̄|111⟩⟨000|`. -/\nnoncomputable def shapeS (a b : ℝ) (d : ℂ) : Matrix (QWord 3) (QWord 3) ℂ := fun i j =>\n  if i = j then\n    (if i = (fun _ => 0) ∨ i = (fun _ => 1) then ((a / 2 : ℝ) : ℂ)\n     else if i 0 = 0 then ((b / 3 : ℝ) : ℂ) else (((1 - a - b) / 3 : ℝ) : ℂ))\n  else if i = (fun _ => 0) ∧ j = (fun _ => 1) then d\n  else if i = (fun _ => 1) ∧ j = (fun _ => 0) then star d\n  else 0\n\n/-- `η = S(5/16, 5/8, 33/512)`. -/\nnoncomputable def etaS : Matrix (QWord 3) (QWord 3) ℂ :=\n  shapeS (5 / 16) (5 / 8) (33 / 512 : ℂ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ k : Fin 3, (partialT k etaS).PosSemidef) ∧\n  (∀ k : Fin 3, etaS ∈ cutSep k) ∧\n  etaS ∉ fullySep 3\n",
+   "target_sha256": "4e6e17d33fa3548684bf2b494cddb785d248182be581ac6114511800f7b68634",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4e6e17d33fa3548684bf2b494cddb785d248182be581ac6114511800f7b68634",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:51:55.961980888Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S(a,b,d)$ as in Eq. (shape): $\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$. Partial transpose on qubit $k$: $(\\rho^{T_k})_{i,j}=\\rho_{i[k\\mapsto j_k],\\,j[k\\mapsto i_k]}$. Separable across the cut $\\{k\\}|\\text{rest}$: in the convex hull of projectors onto $u\\otimes w$ with $u\\in\\mathbb C^2$ a unit vector on qubit $k$ and $w\\in\\mathbb C^4$ a unit vector on the other two qubits. Fully separable: convex hull of pure three-qubit product projectors ($\\mathcal S_3$).",
+     "domains": "Fixed $8\\times8$ complex matrix $\\eta$; cuts $k\\in\\{1,2,3\\}$.",
+     "quantifiers": "For every cut $k$: $\\eta^{T_k}\\succeq0$; for every cut $k$: $\\eta$ is separable across $k$; and $\\eta\\notin\\mathcal S_3$.",
+     "assumptions": "None beyond the explicit state.",
+     "conclusions": "$\\eta=S(5/16,5/8,33/512)$ is PPT across every one-versus-two cut, separable across each such cut, and not fully separable. Hence the condition (A10) of CAW (which $\\eta$ satisfies) is not sufficient for full separability of the family (A8).",
+     "boundaries": "Concrete rational instance; $33/512=1/16+1/512$ lies just beyond the full-separability halfspace $\\operatorname{Re} d\\le1/16$.",
+     "nonvacuity": "A specific explicit state; diagonal $5/32$ (corners), $5/24$ (001,010,011), $1/48$ (100,101,110); partial-transpose block determinant $439/2359296>0$.",
+     "why_useful": "Shows the zero-negativity / PPT parameter condition (A10), and hence its generalization (A12), is necessary but not sufficient for full separability; gives an X-state that is biseparable across every cut yet entangled.",
+     "prerequisites": "The witness inequality (c4), specialized to the halfspace $\\frac12-\\frac7{15}(a+b)-\\operatorname{Re}d\\ge0$; the Horodecki $2\\otimes2$ PPT criterion (cited) for cut separability."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A state satisfying the PPT parameter condition (A10) that is not fully separable",
+     "statement": "Let $S(a,b,d)$ be as in the previous target ($\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$) and let $\\eta=S(5/16,5/8,33/512)$. The partial transpose on qubit $k$ is $(\\rho^{T_k})_{i,j}=\\rho_{i[k\\mapsto j_k],\\,j[k\\mapsto i_k]}$. Then: for every $k\\in\\{1,2,3\\}$, $\\eta^{T_k}\\succeq0$; for every $k$, $\\eta$ is separable across the cut $\\{k\\}|\\text{rest}$ (a convex combination of projectors onto $u\\otimes w$ with $u\\in\\mathbb C^2$ and $w\\in\\mathbb C^4$ unit vectors, $u$ on qubit $k$ and $w$ on the other two qubits); and $\\eta$ is not fully separable, i.e. $\\eta\\notin\\mathcal S_3$. Consequently the condition (A10) of Consiglio–Apollaro–Wieśniak, which $\\eta$ satisfies, does not imply full separability of the family (A8).",
+     "motivation": "Consiglio, Apollaro and Wieśniak impose a PPT-type parameter condition (A10) on the shape family. One would like to know whether it already forces full separability. Here $33/512=1/16+1/512$ lies just beyond the full-separability halfspace $\\operatorname{Re}d\\le1/16$, which gives a sharp test.",
+     "credit": "Shown by Haobo Ma and Wenlin Zhang, addressing Eq. (A10) of Consiglio, Apollaro and Wieśniak. The cut-separability part uses the Peres–Horodecki $2\\otimes2$ PPT criterion (Horodecki, Horodecki and Horodecki, 1996).",
+     "contribution": "The note checks that $\\eta$ has positive partial transposes across every one-versus-two cut, with a $2\\times2$ block determinant of $439/2359296>0$. By the Horodecki $2\\otimes2$ criterion this gives separability across each cut. Non-full-separability follows from the three-qubit witness inequality (c4) specialized to the halfspace $\\frac12-\\frac7{15}(a+b)-\\operatorname{Re}d\\ge0$, which $\\eta$ violates by $1/512$."
+    },
+    "zh": {
+     "title": "满足 PPT 参数条件 (A10) 但不是完全可分的态",
+     "statement": "设 $S(a,b,d)$ 同上一目标（$\\operatorname{diag}(a/2,b/3,b/3,b/3,(1-a-b)/3,(1-a-b)/3,(1-a-b)/3,a/2)+d|000\\rangle\\langle111|+\\bar d|111\\rangle\\langle000|$），并令 $\\eta=S(5/16,5/8,33/512)$。对量子比特 $k$ 的部分转置定义为 $(\\rho^{T_k})_{i,j}=\\rho_{i[k\\mapsto j_k],\\,j[k\\mapsto i_k]}$。则：对每个 $k\\in\\{1,2,3\\}$，$\\eta^{T_k}\\succeq0$；对每个 $k$，$\\eta$ 在划分 $\\{k\\}|\\text{其余}$ 下可分（即为形如 $u\\otimes w$ 的投影的凸组合，其中 $u\\in\\mathbb C^2$ 作用于第 $k$ 个量子比特，$w\\in\\mathbb C^4$ 作用于另两个量子比特，均为单位向量）；且 $\\eta$ 不是完全可分的，即 $\\eta\\notin\\mathcal S_3$。因此，$\\eta$ 满足的 Consiglio–Apollaro–Wieśniak 条件 (A10) 并不蕴含族 (A8) 的完全可分性。",
+     "motivation": "Consiglio、Apollaro 与 Wieśniak 对该形状族施加了一个 PPT 型参数条件 (A10)。人们想知道它是否已足以保证完全可分。这里 $33/512=1/16+1/512$ 恰好略超出完全可分半空间 $\\operatorname{Re}d\\le1/16$，因而构成一个尖锐的检验。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出，针对 Consiglio、Apollaro 与 Wieśniak 的式 (A10)。划分可分性部分使用了 Peres–Horodecki 的 $2\\otimes2$ PPT 判据（Horodecki、Horodecki 与 Horodecki，1996）。",
+     "contribution": "该文验证了 $\\eta$ 在每个一对二划分下部分转置均为半正定，其 $2\\times2$ 块的行列式为 $439/2359296>0$。由 Horodecki 的 $2\\otimes2$ 判据得到各划分下的可分性。非完全可分性来自三量子比特见证不等式 (c4) 在半空间 $\\frac12-\\frac7{15}(a+b)-\\operatorname{Re}d\\ge0$ 上的特化，$\\eta$ 违反该不等式的量为 $1/512$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a concrete finite check once the witness inequality is available, so it follows naturally after the witness.",
+     "zh": "在见证不等式已知的前提下，这是一个具体的有限验证，宜在见证之后进行。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2fe38a54c9266489a57077e8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`etaS = shapeS (5/16) (5/8) (33/512)` is the source's η = S(5/16,5/8,33/512), with admissible parameters (a+b = 15/16, |d| = 33/512 < 5/32). `partialT k` sends (i,j) to ρ(i[k↦j_k], j[k↦i_k]), the correct single-qubit partial transpose, whose PSD status is PPT across the {k}|rest cut; `cutSep k` is the convex hull of projectors onto u(i_k)·w(i|rest) with unit u ∈ ℂ², w ∈ ℂ⁴, i.e. separability across that cut. Non-full-separability uses the same 𝒮_3 as elsewhere, so the three asserted properties are exactly the Corollary's."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "cd546775b3a02fc0def848e9473e6874c480e6f79d3f9bff2621e1042dfef371",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "b62e762aa44340ca1f3efa9c1a4e7cea4aaf7e059d4ed9862b98bc4e988a870a",
+    "audit_sha256": "d2d2491eec6cc4d313442f92ee0f19f339f1bdeb9a96f66713372be608bd1928"
+   }
+  },
+  {
+   "id": "direct-426dd667d63251e81b6bf24e",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 13426..13734 sha256 1a26de1aa215f1e272ee94eca06b32a4a9596e5994df54d17bf2c8f1c5765c02"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Computational-basis words of `n` qubits. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- Squared Hilbert–Schmidt distance `D_HS(ρ,σ) = Tr((ρ-σ)^2)` (real part). -/\nnoncomputable def hsDist {n : ℕ} (ρ σ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  (((ρ - σ) * (ρ - σ)).trace).re\n\n/-- `E_HS(ρ) = min_{σ ∈ 𝒮_n} D_HS(ρ,σ)` (written as an infimum). -/\nnoncomputable def hsE {n : ℕ} (ρ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  sInf (hsDist ρ '' fullySep n)\n\n/-- `X` has no off-diagonal entries except possibly the opposite corners\n`⟨0…0|X|1…1⟩` and `⟨1…1|X|0…0⟩`. -/\ndef OnlyCornerCoherence {n : ℕ} (X : Matrix (QWord n) (QWord n) ℂ) : Prop :=\n  ∀ i j, i ≠ j →\n    ¬ ((i = (fun _ => 0) ∧ j = (fun _ => 1)) ∨ (i = (fun _ => 1) ∧ j = (fun _ => 0))) →\n    X i j = 0\n\n/-- `n`-qubit density matrix with only corner coherences. -/\ndef IsCornerX {n : ℕ} (X : Matrix (QWord n) (QWord n) ℂ) : Prop :=\n  X.PosSemidef ∧ X.trace = 1 ∧ OnlyCornerCoherence X\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → ∀ X : Matrix (QWord n) (QWord n) ℂ, IsCornerX X →\n      2 * (max (‖X (fun _ => 0) (fun _ => 1)‖ - (1 / 2 : ℝ) ^ n) 0) ^ 2 ≤ hsE X ∧\n      hsE X ≤ 2 * ‖X (fun _ => 0) (fun _ => 1)‖ ^ 2) ∧\n  (∀ (X : ∀ n : ℕ, Matrix (QWord n) (QWord n) ℂ) (g : ℝ),\n      (∀ n, 1 ≤ n → IsCornerX (X n)) →\n      Filter.Tendsto (fun n => ‖X n (fun _ => 0) (fun _ => 1)‖) Filter.atTop (nhds g) →\n      Filter.Tendsto (fun n => hsE (X n)) Filter.atTop (nhds (2 * g ^ 2)))\n",
+   "target_sha256": "fab168004c5eda1255cb410c06e7e9feea55c121ef5b2bc1b4491e2b09575011",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fab168004c5eda1255cb410c06e7e9feea55c121ef5b2bc1b4491e2b09575011",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:52:04.895821328Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal S_n$: convex hull of pure $n$-qubit product projectors. $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$; $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_n}D_{HS}(\\rho,\\sigma)$. An $n$-qubit density matrix (PSD, trace 1) whose off-diagonal entries vanish except the corners $\\gamma_n=X_{0\\cdots0,1\\cdots1}$ and $\\bar\\gamma_n=X_{1\\cdots1,0\\cdots0}$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $X_n\\in\\mathbb C^{2^n\\times2^n}$; $g\\in\\mathbb R$.",
+     "quantifiers": "(i) For all $n\\ge1$ and all such $X_n$: the two-sided bound. (ii) For every sequence $(X_n)$ of such matrices and every $g$, if $|\\gamma_n|\\to g$ then $E_{HS}(X_n)\\to2g^2$.",
+     "assumptions": "$X_n$ is an $n$-qubit density matrix whose only (possibly) nonzero off-diagonal entries are the two opposite corners. Diagonal populations arbitrary.",
+     "conclusions": "$2(\\max\\{|\\gamma_n|-2^{-n},0\\})^2\\le E_{HS}(X_n)\\le2|\\gamma_n|^2$, and $|\\gamma_n|\\to g\\Rightarrow E_{HS}(X_n)\\to2g^2$.",
+     "boundaries": "$\\gamma_n=0$ gives $E=0$ (diagonal states are separable). The max with $0$ handles $|\\gamma_n|\\le2^{-n}$. $n=0$ excluded (no opposite corners).",
+     "nonvacuity": "X-MEMS states of CAW and the low-branch state $\\rho$ of Eq. (rho) (with $n=3$, $\\gamma=11/112$) satisfy the hypotheses; e.g. $\\operatorname{diag}(1/2,0,\\dots,0,1/2)$ with corner $\\gamma$, $|\\gamma|\\le1/2$.",
+     "why_useful": "Proves the upper bound and the fixed-coherence large-qubit limit of CAW Eq. (A14) (Fig. 6 bound) for normalized X-MEMS, independently of the refuted shape conjecture (A11), and for convergent coherences and arbitrary populations.",
+     "prerequisites": "Diagonal part of $X_n$ is fully separable; local qubit coherence $|q_{01}|\\le1/2$, so separable states have corner coherence $\\le2^{-n}$; squeeze theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-sided bound and large-qubit limit of the Hilbert–Schmidt distance for corner-coherence X states",
+     "statement": "Let $\\mathcal S_n$ be the convex hull of pure $n$-qubit product projectors, $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$ and $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_n}D_{HS}(\\rho,\\sigma)$. Let $n\\ge1$ and let $X_n$ be an $n$-qubit density matrix (positive semidefinite, trace $1$) whose only possibly nonzero off-diagonal entries are the opposite corners $\\gamma_n=(X_n)_{0\\cdots0,1\\cdots1}$ and $\\bar\\gamma_n$; the diagonal populations are arbitrary. Then $2\\big(\\max\\{|\\gamma_n|-2^{-n},0\\}\\big)^2\\le E_{HS}(X_n)\\le2|\\gamma_n|^2$. Consequently, for any sequence of such matrices and any $g\\in\\mathbb R$, if $|\\gamma_n|\\to g$ then $E_{HS}(X_n)\\to2g^2$.",
+     "motivation": "Consiglio, Apollaro and Wieśniak claim a large-qubit behaviour for X-MEMS states (Eq. (A14), Fig. 6 bound). The bound here establishes it without relying on the refuted shape conjecture (A11), and for arbitrary populations and convergent coherences.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It establishes the bound and limit claimed in Eq. (A14) of Consiglio, Apollaro and Wieśniak.",
+     "contribution": "For the upper bound, the diagonal part of $X_n$ is fully separable, and its distance to $X_n$ is $2|\\gamma_n|^2$. For the lower bound, a separable state has local qubit coherences of modulus at most $1/2$, so its corner coherence has modulus at most $2^{-n}$. A Hilbert–Schmidt estimate then gives the lower bound. The limit follows by the squeeze theorem."
+    },
+    "zh": {
+     "title": "角相干 X 态的 Hilbert–Schmidt 距离的双侧界与大量子比特极限",
+     "statement": "令 $\\mathcal S_n$ 为纯 $n$ 量子比特积态投影的凸包，$D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$，$E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_n}D_{HS}(\\rho,\\sigma)$。设 $n\\ge1$，$X_n$ 为 $n$ 量子比特密度矩阵（半正定、迹为 $1$），其仅有的可能非零的非对角元为对角相对的两个角元 $\\gamma_n=(X_n)_{0\\cdots0,1\\cdots1}$ 及 $\\bar\\gamma_n$；对角布居任意。则 $2\\big(\\max\\{|\\gamma_n|-2^{-n},0\\}\\big)^2\\le E_{HS}(X_n)\\le2|\\gamma_n|^2$。因此，对任意这样的矩阵序列及任意 $g\\in\\mathbb R$，若 $|\\gamma_n|\\to g$，则 $E_{HS}(X_n)\\to2g^2$。",
+     "motivation": "Consiglio、Apollaro 与 Wieśniak 声称 X-MEMS 态具有某种大量子比特行为（式 (A14)，图 6 的界）。此处的界不依赖于已被驳斥的形状猜想 (A11)，并适用于任意布居与收敛的相干。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，确立了 Consiglio、Apollaro 与 Wieśniak 式 (A14) 中所声称的界与极限。",
+     "contribution": "上界：$X_n$ 的对角部分是完全可分的，它到 $X_n$ 的距离为 $2|\\gamma_n|^2$。下界：可分态的局部量子比特相干模长至多为 $1/2$，故其角相干模长至多为 $2^{-n}$，再由 Hilbert–Schmidt 估计得到下界。极限由夹逼定理得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is self-contained and independent of the other targets, but needs a general-$n$ argument about local coherences.",
+     "zh": "它自成一体且不依赖其他目标，但需要关于局部相干的一般 $n$ 论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsCornerX` requires PosSemidef (hence Hermitian, so the second corner is conj γ_n), trace 1, and vanishing off-diagonal entries except at (0…0,1…1),(1…1,0…0), with arbitrary diagonal — exactly the hypothesis 'any n-qubit density matrix whose only off-diagonal entries are the opposite corners'. `hsE = sInf (hsDist X '' fullySep n)` coincides with the source's min (nonempty, bounded below by 0, compact), 2^{-n} is `(1/2:ℝ)^n`, |γ_n| is `‖X (fun _ => 0) (fun _ => 1)‖`, so the first conjunct is Eq. (limit) for all n ≥ 1 (n = 0 has no opposite corners). The second conjunct quantifies over every sequence with the corner-X property for n ≥ 1 and |γ_n| → g and concludes E(X_n) → 2g², which is the 'Consequently' sentence; X_0 is irrelevant to the limit."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "cac1f72ca71326664238ab90e1a1f4e4e145a74991b6d60b89ceb90d9be6e592",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "cbebb957e8e35ecd02ce0a0e7496ed7489df9d170246b7aa3e4a012c60512b37",
+    "audit_sha256": "0a79b9c25d59a226904b5b740694b43d1cfca610ce9ad480b04ca1f8b55837bb"
+   }
+  },
+  {
+   "id": "direct-2fe38a54c9266489a57077e8",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 4391..4652 sha256 5e09455904a2505eca1f894b196a56a987bd8907bbf86157bfb229d924c7b352"
+   },
+   "lean": "import Mathlib\n\n/-- Computational-basis words of `n` qubits; coordinate `0` is the first qubit. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- `p_{xyz} = σ_{xyz,xyz}` (real part). -/\nnoncomputable def pop (σ : Matrix (QWord 3) (QWord 3) ℂ) (x y z : Fin 2) : ℝ :=\n  (σ ![x, y, z] ![x, y, z]).re\n\n/-- Eq. (witness). -/\ndef wishpool_target_prop : Prop :=\n  ∀ σ ∈ fullySep 3,\n    (σ ![0, 0, 0] ![1, 1, 1]).re ≤\n      (1 / 5 : ℝ) * (pop σ 0 0 1 / 6 + 3 * pop σ 1 1 0 / 2) +\n      (4 / 5 : ℝ) * (pop σ 0 0 0 / 12 + pop σ 0 1 1 / 12 +\n        3 * pop σ 1 0 1 / 4 + 3 * pop σ 1 1 0 / 4)\n",
+   "target_sha256": "4a7c805288eda467ce0aada91a4fe26d390804e39a31552f39bb5d2cfb9c7ecd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4a7c805288eda467ce0aada91a4fe26d390804e39a31552f39bb5d2cfb9c7ecd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:52:13.492360367Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$p_{xyz}=\\sigma_{xyz,xyz}$, $z=\\sigma_{000,111}$; basis ordered with first qubit most significant. $\\mathcal S_3$: convex hull of pure three-qubit product projectors.",
+     "domains": "$\\sigma\\in\\mathbb C^{8\\times8}$, $\\sigma\\in\\mathcal S_3$.",
+     "quantifiers": "For every fully separable three-qubit $\\sigma$.",
+     "assumptions": "$\\sigma\\in\\mathcal S_3$.",
+     "conclusions": "$\\operatorname{Re}z\\le\\frac15(\\frac{p_{001}}6+\\frac{3p_{110}}2)+\\frac45(\\frac{p_{000}}{12}+\\frac{p_{011}}{12}+\\frac{3p_{101}}4+\\frac{3p_{110}}4)$.",
+     "boundaries": "Holds for all of $\\mathcal S_3$ including product states and boundary points; equality attained by $S_*=S(3/8,9/16,1/16)$ (halfspace $h=0$).",
+     "nonvacuity": "$\\mathcal S_3$ is nonempty (e.g. $|000\\rangle\\langle000|$); the inequality is tight at $S_*$ and is violated by $\\eta$ (Tr$(H\\eta)=1/512$), so it is a nontrivial entanglement witness.",
+     "why_useful": "It is the key ingredient for the exact restricted minimum (halfspace $h\\ge0$) in Theorem 1, the non-full-separability of $\\eta$ in Corollary 2, and the lower bound $E(\\eta)\\ge25/11010048$.",
+     "prerequisites": "Positivity of local $2\\times2$ density matrices; weighted AM–GM; linearity under convex mixtures."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A linear full-separability inequality for three qubits",
+     "statement": "Order the three-qubit basis with the first qubit most significant. For a three-qubit matrix $\\sigma$ write $p_{xyz}=\\sigma_{xyz,xyz}$ and $z=\\sigma_{000,111}$. Let $\\mathcal S_3$ be the convex hull of pure product projectors $|u_1\\otimes u_2\\otimes u_3\\rangle\\langle u_1\\otimes u_2\\otimes u_3|$ with unit vectors $u_j\\in\\mathbb C^2$. Then every $\\sigma\\in\\mathcal S_3$ satisfies $\\operatorname{Re}z\\le\\frac15\\left(\\frac{p_{001}}6+\\frac{3p_{110}}2\\right)+\\frac45\\left(\\frac{p_{000}}{12}+\\frac{p_{011}}{12}+\\frac{3p_{101}}4+\\frac{3p_{110}}4\\right)$.",
+     "motivation": "A linear inequality that all fully separable states obey is an entanglement witness. This one controls the corner coherence of three-qubit X-shaped states in terms of their populations. It is the tool needed to compute the exact restricted minimum in the counterexample and to show non-full-separability of $\\eta$.",
+     "credit": "Derived by Haobo Ma and Wenlin Zhang. Matrix-element separability inequalities of Gühne–Seevinck (Observation 4) and Chen–Han–Kye (Theorem 2.1) provide the general setting.",
+     "contribution": "By linearity it suffices to check the inequality on pure product states. For these, positivity of the local $2\\times2$ density matrices bounds the off-diagonal products by geometric means of populations. A weighted AM–GM inequality then yields the stated linear bound. It is tight at $S(3/8,9/16,1/16)$."
+    },
+    "zh": {
+     "title": "三量子比特的线性完全可分性不等式",
+     "statement": "将三量子比特基排序，第一个量子比特为最高位。对三量子比特矩阵 $\\sigma$，记 $p_{xyz}=\\sigma_{xyz,xyz}$，$z=\\sigma_{000,111}$。令 $\\mathcal S_3$ 为纯积态投影 $|u_1\\otimes u_2\\otimes u_3\\rangle\\langle u_1\\otimes u_2\\otimes u_3|$（$u_j\\in\\mathbb C^2$ 为单位向量）的凸包。则每个 $\\sigma\\in\\mathcal S_3$ 都满足 $\\operatorname{Re}z\\le\\frac15\\left(\\frac{p_{001}}6+\\frac{3p_{110}}2\\right)+\\frac45\\left(\\frac{p_{000}}{12}+\\frac{p_{011}}{12}+\\frac{3p_{101}}4+\\frac{3p_{110}}4\\right)$。",
+     "motivation": "所有完全可分态都满足的线性不等式就是一个纠缠见证。该不等式用布居控制三量子比特 X 形态的角相干，是计算反例中精确的受限最小值以及证明 $\\eta$ 非完全可分所需的工具。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 直接推导。Gühne–Seevinck（观察 4）与 Chen–Han–Kye（定理 2.1）的矩阵元可分性不等式提供了一般背景。",
+     "contribution": "由线性性，只需在纯积态上验证。对纯积态，局部 $2\\times2$ 密度矩阵的半正定性把非对角元之积用布居的几何平均控制，再用加权算术–几何平均不等式得到所述线性界。该不等式在 $S(3/8,9/16,1/16)$ 处取等。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained inequality over product states that needs no other target, and the other results build on it.",
+     "zh": "它是关于积态的自足不等式，不依赖其他目标，而其他结果都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "With `pop σ x y z = Re σ_{xyz,xyz}` on `![x,y,z]` (first coordinate = first qubit) and left side Re σ_{000,111}, the statement is Eq. (witness) term by term: (1/5)(p001/6 + 3p110/2) + (4/5)(p000/12 + p011/12 + 3p101/4 + 3p110/4). I re-derived it: for a product, p001·p110 = ∏α_jβ_j, and the second bound's α1/6·(α2α3+β2β3)/2 and 3β1/2·(α2β3+β2α3)/2 terms give p000/12 + p011/12 and 3p101/4 + 3p110/4. Quantification over all of `fullySep 3` matches 'Every fully separable three-qubit state'; it is tight at S_* and violated by η, so it is nontrivial. Correctly labelled key_lemma."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "971d3f2cec82abd721d5048218c41f767a62936029849ab565dbccce067ea704",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "f593e02b0bcae324af2edce56161d7d6250644494cb01f152080925742a5f5d0",
+    "audit_sha256": "3fbb04df60e2f55be4cdefd02fa213357f4b491733753d0e326cb00946f24344"
+   }
+  },
+  {
+   "id": "direct-a7ee8be5abb4c9e6434aea80",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 11088..11160 sha256 6d2b8b08ed07a5411cff747fafca3eb1baaea098c2a7b346502b82be0d9e432e; quote_2: bytes 11530..11559 sha256 969c94037cfed13f2c9592b954190f0443a136f6da5ebaa1c4258e20244dd66f; quote_3: bytes 11662..11701 sha256 5d560fbefea62dc354aa554ce91dce0db3e8b979226c2352725e43ad0f2bdfbe; quote_4: bytes 11753..11820 sha256 8fc000d60bf23deced6721f1d85384529e2a076ce9c66ec80b321e46cb7bff41; quote_5: bytes 12214..12401 sha256 79a47d7ff15792ac92270e58c590e86137ee7bd3eb33f9bb75ef3b9ded5631bc"
+   },
+   "lean": "import Mathlib\n\n/-- Computational-basis words of `n` qubits; coordinate `0` is the first qubit. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- Squared Hilbert–Schmidt distance `D_HS(ρ,σ) = Tr((ρ-σ)^2)` (real part). -/\nnoncomputable def hsDist {n : ℕ} (ρ σ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  (((ρ - σ) * (ρ - σ)).trace).re\n\n/-- `E_HS(ρ) = min_{σ ∈ 𝒮_n} D_HS(ρ,σ)` (written as an infimum). -/\nnoncomputable def hsE {n : ℕ} (ρ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  sInf (hsDist ρ '' fullySep n)\n\n/-- `|Φ⁺⟩ = (|00⟩ + |11⟩)/√2`. -/\nnoncomputable def phiPlus : QWord 2 → ℂ := fun i =>\n  if i = (fun _ => 0) ∨ i = (fun _ => 1) then (((Real.sqrt 2)⁻¹ : ℝ) : ℂ) else 0\n\n/-- `P = |Φ⁺⟩⟨Φ⁺|`. -/\nnoncomputable def PPhi : Matrix (QWord 2) (QWord 2) ℂ := projOf phiPlus\n\n/-- The note: `J_c = (1+c)/2 P + (1-c)/6 (I - P)`. -/\nnoncomputable def isoJ (c : ℝ) : Matrix (QWord 2) (QWord 2) ℂ :=\n  (((1 + c) / 2 : ℝ) : ℂ) • PPhi + (((1 - c) / 6 : ℝ) : ℂ) • (1 - PPhi)\n\n/-- The note: `R` has diagonal `(1/3,1/3,0,1/3)` (order 00,01,10,11) and real\ncorner coherence `1/4` at `(00,11)` and `(11,00)`. -/\nnoncomputable def stateR : Matrix (QWord 2) (QWord 2) ℂ := fun i j =>\n  if i = j then (if i = ![1, 0] then 0 else (1/3 : ℂ))\n  else if (i = (fun _ => 0) ∧ j = (fun _ => 1)) ∨ (i = (fun _ => 1) ∧ j = (fun _ => 0))\n    then (1/4 : ℂ) else 0\n\ndef wishpool_target_prop : Prop :=\n  -- Eq. (isotropic): E_HS(J_c) = c²/3 for 0 ≤ c ≤ 1\n  (∀ c : ℝ, 0 ≤ c → c ≤ 1 → hsE (isoJ c) = c ^ 2 / 3) ∧\n  -- E_HS(R) ≤ D_HS(R,Q) = 7/288 for an explicit fully separable Q\n  (∃ Q ∈ fullySep 2, hsDist stateR Q = 7 / 288) ∧\n  -- refutations of CAW (17), (18): E(R) < E(J_{1/2}) and E(R) < E(J_{2/5})\n  hsE stateR < hsE (isoJ (1/2)) ∧ hsE stateR < hsE (isoJ (2/5))\n",
+   "target_sha256": "a1f74055bb003546a83121280773d78bbeb8130dfdf60bbcaf7216a64413a8c4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a1f74055bb003546a83121280773d78bbeb8130dfdf60bbcaf7216a64413a8c4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:55:57.267730393Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Two-qubit basis $00,01,10,11$. $\\mathcal S_2$: convex hull of pure two-qubit product projectors; $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$, $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_2}D_{HS}(\\rho,\\sigma)$. $P=|\\Phi^+\\rangle\\langle\\Phi^+|$, $|\\Phi^+\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$; $J_c=\\frac{1+c}2P+\\frac{1-c}6(I-P)$. $R$: diagonal $(1/3,1/3,0,1/3)$, real corner coherence $R_{00,11}=R_{11,00}=1/4$, all other entries zero.",
+     "domains": "$c\\in\\mathbb R$; $Q,\\sigma$ range over $4\\times4$ complex matrices in $\\mathcal S_2$.",
+     "quantifiers": "(i) for all $c\\in[0,1]$, $E_{HS}(J_c)=c^2/3$; (ii) there exists $Q\\in\\mathcal S_2$ with $D_{HS}(R,Q)=7/288$; (iii) $E_{HS}(R)<E_{HS}(J_{1/2})$ and $E_{HS}(R)<E_{HS}(J_{2/5})$.",
+     "assumptions": "$0\\le c\\le1$ for the isotropic formula; none otherwise (explicit states).",
+     "conclusions": "$E_{HS}(J_c)=c^2/3$ on $[0,1]$; $E_{HS}(R)\\le7/288$ via an explicit fully separable $Q$; $E_{HS}(R)\\le 7/288<1/12=E_{HS}(J_{1/2})$ and $<4/75=E_{HS}(J_{2/5})$. Combined with the (cited, Wootters) concurrences $C(R)=1/2$, $C(J_c)=c$, this disproves CAW (17) (equal concurrence implies equal distance) and (18) (larger concurrence implies larger distance).",
+     "boundaries": "$c=0$ gives $J_0=I/6+P/3$, separable, $E=0$; $c=1$ gives $P$, $E=1/3$. Both endpoints included.",
+     "nonvacuity": "Explicit states; $Q=\\frac34T_2(2/3,1/3)+\\frac18|00\\rangle\\langle00|+\\frac18|11\\rangle\\langle11|$ with diagonal $(7/24,1/3,1/12,7/24)$ and corner $1/6$ is the source's fully separable witness; $J_0$ is the equal mixture of six product projectors.",
+     "why_useful": "Shows concurrence does not determine (nor order) the Hilbert–Schmidt geometric entanglement, refuting the two-qubit comparisons Eqs. (17)–(18) of CAW; gives the exact isotropic formula.",
+     "prerequisites": "$\\operatorname{Tr}(P\\sigma)\\le1/2$ for separable $\\sigma$; Cauchy–Schwarz with $W=P-I/4$ ($\\|W\\|^2=3/4$); the phase-twirl $T_2$; Wootters concurrence formula (cited) for the concurrence part."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two-qubit isotropic distance $E_{HS}(J_c)=c^2/3$ and a counterexample to the concurrence comparisons",
+     "statement": "Work with two qubits in the basis $00,01,10,11$. Let $\\mathcal S_2$ be the convex hull of pure two-qubit product projectors, $D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$ and $E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_2}D_{HS}(\\rho,\\sigma)$. Let $P=|\\Phi^+\\rangle\\langle\\Phi^+|$ with $|\\Phi^+\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$, and $J_c=\\frac{1+c}2P+\\frac{1-c}6(I-P)$. Let $R$ have diagonal $(1/3,1/3,0,1/3)$, corner entries $R_{00,11}=R_{11,00}=1/4$ and all other entries zero. Then: (i) $E_{HS}(J_c)=c^2/3$ for all $c\\in[0,1]$; (ii) there is $Q\\in\\mathcal S_2$ with $D_{HS}(R,Q)=7/288$, so $E_{HS}(R)\\le7/288$; (iii) $E_{HS}(R)<E_{HS}(J_{1/2})=1/12$ and $E_{HS}(R)<E_{HS}(J_{2/5})=4/75$. With the cited Wootters concurrences $C(R)=1/2$ and $C(J_c)=c$, this disproves Eqs. (17) and (18) of Consiglio–Apollaro–Wieśniak. Equation (17) says equal concurrence implies equal distance, and (18) says larger concurrence implies larger distance.",
+     "motivation": "Consiglio, Apollaro and Wieśniak compare the Hilbert–Schmidt geometric entanglement with concurrence for two qubits (Eqs. (17)–(18)). The question is whether concurrence determines or even orders this distance.",
+     "credit": "Shown by Haobo Ma and Wenlin Zhang, refuting Eqs. (17)–(18) of Consiglio, Apollaro and Wieśniak. The concurrence values come from Wootters' formula.",
+     "contribution": "The upper bound for $J_c$ is attained by a separable state. The matching lower bound uses $\\operatorname{Tr}(P\\sigma)\\le1/2$ for separable $\\sigma$ together with Cauchy–Schwarz against $W=P-I/4$, for which $\\|W\\|^2=3/4$. For $R$, the explicit state $Q=\\frac34T_2(2/3,1/3)+\\frac18|00\\rangle\\langle00|+\\frac18|11\\rangle\\langle11|$, built by a phase-twirl, is fully separable and gives $7/288$. Comparing numbers then gives the counterexamples."
+    },
+    "zh": {
+     "title": "两量子比特各向同性态距离 $E_{HS}(J_c)=c^2/3$ 及对并发度比较的反例",
+     "statement": "考虑两量子比特，基为 $00,01,10,11$。令 $\\mathcal S_2$ 为纯两量子比特积态投影的凸包，$D_{HS}(\\rho,\\sigma)=\\operatorname{Tr}((\\rho-\\sigma)^2)$，$E_{HS}(\\rho)=\\min_{\\sigma\\in\\mathcal S_2}D_{HS}(\\rho,\\sigma)$。令 $P=|\\Phi^+\\rangle\\langle\\Phi^+|$，其中 $|\\Phi^+\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$，并令 $J_c=\\frac{1+c}2P+\\frac{1-c}6(I-P)$。设 $R$ 的对角元为 $(1/3,1/3,0,1/3)$，角元 $R_{00,11}=R_{11,00}=1/4$，其余元素为零。则：(i) 对所有 $c\\in[0,1]$，$E_{HS}(J_c)=c^2/3$；(ii) 存在 $Q\\in\\mathcal S_2$ 使 $D_{HS}(R,Q)=7/288$，故 $E_{HS}(R)\\le7/288$；(iii) $E_{HS}(R)<E_{HS}(J_{1/2})=1/12$ 且 $E_{HS}(R)<E_{HS}(J_{2/5})=4/75$。结合所引用的 Wootters 并发度 $C(R)=1/2$、$C(J_c)=c$，这驳斥了 Consiglio–Apollaro–Wieśniak 的式 (17) 与 (18)。式 (17) 称并发度相等则距离相等，式 (18) 称并发度更大则距离更大。",
+     "motivation": "Consiglio、Apollaro 与 Wieśniak 对两量子比特比较了 Hilbert–Schmidt 几何纠缠与并发度（式 (17)–(18)）。问题是并发度是否决定、甚至是否能排序这一距离。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出，驳斥 Consiglio、Apollaro 与 Wieśniak 的式 (17)–(18)。并发度的数值来自 Wootters 公式。",
+     "contribution": "$J_c$ 的上界由某个可分态取到。匹配的下界利用可分态 $\\sigma$ 满足 $\\operatorname{Tr}(P\\sigma)\\le1/2$，并对 $W=P-I/4$（$\\|W\\|^2=3/4$）使用 Cauchy–Schwarz 不等式。对 $R$，通过相位扭曲构造的显式态 $Q=\\frac34T_2(2/3,1/3)+\\frac18|00\\rangle\\langle00|+\\frac18|11\\rangle\\langle11|$ 是完全可分的，给出 $7/288$。比较这些数值即得反例。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a self-contained two-qubit computation, independent of the three-qubit results, and a gentle second entry point.",
+     "zh": "这是一个自足的两量子比特计算，不依赖三量子比特的结果，可作为较温和的第二个入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`phiPlus` is (|00⟩+|11⟩)/√2, `isoJ c` is literally (1+c)/2·P + (1-c)/6·(I-P), and `stateR` has diagonal (1/3,1/3,0,1/3) in order 00,01,10,11 (0 at `![1,0]`) with real corner coherence 1/4, as in the source. The isotropic formula is stated for 0 ≤ c ≤ 1 exactly as Eq. (isotropic), the existence of Q ∈ 𝒮_2 with D(R,Q) = 7/288 is the source's 'E(R) ≤ D(R,Q) = 7/288', and the two strict comparisons are the source's 7/288 < 1/12 = E(J_{1/2}) and 7/288 < 4/75 = E(J_{2/5}). This addresses the blocking omission of audit-1."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "047850601a22d5aac52e51c05df58bf9d860659f4ee7beec6c07d90f1667d9df",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "0ac1f1f2dffd09ebecbb67930ffc7464b940ca62fd7ce0141e87d1063a576428",
+    "audit_sha256": "1500275416a316c9edd2bfcab558002905edb955027d58b429ec4bc8bad5860e"
+   }
+  },
+  {
+   "id": "direct-3ca04b368ca6d82143b885c2",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d61c3a26aee023332a0312a79b9dc97624ef5957b9bc5d0fd1388ddc1cdefcc5",
+    "bytes": 20105,
+    "locator": "quote_1: bytes 12835..12926 sha256 a28eeffd8c68bed68f7f32458614abbb71f54c8d3d3dd9e515032ade8ad21950; quote_2: bytes 13157..13241 sha256 3e366bb6cff3de93e5e8db8d1fc1e4b6d3b027e349a5eb2db7632281ceaf7717"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n/-- Computational-basis words of `n` qubits; coordinate `0` is the first\n(most significant) qubit. -/\nabbrev QWord (n : ℕ) := Fin n → Fin 2\n\n/-- Pure product vector `u 0 ⊗ u 1 ⊗ ⋯ ⊗ u (n-1)`. -/\ndef productVec {n : ℕ} (u : Fin n → Fin 2 → ℂ) : QWord n → ℂ :=\n  fun i => ∏ k, u k (i k)\n\n/-- Rank-one projector `|ψ⟩⟨ψ|`. -/\ndef projOf {ι : Type} (ψ : ι → ℂ) : Matrix ι ι ℂ :=\n  Matrix.vecMulVec ψ (star ψ)\n\n/-- The note: `𝒮_n` is the convex hull of pure `n`-qubit product projectors. -/\ndef fullySep (n : ℕ) : Set (Matrix (QWord n) (QWord n) ℂ) :=\n  convexHull ℝ {σ | ∃ u : Fin n → Fin 2 → ℂ,\n    (∀ k, ∑ j, Complex.normSq (u k j) = 1) ∧ σ = projOf (productVec u)}\n\n/-- Squared Hilbert–Schmidt distance `D_HS(ρ,σ) = Tr((ρ-σ)^2)` (real part). -/\nnoncomputable def hsDist {n : ℕ} (ρ σ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  (((ρ - σ) * (ρ - σ)).trace).re\n\n/-- `E_HS(ρ) = min_{σ ∈ 𝒮_n} D_HS(ρ,σ)` (written as an infimum). -/\nnoncomputable def hsE {n : ℕ} (ρ : Matrix (QWord n) (QWord n) ℂ) : ℝ :=\n  sInf (hsDist ρ '' fullySep n)\n\n/-- `X` has no off-diagonal entries except possibly the opposite corners. -/\ndef OnlyCornerCoherence {n : ℕ} (X : Matrix (QWord n) (QWord n) ℂ) : Prop :=\n  ∀ i j, i ≠ j →\n    ¬ ((i = (fun _ => 0) ∧ j = (fun _ => 1)) ∨ (i = (fun _ => 1) ∧ j = (fun _ => 0))) →\n    X i j = 0\n\n/-- `n`-qubit density matrix with only corner coherences. -/\ndef IsCornerX {n : ℕ} (X : Matrix (QWord n) (QWord n) ℂ) : Prop :=\n  X.PosSemidef ∧ X.trace = 1 ∧ OnlyCornerCoherence X\n\n/-- Eq. (shape):\n`diag(a/2, b/3, b/3, b/3, (1-a-b)/3, (1-a-b)/3, (1-a-b)/3, a/2) + d|000⟩⟨111| + d̄|111⟩⟨000|`. -/\nnoncomputable def shapeS (a b : ℝ) (d : ℂ) : Matrix (QWord 3) (QWord 3) ℂ := fun i j =>\n  if i = j then\n    (if i = (fun _ => 0) ∨ i = (fun _ => 1) then ((a / 2 : ℝ) : ℂ)\n     else if i 0 = 0 then ((b / 3 : ℝ) : ℂ) else (((1 - a - b) / 3 : ℝ) : ℂ))\n  else if i = (fun _ => 0) ∧ j = (fun _ => 1) then d\n  else if i = (fun _ => 1) ∧ j = (fun _ => 0) then star d\n  else 0\n\ndef wishpool_target_prop : Prop :=\n  -- E_HS(η) ≥ 25/11010048 for η = S(5/16, 5/8, 33/512)\n  (25 / 11010048 : ℝ) ≤ hsE (shapeS (5/16) (5/8) (33/512)) ∧\n  -- every three-qubit corner-coherence density matrix with |γ| = ε = 1/2048\n  -- (in particular the low-branch ρ_ε) has E_HS ≤ 2ε² = 1/2097152 < E_HS(η)\n  (∀ X : Matrix (QWord 3) (QWord 3) ℂ, IsCornerX X →\n      ‖X (fun _ => 0) (fun _ => 1)‖ = 1 / 2048 →\n      hsE X ≤ 1 / 2097152 ∧ hsE X < hsE (shapeS (5/16) (5/8) (33/512)))\n",
+   "target_sha256": "87c6031e744d63c1645d48ab92ce8e84e1802377bb3872e08aad08a281df1fea",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "87c6031e744d63c1645d48ab92ce8e84e1802377bb3872e08aad08a281df1fea",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:56:06.456439605Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\eta=S(5/16,5/8,33/512)$ with $S$ as in Eq. (shape); $\\mathcal S_3$, $D_{HS}$, $E_{HS}$ as in c1. A three-qubit corner-X density matrix: PSD, trace 1, only off-diagonal entries the corners $\\gamma=X_{000,111}$ and $\\bar\\gamma$.",
+     "domains": "$X\\in\\mathbb C^{8\\times8}$.",
+     "quantifiers": "$E_{HS}(\\eta)\\ge25/11010048$; and for every three-qubit corner-X density matrix $X$ with $|\\gamma|=1/2048$: $E_{HS}(X)\\le1/2097152$ and $E_{HS}(X)<E_{HS}(\\eta)$.",
+     "assumptions": "For the second part: $X$ is a corner-coherence X density matrix with $|\\gamma|=\\epsilon=1/2048$.",
+     "conclusions": "$E_{HS}(\\eta)\\ge25/11010048$ and $E_{HS}(\\rho_\\epsilon)\\le2\\epsilon^2=1/2097152<25/11010048\\le E_{HS}(\\eta)$.",
+     "boundaries": "Strict inequality $1/2097152<25/11010048$; the lower bound for $\\eta$ is not claimed to be attained.",
+     "nonvacuity": "$\\eta$ is an explicit admissible state (c2); corner-X states with $|\\gamma|=1/2048$ exist, e.g. the low-branch $\\rho_{\\epsilon}$ or $\\operatorname{diag}(1/2,0,\\dots,0,1/2)$ with corner $1/2048$.",
+     "why_useful": "Gives the strict order reversal reported in CAW Eq. (20) between GME-concurrence and $E_{HS}$, with $\\eta$ separable across every bipartition ($C_{GME}(\\eta)=0$) yet farther from $\\mathcal S_3$ than $\\rho_\\epsilon$ with $C_{GME}=2\\epsilon>0$.",
+     "prerequisites": "Witness inequality c4 written as $\\operatorname{Tr}(H\\sigma)\\le0$; $\\operatorname{Tr}(H\\eta)=1/512$, $\\operatorname{Tr}(H^2)=42/25$, Cauchy–Schwarz; the upper bound of c3 (diagonal part is separable)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A lower bound for $\\eta$ and a strict order reversal against nearly separable corner-X states",
+     "statement": "Let $\\eta=S(5/16,5/8,33/512)$ with $S$ as in the first target, and let $\\mathcal S_3$, $D_{HS}$, $E_{HS}$ be as there. Call a three-qubit density matrix $X$ corner-X if its only nonzero off-diagonal entries are $\\gamma=X_{000,111}$ and $\\bar\\gamma$. Then $E_{HS}(\\eta)\\ge25/11010048$. Moreover, every corner-X density matrix $X$ with $|\\gamma|=\\epsilon=1/2048$ satisfies $E_{HS}(X)\\le2\\epsilon^2=1/2097152<25/11010048\\le E_{HS}(\\eta)$, so $E_{HS}(X)<E_{HS}(\\eta)$.",
+     "motivation": "Consiglio, Apollaro and Wieśniak (Eq. (20)) compare the GME-concurrence with $E_{HS}$. Here $\\eta$ is separable across every bipartition, so its GME-concurrence is $0$. Yet it lies farther from $\\mathcal S_3$ than a state with GME-concurrence $2\\epsilon>0$, so the two orderings disagree.",
+     "credit": "Shown by Haobo Ma and Wenlin Zhang, addressing Eq. (20) of Consiglio, Apollaro and Wieśniak. The GME-concurrence of X states is taken from Rafsanjani et al., as cited in the note.",
+     "contribution": "The witness inequality of c4 is written as $\\operatorname{Tr}(H\\sigma)\\le0$ on $\\mathcal S_3$. With $\\operatorname{Tr}(H\\eta)=1/512$ and $\\operatorname{Tr}(H^2)=42/25$, Cauchy–Schwarz gives $E_{HS}(\\eta)\\ge25/11010048$. The upper bound $2\\epsilon^2$ is the corner-X bound of c3. Comparing the two constants gives the strict reversal."
+    },
+    "zh": {
+     "title": "$\\eta$ 的下界以及与近可分角 X 态的严格次序反转",
+     "statement": "设 $\\eta=S(5/16,5/8,33/512)$，$S$ 同第一个目标，$\\mathcal S_3$、$D_{HS}$、$E_{HS}$ 亦同。若三量子比特密度矩阵 $X$ 仅有的非零非对角元是 $\\gamma=X_{000,111}$ 及 $\\bar\\gamma$，则称其为角 X 态。则 $E_{HS}(\\eta)\\ge25/11010048$。此外，每个满足 $|\\gamma|=\\epsilon=1/2048$ 的角 X 密度矩阵 $X$ 都有 $E_{HS}(X)\\le2\\epsilon^2=1/2097152<25/11010048\\le E_{HS}(\\eta)$，从而 $E_{HS}(X)<E_{HS}(\\eta)$。",
+     "motivation": "Consiglio、Apollaro 与 Wieśniak（式 (20)）比较了 GME 并发度与 $E_{HS}$。这里 $\\eta$ 在每个二分划分下都可分，故其 GME 并发度为 $0$；但它比 GME 并发度为 $2\\epsilon>0$ 的态离 $\\mathcal S_3$ 更远，两种次序因而相悖。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出，针对 Consiglio、Apollaro 与 Wieśniak 的式 (20)。X 态的 GME 并发度取自该文所引用的 Rafsanjani 等人的工作。",
+     "contribution": "将 c4 的见证不等式写成在 $\\mathcal S_3$ 上 $\\operatorname{Tr}(H\\sigma)\\le0$。由 $\\operatorname{Tr}(H\\eta)=1/512$ 与 $\\operatorname{Tr}(H^2)=42/25$，Cauchy–Schwarz 给出 $E_{HS}(\\eta)\\ge25/11010048$。上界 $2\\epsilon^2$ 即 c3 中的角 X 态上界。比较两个常数得到严格反转。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It combines the witness (c4), the corner-X upper bound (c3) and the state $\\eta$ (c2), so it comes after them.",
+     "zh": "它综合了见证 (c4)、角 X 态上界 (c3) 与态 $\\eta$ (c2)，因此应在这些之后进行。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9b16d299987e6bfa2c52dd15"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-426dd667d63251e81b6bf24e"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-2fe38a54c9266489a57077e8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`shapeS (5/16) (5/8) (33/512)` is η, and the first conjunct is the source's E(η) ≥ 25/11010048, which I re-checked as (1/512)²/(42/25). The second conjunct states E(X) ≤ 2ε² = 1/2097152 and E(X) < E(η) for corner-X states with |γ| = 1/2048, which is the displayed chain E(ρ_ε) ≤ 1/2097152 < 25/11010048 ≤ E(η). The hypotheses are satisfiable, e.g. diag(1/2,0,…,0,1/2) with corner 1/2048."
+   },
+   "provenance": {
+    "whole_key": "a285903651cc7709bb549cc5be2be8d3c4c2806c750a76de0249c53f9c69b01c",
+    "child_key": "a8f491c55874afa2079cc976a05b13471824466cf22164e2630dcde1f74c8f4c",
+    "whole_proposal_sha256": "7269f572521ed7841430d73c6804d50f63832f3b6729c53c648a618a6dac280f",
+    "whole_audit_sha256": "a81453156b3512f7394f779e38b4f8bdf4ca3a75a0fa8e591c3340d6e7297fc0",
+    "proposal_sha256": "abf5203b7a37a11a7cf973a2a89b9480ede8cecc3cf0172d7a5c738c2872cdf4",
+    "audit_sha256": "81749d2a8e0071bce4c3f991d307aa7ac39336311c3bd090375a4945ba0d457c"
+   }
+  }
+ ],
+ "withheld": [
+  {
+   "candidate": "c7",
+   "title": "Open: exact closest fully separable state / value of E_HS at the γ = 11/112 instance",
+   "reasons": [
+    "audit_gap"
+   ]
+  }
+ ],
+ "excluded": []
+}

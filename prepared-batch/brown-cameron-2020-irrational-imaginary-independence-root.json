@@ -1,0 +1,436 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "brown-cameron-2020-irrational-imaginary-independence-root",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24445667-extending-brown-and-cameron-s-classification-of-purely-imaginary",
+  "revision": "1216c92cbf243cef952d5abd39f40e1fcacf7f24",
+  "tree": "b5e833d85c4157ccca8cb14bfb6fcaa14efcb0f2"
+ },
+ "archive_sha256": "0c52badcb3542d61f02154a71f6ba20bfb61b10d9118ac2da7cd2641d6e2ec2a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24445667\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24445668\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14775, \"sha256\": \"0c52badcb3542d61f02154a71f6ba20bfb61b10d9118ac2da7cd2641d6e2ec2a\", \"url\": \"/api/v1/collected-papers/brown-cameron-2020-irrational-imaginary-independence-root/files/source?version=2\"}, \"work\": \"brown-cameron-2020-irrational-imaginary-independence-root\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-632f6076865abf2de5332f0f",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/irrational-independence-roots/note.tex",
+    "sha256": "8495b4dbf98c1878a57bfb60184a3fe8dd588f07d4e26aba4407a6daac8c4bb2",
+    "bytes": 16508,
+    "locator": "quote_1: bytes 3588..3839 sha256 1ef31fa4d36eb85c71e52d2a929f81e9ae6bf8341a42a34e6a997e721c15e34d; quote_2: bytes 3875..3914 sha256 91bcbbfe76768946249e434c5038bc2bb1c70c27b926d3c08b0543421bddef93; quote_3: bytes 3930..4008 sha256 f502a09fc6051040999dfb805b5aadcc7f17be89a3174697131cc870dcf2f46e; quote_4: bytes 3379..3421 sha256 29c4709182982c22d9acfc79938e093304a8fbcef04282285a2d47a61c622a68"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- note.tex §1: s_k(H) = number of independent k-subsets, I(H,x) = ∑_k s_k(H) x^k\n-- (sum over all independent finsets, including the empty set, of x^{|S|}).\nnoncomputable def indepPoly {V : Type} [Fintype V] (G : SimpleGraph V) : ℤ[X] := by\n  classical\n  exact ∑ s ∈ (Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V)), (X : ℤ[X]) ^ s.card\n\n-- note.tex §1: α(H) = largest k with an independent k-subset.\nnoncomputable def indepNumber {V : Type} [Fintype V] (G : SimpleGraph V) : ℕ := by\n  classical\n  exact ((Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V))).sup Finset.card\n\n-- note.tex §1: an independence root is a complex zero of I(H,x).\ndef IsIndepRoot {V : Type} [Fintype V] (G : SimpleGraph V) (z : ℂ) : Prop :=\n  Polynomial.aeval z (indepPoly G) = 0\n\n-- note.tex §1: the disjoint union H ⊔ J on disjoint vertex sets (no edges across).\ndef disjU {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W) :=\n  SimpleGraph.fromRel (fun a b => match a, b with\n    | Sum.inl x, Sum.inl y => G.Adj x y\n    | Sum.inr x, Sum.inr y => H.Adj x y\n    | _, _ => False)\n\n-- note.tex §1: the join H + J: disjoint union plus every edge between the two vertex sets.\ndef joinG {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W) :=\n  SimpleGraph.fromRel (fun a b => match a, b with\n    | Sum.inl x, Sum.inl y => G.Adj x y\n    | Sum.inr x, Sum.inr y => H.Adj x y\n    | _, _ => True)\n\n-- note.tex §1: K_t is the complete graph on t vertices.\ndef K (t : ℕ) : SimpleGraph (Fin t) := ⊤\n\n-- note.tex §1: A_n = K_{3n} ⊔ K_{3n} ⊔ K_{3n} ⊔ K_{3n} (disjoint union).\ndef A (n : ℕ) : SimpleGraph (((Fin (3 * n) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) :=\n  disjU (disjU (disjU (K (3 * n)) (K (3 * n))) (K (3 * n))) (K (3 * n))\n\n-- note.tex §1: r_n = 81n^2 - 54n (no truncation occurs for n ≥ 1).\ndef r (n : ℕ) : ℕ := 81 * n ^ 2 - 54 * n\n\n-- note.tex §1: d_n = 27n^2 + 41n.\ndef d (n : ℕ) : ℕ := 27 * n ^ 2 + 41 * n\n\n-- note.tex §1: G_n = A_n + (K_n ⊔ K_{r_n+1}) + K_{d_n-1}  (d_n - 1 ≥ 67, no truncation).\ndef Gn (n : ℕ) :=\n  joinG (joinG (A n) (disjU (K n) (K (r n + 1)))) (K (d n - 1))\n\ndef wishpool_target_prop : Prop :=\n  -- classification of purely imaginary roots i b with b^2 rational\n  (∀ b : ℝ, b ≠ 0 → (∃ q : ℚ, b ^ 2 = (q : ℝ)) →\n    ((∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V), IsIndepRoot G (Complex.I * (b : ℂ))) ↔\n      ∃ n : ℕ, 0 < n ∧ b ^ 2 = 1 / (n : ℝ))) ∧\n  -- the explicit witness G_n\n  (∀ n : ℕ, 0 < n →\n    (Gn n).Connected ∧\n    Fintype.card (((((Fin (3 * n) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕\n        (Fin n ⊕ Fin (r n + 1))) ⊕ Fin (d n - 1)) = 108 * n ^ 2 ∧\n    indepNumber (Gn n) = 4 ∧\n    indepPoly (Gn n) =\n      (1 + C (n : ℤ) * X ^ 2) * (1 + C (108 * (n : ℤ) ^ 2) * X + C (81 * (n : ℤ) ^ 3) * X ^ 2)) ∧\n  -- irrationality of 1/√n\n  (∀ n : ℕ, 0 < n → (Irrational (1 / Real.sqrt (n : ℝ)) ↔ ¬ IsSquare n))\n",
+   "target_sha256": "332a969ea85a822645ab59ca7d73324164e077df17cc22080c4a691338caf048",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "332a969ea85a822645ab59ca7d73324164e077df17cc22080c4a691338caf048",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:36:35.760457494Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Graphs are finite and simple. $s_k(H)$ = number of independent $k$-subsets of $V(H)$; $\\alpha(H)$ = largest $k$ with $s_k(H)>0$; $I(H,x)=\\sum_k s_k(H)x^k\\in\\mathbb Z[x]$ (with $s_0=1$). An independence root is a complex zero of $I(H,x)$. $K_t$ complete graph; $H\\sqcup J$ disjoint union; $H+J$ join (disjoint union plus all edges between the two vertex sets). $r_n=81n^2-54n$, $d_n=27n^2+41n$, $A_n=K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}$, $G_n=A_n+(K_n\\sqcup K_{r_n+1})+K_{d_n-1}$.",
+     "domains": "$b\\in\\mathbb R$; $q\\in\\mathbb Q$; $n\\in\\mathbb N$ with $n\\ge1$; graphs on arbitrary finite vertex types.",
+     "quantifiers": "(i) For all real $b\\ne0$ with $b^2\\in\\mathbb Q$: [there exist a finite type $V$ and a simple graph $G$ on $V$ with $I(G,\\mathrm{i}b)=0$] iff [there exists $n\\ge1$ with $b^2=1/n$]. (ii) For all $n\\ge1$: $G_n$ is connected, has $108n^2$ vertices, $\\alpha(G_n)=4$, and $I(G_n,x)=(1+nx^2)(1+108n^2x+81n^3x^2)$. (iii) For all $n\\ge1$: $1/\\sqrt n$ is irrational iff $n$ is not a perfect square.",
+     "assumptions": "$b\\neq0$ real, $b^2$ rational (for (i)); $n$ a positive integer (for (ii),(iii)).",
+     "conclusions": "The three assertions (i)-(iii) above. In particular, at $z=\\pm\\mathrm i/\\sqrt n$ the factor $1+nz^2$ vanishes, so $G_n$ has both roots.",
+     "boundaries": "$b=0$ excluded (0 is never a root since $I(H,0)=1$). $n=1$ included ($G_1$ has 108 vertices and roots $\\pm\\mathrm i$). Perfect-square $n$ give rational $b=\\pm1/m$, recovering Brown--Cameron's Prop. 2.9 case.",
+     "nonvacuity": "For $b=1/\\sqrt2$, $b^2=1/2\\in\\mathbb Q$ and $b$ is irrational; the source exhibits $G_2$ (432 vertices) and the 128-vertex graph $W$ with root $\\mathrm i/\\sqrt2$. Every $n\\ge1$ gives a nonempty graph $G_n$.",
+     "why_useful": "Answers Brown--Cameron's Question 2 affirmatively (irrational imaginary parts occur) and gives a complete classification for rational $b^2$, refuting within this class Cameron's thesis Conjecture 6.2.4 that imaginary parts are restricted to $\\pm1$.",
+     "prerequisites": "Join/disjoint-union identities $I(H\\sqcup J)=I(H)I(J)$, $I(H+J)=I(H)+I(J)-1$; $I(K_t,x)=1+tx$; rational root theorem applied to the even part $E_H(t)=\\sum_j s_{2j}t^j$; Brown--Cameron Prop. 2.9 (same necessity argument)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Purely imaginary independence roots with rational square: exactly ±i/√n",
+     "statement": "Graphs are finite and simple; $I(H,x)=\\sum_k s_k(H)x^k$ is the independence polynomial ($s_k$ = number of independent $k$-sets, $s_0=1$), $\\alpha(H)$ is the independence number, and an independence root is a complex zero of $I(H,x)$. $K_t$ is the complete graph, $\\sqcup$ disjoint union, $+$ join (disjoint union plus all edges between the two parts). Put $r_n=81n^2-54n$, $d_n=27n^2+41n$, $A_n=K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}$ and $G_n=A_n+(K_n\\sqcup K_{r_n+1})+K_{d_n-1}$. (i) For real $b\\ne0$ with $b^2\\in\\mathbb Q$, some finite graph $G$ has $I(G,\\mathrm ib)=0$ if and only if $b^2=1/n$ for some integer $n\\ge1$. (ii) For every $n\\ge1$, $G_n$ is connected, has $108n^2$ vertices, $\\alpha(G_n)=4$ and $I(G_n,x)=(1+nx^2)(1+108n^2x+81n^3x^2)$. (iii) For $n\\ge1$, $1/\\sqrt n$ is irrational iff $n$ is not a perfect square.",
+     "motivation": "Brown and Cameron asked (Question 2) whether a purely imaginary independence root can have irrational imaginary part. Their Proposition 2.9 handled rational imaginary part; this result answers the question affirmatively and classifies all such roots when $b^2$ is rational, which also contradicts the conjectured restriction of imaginary parts to $\\pm1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It answers Question 2 of Brown and Cameron (2020); necessity follows the rational-root argument of their Proposition 2.9, and the join/substitution method is from Brown–Cameron and Cameron's thesis.",
+     "contribution": "Necessity: apply the rational root theorem to the even part of the independence polynomial, forcing $b^2=1/n$. Sufficiency: the explicit join graph $G_n$ is built from cliques, and the identities $I(H\\sqcup J)=I(H)I(J)$, $I(H+J)=I(H)+I(J)-1$, $I(K_t,x)=1+tx$ give the factorization, whose factor $1+nx^2$ vanishes at $\\pm\\mathrm i/\\sqrt n$."
+    },
+    "zh": {
+     "title": "平方为有理数的纯虚独立根:恰为 ±i/√n",
+     "statement": "图均为有限简单图;$I(H,x)=\\sum_k s_k(H)x^k$ 为独立多项式($s_k$ 为 $k$ 元独立集的个数,$s_0=1$),$\\alpha(H)$ 为独立数,独立根指 $I(H,x)$ 的复零点。$K_t$ 为完全图,$\\sqcup$ 为不交并,$+$ 为联接(不交并再加上两部分之间的所有边)。记 $r_n=81n^2-54n$,$d_n=27n^2+41n$,$A_n=K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}\\sqcup K_{3n}$,$G_n=A_n+(K_n\\sqcup K_{r_n+1})+K_{d_n-1}$。(i) 对实数 $b\\ne0$ 且 $b^2\\in\\mathbb Q$,存在有限图 $G$ 使 $I(G,\\mathrm ib)=0$,当且仅当存在整数 $n\\ge1$ 使 $b^2=1/n$。(ii) 对每个 $n\\ge1$,$G_n$ 连通,有 $108n^2$ 个顶点,$\\alpha(G_n)=4$,且 $I(G_n,x)=(1+nx^2)(1+108n^2x+81n^3x^2)$。(iii) 对 $n\\ge1$,$1/\\sqrt n$ 为无理数当且仅当 $n$ 不是完全平方数。",
+     "motivation": "Brown 与 Cameron 提出问题 2:纯虚独立根的虚部能否为无理数。他们的命题 2.9 处理了虚部为有理数的情形;本结果给出肯定回答,并在 $b^2$ 为有理数时给出完整分类,同时否定了虚部只能为 $\\pm1$ 的猜想。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,回答了 Brown 与 Cameron(2020)的问题 2;必要性沿用其命题 2.9 的有理根论证,联接/代换方法来自 Brown–Cameron 及 Cameron 的学位论文。",
+     "contribution": "必要性:对独立多项式的偶部应用有理根定理,得 $b^2=1/n$。充分性:用团构造显式联接图 $G_n$,利用 $I(H\\sqcup J)=I(H)I(J)$、$I(H+J)=I(H)+I(J)-1$ 与 $I(K_t,x)=1+tx$ 得到分解,其因子 $1+nx^2$ 在 $\\pm\\mathrm i/\\sqrt n$ 处为零。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The main, self-contained result; the proof is explicit polynomial algebra with cliques and joins.",
+     "zh": "这是主要且自足的结果,证明是对团与联接的显式多项式计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean definitions follow the source exactly. `indepPoly` sums X^|s| over the independent finsets, which is the same as sum s_k x^k with s_0=1. `disjU`/`joinG` via `SimpleGraph.fromRel` give exactly the disjoint union and the join. `Gn n = joinG (joinG (A n) (disjU (K n) (K (r n + 1)))) (K (d n - 1))` is the source's G_n = A_n+(K_n ⊔ K_{r_n+1})+K_{d_n-1}, and the ℕ subtractions in `r n` and `d n - 1` do not truncate for n ≥ 1. The first conjunct quantifies over real b ≠ 0 with `∃ q : ℚ, b ^ 2 = q`. It states (∃ finite graph with root `Complex.I * b`) ↔ `∃ n, 0 < n ∧ b ^ 2 = 1 / n`, which is exactly the theorem's 'if and only if'. The G_n conjunct states connectedness, the vertex count 108n^2 (as the card of the vertex type), `indepNumber = 4` and the factorization `(1 + C n X^2)(1 + C(108n^2) X + C(81n^3) X^2)`, which is equation (general). The last conjunct `Irrational (1/√n) ↔ ¬ IsSquare n` for n > 0 is the final sentence. No hypothesis is dropped or added, and every part is satisfiable and nontrivial."
+   },
+   "provenance": {
+    "whole_key": "56d30bdfb86413e5629ab1ee9f47caa0e61bbfdadcc73d8d5c94421b7a619048",
+    "child_key": "58825d269d77abb73991674c07906158074767ddaf64d607591d9610b67db4c5",
+    "whole_proposal_sha256": "77150a5071cf7abe86931e53bc07766725086c1e757eeb3be1cc1420e8bed95a",
+    "whole_audit_sha256": "a375c5f3361001422f088d6a8f31dc5a7d2bf478419783b8b9edffcaa88d403d",
+    "proposal_sha256": "b9dfd4954f8d87642f957ebf4fc2f1adaf9fe7f6cf733156ea2df0e70f44a952",
+    "audit_sha256": "dc8da6cedca8b58eab156e045bcb5037072f0b211360ab7e11aee313be62f2e2"
+   }
+  },
+  {
+   "id": "direct-eacc6cef92f7eb2939bd80c3",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/irrational-independence-roots/note.tex",
+    "sha256": "8495b4dbf98c1878a57bfb60184a3fe8dd588f07d4e26aba4407a6daac8c4bb2",
+    "bytes": 16508,
+    "locator": "quote_1: bytes 5949..6017 sha256 08f57722f9d570fa4aecc1043da51027fe7291c1e2168b4a8d8abc5d893cbe8b; quote_2: bytes 6053..6092 sha256 0bd971787c75c0f09496c2ed4764f0c74f759b0001c9734e684e1a56b5e45167; quote_3: bytes 6108..6262 sha256 ccc66ec8bbe66afb59c1e7afc7e47e73307980b571002a3bc69efdab36383972; quote_4: bytes 3424..3462 sha256 9d2e7092c632cb5fcabe247d4d9ab25f5ea8f6d2642a217be585331ae55c09d3"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- note.tex §1: s_k(H) = number of independent k-subsets, I(H,x) = ∑_k s_k(H) x^k\n-- (sum over all independent finsets, including the empty set, of x^{|S|}).\nnoncomputable def indepPoly {V : Type} [Fintype V] (G : SimpleGraph V) : ℤ[X] := by\n  classical\n  exact ∑ s ∈ (Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V)), (X : ℤ[X]) ^ s.card\n\n-- note.tex §1: α(H) = largest k with an independent k-subset.\nnoncomputable def indepNumber {V : Type} [Fintype V] (G : SimpleGraph V) : ℕ := by\n  classical\n  exact ((Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V))).sup Finset.card\n\n-- note.tex §1: an independence root is a complex zero of I(H,x).\ndef IsIndepRoot {V : Type} [Fintype V] (G : SimpleGraph V) (z : ℂ) : Prop :=\n  Polynomial.aeval z (indepPoly G) = 0\n\n-- note.tex §1: the disjoint union H ⊔ J on disjoint vertex sets (no edges across).\ndef disjU {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W) :=\n  SimpleGraph.fromRel (fun a b => match a, b with\n    | Sum.inl x, Sum.inl y => G.Adj x y\n    | Sum.inr x, Sum.inr y => H.Adj x y\n    | _, _ => False)\n\n-- note.tex §1: the join H + J: disjoint union plus every edge between the two vertex sets.\ndef joinG {V W : Type} (G : SimpleGraph V) (H : SimpleGraph W) : SimpleGraph (V ⊕ W) :=\n  SimpleGraph.fromRel (fun a b => match a, b with\n    | Sum.inl x, Sum.inl y => G.Adj x y\n    | Sum.inr x, Sum.inr y => H.Adj x y\n    | _, _ => True)\n\n-- note.tex §1: K_t is the complete graph on t vertices.\ndef K (t : ℕ) : SimpleGraph (Fin t) := ⊤\n\n-- note.tex §1: A_n = K_{3n} ⊔ K_{3n} ⊔ K_{3n} ⊔ K_{3n} (disjoint union).\ndef A (n : ℕ) : SimpleGraph (((Fin (3 * n) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) :=\n  disjU (disjU (disjU (K (3 * n)) (K (3 * n))) (K (3 * n))) (K (3 * n))\n\n-- note.tex §1: r_n = 81n^2 - 54n (no truncation occurs for n ≥ 1).\ndef r (n : ℕ) : ℕ := 81 * n ^ 2 - 54 * n\n\n-- note.tex §1: d_n = 27n^2 + 41n.\ndef d (n : ℕ) : ℕ := 27 * n ^ 2 + 41 * n\n\n-- note.tex §1: J_n = A_n + (K_n ⊔ K_{r_n}) + K_{d_n}.\ndef Jn (n : ℕ) :=\n  joinG (joinG (A n) (disjU (K n) (K (r n)))) (K (d n))\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 0 < n →\n    (Fintype.card (((((Fin (3 * n) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕ Fin (3 * n)) ⊕\n        (Fin n ⊕ Fin (r n))) ⊕ Fin (d n)) = 108 * n ^ 2 ∧\n    indepNumber (Jn n) = 4 ∧\n    indepPoly (Jn n) =\n      1 + (1 + C (n : ℤ) * X ^ 2) * (C (108 * (n : ℤ) ^ 2) * X + C (81 * (n : ℤ) ^ 3) * X ^ 2)) ∧\n    ∀ (W : Type) [Fintype W] (Q : SimpleGraph W) (z : ℂ),\n      IsIndepRoot Q z →\n      (z = Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ) ∨\n        z = -Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ)) →\n      (joinG Q (Jn n)).Connected ∧ IsIndepRoot (joinG Q (Jn n)) z ∧\n        indepNumber (joinG Q (Jn n)) = max (indepNumber Q) 4\n",
+   "target_sha256": "14df953611f0e5e5a2625bc6142d3742f26efcc617cb27c1ce6dd6ecffb5118a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "14df953611f0e5e5a2625bc6142d3742f26efcc617cb27c1ce6dd6ecffb5118a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:36:45.195135789Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: $s_k$, $\\alpha$, $I(H,x)$, $K_t$, $\\sqcup$, join $+$, $r_n=81n^2-54n$, $d_n=27n^2+41n$, $A_n=4K_{3n}$ (disjoint), and $J_n=A_n+(K_n\\sqcup K_{r_n})+K_{d_n}$.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $Q$ a simple graph on an arbitrary finite vertex type; $z\\in\\mathbb C$.",
+     "quantifiers": "For all $n\\ge1$: $|V(J_n)|=108n^2$, $\\alpha(J_n)=4$, $I(J_n,x)=1+(1+nx^2)(108n^2x+81n^3x^2)$, and for every finite graph $Q$ and every $z\\in\\{\\mathrm i/\\sqrt n,-\\mathrm i/\\sqrt n\\}$ with $I(Q,z)=0$: $Q+J_n$ is connected, $I(Q+J_n,z)=0$, and $\\alpha(Q+J_n)=\\max\\{\\alpha(Q),4\\}$.",
+     "assumptions": "$n$ positive integer; $I(Q,z)=0$; $z=\\pm\\mathrm i/\\sqrt n$.",
+     "conclusions": "The order, independence number and polynomial of $J_n$; and connectedness, root $z$ and independence number $\\max\\{\\alpha(Q),4\\}$ of $Q+J_n$.",
+     "boundaries": "$Q$ cannot be empty (an empty graph has $I=1$), so the join is connected. $n=1$ included.",
+     "nonvacuity": "Take $Q=G_n$ from c1, which has $I(G_n,\\pm\\mathrm i/\\sqrt n)=0$; the source uses $Q=G_n\\sqcup E_{a-4}$ and $Q=G_n\\sqcup H$.",
+     "why_useful": "Gives connectedness and control of the independence number without changing the specified roots; drives Corollary (c3) and hence the tree corollary (c4).",
+     "prerequisites": "Join/disjoint-union identities for $I$; computation of $I(G_n,x)$ (c1): $I(J_n,x)=I(G_n,x)-nx^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A neutral companion graph J_n that preserves roots under joins",
+     "statement": "Notation as in the classification: graphs finite and simple, $I(H,x)$ the independence polynomial, $\\alpha$ the independence number, $K_t$ complete graph, $\\sqcup$ disjoint union, $+$ join. With $r_n=81n^2-54n$, $d_n=27n^2+41n$, $A_n=4K_{3n}$ (disjoint union of four copies), let $J_n=A_n+(K_n\\sqcup K_{r_n})+K_{d_n}$. For every $n\\ge1$, $J_n$ has $108n^2$ vertices, $\\alpha(J_n)=4$ and $I(J_n,x)=1+(1+nx^2)(108n^2x+81n^3x^2)$. Moreover, for every finite graph $Q$ and every $z\\in\\{\\mathrm i/\\sqrt n,-\\mathrm i/\\sqrt n\\}$ with $I(Q,z)=0$, the join $Q+J_n$ is connected, $I(Q+J_n,z)=0$, and $\\alpha(Q+J_n)=\\max\\{\\alpha(Q),4\\}$.",
+     "motivation": "Joining with a graph whose polynomial equals $1$ at the given roots leaves those roots unchanged while forcing connectedness and controlling the independence number.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the join method of Brown and Cameron (2020).",
+     "contribution": "One computes $I(J_n,x)=I(G_n,x)-nx^2$ from the clique structure, so $I(J_n,z)=1$ at $z=\\pm\\mathrm i/\\sqrt n$. The join formula then gives $I(Q+J_n,z)=I(Q,z)+1-1=0$. The join is connected (Q is nonempty because it has a root), and the independence number of a join is the maximum of those of the parts."
+    },
+    "zh": {
+     "title": "在联接下保持根的中性伴随图 J_n",
+     "statement": "记号同分类定理:图为有限简单图,$I(H,x)$ 为独立多项式,$\\alpha$ 为独立数,$K_t$ 为完全图,$\\sqcup$ 为不交并,$+$ 为联接。取 $r_n=81n^2-54n$,$d_n=27n^2+41n$,$A_n=4K_{3n}$(四个副本的不交并),令 $J_n=A_n+(K_n\\sqcup K_{r_n})+K_{d_n}$。对每个 $n\\ge1$,$J_n$ 有 $108n^2$ 个顶点,$\\alpha(J_n)=4$,且 $I(J_n,x)=1+(1+nx^2)(108n^2x+81n^3x^2)$。此外,对任意有限图 $Q$ 及任意 $z\\in\\{\\mathrm i/\\sqrt n,-\\mathrm i/\\sqrt n\\}$,若 $I(Q,z)=0$,则联接 $Q+J_n$ 连通,$I(Q+J_n,z)=0$,且 $\\alpha(Q+J_n)=\\max\\{\\alpha(Q),4\\}$。",
+     "motivation": "与在给定根处多项式值为 $1$ 的图做联接,不改变这些根,同时保证连通并控制独立数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用 Brown 与 Cameron(2020)的联接方法。",
+     "contribution": "由团结构算得 $I(J_n,x)=I(G_n,x)-nx^2$,故在 $z=\\pm\\mathrm i/\\sqrt n$ 处 $I(J_n,z)=1$。联接公式给出 $I(Q+J_n,z)=I(Q,z)+1-1=0$。联接图连通($Q$ 有根故非空),联接的独立数为各部分独立数的最大值。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short lemma after the classification; it is the tool for the later corollaries.",
+     "zh": "分类之后的简短引理,是后续推论的工具。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-632f6076865abf2de5332f0f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Jn n = joinG (joinG (A n) (disjU (K n) (K (r n)))) (K (d n))` is literally J_n = A_n+(K_n ⊔ K_{r_n})+K_{d_n}. The order 108n^2, `indepNumber (Jn n) = 4` and `1 + (1 + C n X^2)(C(108n^2) X + C(81n^3) X^2)` match the lemma's first sentence. The 'Consequently' part quantifies over every finite graph Q and every z with `IsIndepRoot Q z` and z = ±I/√n. It concludes that `joinG Q (Jn n)` (i.e. Q+J_n) is connected, has root z, and has `indepNumber = max (indepNumber Q) 4`, exactly as in the source. Q is implicitly nonempty because it has a root, as the source's proof notes, so nothing is vacuous or strengthened."
+   },
+   "provenance": {
+    "whole_key": "56d30bdfb86413e5629ab1ee9f47caa0e61bbfdadcc73d8d5c94421b7a619048",
+    "child_key": "6914c9b4ef9349002420c197e50ae99bebf8a7fd81b030b20daa8e6f55c121d6",
+    "whole_proposal_sha256": "77150a5071cf7abe86931e53bc07766725086c1e757eeb3be1cc1420e8bed95a",
+    "whole_audit_sha256": "a375c5f3361001422f088d6a8f31dc5a7d2bf478419783b8b9edffcaa88d403d",
+    "proposal_sha256": "ad7e7500de999e1543430f3aac5bb477df3099ff7662f798b5ed8d7daef4df45",
+    "audit_sha256": "539a286c35c9d58ebe9d114106ff3ab92c1d2687f50642241ca46a976a196003"
+   }
+  },
+  {
+   "id": "direct-eec39e38d6ec4db3eedba9ee",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/irrational-independence-roots/note.tex",
+    "sha256": "8495b4dbf98c1878a57bfb60184a3fe8dd588f07d4e26aba4407a6daac8c4bb2",
+    "bytes": 16508,
+    "locator": "quote_1: bytes 6977..7190 sha256 ead1ce6c906d695af2b2e5e1c235bba146ba81c7590745de06034b1dbdd2b9f0"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- note.tex §1: s_k(H) = number of independent k-subsets, I(H,x) = ∑_k s_k(H) x^k\n-- (sum over all independent finsets, including the empty set, of x^{|S|}).\nnoncomputable def indepPoly {V : Type} [Fintype V] (G : SimpleGraph V) : ℤ[X] := by\n  classical\n  exact ∑ s ∈ (Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V)), (X : ℤ[X]) ^ s.card\n\n-- note.tex §1: α(H) = largest k with an independent k-subset.\nnoncomputable def indepNumber {V : Type} [Fintype V] (G : SimpleGraph V) : ℕ := by\n  classical\n  exact ((Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V))).sup Finset.card\n\n-- note.tex §1: an independence root is a complex zero of I(H,x).\ndef IsIndepRoot {V : Type} [Fintype V] (G : SimpleGraph V) (z : ℂ) : Prop :=\n  Polynomial.aeval z (indepPoly G) = 0\n\n-- G has both roots ±i/√n.\ndef HasRootsPair {V : Type} [Fintype V] (G : SimpleGraph V) (n : ℕ) : Prop :=\n  IsIndepRoot G (Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ)) ∧\n    IsIndepRoot G (-Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ))\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    (∀ a : ℕ, 4 ≤ a →\n      ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V),\n        G.Connected ∧ indepNumber G = a ∧ HasRootsPair G n) ∧\n    (∀ (W : Type) [Fintype W] (H : SimpleGraph W),\n      ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V),\n        G.Connected ∧ HasRootsPair G n ∧ Nonempty (H ↪g G))\n",
+   "target_sha256": "febe85c63ffabb88cd281d042fffb642ace8e3a1fabc2deb8102b9a102bda582",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "febe85c63ffabb88cd281d042fffb642ace8e3a1fabc2deb8102b9a102bda582",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:36:55.921431985Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$I(H,x)$, $\\alpha(H)$, independence root as in c1. 'Induced subgraph' means an injective vertex map preserving and reflecting adjacency (Mathlib's graph embedding $H\\hookrightarrow G$).",
+     "domains": "$n,a\\in\\mathbb N$; graphs on arbitrary finite vertex types.",
+     "quantifiers": "For all $n\\ge1$: (a) for all $a\\ge4$ there exists a finite connected graph $G$ with $\\alpha(G)=a$ and $I(G,\\mathrm i/\\sqrt n)=I(G,-\\mathrm i/\\sqrt n)=0$; (b) for every finite graph $H$ there exists a finite connected graph $G$ with both roots and an induced embedding $H\\hookrightarrow G$.",
+     "assumptions": "$n\\ge1$; $a\\ge4$ for part (a); $H$ any finite simple graph (including empty) for (b).",
+     "conclusions": "Existence statements (a) and (b).",
+     "boundaries": "$a=4$ included; $H$ empty included (source: 'also when $H$ is empty'). $a\\le3$ is not claimed (Brown--Cameron Prop. 2.1 obstructs $\\alpha\\le3$).",
+     "nonvacuity": "Hypotheses are just $n\\ge1$, $a\\ge4$; the source witnesses are $(G_n\\sqcup E_{a-4})+J_n$ and $(G_n\\sqcup H)+J_n$.",
+     "why_useful": "Extends Brown--Cameron Theorems 2.3, 2.5, 2.12 (stated for $\\pm\\mathrm i$, $\\pm\\mathrm i/m$) to all $\\pm\\mathrm i/\\sqrt n$; feeds the tree corollary.",
+     "prerequisites": "c1 (roots of $G_n$), c2 (lemma on $J_n$), multiplicativity of $I$ over disjoint unions."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Connected graphs with roots ±i/√n of every independence number ≥ 4, and connected supergraphs",
+     "statement": "Graphs are finite and simple; $I(H,x)$ is the independence polynomial and $\\alpha(H)$ the independence number. Fix an integer $n\\ge1$. (a) For every integer $a\\ge4$ there is a finite connected graph $G$ with $\\alpha(G)=a$ and $I(G,\\mathrm i/\\sqrt n)=I(G,-\\mathrm i/\\sqrt n)=0$. (b) Every finite graph $H$ (possibly empty) is an induced subgraph of a finite connected graph $G$ with $I(G,\\pm\\mathrm i/\\sqrt n)=0$ (induced subgraph = injective vertex map preserving and reflecting adjacency).",
+     "motivation": "Brown and Cameron proved analogous realizability results for roots $\\pm\\mathrm i$ and $\\pm\\mathrm i/m$; this extends them to all $\\pm\\mathrm i/\\sqrt n$. The bound $a\\ge4$ is natural since independence number at most 3 is obstructed (their Proposition 2.1).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, extending Theorems 2.3, 2.5, 2.8 and 2.12 of Brown and Cameron (2020).",
+     "contribution": "Take $(G_n\\sqcup E_{a-4})+J_n$ for (a), where $E_{a-4}$ is an edgeless graph on $a-4$ vertices, and $(G_n\\sqcup H)+J_n$ for (b). Multiplicativity of $I$ over disjoint unions keeps the roots of $G_n$, and the lemma on $J_n$ gives connectedness and the independence number."
+    },
+    "zh": {
+     "title": "独立数任意 ≥ 4、根为 ±i/√n 的连通图及连通超图",
+     "statement": "图为有限简单图;$I(H,x)$ 为独立多项式,$\\alpha(H)$ 为独立数。固定整数 $n\\ge1$。(a) 对每个整数 $a\\ge4$,存在有限连通图 $G$,使 $\\alpha(G)=a$ 且 $I(G,\\mathrm i/\\sqrt n)=I(G,-\\mathrm i/\\sqrt n)=0$。(b) 每个有限图 $H$(可为空)都是某个有限连通图 $G$ 的导出子图,且 $I(G,\\pm\\mathrm i/\\sqrt n)=0$(导出子图指保持并反映邻接关系的单射顶点映射)。",
+     "motivation": "Brown 与 Cameron 对根 $\\pm\\mathrm i$ 与 $\\pm\\mathrm i/m$ 证明了类似的实现结果;本结果推广到所有 $\\pm\\mathrm i/\\sqrt n$。$a\\ge4$ 是自然的,因为独立数至多为 3 时存在阻碍(其命题 2.1)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,推广了 Brown 与 Cameron(2020)的定理 2.3、2.5、2.8 和 2.12。",
+     "contribution": "(a) 取 $(G_n\\sqcup E_{a-4})+J_n$,其中 $E_{a-4}$ 为 $a-4$ 个顶点的无边图;(b) 取 $(G_n\\sqcup H)+J_n$。不交并上 $I$ 的乘性保持 $G_n$ 的根,关于 $J_n$ 的引理给出连通性与独立数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of the first two targets, with short constructions.",
+     "zh": "前两个目标的直接推论,构造简短。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-632f6076865abf2de5332f0f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-eacc6cef92f7eb2939bd80c3"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every n ≥ 1, part (a) asks, for each a ≥ 4, for a connected finite graph with `indepNumber G = a` and both roots ±I/√n (`HasRootsPair`). This is the corollary's first sentence. Part (b) asks, for every finite graph H, for a connected G with both roots and `Nonempty (H ↪g G)`. A `SimpleGraph.Embedding` is injective and preserves and reflects adjacency, so it is exactly an induced-subgraph copy. The empty H is included, as in the source. The hypotheses and conclusions match the source, with no extra side conditions."
+   },
+   "provenance": {
+    "whole_key": "56d30bdfb86413e5629ab1ee9f47caa0e61bbfdadcc73d8d5c94421b7a619048",
+    "child_key": "0fb3b9a471854ecb6b7dd81aaa2cd2b609f079fd07cd0b493a7238fe6d17f449",
+    "whole_proposal_sha256": "77150a5071cf7abe86931e53bc07766725086c1e757eeb3be1cc1420e8bed95a",
+    "whole_audit_sha256": "a375c5f3361001422f088d6a8f31dc5a7d2bf478419783b8b9edffcaa88d403d",
+    "proposal_sha256": "7303f84c644f2d61fdabfb3b1089f841fa0db1e82ba94d30317a959ad62c8db1",
+    "audit_sha256": "e408b6e62c9242f8a51336d980f0e5d729b9f8329f03ee690c53b73eaa9bf1b9"
+   }
+  },
+  {
+   "id": "direct-b3237ac8c4aad658bdcdb989",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/irrational-independence-roots/note.tex",
+    "sha256": "8495b4dbf98c1878a57bfb60184a3fe8dd588f07d4e26aba4407a6daac8c4bb2",
+    "bytes": 16508,
+    "locator": "quote_1: bytes 8003..8180 sha256 257898c27113b9a74f1985c52c1bf2b5f8d76d27f36bee7c051d674253785889"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- note.tex §1: s_k(H) = number of independent k-subsets, I(H,x) = ∑_k s_k(H) x^k\n-- (sum over all independent finsets, including the empty set, of x^{|S|}).\nnoncomputable def indepPoly {V : Type} [Fintype V] (G : SimpleGraph V) : ℤ[X] := by\n  classical\n  exact ∑ s ∈ (Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V)), (X : ℤ[X]) ^ s.card\n\n-- note.tex §1: an independence root is a complex zero of I(H,x).\ndef IsIndepRoot {V : Type} [Fintype V] (G : SimpleGraph V) (z : ℂ) : Prop :=\n  Polynomial.aeval z (indepPoly G) = 0\n\n-- G has both roots ±i/√n.\ndef HasRootsPair {V : Type} [Fintype V] (G : SimpleGraph V) (n : ℕ) : Prop :=\n  IsIndepRoot G (Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ)) ∧\n    IsIndepRoot G (-Complex.I / ((Real.sqrt (n : ℝ) : ℝ) : ℂ))\n\n-- A universal vertex is adjacent to every other vertex.\ndef HasUniversalVertex {V : Type} (G : SimpleGraph V) : Prop :=\n  ∃ v : V, ∀ w : V, w ≠ v → G.Adj v w\n\n-- \"Infinitely many pairwise nonisomorphic finite trees\" is encoded as: trees with the\n-- property exist of arbitrarily large order (only finitely many isomorphism types per order).\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 0 < n →\n    ∀ N : ℕ, ∃ (m : ℕ) (T : SimpleGraph (Fin m)),\n      N ≤ m ∧ T.IsTree ∧ HasRootsPair T n ∧ ¬ HasUniversalVertex T\n",
+   "target_sha256": "b8d496054b117e03bd31d33b0ee6a0f045ca21c80957dbeb49dfd8e0e1569967",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b8d496054b117e03bd31d33b0ee6a0f045ca21c80957dbeb49dfd8e0e1569967",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:06.616785393Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$I(H,x)$ as in c1. A tree is a connected acyclic graph. A universal vertex is adjacent to every other vertex.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; trees on vertex sets $\\{0,\\dots,m-1\\}$.",
+     "quantifiers": "For all $n\\ge1$ and all $N\\in\\mathbb N$ there exist $m\\ge N$ and a tree $T$ on $m$ vertices with $I(T,\\pm\\mathrm i/\\sqrt n)=0$ and no universal vertex.",
+     "assumptions": "$n$ a positive integer.",
+     "conclusions": "Infinitely many pairwise nonisomorphic finite trees with roots $\\pm\\mathrm i/\\sqrt n$, none having a universal vertex. Since there are only finitely many graphs of each order, this is equivalent to the existence of such trees of arbitrarily large order.",
+     "boundaries": "$n=1$ included (already in Brown--Cameron Cor. 3.2). Stars (the trees with a universal vertex, incl. $K_1$) are excluded by the proof: $|1+z|^t>1\\ge|z|$.",
+     "nonvacuity": "Hypothesis is only $n\\ge1$; the source produces the trees from Bencs's transfer applied to the connected graphs of c3 with arbitrarily large $\\alpha$.",
+     "why_useful": "Extends Brown--Cameron Corollary 3.2 (roots $\\pm\\mathrm i/m$) to irrational imaginary parts and shows the speculated universal-vertex restriction fails.",
+     "prerequisites": "Bencs, Prop. 2.7(1) (= Brown--Cameron Prop. 3.1): for connected $H$ there is a tree $T$ with $I(T)=I(H)\\prod I(H_j)$ for induced subgraphs $H_j$; c3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Infinitely many trees with roots ±i/√n and no universal vertex",
+     "statement": "Graphs are finite and simple; $I(T,x)$ is the independence polynomial. A tree is a connected acyclic graph; a universal vertex is one adjacent to every other vertex. For every integer $n\\ge1$ there are infinitely many pairwise nonisomorphic finite trees $T$ with $I(T,\\mathrm i/\\sqrt n)=I(T,-\\mathrm i/\\sqrt n)=0$, and none of them has a universal vertex. (Equivalently, for every $N$ there is such a tree with at least $N$ vertices.)",
+     "motivation": "Brown and Cameron showed that trees with roots $\\pm\\mathrm i/m$ exist (Corollary 3.2); this gives trees for irrational imaginary parts and shows that a speculated restriction to trees with a universal vertex fails.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using Bencs's tree-transfer theorem (2018; Brown–Cameron Proposition 3.1) and extending Corollary 3.2 of Brown and Cameron (2020).",
+     "contribution": "Apply Bencs's transfer to the connected graphs of the previous corollary with arbitrarily large independence number: it yields a tree whose polynomial is $I(H)$ times a product of polynomials of induced subgraphs, so the roots persist. Trees with a universal vertex are stars, which are excluded because $|1+z|^t>1\\ge|z|$ for $z=\\pm\\mathrm i/\\sqrt n$."
+    },
+    "zh": {
+     "title": "有无穷多棵根为 ±i/√n 且无全能顶点的树",
+     "statement": "图为有限简单图;$I(T,x)$ 为独立多项式。树是连通无圈图;全能顶点指与其余所有顶点相邻的顶点。对每个整数 $n\\ge1$,存在无穷多棵两两不同构的有限树 $T$,满足 $I(T,\\mathrm i/\\sqrt n)=I(T,-\\mathrm i/\\sqrt n)=0$,且它们都没有全能顶点。(等价地:对每个 $N$,存在至少有 $N$ 个顶点的这样的树。)",
+     "motivation": "Brown 与 Cameron 证明了根为 $\\pm\\mathrm i/m$ 的树存在(推论 3.2);本结果给出虚部为无理数的树,并说明只有含全能顶点的树这一猜测不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,使用 Bencs 的树转移定理(2018;即 Brown–Cameron 命题 3.1),推广了 Brown 与 Cameron(2020)的推论 3.2。",
+     "contribution": "对上一推论中独立数任意大的连通图应用 Bencs 转移,得到一棵树,其多项式为 $I(H)$ 乘以若干导出子图多项式之积,故根得以保留。含全能顶点的树即星图,被排除,因为对 $z=\\pm\\mathrm i/\\sqrt n$ 有 $|1+z|^t>1\\ge|z|$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs Bencs's transfer theorem as an external ingredient on top of the earlier constructions.",
+     "zh": "在前面构造之上还需引入 Bencs 转移定理这一外部工具。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-eec39e38d6ec4db3eedba9ee"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "'Infinitely many pairwise nonisomorphic finite trees' is encoded as trees on `Fin m` of unbounded order (∀ N ∃ m ≥ N). This is equivalent because there are only finitely many isomorphism types on each finite order. Each witness is a Mathlib `IsTree`, has both roots ±I/√n, and has no vertex adjacent to all others. Together these give exactly the corollary's statement for every n > 0. `HasUniversalVertex` (∃ v, ∀ w ≠ v, Adj v w) matches the usual definition, and K_1 counts as having one, consistent with the source's t = 0 case."
+   },
+   "provenance": {
+    "whole_key": "56d30bdfb86413e5629ab1ee9f47caa0e61bbfdadcc73d8d5c94421b7a619048",
+    "child_key": "45a2c3aa5a673c3453d124b2dc405b48d9bb23980af0cfd196af9dd960f93f25",
+    "whole_proposal_sha256": "77150a5071cf7abe86931e53bc07766725086c1e757eeb3be1cc1420e8bed95a",
+    "whole_audit_sha256": "a375c5f3361001422f088d6a8f31dc5a7d2bf478419783b8b9edffcaa88d403d",
+    "proposal_sha256": "7f91165f1d7d9f977dbb10f11b6acc0b9ddb2180857c574a9db805655585a246",
+    "audit_sha256": "c030d5750f7f5bfa5724674d5a0f4c6137782e3fbfdfa62b7bf9f4e8afad3cb5"
+   }
+  },
+  {
+   "id": "direct-f8885ef38e08a2215a8cf772",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/irrational-independence-roots/note.tex",
+    "sha256": "8495b4dbf98c1878a57bfb60184a3fe8dd588f07d4e26aba4407a6daac8c4bb2",
+    "bytes": 16508,
+    "locator": "quote_1: bytes 5687..5838 sha256 c3051e9b393718764d7c8c27069395b0f89978fdc227272cfbd3a0b452d7bc86"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n-- note.tex §1: s_k(H) = number of independent k-subsets, I(H,x) = ∑_k s_k(H) x^k\n-- (sum over all independent finsets, including the empty set, of x^{|S|}).\nnoncomputable def indepPoly {V : Type} [Fintype V] (G : SimpleGraph V) : ℤ[X] := by\n  classical\n  exact ∑ s ∈ (Finset.univ : Finset (Finset V)).filter\n      (fun s : Finset V => G.IsIndepSet (↑s : Set V)), (X : ℤ[X]) ^ s.card\n\n-- note.tex §1: an independence root is a complex zero of I(H,x).\ndef IsIndepRoot {V : Type} [Fintype V] (G : SimpleGraph V) (z : ℂ) : Prop :=\n  Polynomial.aeval z (indepPoly G) = 0\n\n-- Open (Cameron's fourth question): is there a finite graph with a purely imaginary\n-- independence root i b with |b| > 1?\ndef wishpool_target_prop : Prop :=\n  ∃ (V : Type) (_ : Fintype V) (G : SimpleGraph V) (b : ℝ),\n    1 < |b| ∧ IsIndepRoot G (Complex.I * (b : ℂ))\n",
+   "target_sha256": "5ce343a83ec77765f205b337fc53a628b7718255de8e09f7884cfb992bd8baf1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5ce343a83ec77765f205b337fc53a628b7718255de8e09f7884cfb992bd8baf1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:37:16.506061541Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$I(H,x)$ and independence roots as in c1.",
+     "domains": "$b\\in\\mathbb R$; finite simple graphs.",
+     "quantifiers": "Does there exist a finite simple graph $G$ and a real $b$ with $|b|>1$ such that $I(G,\\mathrm ib)=0$?",
+     "assumptions": "None beyond finiteness and simplicity of graphs.",
+     "conclusions": "Open: existence of a finite graph with a purely imaginary independence root $\\mathrm ib$, $|b|>1$. The note shows any such $b$ must have irrational $b^2$.",
+     "boundaries": "$|b|=1$ excluded (realized, e.g. by $G_1$); strict inequality.",
+     "nonvacuity": "Not applicable (existential open question); purely imaginary roots exist ($G_n$), so the question is meaningful.",
+     "why_useful": "Would determine whether purely imaginary independence roots are confined to the closed unit disk; the note settles only the rational-square subclass.",
+     "prerequisites": "c1 rules out $b^2\\in\\mathbb Q$ with $|b|>1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cameron's question: is there a purely imaginary independence root ib with |b| > 1?",
+     "statement": "Graphs are finite and simple; independence roots are complex zeros of the independence polynomial $I(G,x)=\\sum_k s_k(G)x^k$. Open question: does there exist a finite graph $G$ and a real number $b$ with $|b|>1$ such that $I(G,\\mathrm ib)=0$?",
+     "motivation": "A positive answer would show that purely imaginary independence roots are not confined to the closed unit disk; this is the part of the picture left open.",
+     "credit": "Posed by B. Cameron (the fourth question in his list of questions on graph polynomials), as cited by Ma and Zhang; not settled by their note.",
+     "contribution": "Known: the classification shows that any such $b$ must have irrational $b^2$, and purely imaginary roots with $|b|=1$ and $|b|=1/\\sqrt n$ are realized. Whether any $|b|>1$ occurs remains open."
+    },
+    "zh": {
+     "title": "Cameron 之问:是否存在 |b| > 1 的纯虚独立根 ib?",
+     "statement": "图为有限简单图;独立根指独立多项式 $I(G,x)=\\sum_k s_k(G)x^k$ 的复零点。开放问题:是否存在有限图 $G$ 与实数 $b$,使 $|b|>1$ 且 $I(G,\\mathrm ib)=0$?",
+     "motivation": "若答案为是,则纯虚独立根不限于闭单位圆盘内;这是该图景中尚未解决的部分。",
+     "credit": "由 B. Cameron 提出(其图多项式问题列表中的第四个问题),Ma 与 Zhang 的文章引用了该问题,但并未解决。",
+     "contribution": "已知:分类结果表明任何这样的 $b$ 必有无理的 $b^2$;而 $|b|=1$ 与 $|b|=1/\\sqrt n$ 的纯虚根均已实现。是否存在 $|b|>1$ 的情形仍然未知。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "An open problem; the note only reduces it to irrational $b^2$.",
+     "zh": "开放问题;文章仅将其归约到 $b^2$ 为无理数的情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-632f6076865abf2de5332f0f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source says 'Cameron's separate question about |b|>1 is therefore not settled here: any such example would have irrational b^2', and the coverage table repeats 'Not covered in general'. So this is an explicit open question that the paper leaves open, and the role `open_question` is correct. The Lean proposition, '∃ finite graph G and real b with 1 < |b| and I(G, i b) = 0', is exactly the question: a purely imaginary independence root with imaginary part of modulus greater than 1. Both a proof and a disproof would be meaningful, and the statement is not trivially decided by its encoding. The paper's Theorem rules out rational b^2, but not irrational b^2."
+   },
+   "provenance": {
+    "whole_key": "56d30bdfb86413e5629ab1ee9f47caa0e61bbfdadcc73d8d5c94421b7a619048",
+    "child_key": "8ce6a55e45927ddbf72c74f114e2a3602b4e5c191bc25299e6611690d1f87d74",
+    "whole_proposal_sha256": "77150a5071cf7abe86931e53bc07766725086c1e757eeb3be1cc1420e8bed95a",
+    "whole_audit_sha256": "a375c5f3361001422f088d6a8f31dc5a7d2bf478419783b8b9edffcaa88d403d",
+    "proposal_sha256": "b7564f7b1980532fe153f6418cefccc568bbf3d81f34a2a67d3802d14cb0b8fa",
+    "audit_sha256": "3acb48e510a29c8ca2cb5cf50f4143193cc9045f610275a38446955470837e81"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

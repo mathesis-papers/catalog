@@ -1,0 +1,344 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ycz2015-psicm",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24407831-an-alternative-proof-extending-kang-s-refutation-of-yang-chu-zhang-2015",
+  "revision": "ad5e897ed2558d5b94037c1e08116a0bb8039a8e",
+  "tree": "bd218e7cface13b1b1b350594482f4bf22a91755"
+ },
+ "archive_sha256": "b4a26eed852b161c686322adc30581d0be4b8b6a848a86eab95a8a404fb89f09",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24407831\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24407832\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 11962, \"sha256\": \"b4a26eed852b161c686322adc30581d0be4b8b6a848a86eab95a8a404fb89f09\", \"url\": \"/api/v1/collected-papers/ycz2015-psicm/files/source?version=2\"}, \"work\": \"ycz2015-psicm\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-06879b8395ca530f105c05f8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/ycz2015-psicm/note.tex",
+    "sha256": "39097e8d5b6c6c6760f0ae35be0f14b59a85272012c0d447bb563a04ff4ceaaf",
+    "bytes": 12909,
+    "locator": "quote_1: bytes 1918..2067 sha256 be60763de95ddd8fce0d5f7d980cd91d636589bcd4bd9d5573ac869dca3f8dcb; quote_2: bytes 2184..2284 sha256 68c78f6a318694ccfda87a9dace25b5b4110a8e3982ddf5f9d37cd6638032bfc; quote_3: bytes 2877..3366 sha256 270d5e162d693721fe943a02eb356f3f66c66ad0b3168e714bfe1682d5fa40e2"
+   },
+   "lean": "import Mathlib\n\n-- ψ = Γ'/Γ (note.tex, \"Write $\\psi=\\Gamma'/\\Gamma$\")\nnoncomputable def yczPsi (x : ℝ) : ℝ := deriv Real.Gamma x / Real.Gamma x\n\n-- R(x) = ψ(x+1/2) - log x  (note.tex, eq:R)\nnoncomputable def yczR (x : ℝ) : ℝ := yczPsi (x + 1 / 2) - Real.log x\n\n-- P_a(x) = x^4 + a x^2 + 7a/40 - 31/336  (note.tex)\nnoncomputable def yczP (a x : ℝ) : ℝ := x ^ 4 + a * x ^ 2 + 7 * a / 40 - 31 / 336\n\n-- G_a(x) = 24 P_a(x) R(x) - (x^2 - 7/40 + a)  (note.tex, eq:G)\nnoncomputable def yczG (a x : ℝ) : ℝ := 24 * yczP a x * yczR x - (x ^ 2 - 7 / 40 + a)\n\n-- Complete monotonicity on (0,∞): smoothness and (-1)^n f^{(n)}(x) ≥ 0 for all n ≥ 0, x > 0\ndef yczCompletelyMonotone (f : ℝ → ℝ) : Prop :=\n  ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f (Set.Ioi 0) ∧\n    ∀ n : ℕ, ∀ x : ℝ, 0 < x → 0 ≤ (-1 : ℝ) ^ n * iteratedDerivWithin n f (Set.Ioi 0) x\n\ndef wishpool_target_prop : Prop :=\n  -- (eq:main) for every a ≥ a_c: G_a''(1/64) > M (a - a_c) ≥ 0\n  (∀ a : ℝ, (331467377585 : ℝ) / 629168992256 ≤ a →\n      (21943673 : ℝ) / 1280 * (a - 331467377585 / 629168992256) <\n          iteratedDeriv 2 (yczG a) (1 / 64) ∧\n        0 ≤ (21943673 : ℝ) / 1280 * (a - 331467377585 / 629168992256)) ∧\n  -- (eq:simple) for every a ≥ ā = 5269/10000: G_a''(1/64) > 26102771679/22937600000 > 1\n  (∀ a : ℝ, (5269 : ℝ) / 10000 ≤ a →\n      (26102771679 : ℝ) / 22937600000 < iteratedDeriv 2 (yczG a) (1 / 64)) ∧\n  (1 : ℝ) < 26102771679 / 22937600000 ∧\n  -- -G_a is not completely monotone whenever a ≥ a_c\n  (∀ a : ℝ, (331467377585 : ℝ) / 629168992256 ≤ a →\n      ¬ yczCompletelyMonotone (fun x => -yczG a x)) ∧\n  -- 0 < a_c < ā < 527/1000 < 155/294\n  ((0 : ℝ) < 331467377585 / 629168992256 ∧\n    (331467377585 : ℝ) / 629168992256 < 5269 / 10000 ∧\n    (5269 : ℝ) / 10000 < 527 / 1000 ∧ (527 : ℝ) / 1000 < 155 / 294) ∧\n  -- the conjectured equivalence (eq:claim) is false\n  ¬ (∀ a : ℝ, yczCompletelyMonotone (fun x => -yczG a x) ↔ a ≤ 155 / 294)\n",
+   "target_sha256": "6bb037172634a20237c6b415e468417cfc93fed62141ac2842e5e9b8b4f94289",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6bb037172634a20237c6b415e468417cfc93fed62141ac2842e5e9b8b4f94289",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:50:18.523731762Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\psi=\\Gamma'/\\Gamma$ (digamma). For $x>0$: $R(x)=\\psi(x+1/2)-\\log x$, $P_a(x)=x^4+ax^2+7a/40-31/336$, $G_a(x)=24P_a(x)R(x)-(x^2-7/40+a)$. A function $f$ is completely monotone on $(0,\\infty)$ if it is smooth there and $(-1)^nf^{(n)}(x)\\ge0$ for every integer $n\\ge0$ and every $x>0$. Constants: $a_c=331467377585/629168992256$, $M=21943673/1280$, $\\bar a=5269/10000$.",
+     "domains": "$a\\in\\mathbb R$; $x\\in(0,\\infty)$; $n\\in\\mathbb N$ (derivative order).",
+     "quantifiers": "(i) For all real $a\\ge a_c$: $G_a''(1/64)>M(a-a_c)\\ge0$. (ii) For all real $a\\ge\\bar a$: $G_a''(1/64)>26102771679/22937600000$, and this constant exceeds 1. (iii) For all real $a\\ge a_c$: $-G_a$ is not completely monotone on $(0,\\infty)$. (iv) $0<a_c<\\bar a<527/1000<155/294$. (v) It is not the case that for all real $a$, [$-G_a$ CM on $(0,\\infty)$ iff $a\\le155/294$].",
+     "assumptions": "Only the stated lower bounds on $a$; no other hypotheses.",
+     "conclusions": "The strict lower bounds on $G_a''(1/64)$ above; non-complete-monotonicity of $-G_a$ for $a\\ge a_c$; the numeric ordering; and falsity of the Yang–Chu–Zhang equivalence (Conjecture 1(ii)).",
+     "boundaries": "The endpoint $a=a_c$ is included, with the strict inequality $G_{a_c}''(1/64)>0$ (the source stresses 'including the strict inequality at $a=\\ac$'). The endpoint $a=\\bar a$ is included in (ii). Nothing is claimed for $a<a_c$.",
+     "nonvacuity": "The parameter ranges are nonempty half-lines; e.g. $a=\\bar a=5269/10000$ satisfies both, and $a_c<155/294$ so these $a$ lie strictly inside the conjectured range, which is what makes (v) a genuine refutation.",
+     "why_useful": "Gives an explicit rational exclusion bound: any $a$ with $-G_a$ completely monotone must satisfy $a<a_c$, strengthening the necessary condition $a\\le155/294$ of the source's Remark 3, and refutes Conjecture 1(ii) with a different evaluation point from Kang's.",
+     "prerequisites": "$\\psi(1/2)=-\\gamma-2\\log2$, series $\\psi'(z)=\\sum(n+z)^{-2}$, $\\psi''(z)=-2\\sum(n+z)^{-3}$ (DLMF 5.4, 5.15); bounds $\\log2>2/3$, $\\gamma<5/6$; the derived estimates $R(1/64)>11/6$, $R'(1/64)\\ge-64$, $R''(1/64)>4078$; exact rational arithmetic."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A second-derivative obstruction at x=1/64 refuting the Yang–Chu–Zhang threshold conjecture",
+     "statement": "Let $\\psi=\\Gamma'/\\Gamma$, $R(x)=\\psi(x+1/2)-\\log x$, $P_a(x)=x^4+ax^2+\\frac{7a}{40}-\\frac{31}{336}$ and $G_a(x)=24P_a(x)R(x)-(x^2-\\frac7{40}+a)$ for $x>0$. Put $a_c=\\frac{331467377585}{629168992256}$, $M=\\frac{21943673}{1280}$, $\\bar a=\\frac{5269}{10000}$. Then: (i) for every real $a\\ge a_c$, $G_a''(1/64)>M(a-a_c)\\ge0$; (ii) for every real $a\\ge\\bar a$, $G_a''(1/64)>\\frac{26102771679}{22937600000}>1$; (iii) for every real $a\\ge a_c$, $-G_a$ is not completely monotone on $(0,\\infty)$ (completely monotone: smooth with $(-1)^nf^{(n)}(x)\\ge0$ for all $n\\ge0$, $x>0$); (iv) $0<a_c<\\bar a<527/1000<155/294$. Consequently the conjectured equivalence '$-G_a$ is completely monotone on $(0,\\infty)$ iff $a\\le155/294$' (Yang–Chu–Zhang, Conjecture 1(ii)) is false.",
+     "motivation": "Yang, Chu and Zhang conjectured a sharp threshold $155/294$ for complete monotonicity of $-G_a$, a family of digamma remainder functions. Complete monotonicity is a strong property, so a single explicit second-derivative sign violation at one point is enough to exclude it; the note supplies such a witness with certified rational bounds.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The conjecture is Yang–Chu–Zhang (2015), Conjecture 1(ii) (earlier due to Yang, 2014). It was first refuted by M. Kang (2026), Theorem 1, using a derivative witness at a=527/1000, x=1/50; the present proof is an alternative one at x=1/64. It uses standard digamma identities (DLMF 5.4, 5.15).",
+     "contribution": "The proof evaluates $G_a''(1/64)$, which is affine in $a$ with explicit coefficients in $R$, $R'$, $R''$ at $1/64$. It bounds these using $\\psi(1/2)=-\\gamma-2\\log2$, the series for $\\psi',\\psi''$, and $\\log2>2/3$, $\\gamma<5/6$, obtaining $R(1/64)>11/6$, $R'(1/64)\\ge-64$, $R''(1/64)>4078$. Exact rational arithmetic then gives the stated lower bounds, so a second derivative of $-G_a$ is negative and complete monotonicity fails for all $a\\ge a_c$, which lies strictly below $155/294$."
+    },
+    "zh": {
+     "title": "x=1/64 处的二阶导数障碍：反驳 Yang–Chu–Zhang 阈值猜想",
+     "statement": "设 $\\psi=\\Gamma'/\\Gamma$，$R(x)=\\psi(x+1/2)-\\log x$，$P_a(x)=x^4+ax^2+\\frac{7a}{40}-\\frac{31}{336}$，$G_a(x)=24P_a(x)R(x)-(x^2-\\frac7{40}+a)$（$x>0$）。记 $a_c=\\frac{331467377585}{629168992256}$，$M=\\frac{21943673}{1280}$，$\\bar a=\\frac{5269}{10000}$。则：(i) 对所有实数 $a\\ge a_c$，$G_a''(1/64)>M(a-a_c)\\ge0$；(ii) 对所有实数 $a\\ge\\bar a$，$G_a''(1/64)>\\frac{26102771679}{22937600000}>1$；(iii) 对所有实数 $a\\ge a_c$，$-G_a$ 在 $(0,\\infty)$ 上不是完全单调的（完全单调：光滑且对所有 $n\\ge0$、$x>0$ 有 $(-1)^nf^{(n)}(x)\\ge0$）；(iv) $0<a_c<\\bar a<527/1000<155/294$。因此「$-G_a$ 在 $(0,\\infty)$ 上完全单调当且仅当 $a\\le155/294$」（Yang–Chu–Zhang 猜想 1(ii)）不成立。",
+     "motivation": "Yang、Chu 与 Zhang 猜想 $-G_a$（一族双伽马余项函数）的完全单调性有精确阈值 $155/294$。完全单调性是很强的性质，只需在一点给出一个明确的二阶导数符号违反即可排除；本文用有理数的严格界给出这样的见证。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。该猜想是 Yang–Chu–Zhang (2015) 猜想 1(ii)（更早源于 Yang，2014）。M. Kang (2026) 定理 1 首先反驳了它（在 a=527/1000、x=1/50 处给出导数见证）；本文在 x=1/64 处给出另一证明。证明使用标准双伽马恒等式（DLMF 5.4、5.15）。",
+     "contribution": "证明把 $G_a''(1/64)$ 写成关于 $a$ 的仿射函数，系数由 $R,R',R''$ 在 $1/64$ 处的值给出。利用 $\\psi(1/2)=-\\gamma-2\\log2$、$\\psi',\\psi''$ 的级数以及 $\\log2>2/3$、$\\gamma<5/6$，得到 $R(1/64)>11/6$、$R'(1/64)\\ge-64$、$R''(1/64)>4078$。再用精确有理数运算得到上述下界，故 $-G_a$ 的某个二阶导数为负，对所有 $a\\ge a_c$ 完全单调性失效，而 $a_c$ 严格小于 $155/294$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the main result and relies on delicate certified numerical bounds on digamma derivatives and exact rational arithmetic.",
+     "zh": "这是主结果，依赖对双伽马导数的精细数值界与精确有理数运算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The definitions `yczPsi x = deriv Real.Gamma x / Real.Gamma x`, `yczR x = yczPsi (x + 1/2) - Real.log x`, `yczP a x = x^4 + a*x^2 + 7*a/40 - 31/336` and `yczG a x = 24 * yczP a x * yczR x - (x^2 - 7/40 + a)` reproduce eqs. (R), the formula for P_a, and (G) exactly. Values off (0,∞) do not matter: G_a''(1/64) is a local derivative at an interior point where Gamma and log are smooth, and complete monotonicity only concerns Ioi 0. The CM predicate (ContDiffOn ∞ on Ioi 0, and 0 ≤ (-1)^n · iteratedDerivWithin n f (Ioi 0) x for every n and every x>0) is the source's definition: 'smoothness and (-1)^n f^{(n)}(x) ≥ 0 for every integer n ≥ 0 and every x>0'. Each part of Theorem 1 appears as its own conjunct with the same constants and strictness: M(a-a_c) < G_a''(1/64) together with 0 ≤ M(a-a_c) for a ≥ a_c (endpoint included); the margin 26102771679/22937600000 for a ≥ 5269/10000; the margin exceeds 1; ¬CM(-G_a) for a ≥ a_c; the chain 0<a_c<ā<527/1000<155/294; and the negation of the universally quantified equivalence (eq:claim). Every hypothesis is a nonempty half-line, nothing is dropped or added, and the main_result role is correct."
+   },
+   "provenance": {
+    "whole_key": "c15ad1526540b0ee0e4eb770b7ec8aaaf7be715832f453cdda08e9c234b994ae",
+    "child_key": "710f99d9e8bda9960f9cf538cc05671758e2d2d1b5377af01c3584f3363bc249",
+    "whole_proposal_sha256": "13966877c7b2d17d554a88c49f90bc14a78e0278d34e4428fb6fddafb8bfcc88",
+    "whole_audit_sha256": "8d8d7f56edcf70c45b0fc1554795213b81eb28c3fbc27afd2345449f314e8bb3",
+    "proposal_sha256": "024552de771f7aa99a83b6e3087fcf11aa343540ca670d324f3ad0fe3898f0a8",
+    "audit_sha256": "ff7224961914586d8bf11815ff78f937d395cb9495fe4b17e97ced020d385c65"
+   }
+  },
+  {
+   "id": "direct-cc293ffb977c0077eaec8202",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/ycz2015-psicm/note.tex",
+    "sha256": "39097e8d5b6c6c6760f0ae35be0f14b59a85272012c0d447bb563a04ff4ceaaf",
+    "bytes": 12909,
+    "locator": "quote_1: bytes 5752..5899 sha256 76af18c623144a8fe5d5ba63b5f8906c990e153b9990ce3901356a0db2038330; quote_2: bytes 6061..6220 sha256 6f4a7d79193eed54857752802773f3f4924cccba280d4be75054fd469db43ff2"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n-- ψ = Γ'/Γ (note.tex, \"Write $\\psi=\\Gamma'/\\Gamma$\")\nnoncomputable def yczPsi (x : ℝ) : ℝ := deriv Real.Gamma x / Real.Gamma x\n\n-- R(x) = ψ(x+1/2) - log x  (note.tex, eq:R)\nnoncomputable def yczR (x : ℝ) : ℝ := yczPsi (x + 1 / 2) - Real.log x\n\n-- Complete monotonicity on (0,∞): smoothness and (-1)^n f^{(n)}(x) ≥ 0 for all n ≥ 0, x > 0\ndef yczCompletelyMonotone (f : ℝ → ℝ) : Prop :=\n  ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f (Set.Ioi 0) ∧\n    ∀ n : ℕ, ∀ x : ℝ, 0 < x → 0 ≤ (-1 : ℝ) ^ n * iteratedDerivWithin n f (Set.Ioi 0) x\n\n-- The polynomial--R form of Problem 1 (note.tex, eq:problem):\n-- F(x) = R(x) ∑_{k=0}^{n+1} a_k x^{2k} - ∑_{k=0}^{n} b_k x^{2k}\nnoncomputable def yczF (n : ℕ) (a : Fin (n + 2) → ℝ) (b : Fin (n + 1) → ℝ) (x : ℝ) : ℝ :=\n  yczR x * (∑ k : Fin (n + 2), a k * x ^ (2 * (k : ℕ))) -\n    ∑ k : Fin (n + 1), b k * x ^ (2 * (k : ℕ))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (n : ℕ) (a : Fin (n + 2) → ℝ) (b : Fin (n + 1) → ℝ),\n    -- every solution of Problem 1 has a_0 > 0\n    ((yczCompletelyMonotone (yczF n a b) ∧\n        ∃ c : ℝ, c ≠ 0 ∧\n          Tendsto (fun x : ℝ => x ^ (2 * n + 4) * yczF n a b x) atTop (𝓝 c)) →\n      0 < a 0) ∧\n    -- a nonconstant completely monotone function of this form has a_0 > 0\n    ((yczCompletelyMonotone (yczF n a b) ∧\n        ∃ x : ℝ, 0 < x ∧ ∃ y : ℝ, 0 < y ∧ yczF n a b x ≠ yczF n a b y) →\n      0 < a 0)\n",
+   "target_sha256": "464394c0bb7aa5d7608b86c7a1e2657e870c0105d5893a48f1bd45d0454296c9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "464394c0bb7aa5d7608b86c7a1e2657e870c0105d5893a48f1bd45d0454296c9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:50:28.093025239Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R(x)=\\psi(x+1/2)-\\log x$ with $\\psi=\\Gamma'/\\Gamma$. Polynomial–$R$ form: $F(x)=R(x)\\sum_{k=0}^{n+1}a_kx^{2k}-\\sum_{k=0}^{n}b_kx^{2k}$. Completely monotone on $(0,\\infty)$: smooth and $(-1)^mF^{(m)}(x)\\ge0$ for all $m\\ge0$, $x>0$. A solution of Problem 1 is such an $F$ that is completely monotone and has $\\lim_{x\\to\\infty}x^{2n+4}F(x)=c$ for some real $c\\ne0$ (finite).",
+     "domains": "$n\\in\\mathbb N$; real coefficients $a_0,\\dots,a_{n+1}$, $b_0,\\dots,b_n$; $x\\in(0,\\infty)$.",
+     "quantifiers": "For every $n$ and all real coefficient vectors $a,b$: (i) if $F$ is CM and $x^{2n+4}F(x)\\to c$ for some finite $c\\ne0$, then $a_0>0$; (ii) if $F$ is CM and nonconstant on $(0,\\infty)$, then $a_0>0$.",
+     "assumptions": "(i) complete monotonicity plus finite nonzero scaled limit; (ii) complete monotonicity plus nonconstancy on $(0,\\infty)$.",
+     "conclusions": "$a_0>0$.",
+     "boundaries": "$a_0=0$ and $a_0<0$ are both excluded. Constant CM functions (e.g. all coefficients zero) are excluded from (ii) by the nonconstancy hypothesis and from (i) by $c\\ne0$.",
+     "nonvacuity": "By Corollary 3 of the note (Yang–Chu–Zhang Theorem 4), $F=tG_{a_T}$, $t>0$, with $n=1$ is a solution with $c=627404761t/10287535104\\ne0$; it is nonconstant.",
+     "why_useful": "A necessary sign condition on the constant coefficient of any solution of Problem 1, valid in every degree $n$, including the unresolved $n\\ge2$ cases.",
+     "prerequisites": "Smoothness of $\\psi(x+1/2)$ near $0$, so $R(x)=-\\log x+O(1)$, $R'(x)=-1/x+O(1)$ as $x\\downarrow0$; $F\\ge0$, $F'\\le0$, $F''\\ge0$ from complete monotonicity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The constant coefficient in Yang–Chu–Zhang Problem 1 is positive",
+     "statement": "Let $\\psi=\\Gamma'/\\Gamma$ and $R(x)=\\psi(x+1/2)-\\log x$. For any $n$ and real coefficients $a_0,\\dots,a_{n+1},b_0,\\dots,b_n$, let $F(x)=R(x)\\sum_{k=0}^{n+1}a_kx^{2k}-\\sum_{k=0}^nb_kx^{2k}$. (i) If $F$ is completely monotone on $(0,\\infty)$ and $x^{2n+4}F(x)\\to c$ as $x\\to\\infty$ for some finite $c\\ne0$ (i.e. $F$ solves Problem 1), then $a_0>0$. (ii) More generally, if $F$ is completely monotone and nonconstant on $(0,\\infty)$, then $a_0>0$.",
+     "motivation": "Yang, Chu and Zhang asked (Problem 1) for polynomial–$R$ combinations that are completely monotone with the sharp decay $x^{-(2n+4)}$. A simple necessary sign condition on $a_0$ restricts the search in every degree, including the unresolved $n\\ge2$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). Problem 1 is posed by Yang–Chu–Zhang (2015), p. 16.",
+     "contribution": "The proof analyses the behaviour of $F$ as $x\\downarrow0$, using that $\\psi(x+1/2)$ is smooth at $0$, so $R(x)=-\\log x+O(1)$ and $R'(x)=-1/x+O(1)$. Together with $F\\ge0$, $F'\\le0$, $F''\\ge0$ from complete monotonicity, this forces $a_0\\ge0$ and rules out $a_0=0$ for nonconstant $F$."
+    },
+    "zh": {
+     "title": "Yang–Chu–Zhang 问题 1 中常数项系数为正",
+     "statement": "设 $\\psi=\\Gamma'/\\Gamma$，$R(x)=\\psi(x+1/2)-\\log x$。对任意 $n$ 与实系数 $a_0,\\dots,a_{n+1},b_0,\\dots,b_n$，令 $F(x)=R(x)\\sum_{k=0}^{n+1}a_kx^{2k}-\\sum_{k=0}^nb_kx^{2k}$。(i) 若 $F$ 在 $(0,\\infty)$ 上完全单调，且当 $x\\to\\infty$ 时 $x^{2n+4}F(x)\\to c$，其中 $c$ 为有限非零实数（即 $F$ 是问题 1 的解），则 $a_0>0$。(ii) 更一般地，若 $F$ 在 $(0,\\infty)$ 上完全单调且非常值，则 $a_0>0$。",
+     "motivation": "Yang、Chu 与 Zhang 在问题 1 中询问：哪些多项式–$R$ 组合是完全单调的且具有精确的 $x^{-(2n+4)}$ 衰减。关于 $a_0$ 的简单符号必要条件在每个次数（包括尚未解决的 $n\\ge2$）下都缩小了搜索范围。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明。问题 1 由 Yang–Chu–Zhang (2015)，第 16 页提出。",
+     "contribution": "证明分析 $x\\downarrow0$ 时 $F$ 的行为，利用 $\\psi(x+1/2)$ 在 $0$ 处光滑，故 $R(x)=-\\log x+O(1)$、$R'(x)=-1/x+O(1)$。结合完全单调性给出的 $F\\ge0$、$F'\\le0$、$F''\\ge0$，得到 $a_0\\ge0$，并对非常值 $F$ 排除 $a_0=0$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained, with a short elementary argument near $0$ and no heavy numerics.",
+     "zh": "自成一体，只需在 $0$ 附近做简短的初等论证，无需繁重的数值计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`yczF n a b` with `a : Fin (n+2) → ℝ` and `b : Fin (n+1) → ℝ` is exactly R(x)·Σ_{k=0}^{n+1} a_k x^{2k} − Σ_{k=0}^{n} b_k x^{2k}, and `a 0` is a_0. The Problem 1 conditions are CM together with ∃ c ≠ 0 such that x^{2n+4}F(x) → c, which is the source's 'lim x^{2n+4}F(x) = c ≠ 0, ±∞'. The second conjunct encodes 'nonconstant completely monotone' as CM plus two points of (0,∞) where F takes different values. That is the right notion of nonconstancy on the domain, and the source's proof (a_0<0 gives F→−∞; a_0=0 gives F'→0 at 0+, hence F constant) supports it for every n. Allowing n = 0 does not overreach, because the argument does not depend on n. The hypotheses are satisfiable: Corollary 3's family tG_{a_T} is an example."
+   },
+   "provenance": {
+    "whole_key": "c15ad1526540b0ee0e4eb770b7ec8aaaf7be715832f453cdda08e9c234b994ae",
+    "child_key": "89986aa872e4015cdf33efe314066608795adc8b26c7c44d011d881ead130e05",
+    "whole_proposal_sha256": "13966877c7b2d17d554a88c49f90bc14a78e0278d34e4428fb6fddafb8bfcc88",
+    "whole_audit_sha256": "8d8d7f56edcf70c45b0fc1554795213b81eb28c3fbc27afd2345449f314e8bb3",
+    "proposal_sha256": "b12289b5ac55055c5b86ad1eef6c05ce31576fa4c4f7832524f7a1b2ff0e8200",
+    "audit_sha256": "1618a6b7acb200bb348f9bfad1a2b6a3e2044b9ec93cd75ed8504471c6827d48"
+   }
+  },
+  {
+   "id": "direct-c568d1672746d45c2a24196b",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/ycz2015-psicm/note.tex",
+    "sha256": "39097e8d5b6c6c6760f0ae35be0f14b59a85272012c0d447bb563a04ff4ceaaf",
+    "bytes": 12909,
+    "locator": "quote_1: bytes 6924..7304 sha256 7cc5151baddeeeb274c32473ef347d802469494924dac0e4efeda8b169920009"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n-- ψ = Γ'/Γ (note.tex, \"Write $\\psi=\\Gamma'/\\Gamma$\")\nnoncomputable def yczPsi (x : ℝ) : ℝ := deriv Real.Gamma x / Real.Gamma x\n\n-- R(x) = ψ(x+1/2) - log x  (note.tex, eq:R)\nnoncomputable def yczR (x : ℝ) : ℝ := yczPsi (x + 1 / 2) - Real.log x\n\n-- P_a(x) = x^4 + a x^2 + 7a/40 - 31/336  (note.tex)\nnoncomputable def yczP (a x : ℝ) : ℝ := x ^ 4 + a * x ^ 2 + 7 * a / 40 - 31 / 336\n\n-- G_a(x) = 24 P_a(x) R(x) - (x^2 - 7/40 + a)  (note.tex, eq:G)\nnoncomputable def yczG (a x : ℝ) : ℝ := 24 * yczP a x * yczR x - (x ^ 2 - 7 / 40 + a)\n\n-- Complete monotonicity on (0,∞): smoothness and (-1)^n f^{(n)}(x) ≥ 0 for all n ≥ 0, x > 0\ndef yczCompletelyMonotone (f : ℝ → ℝ) : Prop :=\n  ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f (Set.Ioi 0) ∧\n    ∀ n : ℕ, ∀ x : ℝ, 0 < x → 0 ≤ (-1 : ℝ) ^ n * iteratedDerivWithin n f (Set.Ioi 0) x\n\n-- Problem 1 with n = 1 (note.tex, eq:problem):\n-- F(x) = R(x)(a_0 + a_1 x^2 + a_2 x^4) - (b_0 + b_1 x^2)\nnoncomputable def yczF1 (a0 a1 a2 b0 b1 x : ℝ) : ℝ :=\n  yczR x * (a0 + a1 * x ^ 2 + a2 * x ^ 4) - (b0 + b1 * x ^ 2)\n\ndef wishpool_target_prop : Prop :=\n  -- a_T = 11165/8284\n  (∀ a0 a1 a2 b0 b1 : ℝ,\n    (yczCompletelyMonotone (yczF1 a0 a1 a2 b0 b1) ∧\n        ∃ c : ℝ, c ≠ 0 ∧\n          Tendsto (fun x : ℝ => x ^ 6 * yczF1 a0 a1 a2 b0 b1 x) atTop (𝓝 c)) ↔\n      ∃ t : ℝ, 0 < t ∧\n        a0 = 24 * t * (7 * (11165 / 8284) / 40 - 31 / 336) ∧\n        a1 = 24 * t * (11165 / 8284) ∧\n        a2 = 24 * t ∧\n        b0 = t * (11165 / 8284 - 7 / 40) ∧\n        b1 = t) ∧\n  -- these coefficients give F = t G_{a_T}\n  (∀ t x : ℝ,\n    yczF1 (24 * t * (7 * (11165 / 8284) / 40 - 31 / 336)) (24 * t * (11165 / 8284)) (24 * t)\n        (t * (11165 / 8284 - 7 / 40)) t x = t * yczG (11165 / 8284) x) ∧\n  -- scaled limit c = 627404761 t / 10287535104\n  (∀ t : ℝ, 0 < t →\n    Tendsto (fun x : ℝ => x ^ 6 * (t * yczG (11165 / 8284) x)) atTop\n      (𝓝 (627404761 * t / 10287535104)))\n",
+   "target_sha256": "0e3d64171dc333c3f90a76e9db31bca0da9fdbc96b738a2fbf54bca1f6e686a2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0e3d64171dc333c3f90a76e9db31bca0da9fdbc96b738a2fbf54bca1f6e686a2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:50:37.779912481Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R$, $P_a$, $G_a$ and complete monotonicity as in c1. Problem 1 with $n=1$: find real $a_0,a_1,a_2,b_0,b_1$ such that $F(x)=R(x)(a_0+a_1x^2+a_2x^4)-(b_0+b_1x^2)$ is completely monotone on $(0,\\infty)$ and $\\lim_{x\\to\\infty}x^6F(x)=c$ with $c$ real, $c\\ne0$. $a_T=11165/8284$.",
+     "domains": "$a_0,a_1,a_2,b_0,b_1,t\\in\\mathbb R$; $x\\in(0,\\infty)$.",
+     "quantifiers": "For all real $a_0,a_1,a_2,b_0,b_1$: [$F$ CM and $\\exists c\\ne0$ with $x^6F(x)\\to c$] iff $\\exists t>0$ with $(a_0,a_1,a_2)=24t(7a_T/40-31/336,a_T,1)$ and $(b_0,b_1)=t(a_T-7/40,1)$. Moreover, these coefficients give $F=tG_{a_T}$, and for every $t>0$, $x^6\\,tG_{a_T}(x)\\to627404761t/10287535104$.",
+     "assumptions": "None beyond the Problem 1 conditions in the equivalence.",
+     "conclusions": "Exact characterization of the $n=1$ solution set and the value of the scaled limit.",
+     "boundaries": "$t=0$ is excluded (gives $c=0$); $t<0$ excluded (would give $c<0$ while $F\\ge0$).",
+     "nonvacuity": "The right side is nonempty ($t=1$); the source asserts via Yang–Chu–Zhang Theorem 4 that $G_{a_T}$ is completely monotone, so the left side is nonempty too.",
+     "why_useful": "Answers Problem 1 of Yang–Chu–Zhang (p. 16) completely in the case $n=1$.",
+     "prerequisites": "Translated digamma asymptotic expansion $R(x)=1/(24x^2)-7/(960x^4)+31/(8064x^6)-127/(30720x^8)+511/(67584x^{10})+O(x^{-12})$ (DLMF 5.11.2); Corollary c2-style positivity $F\\ge0$; Yang–Chu–Zhang Theorem 4 ($G_a$ strictly CM exactly when $a\\ge a_T$) for sufficiency."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Degree-four solutions of Problem 1 are exactly positive multiples of G_{a_T}",
+     "statement": "Let $\\psi=\\Gamma'/\\Gamma$, $R(x)=\\psi(x+1/2)-\\log x$, $G_a$ as in the main result, and $a_T=\\frac{11165}{8284}$. For real $a_0,a_1,a_2,b_0,b_1$ let $F(x)=R(x)(a_0+a_1x^2+a_2x^4)-(b_0+b_1x^2)$. Then $F$ is completely monotone on $(0,\\infty)$ with $x^6F(x)\\to c$ for some real $c\\ne0$ if and only if there is $t>0$ with $(a_0,a_1,a_2)=24t\\left(\\frac{7a_T}{40}-\\frac{31}{336},a_T,1\\right)$ and $(b_0,b_1)=t\\left(a_T-\\frac7{40},1\\right)$. For these coefficients $F=tG_{a_T}$, and $x^6\\,tG_{a_T}(x)\\to\\frac{627404761\\,t}{10287535104}$.",
+     "motivation": "This completely answers Problem 1 of Yang–Chu–Zhang for $n=1$ (degree four), showing the endpoint function of their Theorem 4 is the only solution up to positive scaling.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), as a coefficient consequence of Yang–Chu–Zhang (2015) Theorem 4 (pp. 12–13), which supplies complete monotonicity of $G_{a_T}$. Problem 1 is posed by Yang–Chu–Zhang (2015).",
+     "contribution": "Necessity: the $x\\to\\infty$ asymptotic expansion of $R$ (DLMF 5.11.2) forces cancellation of the lower-order terms, which determines all coefficients in terms of $a_2$ and gives $a_T$; positivity ($a_0>0$, $F\\ge0$) forces $t>0$. Sufficiency: Yang–Chu–Zhang Theorem 4 gives complete monotonicity of $G_{a_T}$, and the scaled limit comes from the same expansion."
+    },
+    "zh": {
+     "title": "问题 1 的四次解恰为 G_{a_T} 的正倍数",
+     "statement": "设 $\\psi=\\Gamma'/\\Gamma$，$R(x)=\\psi(x+1/2)-\\log x$，$G_a$ 同主结果，$a_T=\\frac{11165}{8284}$。对实数 $a_0,a_1,a_2,b_0,b_1$，令 $F(x)=R(x)(a_0+a_1x^2+a_2x^4)-(b_0+b_1x^2)$。则 $F$ 在 $(0,\\infty)$ 上完全单调且 $x^6F(x)\\to c$（某实数 $c\\ne0$）当且仅当存在 $t>0$ 使 $(a_0,a_1,a_2)=24t\\left(\\frac{7a_T}{40}-\\frac{31}{336},a_T,1\\right)$，$(b_0,b_1)=t\\left(a_T-\\frac7{40},1\\right)$。此时 $F=tG_{a_T}$，且 $x^6\\,tG_{a_T}(x)\\to\\frac{627404761\\,t}{10287535104}$。",
+     "motivation": "这完全回答了 Yang–Chu–Zhang 问题 1 在 $n=1$（四次）时的情形：其定理 4 的端点函数在相差正倍数意义下是唯一解。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，作为 Yang–Chu–Zhang (2015) 定理 4（第 12–13 页）在系数上的推论；$G_{a_T}$ 的完全单调性由该定理提供。问题 1 由 Yang–Chu–Zhang (2015) 提出。",
+     "contribution": "必要性：$R$ 在 $x\\to\\infty$ 的渐近展开（DLMF 5.11.2）迫使低阶项抵消，从而由 $a_2$ 确定所有系数并得到 $a_T$；正性（$a_0>0$、$F\\ge0$）迫使 $t>0$。充分性：由 Yang–Chu–Zhang 定理 4 得 $G_{a_T}$ 完全单调，标度极限同样来自该展开。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Builds on the positivity result and an explicit asymptotic expansion; moderate computation.",
+     "zh": "建立在正性结果与显式渐近展开之上，计算量适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-cc293ffb977c0077eaec8202"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For n=1 the iff states: [CM of R(a0+a1x^2+a2x^4) − (b0+b1x^2) and ∃ c≠0 with x^6F → c] ⟺ ∃ t>0 with (a0,a1,a2) = 24t(7a_T/40 − 31/336, a_T, 1) and (b0,b1) = t(a_T − 7/40, 1). This is exactly 'all solutions, and no others' with the coefficient list of Corollary 3, and a_T = 11165/8284 is given literally. The second conjunct is the pointwise identity F = tG_{a_T}, and expanding tG_{a_T} = 24tP_{a_T}R − t(x^2 − 7/40 + a_T) confirms it algebraically. The limit constant matches my own hand computation of the x^{-6} coefficient, 511/2816 − 2233a/26880 − 961/112896 at a = a_T ≈ 0.060987, and verify-output.json. Sufficiency relies on Yang–Chu–Zhang's Theorem 4 as the source states, so this is a faithful statement of a true result."
+   },
+   "provenance": {
+    "whole_key": "c15ad1526540b0ee0e4eb770b7ec8aaaf7be715832f453cdda08e9c234b994ae",
+    "child_key": "f875f6617767cdf9454e48e033c951fe4dc6fe3f30d200f86bc6e85cc9a4d32f",
+    "whole_proposal_sha256": "13966877c7b2d17d554a88c49f90bc14a78e0278d34e4428fb6fddafb8bfcc88",
+    "whole_audit_sha256": "8d8d7f56edcf70c45b0fc1554795213b81eb28c3fbc27afd2345449f314e8bb3",
+    "proposal_sha256": "f855063de8aabbeb638d54f681f35411efc01e7161a8c0c52febc17b5a24b69b",
+    "audit_sha256": "f26170f522311c3c75fcdea741b9834f00bfc3f8327b75127a265307ea8e229b"
+   }
+  },
+  {
+   "id": "direct-99ee75fbeea1a3d52817b61a",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/ycz2015-psicm/note.tex",
+    "sha256": "39097e8d5b6c6c6760f0ae35be0f14b59a85272012c0d447bb563a04ff4ceaaf",
+    "bytes": 12909,
+    "locator": "quote_1: bytes 8467..8703 sha256 cd603fd9d7f2b937b2043577642315c9e2e43e9fa189f4bb835319a5e068d20e"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n-- ψ = Γ'/Γ (note.tex, \"Write $\\psi=\\Gamma'/\\Gamma$\")\nnoncomputable def yczPsi (x : ℝ) : ℝ := deriv Real.Gamma x / Real.Gamma x\n\n-- R(x) = ψ(x+1/2) - log x  (note.tex, eq:R)\nnoncomputable def yczR (x : ℝ) : ℝ := yczPsi (x + 1 / 2) - Real.log x\n\n-- Complete monotonicity on (0,∞): smoothness and (-1)^n f^{(n)}(x) ≥ 0 for all n ≥ 0, x > 0\ndef yczCompletelyMonotone (f : ℝ → ℝ) : Prop :=\n  ContDiffOn ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) f (Set.Ioi 0) ∧\n    ∀ n : ℕ, ∀ x : ℝ, 0 < x → 0 ≤ (-1 : ℝ) ^ n * iteratedDerivWithin n f (Set.Ioi 0) x\n\n-- Problem 1 with n = 0 (note.tex, eq:problem): F(x) = R(x)(a_0 + a_1 x^2) - b_0\nnoncomputable def yczF0 (a0 a1 b0 x : ℝ) : ℝ :=\n  yczR x * (a0 + a1 * x ^ 2) - b0\n\ndef wishpool_target_prop : Prop :=\n  (∀ a0 a1 b0 : ℝ,\n    (yczCompletelyMonotone (yczF0 a0 a1 b0) ∧\n        ∃ c : ℝ, c ≠ 0 ∧\n          Tendsto (fun x : ℝ => x ^ 4 * yczF0 a0 a1 b0 x) atTop (𝓝 c)) ↔\n      ∃ t : ℝ, 0 < t ∧ a0 = 24 * t * (7 / 40) ∧ a1 = 24 * t ∧ b0 = t) ∧\n  -- solutions are F(x) = t{24(x^2+7/40)R(x) - 1}, with c = 2071 t / 33600\n  (∀ t : ℝ, 0 < t →\n    Tendsto (fun x : ℝ => x ^ 4 * (t * (24 * (x ^ 2 + 7 / 40) * yczR x - 1))) atTop\n      (𝓝 (2071 * t / 33600)))\n",
+   "target_sha256": "ccf2dfaed54bf759123082714bff986f92cbe5275325b6f4135e31c91ce3cee2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ccf2dfaed54bf759123082714bff986f92cbe5275325b6f4135e31c91ce3cee2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:50:47.409671971Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$R$ and complete monotonicity as in c1. Problem 1 with $n=0$: $F(x)=R(x)(a_0+a_1x^2)-b_0$ completely monotone on $(0,\\infty)$ with $\\lim_{x\\to\\infty}x^4F(x)=c$, $c$ real and nonzero.",
+     "domains": "$a_0,a_1,b_0,t\\in\\mathbb R$; $x\\in(0,\\infty)$.",
+     "quantifiers": "For all real $a_0,a_1,b_0$: [$F$ CM and $\\exists c\\ne0$, $x^4F(x)\\to c$] iff $\\exists t>0$ with $a_1=24t$, $a_0=24t\\cdot7/40$, $b_0=t$. And for every $t>0$, $x^4\\,t\\{24(x^2+7/40)R(x)-1\\}\\to2071t/33600$.",
+     "assumptions": "None beyond the Problem 1 conditions.",
+     "conclusions": "Exact characterization of the $n=0$ solution set and its scaled limit.",
+     "boundaries": "$t\\le0$ excluded.",
+     "nonvacuity": "$t=1$; CM of $24(x^2+7/40)R(x)-1$ is Yang–Chu–Zhang Theorem 2 as cited by the source.",
+     "why_useful": "Settles the base case $n=0$ of Problem 1, if that indexing is allowed.",
+     "prerequisites": "Translated digamma asymptotic expansion (DLMF 5.11.2); Yang–Chu–Zhang Theorem 2; positivity argument as in Corollary 3."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Degree-two (n=0) solutions of Problem 1",
+     "statement": "Let $\\psi=\\Gamma'/\\Gamma$ and $R(x)=\\psi(x+1/2)-\\log x$. For real $a_0,a_1,b_0$ let $F(x)=R(x)(a_0+a_1x^2)-b_0$. Then $F$ is completely monotone on $(0,\\infty)$ with $x^4F(x)\\to c$ for some real $c\\ne0$ if and only if there is $t>0$ with $a_1=24t$, $a_0=24t\\cdot\\frac7{40}$, $b_0=t$, i.e. $F=t\\{24(x^2+7/40)R(x)-1\\}$. For every $t>0$, $x^4F(x)\\to\\frac{2071\\,t}{33600}$.",
+     "motivation": "If the indexing of Problem 1 allows $n=0$, this settles the base case, matching the function in Yang–Chu–Zhang's Theorem 2.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), using Yang–Chu–Zhang (2015) Theorem 2 for complete monotonicity.",
+     "contribution": "The same cancellation argument as for $n=1$: the asymptotic expansion of $R$ (DLMF 5.11.2) forces $b_0=a_1/24$ and $a_0=7a_1/40$, and positivity forces $t=a_1/24>0$. Complete monotonicity of the resulting function is Yang–Chu–Zhang's Theorem 2, and the scaled limit is read off from the expansion."
+    },
+    "zh": {
+     "title": "问题 1 的二次（n=0）解",
+     "statement": "设 $\\psi=\\Gamma'/\\Gamma$，$R(x)=\\psi(x+1/2)-\\log x$。对实数 $a_0,a_1,b_0$，令 $F(x)=R(x)(a_0+a_1x^2)-b_0$。则 $F$ 在 $(0,\\infty)$ 上完全单调且 $x^4F(x)\\to c$（某实数 $c\\ne0$）当且仅当存在 $t>0$ 使 $a_1=24t$，$a_0=24t\\cdot\\frac7{40}$，$b_0=t$，即 $F=t\\{24(x^2+7/40)R(x)-1\\}$。对每个 $t>0$，$x^4F(x)\\to\\frac{2071\\,t}{33600}$。",
+     "motivation": "若问题 1 的指标允许 $n=0$，这就解决了基础情形，并与 Yang–Chu–Zhang 定理 2 中的函数一致。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，完全单调性使用 Yang–Chu–Zhang (2015) 定理 2。",
+     "contribution": "与 $n=1$ 相同的抵消论证：$R$ 的渐近展开（DLMF 5.11.2）迫使 $b_0=a_1/24$、$a_0=7a_1/40$，正性迫使 $t=a_1/24>0$。所得函数的完全单调性即 Yang–Chu–Zhang 定理 2，标度极限由展开直接读出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Simplest explicit computation, but it only makes sense after the Problem 1 setup of the other targets.",
+     "zh": "计算最简单，但需先理解其他目标中的问题 1 设置。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-cc293ffb977c0077eaec8202"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The n=0 remark states that solutions are exactly F = t{24(x^2+7/40)R − 1} with t>0, with b_0 = a_1/24, a_0 = 7a_1/40 and t = a_1/24. The Lean iff encodes this as a1 = 24t, a0 = 24t·7/40, b0 = t, which is equivalent, with the same Problem 1 conditions (CM, and x^4F → c ≠ 0). I checked the limit 2071t/33600 directly from the expansion: 31/336 − 49/1600 = 2071/33600. The source states this result conditionally ('if the indexing allows n=0'), but it is a well-defined mathematical statement, and labelling it other_result without a claims.json entry is appropriate."
+   },
+   "provenance": {
+    "whole_key": "c15ad1526540b0ee0e4eb770b7ec8aaaf7be715832f453cdda08e9c234b994ae",
+    "child_key": "0d9387c86954d5782f29578543ac44646ce1ae732f057e1f958e16cce073c779",
+    "whole_proposal_sha256": "13966877c7b2d17d554a88c49f90bc14a78e0278d34e4428fb6fddafb8bfcc88",
+    "whole_audit_sha256": "8d8d7f56edcf70c45b0fc1554795213b81eb28c3fbc27afd2345449f314e8bb3",
+    "proposal_sha256": "77567845c9fb06bc3c09086918ad82f90ec4e10f6a40f6d52ab6544a880f817f",
+    "audit_sha256": "60952132e17b03321d898dcbc86b3a2d95b7b825d4b7e7339b82f5a3b073dc85"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,600 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "mathar379464-bounded-path-recurrences",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24486646-mathar-s-path-recurrences-and-alternative-proofs-of-prodinger-s-enumeration",
+  "revision": "0eb06d67cd84ed63913958950e8d827cfb10f3ee",
+  "tree": "07e85e7ed3c9156d212cfaaef4978f04a442d657"
+ },
+ "archive_sha256": "bfa9ef5a47892c07f99a16b6e1c09548bf1a99704dbf526aad5d01de9f18c103",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24486646\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24486647\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21912, \"sha256\": \"bfa9ef5a47892c07f99a16b6e1c09548bf1a99704dbf526aad5d01de9f18c103\", \"url\": \"/api/v1/collected-papers/mathar379464-bounded-path-recurrences/files/source?version=3\"}, \"work\": \"mathar379464-bounded-path-recurrences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-c42b0ba80d08764a360749be",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 1542..1719 sha256 520b7f9963ba7132da34eea833d18ae3dc22f30d80f453da444337cab4cea9cb; quote_2: bytes 4169..4743 sha256 d657b41b1bb900e47248be9711199153eda1e4313cc366e3908cc49727df4545; quote_3: bytes 28249..28529 sha256 9fe429cd62ce9aa496fc7b187f1315c6b2019bf00ae597efd4f72a8ae0b38eae; quote_4: bytes 28595..28819 sha256 4d522d9e7e08d98886cb6a378382d0e0001c7a8b0fdab9970982634693cac571; quote_5: bytes 28919..29075 sha256 b34103b9715b42fbe22aaa1498737d8b06d2c395abf7ef104e380e0c42ddad98"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Step values of the alphabet {1, 0, -3} (note.tex, Section 1).\ndef stepVal (i : Fin 3) : ℤ := ![1, 0, -3] i\n\n-- Prefix sum of the first m letters of a word w of length n.\ndef prefixSum {n : ℕ} (w : Fin n → Fin 3) (m : ℕ) : ℤ :=\n  ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < m), stepVal (w i)\n\n-- a_r(n): number of words of length n in {1,0,-3} with total sum zero and every\n-- prefix sum at least 1 - r (note.tex, Section 1; the empty word counts once).\ndef pathCount (r n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin n → Fin 3 =>\n      prefixSum w n = 0 ∧ ∀ m : Fin (n + 1), (1 : ℤ) - r ≤ prefixSum w m.val)).card\n\n-- t(x) = x^4/(1-x)^4 as a formal power series over ℚ.\nnoncomputable def tSeries : PowerSeries ℚ := (X : PowerSeries ℚ) ^ 4 * ((1 - X)⁻¹) ^ 4\n\n-- Appendix A coefficients p_{3,j}(n), j = 0..7.\ndef p3 (n : ℚ) : Fin 8 → ℚ :=\n  ![3 * (n + 4) * (3 * n + 4) * (3 * n + 8),\n    3 * (-63 * n ^ 3 - 297 * n ^ 2 - 349 * n - 60),\n    3 * (189 * n ^ 3 + 270 * n ^ 2 - 229 * n - 140),\n    15 * (-63 * n ^ 3 + 117 * n ^ 2 + 44 * n - 64),\n    689 * n ^ 3 - 5372 * n ^ 2 + 6946 * n - 1288,\n    (n - 4) * (201 * n ^ 2 + 2767 * n - 3011),\n    -(n - 5) * (579 * n + 257) * (n - 4),\n    229 * (n - 5) * (n - 6) * (n - 4)]\n\n-- Appendix A coefficients p_{2,j}(n), j = 0..5.\ndef p2 (n : ℚ) : Fin 6 → ℚ :=\n  ![3 * n * (3 * n + 4) * (n - 3) * (3 * n + 8),\n    3 * (-45 * n ^ 4 + 54 * n ^ 3 + 192 * n ^ 2 - 27 * n - 20),\n    9 * (n - 1) * (30 * n ^ 3 - 72 * n ^ 2 - 7 * n + 20),\n    -3 * (n - 1) * (n - 2) * (90 * n ^ 2 - 234 * n + 95),\n    -(n - 1) * (n - 2) * (n - 3) * (121 * n + 499),\n    229 * (n - 1) * (n - 2) * (n - 3) * (n - 4)]\n\n-- Appendix A coefficients p_{1,j}(n), j = 0..4.\ndef p1 (n : ℚ) : Fin 5 → ℚ :=\n  ![3 * n * (3 * n - 4) * (3 * n + 4),\n    -3 * (2 * n - 1) * (18 * n ^ 2 - 18 * n - 7),\n    3 * (n - 1) * (54 * n ^ 2 - 108 * n + 47),\n    -54 * (n - 2) * (n - 1) * (2 * n - 3),\n    -229 * (n - 3) * (n - 2) * (n - 1)]\n\ndef wishpool_target_prop : Prop :=\n  -- (eq:count) Raney binomial sums for r = 1, 2, 3\n  (∀ r ∈ ({1, 2, 3} : Finset ℕ), ∀ n : ℕ,\n      (pathCount r n : ℚ) =\n        ∑ k ∈ Finset.range (n / 4 + 1),\n          (n.choose (4 * k) : ℚ) * ((r : ℚ) / (4 * k + r)) * ((4 * k + r).choose k : ℚ)) ∧\n  -- C is uniquely determined by C(0) = 1 and C = 1 + t C^4\n  (∃! C : PowerSeries ℚ, constantCoeff C = 1 ∧ C = 1 + X * C ^ 4) ∧\n  -- (eq:gf) F_r(x) = C(x^4/(1-x)^4)^r / (1-x)\n  (∀ C : PowerSeries ℚ, constantCoeff C = 1 → C = 1 + X * C ^ 4 →\n    ∀ r ∈ ({1, 2, 3} : Finset ℕ),\n      PowerSeries.mk (fun n => (pathCount r n : ℚ)) =\n        (1 - X)⁻¹ * (PowerSeries.subst tSeries C) ^ r) ∧\n  -- (eq:recurrences), r = 3, d_3 = 7 (Mathar's eight-term recurrence)\n  (∀ n : ℕ, 7 ≤ n → ∑ j : Fin 8, p3 (n : ℚ) j * (pathCount 3 (n - j.val) : ℚ) = 0) ∧\n  -- (eq:recurrences), r = 2, d_2 = 5 (Mathar's six-term recurrence)\n  (∀ n : ℕ, 5 ≤ n → ∑ j : Fin 6, p2 (n : ℚ) j * (pathCount 2 (n - j.val) : ℚ) = 0) ∧\n  -- (eq:recurrences), r = 1, d_1 = 4\n  (∀ n : ℕ, 4 ≤ n → ∑ j : Fin 5, p1 (n : ℚ) j * (pathCount 1 (n - j.val) : ℚ) = 0)\n",
+   "target_sha256": "347e605da14d72bab59d1dbe16e65a787126e950ca46a0f859a24de142f7fdc0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "347e605da14d72bab59d1dbe16e65a787126e950ca46a0f859a24de142f7fdc0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:06.217252971Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_r(n)$ ($r\\in\\{1,2,3\\}$, $n\\ge0$) is the number of words $w_1\\cdots w_n$ with letters in $\\{1,0,-3\\}$, $\\sum w_i=0$, and every prefix sum $w_1+\\dots+w_m$ ($0\\le m\\le n$) at least $1-r$; the empty word counts once. $F_r(x)=\\sum_{n\\ge0}a_r(n)x^n\\in\\mathbb Q[[x]]$. $C(t)$ is the unique formal power series with $C(0)=1$ and $C=1+tC^4$. The polynomials $p_{r,j}(n)$ are those of Appendix A (listed explicitly in the source quotes).",
+     "domains": "$r\\in\\{1,2,3\\}$, $n\\in\\mathbb N$, $k\\in\\mathbb N$; counts are natural numbers, identities are taken in $\\mathbb Q$; generating functions are formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all $r\\in\\{1,2,3\\}$ and all $n\\ge0$: binomial-sum formula. There is a unique $C$ with $C(0)=1$, $C=1+tC^4$, and for it and all $r\\in\\{1,2,3\\}$: $F_r(x)=C(x^4/(1-x)^4)^r/(1-x)$. For all $n\\ge d_r$: the recurrence.",
+     "assumptions": "None beyond the definitions; $n\\ge d_r$ for the recurrences, with $(d_1,d_2,d_3)=(4,5,7)$.",
+     "conclusions": "(i) $a_r(n)=\\sum_{k=0}^{\\lfloor n/4\\rfloor}\\binom n{4k}\\frac r{4k+r}\\binom{4k+r}k$; (ii) $C$ exists uniquely and $F_r(x)=\\frac1{1-x}C(\\frac{x^4}{(1-x)^4})^r$; (iii) $\\sum_{j=0}^{d_r}p_{r,j}(n)a_r(n-j)=0$ for $n\\ge d_r$, $r=1,2,3$. For $r=3$ this is Mathar's eight-term conjectured recurrence for A379464, for $r=2$ Mathar's six-term recurrence for A379463, for $r=1$ Kotesovec's five-term recurrence (shifted).",
+     "boundaries": "$n=0$ included (empty word, $a_r(0)=1$). The recurrence starts exactly at $n=d_r$, so all indices $n-j\\ge0$. The binomial sum's range stops at $\\lfloor n/4\\rfloor$.",
+     "nonvacuity": "Not a hypothesis-guarded statement; the source lists $a_3(0..7)=1,1,1,1,4,16,46,106$ and notes $p_{3,0}(n)>0$ for $n\\ge7$, so the recurrence is non-degenerate; e.g. at $n=7$ the eight terms are nonzero and cancel.",
+     "why_useful": "Proves Mathar's two conjectured D-finite recurrences (OEIS A379464, A379463) and Kotesovec's recurrence for A127902; with the initial values they determine the sequences uniquely.",
+     "prerequisites": "Cycle lemma (c2); Lagrange inversion for $W=t(1+W)^4$; $\\sum_{n\\ge m}\\binom nm x^n=x^m/(1-x)^{m+1}$; the operator conjugacy $E\\mathcal T=4\\mathcal T\\theta_t$, the factorial-ratio identity $(P_r(\\theta_t)-tQ_r(\\theta_t))C^r=P_r(0)$, and the operator identities $R_1=(1-x)^{-3}L_1$, $R_2=(1-x)^{-2}(\\theta-3)L_2$, $R_3=L_3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Raney sums, generating function and Mathar/Kotesovec recurrences for floors 0, −1, −2",
+     "statement": "For $r\\in\\{1,2,3\\}$ and $n\\ge0$ let $a_r(n)$ be the number of words $w_1\\cdots w_n$ over the letters $\\{1,0,-3\\}$ with $\\sum w_i=0$ and every prefix sum $w_1+\\dots+w_m$ ($0\\le m\\le n$) at least $1-r$ (the empty word counts once). Let $F_r(x)=\\sum_n a_r(n)x^n$ and let $C(t)$ be the unique formal power series with $C(0)=1$ and $C=1+tC^4$. Then (i) $a_r(n)=\\sum_{k=0}^{\\lfloor n/4\\rfloor}\\binom n{4k}\\frac r{4k+r}\\binom{4k+r}{k}$; (ii) $F_r(x)=\\frac1{1-x}\\,C\\!\\left(\\frac{x^4}{(1-x)^4}\\right)^r$; (iii) $\\sum_{j=0}^{d_r}p_{r,j}(n)\\,a_r(n-j)=0$ for all $n\\ge d_r$, where $(d_1,d_2,d_3)=(4,5,7)$ and the polynomials are: $p_{3,0}=3(n+4)(3n+4)(3n+8)$, $p_{3,1}=3(-63n^3-297n^2-349n-60)$, $p_{3,2}=3(189n^3+270n^2-229n-140)$, $p_{3,3}=15(-63n^3+117n^2+44n-64)$, $p_{3,4}=689n^3-5372n^2+6946n-1288$, $p_{3,5}=(n-4)(201n^2+2767n-3011)$, $p_{3,6}=-(n-5)(579n+257)(n-4)$, $p_{3,7}=229(n-5)(n-6)(n-4)$; $p_{2,0}=3n(3n+4)(n-3)(3n+8)$, $p_{2,1}=3(-45n^4+54n^3+192n^2-27n-20)$, $p_{2,2}=9(n-1)(30n^3-72n^2-7n+20)$, $p_{2,3}=-3(n-1)(n-2)(90n^2-234n+95)$, $p_{2,4}=-(n-1)(n-2)(n-3)(121n+499)$, $p_{2,5}=229(n-1)(n-2)(n-3)(n-4)$; $p_{1,0}=3n(3n-4)(3n+4)$, $p_{1,1}=-3(2n-1)(18n^2-18n-7)$, $p_{1,2}=3(n-1)(54n^2-108n+47)$, $p_{1,3}=-54(n-2)(n-1)(2n-3)$, $p_{1,4}=-229(n-3)(n-2)(n-1)$.",
+     "motivation": "These three sequences (OEIS A127902, A379463, A379464) count bounded lattice paths with steps $+1,0,-3$. R. J. Mathar conjectured P-recurrences for the floor $-2$ and floor $-1$ cases, and Kotesovec recorded one for floor 0; a proof makes each sequence determined by a short recurrence plus initial values.",
+     "credit": "Recurrence proofs (explicit operator certificate) by Haobo Ma and Wenlin Zhang. The Raney counts are known: Krattenthaler (Handbook, Thm 10.4.5), Prodinger (arXiv:1912.06930, Thm 1, crediting Selkirk), Asinowski–Hackl–Selkirk (Prop. 3), Drube; Barry (Example 16) for the zero-floor sum. The recurrences were conjectured by R. J. Mathar (OEIS, 29 Jan 2025) and Kotesovec.",
+     "contribution": "The binomial sum is obtained from the cycle lemma (c2) after removing zero steps. The generating function follows from Lagrange inversion and $\\sum_{n\\ge m}\\binom nm x^n=x^m/(1-x)^{m+1}$. The recurrences are then proved by an explicit differential-operator certificate: a conjugacy between shift and the $t$-derivative, a factorial-ratio identity $(P_r(\\theta_t)-tQ_r(\\theta_t))C^r=P_r(0)$, and operator identities $R_1=(1-x)^{-3}L_1$, $R_2=(1-x)^{-2}(\\theta-3)L_2$, $R_3=L_3$."
+    },
+    "zh": {
+     "title": "Raney 求和公式、母函数，以及地板为 0、−1、−2 时的 Mathar/Kotesovec 递推",
+     "statement": "对 $r\\in\\{1,2,3\\}$ 与 $n\\ge0$，设 $a_r(n)$ 为字母表 $\\{1,0,-3\\}$ 上满足 $\\sum w_i=0$ 且每个前缀和 $w_1+\\dots+w_m$（$0\\le m\\le n$）都不小于 $1-r$ 的长度为 $n$ 的字 $w_1\\cdots w_n$ 的个数（空字计一次）。令 $F_r(x)=\\sum_n a_r(n)x^n$，$C(t)$ 为满足 $C(0)=1$、$C=1+tC^4$ 的唯一形式幂级数。则 (i) $a_r(n)=\\sum_{k=0}^{\\lfloor n/4\\rfloor}\\binom n{4k}\\frac r{4k+r}\\binom{4k+r}{k}$；(ii) $F_r(x)=\\frac1{1-x}\\,C\\!\\left(\\frac{x^4}{(1-x)^4}\\right)^r$；(iii) 对所有 $n\\ge d_r$ 有 $\\sum_{j=0}^{d_r}p_{r,j}(n)\\,a_r(n-j)=0$，其中 $(d_1,d_2,d_3)=(4,5,7)$，多项式为：$p_{3,0}=3(n+4)(3n+4)(3n+8)$，$p_{3,1}=3(-63n^3-297n^2-349n-60)$，$p_{3,2}=3(189n^3+270n^2-229n-140)$，$p_{3,3}=15(-63n^3+117n^2+44n-64)$，$p_{3,4}=689n^3-5372n^2+6946n-1288$，$p_{3,5}=(n-4)(201n^2+2767n-3011)$，$p_{3,6}=-(n-5)(579n+257)(n-4)$，$p_{3,7}=229(n-5)(n-6)(n-4)$；$p_{2,0}=3n(3n+4)(n-3)(3n+8)$，$p_{2,1}=3(-45n^4+54n^3+192n^2-27n-20)$，$p_{2,2}=9(n-1)(30n^3-72n^2-7n+20)$，$p_{2,3}=-3(n-1)(n-2)(90n^2-234n+95)$，$p_{2,4}=-(n-1)(n-2)(n-3)(121n+499)$，$p_{2,5}=229(n-1)(n-2)(n-3)(n-4)$；$p_{1,0}=3n(3n-4)(3n+4)$，$p_{1,1}=-3(2n-1)(18n^2-18n-7)$，$p_{1,2}=3(n-1)(54n^2-108n+47)$，$p_{1,3}=-54(n-2)(n-1)(2n-3)$，$p_{1,4}=-229(n-3)(n-2)(n-1)$。",
+     "motivation": "这三个序列（OEIS A127902、A379463、A379464）计数步长为 $+1,0,-3$ 的有界格路。R. J. Mathar 猜想了地板为 $-2$ 与 $-1$ 情形的 P-递推，Kotesovec 记录了地板为 0 的递推；证明后，每个序列由短递推加初值确定。",
+     "credit": "递推的证明（显式算子证书）由马浩博（Haobo Ma）与张文林（Wenlin Zhang）给出。Raney 计数已知：Krattenthaler（Handbook，定理 10.4.5）、Prodinger（arXiv:1912.06930，定理 1，归功于 Selkirk）、Asinowski–Hackl–Selkirk（命题 3）、Drube；零地板求和见 Barry（例 16）。递推由 R. J. Mathar（OEIS，2025 年 1 月 29 日）与 Kotesovec 猜想。",
+     "contribution": "去掉零步后，由循环引理（c2）得到二项和。母函数由 Lagrange 反演及 $\\sum_{n\\ge m}\\binom nm x^n=x^m/(1-x)^{m+1}$ 得出。递推则通过显式微分算子证书证明：平移与 $t$-导数之间的共轭关系、阶乘比恒等式 $(P_r(\\theta_t)-tQ_r(\\theta_t))C^r=P_r(0)$，以及算子恒等式 $R_1=(1-x)^{-3}L_1$、$R_2=(1-x)^{-2}(\\theta-3)L_2$、$R_3=L_3$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's main result and has the most explicit, checkable statement, but the recurrence proof needs the operator machinery.",
+     "zh": "这是本文主要结果，陈述明确可检验，但递推的证明需要算子工具。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-c2f3e82cdc360c90cf710cbd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "pathCount r n counts maps Fin n → Fin 3 with letters ![1,0,-3], total prefixSum w n = 0, and prefixSum ≥ 1 - r for every m ∈ {0..n}. This is exactly the source definition of a_r(n), including the empty word at n=0. The Raney sum is over range (n/4+1) with r/(4k+r) in ℚ, which is exactly eq:count. The ∃! conjunct plus the universally quantified C gives the unique C with C(0)=1 and C=1+tC^4. The GF identity (1-X)⁻¹ * (subst (X^4 (1-X)⁻⁴) C)^r is eq:gf. I checked every Appendix A polynomial term by term against the Lean p3, p2 and p1. By hand I also checked that the recurrences vanish at n=d_r for r=1,2,3, using the initial terms recorded in the manuscript checks: n=4 for r=1, n=5 for r=2, n=7 for r=3. The ranges n ≥ 7, 5, 4 match d_r, and since j ≤ d_r ≤ n the ℕ subtraction n - j never truncates. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "c99f5258d4b5a05f6b732d09fad5b6967d60212fa371b03e90a251da9ba671ff",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "f985b42f8457f1f26d251836b03e9e92d2b087f4cdfd3e0a206aa3c89193e5fd",
+    "audit_sha256": "3ba31b8e445021348398f91920a1c7bf082afd2e706f078197e88e319cb722ab"
+   }
+  },
+  {
+   "id": "direct-c2f3e82cdc360c90cf710cbd",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 5539..5737 sha256 eb80b00817de92c90f500e47d620a9a9c05132262be4bd9ca99ddfe9394d1055"
+   },
+   "lean": "import Mathlib\n\n-- Lemma (cycle lemma, note.tex Lemma lem:cycle). A word w_1..w_N is encoded\n-- 0-indexed as w : Fin N → ℤ. The cyclic cut after position j ∈ {0,...,N-1}\n-- produces the rotated word whose i-th letter (0-indexed) is w((j + i) mod N).\n-- The cut is good when every nonempty prefix sum (length m, 1 ≤ m ≤ N) of the\n-- rotated word is strictly positive. Cuts are counted as positions j.\ndef wishpool_target_prop : Prop :=\n  ∀ (N : ℕ) (w : Fin N → ℤ) (r : ℤ),\n    (∀ i, w i ≤ 1) → (∑ i, w i = r) → 0 < r →\n      ((Set.ncard {j : Fin N |\n          ∀ m ∈ Finset.Icc 1 N,\n            0 < ∑ i ∈ Finset.range m,\n              w ⟨(j.val + i) % N, Nat.mod_lt _ j.pos⟩} : ℕ) : ℤ) = r\n",
+   "target_sha256": "056087b1ae6b9f0e6a2da946ef6760e1b224d40bc022d3e1b5617daf8f533366",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "056087b1ae6b9f0e6a2da946ef6760e1b224d40bc022d3e1b5617daf8f533366",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:15.097442343Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A cyclic cut after position $j\\in\\{0,\\dots,N-1\\}$ yields the rotated word $w_{j+1}\\cdots w_Nw_1\\cdots w_j$. A cut is good when all nonempty prefix sums of the rotated word are $>0$. Cuts are counted as positions (periodic words cause no ambiguity).",
+     "domains": "$N\\in\\mathbb N$, $w_i\\in\\mathbb Z$, $r\\in\\mathbb Z$.",
+     "quantifiers": "For all $N$, all words $w\\in\\mathbb Z^N$ and all $r$: if every $w_i\\le1$ and $\\sum w_i=r>0$, then the number of good cut positions equals $r$.",
+     "assumptions": "$w_i\\le1$ for all $i$; $\\sum_i w_i=r$; $r>0$.",
+     "conclusions": "Exactly $r$ cut positions $j\\in\\{0,\\dots,N-1\\}$ are good.",
+     "boundaries": "$r>0$ forces $N\\ge1$; $r=N$ (all letters 1) gives all $N$ cuts good. Prefix lengths $1\\le m\\le N$ (the full word has sum $r>0$).",
+     "nonvacuity": "E.g. the source's positive words: $w=(1,1,1,1,-3,1,1)$ type words with sum $r=3$; any word $(1,\\dots,1)$ of length $r$ satisfies the hypotheses.",
+     "why_useful": "Gives the count $r\\binom{4k+r}k/(4k+r)$ of zero-free paths (eq:b) by double counting words and good cuts; the r=3 case is formalized in the authors' pinned Lean file as three_positive_rotations.",
+     "prerequisites": "Elementary; partial-sum argument with upward jumps of size at most one."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cycle lemma for integer words with letters at most one",
+     "statement": "Let $N\\ge0$ and $w_1,\\dots,w_N$ be integers with every $w_i\\le1$ and $\\sum w_i=r>0$. For $j\\in\\{0,\\dots,N-1\\}$ the cyclic cut at $j$ is the rotated word $w_{j+1}\\cdots w_Nw_1\\cdots w_j$; it is good if all its nonempty prefix sums are strictly positive. Then exactly $r$ of the $N$ cut positions $j$ are good (cuts are counted by position, so periodic words cause no ambiguity).",
+     "motivation": "It is the standard tool for counting paths with upward jumps of size at most one, by a double count of words and good rotations; it yields the Raney-type formulas.",
+     "credit": "Proof by Haobo Ma and Wenlin Zhang; the cycle lemma is classical (Krattenthaler, Thm 10.4.5 and its cycle-lemma proof; the same prepend-and-rotate proof appears in Asinowski–Hackl–Selkirk, Prop. 3).",
+     "contribution": "The proof is an elementary partial-sum argument exploiting that partial sums rise by at most one per step. The case $r=3$ is the one used to obtain the count $\\frac r{4k+r}\\binom{4k+r}{k}$ of zero-free paths."
+    },
+    "zh": {
+     "title": "字母不超过 1 的整数字的循环引理",
+     "statement": "设 $N\\ge0$，$w_1,\\dots,w_N$ 为整数，满足每个 $w_i\\le1$ 且 $\\sum w_i=r>0$。对 $j\\in\\{0,\\dots,N-1\\}$，在 $j$ 处的循环切割给出旋转字 $w_{j+1}\\cdots w_Nw_1\\cdots w_j$；若其所有非空前缀和都严格为正，则称该切割为好的。则 $N$ 个切割位置中恰有 $r$ 个是好的（按位置计数，故周期字不产生歧义）。",
+     "motivation": "这是计数上跳步长至多为 1 的路径的标准工具：对字与好旋转作双重计数，从而得到 Raney 型公式。",
+     "credit": "证明由马浩博与张文林给出；循环引理本身是经典结果（Krattenthaler，定理 10.4.5 及其循环引理证明；Asinowski–Hackl–Selkirk 命题 3 中有相同的前置并旋转的证明）。",
+     "contribution": "证明是初等的部分和论证，利用部分和每步至多上升 1。$r=3$ 的情形用于得到无零步路径数 $\\frac r{4k+r}\\binom{4k+r}{k}$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Elementary, self-contained statement about integer words and rotations; no generating functions needed.",
+     "zh": "陈述初等且自成一体，只涉及整数字与旋转，不需要母函数。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The word is w : Fin N → ℤ, and the hypotheses are w i ≤ 1, ∑ w = r and 0 < r, exactly as in the lemma. The cut at j ∈ Fin N gives the rotation i ↦ w((j+i) mod N), which is w_{j+1}…w_N w_1…w_j. Being good is ∀ m ∈ [1,N], 0 < the sum of the first m letters, i.e. all nonempty prefix sums are positive. The cuts are counted as positions via Set.ncard over a subset of Fin N, so periodic words are handled as the source specifies. The conclusion is that this count, cast to ℤ, equals r. N=0 is excluded automatically because r>0 forces a nonzero sum. There is nothing dropped, added or weakened."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "1ea5cbd5271b8404b62a2bf3656cca2054a46bf715f824911e3ab56405505929",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "550e130862081ae1928edc549798c8019b0b85a8264aef5f4b26abae26f912e7",
+    "audit_sha256": "d9a3017379527a73d6748e08737f6327f2504a7db152133431ef18b65a2aca28"
+   }
+  },
+  {
+   "id": "direct-7102397d191ed030c9eee7d4",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 8416..8935 sha256 14ee61af6861dff8d28754e698b4b5d660a9259c0e75a88d12b2da2cc8f501a7"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Step values of the alphabet {1, 0, -3} (note.tex, Section 1).\ndef stepVal (i : Fin 3) : ℤ := ![1, 0, -3] i\n\n-- Prefix sum of the first m letters of a word over {1,0,-3}.\ndef prefixSum {n : ℕ} (w : Fin n → Fin 3) (m : ℕ) : ℤ :=\n  ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < m), stepVal (w i)\n\n-- f_h(n) (Corollary cor:allfloors): zero-sum words of length n in {1,0,-3}\n-- with every prefix sum at least -h.\ndef floorCount (h n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin n → Fin 3 =>\n      prefixSum w n = 0 ∧ ∀ m : Fin (n + 1), -(h : ℤ) ≤ prefixSum w m.val)).card\n\n-- Step values of the zero-free alphabet {1, -3}.\ndef stepVal2 (i : Fin 2) : ℤ := ![1, -3] i\n\ndef prefixSum2 {n : ℕ} (w : Fin n → Fin 2) (m : ℕ) : ℤ :=\n  ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < m), stepVal2 (w i)\n\n-- Zero-free words (in {1,-3}) of length n, total sum zero, every prefix sum ≥ -h.\ndef zeroFreeCount (h n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin n → Fin 2 =>\n      prefixSum2 w n = 0 ∧ ∀ m : Fin (n + 1), -(h : ℤ) ≤ prefixSum2 w m.val)).card\n\n-- D_h(t) = ∑_{i=0}^{⌊h/4⌋} (-1)^i binom(h-3i, i) t^i (3i ≤ h on this range).\nnoncomputable def Dpoly (h : ℕ) : PowerSeries ℚ :=\n  ∑ i ∈ Finset.range (h / 4 + 1),\n    PowerSeries.C ((-1 : ℚ) ^ i * ((h - 3 * i).choose i : ℚ)) * X ^ i\n\n-- t(x) = x^4/(1-x)^4.\nnoncomputable def tSeries : PowerSeries ℚ := (X : PowerSeries ℚ) ^ 4 * ((1 - X)⁻¹) ^ 4\n\ndef wishpool_target_prop : Prop :=\n  (∃ C : PowerSeries ℚ, constantCoeff C = 1 ∧ C = 1 + X * C ^ 4) ∧\n  ∀ C : PowerSeries ℚ, constantCoeff C = 1 → C = 1 + X * C ^ 4 →\n    -- (eq:allfloors)\n    (∀ h : ℕ,\n      PowerSeries.mk (fun n => (floorCount h n : ℚ)) =\n        (1 - X)⁻¹ * (PowerSeries.subst tSeries (Dpoly h) *\n          (PowerSeries.subst tSeries C) ^ (h + 1))) ∧\n    -- the Raney sum (eq:count) also for r = 4 (floor -3)\n    (∀ n : ℕ, (floorCount 3 n : ℚ) =\n        ∑ k ∈ Finset.range (n / 4 + 1),\n          (n.choose (4 * k) : ℚ) * ((4 : ℚ) / (4 * k + 4)) * ((4 * k + 4).choose k : ℚ)) ∧\n    -- floor -4: the zero-free generating function (t marking down-steps,\n    -- so length 4k) is (1 - t) C(t)^5 ...\n    (∀ k : ℕ, (zeroFreeCount 4 (4 * k) : ℚ) = coeff k ((1 - X) * C ^ 5)) ∧\n    -- ... and not C(t)^5\n    (∃ k : ℕ, (zeroFreeCount 4 (4 * k) : ℚ) ≠ coeff k (C ^ 5))\n",
+   "target_sha256": "b0088777a17eb134d7b4a30a487e07c0232f9efe090f64630b46c55be45e7e5f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b0088777a17eb134d7b4a30a487e07c0232f9efe090f64630b46c55be45e7e5f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:23.645694495Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$f_h(n)$: number of words of length $n$ over $\\{1,0,-3\\}$ with sum $0$ and all prefix sums $\\ge -h$. $D_h(t)=\\sum_{i=0}^{\\lfloor h/4\\rfloor}(-1)^i\\binom{h-3i}it^i$; $t(x)=x^4/(1-x)^4$; $C$ as in c1. The zero-free generating function for floor $-4$ is $\\sum_k z_k t^k$ where $z_k$ counts words in $\\{1,-3\\}$ of length $4k$ (i.e. $k$ down-steps), sum zero, prefix sums $\\ge-4$.",
+     "domains": "$h,n,k\\in\\mathbb N$; formal power series over $\\mathbb Q$.",
+     "quantifiers": "For every $C$ with $C(0)=1$, $C=1+tC^4$ (which exists): for all $h\\ge0$ the GF identity; for all $n$ the $r=4$ Raney sum; for all $k$ the floor $-4$ zero-free coefficients; and there is some $k$ where $[t^k]C^5$ differs.",
+     "assumptions": "$h\\ge0$ integer.",
+     "conclusions": "$\\sum_n f_h(n)x^n=D_h(t(x))C(t(x))^{h+1}/(1-x)$; $f_3(n)=\\sum_k\\binom n{4k}\\frac4{4k+4}\\binom{4k+4}k$; the floor $-4$ zero-free GF is $(1-t)C^5$ and not $C^5$.",
+     "boundaries": "$h=0,\\dots,3$ give $D_h=1$ (recovering c1 for $h=0,1,2$); $h=4$ gives $D_4=1-t$. The 'not $C^5$' part fails already at length four: 5 words vs 6.",
+     "nonvacuity": "Hypotheses on $C$ are satisfied by the series of Fuss-Catalan numbers (existence included as a conjunct); the source checks $h\\le8$, $n\\le120$.",
+     "why_useful": "Covers every fixed lower floor by a finite polynomial correction and shows exactly where the naive Raney extension breaks (floor $-4$).",
+     "prerequisites": "Prodinger Section 3 / Drube eq. (4); last-passage decomposition $G_{0,\\beta}=C^{\\beta+1}$; the first-step recurrence for $G_{\\alpha,\\beta}$ and $H_\\beta(q,t)=(C^{\\beta+1}-q^{\\beta+1})/(1-q+tq^4)$; zero insertion as in c1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "All fixed lower floors: generating function with polynomial correction $D_h$",
+     "statement": "For an integer $h\\ge0$ let $f_h(n)$ count words of length $n$ over $\\{1,0,-3\\}$ with sum $0$ and every prefix sum at least $-h$. Put $D_h(t)=\\sum_{i=0}^{\\lfloor h/4\\rfloor}(-1)^i\\binom{h-3i}{i}t^i$ and $t(x)=x^4/(1-x)^4$, and let $C$ be as in c1. Then $\\sum_{n\\ge0}f_h(n)x^n=\\dfrac{D_h(t(x))\\,C(t(x))^{h+1}}{1-x}$. In particular the Raney sum of c1(i) holds for $r=4$ (floor $-3$): $f_3(n)=\\sum_k\\binom n{4k}\\frac4{4k+4}\\binom{4k+4}k$. For floor $-4$ the zero-free generating function (the coefficient of $t^k$ counts words in $\\{1,-3\\}$ of length $4k$ with sum 0 and prefix sums $\\ge-4$) is $(1-t)C(t)^5$, and it is not $C(t)^5$.",
+     "motivation": "The Raney formula for $a_r$ covers floors $0,-1,-2$ (and $-3$); one wants a uniform description of every fixed floor and to know exactly where the naive extension fails.",
+     "credit": "The source presents this as a specialization of Prodinger's Section 3 formula (arXiv:1912.06930) and Drube's equation (4) with $\\alpha=\\beta=h$, with horizontal steps inserted; the formal derivation is written by Haobo Ma and Wenlin Zhang.",
+     "contribution": "A last-passage decomposition gives $G_{0,\\beta}=C^{\\beta+1}$, and a first-step recurrence for $G_{\\alpha,\\beta}$ yields $H_\\beta(q,t)=(C^{\\beta+1}-q^{\\beta+1})/(1-q+tq^4)$. Specializing and inserting zero steps as in c1 gives the formula. For $h=4$, $D_4=1-t$, and the naive $C^5$ already fails at length four (5 words versus 6)."
+    },
+    "zh": {
+     "title": "所有固定下地板：带多项式修正 $D_h$ 的母函数",
+     "statement": "对整数 $h\\ge0$，设 $f_h(n)$ 为 $\\{1,0,-3\\}$ 上长度为 $n$、和为 $0$ 且每个前缀和都不小于 $-h$ 的字的个数。令 $D_h(t)=\\sum_{i=0}^{\\lfloor h/4\\rfloor}(-1)^i\\binom{h-3i}{i}t^i$，$t(x)=x^4/(1-x)^4$，$C$ 同 c1。则 $\\sum_{n\\ge0}f_h(n)x^n=\\dfrac{D_h(t(x))\\,C(t(x))^{h+1}}{1-x}$。特别地，c1(i) 的 Raney 求和对 $r=4$（地板 $-3$）也成立：$f_3(n)=\\sum_k\\binom n{4k}\\frac4{4k+4}\\binom{4k+4}k$。对地板 $-4$，无零步母函数（$t^k$ 的系数计数 $\\{1,-3\\}$ 上长度为 $4k$、和为 0、前缀和 $\\ge-4$ 的字）为 $(1-t)C(t)^5$，而不是 $C(t)^5$。",
+     "motivation": "$a_r$ 的 Raney 公式覆盖地板 $0,-1,-2$（以及 $-3$）；人们希望对每个固定地板给出统一描述，并弄清朴素推广究竟在何处失效。",
+     "credit": "原文将其表述为 Prodinger 第 3 节公式（arXiv:1912.06930）与 Drube 公式 (4)（取 $\\alpha=\\beta=h$）并插入水平步后的特例；形式推导由马浩博与张文林写出。",
+     "contribution": "末次通过分解给出 $G_{0,\\beta}=C^{\\beta+1}$，对 $G_{\\alpha,\\beta}$ 的首步递推得到 $H_\\beta(q,t)=(C^{\\beta+1}-q^{\\beta+1})/(1-q+tq^4)$。特化并按 c1 插入零步即得公式。$h=4$ 时 $D_4=1-t$，朴素的 $C^5$ 在长度为四时就已失败（5 个字对 6 个）。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs the two-parameter last-passage and first-step decompositions and careful bookkeeping of the correction polynomial.",
+     "zh": "需要双参数的末次通过与首步分解，并仔细处理修正多项式。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c42b0ba80d08764a360749be"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "floorCount h n uses the same word encoding with floor -h, which is the source's f_h(n). Dpoly h = ∑_{i≤h/4} (-1)^i C(h-3i, i) t^i is D_h, and the ℕ subtraction h-3i is safe on this range. The GF (1-X)⁻¹ · D_h(t(x)) · C(t(x))^{h+1} is eq:allfloors for every h. The r=4 (floor -3) Raney sum is floorCount 3 n with 4/(4k+4). For floor -4, the zero-free GF in the variable t that marks down-steps is encoded as zeroFreeCount 4 (4k) = [t^k]((1-t)C^5), since a zero-sum word in {1,-3} with k down-steps has length 4k. 'Not C^5' is encoded as ∃k with an inequality; it holds at k=1, where the counts are 4 and 5, consistent with the source's 5 vs 6 once the all-zero word is added. The conjunct asserting C exists rules out vacuity. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "b13801dac4a6cc895e0179495a5c45d91fb4d3279f283bb48995482c768bb7a3",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "1372822b1e213e4e16ef8bf791c49b5e0a1302d83b1e588b51a8bd610cd5f955",
+    "audit_sha256": "35e031f4b4024b072bc8aa980812e35657b37ba57112b6ef638a3ad1df4728cd"
+   }
+  },
+  {
+   "id": "direct-293bd7a96d13e09356c644c5",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 13536..13904 sha256 647599438d4a2114c8d9a8399095d0164324713bdf72c7f775c4d772ba665d74"
+   },
+   "lean": "import Mathlib\n\n-- Step values of the alphabet {1, 0, -3} (note.tex, Section 1).\ndef stepVal (i : Fin 3) : ℤ := ![1, 0, -3] i\n\ndef prefixSum {n : ℕ} (w : Fin n → Fin 3) (m : ℕ) : ℤ :=\n  ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < m), stepVal (w i)\n\n-- a_r(n): words of length n in {1,0,-3}, total sum zero, every prefix sum ≥ 1 - r.\ndef pathCount (r n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin n → Fin 3 =>\n      prefixSum w n = 0 ∧ ∀ m : Fin (n + 1), (1 : ℤ) - r ≤ prefixSum w m.val)).card\n\n-- λ = 1 + 4/3^{3/4}, ρ = 1/λ, τ = 4/3 (Corollary cor:asymptotic).\nnoncomputable def lam : ℝ := 1 + 4 / (3 : ℝ) ^ ((3 : ℝ) / 4)\nnoncomputable def rho : ℝ := lam⁻¹\nnoncomputable def tau : ℝ := 4 / 3\n\ndef wishpool_target_prop : Prop :=\n  (∀ r ∈ ({1, 2, 3} : Finset ℕ),\n    Asymptotics.IsEquivalent Filter.atTop\n      (fun n : ℕ => (pathCount r n : ℝ))\n      (fun n : ℕ =>\n        (r : ℝ) * tau ^ (r - 1) * Real.sqrt (8 / 27) /\n            (Real.sqrt Real.pi * (1 - rho) ^ ((3 : ℝ) / 2)) *\n          (lam ^ n / (n : ℝ) ^ ((3 : ℝ) / 2)))) ∧\n  Asymptotics.IsEquivalent Filter.atTop\n    (fun n : ℕ => (pathCount 3 n : ℝ))\n    (fun n : ℕ =>\n      (2 : ℝ) ^ ((5 : ℝ) / 2) * lam ^ ((n : ℝ) + 3 / 2) /\n        ((3 : ℝ) ^ ((11 : ℝ) / 8) * Real.sqrt Real.pi * (n : ℝ) ^ ((3 : ℝ) / 2)))\n",
+   "target_sha256": "975edf63204330f7310df2fc1838ea31d9cb662623d080dbeb20fc50d1424142",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "975edf63204330f7310df2fc1838ea31d9cb662623d080dbeb20fc50d1424142",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:33.886032789Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_r(n)$ as in c1. $\\lambda=1+4/3^{3/4}$, $\\rho=1/\\lambda$, $\\tau=4/3$. $f\\sim g$ means $f(n)/g(n)\\to1$ as $n\\to\\infty$.",
+     "domains": "$r\\in\\{1,2,3\\}$, $n\\in\\mathbb N$; values in $\\mathbb R$.",
+     "quantifiers": "For each $r\\in\\{1,2,3\\}$, asymptotic equivalence as $n\\to\\infty$.",
+     "assumptions": "None.",
+     "conclusions": "$a_r(n)\\sim\\frac{r\\tau^{r-1}\\sqrt{8/27}}{\\sqrt\\pi(1-\\rho)^{3/2}}\\frac{\\lambda^n}{n^{3/2}}$ for $r=1,2,3$, and in particular $a_3(n)\\sim2^{5/2}\\lambda^{n+3/2}/(3^{11/8}\\sqrt\\pi n^{3/2})$ (the statement that the $a_2$ constant is half the $a_3$ constant is immediate arithmetic from the general formula).",
+     "boundaries": "Limit statement only; finite $n$ (including $n=0$ where $n^{3/2}=0$) are irrelevant to $\\sim$.",
+     "nonvacuity": "No hypotheses; $a_r(n)>0$ for all $n$ (the all-zero word), and the constants are positive.",
+     "why_useful": "Proves Kotesovec's recorded asymptotic formulas for A379463, A379464 and A127902.",
+     "prerequisites": "The GF (eq:gf) from c1; square-root singular expansion of $C$ at $t_0=27/256$ with $C(t_0)=4/3$; uniqueness of the dominant singularity $\\rho$; Flajolet-Sedgewick transfer theorems (Thms VI.1, VI.3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Asymptotics of $a_r(n)$ for $r=1,2,3$",
+     "statement": "Let $\\lambda=1+4/3^{3/4}$, $\\rho=\\lambda^{-1}$, $\\tau=4/3$. For $r=1,2,3$, as $n\\to\\infty$, $a_r(n)\\sim\\dfrac{r\\tau^{r-1}\\sqrt{8/27}}{\\sqrt\\pi\\,(1-\\rho)^{3/2}}\\dfrac{\\lambda^n}{n^{3/2}}$, where $a_r(n)$ is as in c1 and $f\\sim g$ means $f(n)/g(n)\\to1$. In particular $a_3(n)\\sim 2^{5/2}\\lambda^{n+3/2}/(3^{11/8}\\sqrt\\pi\\,n^{3/2})$, and the constant for $a_2$ is half as large.",
+     "motivation": "Growth rates are the natural quantitative companion to the exact recurrences, and they confirm the asymptotic formulas recorded in OEIS.",
+     "credit": "Proof by Haobo Ma and Wenlin Zhang using singularity analysis (Flajolet–Sedgewick); the formulas were recorded in OEIS by Vaclav Kotesovec.",
+     "contribution": "From the generating function of c1, $C$ has a square-root singularity at $t_0=27/256$ with $C(t_0)=4/3$. Composing with $t(x)=x^4/(1-x)^4$ puts the dominant singularity at $x=\\rho$ (shown to be unique on its circle), and the Flajolet–Sedgewick transfer theorems (VI.1, VI.3) give the $\\lambda^n n^{-3/2}$ asymptotics."
+    },
+    "zh": {
+     "title": "$r=1,2,3$ 时 $a_r(n)$ 的渐近式",
+     "statement": "令 $\\lambda=1+4/3^{3/4}$，$\\rho=\\lambda^{-1}$，$\\tau=4/3$。对 $r=1,2,3$，当 $n\\to\\infty$ 时 $a_r(n)\\sim\\dfrac{r\\tau^{r-1}\\sqrt{8/27}}{\\sqrt\\pi\\,(1-\\rho)^{3/2}}\\dfrac{\\lambda^n}{n^{3/2}}$，其中 $a_r(n)$ 同 c1，$f\\sim g$ 表示 $f(n)/g(n)\\to1$。特别地，$a_3(n)\\sim 2^{5/2}\\lambda^{n+3/2}/(3^{11/8}\\sqrt\\pi\\,n^{3/2})$，而 $a_2$ 的常数为其一半。",
+     "motivation": "增长率是精确递推自然的定量补充，并验证了 OEIS 中记录的渐近公式。",
+     "credit": "证明由马浩博与张文林利用奇点分析（Flajolet–Sedgewick）给出；这些公式由 Vaclav Kotesovec 记录于 OEIS。",
+     "contribution": "由 c1 的母函数，$C$ 在 $t_0=27/256$ 处有平方根奇点，$C(t_0)=4/3$。复合 $t(x)=x^4/(1-x)^4$ 后主奇点位于 $x=\\rho$（并证明其在所在圆周上唯一），再由 Flajolet–Sedgewick 传递定理（VI.1、VI.3）得到 $\\lambda^n n^{-3/2}$ 渐近式。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires complex-analytic singularity analysis and a uniqueness check for the dominant singularity, on top of c1.",
+     "zh": "在 c1 的基础上还需要复分析的奇点分析及主奇点唯一性检验。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c42b0ba80d08764a360749be"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement uses Asymptotics.IsEquivalent atTop on ℕ → ℝ with the constant r·τ^(r-1)·√(8/27)/(√π (1-ρ)^{3/2}) times λ^n/n^{3/2}, for each r ∈ {1,2,3}. Here λ = 1+4/3^{3/4}, ρ = λ⁻¹ and τ = 4/3, so this is eq:asymptotic verbatim. I checked by hand that the special a_3 form 2^{5/2} λ^{n+3/2}/(3^{11/8} √π n^{3/2}) equals the general constant at r=3, using 1-ρ = (4/3^{3/4})/λ. The Lean states this form literally with rpow. n^{3/2}=0 at n=0 does not matter for equivalence at atTop, and the ℕ exponent r-1 does not truncate because r ≥ 1. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "3367e8f921c71d965b76faeaee26c8dc2fd1b78746c3187ca357cc16c7e55e78",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "74d37cb61144409e7ec258506b883716cfd38a22e8ab18d3c7c2040788622553",
+    "audit_sha256": "d6d13554bc4c7b31481cfb7992a28c16b140f89a375912aca644a0fdb3e3660c"
+   }
+  },
+  {
+   "id": "direct-9535b1fc20da2a9df0e0d77b",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 16001..16336 sha256 e7a983cd816895e44a3cbeb3375090d496bbd701f3a4bdfe6ac9c85dfa2d6c6b; quote_2: bytes 29868..29917 sha256 3d70b2c8134d854970985d1725ccf1993846bc228ffc88c4c1b66a1d24ec3830"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Step values of the alphabet {1, 0, -3} (note.tex, Section 1).\ndef stepVal (i : Fin 3) : ℤ := ![1, 0, -3] i\n\ndef prefixSum {n : ℕ} (w : Fin n → Fin 3) (m : ℕ) : ℤ :=\n  ∑ i ∈ Finset.univ.filter (fun i : Fin n => i.val < m), stepVal (w i)\n\n-- a_r(n): words of length n in {1,0,-3}, total sum zero, every prefix sum ≥ 1 - r.\ndef pathCount (r n : ℕ) : ℕ :=\n  (Finset.univ.filter (fun w : Fin n → Fin 3 =>\n      prefixSum w n = 0 ∧ ∀ m : Fin (n + 1), (1 : ℤ) - r ≤ prefixSum w m.val)).card\n\n-- Ordered rooted trees without vertex labels in which every vertex has\n-- outdegree 0, 1 or 4 (children ordered).\ninductive OTree014 : Type\n  | leaf : OTree014\n  | unary : OTree014 → OTree014\n  | quaternary : OTree014 → OTree014 → OTree014 → OTree014 → OTree014\n\n-- Number of vertices.\ndef OTree014.size : OTree014 → ℕ\n  | .leaf => 1\n  | .unary t => t.size + 1\n  | .quaternary a b c d => a.size + b.size + c.size + d.size + 1\n\n-- A127902 is defined as the series reversion of x/(1+x+x^4), i.e. the unique\n-- Y with Y(0) = 0 and Y/(1+Y+Y^4) = x, equivalently Y = x(1+Y+Y^4);\n-- u_N = [x^N] Y for N ≥ 1.\ndef wishpool_target_prop : Prop :=\n  (∃! Y : PowerSeries ℚ, constantCoeff Y = 0 ∧ Y = X * (1 + Y + Y ^ 4)) ∧\n  ∀ Y : PowerSeries ℚ, constantCoeff Y = 0 → Y = X * (1 + Y + Y ^ 4) →\n    ∀ N : ℕ, 1 ≤ N →\n      -- (eq:offset): corrected binomial sum at the printed index\n      coeff N Y =\n        (∑ k ∈ Finset.range ((N - 1) / 4 + 1),\n          ((N - 1).choose (4 * k) : ℚ) * (((4 * k).choose k : ℚ) / (3 * k + 1))) ∧\n      -- u_N = a_1(N - 1) (floor-zero path interpretation)\n      coeff N Y = (pathCount 1 (N - 1) : ℚ) ∧\n      -- tree interpretation: ordered unlabeled rooted trees, N vertices,\n      -- outdegrees 0, 1, 4\n      coeff N Y = (Set.ncard {t : OTree014 | t.size = N} : ℚ)\n",
+   "target_sha256": "f10a896dbda6437464e57a497ee96f3098b1cee75aaa39fd2d8964b774d39907",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f10a896dbda6437464e57a497ee96f3098b1cee75aaa39fd2d8964b774d39907",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:43.043195004Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A127902 is the coefficient sequence of the series reversion of $x/(1+x+x^4)$, i.e. of the unique $Y\\in\\mathbb Q[[x]]$ with $Y(0)=0$ and $Y/(1+Y+Y^4)=x$; $u_N=[x^N]Y$ for $N\\ge1$. Ordered rooted (unlabeled) trees with outdegrees in $\\{0,1,4\\}$: a leaf, a root with one subtree, or a root with an ordered 4-tuple of subtrees; size = number of vertices. $a_1$ as in c1.",
+     "domains": "$N\\ge1$ integer; $k\\in\\mathbb N$; series over $\\mathbb Q$.",
+     "quantifiers": "There is exactly one such $Y$; for it and all $N\\ge1$ the three equalities hold.",
+     "assumptions": "$N\\ge1$.",
+     "conclusions": "$u_N=\\sum_{k=0}^{\\lfloor(N-1)/4\\rfloor}\\binom{N-1}{4k}\\binom{4k}k/(3k+1)$; $Y=x(1+Y+Y^4)$; $u_N=a_1(N-1)$; $u_N$ is the number of ordered unlabeled rooted trees with $N$ vertices and outdegrees $0,1,4$.",
+     "boundaries": "$N=1$: $u_1=1$ (the single leaf). The source notes the uncorrected sum with $N$ in place of $N-1$ fails at $N=4$ (gives 2, $u_4=1$).",
+     "nonvacuity": "$Y$ exists (series reversion); existence and uniqueness are included as a conjunct.",
+     "why_useful": "Corrects the printed offset of the A127902 binomial formula and its 'labeled trees' comment, and connects the sequence to the floor-zero paths.",
+     "prerequisites": "c1 for $r=1$ ($u_N=a_1(N-1)$ via $C=(1-x)F_1$); root decomposition of trees."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A127902 at its printed index: corrected binomial sum, $Y=x(1+Y+Y^4)$, ordered trees",
+     "statement": "Let $Y\\in\\mathbb Q[[x]]$ be the unique series with $Y(0)=0$ and $Y=x(1+Y+Y^4)$ (equivalently the series reversion of $x/(1+x+x^4)$), and $u_N=[x^N]Y$ for $N\\ge1$ (OEIS A127902). Then $u_N=\\sum_{k=0}^{\\lfloor(N-1)/4\\rfloor}\\binom{N-1}{4k}\\frac{\\binom{4k}{k}}{3k+1}$, $u_N=a_1(N-1)$, and $u_N$ is the number of ordered (unlabeled) rooted trees with $N$ vertices in which every vertex has outdegree $0$, $1$ or $4$. The uncorrected sum with $N$ in place of $N-1$ fails (at $N=4$ it gives 2 while $u_4=1$).",
+     "motivation": "The printed OEIS entry has an index offset in the binomial formula and calls the trees labeled; the note corrects this and connects the sequence to floor-zero paths.",
+     "credit": "Haobo Ma and Wenlin Zhang; the zero-based sum is Barry (2016, Example 16) and the tree correspondence specializes Banderier–Flajolet (2002, Example 3).",
+     "contribution": "Using c1 for $r=1$ with $C=(1-x)F_1$ one gets $u_N=a_1(N-1)$ and hence the sum. The functional equation and the tree count follow from the root decomposition of ordered trees with outdegrees $0,1,4$."
+    },
+    "zh": {
+     "title": "A127902 在其印刷下标处：修正的二项和、$Y=x(1+Y+Y^4)$ 与有序树",
+     "statement": "设 $Y\\in\\mathbb Q[[x]]$ 为满足 $Y(0)=0$ 且 $Y=x(1+Y+Y^4)$ 的唯一级数（等价于 $x/(1+x+x^4)$ 的级数反演），$u_N=[x^N]Y$（$N\\ge1$，即 OEIS A127902）。则 $u_N=\\sum_{k=0}^{\\lfloor(N-1)/4\\rfloor}\\binom{N-1}{4k}\\frac{\\binom{4k}{k}}{3k+1}$，$u_N=a_1(N-1)$，且 $u_N$ 等于每个顶点出度为 $0$、$1$ 或 $4$ 的、有 $N$ 个顶点的有序（无标号）根树的个数。把 $N-1$ 换成 $N$ 的未修正求和是错误的（$N=4$ 时给出 2，而 $u_4=1$）。",
+     "motivation": "OEIS 中印刷的二项公式存在下标偏移，并把树称为有标号的；本文予以更正，并把该序列与零地板路径联系起来。",
+     "credit": "马浩博与张文林；从零起始的求和见 Barry（2016，例 16），树的对应是 Banderier–Flajolet（2002，例 3）的特例。",
+     "contribution": "对 $r=1$ 应用 c1，取 $C=(1-x)F_1$，得 $u_N=a_1(N-1)$，从而得到求和公式。函数方程与树的计数来自出度为 $0,1,4$ 的有序树的根分解。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete corrected formula; easy once c1 at $r=1$ is available.",
+     "zh": "具体的修正公式；在 c1 的 $r=1$ 情形可用后较为容易。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c42b0ba80d08764a360749be"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement gives ∃! Y and then, for every such Y and every N ≥ 1, three equalities. The first is coeff N Y = ∑_{k ≤ (N-1)/4} C(N-1,4k) C(4k,k)/(3k+1), the corrected printed-index formula eq:offset. The second is coeff N Y = a_1(N-1), the source's identity u_N = a_1(N-1). The third is coeff N Y = ncard of {t : OTree014 | size t = N}. OTree014 is an inductive type of ordered, unlabeled rooted trees with outdegree 0, 1 or 4, which is exactly the source's tree interpretation, and the set is finite, so ncard is meaningful. The ℕ subtraction N-1 is safe because N ≥ 1. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "9aebcd4f90b90ae7d3c19d3f5d98686e4843c89c2671d1d9ec920a9e2cf4c9ab",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "a9841069a290e6fce7ba0d7e8ece88e13e3eddc36c50ff88950349e5a49a03af",
+    "audit_sha256": "58f128b50a0e616269ef46f2e1d815d09d4b3fcc2a3ce0996e9f669b9f314783"
+   }
+  },
+  {
+   "id": "direct-40af9d1d546b8c0841217be4",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 17682..18558 sha256 24aa180fbe10d7b7dc41fe1fbbda2ddf8da6ea418154c8b2105a37e04f6a4a8d; quote_2: bytes 7636..7673 sha256 59a57e0bd617e57f5503de695ca5ffbcf08ca6a5b2c5bed477acef29afcd4092"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Generalized binomial coefficient binom(s, j) = s(s-1)...(s-j+1)/j! for real s.\nnoncomputable def gbinom (s : ℝ) (j : ℕ) : ℝ :=\n  (descPochhammer ℝ j).eval s / (j.factorial : ℝ)\n\n-- Formal binomial-series power A^s = ∑_j binom(s, j) (A - 1)^j for a series with\n-- A(0) = 1 (note.tex, Corollary cor:zerofree: \"formal binomial-series meanings\").\n-- Since (A - 1)^j has order ≥ j, the coefficient of t^n only involves j ≤ n.\nnoncomputable def psPow (A : PowerSeries ℝ) (s : ℝ) : PowerSeries ℝ :=\n  PowerSeries.mk fun n =>\n    ∑ j ∈ Finset.range (n + 1), gbinom s j * coeff n ((A - 1) ^ j)\n\n-- b_r(k) = r/(4k+r) binom(4k+r, k)  (equation (eq:b)).\nnoncomputable def bR (r k : ℕ) : ℝ := (r : ℝ) / (4 * k + r) * ((4 * k + r).choose k : ℝ)\n\n-- A002293(k) = binom(4k, k)/(3k+1);  A069271(k) = 2 binom(4k+1, k)/(3k+2).\nnoncomputable def A002293 (k : ℕ) : ℝ := ((4 * k).choose k : ℝ) / (3 * k + 1)\nnoncomputable def A069271 (k : ℕ) : ℝ := 2 * ((4 * k + 1).choose k : ℝ) / (3 * k + 2)\n\ndef wishpool_target_prop : Prop :=\n  (∀ k : ℕ, bR 1 k = A002293 k ∧ bR 2 k = A069271 k) ∧\n  (∃ C : PowerSeries ℝ, constantCoeff C = 1 ∧ C = 1 + X * C ^ 4) ∧\n  ∀ C : PowerSeries ℝ, constantCoeff C = 1 → C = 1 + X * C ^ 4 →\n    -- generating functions C and A = C^2\n    (∀ k : ℕ, coeff k C = bR 1 k ∧ coeff k (C ^ 2) = bR 2 k) ∧\n    -- A = (1 + t A^2)^2\n    C ^ 2 = (1 + X * (C ^ 2) ^ 2) ^ 2 ∧\n    -- recurrence for b_2\n    (∀ k : ℕ, 1 ≤ k →\n      3 * (k : ℝ) * (3 * k + 1) * (3 * k + 2) * bR 2 k =\n        8 * (4 * (k : ℝ) + 1) * (2 * k - 1) * (4 * k - 1) * bR 2 (k - 1)) ∧\n    -- asymptotics of b_1 and b_2\n    Asymptotics.IsEquivalent Filter.atTop (fun k : ℕ => bR 1 k)\n      (fun k : ℕ => Real.sqrt 2 / ((3 : ℝ) ^ ((3 : ℝ) / 2) * Real.sqrt Real.pi) *\n        ((256 / 27 : ℝ) ^ k / (k : ℝ) ^ ((3 : ℝ) / 2))) ∧\n    Asymptotics.IsEquivalent Filter.atTop (fun k : ℕ => bR 2 k)\n      (fun k : ℕ => (2 : ℝ) ^ ((7 : ℝ) / 2) /\n          ((3 : ℝ) ^ ((5 : ℝ) / 2) * Real.sqrt Real.pi) *\n        ((256 / 27 : ℝ) ^ k / (k : ℝ) ^ ((3 : ℝ) / 2))) ∧\n    -- (eq:powers): for every real m and integer n ≥ 1\n    (∀ m : ℝ, ∀ n : ℕ, 1 ≤ n →\n      coeff n (psPow (C ^ 2) (m * n)) =\n        2 * m * gbinom ((2 * m + 4) * n - 1) (n - 1)) ∧\n    -- (eq:inverse)\n    (∀ n : ℕ, 1 ≤ n → coeff n (psPow (C ^ 2) (-2 * n)) = 4 * (-1) ^ n) ∧\n    -- uniqueness: A(0) = 1 together with (eq:inverse) determines A\n    (∀ A' : PowerSeries ℝ, constantCoeff A' = 1 →\n      (∀ n : ℕ, 1 ≤ n → coeff n (psPow A' (-2 * n)) = 4 * (-1) ^ n) → A' = C ^ 2)\n",
+   "target_sha256": "88434e94b8e9f4b82fa42313f0325374d71408244805ad45921fff55fade68b5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "88434e94b8e9f4b82fa42313f0325374d71408244805ad45921fff55fade68b5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:20:52.221624901Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_r(k)=\\frac r{4k+r}\\binom{4k+r}k$. A002293$(k)=\\binom{4k}k/(3k+1)$, A069271$(k)=2\\binom{4k+1}k/(3k+2)$ (the OEIS defining formulas). $C$: $C(0)=1$, $C=1+tC^4$; $A=C^2$. For a series $A$ with $A(0)=1$ and real $s$, $A^s=\\sum_{j\\ge0}\\binom sj(A-1)^j$ with $\\binom sj=s(s-1)\\cdots(s-j+1)/j!$.",
+     "domains": "$k,n\\in\\mathbb N$, $m\\in\\mathbb R$; series over $\\mathbb R$.",
+     "quantifiers": "For all $k$: identifications. For every $C$ as above (exists): GF statements, functional equation, recurrence for all $k\\ge1$, asymptotics, for all real $m$ and $n\\ge1$ the power formula, for all $n\\ge1$ the inverse formula, and for all $A'$ with $A'(0)=1$ satisfying the inverse conditions, $A'=A$.",
+     "assumptions": "$k\\ge1$ for the recurrence; $n\\ge1$ for power formulas; $A'(0)=1$ for uniqueness.",
+     "conclusions": "$b_1=$A002293, $b_2=$A069271; $\\sum b_1(k)t^k=C$, $\\sum b_2(k)t^k=A=C^2$; $A=(1+tA^2)^2$; $3k(3k+1)(3k+2)b_2(k)=8(4k+1)(2k-1)(4k-1)b_2(k-1)$; the two asymptotics; $[t^n]A^{mn}=2m\\binom{(2m+4)n-1}{n-1}$; $[t^n]A^{-2n}=4(-1)^n$; uniqueness of $A$ from $A(0)=1$ and the inverse conditions.",
+     "boundaries": "$m=-2$ included (gives $4(-1)^n$; the OEIS printed exclusion $m\\ne2$ is corrected). $m=0$ gives $0$. $k=0$ excluded from the recurrence.",
+     "nonvacuity": "$C$ exists (conjunct). Source example: $A=1+2t+9t^2+\\cdots$ and $[t^2]A^{-4}=4$; the checker verifies (eq:powers) for $-5\\le m\\le5$, $1\\le n\\le16$.",
+     "why_useful": "Proves and corrects formulas recorded in A069271 (Bala's inverse power, power formula exclusion) and A002293.",
+     "prerequisites": "(eq:b) and Lagrange inversion $[t^n](1+W)^s=\\frac sn\\binom{4n+s-1}{n-1}$ with $W=t(1+W)^4$; square-root expansion of $C$ at $t_0$ and transfer (as in c4)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Zero-free siblings A002293 and A069271: equations, recurrence, asymptotics, power coefficients",
+     "statement": "Let $b_r(k)=\\frac r{4k+r}\\binom{4k+r}k$; then $b_1(k)=\\binom{4k}{k}/(3k+1)$ (A002293) and $b_2(k)=2\\binom{4k+1}k/(3k+2)$ (A069271). With $C$ as in c1 and $A=C^2$: $\\sum b_1(k)t^k=C$, $\\sum b_2(k)t^k=A$, $A=(1+tA^2)^2$, and for $k\\ge1$, $3k(3k+1)(3k+2)b_2(k)=8(4k+1)(2k-1)(4k-1)b_2(k-1)$. As $k\\to\\infty$, $b_1(k)\\sim\\frac{\\sqrt2}{3^{3/2}\\sqrt\\pi}\\frac{(256/27)^k}{k^{3/2}}$ and $b_2(k)\\sim\\frac{2^{7/2}}{3^{5/2}\\sqrt\\pi}\\frac{(256/27)^k}{k^{3/2}}$. For every real $m$ and integer $n\\ge1$, $[t^n]A(t)^{mn}=2m\\binom{(2m+4)n-1}{n-1}$, where $A^s=\\sum_j\\binom sj(A-1)^j$ and $\\binom sj$ is the generalized binomial coefficient. In particular $[t^n]A(t)^{-2n}=4(-1)^n$, and together with $A(0)=1$ these conditions determine $A$ uniquely.",
+     "motivation": "These are the zero-free (no horizontal step) counts underlying the Raney sums; the note proves and corrects formulas recorded in the OEIS entries A002293 and A069271.",
+     "credit": "Haobo Ma and Wenlin Zhang; the formulas are recorded in OEIS (Mathar, Eldar, Bala); the Fuss–Catalan enumeration is credited to Prodinger, Section 1. The case $m=-2$ corrects the exclusion $m\\ne2$ as printed in OEIS.",
+     "contribution": "The identification comes from the Raney formula (eq. (b) of the note) and Lagrange inversion $[t^n](1+W)^s=\\frac sn\\binom{4n+s-1}{n-1}$ for $W=t(1+W)^4$. The recurrence follows from the closed form, the asymptotics from the square-root expansion of $C$ at $t_0=27/256$ and transfer as in c4, and uniqueness from successive determination of coefficients."
+    },
+    "zh": {
+     "title": "无零步的姊妹序列 A002293 与 A069271：方程、递推、渐近式与幂系数",
+     "statement": "设 $b_r(k)=\\frac r{4k+r}\\binom{4k+r}k$，则 $b_1(k)=\\binom{4k}{k}/(3k+1)$（A002293），$b_2(k)=2\\binom{4k+1}k/(3k+2)$（A069271）。取 $C$ 同 c1，$A=C^2$：$\\sum b_1(k)t^k=C$，$\\sum b_2(k)t^k=A$，$A=(1+tA^2)^2$，且对 $k\\ge1$ 有 $3k(3k+1)(3k+2)b_2(k)=8(4k+1)(2k-1)(4k-1)b_2(k-1)$。当 $k\\to\\infty$ 时，$b_1(k)\\sim\\frac{\\sqrt2}{3^{3/2}\\sqrt\\pi}\\frac{(256/27)^k}{k^{3/2}}$，$b_2(k)\\sim\\frac{2^{7/2}}{3^{5/2}\\sqrt\\pi}\\frac{(256/27)^k}{k^{3/2}}$。对每个实数 $m$ 与整数 $n\\ge1$，$[t^n]A(t)^{mn}=2m\\binom{(2m+4)n-1}{n-1}$，其中 $A^s=\\sum_j\\binom sj(A-1)^j$，$\\binom sj$ 为广义二项系数。特别地 $[t^n]A(t)^{-2n}=4(-1)^n$，并且连同 $A(0)=1$ 这些条件唯一确定 $A$。",
+     "motivation": "这些是 Raney 求和背后的无零步（无水平步）计数；本文证明并更正了 OEIS 条目 A002293 与 A069271 中记录的公式。",
+     "credit": "马浩博与张文林；这些公式记录于 OEIS（Mathar、Eldar、Bala）；Fuss–Catalan 计数归功于 Prodinger 第 1 节。$m=-2$ 的情形更正了 OEIS 中印刷的排除条件 $m\\ne2$。",
+     "contribution": "恒等式来自 Raney 公式（本文式 (b)）及对 $W=t(1+W)^4$ 的 Lagrange 反演 $[t^n](1+W)^s=\\frac sn\\binom{4n+s-1}{n-1}$。递推由闭式得出，渐近式来自 $C$ 在 $t_0=27/256$ 处的平方根展开并如 c4 使用传递定理，唯一性则由逐项确定系数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Many small identities, mostly Lagrange inversion; accessible after c1 but longer than c5.",
+     "zh": "由许多小恒等式组成，主要是 Lagrange 反演；在 c1 之后可做，但比 c5 长。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c42b0ba80d08764a360749be"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "bR 1 = A002293 and bR 2 = A069271 are stated for the OEIS defining formulas C(4k,k)/(3k+1) and 2C(4k+1,k)/(3k+2). I checked both identities. The GFs C and C^2, the equation A=(1+tA^2)^2, and the k≥1 recurrence (checked at k=1: 120=120) match eq:A. The asymptotic constants √2/(3^{3/2}√π) and 2^{7/2}/(3^{5/2}√π) agree with my re-derivation from the square-root coefficient. psPow implements the formal binomial-series power ∑_j binom(s,j)(A-1)^j. Truncating at j ≤ n is exact because A-1 has order ≥ 1. With it, eq:powers is stated for all real m and n ≥ 1 using the generalized binomial with lower index n-1, and eq:inverse at -2n. Uniqueness quantifies over all A' with A'(0)=1 satisfying the inverse conditions, which matches 'together with A(0)=1, these conditions uniquely determine A'. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "ee55ac4e7fc496e86dc1e18c0e33924735debd36622b106727db1c5a1171695e",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "7d662023ccfae67ce01045e82b1ae2f0d5e2e8c00e1c58e34d16364dab78e4ca",
+    "audit_sha256": "8b861c43c1ecd3702e4c0ec4c63fca7deff48d603e2b6095ad912e616014ec8c"
+   }
+  },
+  {
+   "id": "direct-cdd06372b2c23127f8ef1e05",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "cdd13b36e7e5a7e76c125d82e1d71f9fab54808f58136231a81f519983151dfc",
+    "bytes": 33523,
+    "locator": "quote_1: bytes 21790..22123 sha256 2adee40ca7537dfcfaa4e949a0b99097d42ac294aa880c433769f1509f8b9ebe; quote_2: bytes 33161..33204 sha256 ea2bd516edff48f75f8fad820c198a2b13c574b8f7b6ad5f5e278f7cfc51b8e4"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- A006632(N) = 3 binom(4N-1, N-1)/(4N-1) for N ≥ 1 (OEIS name, note.tex bibliography).\nnoncomputable def A006632 (N : ℕ) : ℚ := 3 * ((4 * N - 1).choose (N - 1) : ℚ) / (4 * N - 1)\n\n-- b_3(k) = 3/(4k+3) binom(4k+3, k)  (equation (eq:b) with r = 3).\nnoncomputable def b3 (k : ℕ) : ℚ := 3 / (4 * k + 3) * ((4 * k + 3).choose k : ℚ)\n\n-- V(t) = ∑_{N ≥ 1} v_N t^N.\nnoncomputable def Vser : PowerSeries ℚ :=\n  PowerSeries.mk fun N => if N = 0 then 0 else A006632 N\n\ndef wishpool_target_prop : Prop :=\n  (∀ N : ℕ, 1 ≤ N → A006632 N = b3 (N - 1)) ∧\n  (∀ N : ℕ, 2 ≤ N →\n    3 * (N : ℚ) * (3 * N - 1) * (3 * N - 2) * A006632 N =\n      8 * (4 * (N : ℚ) - 5) * (4 * N - 3) * (2 * N - 1) * A006632 (N - 1)) ∧\n  (∃ C : PowerSeries ℚ, constantCoeff C = 1 ∧ C = 1 + X * C ^ 4) ∧\n  ∀ C : PowerSeries ℚ, constantCoeff C = 1 → C = 1 + X * C ^ 4 →\n    Vser = X * C ^ 3 ∧\n    Vser = X * ((1 - Vser) ^ 3)⁻¹ ∧\n    constantCoeff (C ^ 3) = 1 ∧\n    (∀ n : ℕ, 1 ≤ n → coeff n (((C ^ 3)⁻¹) ^ n) = -3) ∧\n    (∀ B : PowerSeries ℚ, constantCoeff B = 1 →\n      (∀ n : ℕ, 1 ≤ n → coeff n (B⁻¹ ^ n) = -3) → B = C ^ 3)\n",
+   "target_sha256": "2666ee5e7905a718b51098605d61a13674407234d658d86893d6ab293b42c854",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2666ee5e7905a718b51098605d61a13674407234d658d86893d6ab293b42c854",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:21:01.017191307Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A006632$(N)=3\\binom{4N-1}{N-1}/(4N-1)$ for $N\\ge1$ (OEIS name formula). $b_3(k)=\\frac3{4k+3}\\binom{4k+3}k$. $C$ as in c1. $V=\\sum_{N\\ge1}v_Nt^N$, $B=C^3$.",
+     "domains": "$N,n\\in\\mathbb N$; series over $\\mathbb Q$.",
+     "quantifiers": "For all $N\\ge1$: $v_N=b_3(N-1)$; for all $N\\ge2$: recurrence; for every $C$ as above (exists): $V=tC^3$, $V=t/(1-V)^3$, $B(0)=1$, $[t^n]B^{-n}=-3$ for all $n\\ge1$, and any $B'$ with $B'(0)=1$ and $[t^n]B'^{-n}=-3$ for all $n\\ge1$ equals $C^3$.",
+     "assumptions": "$N\\ge1$ / $N\\ge2$ / $n\\ge1$ as stated.",
+     "conclusions": "As in the quote.",
+     "boundaries": "$N=1$: $v_1=1=b_3(0)$; recurrence from $N=2$ ($360=360$).",
+     "nonvacuity": "$C$ exists (conjunct); recurrence nontrivial at $N=2$ with $v_1=1$, $v_2=3$.",
+     "why_useful": "Proves the corrected g.f. (van Hoeij/Manyama), Mathar's recurrence and Bala's inverse-power characterization recorded in A006632.",
+     "prerequisites": "(eq:b) at $r=3$; $V=(C-1)/C$; Lagrange inversion $[t^n]C^{-3n}=-3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A006632: $V=tC^3=t/(1-V)^3$, recurrence, inverse-power characterization",
+     "statement": "Let $v_N=\\mathrm{A006632}(N)=3\\binom{4N-1}{N-1}/(4N-1)$ for $N\\ge1$, $V(t)=\\sum_{N\\ge1}v_Nt^N$, and $C$ as in c1. Then $v_N=b_3(N-1)=\\frac3{4N-1}\\binom{4N-1}{N-1}$, $V=tC^3$ and $V=t/(1-V)^3$. For $N\\ge2$, $3N(3N-1)(3N-2)v_N=8(4N-5)(4N-3)(2N-1)v_{N-1}$. With $B=V/t=C^3$ one has $B(0)=1$ and $[t^n]B^{-n}=-3$ for all $n\\ge1$, and these two conditions determine $B$ uniquely.",
+     "motivation": "It proves and corrects the generating function and recurrence recorded in the OEIS entry A006632 and connects it to the $r=3$ Raney numbers.",
+     "credit": "Haobo Ma and Wenlin Zhang; the formulas are credited by the source to van Hoeij (corrected by Manyama), Mathar (2021) and Bala (2025).",
+     "contribution": "The identity $v_N=b_3(N-1)$ comes from the Raney formula at $r=3$, and $V=(C-1)/C$ gives the functional equation. The recurrence follows from the closed form, and Lagrange inversion gives $[t^n]C^{-3n}=-3$; uniqueness follows by determining coefficients successively."
+    },
+    "zh": {
+     "title": "A006632：$V=tC^3=t/(1-V)^3$、递推与逆幂刻画",
+     "statement": "设 $v_N=\\mathrm{A006632}(N)=3\\binom{4N-1}{N-1}/(4N-1)$（$N\\ge1$），$V(t)=\\sum_{N\\ge1}v_Nt^N$，$C$ 同 c1。则 $v_N=b_3(N-1)=\\frac3{4N-1}\\binom{4N-1}{N-1}$，$V=tC^3$，$V=t/(1-V)^3$。对 $N\\ge2$，$3N(3N-1)(3N-2)v_N=8(4N-5)(4N-3)(2N-1)v_{N-1}$。令 $B=V/t=C^3$，则 $B(0)=1$，且对所有 $n\\ge1$ 有 $[t^n]B^{-n}=-3$；这两个条件唯一确定 $B$。",
+     "motivation": "本文证明并更正了 OEIS 条目 A006632 中记录的母函数与递推，并把它与 $r=3$ 的 Raney 数联系起来。",
+     "credit": "马浩博与张文林；这些公式在原文中归功于 van Hoeij（由 Manyama 更正）、Mathar（2021）与 Bala（2025）。",
+     "contribution": "$v_N=b_3(N-1)$ 来自 $r=3$ 的 Raney 公式，$V=(C-1)/C$ 给出函数方程。递推由闭式得出，Lagrange 反演给出 $[t^n]C^{-3n}=-3$；唯一性由逐项确定系数得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequences of the $r=3$ Raney formula and Lagrange inversion.",
+     "zh": "是 $r=3$ Raney 公式与 Lagrange 反演的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c42b0ba80d08764a360749be"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "A006632 N = 3·C(4N-1, N-1)/(4N-1) is the OEIS defining formula. The denominator is in ℚ, and the ℕ subtractions inside choose are safe for N ≥ 1, which is the only range where values enter V. V's coefficients are v_N for N ≥ 1 and 0 at N=0. The conjuncts are v_N = b_3(N-1), the N ≥ 2 recurrence (checked at N=2: 360=360), V = tC^3, V = t·((1-V)^3)⁻¹, C^3(0)=1, and [t^n](C^3)^{-n} = -3 for n ≥ 1. They also include uniqueness over every B with B(0)=1 satisfying those conditions. All of these are exactly the corollary. The inverses are the genuine field inverses in ℚ[[X]], because the constant coefficients are 1. The statement is faithful."
+   },
+   "provenance": {
+    "whole_key": "8282c6483f8dd3b782b9f1b086d2bfb05a857e2f2ac55aa995226dcf716f852f",
+    "child_key": "f173828fed6c442b3d7ac515b79cb1a4dc6a3d39ac00bff949ace289966fe88b",
+    "whole_proposal_sha256": "26bce0b15566ed8760bc77a37e58e4e3d4736d6d2c28536fccb517e9a065ee35",
+    "whole_audit_sha256": "03718bfe0cde3b79f027348494d4d9eef98689fc7788d761a49a41a017d61f95",
+    "proposal_sha256": "48ff31d698199a3835fafb3ef7d8d00585cbdaebd3848935e19aad08cbda531d",
+    "audit_sha256": "fae11424d3832689aae09578e4f2ae30579501f08eb00c625c9e664f7129c586"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

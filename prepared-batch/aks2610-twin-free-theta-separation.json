@@ -1,0 +1,357 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "aks2610-twin-free-theta-separation",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24212418-twin-free-families-and-arithmetic-criteria-for-alfuraidan-khan-sauras",
+  "revision": "2fdad039f9801e2ebb2aa64357a208a603081d27",
+  "tree": "7cfd425c29a05f75ca45d7e0e71d29e0f52a244e"
+ },
+ "archive_sha256": "40fbd706f2d197a093444440a13e7f4c194da734fffe14178590fdeadef826db",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24212418\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24545254\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 50345, \"sha256\": \"40fbd706f2d197a093444440a13e7f4c194da734fffe14178590fdeadef826db\", \"url\": \"/api/v1/collected-papers/aks2610-twin-free-theta-separation/files/source?version=3\"}, \"work\": \"aks2610-twin-free-theta-separation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-462f6e811592b5792cf5cbf6",
+   "candidate": "c1",
+   "claims": [
+    "s3",
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "21946c7cc56ba9486e2a99cd8436c8379e88f4e6fd850fa2171f1ed1fb257907",
+    "bytes": 29908,
+    "locator": "quote_1: bytes 11641..11886 sha256 cc75f22142702ba856d740494ec10bc31d549698e8803b0441c7abd54de77463; quote_2: bytes 11984..12115 sha256 ce871d860a58b4ed47942ec7f4623396b31f3515cf12361cd28aec16dec764d9; quote_3: bytes 14475..15171 sha256 364f4cc860257294835ba5a76629b1131a29c270f303914683115125fcc7b1cd"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of the theta graph Θ_{3,3,r} (three internally disjoint paths of edge\nlengths 3, 3, r between terminals u, v; note.tex §1–2) on `Fin (r+5)`, with the labelling\n0 = u, 1 = v, short paths u,a,b,v and u,c,d,v where 2 = a, 3 = b, 4 = c, 5 = d, and the long\npath u = y_0, y_1, …, y_{r-1}, y_r = v where y_j = 5 + j for 1 ≤ j ≤ r-1 (intended for r ≥ 2). -/\ndef theta33Rel (r : ℕ) (i j : Fin (r + 5)) : Prop :=\n  (i.val = 0 ∧ j.val = 2) ∨ (i.val = 2 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 1) ∨\n  (i.val = 0 ∧ j.val = 4) ∨ (i.val = 4 ∧ j.val = 5) ∨ (i.val = 5 ∧ j.val = 1) ∨\n  (i.val = 0 ∧ j.val = 6) ∨ (i.val = r + 4 ∧ j.val = 1) ∨\n  (6 ≤ i.val ∧ j.val = i.val + 1)\n\n/-- The theta graph Θ_{3,3,r}. -/\ndef theta33 (r : ℕ) : SimpleGraph (Fin (r + 5)) := SimpleGraph.fromRel (theta33Rel r)\n\n/-- Laplacian L = D - A (note.tex §1). -/\nnoncomputable def lapM {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :\n    Matrix V V ℝ :=\n  haveI := Classical.decRel G.Adj\n  G.lapMatrix ℝ\n\n/-- Signless Laplacian Q = D + A (note.tex §1). -/\nnoncomputable def signlessM {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :\n    Matrix V V ℝ :=\n  haveI := Classical.decRel G.Adj\n  G.degMatrix ℝ + G.adjMatrix ℝ\n\n/-- Multiplicity of `x` as an eigenvalue of the (real symmetric) matrix `M`. -/\nnoncomputable def mult {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V ℝ) (x : ℝ) : ℕ :=\n  M.charpoly.rootMultiplicity x\n\n/-- mm_X: the largest eigenvalue multiplicity of X (note.tex §1). -/\nnoncomputable def mm {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V ℝ) : ℕ :=\n  sSup (Set.range (mult M))\n\n/-- A set of vertices resolves G if distances to its members distinguish all vertices. -/\ndef IsResolving {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  ∀ x y : V, (∀ s ∈ S, G.dist x s = G.dist y s) → x = y\n\n/-- dim(G): the smallest size of a resolving set. -/\nnoncomputable def metricDim {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {n : ℕ | ∃ S : Finset V, S.card = n ∧ IsResolving G S}\n\n/-- Twin-free: no distinct u, v with N(u) \\ {v} = N(v) \\ {u}. -/\ndef TwinFree {V : Type} (G : SimpleGraph V) : Prop :=\n  ∀ u v : V, u ≠ v → G.neighborSet u \\ {v} ≠ G.neighborSet v \\ {u}\n\n/-- Repeated Laplacian eigenvalues of Θ_{3,3,r} according to Corollaries 5 and 6. -/\nnoncomputable def repL (r : ℕ) : Set ℝ :=\n  if r = 2 then {3 - Real.sqrt 2, 3 + Real.sqrt 2}\n  else if r % 6 = 0 then {3}\n  else if r % 6 = 1 then {3}\n  else if r % 6 = 3 then {1, 3}\n  else if r % 6 = 4 then {1, 3}\n  else ∅\n\n/-- Repeated signless-Laplacian eigenvalues of Θ_{3,3,r} according to Corollaries 5 and 6. -/\nnoncomputable def repQ (r : ℕ) : Set ℝ :=\n  if r = 2 then ∅\n  else if r % 6 = 0 then {1}\n  else if r % 6 = 1 then {3}\n  else if r % 6 = 3 then {1, 3}\n  else ∅\n\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 2 ≤ r →\n    (theta33 r).Connected ∧ TwinFree (theta33 r) ∧\n    metricDim (theta33 r) = (if r = 3 ∨ r = 5 then 3 else 2) ∧\n    (∀ x : ℝ, (x ∈ repL r → mult (lapM (theta33 r)) x = 2) ∧\n      (x ∉ repL r → mult (lapM (theta33 r)) x ≤ 1)) ∧\n    (∀ x : ℝ, (x ∈ repQ r → mult (signlessM (theta33 r)) x = 2) ∧\n      (x ∉ repQ r → mult (signlessM (theta33 r)) x ≤ 1)) ∧\n    ((mm (lapM (theta33 r)) = metricDim (theta33 r) ∧\n        mm (signlessM (theta33 r)) ≠ metricDim (theta33 r)) ↔ (r = 2 ∨ r % 6 = 4)) ∧\n    ((mm (lapM (theta33 r)) = metricDim (theta33 r) ∧\n        mm (signlessM (theta33 r)) = metricDim (theta33 r)) ↔\n      (6 ≤ r ∧ (r % 6 = 0 ∨ r % 6 = 1 ∨ r % 6 = 3))) ∧\n    ¬ (mm (signlessM (theta33 r)) = metricDim (theta33 r) ∧\n        mm (lapM (theta33 r)) ≠ metricDim (theta33 r))\n",
+   "target_sha256": "1639c6dc46c1b3b0306196efad57afa43ac8052d33649350a1573d1a00866283",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1639c6dc46c1b3b0306196efad57afa43ac8052d33649350a1573d1a00866283",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:06.290690209Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Theta_{3,3,r}$: two terminals $u,v$ joined by three internally disjoint paths of edge lengths $3,3,r$ (short paths $u,a,b,v$ and $u,c,d,v$; long path $u=y_0,y_1,\\dots,y_r=v$); it has $r+5$ vertices. $L=D-A$, $Q=D+A$. $\\mathrm{mm}_X(G)$ is the largest eigenvalue multiplicity of $X$ (not the multiplicity of the largest eigenvalue). A vertex set resolves $G$ if distances to its members distinguish all vertices; $\\dim(G)$ is the least size of a resolving set. Distinct $u,v$ are twins when $N(u)\\setminus\\{v\\}=N(v)\\setminus\\{u\\}$; twin-free means no twins. A repeated eigenvalue is one of multiplicity at least two.",
+     "domains": "$r$ ranges over integers $r\\ge 2$; eigenvalues $x$ range over $\\mathbb R$ (both matrices are real symmetric); multiplicities and dimensions are natural numbers.",
+     "quantifiers": "For every integer $r\\ge2$: (connectivity, twin-freeness, value of $\\dim$) and for every real $x$ (multiplicity statements for $L$ and $Q$), and the equality-pattern equivalences.",
+     "assumptions": "Only $r\\ge 2$ (integer).",
+     "conclusions": "For each $r\\ge2$: $\\Theta_{3,3,r}$ is connected and twin-free; $\\dim=3$ if $r\\in\\{3,5\\}$, else $\\dim=2$. Repeated $L$-eigenvalues: $r=2$: $\\{3\\pm\\sqrt2\\}$; for $r\\ge3$ by $r\\bmod 6$: $0\\mapsto\\{3\\}$, $1\\mapsto\\{3\\}$, $2\\mapsto\\varnothing$, $3\\mapsto\\{1,3\\}$, $4\\mapsto\\{1,3\\}$, $5\\mapsto\\varnothing$. Repeated $Q$-eigenvalues: $r=2$: $\\varnothing$; for $r\\ge3$: $0\\mapsto\\{1\\}$, $1\\mapsto\\{3\\}$, $2\\mapsto\\varnothing$, $3\\mapsto\\{1,3\\}$, $4\\mapsto\\varnothing$, $5\\mapsto\\varnothing$. Each listed eigenvalue has multiplicity exactly two and every other eigenvalue is simple. Consequently: ($\\mathrm{mm}_L=\\dim$ and $\\mathrm{mm}_Q\\ne\\dim$) iff $r=2$ or $r\\equiv4\\pmod 6$; both equalities hold iff $r\\ge6$ and $r\\equiv0,1,3\\pmod6$; ($\\mathrm{mm}_Q=\\dim$ and $\\mathrm{mm}_L\\ne\\dim$) never holds.",
+     "boundaries": "$r=2$ (length-two long path) is included with its separate spectral data; $r=3,5$ are the metric-dimension exceptions ($\\dim=3$), included. $r\\le1$ excluded (not a simple theta graph).",
+     "nonvacuity": "Every $r\\ge2$ gives a concrete graph; e.g. $r=2$ is the second graph of AKS Table 2 with $(\\dim,\\mathrm{mm}_L,\\mathrm{mm}_Q)=(2,2,1)$, and the source gives $\\chi_L(z)=z(z-1)(z-3)(z^2-6z+7)^2$ there. The conclusion is a nontrivial explicit classification.",
+     "why_useful": "Answers Problem 30 of AKS in the Laplacian-equality direction with twin-free infinite families (e.g. $r=6k+4$, Theorem 1), settles Problem 29 within the subfamily $\\Theta_{3,3,r}$, and shows no member separates in the signless direction.",
+     "prerequisites": "Metric dimension of theta graphs (Knor–Sedlar–Škrekovski 2022, Theorems 8 and 14) for the exceptional cases $r=3,5$; explicit resolving pair $(a,y_1)$; short-path swap involution splitting into symmetric/antisymmetric subspaces; Chebyshev-type recurrence $p_{n+1}=tp_n-p_{n-1}$ with invariant $p_n^2+p_{n+1}^2-tp_np_{n+1}=1$; factorization $(t-2e)(t^2-1)(t^2+2et-1)$; explicit characteristic polynomials at $r=2$; spectral theorem."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Metric dimension and repeated spectrum of the theta graphs Θ(3,3,r)",
+     "statement": "Let $\\Theta_{3,3,r}$ ($r\\ge2$) be two terminals $u,v$ joined by three internally disjoint paths of lengths $3,3,r$ (so $r+5$ vertices). Let $L=D-A$, $Q=D+A$, $\\mathrm{mm}_X(G)$ the largest eigenvalue multiplicity of $X$, and $\\dim(G)$ the metric dimension (least size of a vertex set whose distance vectors separate all vertices). Twins are distinct $x,y$ with $N(x)\\setminus\\{y\\}=N(y)\\setminus\\{x\\}$. Claim: for every $r\\ge2$, $\\Theta_{3,3,r}$ is connected and twin-free; $\\dim=3$ if $r\\in\\{3,5\\}$ and $\\dim=2$ otherwise. For $r=2$ the only repeated $L$-eigenvalues are $3\\pm\\sqrt2$ (each double) and $Q$ has simple spectrum. For $r\\ge3$ the repeated eigenvalues, each of multiplicity exactly two with all other eigenvalues simple, depend on $r \\bmod 6$: for $L$: $0\\mapsto\\{3\\}$, $1\\mapsto\\{3\\}$, $2\\mapsto\\varnothing$, $3\\mapsto\\{1,3\\}$, $4\\mapsto\\{1,3\\}$, $5\\mapsto\\varnothing$; for $Q$: $0\\mapsto\\{1\\}$, $1\\mapsto\\{3\\}$, $2\\mapsto\\varnothing$, $3\\mapsto\\{1,3\\}$, $4\\mapsto\\varnothing$, $5\\mapsto\\varnothing$. Consequently: ($\\mathrm{mm}_L=\\dim$ and $\\mathrm{mm}_Q\\ne\\dim$) iff $r=2$ or $r\\equiv4\\pmod 6$; both equalities hold iff $r\\ge6$ and $r\\equiv0,1,3\\pmod6$; ($\\mathrm{mm}_Q=\\dim$ and $\\mathrm{mm}_L\\ne\\dim$) never happens.",
+     "motivation": "Problem 30 of Alfuraidan–Khan–Sauras-Altuzarra asks for infinite families of connected twin-free graphs where exactly one of $\\mathrm{mm}_L=\\dim$, $\\mathrm{mm}_Q=\\dim$ holds; Problem 29 concerns the same equalities for theta graphs. The classification of $\\Theta_{3,3,r}$ answers both within this subfamily.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The metric-dimension part is already implied by Knor, Sedlar and Škrekovski (2022, Theorems 8 and 14), with an alternative proof by Benakli–Froitzheim–Martinez (2025, Theorem 4.4); periodicity at eigenvalues 1 and 3 also follows from Bahmani–Kiani (Corollary 16); the $r=2$ aggregate values appear in AKS Table 2.",
+     "contribution": "The short-path swap involution splits the spectrum into symmetric and antisymmetric parts; the antisymmetric part contributes the eigenvalues 1 and 3 explicitly. The symmetric part reduces to a Chebyshev-type recurrence $p_{n+1}=tp_n-p_{n-1}$ with invariant $p_n^2+p_{n+1}^2-tp_np_{n+1}=1$, giving a factorization whose roots yield the residue-mod-6 table. The cases $r=3,5$ use known metric-dimension results, the generic case an explicit resolving pair, and $r=2$ is checked from explicit characteristic polynomials."
+    },
+    "zh": {
+     "title": "θ图 Θ(3,3,r) 的度量维数与重特征值分类",
+     "statement": "设 $\\Theta_{3,3,r}$（$r\\ge2$）为两个端点 $u,v$ 由三条内部不相交、长度分别为 $3,3,r$ 的路连接而成的图（共 $r+5$ 个顶点）。令 $L=D-A$，$Q=D+A$，$\\mathrm{mm}_X(G)$ 为 $X$ 的最大特征值重数，$\\dim(G)$ 为度量维数（使距离向量能区分所有顶点的最小顶点集的大小）。若 $x\\ne y$ 且 $N(x)\\setminus\\{y\\}=N(y)\\setminus\\{x\\}$，则称 $x,y$ 为孪生点。命题：对每个 $r\\ge2$，$\\Theta_{3,3,r}$ 连通且无孪生点；当 $r\\in\\{3,5\\}$ 时 $\\dim=3$，否则 $\\dim=2$。当 $r=2$ 时，$L$ 唯一的重特征值为 $3\\pm\\sqrt2$（均为二重），$Q$ 的谱是单重的。当 $r\\ge3$ 时，重特征值（重数恰为二，其余特征值均为单重）按 $r \\bmod 6$ 为：$L$：$0\\mapsto\\{3\\}$，$1\\mapsto\\{3\\}$，$2\\mapsto\\varnothing$，$3\\mapsto\\{1,3\\}$，$4\\mapsto\\{1,3\\}$，$5\\mapsto\\varnothing$；$Q$：$0\\mapsto\\{1\\}$，$1\\mapsto\\{3\\}$，$2\\mapsto\\varnothing$，$3\\mapsto\\{1,3\\}$，$4\\mapsto\\varnothing$，$5\\mapsto\\varnothing$。由此：（$\\mathrm{mm}_L=\\dim$ 且 $\\mathrm{mm}_Q\\ne\\dim$）当且仅当 $r=2$ 或 $r\\equiv4\\pmod 6$；两个等式同时成立当且仅当 $r\\ge6$ 且 $r\\equiv0,1,3\\pmod6$；（$\\mathrm{mm}_Q=\\dim$ 且 $\\mathrm{mm}_L\\ne\\dim$）永不发生。",
+     "motivation": "Alfuraidan–Khan–Sauras-Altuzarra 的问题30询问是否存在无限多个连通无孪生图，使 $\\mathrm{mm}_L=\\dim$ 与 $\\mathrm{mm}_Q=\\dim$ 恰有一个成立；问题29则针对θ图考察同样的等式。对 $\\Theta_{3,3,r}$ 的分类在该子族内回答了这两个问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。度量维数部分已被 Knor、Sedlar 与 Škrekovski（2022，定理8与14）蕴含，Benakli–Froitzheim–Martinez（2025，定理4.4）给出了另一证明；特征值1和3处的周期性亦可由 Bahmani–Kiani（推论16）得到；$r=2$ 的汇总数值见 AKS 表2。",
+     "contribution": "短路对换对合将谱分解为对称与反对称两部分；反对称部分显式给出特征值1和3。对称部分化为带不变量 $p_n^2+p_{n+1}^2-tp_np_{n+1}=1$ 的 Chebyshev 型递推 $p_{n+1}=tp_n-p_{n-1}$，得到一个因式分解，其根给出模6的表格。$r=3,5$ 的情形使用已知的度量维数结果，一般情形使用显式分辨对，$r=2$ 由显式特征多项式验证。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's central result, but it needs a mod-6 case analysis and the recurrence machinery, so it is not the easiest entry point.",
+     "zh": "这是本文的核心结果，但需要模6分情形讨论和递推工具，并非最容易的入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`theta33 r` on `Fin (r+5)` gives exactly the paths 0-2-3-1, 0-4-5-1 and 0-6-7-…-(r+4)-1. For r ≥ 2 that is r edges on the long path with internal vertices y_j = 5+j, and `fromRel` removes loops and makes the relation symmetric, so this is Θ_{3,3,r} as defined in §1. `lapMatrix`, D+A, `rootMultiplicity` of the real charpoly (equal to geometric multiplicity for symmetric matrices, as the source notes), mm as the sup over all real x, metricDim as the sInf of resolving-set sizes under `G.dist`, and TwinFree via neighbor sets all match the source definitions. `repL`/`repQ` reproduce the table of Corollary 5 row by row (L: 0→{3}, 1→{3}, 2→∅, 3→{1,3}, 4→{1,3}, 5→∅; Q: 0→{1}, 1→{3}, 3→{1,3}, other residues ∅), with the r = 2 exception {3±√2}/∅ from Corollary 6. 'Listed ⇒ multiplicity 2, others ⇒ ≤ 1' is exactly 'each listed eigenvalue has multiplicity two, every other eigenvalue is simple'. dim = 3 iff r ∈ {3,5} matches. The equality clauses encode 'exactly one ⇔ r=2 ∨ r≡4 (6), always the Laplacian one', 'both ⇔ r≥6 ∧ r≡0,1,3', and 'never signless-only'. 'Neither in the other cases' follows from these logically. Corollary 5 (r ≥ 6) is the r ≥ 6 slice of this statement, so s3 and s4 are both fully covered, with no dropped or added hypothesis."
+   },
+   "provenance": {
+    "whole_key": "b50fc40f33a1195ed21937c3bc3cfe282e750ef208dceb972025560fe9812038",
+    "child_key": "41590b3ae3cd5c0beb9f8011d24bd224a1145d6bd9e9b8214c8347f307ccfccd",
+    "whole_proposal_sha256": "b9bf5d3aab888956a71335e859afd2eda26d23bceffa00b40c8e2e2f05abaa01",
+    "whole_audit_sha256": "186ff25126074174b9e042d35b1cd859d67fef8bc86f43ae0ac9e2f4c77a7d98",
+    "proposal_sha256": "f54042df7d1ca2329ee21008882af34a9b042d6f3f6563d830ce721a098f2251",
+    "audit_sha256": "69fffec907cbdbf677237b0ca4b2eb82917284378c8aac5515415780c18642aa"
+   }
+  },
+  {
+   "id": "direct-f63ec498519f3232adb3d9e7",
+   "candidate": "c2",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "21946c7cc56ba9486e2a99cd8436c8379e88f4e6fd850fa2171f1ed1fb257907",
+    "bytes": 29908,
+    "locator": "quote_1: bytes 17030..17163 sha256 f17889205db88d79e5a391305d52501e92030216f9e3ef756ff6b38af9009386"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of the theta graph Θ_{3,3,r} (three internally disjoint paths of edge\nlengths 3, 3, r between terminals u, v; note.tex §1–2) on `Fin (r+5)`, with the labelling\n0 = u, 1 = v, short paths u,a,b,v and u,c,d,v where 2 = a, 3 = b, 4 = c, 5 = d, and the long\npath u = y_0, y_1, …, y_{r-1}, y_r = v where y_j = 5 + j for 1 ≤ j ≤ r-1 (intended for r ≥ 2). -/\ndef theta33Rel (r : ℕ) (i j : Fin (r + 5)) : Prop :=\n  (i.val = 0 ∧ j.val = 2) ∨ (i.val = 2 ∧ j.val = 3) ∨ (i.val = 3 ∧ j.val = 1) ∨\n  (i.val = 0 ∧ j.val = 4) ∨ (i.val = 4 ∧ j.val = 5) ∨ (i.val = 5 ∧ j.val = 1) ∨\n  (i.val = 0 ∧ j.val = 6) ∨ (i.val = r + 4 ∧ j.val = 1) ∨\n  (6 ≤ i.val ∧ j.val = i.val + 1)\n\n/-- The theta graph Θ_{3,3,r}. -/\ndef theta33 (r : ℕ) : SimpleGraph (Fin (r + 5)) := SimpleGraph.fromRel (theta33Rel r)\n\n/-- Signless Laplacian Q = D + A (note.tex §1). -/\nnoncomputable def signlessM {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :\n    Matrix V V ℝ :=\n  haveI := Classical.decRel G.Adj\n  G.degMatrix ℝ + G.adjMatrix ℝ\n\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 2 ≤ r →\n    (signlessM (theta33 r)).charpoly.rootMultiplicity (2 : ℝ) = (if r % 4 = 1 then 1 else 0)\n",
+   "target_sha256": "aef333b8db47b4646710c370ae8ee1846887b6d35814f8f51c88dd4de657f544",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aef333b8db47b4646710c370ae8ee1846887b6d35814f8f51c88dd4de657f544",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:14.780668556Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\Theta_{3,3,r}$ as in c1 (three internally disjoint $u$–$v$ paths of edge lengths $3,3,r$); $Q=D+A$ the signless Laplacian; $\\operatorname{mult}_Q(2)$ is the multiplicity of $2$ as an eigenvalue of $Q$ (0 if not an eigenvalue).",
+     "domains": "$r$ an integer, $r\\ge2$.",
+     "quantifiers": "For every integer $r\\ge 2$.",
+     "assumptions": "$r\\ge2$.",
+     "conclusions": "$\\operatorname{mult}_{Q(\\Theta_{3,3,r})}(2)=1$ if $r\\equiv1\\pmod4$ and $0$ otherwise.",
+     "boundaries": "$r=2$ included (multiplicity 0); $r=5$ is the smallest case with multiplicity 1.",
+     "nonvacuity": "Every $r\\ge2$ is an instance; both values occur ($r=5$ gives 1, $r=2$ gives 0, consistent with $\\chi_Q$ at $r=2$ in the source having no root $2$).",
+     "why_useful": "Gives the exact multiplicity of the particular signless eigenvalue 2, an instance of Paone–Paone Corollary 8.1, checked independently via the same recurrence.",
+     "prerequisites": "Symmetric/antisymmetric decomposition and the eigen-equations (eq:short)–(eq:rec) with $e=-1$, $t=0$; antisymmetric eigenvalues are $1,3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Multiplicity of signless-Laplacian eigenvalue 2 in Θ(3,3,r)",
+     "statement": "Let $Q=D+A$ be the signless Laplacian of $\\Theta_{3,3,r}$ (three internally disjoint $u$–$v$ paths of lengths $3,3,r$). For every integer $r\\ge2$, the multiplicity of $2$ as an eigenvalue of $Q$ equals $1$ if $r\\equiv1\\pmod4$ and $0$ otherwise (multiplicity $0$ meaning $2$ is not an eigenvalue).",
+     "motivation": "It gives the exact multiplicity of one particular signless-Laplacian eigenvalue for this family, an instance of a general result of Paone and Paone, and serves as an independent check of the recurrence used for the main classification.",
+     "credit": "Proof in this note by Ma and Zhang; it is the $(3,3,r)$ instance of Paone and Paone (2026), Corollary 8.1.",
+     "contribution": "Using the symmetric/antisymmetric decomposition, the antisymmetric part has eigenvalues $1,3$ only, so 2 can occur only in the symmetric part. There the eigen-equations with $e=-1$, $t=0$ reduce to the Chebyshev-type recurrence, which has a nonzero solution compatible with the boundary conditions exactly when $r\\equiv1\\pmod4$, and then the eigenspace is one-dimensional."
+    },
+    "zh": {
+     "title": "Θ(3,3,r) 中无符号拉普拉斯特征值2的重数",
+     "statement": "设 $Q=D+A$ 为 $\\Theta_{3,3,r}$（三条内部不相交、长度为 $3,3,r$ 的 $u$–$v$ 路）的无符号拉普拉斯矩阵。对每个整数 $r\\ge2$，$2$ 作为 $Q$ 的特征值的重数：当 $r\\equiv1\\pmod4$ 时为 $1$，否则为 $0$（重数为 $0$ 表示 2 不是特征值）。",
+     "motivation": "它给出该族中某一个特定无符号拉普拉斯特征值的精确重数，是 Paone 与 Paone 一般结果的一个实例，也是对主分类所用递推的独立检验。",
+     "credit": "本文由 Ma 与 Zhang 给出证明；它是 Paone 与 Paone（2026，推论8.1）在 $(3,3,r)$ 情形的实例。",
+     "contribution": "利用对称/反对称分解，反对称部分只有特征值 $1,3$，故 2 只可能出现在对称部分。在 $e=-1$、$t=0$ 时，本征方程化为 Chebyshev 型递推，仅当 $r\\equiv1\\pmod4$ 时存在满足边界条件的非零解，此时特征空间是一维的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A single-eigenvalue computation that reuses the machinery of c1 in a simple special case.",
+     "zh": "这是针对单个特征值的计算，在简单特例中复用 c1 的工具。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement uses the same faithful `theta33` encoding and Q = D + A. It asserts that the root multiplicity of 2 in the real characteristic polynomial of Q equals 1 when r % 4 = 1 and 0 otherwise, for every r ≥ 2. This is exactly Corollary 7: mult_Q(2) is 0 when 2 is not an eigenvalue, and `rootMultiplicity` returns 0 for a non-root. The ℕ modulus is exact, and the boundary r = 2 is included as in the source."
+   },
+   "provenance": {
+    "whole_key": "b50fc40f33a1195ed21937c3bc3cfe282e750ef208dceb972025560fe9812038",
+    "child_key": "c4873936e12d502e83fe57375bc6759f0bf626f7742db0ff5525cca607d64722",
+    "whole_proposal_sha256": "b9bf5d3aab888956a71335e859afd2eda26d23bceffa00b40c8e2e2f05abaa01",
+    "whole_audit_sha256": "186ff25126074174b9e042d35b1cd859d67fef8bc86f43ae0ac9e2f4c77a7d98",
+    "proposal_sha256": "39861e8d7ccf917be9f414ce937063f7e4fd6dc0df805e2b571ce8d83e6c7b69",
+    "audit_sha256": "90ba390cd9b5efe99de8345bbc101f2552c021fef06ec919b686023d84bee7a2"
+   }
+  },
+  {
+   "id": "direct-12c221e287481dc17a8ad1b1",
+   "candidate": "c3",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "21946c7cc56ba9486e2a99cd8436c8379e88f4e6fd850fa2171f1ed1fb257907",
+    "bytes": 29908,
+    "locator": "quote_1: bytes 18518..18918 sha256 3dd0f736cf03bb2ef2427b9e31e917c3a485ee0ac3fd8ce12297056fcb6152f0"
+   },
+   "lean": "import Mathlib\n\n/-- Laplacian L = D - A (note.tex §1). -/\nnoncomputable def lapM {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :\n    Matrix V V ℝ :=\n  haveI := Classical.decRel G.Adj\n  G.lapMatrix ℝ\n\n/-- Signless Laplacian Q = D + A (note.tex §1). -/\nnoncomputable def signlessM {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :\n    Matrix V V ℝ :=\n  haveI := Classical.decRel G.Adj\n  G.degMatrix ℝ + G.adjMatrix ℝ\n\n/-- mm_X: the largest eigenvalue multiplicity of X (note.tex §1). -/\nnoncomputable def mm {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V ℝ) : ℕ :=\n  sSup (Set.range (fun x : ℝ => M.charpoly.rootMultiplicity x))\n\n/-- A set of vertices resolves G if distances to its members distinguish all vertices. -/\ndef IsResolving {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  ∀ x y : V, (∀ s ∈ S, G.dist x s = G.dist y s) → x = y\n\n/-- dim(G): the smallest size of a resolving set. -/\nnoncomputable def metricDim {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {n : ℕ | ∃ S : Finset V, S.card = n ∧ IsResolving G S}\n\n/-- Twin-free: no distinct u, v with N(u) \\ {v} = N(v) \\ {u}. -/\ndef TwinFree {V : Type} (G : SimpleGraph V) : Prop :=\n  ∀ u v : V, u ≠ v → G.neighborSet u \\ {v} ≠ G.neighborSet v \\ {u}\n\n/-- H_t (Corollary 8): attach to every vertex v of H a path of t edges, the vertex being one\nendpoint. Vertex (v, j) is the vertex at depth j on the path attached at v; (v, 0) = v. -/\ndef rootedPath {V : Type} (H : SimpleGraph V) (t : ℕ) : SimpleGraph (V × Fin (t + 1)) :=\n  SimpleGraph.fromRel fun p q =>\n    (p.2.val = 0 ∧ q.2.val = 0 ∧ H.Adj p.1 q.1) ∨ (p.1 = q.1 ∧ q.2.val = p.2.val + 1)\n\n/-- Part index for K_{1,3,3} on Fin 7: parts {0}, {1,2,3}, {4,5,6}. -/\ndef part133 (i : Fin 7) : ℕ := if i.val = 0 then 0 else if i.val ≤ 3 then 1 else 2\n\n/-- The complete tripartite graph K_{1,3,3}. -/\ndef K133 : SimpleGraph (Fin 7) := SimpleGraph.fromRel fun i j => part133 i ≠ part133 j\n\n/-- K_2 ∨ (2K_2) on Fin 6: K_2 on {0,1}, the two disjoint edges {2,3}, {4,5}, and all edges\nbetween {0,1} and {2,3,4,5}. (Natural division `i/2` only pairs 2,3 and 4,5.) -/\ndef K2join2K2 : SimpleGraph (Fin 6) :=\n  SimpleGraph.fromRel fun i j => i.val < 2 ∨ j.val < 2 ∨ i.val / 2 = j.val / 2\n\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℕ, 1 ≤ t →\n    (rootedPath K133 t).Connected ∧ TwinFree (rootedPath K133 t) ∧\n    metricDim (rootedPath K133 t) = 4 ∧\n    mm (lapM (rootedPath K133 t)) = 4 ∧ mm (signlessM (rootedPath K133 t)) = 5) ∧\n  (∀ t : ℕ, 1 ≤ t →\n    (rootedPath K2join2K2 t).Connected ∧ TwinFree (rootedPath K2join2K2 t) ∧\n    metricDim (rootedPath K2join2K2 t) = 3 ∧\n    mm (lapM (rootedPath K2join2K2 t)) = 2 ∧ mm (signlessM (rootedPath K2join2K2 t)) = 3) ∧\n  (∀ t t' : ℕ, 1 ≤ t → 1 ≤ t' → t ≠ t' →\n    IsEmpty (rootedPath K133 t ≃g rootedPath K133 t')) ∧\n  (∀ t t' : ℕ, 1 ≤ t → 1 ≤ t' → t ≠ t' →\n    IsEmpty (rootedPath K2join2K2 t ≃g rootedPath K2join2K2 t'))\n",
+   "target_sha256": "8c42ece8da3f69b073bd404f38366c98a6ce7e93b3d104b3af2eeb63e98f93fd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8c42ece8da3f69b073bd404f38366c98a6ce7e93b3d104b3af2eeb63e98f93fd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:23.890322340Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H_t$: for each vertex $v$ of $H$ attach a new path of $t$ edges with $v$ as one endpoint; vertices are $(v,j)$, $v\\in V(H)$, $0\\le j\\le t$, with $(v,0)=v$. $K_{1,3,3}$ is the complete tripartite graph with parts of sizes 1,3,3. $K_2\\vee(2K_2)$ is the join of an edge with two disjoint edges (6 vertices). $\\dim$, $\\mathrm{mm}_L$, $\\mathrm{mm}_Q$, twin-free as in c1.",
+     "domains": "$t$ an integer $\\ge1$; graphs finite simple.",
+     "quantifiers": "For every $t\\ge1$ (each of the two bases); pairwise nonisomorphism for all $t\\ne t'$, both $\\ge1$.",
+     "assumptions": "$t\\ge1$.",
+     "conclusions": "For $H=K_{1,3,3}$: $H_t$ is connected, twin-free, $(\\dim,\\mathrm{mm}_L,\\mathrm{mm}_Q)=(4,4,5)$. For $H=K_2\\vee(2K_2)$: connected, twin-free, triple $(3,2,3)$. Within each family, $H_t\\not\\cong H_{t'}$ for $t\\ne t'$. Hence the first family has $\\mathrm{mm}_L=\\dim\\ne\\mathrm{mm}_Q$ and the second $\\mathrm{mm}_Q=\\dim\\ne\\mathrm{mm}_L$.",
+     "boundaries": "$t=0$ (the base graphs themselves, which have twins) is excluded; $t=1$ included.",
+     "nonvacuity": "Every $t\\ge1$ gives a concrete graph of order $|V(H)|(t+1)$; the source's verify.py checks $t=1,\\dots,4$.",
+     "why_useful": "Supplies twin-free infinite families for Problem 30 in both directions, including the signless-equality direction that the theta family cannot give.",
+     "prerequisites": "Jannesari Theorem 2.2 and Feng–Wang Proposition 2.10 (metric dimension of rooted path products), Cardoso–Martins–Robbiano–Rojo Theorem 2.1 (spectral block decomposition $X(P_{t+1})+\\mu E_{00}$), base spectra from AKS Theorems 10, 12, Corollary 17; coprimality of consecutive tridiagonal minors."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rooted pendant-path families over K_{1,3,3} and K_2 ∨ 2K_2 separate in both directions",
+     "statement": "For a graph $H$ and $t\\ge1$, let $H_t$ be obtained by attaching to every vertex $v$ of $H$ a new path of $t$ edges with $v$ as one endpoint. Here $K_{1,3,3}$ is the complete tripartite graph with parts of sizes $1,3,3$, and $K_2\\vee(2K_2)$ is the join of an edge with two disjoint edges. With $\\dim$ the metric dimension and $\\mathrm{mm}_L,\\mathrm{mm}_Q$ the largest eigenvalue multiplicities of $L=D-A$ and $Q=D+A$: for every $t\\ge1$, $H_t$ is connected and twin-free; if $H=K_{1,3,3}$ then $(\\dim,\\mathrm{mm}_L,\\mathrm{mm}_Q)=(4,4,5)$, and if $H=K_2\\vee(2K_2)$ then the triple is $(3,2,3)$. Within each family, $H_t\\not\\cong H_{t'}$ for $t\\ne t'$. Hence the first family has $\\mathrm{mm}_L=\\dim\\ne\\mathrm{mm}_Q$ and the second has $\\mathrm{mm}_Q=\\dim\\ne\\mathrm{mm}_L$.",
+     "motivation": "The theta family $\\Theta_{3,3,r}$ separates only in the Laplacian direction. Problem 30 asks for infinite connected twin-free families in which exactly one equality holds, so examples in the signless direction are needed too.",
+     "credit": "Specialization proved explicitly by Ma and Zhang, combining the AKS base examples (Theorems 10, 12 and Corollary 17) with Jannesari (Theorem 2.2), Feng–Wang (Proposition 2.10) and Cardoso–Martins–Robbiano–Rojo (Theorem 2.1).",
+     "contribution": "Metric dimension of rooted path products comes from Jannesari and Feng–Wang, with the lower bound for the twin classes of $K_2\\vee 2K_2$ supplied by the modular bound. The spectrum of $H_t$ decomposes into blocks of the form $X(P_{t+1})+\\mu E_{00}$ over the eigenvalues $\\mu$ of $H$, and coprimality of consecutive tridiagonal minors shows that multiplicities of the base spectrum carry over to the largest multiplicities of $H_t$. Different orders give pairwise nonisomorphism."
+    },
+    "zh": {
+     "title": "K_{1,3,3} 与 K_2 ∨ 2K_2 上的带根悬挂路族在两个方向上均可分离",
+     "statement": "对图 $H$ 与 $t\\ge1$，令 $H_t$ 为在 $H$ 的每个顶点 $v$ 上接一条含 $t$ 条边、以 $v$ 为一个端点的新路所得的图。其中 $K_{1,3,3}$ 为各部大小为 $1,3,3$ 的完全三部图，$K_2\\vee(2K_2)$ 为一条边与两条不相交边的联图。设 $\\dim$ 为度量维数，$\\mathrm{mm}_L,\\mathrm{mm}_Q$ 分别为 $L=D-A$ 与 $Q=D+A$ 的最大特征值重数：对每个 $t\\ge1$，$H_t$ 连通且无孪生点；若 $H=K_{1,3,3}$，则 $(\\dim,\\mathrm{mm}_L,\\mathrm{mm}_Q)=(4,4,5)$；若 $H=K_2\\vee(2K_2)$，则该三元组为 $(3,2,3)$。每个族内当 $t\\ne t'$ 时 $H_t\\not\\cong H_{t'}$。因此第一个族满足 $\\mathrm{mm}_L=\\dim\\ne\\mathrm{mm}_Q$，第二个族满足 $\\mathrm{mm}_Q=\\dim\\ne\\mathrm{mm}_L$。",
+     "motivation": "θ图族 $\\Theta_{3,3,r}$ 只在拉普拉斯方向上分离。问题30要求无限多个恰有一个等式成立的连通无孪生图族，因此还需要无符号方向的例子。",
+     "credit": "该特例由 Ma 与 Zhang 明确证明，结合了 AKS 的基础例子（定理10、12与推论17）以及 Jannesari（定理2.2）、Feng–Wang（命题2.10）和 Cardoso–Martins–Robbiano–Rojo（定理2.1）。",
+     "contribution": "带根路积的度量维数来自 Jannesari 与 Feng–Wang，$K_2\\vee 2K_2$ 孪生类的下界由模块下界给出。$H_t$ 的谱按 $H$ 的特征值 $\\mu$ 分解为形如 $X(P_{t+1})+\\mu E_{00}$ 的块，连续三对角子式的互素性说明基图谱的重数传递为 $H_t$ 的最大重数。阶数不同给出两两不同构。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It relies on several external theorems (rooted path products, spectral block decomposition) and base spectra, so it is the hardest to formalize.",
+     "zh": "它依赖多个外部定理（带根路积、谱的分块分解）及基图谱，是形式化中最困难的一个。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-809b2180993d7906170c8067"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`rootedPath H t` on V × Fin (t+1) joins (v,0) to (w,0) exactly when v ~ w in H, and (v,j) to (v,j+1). This is H with a t-edge path attached at every vertex, with that vertex as one endpoint. `K133` (adjacency means different part among {0},{1,2,3},{4,5,6}) is K_{1,3,3}. `K2join2K2` (adjacency means i < 2, j < 2, or i/2 = j/2, with loops removed) is the join of the edge {0,1} with the edges {2,3} and {4,5}, which is K_2 ∨ 2K_2. For all t ≥ 1 the statement gives connectivity, twin-freeness, the triples (4,4,5) and (3,2,3), and pairwise non-isomorphism for t ≠ t′. These are exactly the claims of Corollary 8; 'infinite' follows from pairwise non-isomorphism over all t ≥ 1, and 'both directions' follows from the triples."
+   },
+   "provenance": {
+    "whole_key": "b50fc40f33a1195ed21937c3bc3cfe282e750ef208dceb972025560fe9812038",
+    "child_key": "c9948f175c11323f967c638913a258b8f289e731a05ff6a4813ac93308d354cd",
+    "whole_proposal_sha256": "b9bf5d3aab888956a71335e859afd2eda26d23bceffa00b40c8e2e2f05abaa01",
+    "whole_audit_sha256": "186ff25126074174b9e042d35b1cd859d67fef8bc86f43ae0ac9e2f4c77a7d98",
+    "proposal_sha256": "124c555e351f5d54b442867cc052a6b9a93cffe798c8efec784860247bb3c97f",
+    "audit_sha256": "580b06eaf4be56a51b00d2fa48c7828d2c0e8cf4d678db7bdb5a7e9fa0ae2f6d"
+   }
+  },
+  {
+   "id": "direct-809b2180993d7906170c8067",
+   "candidate": "c4",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "manuscript/note.tex",
+    "sha256": "21946c7cc56ba9486e2a99cd8436c8379e88f4e6fd850fa2171f1ed1fb257907",
+    "bytes": 29908,
+    "locator": "quote_1: bytes 21697..21893 sha256 1b8c6c8df4ea7de936b44712620c1a1ad3c9bba465c800d6802d15ed8f431974; quote_2: bytes 21930..22042 sha256 6bfa80076aa2e283ef608af1bd4014060234deb1dcf5e148535a7269f95b280d"
+   },
+   "lean": "import Mathlib\n\n/-- A set of vertices resolves G if distances to its members distinguish all vertices. -/\ndef IsResolving {V : Type} (G : SimpleGraph V) (S : Finset V) : Prop :=\n  ∀ x y : V, (∀ s ∈ S, G.dist x s = G.dist y s) → x = y\n\n/-- dim(G): the smallest size of a resolving set. -/\nnoncomputable def metricDim {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {n : ℕ | ∃ S : Finset V, S.card = n ∧ IsResolving G S}\n\n/-- M is a module: every vertex outside M is adjacent to all members of M or to none. -/\ndef IsGraphModule {V : Type} (G : SimpleGraph V) (M : Finset V) : Prop :=\n  ∀ w : V, w ∉ M → (∀ x ∈ M, G.Adj w x) ∨ (∀ x ∈ M, ¬ G.Adj w x)\n\n/-- Distance in the induced subgraph G[M] capped at two (disconnected pairs also get 2);\nfor x, y ∈ M this is 0 if x = y, 1 if adjacent, 2 otherwise. -/\ndef cappedDist {V : Type} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (x y : V) : ℕ :=\n  if x = y then 0 else if G.Adj x y then 1 else 2\n\n/-- ρ(M) (note.tex §4): the minimum number of landmarks in M separating the vertices of M\nusing capped induced distances. -/\nnoncomputable def rho {V : Type} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (M : Finset V) : ℕ :=\n  sInf {n : ℕ | ∃ S : Finset V, S ⊆ M ∧ S.card = n ∧\n    ∀ x ∈ M, ∀ y ∈ M, (∀ s ∈ S, cappedDist G x s = cappedDist G y s) → x = y}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (s : ℕ) (M : Fin s → Finset V),\n    G.Connected →\n    (∀ i, IsGraphModule G (M i) ∧ M i ≠ Finset.univ) →\n    (Pairwise fun i j => Disjoint (M i) (M j)) →\n    ∑ i, rho G (M i) ≤ metricDim G\n",
+   "target_sha256": "7977395c7ccaa049cbf8fe969186e6bec7999dadb01c8af69a29cd6221fc3a3a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7977395c7ccaa049cbf8fe969186e6bec7999dadb01c8af69a29cd6221fc3a3a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:53:32.653442301Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "A module $M\\subseteq V(G)$: every vertex outside $M$ is adjacent to all or to none of $M$; proper means $M\\ne V(G)$. $\\rho(M)$: the minimum number of landmarks $S\\subseteq M$ such that the distances in $G[M]$ capped at two (disconnected pairs count as two) from $S$ distinguish all vertices of $M$; for $x,y\\in M$ the capped distance is 0 if $x=y$, 1 if adjacent, 2 otherwise. $\\dim G$ as in c1.",
+     "domains": "$G$ a finite simple graph; $s\\in\\mathbb N$; $M_1,\\dots,M_s$ vertex subsets.",
+     "quantifiers": "For every finite connected graph $G$, every $s$ and every family $M_1,\\dots,M_s$ of pairwise disjoint proper modules.",
+     "assumptions": "$G$ connected (finite); each $M_i$ a module with $M_i\\ne V(G)$; the $M_i$ pairwise disjoint.",
+     "conclusions": "$\\dim G\\ge\\sum_{i=1}^s\\rho(M_i)$.",
+     "boundaries": "$s=0$ gives the trivial bound $0$; singleton or empty modules contribute $\\rho=0$; $M_i=V(G)$ excluded.",
+     "nonvacuity": "Twin classes are modules: for a twin class of size $m$ the source notes $\\rho=m-1$, e.g. the twin pairs of $K_2\\vee(2K_2)$ give the bound 3 used in c3.",
+     "why_useful": "Gives a general lower bound on metric dimension from modular structure (Problem 32), generalizing the twin-class bound.",
+     "prerequisites": "Vertices outside a module are equidistant from all its members; in a connected graph distances between members of a proper module equal capped induced distances."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Modular lower bound on metric dimension",
+     "statement": "Let $G$ be a finite connected graph. A set $M\\subseteq V(G)$ is a module if every vertex outside $M$ is adjacent to all or to none of $M$; it is proper if $M\\ne V(G)$. For a module $M$, $\\rho(M)$ is the minimum size of a set $S\\subseteq M$ of landmarks such that the capped distances from $S$ distinguish all vertices of $M$, where the capped distance of $x,y\\in M$ is $0$ if $x=y$, $1$ if adjacent, and $2$ otherwise (i.e. distances in $G[M]$ capped at two, disconnected pairs counting as two). If $M_1,\\dots,M_s$ are pairwise disjoint proper modules of $G$, then $\\dim G\\ge\\sum_{i=1}^s\\rho(M_i)$, where $\\dim G$ is the metric dimension.",
+     "motivation": "It gives a general lower bound on metric dimension from modular structure (Problem 32), generalizing the twin-class bound: a twin class of size $m$ has $\\rho=m-1$. It is used to bound $\\dim$ for the twin pairs of $K_2\\vee(2K_2)$.",
+     "credit": "Reproved by Ma and Zhang; the bound is already implicit in Belmonte–Fomin–Golovach–Ramanujan (2016), Section 4, Lemma 7.",
+     "contribution": "Vertices outside a module are equidistant from all its members, so only landmarks inside $M_i$ can separate members of $M_i$. In a connected graph with $M$ proper, the distance between members of $M$ is determined by adjacency, equal to the capped induced distance. Hence a resolving set must contain at least $\\rho(M_i)$ landmarks in each $M_i$, and disjointness lets these counts be summed."
+    },
+    "zh": {
+     "title": "度量维数的模块下界",
+     "statement": "设 $G$ 为有限连通图。若 $V(G)$ 的子集 $M$ 满足：$M$ 外每个顶点要么与 $M$ 中所有顶点相邻，要么与 $M$ 中所有顶点都不相邻，则称 $M$ 为模块；若 $M\\ne V(G)$ 则称其为真模块。对模块 $M$，$\\rho(M)$ 为满足下述条件的地标集 $S\\subseteq M$ 的最小大小：来自 $S$ 的截断距离能区分 $M$ 中所有顶点，其中 $x,y\\in M$ 的截断距离在 $x=y$ 时为 $0$，相邻时为 $1$，其他情形为 $2$（即 $G[M]$ 中的距离截断为2，不连通的点对计为2）。若 $M_1,\\dots,M_s$ 是 $G$ 的两两不相交的真模块，则 $\\dim G\\ge\\sum_{i=1}^s\\rho(M_i)$，其中 $\\dim G$ 为度量维数。",
+     "motivation": "它由模块结构给出度量维数的一般下界（问题32），推广了孪生类下界：大小为 $m$ 的孪生类有 $\\rho=m-1$。它被用于估计 $K_2\\vee(2K_2)$ 中孪生对所对应的 $\\dim$。",
+     "credit": "由 Ma 与 Zhang 重新证明；该下界已隐含于 Belmonte–Fomin–Golovach–Ramanujan（2016）第4节引理7。",
+     "contribution": "模块外的顶点到模块内所有顶点距离相等，因此只有 $M_i$ 内部的地标才能区分 $M_i$ 的成员。在连通图中且 $M$ 为真模块时，$M$ 内成员间的距离由邻接关系决定，等于截断的诱导距离。因此分辨集在每个 $M_i$ 中至少含 $\\rho(M_i)$ 个地标，由不相交性可将这些数目相加。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained, purely combinatorial statement about arbitrary graphs with a short proof and no spectral machinery.",
+     "zh": "这是关于任意图的自足的纯组合命题，证明简短，无需谱方法。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over every finite connected simple graph and every finite family of pairwise disjoint modules M_i with M_i ≠ V. Module is the standard 'every outside vertex is adjacent to all or none of M'. ρ is the least size of S ⊆ M that separates M under induced distance capped at 2, encoded as 0/1/2 by equality/adjacency/otherwise. For members of M this equals min(d_{G[M]}, 2) with disconnected pairs set to 2, exactly as the source defines it. 'Proper' is taken only as M ≠ V. If 'proper' also excluded trivial modules, the only extra modules admitted are empty or singleton ones with ρ = 0, so the sum and the claim are unchanged. The conclusion ∑ ρ(M_i) ≤ metricDim G is Corollary 9 verbatim."
+   },
+   "provenance": {
+    "whole_key": "b50fc40f33a1195ed21937c3bc3cfe282e750ef208dceb972025560fe9812038",
+    "child_key": "8b935039490006c7c88caaaadee2b8c36c61b33b9a67f35c8e5607b1d3ca17bd",
+    "whole_proposal_sha256": "b9bf5d3aab888956a71335e859afd2eda26d23bceffa00b40c8e2e2f05abaa01",
+    "whole_audit_sha256": "186ff25126074174b9e042d35b1cd859d67fef8bc86f43ae0ac9e2f4c77a7d98",
+    "proposal_sha256": "cfc3fb477045ac4ad1677982a708241f000c40b3ff481a2a52091d7ef56408bf",
+    "audit_sha256": "7fae451da0d43368d67e20fd4a8f4e3832ac44ae10ac610dd8a8e42e1dcb805b"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s1"
+   ],
+   "title": "Θ(3,3,6k+4): dim = mm_L = 2, mm_Q = 1, repeated L-eigenvalues 1 and 3",
+   "reason": "trivial_specialization_of:c1 (the residue-4 row of the classification for r = 6k+4 ≥ 10; |V| = r+5 is by construction)"
+  },
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "G_k pairwise nonisomorphic, twin-free, exactly one equality",
+   "reason": "trivial_specialization_of:c1 (distinct orders 6k+9 plus the residue-4 case of c1)"
+  }
+ ]
+}

@@ -1,0 +1,444 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "pal-toth-bene-vertesi-2021-second-family-all-dimensions",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23970199-resolving-the-all-dimension-second-family-claim-of-pal-et-al-section-v",
+  "revision": "5b50e34b0f6757de89e70fb59e68b0b026098dc1",
+  "tree": "50055f14752b3e56a1faeb07647df2024d375054"
+ },
+ "archive_sha256": "15926c7d633ed88c4caa1e7c109ca12846c04d2a517b10e1a228f298c13f63cc",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23970199\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23970200\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 16926, \"sha256\": \"15926c7d633ed88c4caa1e7c109ca12846c04d2a517b10e1a228f298c13f63cc\", \"url\": \"/api/v1/collected-papers/pal-toth-bene-vertesi-2021-second-family-all-dimensions/files/source?version=2\"}, \"work\": \"pal-toth-bene-vertesi-2021-second-family-all-dimensions\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-818e7fd7db9e7256a229c145",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "42f6f0fa5a6ac9dfdb7b2cea268ffbc82829d6fd5a9f6231c949968822a3d5a2",
+    "bytes": 19344,
+    "locator": "quote_1: bytes 3139..3251 sha256 41241cf320286d96fa410cbae36a10b79e0ad99ac9604d2bd1c3687950a3f939; quote_2: bytes 3266..3485 sha256 65e6b6f1a59662fefbb6e1ead5d5393671329e632bc314e269058ba353d208b7; quote_3: bytes 3706..3776 sha256 2974926bda8cc520870db8a2ec4a8390556284396630fe20ea8fc2dfa9ce58cc; quote_4: bytes 3034..3100 sha256 ae6a89f5da4c9232121d50af8d5469c45170cd7115575194150fbddd67752bd1"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\n\n-- Partial transpose on the second tensor factor (note, before Theorem 1):\n-- `(|i,j⟩⟨k,ℓ|)^{Γ_{B'}} = |i,ℓ⟩⟨k,j|`.\ndef sf_ptB {α β : Type} (M : Matrix (α × β) (α × β) ℂ) : Matrix (α × β) (α × β) ℂ :=\n  fun x y => M (x.1, y.2) (y.1, x.2)\n\n-- Rank-one projector `|v⟩⟨v|`.\ndef sf_proj {ι : Type} (v : ι → ℂ) : Matrix ι ι ℂ := fun x y => v x * star (v y)\n\n-- Orthonormality of a family of vectors in `ℂ^ι` (standard inner product `⟨a|b⟩`).\ndef sf_Orthonormal {κ ι : Type} [DecidableEq κ] [Fintype ι] (v : κ → ι → ℂ) : Prop :=\n  ∀ a b, star (v a) ⬝ᵥ v b = if a = b then 1 else 0\n\n-- Computational basis vector `|x⟩`.\ndef sf_ket {ι : Type} [DecidableEq ι] (x : ι) : ι → ℂ := fun y => if y = x then 1 else 0\n\n-- Translation matrices `Q^k_{ij} = 1_{j = i + k}` (Eq. (data)).\ndef sf_Q (G : Type) [AddCommGroup G] [DecidableEq G] (k : G) : Matrix G G ℝ :=\n  fun i j => if j = i + k then 1 else 0\n\n-- `|q̄_m⟩ = |m,m⟩` (Eq. (shield)).\ndef sf_qbar (G : Type) [DecidableEq G] (m : G) : G × G → ℂ := sf_ket (m, m)\n\n-- `|q_{ij}⟩ = ∑_k Q^k_{ij} |k,k⟩` (proof of Theorem 1).\ndef sf_qvec (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (i j : G) : G × G → ℂ :=\n  ∑ k, ((sf_Q G k i j : ℝ) : ℂ) • sf_ket (k, k)\n\n-- `μ_{ij} = j - i` (Eq. (data)).\ndef sf_mu {G : Type} [AddCommGroup G] (i j : G) : G := j - i\n\n-- `S_{ij} = 1` (Eq. (data)).\ndef sf_S {G : Type} (_i _j : G) : ℝ := 1\n\n-- `N_m` = size of the fiber `{(i,j) : μ_{ij} = m}` (proof of Theorem 1).\ndef sf_N (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) : ℕ :=\n  (Finset.univ.filter (fun x : G × G => sf_mu x.1 x.2 = m)).card\n\n-- `|t_m⟩ = d^{-1/2} ∑_i |i, i+m⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_t (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, i + m)\n\n-- `|s_m⟩ = d^{-1/2} ∑_i |i, m-i⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_s (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, m - i)\n\n-- Theorem 1: the cyclic data over `ℤ_d` satisfy the defining conditions:\n-- orthogonal `Q^k`, orthonormal `q̄_m`, factorization `q_{ij} = S_{ij} q̄_{μ_{ij}}`,\n-- `N_m = d`, multiplicity `S_{ij}^2 = d / N_{μ_{ij}}`, orthonormal `t_m` and `s_m`,\n-- and the shield partial-transpose identity `(∑ |s_m⟩⟨s_m|)^{Γ_{B'}} = ∑ |t_m⟩⟨t_m|`.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d →\n    (∀ k : ZMod d, (sf_Q (ZMod d) k)ᵀ * sf_Q (ZMod d) k = 1) ∧\n    sf_Orthonormal (sf_qbar (ZMod d)) ∧\n    (∀ i j : ZMod d,\n      sf_qvec (ZMod d) i j = ((sf_S i j : ℝ) : ℂ) • sf_qbar (ZMod d) (sf_mu i j)) ∧\n    (∀ m : ZMod d, sf_N (ZMod d) m = d) ∧\n    (∀ i j : ZMod d, sf_S i j ^ 2 = (d : ℝ) / (sf_N (ZMod d) (sf_mu i j) : ℝ)) ∧\n    sf_Orthonormal (sf_t (ZMod d)) ∧\n    sf_Orthonormal (sf_s (ZMod d)) ∧\n    sf_ptB (∑ m, sf_proj (sf_s (ZMod d) m)) = ∑ m, sf_proj (sf_t (ZMod d) m)\n",
+   "target_sha256": "af103bc8aca4c9c9ba044743118031ec4e8a683f2592a4e90183771889e0a759",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "af103bc8aca4c9c9ba044743118031ec4e8a683f2592a4e90183771889e0a759",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:55:40.958996192Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "All indices lie in $\\mathbb Z_d$ (addition mod $d$). $Q^k$ ($k\\in\\mathbb Z_d$) is the real $d\\times d$ matrix $Q^k_{ij}=1$ if $j=i+k$, else $0$. In $\\mathbb C^d\\otimes\\mathbb C^d$ with basis $|i,j\\rangle$: $|\\overline q_m\\rangle=|m,m\\rangle$; $|q_{ij}\\rangle=\\sum_k Q^k_{ij}|k,k\\rangle$ (proof of Theorem 1); $\\mu_{ij}=j-i$; $S_{ij}=1$; $N_m=\\#\\{(i,j):\\mu_{ij}=m\\}$; $|t_m\\rangle=d^{-1/2}\\sum_i|i,i+m\\rangle$; $|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$. Partial transpose on the second factor: $(|i,j\\rangle\\langle k,\\ell|)^{\\Gamma_{B'}}=|i,\\ell\\rangle\\langle k,j|$, extended linearly. The 'defining conditions' Eqs. (52),(57)-(60),(63),(64) of Pál et al. are, as listed in the note's verification paragraph: orthogonal $Q^k$, orthonormal $\\overline q_m$, factorization $q_{ij}=S_{ij}\\overline q_{\\mu_{ij}}$, the multiplicity equation $S_{ij}^2=d/N_{\\mu_{ij}}$, $t_m$ as in Eq. (63), orthonormal shield vectors $s_m$, and the shield partial-transpose identity.",
+     "domains": "$d\\in\\mathbb N$, $d\\geq2$; $i,j,k,m\\in\\mathbb Z_d$; vectors in $\\mathbb C^{\\mathbb Z_d\\times\\mathbb Z_d}$; $Q^k$ real matrices.",
+     "quantifiers": "For every $d\\ge2$: (for all $k$) $(Q^k)^TQ^k=I$; the family $(\\overline q_m)_m$ is orthonormal; for all $i,j$, $q_{ij}=S_{ij}\\overline q_{\\mu_{ij}}$; for all $m$, $N_m=d$; for all $i,j$, $S_{ij}^2=d/N_{\\mu_{ij}}$; $(t_m)_m$ and $(s_m)_m$ are orthonormal; and $(\\sum_m|s_m\\rangle\\langle s_m|)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$.",
+     "assumptions": "Only $d\\ge2$ an integer.",
+     "conclusions": "The listed data satisfy all the conditions: orthogonality of each $Q^k$, orthonormality of $\\overline q_m$, $t_m$ and $s_m$, the factorization, $N_m=d$, the multiplicity equation, and the partial-transpose identity $(\\sum_m|s_m\\rangle\\langle s_m|)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$.",
+     "boundaries": "$d=2$ is included (then $s_m=t_m$ since $-i=i$ in $\\mathbb Z_2$). $d=0,1$ are excluded.",
+     "nonvacuity": "The only hypothesis is $d\\ge2$, satisfied e.g. by $d=3$; the conclusion is a nontrivial matrix identity (the note remarks that replacing $s_m$ by $t_m$ on the left is generally incorrect, so the identity is not tautological).",
+     "why_useful": "Settles the assertion of Pál et al. (Sec. V after Eq. (69)) that second-family states 'exist for all d', supplying explicit data in every dimension; it is the input to the explicit PPT metrologically useful states.",
+     "prerequisites": "The defining conditions Eqs. (51)-(64) of Pál et al. 2021; elementary facts about translations in $\\mathbb Z_d$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cyclic second-family data exist in every dimension d ≥ 2",
+     "statement": "Fix an integer $d\\ge 2$ and index everything by $\\mathbb Z_d$ (addition mod $d$). Let $Q^k$ ($k\\in\\mathbb Z_d$) be the real $d\\times d$ matrix with $Q^k_{ij}=1$ if $j=i+k$ and $0$ otherwise. In $\\mathbb C^d\\otimes\\mathbb C^d$ with basis $|i,j\\rangle$ put $|\\overline q_m\\rangle=|m,m\\rangle$, $|q_{ij}\\rangle=\\sum_k Q^k_{ij}|k,k\\rangle$, $\\mu_{ij}=j-i$, $S_{ij}=1$, $N_m=\\#\\{(i,j):\\mu_{ij}=m\\}$, $|t_m\\rangle=d^{-1/2}\\sum_i|i,i+m\\rangle$ and $|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$. The partial transpose on the second factor is $(|i,j\\rangle\\langle k,\\ell|)^{\\Gamma_{B'}}=|i,\\ell\\rangle\\langle k,j|$, extended linearly. Then: each $Q^k$ is orthogonal; $(\\overline q_m)_m$, $(t_m)_m$ and $(s_m)_m$ are orthonormal families; $q_{ij}=S_{ij}\\overline q_{\\mu_{ij}}$ for all $i,j$; $N_m=d$ for all $m$; $S_{ij}^2=d/N_{\\mu_{ij}}$; and $\\big(\\sum_m|s_m\\rangle\\langle s_m|\\big)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$. These are the defining conditions of the second family of Pál et al. (Eqs. (52), (57)–(60), (63), (64)), as listed in the note.",
+     "motivation": "Pál, Tóth, Bene and Vértesi constructed a second family of metrologically useful bound-entangled (PPT) states from orthogonal matrices and shield vectors, but gave examples only for $d=3$ and $d=2^n$, and wrote that they believe such states exist for all $d$. This result supplies explicit data in every dimension.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It resolves the existence assertion of Pál, Tóth, Bene and Vértesi (Phys. Rev. Research 3, 023101 (2021), Sec. V after Eq. (69)), whose defining conditions Eqs. (52)–(64) it uses.",
+     "contribution": "The proof checks each defining condition directly for cyclic shift matrices, using translation invariance in $\\mathbb Z_d$. The key step is the partial-transpose identity: transposing $\\sum_m|s_m\\rangle\\langle s_m|$ on the second factor turns the sum-indexed vectors $s_m$ into the difference-indexed vectors $t_m$. The identity is not a tautology, since replacing $s_m$ by $t_m$ on the left is generally wrong. The case $d=2$ is included, where $s_m=t_m$."
+    },
+    "zh": {
+     "title": "每个维数 d ≥ 2 都存在循环型第二族数据",
+     "statement": "固定整数 $d\\ge 2$,所有指标取自 $\\mathbb Z_d$(模 $d$ 加法)。令 $Q^k$($k\\in\\mathbb Z_d$)为实 $d\\times d$ 矩阵:当 $j=i+k$ 时 $Q^k_{ij}=1$,否则为 $0$。在以 $|i,j\\rangle$ 为基的 $\\mathbb C^d\\otimes\\mathbb C^d$ 中,令 $|\\overline q_m\\rangle=|m,m\\rangle$,$|q_{ij}\\rangle=\\sum_k Q^k_{ij}|k,k\\rangle$,$\\mu_{ij}=j-i$,$S_{ij}=1$,$N_m=\\#\\{(i,j):\\mu_{ij}=m\\}$,$|t_m\\rangle=d^{-1/2}\\sum_i|i,i+m\\rangle$,$|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$。对第二个因子的部分转置为 $(|i,j\\rangle\\langle k,\\ell|)^{\\Gamma_{B'}}=|i,\\ell\\rangle\\langle k,j|$,并线性延拓。则:每个 $Q^k$ 是正交矩阵;$(\\overline q_m)_m$、$(t_m)_m$、$(s_m)_m$ 均为标准正交族;对所有 $i,j$ 有 $q_{ij}=S_{ij}\\overline q_{\\mu_{ij}}$;对所有 $m$ 有 $N_m=d$;$S_{ij}^2=d/N_{\\mu_{ij}}$;并且 $\\big(\\sum_m|s_m\\rangle\\langle s_m|\\big)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$。这些就是 Pál 等人第二族的定义条件(式 (52)、(57)–(60)、(63)、(64)),如该笔记中所列。",
+     "motivation": "Pál、Tóth、Bene 和 Vértesi 利用正交矩阵与屏蔽向量构造了第二族具有计量用途的束缚纠缠(PPT)态,但只给出了 $d=3$ 与 $d=2^n$ 的例子,并写道他们相信此类态对所有 $d$ 都存在。本结果给出了每个维数下的显式数据。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它解决了 Pál、Tóth、Bene 和 Vértesi(Phys. Rev. Research 3, 023101 (2021),第 V 节式 (69) 之后)关于存在性的断言,并使用了其定义条件式 (52)–(64)。",
+     "contribution": "证明利用 $\\mathbb Z_d$ 中的平移不变性,对循环移位矩阵逐一直接验证各定义条件。关键一步是部分转置恒等式:对 $\\sum_m|s_m\\rangle\\langle s_m|$ 的第二个因子做转置,会把按和式指标的向量 $s_m$ 变成按差式指标的向量 $t_m$。该恒等式并非平凡,因为在左边把 $s_m$ 换成 $t_m$ 一般是错误的。$d=2$ 的情形也包含在内,此时 $s_m=t_m$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained, elementary matrix identity over $\\mathbb Z_d$, and the other results build on it.",
+     "zh": "这是 $\\mathbb Z_d$ 上自包含的初等矩阵恒等式,其余结果都建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "All data are transcribed literally: `sf_Q k i j = if j = i + k`, `sf_qbar m = |m,m⟩`, `sf_t m = d^{-1/2} Σ_i |i,i+m⟩`, `sf_s m = d^{-1/2} Σ_i |i,m-i⟩`, μ = j - i, S = 1, and N_m as the fibre size from the proof, all over `ZMod d` with `2 ≤ d`. `sf_ptB M x y = M (x.1, y.2) (y.1, x.2)` is exactly the source rule (|i,j⟩⟨k,ℓ|)^Γ = |i,ℓ⟩⟨k,j|, and the final conjunct is the displayed identity (Σ|s_m⟩⟨s_m|)^Γ = Σ|t_m⟩⟨t_m|. The added orthonormality of t_m is stated in the proof, so it is not an extra claim. The key-label sentence is a bookkeeping convention with no separate mathematical content."
+   },
+   "provenance": {
+    "whole_key": "43844053b4abff54a99ed3b9667e6418363d59aee94ff3d53f4f6025880e9b53",
+    "child_key": "d4d4c23df62bfdca3b7e768d1ea3d501ae0b842e41f14bcab279ebbdec5039af",
+    "whole_proposal_sha256": "f9d7679249ce72f306fc5821f8cd2d725e5d9ecc086ffa40c8e14bbc84af3cb6",
+    "whole_audit_sha256": "cb2e9f6fb6da01f96c1a102e020b731dea57dcb1d74bcad1059b5a9ffd4b0521",
+    "proposal_sha256": "d71efa9921e06d3adbc5140a66ae7daa03bcc6b17d2e304076bd4b3e3d28dd95",
+    "audit_sha256": "710f25e356b619abb8dbe90829decd86e9c632b66aeb1856c4ed9778975dfa88"
+   }
+  },
+  {
+   "id": "direct-b489ba628df36db32a03041d",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "42f6f0fa5a6ac9dfdb7b2cea268ffbc82829d6fd5a9f6231c949968822a3d5a2",
+    "bytes": 19344,
+    "locator": "quote_1: bytes 5820..6079 sha256 7f2fc884b668dbf27dd959d988f38da8e110682d5af59ffdd7781332ec5b1c1d; quote_2: bytes 6333..6396 sha256 cfd1541f541c428982b8eb03782a491788d18a52fec52db6571bed7f9836802c; quote_3: bytes 6433..6529 sha256 5a2c44cabc22cb83e6fd14055fe4a0e1a7d3b86e367bfc45d5253a1b774139df; quote_4: bytes 7561..7590 sha256 47b3f9a86d7a334b1c8f9f188bf4e3e25c3c21bbc4158b2e7d51dcfc3f5ed298; quote_5: bytes 7646..7708 sha256 9a0b66a0291abf05c459d3d5cb76976132501a5f232bd066f755f83b68d1a056; quote_6: bytes 7711..7762 sha256 cd9c27afd324d832af40ad6b0ff5eaeb11ce8ff7b672508c3f6948963925d677; quote_7: bytes 7793..7904 sha256 d5e27d49cb918614c81e976e1208c6ebafa2bf86fe5a4b9da0398fa009fe2bcb"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Polynomial\nopen scoped ComplexOrder\n\n-- Partial transpose on the second tensor factor (note, before Theorem 1):\n-- `(|x₁,x₂⟩⟨y₁,y₂|)^Γ = |x₁,y₂⟩⟨y₁,x₂|`. On the full space the second factor is\n-- Bob's `BB'`, so this is the transposition `Γ` on both of Bob's factors.\ndef sf_ptB {α β : Type} (M : Matrix (α × β) (α × β) ℂ) : Matrix (α × β) (α × β) ℂ :=\n  fun x y => M (x.1, y.2) (y.1, x.2)\n\n-- Rank-one projector `|v⟩⟨v|`.\ndef sf_proj {ι : Type} (v : ι → ℂ) : Matrix ι ι ℂ := fun x y => v x * star (v y)\n\n-- Computational basis vector `|x⟩`.\ndef sf_ket {ι : Type} [DecidableEq ι] (x : ι) : ι → ℂ := fun y => if y = x then 1 else 0\n\n-- `|s_m⟩ = d^{-1/2} ∑_i |i, m-i⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_s (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, m - i)\n\n-- `p = √d/(1+√d)`, `q = 1/(1+√d)` (Section 2).\nnoncomputable def sf_p (d : ℕ) : ℝ := Real.sqrt d / (1 + Real.sqrt d)\nnoncomputable def sf_q (d : ℕ) : ℝ := 1 / (1 + Real.sqrt d)\n\n-- Full index `(A, A') × (B, B')`; the vector `|a b i j⟩` (tensor order `ABA'B'`)\n-- is the basis vector at `((a,i),(b,j))`. Bipartition `(AA') : (BB')`.\nabbrev sf_Idx (G : Type) := (Fin 2 × G) × (Fin 2 × G)\n\ndef sf_ket4 {G : Type} [DecidableEq G] (a b : Fin 2) (i j : G) : sf_Idx G → ℂ :=\n  sf_ket ((a, i), (b, j))\n\n-- `|z^+_{ij}⟩ = (|00ij⟩ + |11 j (i+j)⟩)/√2` (Eq. (z)).\nnoncomputable def sf_zplus (G : Type) [AddCommGroup G] [DecidableEq G] (i j : G) :\n    sf_Idx G → ℂ :=\n  ((Real.sqrt 2 : ℂ))⁻¹ • (sf_ket4 0 0 i j + sf_ket4 1 1 j (i + j))\n\n-- `|01⟩_{AB} ⊗ |s_m⟩_{A'B'}`.\nnoncomputable def sf_sKey (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    sf_Idx G → ℂ :=\n  fun x => if x.1.1 = 0 ∧ x.2.1 = 1 then sf_s G m (x.1.2, x.2.2) else 0\n\n-- The state `ρ_d` of Eq. (rho), with `d = |G|`:\n-- `ρ = p/d² ∑_{ij} |z^+_{ij}⟩⟨z^+_{ij}| + q/(2d) ∑_m (|01⟩⟨01| ⊗ |s_m⟩⟨s_m| + |10mm⟩⟨10mm|)`.\nnoncomputable def sf_rho (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (((sf_p (Fintype.card G) / (Fintype.card G : ℝ) ^ 2 : ℝ)) : ℂ) •\n      ∑ i, ∑ j, sf_proj (sf_zplus G i j) +\n  (((sf_q (Fintype.card G) / (2 * (Fintype.card G : ℝ)) : ℝ)) : ℂ) •\n      ∑ m, (sf_proj (sf_sKey G m) + sf_proj (sf_ket4 1 0 m m))\n\n-- Section 2: for `G = ℤ_d`, `d ≥ 2`, `ρ_d` is a PPT density matrix with\n-- spec_{>0}(ρ_d) = {p/d² [d²], q/(2d) [2d]}, spec_{>0}(ρ_d^Γ) = {p/(2d²) [2d²], q/d [d]},\n-- rank ρ_d = d² + 2d, rank ρ_d^Γ = 2d² + d, and ρ_d ≠ ρ_d^Γ.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d →\n    (sf_rho (ZMod d)).PosSemidef ∧\n    (sf_rho (ZMod d)).trace = 1 ∧\n    (sf_ptB (sf_rho (ZMod d))).PosSemidef ∧\n    (sf_rho (ZMod d)).charpoly =\n      X ^ (3 * d ^ 2 - 2 * d) *\n      (X - C (((sf_p d / (d : ℝ) ^ 2 : ℝ)) : ℂ)) ^ (d ^ 2) *\n      (X - C (((sf_q d / (2 * (d : ℝ)) : ℝ)) : ℂ)) ^ (2 * d) ∧\n    (sf_ptB (sf_rho (ZMod d))).charpoly =\n      X ^ (2 * d ^ 2 - d) *\n      (X - C (((sf_p d / (2 * (d : ℝ) ^ 2) : ℝ)) : ℂ)) ^ (2 * d ^ 2) *\n      (X - C (((sf_q d / (d : ℝ) : ℝ)) : ℂ)) ^ d ∧\n    (sf_rho (ZMod d)).rank = d ^ 2 + 2 * d ∧\n    (sf_ptB (sf_rho (ZMod d))).rank = 2 * d ^ 2 + d ∧\n    sf_ptB (sf_rho (ZMod d)) ≠ sf_rho (ZMod d)\n",
+   "target_sha256": "5d8e9c82485974c765fc0baf0cae5963cd9379722f52d9c7db947cad7253441f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d8e9c82485974c765fc0baf0cae5963cd9379722f52d9c7db947cad7253441f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:55:50.866196721Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Tensor order $ABA'B'$, $A,B$ qubits, $A',B'$ of dimension $d$ indexed by $\\mathbb Z_d$; bipartition $(AA'):(BB')$; $\\Gamma$ = transposition on both of Bob's factors $BB'$. $p=\\sqrt d/(1+\\sqrt d)$, $q=1/(1+\\sqrt d)$. $|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$. $|z^+_{ij}\\rangle=(|00ij\\rangle+|11\\,j\\,(i+j)\\rangle)/\\sqrt2$. $\\rho_d=\\frac p{d^2}\\sum_{i,j}|z^+_{ij}\\rangle\\langle z^+_{ij}|+\\frac q{2d}\\sum_m(|01\\rangle\\langle01|_{AB}\\otimes|s_m\\rangle\\langle s_m|+|10mm\\rangle\\langle10mm|)$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $\\rho_d$ is a $4d^2\\times4d^2$ complex matrix.",
+     "quantifiers": "For every $d\\ge2$, the listed properties of $\\rho_d$ hold.",
+     "assumptions": "$d\\ge2$.",
+     "conclusions": "$\\rho_d\\succeq0$, $\\operatorname{Tr}\\rho_d=1$, $\\rho_d^\\Gamma\\succeq0$ (PPT); positive spectrum of $\\rho_d$ is $p/d^2$ with multiplicity $d^2$ and $q/(2d)$ with multiplicity $2d$; positive spectrum of $\\rho_d^\\Gamma$ is $p/(2d^2)$ with multiplicity $2d^2$ and $q/d$ with multiplicity $d$; $\\operatorname{rank}\\rho_d=d^2+2d$, $\\operatorname{rank}\\rho_d^\\Gamma=2d^2+d$; $\\rho_d^\\Gamma\\neq\\rho_d$.",
+     "boundaries": "$d=2$ included (the note stresses non-invariance also at $d=2$). At $d=4$ the two positive eigenvalues of $\\rho_d$ coincide ($p/d^2=q/(2d)$); the multiset statement remains correct.",
+     "nonvacuity": "Hypothesis $d\\ge2$ is satisfiable (e.g. $d=3$); conclusions are concrete matrix facts.",
+     "why_useful": "Gives explicit bound entangled (PPT) states of the second family in every dimension, with the ranks of Eqs. (6),(7) of Pál et al.; combined with $F_Q=16p>8$ they are metrologically useful bound entangled states.",
+     "prerequisites": "Theorem 1 (the shield partial-transpose identity), orthonormality of $s_m$, bijectivity of $(i,j)\\mapsto(j,i+j)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Explicit cyclic second-family states are PPT with ranks d²+2d and 2d²+d",
+     "statement": "Let $d\\ge2$. Take qubits $A,B$ and $d$-dimensional systems $A',B'$ indexed by $\\mathbb Z_d$, in the tensor order $ABA'B'$, with the bipartition $(AA'):(BB')$. Let $\\Gamma$ be transposition on both $B$ and $B'$. Put $p=\\sqrt d/(1+\\sqrt d)$, $q=1/(1+\\sqrt d)$, $|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$ and $|z^{+}_{ij}\\rangle=(|00ij\\rangle+|11\\,j\\,(i+j)\\rangle)/\\sqrt2$. Define $\\rho_d=\\frac{p}{d^2}\\sum_{i,j}|z^+_{ij}\\rangle\\langle z^+_{ij}|+\\frac{q}{2d}\\sum_m\\big(|01\\rangle\\langle01|_{AB}\\otimes|s_m\\rangle\\langle s_m|+|10mm\\rangle\\langle10mm|\\big)$. Then $\\rho_d\\succeq0$, $\\operatorname{Tr}\\rho_d=1$ and $\\rho_d^\\Gamma\\succeq0$ (so $\\rho_d$ is PPT). The positive spectrum of $\\rho_d$ is $p/d^2$ with multiplicity $d^2$ and $q/(2d)$ with multiplicity $2d$. The positive spectrum of $\\rho_d^\\Gamma$ is $p/(2d^2)$ with multiplicity $2d^2$ and $q/d$ with multiplicity $d$. Hence $\\operatorname{rank}\\rho_d=d^2+2d$, $\\operatorname{rank}\\rho_d^\\Gamma=2d^2+d$, and $\\rho_d^\\Gamma\\ne\\rho_d$ (also for $d=2$).",
+     "motivation": "Pál et al. claimed second-family bound-entangled states exist in all dimensions. This gives them explicitly, with the rank pattern of the family. Combined with the quantum Fisher information $16p>8$, they are metrologically useful bound-entangled states.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It instantiates Eq. (50) of Pál, Tóth, Bene and Vértesi (2021) with the data of the note's Theorem 1.",
+     "contribution": "The proof uses the shield partial-transpose identity and the orthonormality of the $s_m$ and $t_m$ to read off the spectra of $\\rho_d$ and of $\\rho_d^\\Gamma$. It also uses the fact that $(i,j)\\mapsto(j,i+j)$ is a bijection. Positivity of $\\rho_d^\\Gamma$ then gives PPT, and counting the nonzero eigenvalues gives the two ranks. Since the ranks differ for every $d\\ge2$, the state is not invariant under partial transposition."
+    },
+    "zh": {
+     "title": "显式循环型第二族态是 PPT 态,秩分别为 d²+2d 与 2d²+d",
+     "statement": "设 $d\\ge2$。取量子比特 $A,B$ 与以 $\\mathbb Z_d$ 为指标的 $d$ 维系统 $A',B'$,张量顺序为 $ABA'B'$,二分为 $(AA'):(BB')$。$\\Gamma$ 表示对 $B$ 与 $B'$ 同时转置。令 $p=\\sqrt d/(1+\\sqrt d)$,$q=1/(1+\\sqrt d)$,$|s_m\\rangle=d^{-1/2}\\sum_i|i,m-i\\rangle$,$|z^{+}_{ij}\\rangle=(|00ij\\rangle+|11\\,j\\,(i+j)\\rangle)/\\sqrt2$。定义 $\\rho_d=\\frac{p}{d^2}\\sum_{i,j}|z^+_{ij}\\rangle\\langle z^+_{ij}|+\\frac{q}{2d}\\sum_m\\big(|01\\rangle\\langle01|_{AB}\\otimes|s_m\\rangle\\langle s_m|+|10mm\\rangle\\langle10mm|\\big)$。则 $\\rho_d\\succeq0$,$\\operatorname{Tr}\\rho_d=1$,且 $\\rho_d^\\Gamma\\succeq0$(即 $\\rho_d$ 为 PPT 态)。$\\rho_d$ 的正谱为:$p/d^2$(重数 $d^2$)与 $q/(2d)$(重数 $2d$)。$\\rho_d^\\Gamma$ 的正谱为:$p/(2d^2)$(重数 $2d^2$)与 $q/d$(重数 $d$)。因此 $\\operatorname{rank}\\rho_d=d^2+2d$,$\\operatorname{rank}\\rho_d^\\Gamma=2d^2+d$,且 $\\rho_d^\\Gamma\\ne\\rho_d$($d=2$ 时亦然)。",
+     "motivation": "Pál 等人断言第二族束缚纠缠态在所有维数下都存在。这里将其显式给出,并带有该族的秩结构。结合量子 Fisher 信息 $16p>8$,它们是具有计量用途的束缚纠缠态。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它用该笔记定理 1 的数据具体实现了 Pál、Tóth、Bene 和 Vértesi(2021)的式 (50)。",
+     "contribution": "证明利用屏蔽向量的部分转置恒等式以及 $s_m$、$t_m$ 的标准正交性,读出 $\\rho_d$ 与 $\\rho_d^\\Gamma$ 的谱,并用到 $(i,j)\\mapsto(j,i+j)$ 是双射这一事实。$\\rho_d^\\Gamma$ 的半正定性给出 PPT,数非零特征值即得两个秩。由于对每个 $d\\ge2$ 两个秩都不同,该态在部分转置下不是不变的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It needs the data of the first result and a careful spectral computation, but is still explicit linear algebra.",
+     "zh": "它依赖第一个结果的数据并需要细致的谱计算,但仍属于显式的线性代数。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-818e7fd7db9e7256a229c145"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The index type ((A,A'),(B,B')) puts |a b i j⟩ at ((a,i),(b,j)). So `sf_ket4 1 1 j (i+j)` is |11 j (i+j)⟩, `sf_sKey` is |01⟩_{AB}⊗|s_m⟩ on A'B', and `sf_ptB` on this product is exactly the transpose on BB' for the (AA'):(BB') cut. `sf_rho` has the coefficients p/d² and q/(2d) from Eq. (rho). Encoding the positive spectra as characteristic polynomials, with zero multiplicities 3d²-2d = 4d²-(d²+2d) and 2d²-d = 4d²-(2d²+d) (no ℕ truncation for d ≥ 2), gives the multisets exactly. The ranks, PSD of ρ and ρ^Γ, trace 1 and ρ^Γ ≠ ρ are all source conclusions in Section 2. The d = 4 eigenvalue coincidence is handled correctly by the multiset form. This is a proved result of the paper (abstract and coverage table), not an s-claim, so including it is appropriate."
+   },
+   "provenance": {
+    "whole_key": "43844053b4abff54a99ed3b9667e6418363d59aee94ff3d53f4f6025880e9b53",
+    "child_key": "00318300921379633fb89a7675bd4a1925dc878f73a5f4b5544b1086339ee3ad",
+    "whole_proposal_sha256": "f9d7679249ce72f306fc5821f8cd2d725e5d9ecc086ffa40c8e14bbc84af3cb6",
+    "whole_audit_sha256": "cb2e9f6fb6da01f96c1a102e020b731dea57dcb1d74bcad1059b5a9ffd4b0521",
+    "proposal_sha256": "c88e02bd8fb6156dfec4f16688cd3a6387e630a082fa9bf4a8e5e76abe4b5807",
+    "audit_sha256": "62ad5bf1c4ec391bdcd0fc3ba8be07aefdae2b8f59392a6cd706b6d2262a8020"
+   }
+  },
+  {
+   "id": "direct-7377ed3a67309d04d6625d02",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "42f6f0fa5a6ac9dfdb7b2cea268ffbc82829d6fd5a9f6231c949968822a3d5a2",
+    "bytes": 19344,
+    "locator": "quote_1: bytes 10478..10866 sha256 5118151ba2201cac4b86698c53c1525df318e153b5f7fd1ff674e2410487168a; quote_2: bytes 9829..9895 sha256 5bdd74666527e0b61d01083291701311974ce69146fda7b6f35433c3d863efd9"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Filter Topology\nopen scoped ComplexOrder\n\n-- Quantum Fisher information, spectral formula Eq. (FQ) of the note\n-- (Eq. (1) of Pál et al.), terms with `λ_α + λ_β = 0` omitted; computed in an\n-- orthonormal eigenbasis of `ρ`. Defined as `0` for non-Hermitian input (never used).\nnoncomputable def sf_qfi {n : Type} [Fintype n] [DecidableEq n]\n    (ρ H : Matrix n n ℂ) : ℝ :=\n  if hρ : ρ.IsHermitian then\n    2 * ∑ a : n, ∑ b : n,\n      if 0 < hρ.eigenvalues a + hρ.eigenvalues b then\n        (hρ.eigenvalues a - hρ.eigenvalues b) ^ 2 / (hρ.eigenvalues a + hρ.eigenvalues b) *\n          ‖inner ℂ (hρ.eigenvectorBasis a) (Matrix.toEuclideanLin H (hρ.eigenvectorBasis b))‖ ^ 2\n      else 0\n  else 0\n\n-- Separable state across the bipartition `α : β`: a finite convex combination\n-- of product density matrices.\ndef sf_Separable {α β : Type} [Fintype α] [Fintype β]\n    (σ : Matrix (α × β) (α × β) ℂ) : Prop :=\n  ∃ (n : ℕ) (w : Fin n → ℝ) (A : Fin n → Matrix α α ℂ) (B : Fin n → Matrix β β ℂ),\n    (∀ k, 0 ≤ w k) ∧ ∑ k, w k = 1 ∧\n    (∀ k, (A k).PosSemidef ∧ (A k).trace = 1) ∧\n    (∀ k, (B k).PosSemidef ∧ (B k).trace = 1) ∧\n    σ = ∑ k, ((w k : ℂ)) • Matrix.kronecker (A k) (B k)\n\n-- Rank-one projector `|v⟩⟨v|`.\ndef sf_proj {ι : Type} (v : ι → ℂ) : Matrix ι ι ℂ := fun x y => v x * star (v y)\n\n-- Computational basis vector `|x⟩`.\ndef sf_ket {ι : Type} [DecidableEq ι] (x : ι) : ι → ℂ := fun y => if y = x then 1 else 0\n\n-- `|s_m⟩ = d^{-1/2} ∑_i |i, m-i⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_s (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, m - i)\n\n-- `p = √d/(1+√d)`, `q = 1/(1+√d)` (Section 2).\nnoncomputable def sf_p (d : ℕ) : ℝ := Real.sqrt d / (1 + Real.sqrt d)\nnoncomputable def sf_q (d : ℕ) : ℝ := 1 / (1 + Real.sqrt d)\n\n-- Full index `(A, A') × (B, B')`; the vector `|a b i j⟩` (tensor order `ABA'B'`)\n-- is the basis vector at `((a,i),(b,j))`. Bipartition `(AA') : (BB')`.\nabbrev sf_Idx (G : Type) := (Fin 2 × G) × (Fin 2 × G)\n\ndef sf_ket4 {G : Type} [DecidableEq G] (a b : Fin 2) (i j : G) : sf_Idx G → ℂ :=\n  sf_ket ((a, i), (b, j))\n\n-- `|z^+_{ij}⟩ = (|00ij⟩ + |11 j (i+j)⟩)/√2` (Eq. (z)).\nnoncomputable def sf_zplus (G : Type) [AddCommGroup G] [DecidableEq G] (i j : G) :\n    sf_Idx G → ℂ :=\n  ((Real.sqrt 2 : ℂ))⁻¹ • (sf_ket4 0 0 i j + sf_ket4 1 1 j (i + j))\n\n-- `|01⟩_{AB} ⊗ |s_m⟩_{A'B'}`.\nnoncomputable def sf_sKey (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    sf_Idx G → ℂ :=\n  fun x => if x.1.1 = 0 ∧ x.2.1 = 1 then sf_s G m (x.1.2, x.2.2) else 0\n\n-- The state `ρ_d` of Eq. (rho), with `d = |G|`:\n-- `ρ = p/d² ∑_{ij} |z^+_{ij}⟩⟨z^+_{ij}| + q/(2d) ∑_m (|01⟩⟨01| ⊗ |s_m⟩⟨s_m| + |10mm⟩⟨10mm|)`.\nnoncomputable def sf_rho (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (((sf_p (Fintype.card G) / (Fintype.card G : ℝ) ^ 2 : ℝ)) : ℂ) •\n      ∑ i, ∑ j, sf_proj (sf_zplus G i j) +\n  (((sf_q (Fintype.card G) / (2 * (Fintype.card G : ℝ)) : ℝ)) : ℂ) •\n      ∑ m, (sf_proj (sf_sKey G m) + sf_proj (sf_ket4 1 0 m m))\n\n-- Pauli `Z = diag(1,-1)` eigenvalue on a qubit basis index.\ndef sf_z (a : Fin 2) : ℝ := if a = 0 then 1 else -1\n\n-- `H_c = (c₁ Z_A + c₂ Z_B) ⊗ I_{A'B'}`; the Hamiltonian `H` of Eq. (3) of Pál et al.\n-- is `H_{(1,1)}`.\nnoncomputable def sf_H (G : Type) [DecidableEq G] (c₁ c₂ : ℝ) :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  Matrix.diagonal fun x => ((c₁ * sf_z x.1.1 + c₂ * sf_z x.2.1 : ℝ) : ℂ)\n\n-- White-noise mixture `ρ_{d,v} = v ρ_d + (1-v) I_{4d²}/(4d²)` (Section 3).\nnoncomputable def sf_rhoNoisy (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G]\n    (v : ℝ) : Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (v : ℂ) • sf_rho G +\n    ((((1 - v) / (4 * (Fintype.card G : ℝ) ^ 2) : ℝ)) : ℂ) •\n      (1 : Matrix (sf_Idx G) (sf_Idx G) ℂ)\n\n-- Separable bound `F_Q^{sep}(H_c)`: supremum of `F_Q(σ, H_c)` over separable\n-- states `σ` across `(AA') : (BB')`.\nnoncomputable def sf_Fsep (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G]\n    (c₁ c₂ : ℝ) : ℝ :=\n  sSup {x : ℝ | ∃ σ : Matrix (sf_Idx G) (sf_Idx G) ℂ,\n    sf_Separable σ ∧ x = sf_qfi σ (sf_H G c₁ c₂)}\n\n-- Eq. (threshold): `v_*(d) = ((2p-1) + √((2p-1)² + 16p²)) / (8p²)`, `p = √d/(1+√d)`.\nnoncomputable def sf_vstar (d : ℕ) : ℝ :=\n  ((2 * sf_p d - 1) + Real.sqrt ((2 * sf_p d - 1) ^ 2 + 16 * sf_p d ^ 2)) / (8 * sf_p d ^ 2)\n\n-- Corollary (white-noise threshold): for `d ≥ 2` and `0 ≤ v ≤ 1`,\n-- `F_Q(ρ_{d,v}, H) > F_Q^{sep}(H)` iff `v > v_*(d)`; `0 < v_*(d) < 1`;\n-- `r_*(d) = 1 - v_*(d)` is strictly increasing in `d ≥ 2` and tends to `(7-√17)/8`.\ndef wishpool_target_prop : Prop :=\n  (∀ (d : ℕ) [NeZero d], 2 ≤ d →\n    (∀ v : ℝ, 0 ≤ v → v ≤ 1 →\n      (sf_Fsep (ZMod d) 1 1 < sf_qfi (sf_rhoNoisy (ZMod d) v) (sf_H (ZMod d) 1 1) ↔\n        sf_vstar d < v)) ∧\n    0 < sf_vstar d ∧ sf_vstar d < 1) ∧\n  (∀ d d' : ℕ, 2 ≤ d → d < d' → 1 - sf_vstar d < 1 - sf_vstar d') ∧\n  Tendsto (fun d : ℕ => 1 - sf_vstar d) atTop (𝓝 ((7 - Real.sqrt 17) / 8))\n",
+   "target_sha256": "cc8c206037e85663cf00992082202b999961242866bf61f6479856b2340a6b67",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cc8c206037e85663cf00992082202b999961242866bf61f6479856b2340a6b67",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:00.727806114Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\rho_d$ as in Eq. (rho) over $\\mathbb Z_d$ (see c2); $\\rho_{d,v}=v\\rho_d+(1-v)I_{4d^2}/(4d^2)$; $H=(Z_A\\otimes I_B+I_A\\otimes Z_B)\\otimes I_{A'B'}$, $Z=\\mathrm{diag}(1,-1)$; quantum Fisher information by the spectral formula $F_Q(\\rho,H)=2\\sum_{\\lambda_\\alpha+\\lambda_\\beta>0}\\frac{(\\lambda_\\alpha-\\lambda_\\beta)^2}{\\lambda_\\alpha+\\lambda_\\beta}|\\langle\\alpha|H|\\beta\\rangle|^2$ (Eq. (FQ)); the separable bound is $F_Q^{\\rm sep}(H)=\\sup\\{F_Q(\\sigma,H):\\sigma$ separable across $(AA'):(BB')\\}$ (shown in the note to equal 8). $p=\\sqrt d/(1+\\sqrt d)$, $v_*(d)=((2p-1)+\\sqrt{(2p-1)^2+16p^2})/(8p^2)$, $r_*(d)=1-v_*(d)$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $v\\in[0,1]$ real.",
+     "quantifiers": "For every $d\\ge2$ and every $v\\in[0,1]$: $F_Q(\\rho_{d,v},H)>F_Q^{\\rm sep}(H)\\iff v>v_*(d)$; for every $d\\ge2$: $0<v_*(d)<1$; for all $2\\le d<d'$: $r_*(d)<r_*(d')$; and $r_*(d)\\to(7-\\sqrt{17})/8$ as $d\\to\\infty$.",
+     "assumptions": "$d\\ge2$ integer, $0\\le v\\le1$.",
+     "conclusions": "The iff characterization, $0<v_*(d)<1$, strict increase of $r_*$ in $d$, and the limit $(7-\\sqrt{17})/8$.",
+     "boundaries": "$v=0$ (maximally mixed, below threshold) and $v=1$ (above threshold) included; at $v=v_*(d)$ the Fisher information equals the bound (strict inequality fails).",
+     "nonvacuity": "Hypotheses are satisfiable (any $d\\ge2$, $v\\in[0,1]$); both sides of the iff occur since $0<v_*<1$.",
+     "why_useful": "Quantifies the noise robustness of the metrological advantage of the explicit second-family states in every dimension (Eqs. (48)-(49) of Pál et al.), with the limiting tolerable white-noise fraction $(7-\\sqrt{17})/8$.",
+     "prerequisites": "The noisy Fisher-information formula Eq. (noise) $F_Q(\\rho_{d,v},H)=16v^2p^2/(vp+(1-v)/2)$, the separable bound 8, and c2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "White-noise threshold for metrological usefulness of the cyclic states",
+     "statement": "Let $d\\ge2$, $p=\\sqrt d/(1+\\sqrt d)$, and let $\\rho_d$ be the state of the previous result. For $0\\le v\\le1$ put $\\rho_{d,v}=v\\rho_d+(1-v)I_{4d^2}/(4d^2)$. Let $H=(Z_A\\otimes I_B+I_A\\otimes Z_B)\\otimes I_{A'B'}$ with $Z=\\mathrm{diag}(1,-1)$. Let $F_Q(\\rho,H)=2\\sum_{\\lambda_\\alpha+\\lambda_\\beta>0}\\frac{(\\lambda_\\alpha-\\lambda_\\beta)^2}{\\lambda_\\alpha+\\lambda_\\beta}|\\langle\\alpha|H|\\beta\\rangle|^2$ be the quantum Fisher information in an eigenbasis of $\\rho$. Let $F_Q^{\\rm sep}(H)$ be the supremum of $F_Q(\\sigma,H)$ over states $\\sigma$ separable across $(AA'):(BB')$. The note shows this supremum equals $8$. Define $v_*(d)=\\frac{(2p-1)+\\sqrt{(2p-1)^2+16p^2}}{8p^2}$ and $r_*(d)=1-v_*(d)$. Then: (i) $F_Q(\\rho_{d,v},H)>F_Q^{\\rm sep}(H)$ if and only if $v>v_*(d)$; (ii) $0<v_*(d)<1$; (iii) $r_*(d)$ is strictly increasing in $d$ for integers $d\\ge2$; (iv) $r_*(d)\\to(7-\\sqrt{17})/8$ as $d\\to\\infty$.",
+     "motivation": "Realistic states carry noise, so one asks how much white noise the metrological advantage of the bound-entangled states survives. This quantifies that tolerance in every dimension. It extends the noise analysis of Pál et al. (Eqs. (48)–(49), Observation 3).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends Eqs. (48)–(49) and Observation 3 of Pál, Tóth, Bene and Vértesi (2021) to the explicit states in all dimensions.",
+     "contribution": "The proof uses the noisy Fisher-information formula $F_Q(\\rho_{d,v},H)=16v^2p^2/(vp+(1-v)/2)$ and the separable bound $8$. It reduces the condition $F_Q>8$ to a quadratic inequality in $v$, whose positive root is $v_*(d)$. Monotonicity of $r_*$ in $d$ and its limit follow from the explicit dependence of $v_*$ on $p$, where $p\\to1$."
+    },
+    "zh": {
+     "title": "循环型态计量有用性的白噪声阈值",
+     "statement": "设 $d\\ge2$,$p=\\sqrt d/(1+\\sqrt d)$,$\\rho_d$ 为上一结果中的态。对 $0\\le v\\le1$,令 $\\rho_{d,v}=v\\rho_d+(1-v)I_{4d^2}/(4d^2)$。令 $H=(Z_A\\otimes I_B+I_A\\otimes Z_B)\\otimes I_{A'B'}$,$Z=\\mathrm{diag}(1,-1)$。量子 Fisher 信息 $F_Q(\\rho,H)=2\\sum_{\\lambda_\\alpha+\\lambda_\\beta>0}\\frac{(\\lambda_\\alpha-\\lambda_\\beta)^2}{\\lambda_\\alpha+\\lambda_\\beta}|\\langle\\alpha|H|\\beta\\rangle|^2$ 在 $\\rho$ 的本征基下计算。$F_Q^{\\rm sep}(H)$ 为 $F_Q(\\sigma,H)$ 在关于 $(AA'):(BB')$ 可分的态 $\\sigma$ 上的上确界,笔记证明其等于 $8$。定义 $v_*(d)=\\frac{(2p-1)+\\sqrt{(2p-1)^2+16p^2}}{8p^2}$,$r_*(d)=1-v_*(d)$。则:(i) $F_Q(\\rho_{d,v},H)>F_Q^{\\rm sep}(H)$ 当且仅当 $v>v_*(d)$;(ii) $0<v_*(d)<1$;(iii) 对整数 $d\\ge2$,$r_*(d)$ 关于 $d$ 严格递增;(iv) 当 $d\\to\\infty$ 时 $r_*(d)\\to(7-\\sqrt{17})/8$。",
+     "motivation": "实际的态总带有噪声,因此需要问束缚纠缠态的计量优势能承受多少白噪声。本结果在每个维数下量化了这一容忍度,并推广了 Pál 等人的噪声分析(式 (48)–(49) 与观察 3)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它把 Pál、Tóth、Bene 和 Vértesi(2021)的式 (48)–(49) 与观察 3 推广到所有维数下的显式态。",
+     "contribution": "证明使用含噪 Fisher 信息公式 $F_Q(\\rho_{d,v},H)=16v^2p^2/(vp+(1-v)/2)$ 与可分界 $8$,把条件 $F_Q>8$ 化为关于 $v$ 的二次不等式,其正根即 $v_*(d)$。$r_*$ 关于 $d$ 的单调性及其极限来自 $v_*$ 对 $p$ 的显式依赖,其中 $p\\to1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is elementary calculus once the noisy Fisher-information formula is available, but it requires the state and the separable bound.",
+     "zh": "一旦有了含噪 Fisher 信息公式,它就是初等微积分,但需要前面的态与可分界。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b489ba628df36db32a03041d"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-85fb43efd6bd0be9478af51f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`sf_qfi` is the spectral formula Eq. (FQ) in an orthonormal eigenbasis, restricted to λα+λβ>0, and is basis-independent. The separable bound is defined as the genuine sSup over finite convex mixtures of product density matrices across (AA'):(BB'), rather than hard-coded as 8; the set is bounded, so sSup is the true supremum. `sf_rhoNoisy` is v ρ_d + (1-v) I/(4d²), and `sf_vstar` matches Eq. (threshold) verbatim. The iff for v ∈ [0,1], the bounds 0 < v_* < 1, monotonicity and the limit (7-√17)/8 over ℕ (values for d<2 do not affect the limit) are exactly Corollary s2."
+   },
+   "provenance": {
+    "whole_key": "43844053b4abff54a99ed3b9667e6418363d59aee94ff3d53f4f6025880e9b53",
+    "child_key": "89f15c8816dff51426c97b822b8bb301cea5aab61b02129c76f5af59a5e69901",
+    "whole_proposal_sha256": "f9d7679249ce72f306fc5821f8cd2d725e5d9ecc086ffa40c8e14bbc84af3cb6",
+    "whole_audit_sha256": "cb2e9f6fb6da01f96c1a102e020b731dea57dcb1d74bcad1059b5a9ffd4b0521",
+    "proposal_sha256": "c64eac3ce63b0616ba4b7254f02112ed0f3dc63396322470d684ac82cfe69d97",
+    "audit_sha256": "62faeaeaf7040801ccc7f028d5021a3a7a233d388330bdd6d69fb5a7a5a29c4f"
+   }
+  },
+  {
+   "id": "direct-85fb43efd6bd0be9478af51f",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "42f6f0fa5a6ac9dfdb7b2cea268ffbc82829d6fd5a9f6231c949968822a3d5a2",
+    "bytes": 19344,
+    "locator": "quote_1: bytes 11450..11968 sha256 f886fb18c14425b01a5b47a7c0ba5ec92e6becf62d223d8262cccc43123545e7"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n-- Quantum Fisher information, spectral formula Eq. (FQ) of the note\n-- (Eq. (1) of Pál et al.), terms with `λ_α + λ_β = 0` omitted; computed in an\n-- orthonormal eigenbasis of `ρ`. Defined as `0` for non-Hermitian input (never used).\nnoncomputable def sf_qfi {n : Type} [Fintype n] [DecidableEq n]\n    (ρ H : Matrix n n ℂ) : ℝ :=\n  if hρ : ρ.IsHermitian then\n    2 * ∑ a : n, ∑ b : n,\n      if 0 < hρ.eigenvalues a + hρ.eigenvalues b then\n        (hρ.eigenvalues a - hρ.eigenvalues b) ^ 2 / (hρ.eigenvalues a + hρ.eigenvalues b) *\n          ‖inner ℂ (hρ.eigenvectorBasis a) (Matrix.toEuclideanLin H (hρ.eigenvectorBasis b))‖ ^ 2\n      else 0\n  else 0\n\n-- Variance `Var_ρ H = Tr(ρH²) - Tr(ρH)²` (real parts; both traces are real here).\nnoncomputable def sf_variance {n : Type} [Fintype n] (ρ H : Matrix n n ℂ) : ℝ :=\n  (ρ * H * H).trace.re - ((ρ * H).trace.re) ^ 2\n\n-- Separable state across the bipartition `α : β`: a finite convex combination\n-- of product density matrices.\ndef sf_Separable {α β : Type} [Fintype α] [Fintype β]\n    (σ : Matrix (α × β) (α × β) ℂ) : Prop :=\n  ∃ (n : ℕ) (w : Fin n → ℝ) (A : Fin n → Matrix α α ℂ) (B : Fin n → Matrix β β ℂ),\n    (∀ k, 0 ≤ w k) ∧ ∑ k, w k = 1 ∧\n    (∀ k, (A k).PosSemidef ∧ (A k).trace = 1) ∧\n    (∀ k, (B k).PosSemidef ∧ (B k).trace = 1) ∧\n    σ = ∑ k, ((w k : ℂ)) • Matrix.kronecker (A k) (B k)\n\n-- Rank-one projector `|v⟩⟨v|`.\ndef sf_proj {ι : Type} (v : ι → ℂ) : Matrix ι ι ℂ := fun x y => v x * star (v y)\n\n-- Computational basis vector `|x⟩`.\ndef sf_ket {ι : Type} [DecidableEq ι] (x : ι) : ι → ℂ := fun y => if y = x then 1 else 0\n\n-- `|s_m⟩ = d^{-1/2} ∑_i |i, m-i⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_s (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, m - i)\n\n-- `p = √d/(1+√d)`, `q = 1/(1+√d)` (Section 2).\nnoncomputable def sf_p (d : ℕ) : ℝ := Real.sqrt d / (1 + Real.sqrt d)\nnoncomputable def sf_q (d : ℕ) : ℝ := 1 / (1 + Real.sqrt d)\n\n-- Full index `(A, A') × (B, B')`; the vector `|a b i j⟩` (tensor order `ABA'B'`)\n-- is the basis vector at `((a,i),(b,j))`. Bipartition `(AA') : (BB')`.\nabbrev sf_Idx (G : Type) := (Fin 2 × G) × (Fin 2 × G)\n\ndef sf_ket4 {G : Type} [DecidableEq G] (a b : Fin 2) (i j : G) : sf_Idx G → ℂ :=\n  sf_ket ((a, i), (b, j))\n\n-- `|z^+_{ij}⟩ = (|00ij⟩ + |11 j (i+j)⟩)/√2` (Eq. (z)).\nnoncomputable def sf_zplus (G : Type) [AddCommGroup G] [DecidableEq G] (i j : G) :\n    sf_Idx G → ℂ :=\n  ((Real.sqrt 2 : ℂ))⁻¹ • (sf_ket4 0 0 i j + sf_ket4 1 1 j (i + j))\n\n-- `|01⟩_{AB} ⊗ |s_m⟩_{A'B'}`.\nnoncomputable def sf_sKey (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    sf_Idx G → ℂ :=\n  fun x => if x.1.1 = 0 ∧ x.2.1 = 1 then sf_s G m (x.1.2, x.2.2) else 0\n\n-- The state `ρ_d` of Eq. (rho), with `d = |G|`:\n-- `ρ = p/d² ∑_{ij} |z^+_{ij}⟩⟨z^+_{ij}| + q/(2d) ∑_m (|01⟩⟨01| ⊗ |s_m⟩⟨s_m| + |10mm⟩⟨10mm|)`.\nnoncomputable def sf_rho (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (((sf_p (Fintype.card G) / (Fintype.card G : ℝ) ^ 2 : ℝ)) : ℂ) •\n      ∑ i, ∑ j, sf_proj (sf_zplus G i j) +\n  (((sf_q (Fintype.card G) / (2 * (Fintype.card G : ℝ)) : ℝ)) : ℂ) •\n      ∑ m, (sf_proj (sf_sKey G m) + sf_proj (sf_ket4 1 0 m m))\n\n-- Pauli `Z = diag(1,-1)` eigenvalue on a qubit basis index.\ndef sf_z (a : Fin 2) : ℝ := if a = 0 then 1 else -1\n\n-- `H_c = (c₁ Z_A + c₂ Z_B) ⊗ I_{A'B'}`; the Hamiltonian `H` of Eq. (3) of Pál et al.\n-- is `H_{(1,1)}`.\nnoncomputable def sf_H (G : Type) [DecidableEq G] (c₁ c₂ : ℝ) :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  Matrix.diagonal fun x => ((c₁ * sf_z x.1.1 + c₂ * sf_z x.2.1 : ℝ) : ℂ)\n\n-- White-noise mixture `ρ_{d,v} = v ρ_d + (1-v) I_{4d²}/(4d²)` (Section 3).\nnoncomputable def sf_rhoNoisy (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G]\n    (v : ℝ) : Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (v : ℂ) • sf_rho G +\n    ((((1 - v) / (4 * (Fintype.card G : ℝ) ^ 2) : ℝ)) : ℂ) •\n      (1 : Matrix (sf_Idx G) (sf_Idx G) ℂ)\n\n-- Separable bound `F_Q^{sep}(H_c)`: supremum of `F_Q(σ, H_c)` over separable\n-- states `σ` across `(AA') : (BB')`.\nnoncomputable def sf_Fsep (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G]\n    (c₁ c₂ : ℝ) : ℝ :=\n  sSup {x : ℝ | ∃ σ : Matrix (sf_Idx G) (sf_Idx G) ℂ,\n    sf_Separable σ ∧ x = sf_qfi σ (sf_H G c₁ c₂)}\n\n-- Corollary (two local weights), for `ρ_d` over `ℤ_d`, `d ≥ 2`, and real `c₁, c₂`\n-- not both zero; `g_c = F_Q(ρ_d, H_c) / F_Q^{sep}(H_c)`.\ndef wishpool_target_prop : Prop :=\n  ∀ (d : ℕ) [NeZero d], 2 ≤ d → ∀ c₁ c₂ : ℝ, (c₁ ≠ 0 ∨ c₂ ≠ 0) →\n    sf_qfi (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂) = 4 * sf_p d * (c₁ + c₂) ^ 2 ∧\n    sf_Fsep (ZMod d) c₁ c₂ = 4 * (c₁ ^ 2 + c₂ ^ 2) ∧\n    sf_qfi (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂) / sf_Fsep (ZMod d) c₁ c₂ =\n      sf_p d * (c₁ + c₂) ^ 2 / (c₁ ^ 2 + c₂ ^ 2) ∧\n    sf_p d * (c₁ + c₂) ^ 2 / (c₁ ^ 2 + c₂ ^ 2) ≤ 2 * sf_p d ∧\n    4 * sf_variance (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂)\n        - sf_qfi (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂) = 4 * sf_q d * (c₁ - c₂) ^ 2 ∧\n    (sf_p d * (c₁ + c₂) ^ 2 / (c₁ ^ 2 + c₂ ^ 2) = 2 * sf_p d ↔ c₁ = c₂) ∧\n    (4 * sf_variance (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂)\n        = sf_qfi (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂) ↔ c₁ = c₂) ∧\n    ∀ v : ℝ, 0 ≤ v → v ≤ 1 →\n      sf_qfi (sf_rhoNoisy (ZMod d) v) (sf_H (ZMod d) c₁ c₂) =\n        2 * sf_p d * v ^ 2 / (1 + (2 * sf_p d - 1) * v) *\n          sf_qfi (sf_rho (ZMod d)) (sf_H (ZMod d) c₁ c₂)\n",
+   "target_sha256": "8bf80c6199a54c1fab52dbe8c481cdd436ffda0a0d8907ceab51ff758819a4a1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8bf80c6199a54c1fab52dbe8c481cdd436ffda0a0d8907ceab51ff758819a4a1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:10.362364069Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\rho_d$, $\\rho_{d,v}$, $p,q$, $F_Q$ (spectral formula Eq. (FQ)) as in c2/c3. $H_c=(c_1Z_A+c_2Z_B)\\otimes I_{A'B'}$. $F_Q^{\\rm sep}(H_c)=\\sup$ of $F_Q(\\sigma,H_c)$ over states $\\sigma$ separable across $(AA'):(BB')$. Gain $g_c(\\rho_d)=F_Q(\\rho_d,H_c)/F_Q^{\\rm sep}(H_c)$. $\\operatorname{Var}_\\rho H=\\operatorname{Tr}(\\rho H^2)-(\\operatorname{Tr}\\rho H)^2$.",
+     "domains": "$d\\in\\mathbb N$, $d\\ge2$; $c_1,c_2\\in\\mathbb R$; $v\\in[0,1]$.",
+     "quantifiers": "For every $d\\ge2$ and all real $c_1,c_2$ not both zero: the four displayed identities/inequality, the two equality characterizations, and for every $v\\in[0,1]$ the noisy formula.",
+     "assumptions": "$d\\ge2$; $(c_1,c_2)\\neq(0,0)$; $0\\le v\\le1$ for the noisy formula.",
+     "conclusions": "$F_Q(\\rho_d,H_c)=4p(c_1+c_2)^2$; $F_Q^{\\rm sep}(H_c)=4(c_1^2+c_2^2)$; $g_c=p(c_1+c_2)^2/(c_1^2+c_2^2)\\le2p$; $4\\operatorname{Var}_{\\rho_d}H_c-F_Q(\\rho_d,H_c)=4q(c_1-c_2)^2$; $g_c=2p\\iff c_1=c_2$; $4\\operatorname{Var}=F_Q\\iff c_1=c_2$; $F_Q(\\rho_{d,v},H_c)=\\frac{2pv^2}{1+(2p-1)v}F_Q(\\rho_d,H_c)$.",
+     "boundaries": "$c_1=c_2$ (equality case) and $c_1=-c_2$ ($F_Q=0$) are included; $c_1=c_2=0$ excluded. $v=0$ included (denominator $1>0$).",
+     "nonvacuity": "E.g. $d=2$, $c_1=c_2=1$ (the Hamiltonian of Pál et al.).",
+     "why_useful": "Shows the equal-weight Hamiltonian is optimal among $H_c$ for these states (Section VI, Eq. (80) of Pál et al.), with exact gap formulas in every dimension.",
+     "prerequisites": "Spectral decomposition of $\\rho_d$ (c2), the product-state variance bound and convexity of $F_Q$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Fisher information, separable bound, gain and variance for two local weights",
+     "statement": "Let $d\\ge2$, with $\\rho_d$, $\\rho_{d,v}$, $p$, $q$ and $F_Q$ as before. For real $c_1,c_2$ not both zero, let $H_c=(c_1Z_A+c_2Z_B)\\otimes I_{A'B'}$. Let $F_Q^{\\rm sep}(H_c)$ be the supremum of $F_Q(\\sigma,H_c)$ over states separable across $(AA'):(BB')$, and let $g_c(\\rho_d)=F_Q(\\rho_d,H_c)/F_Q^{\\rm sep}(H_c)$. Then $F_Q(\\rho_d,H_c)=4p(c_1+c_2)^2$; $F_Q^{\\rm sep}(H_c)=4(c_1^2+c_2^2)$; $g_c(\\rho_d)=p\\frac{(c_1+c_2)^2}{c_1^2+c_2^2}\\le2p$; and $4\\operatorname{Var}_{\\rho_d}H_c-F_Q(\\rho_d,H_c)=4q(c_1-c_2)^2$, where $\\operatorname{Var}_\\rho H=\\operatorname{Tr}(\\rho H^2)-(\\operatorname{Tr}\\rho H)^2$. Equality $g_c=2p$ holds exactly when $c_1=c_2$, and so does saturation $4\\operatorname{Var}=F_Q$. For every $v\\in[0,1]$, $F_Q(\\rho_{d,v},H_c)=\\frac{2pv^2}{1+(2p-1)v}F_Q(\\rho_d,H_c)$.",
+     "motivation": "Pál et al. use the equal-weight Hamiltonian (Section VI). This asks how the Fisher information and the advantage over separable states depend on unequal local weights, and shows that equal weights are optimal among these Hamiltonians. It also gives exact gap formulas in every dimension.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It extends the equal-versus-unequal weight comparison of Section VI of Pál, Tóth, Bene and Vértesi (2021).",
+     "contribution": "The proof uses the spectral decomposition of $\\rho_d$ from the previous results to compute $F_Q$ and the variance exactly for $H_c$. For the separable bound it uses the product-state variance bound together with convexity of $F_Q$. The formulas for the gain and the variance gap, and their equality cases, then follow by algebra. The noisy formula follows from the same spectral data with the white-noise mixture."
+    },
+    "zh": {
+     "title": "两个局域权重下的 Fisher 信息、可分界、增益与方差",
+     "statement": "设 $d\\ge2$,$\\rho_d$、$\\rho_{d,v}$、$p$、$q$、$F_Q$ 同前。对不全为零的实数 $c_1,c_2$,令 $H_c=(c_1Z_A+c_2Z_B)\\otimes I_{A'B'}$。$F_Q^{\\rm sep}(H_c)$ 为 $F_Q(\\sigma,H_c)$ 在关于 $(AA'):(BB')$ 可分的态上的上确界,$g_c(\\rho_d)=F_Q(\\rho_d,H_c)/F_Q^{\\rm sep}(H_c)$。则 $F_Q(\\rho_d,H_c)=4p(c_1+c_2)^2$;$F_Q^{\\rm sep}(H_c)=4(c_1^2+c_2^2)$;$g_c(\\rho_d)=p\\frac{(c_1+c_2)^2}{c_1^2+c_2^2}\\le2p$;并且 $4\\operatorname{Var}_{\\rho_d}H_c-F_Q(\\rho_d,H_c)=4q(c_1-c_2)^2$,其中 $\\operatorname{Var}_\\rho H=\\operatorname{Tr}(\\rho H^2)-(\\operatorname{Tr}\\rho H)^2$。等式 $g_c=2p$ 成立当且仅当 $c_1=c_2$,饱和 $4\\operatorname{Var}=F_Q$ 也当且仅当 $c_1=c_2$。对每个 $v\\in[0,1]$,$F_Q(\\rho_{d,v},H_c)=\\frac{2pv^2}{1+(2p-1)v}F_Q(\\rho_d,H_c)$。",
+     "motivation": "Pál 等人使用等权重哈密顿量(第 VI 节)。这里考察 Fisher 信息及其相对可分态的优势如何依赖不等的局域权重,并说明在这类哈密顿量中等权重是最优的。同时给出每个维数下的精确差距公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它推广了 Pál、Tóth、Bene 和 Vértesi(2021)第 VI 节中等权重与不等权重的比较。",
+     "contribution": "证明利用前述结果中 $\\rho_d$ 的谱分解,对 $H_c$ 精确计算 $F_Q$ 与方差;可分界则使用乘积态方差界与 $F_Q$ 的凸性。增益、方差差距的公式及其取等情形随后由代数运算得出。含噪公式由同一谱数据与白噪声混合得到。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a computation with explicit formulas, but it needs the spectral structure of the state and the separable-bound argument.",
+     "zh": "这是带显式公式的计算,但需要态的谱结构以及可分界的论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b489ba628df36db32a03041d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`sf_H c₁ c₂` is the diagonal matrix c₁Z_A + c₂Z_B on the qubit indices x.1.1 (A) and x.2.1 (B), tensored with the identity on A'B'. The four displayed formulas, both equality characterizations and the noisy formula are each stated, under the source hypotheses d ≥ 2 and (c₁,c₂) ≠ (0,0), with v ∈ [0,1] where ρ_{d,v} is defined. The variance is Tr(ρH²) - Tr(ρH)² via real parts, which is correct for Hermitian ρ and H. F_Q^sep is again a genuine supremum over separable states, so the second formula is a real claim rather than a definition. The case c₁ = c₂ = 1 also covers the paper's headline F_Q(ρ_d,H) = 16p and separable bound 8."
+   },
+   "provenance": {
+    "whole_key": "43844053b4abff54a99ed3b9667e6418363d59aee94ff3d53f4f6025880e9b53",
+    "child_key": "06f0394ddd4299a9e58306492054acf80c6b9e0521ca26b3756123d977be53eb",
+    "whole_proposal_sha256": "f9d7679249ce72f306fc5821f8cd2d725e5d9ecc086ffa40c8e14bbc84af3cb6",
+    "whole_audit_sha256": "cb2e9f6fb6da01f96c1a102e020b731dea57dcb1d74bcad1059b5a9ffd4b0521",
+    "proposal_sha256": "5a0d03b7bbe07384e0703bce7cf7986d1ba2fc62062bcbdb9231aeaea30f69f4",
+    "audit_sha256": "6d9d2ae843f799ecb27700f31f80f2472aeb56847839d9e680082c89fe48d227"
+   }
+  },
+  {
+   "id": "direct-c911b708682d0490b881fb73",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "42f6f0fa5a6ac9dfdb7b2cea268ffbc82829d6fd5a9f6231c949968822a3d5a2",
+    "bytes": 19344,
+    "locator": "quote_1: bytes 12809..13227 sha256 4426370e176916bba63c5ee7136845d3064489bb70319371ea0bc523ffd1fee7"
+   },
+   "lean": "import Mathlib\n\nopen Matrix Polynomial\nopen scoped ComplexOrder\n\n-- Quantum Fisher information, spectral formula Eq. (FQ) of the note\n-- (Eq. (1) of Pál et al.), terms with `λ_α + λ_β = 0` omitted; computed in an\n-- orthonormal eigenbasis of `ρ`. Defined as `0` for non-Hermitian input (never used).\nnoncomputable def sf_qfi {n : Type} [Fintype n] [DecidableEq n]\n    (ρ H : Matrix n n ℂ) : ℝ :=\n  if hρ : ρ.IsHermitian then\n    2 * ∑ a : n, ∑ b : n,\n      if 0 < hρ.eigenvalues a + hρ.eigenvalues b then\n        (hρ.eigenvalues a - hρ.eigenvalues b) ^ 2 / (hρ.eigenvalues a + hρ.eigenvalues b) *\n          ‖inner ℂ (hρ.eigenvectorBasis a) (Matrix.toEuclideanLin H (hρ.eigenvectorBasis b))‖ ^ 2\n      else 0\n  else 0\n\n-- Variance `Var_ρ H = Tr(ρH²) - Tr(ρH)²` (real parts; both traces are real here).\nnoncomputable def sf_variance {n : Type} [Fintype n] (ρ H : Matrix n n ℂ) : ℝ :=\n  (ρ * H * H).trace.re - ((ρ * H).trace.re) ^ 2\n\n-- Separable state across the bipartition `α : β`: a finite convex combination\n-- of product density matrices.\ndef sf_Separable {α β : Type} [Fintype α] [Fintype β]\n    (σ : Matrix (α × β) (α × β) ℂ) : Prop :=\n  ∃ (n : ℕ) (w : Fin n → ℝ) (A : Fin n → Matrix α α ℂ) (B : Fin n → Matrix β β ℂ),\n    (∀ k, 0 ≤ w k) ∧ ∑ k, w k = 1 ∧\n    (∀ k, (A k).PosSemidef ∧ (A k).trace = 1) ∧\n    (∀ k, (B k).PosSemidef ∧ (B k).trace = 1) ∧\n    σ = ∑ k, ((w k : ℂ)) • Matrix.kronecker (A k) (B k)\n\n-- Partial transpose on the second tensor factor (note, before Theorem 1):\n-- `(|x₁,x₂⟩⟨y₁,y₂|)^Γ = |x₁,y₂⟩⟨y₁,x₂|`.\ndef sf_ptB {α β : Type} (M : Matrix (α × β) (α × β) ℂ) : Matrix (α × β) (α × β) ℂ :=\n  fun x y => M (x.1, y.2) (y.1, x.2)\n\n-- Rank-one projector `|v⟩⟨v|`.\ndef sf_proj {ι : Type} (v : ι → ℂ) : Matrix ι ι ℂ := fun x y => v x * star (v y)\n\n-- Orthonormality of a family of vectors in `ℂ^ι` (standard inner product `⟨a|b⟩`).\ndef sf_Orthonormal {κ ι : Type} [DecidableEq κ] [Fintype ι] (v : κ → ι → ℂ) : Prop :=\n  ∀ a b, star (v a) ⬝ᵥ v b = if a = b then 1 else 0\n\n-- Computational basis vector `|x⟩`.\ndef sf_ket {ι : Type} [DecidableEq ι] (x : ι) : ι → ℂ := fun y => if y = x then 1 else 0\n\n-- Translation matrices `Q^k_{ij} = 1_{j = i + k}` (Eq. (data)).\ndef sf_Q (G : Type) [AddCommGroup G] [DecidableEq G] (k : G) : Matrix G G ℝ :=\n  fun i j => if j = i + k then 1 else 0\n\n-- `|q̄_m⟩ = |m,m⟩` (Eq. (shield)).\ndef sf_qbar (G : Type) [DecidableEq G] (m : G) : G × G → ℂ := sf_ket (m, m)\n\n-- `|q_{ij}⟩ = ∑_k Q^k_{ij} |k,k⟩` (proof of Theorem 1).\ndef sf_qvec (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (i j : G) : G × G → ℂ :=\n  ∑ k, ((sf_Q G k i j : ℝ) : ℂ) • sf_ket (k, k)\n\n-- `μ_{ij} = j - i` (Eq. (data)).\ndef sf_mu {G : Type} [AddCommGroup G] (i j : G) : G := j - i\n\n-- `S_{ij} = 1` (Eq. (data)).\ndef sf_S {G : Type} (_i _j : G) : ℝ := 1\n\n-- `N_m` = size of the fiber `{(i,j) : μ_{ij} = m}` (proof of Theorem 1).\ndef sf_N (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) : ℕ :=\n  (Finset.univ.filter (fun x : G × G => sf_mu x.1 x.2 = m)).card\n\n-- `|t_m⟩ = d^{-1/2} ∑_i |i, i+m⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_t (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, i + m)\n\n-- `|s_m⟩ = d^{-1/2} ∑_i |i, m-i⟩` (Eq. (shield)), `d = |G|`.\nnoncomputable def sf_s (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    G × G → ℂ :=\n  ((Real.sqrt (Fintype.card G) : ℂ))⁻¹ • ∑ i, sf_ket (i, m - i)\n\n-- `p = √d/(1+√d)`, `q = 1/(1+√d)` (Section 2).\nnoncomputable def sf_p (d : ℕ) : ℝ := Real.sqrt d / (1 + Real.sqrt d)\nnoncomputable def sf_q (d : ℕ) : ℝ := 1 / (1 + Real.sqrt d)\n\n-- Full index `(A, A') × (B, B')`; the vector `|a b i j⟩` (tensor order `ABA'B'`)\n-- is the basis vector at `((a,i),(b,j))`. Bipartition `(AA') : (BB')`.\nabbrev sf_Idx (G : Type) := (Fin 2 × G) × (Fin 2 × G)\n\ndef sf_ket4 {G : Type} [DecidableEq G] (a b : Fin 2) (i j : G) : sf_Idx G → ℂ :=\n  sf_ket ((a, i), (b, j))\n\n-- `|z^+_{ij}⟩ = (|00ij⟩ + |11 j (i+j)⟩)/√2` (Eq. (z)).\nnoncomputable def sf_zplus (G : Type) [AddCommGroup G] [DecidableEq G] (i j : G) :\n    sf_Idx G → ℂ :=\n  ((Real.sqrt 2 : ℂ))⁻¹ • (sf_ket4 0 0 i j + sf_ket4 1 1 j (i + j))\n\n-- `|01⟩_{AB} ⊗ |s_m⟩_{A'B'}`.\nnoncomputable def sf_sKey (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] (m : G) :\n    sf_Idx G → ℂ :=\n  fun x => if x.1.1 = 0 ∧ x.2.1 = 1 then sf_s G m (x.1.2, x.2.2) else 0\n\n-- The state `ρ_d` of Eq. (rho), with `d = |G|`:\n-- `ρ = p/d² ∑_{ij} |z^+_{ij}⟩⟨z^+_{ij}| + q/(2d) ∑_m (|01⟩⟨01| ⊗ |s_m⟩⟨s_m| + |10mm⟩⟨10mm|)`.\nnoncomputable def sf_rho (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G] :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  (((sf_p (Fintype.card G) / (Fintype.card G : ℝ) ^ 2 : ℝ)) : ℂ) •\n      ∑ i, ∑ j, sf_proj (sf_zplus G i j) +\n  (((sf_q (Fintype.card G) / (2 * (Fintype.card G : ℝ)) : ℝ)) : ℂ) •\n      ∑ m, (sf_proj (sf_sKey G m) + sf_proj (sf_ket4 1 0 m m))\n\n-- Pauli `Z = diag(1,-1)` eigenvalue on a qubit basis index.\ndef sf_z (a : Fin 2) : ℝ := if a = 0 then 1 else -1\n\n-- `H_c = (c₁ Z_A + c₂ Z_B) ⊗ I_{A'B'}`; the Hamiltonian `H` of Eq. (3) of Pál et al.\n-- is `H_{(1,1)}`.\nnoncomputable def sf_H (G : Type) [DecidableEq G] (c₁ c₂ : ℝ) :\n    Matrix (sf_Idx G) (sf_Idx G) ℂ :=\n  Matrix.diagonal fun x => ((c₁ * sf_z x.1.1 + c₂ * sf_z x.2.1 : ℝ) : ℂ)\n\n-- Corollary (abelian groups): every finite abelian group `G` of order `d ≥ 2`.\n-- (i) Theorem 1 conditions with `ℤ_d` replaced by `G`;\n-- (ii) the conclusions for the state of Eqs. (z)-(rho): positivity, unit trace, PPT,\n--      spectra (as characteristic polynomials), ranks, `F_Q(ρ,H) = 16p = 4 Var_ρ H`;\n-- (iii) `P_s/d`, `P_t/d` separable across `A' : B'`;\n-- (iv) `P_t^{Γ_{B'}} = P_t ↔ ∀ g, 2g = 0`, and then `s_m = t_m`.\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [AddCommGroup G] [Fintype G] [DecidableEq G], 2 ≤ Fintype.card G →\n    -- (i)\n    ((∀ k : G, (sf_Q G k)ᵀ * sf_Q G k = 1) ∧\n      sf_Orthonormal (sf_qbar G) ∧\n      (∀ i j : G, sf_qvec G i j = ((sf_S i j : ℝ) : ℂ) • sf_qbar G (sf_mu i j)) ∧\n      (∀ m : G, sf_N G m = Fintype.card G) ∧\n      (∀ i j : G, sf_S i j ^ 2 = (Fintype.card G : ℝ) / (sf_N G (sf_mu i j) : ℝ)) ∧\n      sf_Orthonormal (sf_t G) ∧\n      sf_Orthonormal (sf_s G) ∧\n      sf_ptB (∑ m, sf_proj (sf_s G m)) = ∑ m, sf_proj (sf_t G m)) ∧\n    -- (ii)\n    ((sf_rho G).PosSemidef ∧\n      (sf_rho G).trace = 1 ∧\n      (sf_ptB (sf_rho G)).PosSemidef ∧\n      (sf_rho G).charpoly =\n        X ^ (3 * Fintype.card G ^ 2 - 2 * Fintype.card G) *\n        (X - C (((sf_p (Fintype.card G) / (Fintype.card G : ℝ) ^ 2 : ℝ)) : ℂ))\n          ^ (Fintype.card G ^ 2) *\n        (X - C (((sf_q (Fintype.card G) / (2 * (Fintype.card G : ℝ)) : ℝ)) : ℂ))\n          ^ (2 * Fintype.card G) ∧\n      (sf_ptB (sf_rho G)).charpoly =\n        X ^ (2 * Fintype.card G ^ 2 - Fintype.card G) *\n        (X - C (((sf_p (Fintype.card G) / (2 * (Fintype.card G : ℝ) ^ 2) : ℝ)) : ℂ))\n          ^ (2 * Fintype.card G ^ 2) *\n        (X - C (((sf_q (Fintype.card G) / (Fintype.card G : ℝ) : ℝ)) : ℂ))\n          ^ (Fintype.card G) ∧\n      (sf_rho G).rank = Fintype.card G ^ 2 + 2 * Fintype.card G ∧\n      (sf_ptB (sf_rho G)).rank = 2 * Fintype.card G ^ 2 + Fintype.card G ∧\n      sf_qfi (sf_rho G) (sf_H G 1 1) = 16 * sf_p (Fintype.card G) ∧\n      sf_qfi (sf_rho G) (sf_H G 1 1) = 4 * sf_variance (sf_rho G) (sf_H G 1 1)) ∧\n    -- (iii)\n    sf_Separable (((Fintype.card G : ℂ))⁻¹ • ∑ m, sf_proj (sf_s G m)) ∧\n    sf_Separable (((Fintype.card G : ℂ))⁻¹ • ∑ m, sf_proj (sf_t G m)) ∧\n    -- (iv)\n    (sf_ptB (∑ m, sf_proj (sf_t G m)) = ∑ m, sf_proj (sf_t G m) ↔ ∀ g : G, g + g = 0) ∧\n    ((∀ g : G, g + g = 0) → ∀ m : G, sf_s G m = sf_t G m)\n",
+   "target_sha256": "33605e90bf337c749e97a72a7434c5ae1333ed6c0c4d6b098d5878f34722912e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "33605e90bf337c749e97a72a7434c5ae1333ed6c0c4d6b098d5878f34722912e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T13:56:19.510810435Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite abelian group $G$ with $|G|=d$, the data of Eqs. (data),(shield) with $\\mathbb Z_d$ replaced by $G$: $Q^k_{ij}=1_{j=i+k}$, $\\overline q_m=|m,m\\rangle$, $\\mu_{ij}=j-i$, $S_{ij}=1$, $N_m=\\#\\{(i,j):j-i=m\\}$, $t_m=d^{-1/2}\\sum_i|i,i+m\\rangle$, $s_m=d^{-1/2}\\sum_i|i,m-i\\rangle$; the state $\\rho_G$ of Eqs. (z),(rho) with indices in $G$. $P_s=\\sum_m|s_m\\rangle\\langle s_m|$, $P_t=\\sum_m|t_m\\rangle\\langle t_m|$. Separable across $A':B'$: a finite convex combination of products $\\alpha\\otimes\\beta$ of density matrices on $\\mathbb C^G$. $\\Gamma_{B'}$, $p$, $q$, $H$, $F_Q$, Var as in c1-c4.",
+     "domains": "$G$ any finite additive abelian group with $|G|\\ge2$.",
+     "quantifiers": "For every finite abelian $G$ with $|G|=d\\ge2$: (i) Theorem-1 conditions; (ii) the Section-2/3 conclusions for $\\rho_G$; (iii) separability of $P_s/d$ and $P_t/d$; (iv) $P_t^{\\Gamma_{B'}}=P_t\\iff\\forall g\\in G,\\,2g=0$, and if $\\forall g,\\,2g=0$ then $s_m=t_m$ for all $m$.",
+     "assumptions": "$G$ finite abelian, $|G|\\ge2$.",
+     "conclusions": "(i) orthogonal $Q^k$, orthonormal $\\overline q_m$, $t_m$, $s_m$, factorization, $N_m=d$, $S_{ij}^2=d/N_{\\mu_{ij}}$, $P_s^{\\Gamma_{B'}}=P_t$; (ii) $\\rho_G\\succeq0$, trace 1, $\\rho_G^\\Gamma\\succeq0$, the spectra and ranks $d^2+2d$, $2d^2+d$, $F_Q(\\rho_G,H)=16p=4\\operatorname{Var}_{\\rho_G}H$; (iii) $P_s/d$, $P_t/d$ separable across $A':B'$; (iv) the exponent-two criterion and $s_m=t_m$ in that case.",
+     "boundaries": "$|G|=2$ included (exponent two, so $s_m=t_m$); groups like $(\\mathbb Z_2)^n$ satisfy the exponent-two condition, $\\mathbb Z_3$ does not.",
+     "nonvacuity": "Instances: $G=\\mathbb Z_3$, $G=(\\mathbb Z_2)^2$ (both checked in verify.py); the iff has both sides realized.",
+     "why_useful": "Shows the construction depends only on abelian group structure, gives explicit product (character) decompositions of the shield projectors, and recovers Appendix G.2 / Observation 8 of Pál et al. for $(\\mathbb Z_2)^n$.",
+     "prerequisites": "Theorem 1 and Section 2-3 arguments; character orthogonality for finite abelian groups."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Extension to finite abelian groups; separable shield projectors; exponent-two criterion",
+     "statement": "Let $G$ be a finite abelian group of order $d\\ge2$. Replace $\\mathbb Z_d$ by $G$ in all the data of the first two results: $Q^k_{ij}=1_{j=i+k}$, $\\overline q_m=|m,m\\rangle$, $\\mu_{ij}=j-i$, $S_{ij}=1$, $t_m=d^{-1/2}\\sum_i|i,i+m\\rangle$, $s_m=d^{-1/2}\\sum_i|i,m-i\\rangle$, and the state $\\rho_G$. Then the same conclusions hold. The Theorem-1 conditions hold, including $(\\sum_m|s_m\\rangle\\langle s_m|)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$. The state $\\rho_G$ is PPT with the same spectra and ranks $d^2+2d$ and $2d^2+d$. Also $F_Q(\\rho_G,H)=16p=4\\operatorname{Var}_{\\rho_G}H$. Write $P_s=\\sum_m|s_m\\rangle\\langle s_m|$ and $P_t=\\sum_m|t_m\\rangle\\langle t_m|$. Both $P_s/d$ and $P_t/d$ are separable across $A':B'$, meaning finite convex combinations of products of density matrices on $\\mathbb C^G$. Moreover, $P_t^{\\Gamma_{B'}}=P_t$ if and only if $2g=0$ for every $g\\in G$, and in that case $s_m=t_m$ for all $m$.",
+     "motivation": "This shows the construction depends only on the abelian group structure, not on cyclicity. It gives explicit product decompositions of the shield projectors, and it recovers the $(\\mathbb Z_2)^n$ case treated by Pál et al. (Appendix G.2, Observation 8).",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It recovers and extends Appendix G.2 and Observation 8 of Pál, Tóth, Bene and Vértesi (2021).",
+     "contribution": "The proof repeats the arguments for $\\mathbb Z_d$, observing that only the group identities are used. It uses character orthogonality of finite abelian groups to write $P_s/d$ and $P_t/d$ as explicit convex combinations of product states. The exponent-two criterion comes from comparing the index patterns $m-i$ and $i+m$, which agree for all $i,m$ exactly when $2g=0$ for every $g$. For example, $(\\mathbb Z_2)^n$ satisfies it and $\\mathbb Z_3$ does not."
+    },
+    "zh": {
+     "title": "推广到有限阿贝尔群;可分的屏蔽投影;指数为 2 的判据",
+     "statement": "设 $G$ 为阶 $d\\ge2$ 的有限阿贝尔群。把前两个结果中所有数据里的 $\\mathbb Z_d$ 换成 $G$:$Q^k_{ij}=1_{j=i+k}$,$\\overline q_m=|m,m\\rangle$,$\\mu_{ij}=j-i$,$S_{ij}=1$,$t_m=d^{-1/2}\\sum_i|i,i+m\\rangle$,$s_m=d^{-1/2}\\sum_i|i,m-i\\rangle$,以及态 $\\rho_G$。则结论相同。定理 1 的条件成立,包括 $(\\sum_m|s_m\\rangle\\langle s_m|)^{\\Gamma_{B'}}=\\sum_m|t_m\\rangle\\langle t_m|$;态 $\\rho_G$ 是 PPT 态,谱与秩 $d^2+2d$、$2d^2+d$ 同前;并且 $F_Q(\\rho_G,H)=16p=4\\operatorname{Var}_{\\rho_G}H$。记 $P_s=\\sum_m|s_m\\rangle\\langle s_m|$,$P_t=\\sum_m|t_m\\rangle\\langle t_m|$。则 $P_s/d$ 与 $P_t/d$ 关于 $A':B'$ 都是可分的,即 $\\mathbb C^G$ 上密度矩阵乘积的有限凸组合。此外,$P_t^{\\Gamma_{B'}}=P_t$ 当且仅当对每个 $g\\in G$ 有 $2g=0$,此时对所有 $m$ 有 $s_m=t_m$。",
+     "motivation": "这表明该构造只依赖阿贝尔群结构而不依赖循环性,给出了屏蔽投影的显式乘积分解,并恢复了 Pál 等人处理的 $(\\mathbb Z_2)^n$ 情形(附录 G.2、观察 8)。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。它恢复并推广了 Pál、Tóth、Bene 和 Vértesi(2021)的附录 G.2 与观察 8。",
+     "contribution": "证明重复 $\\mathbb Z_d$ 情形的论证,并指出只用到了群的恒等式。利用有限阿贝尔群的特征标正交性,把 $P_s/d$ 与 $P_t/d$ 写成乘积态的显式凸组合。指数为 2 的判据来自比较指标模式 $m-i$ 与 $i+m$:它们对所有 $i,m$ 一致,当且仅当对每个 $g$ 有 $2g=0$。例如 $(\\mathbb Z_2)^n$ 满足该条件,而 $\\mathbb Z_3$ 不满足。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It bundles the generalisation of all earlier results with a separability and an iff statement, so it is the broadest of this paper's targets.",
+     "zh": "它把前面所有结果的推广与可分性及一个充要条件结合在一起,是本文目标中范围最广的。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-818e7fd7db9e7256a229c145"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b489ba628df36db32a03041d"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-85fb43efd6bd0be9478af51f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement quantifies over every finite additive abelian group G with |G| ≥ 2 and reuses the generic definitions from c1/c2 verbatim with d = card G. Separability across A':B' uses the same convex-mixture-of-products definition on Matrix (G×G). The exponent-two criterion `sf_ptB P_t = P_t ↔ ∀ g, g + g = 0` and the consequence `sf_s m = sf_t m` (as vectors, which is what 'one may take s_m = t_m' means) match the source exactly. Both sides of the iff are realized (ZMod 3 versus (ZMod 2)²), so the statement is nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "43844053b4abff54a99ed3b9667e6418363d59aee94ff3d53f4f6025880e9b53",
+    "child_key": "0ad6ac407dbbc687bf5ff262358cc2cf2ac0f89feba210e3a7690a0339f2b0fc",
+    "whole_proposal_sha256": "f9d7679249ce72f306fc5821f8cd2d725e5d9ecc086ffa40c8e14bbc84af3cb6",
+    "whole_audit_sha256": "cb2e9f6fb6da01f96c1a102e020b731dea57dcb1d74bcad1059b5a9ffd4b0521",
+    "proposal_sha256": "182e73df931cbc0b523c3bd76c9446debd227231ed7f40092045cef70053f5a5",
+    "audit_sha256": "192d703d110a7544971931a5e2d5785cd2e2dad3a0db100e9c4cb08cbc6ef79e"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

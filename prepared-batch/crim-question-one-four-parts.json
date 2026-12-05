@@ -1,0 +1,615 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "crim-question-one-four-parts",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24406583-basic-gottlieb-krnc-2026-section-5-question-1-p-17-an-alternative-four-part",
+  "revision": "ebb8d878f26fac0d4a114ebdbdd2c4696af76e63",
+  "tree": "f65ad4e67934d5ce0b9cbd22f66b221922491b26"
+ },
+ "archive_sha256": "06cc60849121ffd775cc6dd9587963844bf4daf1d9f39317a14c9391f270be73",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24406583\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24406584\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17387, \"sha256\": \"06cc60849121ffd775cc6dd9587963844bf4daf1d9f39317a14c9391f270be73\", \"url\": \"/api/v1/collected-papers/crim-question-one-four-parts/files/source?version=2\"}, \"work\": \"crim-question-one-four-parts\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-bcc46d8a2725ec7dc86b42a2",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 2854..2984 sha256 760522b9c83685f7d62b7347084568e5806b6d95401c3c7ebc13c1ae11ad77b6; quote_2: bytes 3069..3202 sha256 81fc9a4fca707a71e9fbf25497973f682eaa1a02b239f0c2ff4f1fb1ac37fbd0; quote_3: bytes 1925..2014 sha256 66a5ee65ac893d836d5f2b13508629b0205ea0f56c21d3f643ee9c600415c5a5"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed) of the Young diagram: every row of length\n-- at least `j` loses one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete row `i` (for each row), or delete column `j`\n-- for each column `1 ≤ j ≤ λ₁` (here `λ₁ = l.foldr max 0`).\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions, by recursion with a fuel bound. Every move\n-- removes at least one cell, so fuel `l.sum` (the number of cells) suffices\n-- and the value does not depend on the fuel once it is at least `l.sum`.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\n-- `l ∈ 𝒫` (the player to move loses).\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- Theorem 1 (Mehat (2026), Theorem 4), reproved in note.tex.\ndef wishpool_target_prop : Prop :=\n  ∀ a b c d : ℕ, 1 ≤ d → d ≤ c → c ≤ b → b ≤ a →\n    (crimLosing [a, b, c, d] ↔\n      Even a ∧\n        ((2 ≤ d ∧ ¬ (Odd b ∧ Odd c)) ∨\n         (d = 1 ∧ c = 1 ∧ (b = 1 ∨ Even b)) ∨\n         (d = 1 ∧ c = 2 ∧ (3 ≤ b ∨ a = 2)) ∨\n         (d = 1 ∧ 3 ≤ c ∧ Odd b)))\n",
+   "target_sha256": "640cda3d7bfe61d817bb11b9c1f776fbb9c1dc0a5eedfcdb53f4237e666b5616",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "640cda3d7bfe61d817bb11b9c1f776fbb9c1dc0a5eedfcdb53f4237e666b5616",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:38.282712136Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "CRIM: a position is an integer partition $\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$, $\\lambda_1\\ge\\cdots\\ge\\lambda_r>0$. A move deletes one row (a part) or one column of the Young diagram and joins the remaining pieces; deleting column $j$ removes one cell from every row of length $\\ge j$ and discards empty rows. Normal play: the player with no move loses. $\\mathcal P$ = losing positions (the player to move loses); the empty partition is in $\\mathcal P$. A position is in $\\mathcal P$ iff no follower is in $\\mathcal P$.",
+     "domains": "$a,b,c,d$ natural numbers.",
+     "quantifiers": "For all $a,b,c,d$ with $a\\ge b\\ge c\\ge d\\ge 1$: $[a,b,c,d]\\in\\mathcal P$ iff the stated condition.",
+     "assumptions": "$a\\ge b\\ge c\\ge d\\ge1$.",
+     "conclusions": "$[a,b,c,d]\\in\\mathcal P$ iff $a$ is even and: if $d\\ge2$, $b,c$ are not both odd; if $d=c=1$, $b=1$ or $b$ even; if $d=1,c=2$, $b\\ge3$ or $a=2$; if $d=1,c\\ge3$, $b$ odd.",
+     "boundaries": "All parts may be equal (e.g. $[2,2,2,1]\\in\\mathcal P$, $[1,1,1,1]\\in\\mathcal N$); no upper bound on part sizes. The four ranges are disjoint and exhaustive for $d\\ge1$.",
+     "nonvacuity": "Source examples: $[2,2,2,1]\\in\\mathcal P$ but $[4,2,2,1]\\in\\mathcal N$; $[6,4,3,2]\\in\\mathcal P$ whereas $[4,3,3,2]\\in\\mathcal N$. Both sides of the iff are realized.",
+     "why_useful": "Answers BGK Section 5, Question 1 completely; underlies the even-rank, padding and hook-stacking corollaries, and explains 21 of 38 Appendix A diagrams.",
+     "prerequisites": "Two-part classification (BGK Proposition 10) and corrected three-part criterion (BGK Theorem 11 corrected at $[1,1,1]$, Mehat Corollary 25), both reproved jointly by strong induction on cells with the thirteen-case winning-move table; Sprague–Grundy mex description."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Classification of losing four-part CRIM positions",
+     "statement": "CRIM: a position is a partition $\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$ with $\\lambda_1\\ge\\cdots\\ge\\lambda_r>0$. A move deletes one row or one column of the Young diagram and joins the remaining pieces (deleting column $j$ removes one cell from every row of length $\\ge j$ and discards empty rows). Normal play: the player unable to move loses. $\\mathcal P$ is the set of losing positions (for the player to move), $\\mathcal N$ the winning ones; the empty partition is in $\\mathcal P$. Statement: for all $a\\ge b\\ge c\\ge d\\ge1$, $[a,b,c,d]\\in\\mathcal P$ if and only if $a$ is even and: if $d\\ge2$, then $b,c$ are not both odd; if $d=c=1$, then $b=1$ or $b$ is even; if $d=1,c=2$, then $b\\ge3$ or $a=2$; if $d=1,c\\ge3$, then $b$ is odd. There is no bound on the part sizes.",
+     "motivation": "Bašić–Gottlieb–Krnc asked (Section 5, Question 1) which four-part partitions are losing in CRIM. Examples: $[2,2,2,1]\\in\\mathcal P$ but $[4,2,2,1]\\in\\mathcal N$; $[6,4,3,2]\\in\\mathcal P$ but $[4,3,3,2]\\in\\mathcal N$.",
+     "credit": "First proved by Mehat (2026), Theorem 4; this alternative proof with explicit winning moves is by Haobo Ma and Wenlin Zhang. It builds on BGK (2026) Proposition 10 and Theorem 11 (corrected by Mehat at $[1,1,1]$).",
+     "contribution": "The note proves the two-, three- and four-part classifications jointly by strong induction on the number of cells. It identifies every possible column move by the height at which it acts and gives an explicit winning move in each complementary case, using a thirteen-case winning-move table. Losing status follows because no follower of a claimed losing position is claimed losing."
+    },
+    "zh": {
+     "title": "四部分 CRIM 必败局面的分类",
+     "statement": "CRIM：局面是分拆 $\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$，$\\lambda_1\\ge\\cdots\\ge\\lambda_r>0$。一步棋删去 Young 图的一行或一列并把剩余部分拼接起来（删去第 $j$ 列即从每个长度 $\\ge j$ 的行中去掉一格，并舍去空行）。正常规则：无法走棋者输。$\\mathcal P$ 为（轮到走棋者）必败局面集合，$\\mathcal N$ 为必胜局面集合；空分拆属于 $\\mathcal P$。命题：对所有 $a\\ge b\\ge c\\ge d\\ge1$，$[a,b,c,d]\\in\\mathcal P$ 当且仅当 $a$ 为偶数且：若 $d\\ge2$，则 $b,c$ 不全为奇数；若 $d=c=1$，则 $b=1$ 或 $b$ 为偶数；若 $d=1,c=2$，则 $b\\ge3$ 或 $a=2$；若 $d=1,c\\ge3$，则 $b$ 为奇数。各部分大小没有上界。",
+     "motivation": "Bašić–Gottlieb–Krnc 在第5节问题1中询问哪些四部分分拆在 CRIM 中是必败的。例如 $[2,2,2,1]\\in\\mathcal P$ 而 $[4,2,2,1]\\in\\mathcal N$；$[6,4,3,2]\\in\\mathcal P$ 而 $[4,3,3,2]\\in\\mathcal N$。",
+     "credit": "该结果首先由 Mehat (2026) 在定理4中证明；带显式必胜着法的另一证明由 Haobo Ma 与 Wenlin Zhang 给出。证明依赖 BGK (2026) 的命题10与定理11（Mehat 在 $[1,1,1]$ 处作了修正）。",
+     "contribution": "本文对格子数用强归纳法同时证明两部分、三部分和四部分的分类。证明按高度识别每一种可能的列操作，并借助十三种情形的必胜着法表，在每个互补情形中给出显式必胜着法。必败性由此得出：被断言为必败的局面，其后继都不被断言为必败。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "This is the paper's main theorem and its statement is fully self-contained; the other results build on it.",
+     "zh": "这是本文的主定理，陈述完全自足，其他结果均建立在它之上。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The game encoding matches the source move set: `crimColDel l j` subtracts one from every row of length ≥ j and drops zeros, which is exactly deletion of column j of the Young diagram with the pieces joined (the source's C_t description), and `crimFollowers` lists every row deletion (`eraseIdx`) and every column 1..λ₁. On positive lists every move removes at least one cell, so `crimLosingAux l.sum l` is fuel-independent and agrees with the normal-play P-set (fuel 0 only reaches `[]`, which is correctly losing). The statement quantifies `1 ≤ d ≤ c ≤ b ≤ a` exactly as 'a≥b≥c≥d≥1', and the right side `Even a ∧ (row d≥2 ∨ row d=c=1 ∨ row d=1,c=2 ∨ row d=1,c≥3)` reproduces the four disjoint table rows verbatim, including the `b=1` and `a=2` boundaries."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "1cdebcfa27ccb54e07b82ffef320bbe406b60de5c8cc04140890211f8d35abcd",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "fdadb0cd00d927cf0fd2bce6167e582b8e9b5e130aaf5fd68b4a58800d89ff84",
+    "audit_sha256": "be6195e2edc196429a02d75dbf46d4e917887c38a8a2f4d2110d4f236656042d"
+   }
+  },
+  {
+   "id": "direct-4d28fa19e82e339ee3643560",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 10840..10940 sha256 d5244363fa1981bd1c114fc9c23a8888db18e3eafd22914c0732bd60512d996f"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- A partition: positive parts in nonincreasing order.\ndef IsPartitionList (l : List ℕ) : Prop :=\n  l.Pairwise (fun x y => y ≤ x) ∧ ∀ x ∈ l, 0 < x\n\n-- Corollary 2: a losing position with at most four rows (r ≤ 4) or at most\n-- four columns (λ₁ ≤ 4) has even rank |r - λ₁|.\ndef wishpool_target_prop : Prop :=\n  ∀ l : List ℕ, IsPartitionList l → (l.length ≤ 4 ∨ l.headI ≤ 4) →\n    crimLosing l → Even (((l.length : ℤ) - (l.headI : ℤ)).natAbs)\n",
+   "target_sha256": "690eb792cd8dee148a3680d62ebfbedbe2fdb8c48023906e83577b0d5a77d677",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "690eb792cd8dee148a3680d62ebfbedbe2fdb8c48023906e83577b0d5a77d677",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:47.210959789Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "CRIM moves and $\\mathcal P$ as in c1. For $\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$, $r$ is the number of rows and $\\lambda_1$ the number of columns; rank is $|r-\\lambda_1|$ (0 for the empty partition).",
+     "domains": "$\\lambda$ ranges over all integer partitions (including empty).",
+     "quantifiers": "For every partition $\\lambda$ with $r\\le4$ or $\\lambda_1\\le4$: if $\\lambda\\in\\mathcal P$ then $|r-\\lambda_1|$ is even.",
+     "assumptions": "$\\lambda$ is a partition with at most four rows or at most four columns, and $\\lambda\\in\\mathcal P$.",
+     "conclusions": "$|r-\\lambda_1|$ is even.",
+     "boundaries": "The empty position (rank 0) is included; exactly four rows/columns included.",
+     "nonvacuity": "$[2,2,2,1]\\in\\mathcal P$ has $r=4$, $\\lambda_1=2$; $[2,1]\\in\\mathcal P$ (two-part row of $P^*$).",
+     "why_useful": "Proves the restricted case of BGK Conjecture 1 through four rows or columns.",
+     "prerequisites": "c1 together with the two- and three-part rows of $P^*$; conjugation symmetry of CRIM."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Even rank of losing CRIM positions with at most four rows or columns",
+     "statement": "CRIM and $\\mathcal P$ as in the four-part classification: positions are partitions, a move deletes one row or one column of the Young diagram, the player unable to move loses, and the empty partition is in $\\mathcal P$. The rank of $\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$ is $|r-\\lambda_1|$ (0 for the empty partition), where $r$ is the number of rows and $\\lambda_1$ the number of columns. Statement: if $\\lambda\\in\\mathcal P$ has at most four rows or at most four columns, then $|r-\\lambda_1|$ is even.",
+     "motivation": "BGK Conjecture 1 predicts that every losing position has even rank; this proves the restricted case.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the stronger six-row version was proved earlier by Mehat (2026), Corollary 3. Conjecture 1 is due to Bašić–Gottlieb–Krnc.",
+     "contribution": "By conjugation symmetry it suffices to treat at most four rows. The cases of one to four rows are read off from the one-, two-, three- and four-part classifications (the latter being the main theorem), checking in each losing case that the rank is even."
+    },
+    "zh": {
+     "title": "行数或列数至多为四的 CRIM 必败局面的秩为偶数",
+     "statement": "CRIM 与 $\\mathcal P$ 同四部分分类：局面为分拆，一步棋删去 Young 图的一行或一列，无法走棋者输，空分拆属于 $\\mathcal P$。$\\lambda=[\\lambda_1,\\ldots,\\lambda_r]$ 的秩定义为 $|r-\\lambda_1|$（空分拆为0），其中 $r$ 为行数，$\\lambda_1$ 为列数。命题：若 $\\lambda\\in\\mathcal P$ 且至多有四行或至多有四列，则 $|r-\\lambda_1|$ 为偶数。",
+     "motivation": "BGK 猜想1断言每个必败局面的秩为偶数；本结果证明了其受限情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；更强的六行版本此前由 Mehat (2026) 在推论3中证明。猜想1由 Bašić–Gottlieb–Krnc 提出。",
+     "contribution": "由共轭对称，只需处理至多四行的情形。一至四行的情形可由一、二、三、四部分分类（后者即主定理）直接读出，逐一验证每个必败情形的秩为偶数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short consequence of the main classification once it is available.",
+     "zh": "在掌握主分类定理后，这是一个简短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bcc46d8a2725ec7dc86b42a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 2 says a losing position with at most four rows or at most four columns has even rank |r−λ₁|; the Lean takes an arbitrary `IsPartitionList l` (positive, nonincreasing), scope `l.length ≤ 4 ∨ l.headI ≤ 4` (headI is λ₁ for a nonincreasing list, 0 for empty), hypothesis `crimLosing l`, and concludes evenness of the integer `natAbs`, avoiding truncated subtraction. Nothing is dropped or added; the empty partition is included with rank 0 as in the source's proof."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "7c94f187935debcfd046c81109a27e11dd2f64fd8c9038842e99e2208fa9dba3",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "68729284a07f2bacf591059f8221f6a3075892e64ac688e840012474c0bebaec",
+    "audit_sha256": "78fe77b09abe6ed94ce7437ab54d3f8d38e63538af633ca6f04529abb6e22056"
+   }
+  },
+  {
+   "id": "direct-5ab13bc06daf7340ff4c9cc5",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 11681..12020 sha256 42699b236b851808ca3a1bfbfb5ecc2b9d037c256d7ebd2839f8bec748374c81; quote_2: bytes 12378..12455 sha256 d15e55a4270900066a8660b075a655e26da010ad07b79317356a55e5246ccebe; quote_3: bytes 12664..12759 sha256 0d9573fdc5d0b32a023015cfe4d8ed69e33a28f68e9aa67f4608a1c5c565e3f5"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- A partition: positive parts in nonincreasing order.\ndef IsPartitionList (l : List ℕ) : Prop :=\n  l.Pairwise (fun x y => y ≤ x) ∧ ∀ x ∈ l, 0 < x\n\n-- Corollary 3 (Observation 1 of BGK through six rows or columns).\n-- Rank = |r - λ₁|. Removing the first row gives `l.tail`; removing the first\n-- column gives `crimColDel l 1`. Row gap λ₁ - λ₂ (missing parts = 0); column\n-- gap λ'₁ - λ'₂ with λ'₁ = r and λ'₂ = number of parts ≥ 2.\ndef wishpool_target_prop : Prop :=\n  ∀ l : List ℕ, IsPartitionList l → (l.length ≤ 6 ∨ l.headI ≤ 6) →\n    ¬ crimLosing l → Even (((l.length : ℤ) - (l.headI : ℤ)).natAbs) →\n      (crimLosing l.tail ∨ crimLosing (crimColDel l 1)) ∧\n      (Odd ((l.getD 0 0 : ℤ) - (l.getD 1 0 : ℤ)) ∨\n       Odd ((l.length : ℤ) - ((l.filter (fun x => 2 ≤ x)).length : ℤ)))\n",
+   "target_sha256": "da424e03f87d20c78f4a96b67af28c206c1649839223e40c17973b2b9d6fe117",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "da424e03f87d20c78f4a96b67af28c206c1649839223e40c17973b2b9d6fe117",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:57.179329331Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "CRIM, $\\mathcal P$, rank as in c1/c2. Removing the first row gives $[\\lambda_2,\\ldots,\\lambda_r]$; removing the first column subtracts 1 from every part and discards zeros. Conjugate column heights: $\\lambda'_1=r$, $\\lambda'_2=\\#\\{i:\\lambda_i\\ge2\\}$. Missing parts are 0.",
+     "domains": "$\\lambda$ ranges over partitions.",
+     "quantifiers": "For every partition $\\lambda$ with $r\\le6$ or $\\lambda_1\\le6$, if $\\lambda\\notin\\mathcal P$ and $|r-\\lambda_1|$ is even then the conclusion holds.",
+     "assumptions": "At most six rows or at most six columns; $\\lambda$ winning; even rank.",
+     "conclusions": "(Removing the first row gives a losing position, or removing the first column gives a losing position) and ($\\lambda_1-\\lambda_2$ is odd or $\\lambda'_1-\\lambda'_2$ is odd). The 'first two gaps' are read, following the proof, as the first row-length gap $\\lambda_1-\\lambda_2$ and the first column-height gap $\\lambda'_1-\\lambda'_2$.",
+     "boundaries": "Empty follower allowed (missing parts zero); e.g. $[3]$: removing the row gives $[\\,]$.",
+     "nonvacuity": "$[3]$ is winning with rank $|1-3|=2$ even; removing its row reaches $[\\,]\\in\\mathcal P$ and $\\lambda_1-\\lambda_2=3$ is odd.",
+     "why_useful": "Proves BGK Observation 1 unconditionally in this range: a canonical winning move from even-rank winning positions.",
+     "prerequisites": "Mehat's rank theorem (Corollary 3: losing positions with at most six rows or columns have even rank); move-closure of the scope."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-gap winning move through six rows or columns",
+     "statement": "CRIM, $\\mathcal P$ and rank $|r-\\lambda_1|$ as before. Removing the first row of $\\lambda$ gives $[\\lambda_2,\\ldots,\\lambda_r]$; removing the first column subtracts 1 from every part and discards zeros. Let $\\lambda'_1=r$ and $\\lambda'_2=\\#\\{i:\\lambda_i\\ge2\\}$ (conjugate column heights); missing parts are 0. Statement: if $\\lambda\\notin\\mathcal P$, $|r-\\lambda_1|$ is even, and $\\lambda$ has at most six rows or at most six columns, then (removing the first row gives a position in $\\mathcal P$, or removing the first column gives a position in $\\mathcal P$) and ($\\lambda_1-\\lambda_2$ is odd or $\\lambda'_1-\\lambda'_2$ is odd).",
+     "motivation": "This is the conclusion of BGK Observation 1, here established unconditionally in this range. Example: $[3]$ has even rank 2, removing its row reaches $[\\,]\\in\\mathcal P$, and $\\lambda_1-\\lambda_2=3$ is odd.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using Mehat (2026), Corollary 3 (even rank of losing positions with at most six rows or columns). Observation 1 is from Bašić–Gottlieb–Krnc (2026). The 'first two gaps' are read as the first row-length gap and the first column-height gap, as in the proof.",
+     "contribution": "The note uses Mehat's rank theorem to compare rank parities: a follower reached by removing the first row or first column keeps the rank parity only if the corresponding gap $\\lambda_1-\\lambda_2$ or $\\lambda'_1-\\lambda'_2$ is odd. Since the scope (at most six rows or columns) is closed under these moves, the rank theorem applies to the follower, and a winning position has a losing follower."
+    },
+    "zh": {
+     "title": "至多六行或六列时的奇数间隔必胜着法",
+     "statement": "CRIM、$\\mathcal P$ 与秩 $|r-\\lambda_1|$ 同前。删去 $\\lambda$ 的第一行得到 $[\\lambda_2,\\ldots,\\lambda_r]$；删去第一列即每个部分减1并舍去零。记 $\\lambda'_1=r$，$\\lambda'_2=\\#\\{i:\\lambda_i\\ge2\\}$（共轭分拆的列高），缺失的部分取0。命题：若 $\\lambda\\notin\\mathcal P$，$|r-\\lambda_1|$ 为偶数，且 $\\lambda$ 至多有六行或至多有六列，则（删去第一行得到 $\\mathcal P$ 中的局面，或删去第一列得到 $\\mathcal P$ 中的局面）且（$\\lambda_1-\\lambda_2$ 为奇数或 $\\lambda'_1-\\lambda'_2$ 为奇数）。",
+     "motivation": "这是 BGK 观察1的结论，在此范围内无条件成立。例：$[3]$ 的秩为2（偶数），删去其行得到 $[\\,]\\in\\mathcal P$，且 $\\lambda_1-\\lambda_2=3$ 为奇数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，使用 Mehat (2026) 推论3（至多六行或六列的必败局面秩为偶数）。观察1出自 Bašić–Gottlieb–Krnc (2026)。“前两个间隔”按证明理解为第一个行长间隔与第一个列高间隔。",
+     "contribution": "本文借助 Mehat 的秩定理比较秩的奇偶性：删去第一行或第一列所得后继保持秩的奇偶性，当且仅当相应间隔 $\\lambda_1-\\lambda_2$ 或 $\\lambda'_1-\\lambda'_2$ 为奇数。由于该范围（至多六行或六列）对这些操作封闭，秩定理可用于后继局面，而必胜局面总有必败后继。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the rank-parity setup plus an external rank theorem; moderately technical.",
+     "zh": "需要秩奇偶性的设置以及外部的秩定理，技术性适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-4d28fa19e82e339ee3643560"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses (partition, `l.length ≤ 6 ∨ l.headI ≤ 6`, `¬ crimLosing l`, even rank) match 'winning position of even rank with at most six rows or columns'. The conclusion conjoins 'first row (`l.tail`) or first column (`crimColDel l 1`) removal reaches a losing position' with the odd-gap disjunction, using `getD … 0` and the count of parts ≥ 2 for λ'₂ so that missing entries are zero, exactly as the source stipulates."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "775ac8d72acbcd06f267ca5bcde4bac1e58002caea375626ae0e335eca573de4",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "079f94f8fc03a3f02bc88bde99d56b1f212e9a33748223af89e4c090ffcd2456",
+    "audit_sha256": "0a37d610fac059e147fd43e83c4248db552e9bf16a4befed453ce5f30cc90fbc"
+   }
+  },
+  {
+   "id": "direct-dc09bb337752e7c029c33493",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 13984..14102 sha256 c708c8faf628ab9b165d363196455983c02d6fac1f42b5b604f19e1ca2776d4d"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- Corollary 5 (core statement): for every a ≥ 1, [a,a,a] and [a,1,1] are\n-- losing exactly when a > 1 is odd, and [a] is always winning.\ndef wishpool_target_prop : Prop :=\n  ∀ a : ℕ, 1 ≤ a →\n    (crimLosing [a, a, a] ↔ (1 < a ∧ Odd a)) ∧\n    (crimLosing [a, 1, 1] ↔ (1 < a ∧ Odd a)) ∧\n    ¬ crimLosing [a]\n",
+   "target_sha256": "595381f3e33f80f4dfa5b89d51f9a7257f28dc64da1c1465a0935695aac8833c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "595381f3e33f80f4dfa5b89d51f9a7257f28dc64da1c1465a0935695aac8833c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:05.360797553Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "CRIM and $\\mathcal P$ as in c1.",
+     "domains": "$a$ a natural number.",
+     "quantifiers": "For every $a\\ge1$.",
+     "assumptions": "$a\\ge1$.",
+     "conclusions": "$[a,a,a]\\in\\mathcal P\\iff(a>1\\wedge a\\text{ odd})$; $[a,1,1]\\in\\mathcal P\\iff(a>1\\wedge a\\text{ odd})$; $[a]\\notin\\mathcal P$. The stated consequences (Question 6 for one-part inputs holds iff $a=1$ or $a$ even; the converse for appending two unit parts fails for odd $a\\ge3$) follow immediately.",
+     "boundaries": "$a=1$: $[1,1,1]\\in\\mathcal N$ (the corrected exception to BGK Theorem 11).",
+     "nonvacuity": "$a=3$ gives $[3,3,3],[3,1,1]\\in\\mathcal P$; $a=1,2$ give winning positions.",
+     "why_useful": "Answers BGK Question 6 and the unit-part appending question for one-part inputs, and records the $[1,1,1]$ correction.",
+     "prerequisites": "The corrected three-part row of $P^*$ (proved in the note's induction; correction due to Mehat Corollary 25)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Losing status of [a,a,a], [a,1,1] and [a]",
+     "statement": "CRIM and $\\mathcal P$ as in the four-part classification (a move deletes one row or one column of the Young diagram; the player unable to move loses). Statement: for every $a\\ge1$, $[a,a,a]\\in\\mathcal P$ iff $a>1$ and $a$ is odd; $[a,1,1]\\in\\mathcal P$ iff $a>1$ and $a$ is odd; and $[a]\\notin\\mathcal P$. In particular $[1,1,1]\\in\\mathcal N$.",
+     "motivation": "This answers BGK Question 6 for one-part inputs (padding holds iff $a=1$ or $a$ is even) and shows the converse for appending two unit parts fails for odd $a\\ge3$; it also records the correction at $[1,1,1]$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the three-part criterion is BGK Theorem 11 as corrected by Mehat (2026), Corollary 25.",
+     "contribution": "These are instances of the three-part row of the classification proved in the note's joint induction. A single part always has the winning move of deleting its row, giving the empty partition."
+    },
+    "zh": {
+     "title": "[a,a,a]、[a,1,1] 与 [a] 的胜负状态",
+     "statement": "CRIM 与 $\\mathcal P$ 同四部分分类（一步棋删去 Young 图的一行或一列；无法走棋者输）。命题：对每个 $a\\ge1$，$[a,a,a]\\in\\mathcal P$ 当且仅当 $a>1$ 且 $a$ 为奇数；$[a,1,1]\\in\\mathcal P$ 当且仅当 $a>1$ 且 $a$ 为奇数；且 $[a]\\notin\\mathcal P$。特别地 $[1,1,1]\\in\\mathcal N$。",
+     "motivation": "这回答了 BGK 问题6在单部分输入下的情形（填充成立当且仅当 $a=1$ 或 $a$ 为偶数），并说明对奇数 $a\\ge3$，添加两个单位部分的逆命题不成立；同时记录了 $[1,1,1]$ 处的修正。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；三部分判据为 BGK 定理11，经 Mehat (2026) 推论25修正。",
+     "contribution": "这些是本文联合归纳中三部分行的特例。单个部分总可通过删去该行走到空分拆，故必胜。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Concrete, elementary formulas that a newcomer can check against small cases.",
+     "zh": "具体而初等的公式，新手可对照小例子验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bcc46d8a2725ec7dc86b42a2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every `1 ≤ a` the Lean asserts `crimLosing [a,a,a] ↔ 1 < a ∧ Odd a`, `crimLosing [a,1,1] ↔ 1 < a ∧ Odd a` and `¬ crimLosing [a]`, which is literally the source's 'both [a,a,a] and [a,1,1] are losing exactly when a>1 is odd, whereas [a] is always winning'. The a=1 boundary ([1,1,1] winning, the corrected BGK Theorem 11 exception) is covered by the iff."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "3b70be916095578d5ce8301fbcc83a95d483a2c078d1186fddaf82f31fed6e23",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "3951d7f10cdc021d13cba33e8f9b9e6118e4d09cf4c5070159db175accad4a92",
+    "audit_sha256": "0efb9b7cda497868206c145c307415c13ffd709d49243094b791c810d11d9ce9"
+   }
+  },
+  {
+   "id": "direct-9adff544a7143df7eac664a5",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 14444..14647 sha256 7f34a0847892845aa9562689443d66ddee78e7d712d79ede07c731d11172d610; quote_2: bytes 14805..14912 sha256 12d46d5a187ff75149a1801558ba3c24cb130e466d1c7e4dd01b29f2f2dc0ca1"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- A partition: positive parts in nonincreasing order.\ndef IsPartitionList (l : List ℕ) : Prop :=\n  l.Pairwise (fun x y => y ≤ x) ∧ ∀ x ∈ l, 0 < x\n\n-- The hook [c, 1^{r-1}] (r ≥ 1 rows, first row of length c ≥ 1).\ndef hookList (c r : ℕ) : List ℕ := c :: List.replicate (r - 1) 1\n\n-- The stack of μ = [μ₁,…,μ_k] inside the hook [c,1^{r-1}] (proof of Cor. 6):\n-- [c, 1+μ₁, …, 1+μ_k, 1^{r-k-1}], defined when k ≤ r-1 and μ₁+1 ≤ c.\ndef stackList (c r : ℕ) (μ : List ℕ) : List ℕ :=\n  c :: (μ.map (fun x => x + 1) ++ List.replicate (r - 1 - μ.length) 1)\n\n-- Corollary 6: Conjecture 8 of BGK when the stack has at most four rows (r ≤ 4)\n-- or at most four columns (c ≤ 4).\ndef wishpool_target_prop : Prop :=\n  ∀ c r : ℕ, ∀ μ : List ℕ, 1 ≤ c → 1 ≤ r → IsPartitionList μ →\n    μ.length + 1 ≤ r → (∀ x ∈ μ, x + 1 ≤ c) →\n    crimLosing (hookList c r) → crimLosing μ → (r ≤ 4 ∨ c ≤ 4) →\n    crimLosing (stackList c r μ)\n",
+   "target_sha256": "01f4c7530bef43e10a35f083794d734522a39fde9d7d289081975681dd5784fd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "01f4c7530bef43e10a35f083794d734522a39fde9d7d289081975681dd5784fd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:14.556612811Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Hook $[c,1^{r-1}]$ with $r\\ge1$ rows and first row $c\\ge1$. Stack of $\\mu=[\\mu_1,\\ldots,\\mu_k]$ inside it: $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$, requiring $k\\le r-1$ and $\\mu_1+1\\le c$. The stack has $r$ rows and $c$ columns. CRIM and $\\mathcal P$ as in c1.",
+     "domains": "$c,r\\ge1$ naturals; $\\mu$ any partition (possibly empty).",
+     "quantifiers": "For all $c,r\\ge1$ and all partitions $\\mu$ fitting inside the hook: if the hook and $\\mu$ are losing and $r\\le4$ or $c\\le4$, the stack is losing.",
+     "assumptions": "$[c,1^{r-1}]\\in\\mathcal P$, $\\mu\\in\\mathcal P$, $k\\le r-1$, $\\mu_1+1\\le c$, and $r\\le4$ or $c\\le4$.",
+     "conclusions": "$[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]\\in\\mathcal P$.",
+     "boundaries": "Empty $\\mu$ allowed (stack = hook). Exactly four rows/columns included.",
+     "nonvacuity": "Hook $[3,1,1]\\in\\mathcal P$, $\\mu=[2,2]\\in\\mathcal P$, stack $[3,3,3]\\in\\mathcal P$ (case $(r,k)=(3,2)$ of the proof).",
+     "why_useful": "Proves BGK Conjecture 8 and the conjectural premise of Observation 2 in this range: stacks of odd hooks ending in $[1]$ are winning by removing the first row.",
+     "prerequisites": "c1, the three-part criterion, BGK Proposition 7 (losing hooks have $r,c\\ge2$ of the same parity), conjugation symmetry."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hook-stacking closure (BGK Conjecture 8) through four rows or columns",
+     "statement": "CRIM and $\\mathcal P$ as in the four-part classification. A hook is $[c,1^{r-1}]$ with $r,c\\ge1$. A stack of $\\mu=[\\mu_1,\\ldots,\\mu_k]$ inside it is $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$, requiring $k\\le r-1$ and $\\mu_1+1\\le c$; it has $r$ rows and $c$ columns. Statement: if $[c,1^{r-1}]\\in\\mathcal P$, $\\mu\\in\\mathcal P$ (possibly empty), $\\mu$ fits as above, and $r\\le4$ or $c\\le4$, then the stack is in $\\mathcal P$.",
+     "motivation": "BGK Conjecture 8 says stacking a losing partition inside a losing hook gives a losing partition; this underlies the winning-move claim of Observation 2. Example: hook $[3,1,1]$ with $\\mu=[2,2]$ gives $[3,3,3]\\in\\mathcal P$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; Conjecture 8 and Proposition 7 (losing hooks have $r,c\\ge2$ of the same parity) are from Bašić–Gottlieb–Krnc (2026).",
+     "contribution": "Using conjugation symmetry the note reduces to at most four rows and treats each pair $(r,k)$ separately, matching the stack against the losing conditions of the small-row classifications (the four-part theorem and the three-part criterion)."
+    },
+    "zh": {
+     "title": "至多四行或四列时的钩形叠加封闭性（BGK 猜想8）",
+     "statement": "CRIM 与 $\\mathcal P$ 同四部分分类。钩形为 $[c,1^{r-1}]$，$r,c\\ge1$。将 $\\mu=[\\mu_1,\\ldots,\\mu_k]$ 叠入其中得到 $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$，要求 $k\\le r-1$ 且 $\\mu_1+1\\le c$；它有 $r$ 行 $c$ 列。命题：若 $[c,1^{r-1}]\\in\\mathcal P$，$\\mu\\in\\mathcal P$（可为空），$\\mu$ 满足上述嵌入条件，且 $r\\le4$ 或 $c\\le4$，则该叠加分拆属于 $\\mathcal P$。",
+     "motivation": "BGK 猜想8断言把必败分拆叠入必败钩形仍得必败分拆；这是观察2中必胜着法论断的基础。例：钩形 $[3,1,1]$，$\\mu=[2,2]$ 给出 $[3,3,3]\\in\\mathcal P$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；猜想8与命题7（必败钩形的 $r,c\\ge2$ 且奇偶性相同）出自 Bašić–Gottlieb–Krnc (2026)。",
+     "contribution": "利用共轭对称化为至多四行，再对每个 $(r,k)$ 分别处理，将叠加分拆与小行数分类（四部分定理与三部分判据）的必败条件对照。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Requires a case analysis over $(r,k)$ on top of the full four-part classification.",
+     "zh": "需要在完整四部分分类之上对 $(r,k)$ 作分情形讨论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-bcc46d8a2725ec7dc86b42a2"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-dc09bb337752e7c029c33493"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hook `c :: replicate (r-1) 1` and stack `c :: (μ.map (·+1) ++ replicate (r-1-|μ|) 1)` are exactly the source's [c,1^{r-1}] and [c,1+μ₁,…,1+μ_k,1^{r-k-1}] with the side conditions k ≤ r−1 (`μ.length + 1 ≤ r`, making the ℕ subtraction exact) and μ₁+1 ≤ c (equivalently `∀ x ∈ μ, x+1 ≤ c` for a partition). The stack has r rows and c columns, so `r ≤ 4 ∨ c ≤ 4` is precisely 'resulting stack has at most four rows or at most four columns'; the hypotheses are satisfiable (hook [3,1,1], μ=[2,2], stack [3,3,3])."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "2a42737ed0e68e4c0c7d52f8ec924867e0504c56deaa1dd83830425baea285c8",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "fee6937352cbb1266664487c53ab52ce418b76b1f15c4642a828cd66fb9cceda",
+    "audit_sha256": "c432d9925163d0b74853200677d63a4207f01ace6436f9b79d79980f79e8cab9"
+   }
+  },
+  {
+   "id": "direct-c4dcdcb79c9ec1f51dc15c33",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 11262..11338 sha256 23a8803c6a7dc4e316e55bb628d6e8d1a967590786b1ce501af426c80f2ef5d2; quote_2: bytes 18159..18273 sha256 1624a1ec8d89a2c457a1d24202848b89f2e4b64d953da5237f2b6f5b21070200"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- A partition: positive parts in nonincreasing order.\ndef IsPartitionList (l : List ℕ) : Prop :=\n  l.Pairwise (fun x y => y ≤ x) ∧ ∀ x ∈ l, 0 < x\n\n-- Open (Conjecture 1 of BGK, proved here only through four rows/columns and by\n-- Mehat through six): every losing CRIM position has even rank |r - λ₁|.\ndef wishpool_target_prop : Prop :=\n  ∀ l : List ℕ, IsPartitionList l →\n    crimLosing l → Even (((l.length : ℤ) - (l.headI : ℤ)).natAbs)\n",
+   "target_sha256": "90428a5b82b9c3ecb14abf517732398ec80709592b3295f14ba19a2aac2ee8fc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "90428a5b82b9c3ecb14abf517732398ec80709592b3295f14ba19a2aac2ee8fc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:23.377519395Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "CRIM, $\\mathcal P$, rank $|r-\\lambda_1|$ as in c1/c2.",
+     "domains": "All integer partitions $\\lambda$.",
+     "quantifiers": "For every partition $\\lambda$.",
+     "assumptions": "$\\lambda\\in\\mathcal P$ (no bound on rows or columns).",
+     "conclusions": "Open: is $|r-\\lambda_1|$ even for every losing $\\lambda$? Known only through six rows or columns (Mehat; this note through four).",
+     "boundaries": "Empty partition has rank 0.",
+     "nonvacuity": "Losing positions exist in abundance, e.g. $[2,2,2,1]$, $[6,4,3,2]$ and the 17 Appendix A diagrams with more than four rows and columns.",
+     "why_useful": "Would give the general parity constraint underlying Observation 1 (c3) in all sizes.",
+     "prerequisites": "c2 and Mehat's Corollary 3 settle bounded cases."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: every losing CRIM position has even rank (BGK Conjecture 1)",
+     "statement": "CRIM and $\\mathcal P$ as in the four-part classification; the rank of $\\lambda$ is $|r-\\lambda_1|$ ($r$ rows, $\\lambda_1$ columns). Open question: is $|r-\\lambda_1|$ even for every $\\lambda\\in\\mathcal P$, with no bound on the number of rows or columns?",
+     "motivation": "An even-rank constraint would give the general parity statement behind BGK Observation 1 in all sizes.",
+     "credit": "Conjecture 1 of Bašić–Gottlieb–Krnc (2026); partial results by Mehat (2026) (through six rows or columns) and this note by Haobo Ma and Wenlin Zhang (through four).",
+     "contribution": "Known: the statement holds when $\\lambda$ has at most six rows or columns (Mehat) and at most four (this note). Open: the general case."
+    },
+    "zh": {
+     "title": "未解决：每个 CRIM 必败局面的秩为偶数（BGK 猜想1）",
+     "statement": "CRIM 与 $\\mathcal P$ 同四部分分类；$\\lambda$ 的秩为 $|r-\\lambda_1|$（$r$ 行，$\\lambda_1$ 列）。开放问题：对每个 $\\lambda\\in\\mathcal P$（行数、列数无上界），$|r-\\lambda_1|$ 是否为偶数？",
+     "motivation": "偶秩限制将给出 BGK 观察1背后适用于所有规模的奇偶性论断。",
+     "credit": "Bašić–Gottlieb–Krnc (2026) 的猜想1；部分结果由 Mehat (2026)（至多六行或六列）和本文作者 Haobo Ma 与 Wenlin Zhang（至多四行或四列）给出。",
+     "contribution": "已知：当 $\\lambda$ 至多有六行或六列时成立（Mehat），至多四行或四列时成立（本文）。未解决：一般情形。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Open conjecture; only bounded cases are known.",
+     "zh": "开放猜想，目前只知有界情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-4d28fa19e82e339ee3643560"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The note states that it proves only 'the corresponding restricted case of Conjecture 1' (four rows/columns; Mehat six) and the coverage table leaves the general case unaddressed, so labelling it open is correct. The Lean is the c2 statement with the size bound removed, which is the unrestricted even-rank conjecture as described in the source."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "67afe188df822d71f04aceb6e6f35b3f63b570579a34ed3667f44bd9143429cf",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "8c23ca6bb44a9297c640882ec235e158f14f7d3fe88ee0c8eb1b0a0f2d6b7015",
+    "audit_sha256": "fa45746d8283a7d92cb65ef73e8fa94acffa7a3ca8ff3e0f1e9cee6ab7d65432"
+   }
+  },
+  {
+   "id": "direct-0d1424cd3916abb931113ac1",
+   "candidate": "c7",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "7b90bf587ac8e671292ba543f9426eae86b59ac3f232dcbaae121f867515dcc9",
+    "bytes": 24014,
+    "locator": "quote_1: bytes 19243..19379 sha256 a9ee06874c103ef54c461f6f8fa7f93e7cd5edc2f5c5ab40ddc85730456b866f; quote_2: bytes 14573..14647 sha256 d8794fd89c09f723cdb67f8a4268dbaace3ef266cc67c15a166d7f4c3ce08831"
+   },
+   "lean": "import Mathlib\n\n-- CRIM (note.tex, Section 1): a position is a partition, encoded as a list of\n-- positive parts in nonincreasing order. A move deletes one row (a part) or one\n-- column of the Young diagram and joins the remaining pieces.\n\n-- Deletion of column `j` (1-indexed): every row of length at least `j` loses\n-- one cell; rows that become empty are discarded.\ndef crimColDel (l : List ℕ) (j : ℕ) : List ℕ :=\n  (l.map fun x => if j ≤ x then x - 1 else x).filter (fun x => x ≠ 0)\n\n-- All followers: delete any row, or delete any column `1 ≤ j ≤ λ₁`.\ndef crimFollowers (l : List ℕ) : List (List ℕ) :=\n  ((List.range l.length).map fun i => l.eraseIdx i) ++\n  ((List.range' 1 (l.foldr max 0)).map fun j => crimColDel l j)\n\n-- Normal-play losing positions; fuel `l.sum` (number of cells) suffices since\n-- every move removes at least one cell.\ndef crimLosingAux : ℕ → List ℕ → Prop\n  | 0, _ => True\n  | n + 1, l => ∀ m ∈ crimFollowers l, ¬ crimLosingAux n m\n\ndef crimLosing (l : List ℕ) : Prop := crimLosingAux l.sum l\n\n-- A partition: positive parts in nonincreasing order.\ndef IsPartitionList (l : List ℕ) : Prop :=\n  l.Pairwise (fun x y => y ≤ x) ∧ ∀ x ∈ l, 0 < x\n\n-- The hook [c, 1^{r-1}] (r ≥ 1 rows, first row of length c ≥ 1).\ndef hookList (c r : ℕ) : List ℕ := c :: List.replicate (r - 1) 1\n\n-- The stack of μ = [μ₁,…,μ_k] inside the hook [c,1^{r-1}] (proof of Cor. 6):\n-- [c, 1+μ₁, …, 1+μ_k, 1^{r-k-1}], defined when k ≤ r-1 and μ₁+1 ≤ c.\ndef stackList (c r : ℕ) (μ : List ℕ) : List ℕ :=\n  c :: (μ.map (fun x => x + 1) ++ List.replicate (r - 1 - μ.length) 1)\n\n-- Open (Conjecture 8 of BGK in general, without the four-row/column bound):\n-- stacking a losing partition inside a losing hook gives a losing partition.\ndef wishpool_target_prop : Prop :=\n  ∀ c r : ℕ, ∀ μ : List ℕ, 1 ≤ c → 1 ≤ r → IsPartitionList μ →\n    μ.length + 1 ≤ r → (∀ x ∈ μ, x + 1 ≤ c) →\n    crimLosing (hookList c r) → crimLosing μ →\n    crimLosing (stackList c r μ)\n",
+   "target_sha256": "3d3bad99b616805c8803936ef943a89830e104c0f8958c793eb46c228116bc8e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3d3bad99b616805c8803936ef943a89830e104c0f8958c793eb46c228116bc8e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:33.080826214Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "Hook and stack as in c5; CRIM and $\\mathcal P$ as in c1.",
+     "domains": "$c,r\\ge1$; $\\mu$ any partition.",
+     "quantifiers": "For all $c,r\\ge1$ and partitions $\\mu$ with $k\\le r-1$, $\\mu_1+1\\le c$.",
+     "assumptions": "$[c,1^{r-1}]\\in\\mathcal P$, $\\mu\\in\\mathcal P$, $\\mu$ fits inside the hook; no size bound.",
+     "conclusions": "Open: is the stack $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$ always in $\\mathcal P$?",
+     "boundaries": "Empty $\\mu$ gives the hook itself.",
+     "nonvacuity": "Same instance as c5: hook $[3,1,1]$, $\\mu=[2,2]$.",
+     "why_useful": "Would make the row-removal argument of BGK Observation 2 unconditional for all stacks.",
+     "prerequisites": "c5 settles stacks with at most four rows or columns."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: stacking losing partitions in losing hooks (BGK Conjecture 8)",
+     "statement": "CRIM, $\\mathcal P$, hooks $[c,1^{r-1}]$ and stacks $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$ as in the hook-stacking result. Open question: for all $c,r\\ge1$ and partitions $\\mu$ with $k\\le r-1$ and $\\mu_1+1\\le c$, if $[c,1^{r-1}]\\in\\mathcal P$ and $\\mu\\in\\mathcal P$, is the stack always in $\\mathcal P$, with no bound on rows or columns?",
+     "motivation": "A general proof would make the row-removal winning-move argument of BGK Observation 2 unconditional.",
+     "credit": "Conjecture 8 of Bašić–Gottlieb–Krnc (2026); the case of stacks with at most four rows or columns is proved in this note by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Known: true when the stack has at most four rows or columns. Open: the general case."
+    },
+    "zh": {
+     "title": "未解决：必败分拆叠入必败钩形（BGK 猜想8）",
+     "statement": "CRIM、$\\mathcal P$、钩形 $[c,1^{r-1}]$ 与叠加 $[c,1+\\mu_1,\\ldots,1+\\mu_k,1^{r-k-1}]$ 同钩形叠加结果。开放问题：对所有 $c,r\\ge1$ 及满足 $k\\le r-1$、$\\mu_1+1\\le c$ 的分拆 $\\mu$，若 $[c,1^{r-1}]\\in\\mathcal P$ 且 $\\mu\\in\\mathcal P$，叠加分拆是否总属于 $\\mathcal P$（行列数无上界）？",
+     "motivation": "一般性证明将使 BGK 观察2中的删行必胜着法论证不再依赖假设。",
+     "credit": "Bašić–Gottlieb–Krnc (2026) 的猜想8；至多四行或四列的叠加情形已由本文作者 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "已知：叠加分拆至多四行或四列时成立。未解决：一般情形。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Open conjecture; only the four-row/column case is known.",
+     "zh": "开放猜想，仅知至多四行或四列的情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-9adff544a7143df7eac664a5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The coverage table says Conjecture 8 is 'Proved for resulting stacks with at most four rows or columns; general statements not covered', so the general statement is genuinely left open. The Lean is c5 without `r ≤ 4 ∨ c ≤ 4`, using the same stack form that the note uses to state Conjecture 8."
+   },
+   "provenance": {
+    "whole_key": "db11772a70caccee2b61f617d77dcd5b93b1135b0eebc4f6a0d9efc4ef5f012c",
+    "child_key": "5c1fb1895a2cdff6816ea58956186d8e6b6804ab206bd1c77497e6f1f890235c",
+    "whole_proposal_sha256": "5cf8336d337d98be378140911680219b2fb9e095b11c59779de8c6296b9a20ec",
+    "whole_audit_sha256": "e744e82d9e1d9eff1d038e5e7fe1c7a08e03530574eff6396291811fcab62701",
+    "proposal_sha256": "0642acf4a608d657078bc4d74778bef1970c8366b4adee63744d352084327d24",
+    "audit_sha256": "b38683737b8238ee1a609344c48eeda9ec470bd8b6f000a16487b4c10febd8a1"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Padding formulas [a,a,a,b] and [a,b,1,1]",
+   "reason": "trivial_specialization_of:c1 — direct substitution into the first three rows of Theorem 1 (the proof is a three-line substitution)."
+  },
+  {
+   "claims": [
+    "s7"
+   ],
+   "title": "Boundary failure of BGK Conjecture 2 at (r,k)=(1,0)",
+   "reason": "source_incomplete — the printed Conjecture 2 formula is not reproduced in the manuscript, so the refutation cannot be stated faithfully; the remaining content is the single numerical value G([1]) = mex{0} = 1, a numerical sanity check."
+  }
+ ]
+}

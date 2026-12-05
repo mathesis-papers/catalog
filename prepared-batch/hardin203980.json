@@ -1,0 +1,256 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin203980",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24636931-hardin-s-five-column-arrays-the-empirical-recurrence-and-barker-s",
+  "revision": "5b4a6a4b90eae0879e48f78ed82dd1c303111ed9",
+  "tree": "342babc81c3b17447cbcf2cfe3c06b0602fad8b3"
+ },
+ "archive_sha256": "4d59dda783a7cef7ac3dae1e0959165587d6cd9400066b96a047c354fa534c4e",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24636931\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24636932\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 11212, \"sha256\": \"4d59dda783a7cef7ac3dae1e0959165587d6cd9400066b96a047c354fa534c4e\", \"url\": \"/api/v1/collected-papers/hardin203980/files/source?version=2\"}, \"work\": \"hardin203980\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-cd3c7d7f2360ac9f7b26e6bc",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b7a260ac0667d998c4919fed534961541ff74144c3f75ca974593c12aac28186",
+    "bytes": 15643,
+    "locator": "quote_1: bytes 1620..1932 sha256 c460552d9121575f1769798675f6d93db489a92e065cebee80897c5bf4c42809; quote_2: bytes 2465..2875 sha256 8be289947dfaca7d1b92fc1178074c029605a3d5e859ab4475a2cfe317cad7ce"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): arrays with `m` rows and `w` columns over {0,1,2} in which\n-- \"both diagonal pairs of each contiguous 2×2 block have unequal entries\".\ndef HardinDiagOK (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i j : ℕ) (hi : i + 1 < m) (hj : j + 1 < w),\n    f ⟨i, by omega⟩ ⟨j, by omega⟩ ≠ f ⟨i + 1, hi⟩ ⟨j + 1, hj⟩ ∧\n    f ⟨i, by omega⟩ ⟨j + 1, hj⟩ ≠ f ⟨i + 1, hi⟩ ⟨j, by omega⟩\n\n-- Source (note.tex, §1): \"In row-major order, a color can appear only after all smaller\n-- colors have appeared; a color need not occur.\"\ndef HardinCanonical (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i : Fin m) (j : Fin w) (c : Fin 3), c < f i j →\n    ∃ (i' : Fin m) (j' : Fin w), (i' < i ∨ (i' = i ∧ j' < j)) ∧ f i' j' = c\n\n-- Source: b_w(n) = T(n, w-1) of A203984, the canonical count of (n+1) × w arrays;\n-- a_n = b_5(n).\nnoncomputable def hardinCount (w n : ℕ) : ℕ :=\n  Nat.card {f : Fin (n + 1) → Fin w → Fin 3 //\n    HardinDiagOK (n + 1) w f ∧ HardinCanonical (n + 1) w f}\n\n-- An eventual homogeneous recurrence with fixed rational coefficients, of order `r`.\ndef HasEventualRecOfOrder (a : ℕ → ℕ) (r : ℕ) : Prop :=\n  ∃ c : Fin r → ℚ, ∃ N : ℕ, ∀ n ≥ N, (a (n + r) : ℚ) = ∑ i : Fin r, c i * (a (n + i) : ℚ)\n\ndef wishpool_target_prop : Prop :=\n  (∀ n ≥ 5, (hardinCount 5 n : ℤ) =\n      15 * hardinCount 5 (n - 1) - 270 * hardinCount 5 (n - 3) + 324 * hardinCount 5 (n - 4)) ∧\n  hardinCount 5 1 = 384 ∧ hardinCount 5 2 = 5184 ∧ hardinCount 5 3 = 69984 ∧\n  hardinCount 5 4 = 956448 ∧\n  (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (hardinCount 5 n : ℚ)) *\n      ((1 - 15 * PowerSeries.X + 18 * PowerSeries.X ^ 2) * (1 - 18 * PowerSeries.X ^ 2)) =\n    96 * PowerSeries.X *\n      (4 - 6 * PowerSeries.X - 81 * PowerSeries.X ^ 2 + 108 * PowerSeries.X ^ 3)) ∧\n  (∀ r < 4, ¬ HasEventualRecOfOrder (hardinCount 5) r)\n",
+   "target_sha256": "1135df2beec0e0492890a04313f923cf3bab870d7c592e24c55ba8d492f78d25",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1135df2beec0e0492890a04313f923cf3bab870d7c592e24c55ba8d492f78d25",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:55:25.141344575Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ ($n\\ge1$) is the number of $(n+1)\\times 5$ arrays over $\\{0,1,2\\}$ such that in every contiguous $2\\times2$ block both diagonal pairs have unequal entries ($x_{i,j}\\ne x_{i+1,j+1}$ and $x_{i,j+1}\\ne x_{i+1,j}$), with no horizontal/vertical constraints, and which are canonical: in row-major order a color can appear only after all smaller colors have appeared (a color need not occur). An eventual homogeneous constant-coefficient recurrence of order $r$ over $\\mathbb Q$ for a sequence $(a_n)$ means rationals $c_0,\\dots,c_{r-1}$ and $N$ with $a_{n+r}=\\sum_{i<r}c_i a_{n+i}$ for all $n\\ge N$.",
+     "domains": "$n$ ranges over natural numbers ($n\\ge1$ for the sequence); entries in $\\{0,1,2\\}$; the generating function is a formal power series over $\\mathbb Q$; recurrence coefficients are rationals; order $r$ is a natural number.",
+     "quantifiers": "For all $n\\ge5$ the recurrence holds; the four initial values are specific; the power-series identity is a single equation; for every $r<4$ there do not exist coefficients $c\\in\\mathbb Q^r$ and a threshold $N$ such that the order-$r$ recurrence holds for all $n\\ge N$.",
+     "assumptions": "None beyond the definition of the count.",
+     "conclusions": "(i) $a_n=15a_{n-1}-270a_{n-3}+324a_{n-4}$ for all $n\\ge5$; (ii) $a_1=384,a_2=5184,a_3=69984,a_4=956448$; (iii) $\\sum_{n\\ge1}a_nx^n=\\frac{96x(4-6x-81x^2+108x^3)}{(1-15x+18x^2)(1-18x^2)}$, encoded as the series times the denominator equals the numerator; (iv) no eventual homogeneous recurrence of order $<4$ over $\\mathbb Q$.",
+     "boundaries": "The recurrence starts at $n=5$ (it uses $a_1$). The generating function omits $n=0$ (coefficient $0$). Order $r=0$ is included in the minimality statement (it would mean the sequence is eventually zero).",
+     "nonvacuity": "The sequence is a concrete nonzero count ($a_1=384$); the statement is a conjunction of concrete identities, none vacuous.",
+     "why_useful": "Proves both empirical formulas of OEIS A203980 (Hardin's recurrence and Barker's generating function) and shows the order four is minimal.",
+     "prerequisites": "Orbit argument: labeled count is $6a_n$; parity splitting into two independent classes; two-state transfer matrix $Q=\\begin{pmatrix}10&8\\\\4&5\\end{pmatrix}$ with characteristic polynomial $z^2-15z+18$; annihilation of $L\\mathbf 1$ by $(z^2-15z+18)(z^2-18)$; coprimality of numerator and denominator for minimality."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's width-five arrays: recurrence, generating function and minimal order four",
+     "statement": "Let $a_n$ be the number of $(n+1)\\times 5$ arrays over $\\{0,1,2\\}$ such that in every contiguous $2\\times2$ block both diagonal pairs have unequal entries (no horizontal or vertical constraints), and which are canonical: in row-major order a color can appear only after all smaller colors have appeared (a color need not occur). Then $a_1=384$, $a_2=5184$, $a_3=69984$, $a_4=956448$, and $a_n=15a_{n-1}-270a_{n-3}+324a_{n-4}$ for all $n\\ge5$. Moreover $\\sum_{n\\ge1}a_nx^n=\\frac{96x(4-6x-81x^2+108x^3)}{(1-15x+18x^2)(1-18x^2)}$ as formal power series over $\\mathbb Q$ (equivalently, the series times the denominator equals the numerator). Finally, no homogeneous constant-coefficient recurrence over $\\mathbb Q$ of order less than four (order $0$ included) holds for all sufficiently large $n$.",
+     "motivation": "These are the two empirical formulas in the FORMULA section of OEIS A203980: a fourth-order recurrence found empirically for the counts of such arrays, and a generating function. The target asks for a proof of both and for the fact that order four cannot be lowered.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence is R. H. Hardin's empirical formula (OEIS A203980/A203984) and the generating function is credited to Colin Barker. The transfer-matrix methods follow Salas and Sokal.",
+     "contribution": "The diagonal constraints preserve checkerboard parity, so the array splits into two independent parity classes. By an orbit argument the labeled count is six times the canonical count. A two-state transfer matrix on equal/distinct pairs, $Q=\\begin{pmatrix}10&8\\\\4&5\\end{pmatrix}$ with characteristic polynomial $z^2-15z+18$, shows that $(z^2-15z+18)(z^2-18)$ annihilates the relevant vector, which gives the recurrence and the denominator. Coprimality of numerator and denominator shows that order four is minimal."
+    },
+    "zh": {
+     "title": "Hardin 的五列数组:递推式、母函数与最小阶数四",
+     "statement": "设 $a_n$ 为满足下列条件的 $(n+1)\\times 5$ 数组的个数:元素取自 $\\{0,1,2\\}$,每个连续 $2\\times2$ 子块的两条对角线上的两个元素均不相等(无水平或竖直方向的限制),并且数组是规范的:按行优先顺序,一种颜色只有在所有更小的颜色都已出现之后才能出现(某种颜色可以不出现)。则 $a_1=384$,$a_2=5184$,$a_3=69984$,$a_4=956448$,且对所有 $n\\ge5$ 有 $a_n=15a_{n-1}-270a_{n-3}+324a_{n-4}$。此外,在 $\\mathbb Q$ 上的形式幂级数中 $\\sum_{n\\ge1}a_nx^n=\\frac{96x(4-6x-81x^2+108x^3)}{(1-15x+18x^2)(1-18x^2)}$(等价地,该级数乘以分母等于分子)。最后,不存在阶数小于四(含零阶)的 $\\mathbb Q$ 上常系数齐次递推式对所有充分大的 $n$ 成立。",
+     "motivation": "这是 OEIS A203980 的 FORMULA 部分中的两个经验公式:此类数组计数的四阶递推式和一个母函数。本目标要求证明这两者,并证明阶数四不可再降低。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该递推式是 R. H. Hardin 的经验公式(OEIS A203980/A203984),母函数归功于 Colin Barker。转移矩阵方法参照 Salas 与 Sokal。",
+     "contribution": "对角线约束保持棋盘格奇偶性,因此数组分裂为两个独立的奇偶类。通过轨道论证,带标号计数是规范计数的六倍。在“相等/不等”对上的二状态转移矩阵 $Q=\\begin{pmatrix}10&8\\\\4&5\\end{pmatrix}$,其特征多项式为 $z^2-15z+18$,由此 $(z^2-15z+18)(z^2-18)$ 零化相关向量,从而得到递推式与分母。分子与分母互素说明四阶是最小的。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main result of the paper and the template for the other targets, but it needs the transfer-matrix and minimality arguments.",
+     "zh": "这是本文的主要结果,也是其他目标的模板,但需要转移矩阵与最小性两方面的论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The count `hardinCount 5 n` is Nat.card of functions `Fin (n+1) → Fin 5 → Fin 3` satisfying `HardinDiagOK` (both diagonal inequalities f(i,j)≠f(i+1,j+1) and f(i,j+1)≠f(i+1,j) for every contiguous 2×2 block, no horizontal/vertical constraints) and `HardinCanonical` (every color c < f i j occurs strictly earlier in row-major order). This is exactly the source's definition of a_n as canonical (n+1)×5 arrays, built from the definition and not from the formula. The recurrence is stated in ℤ for n ≥ 5, where n-4 ≥ 1 so the ℕ subtractions are genuine. The four initial values match exactly. The generating function is encoded as (Σ_{n≥1} a_n X^n)·D = N in PowerSeries ℚ, which is equivalent because D has constant term 1; the numerator 96X(4-6X-81X^2+108X^3) and the factored denominator match the source. Minimality `∀ r < 4, ¬ HasEventualRecOfOrder (hardinCount 5) r` uses rational coefficients and an eventual threshold N, so it matches 'no homogeneous constant-coefficient recurrence over ℚ of order less than four holds for all sufficiently large n', including the order-0 case. All conjuncts are concrete and none is vacuous. The role main_result and the fields are accurate."
+   },
+   "provenance": {
+    "whole_key": "41f7b22f5a92ac948ce79a058dfaa1cf4077ec44dcd4d42970d8cd0c1d06a165",
+    "child_key": "76de01aedf0916d549df46bf699505974a90925100a009f8d31ca887a860fa7e",
+    "whole_proposal_sha256": "2d57beaba2df0cb424f838c07b1c0a1d8728736321c40b4e5dc8d4161ddf91ee",
+    "whole_audit_sha256": "eeb2a05c3ec6270e6168cff50ce51cdb9f342ac73148ea808426a4f748f95553",
+    "proposal_sha256": "eb686d200bb1e54e46a4972bbc6122fce247d4a90ab8d19c4bf83cb9c43adb7d",
+    "audit_sha256": "b8bdb0e2207b863f208d11021df85ea5eb5973fc925d120945254c72634c8a54"
+   }
+  },
+  {
+   "id": "direct-bf8eed974e599503da39cedd",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b7a260ac0667d998c4919fed534961541ff74144c3f75ca974593c12aac28186",
+    "bytes": 15643,
+    "locator": "quote_1: bytes 8873..8955 sha256 cd784cdddd7fd6a66d04a8a71e57f06660dd8a0d3bb35791a7b6004849540f26; quote_2: bytes 9213..9819 sha256 fa45d6e9fc1874386e389398ecd25ba633ce771943eaf5e0bc05eceadc93136c"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): arrays with `m` rows and `w` columns over {0,1,2} in which\n-- \"both diagonal pairs of each contiguous 2×2 block have unequal entries\".\ndef HardinDiagOK (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i j : ℕ) (hi : i + 1 < m) (hj : j + 1 < w),\n    f ⟨i, by omega⟩ ⟨j, by omega⟩ ≠ f ⟨i + 1, hi⟩ ⟨j + 1, hj⟩ ∧\n    f ⟨i, by omega⟩ ⟨j + 1, hj⟩ ≠ f ⟨i + 1, hi⟩ ⟨j, by omega⟩\n\n-- Source (note.tex, §1): \"In row-major order, a color can appear only after all smaller\n-- colors have appeared; a color need not occur.\"\ndef HardinCanonical (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i : Fin m) (j : Fin w) (c : Fin 3), c < f i j →\n    ∃ (i' : Fin m) (j' : Fin w), (i' < i ∨ (i' = i ∧ j' < j)) ∧ f i' j' = c\n\n-- Source (note.tex, §4): b_w(n) = T(n, w-1) of A203984, the canonical count of\n-- (n+1) × w arrays.\nnoncomputable def hardinCount (w n : ℕ) : ℕ :=\n  Nat.card {f : Fin (n + 1) → Fin w → Fin 3 //\n    HardinDiagOK (n + 1) w f ∧ HardinCanonical (n + 1) w f}\n\n-- An eventual homogeneous recurrence with fixed rational coefficients, of order `r`.\ndef HasEventualRecOfOrder (a : ℕ → ℕ) (r : ℕ) : Prop :=\n  ∃ c : Fin r → ℚ, ∃ N : ℕ, ∀ n ≥ N, (a (n + r) : ℚ) = ∑ i : Fin r, c i * (a (n + i) : ℚ)\n\n-- Least eventual recurrence order equals `r`.\ndef LeastEventualRecOrder (a : ℕ → ℕ) (r : ℕ) : Prop :=\n  HasEventualRecOfOrder a r ∧ ∀ s < r, ¬ HasEventualRecOfOrder a s\n\n-- Coefficients d_1, …, d_15 of the A203982 FORMULA entry (as listed in verify.py):\n-- a(n) = Σ_j d_j a(n-j).\ndef lags7 : List ℤ :=\n  [39, 117, -13419, 42120, 1465776, -7558272, -59591376, 389959596,\n   776691180, -7353962460, -230291100, 53356676400, -41452398000,\n   -124357194000, 143489070000]\n\n-- Coefficients d_1, …, d_45 of the A203983 FORMULA entry (as listed in verify.py).\ndef lags8 : List ℤ :=\n  [81, -990, -55557, 1308051, 9877815, -472364460, 943100415, 77404069476,\n   -518255160660, -6362605755783, 72333960423075, 223601505317082,\n   -5264665776830025, 3575284914586527, 225704467607414148, -691301950951353183,\n   -5753524457427090471, 31302036027799741413, 76304508958149193188,\n   -780598320639827527251, -32107509630606372660, 11916298097181567343665,\n   -16999232257151001851004, -110708791324500349192293, 303730479433392729885693,\n   555754575465898156952694, -2737618881639491778320259, -584755510344811831795446,\n   14407869192888759424255026, -9579065689150601713125282, -44620541811711898638722874,\n   59888834204786049381681870, 75210686676036004338582552, -168955611080998044775817142,\n   -43167918621829199898820959, 262083277346193044061068880, -64367087618676610768687146,\n   -218976915013228373921343981, 130739067080067867741115677, 78915491598396738245792607,\n   -84109173336513103888007001, 3118769447215496774534127, 17814505620501527202817290,\n   -6540848332303545808795602, 717897987691852588770249]\n\ndef wishpool_target_prop : Prop :=\n  -- width-six recurrence\n  (∀ n ≥ 7, (hardinCount 6 n : ℤ) =\n      25 * hardinCount 6 (n - 1) - 45 * hardinCount 6 (n - 2) - 963 * hardinCount 6 (n - 3)\n      + 2025 * hardinCount 6 (n - 4) + 3645 * hardinCount 6 (n - 5)\n      - 6561 * hardinCount 6 (n - 6)) ∧\n  -- A203982 (width seven) recurrence for n ≥ 16\n  lags7.length = 15 ∧\n  (∀ n ≥ 16, (hardinCount 7 n : ℤ) =\n      ∑ j ∈ Finset.range 15, lags7.getD j 0 * (hardinCount 7 (n - (j + 1)) : ℤ)) ∧\n  -- A203983 (width eight) recurrence for n ≥ 46\n  lags8.length = 45 ∧\n  (∀ n ≥ 46, (hardinCount 8 n : ℤ) =\n      ∑ j ∈ Finset.range 45, lags8.getD j 0 * (hardinCount 8 (n - (j + 1)) : ℤ)) ∧\n  -- least eventual orders 6, 15, 45\n  LeastEventualRecOrder (hardinCount 6) 6 ∧\n  LeastEventualRecOrder (hardinCount 7) 15 ∧\n  LeastEventualRecOrder (hardinCount 8) 45 ∧\n  -- width-six generating function (A203981)\n  (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (hardinCount 6 n : ℚ)) *\n      ((1 - 25 * PowerSeries.X + 90 * PowerSeries.X ^ 2 - 81 * PowerSeries.X ^ 3) *\n        (1 - 45 * PowerSeries.X ^ 2 - 81 * PowerSeries.X ^ 3)) =\n    96 * PowerSeries.X *\n      (16 - 76 * PowerSeries.X - 819 * PowerSeries.X ^ 2 + 2124 * PowerSeries.X ^ 3\n        + 3321 * PowerSeries.X ^ 4 - 6561 * PowerSeries.X ^ 5))\n",
+   "target_sha256": "c311f2185e0694eb32fab455b5b54f711cf6a25f125911633f643689b3b611f2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c311f2185e0694eb32fab455b5b54f711cf6a25f125911633f643689b3b611f2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:55:36.446457959Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_w(n)$ is the canonical count at width $w$: the number of $(n+1)\\times w$ arrays over $\\{0,1,2\\}$ with both diagonal pairs of every contiguous $2\\times2$ block unequal, canonical in row-major order (a color appears only after all smaller colors have appeared). Least eventual recurrence order $r$: there is an eventual homogeneous rational recurrence of order $r$ and none of smaller order. The A203982/A203983 FORMULA recurrences are $b(n)=\\sum_{j=1}^{r}d_jb(n-j)$ with the coefficient lists $(d_j)$ given in the accompanying verify.py (lag_coefficients for widths 7 and 8; $r=15$ and $r=45$).",
+     "domains": "$n\\in\\mathbb N$, widths $w\\in\\{6,7,8\\}$; integer recurrence coefficients; rational coefficients in the minimality statement; formal power series over $\\mathbb Q$.",
+     "quantifiers": "For all $n\\ge7$ (width 6), $n\\ge16$ (width 7), $n\\ge46$ (width 8) the respective recurrences hold; for each width, existence of an eventual recurrence of the stated order and nonexistence for every smaller order; one power-series identity.",
+     "assumptions": "None beyond the definitions.",
+     "conclusions": "(i) width-six order-6 recurrence for $n\\ge7$; (ii) A203982 recurrence for $n\\ge16$; (iii) A203983 recurrence for $n\\ge46$; (iv) least eventual orders 6, 15, 45 at widths 6, 7, 8; (v) width-six generating function identity.",
+     "boundaries": "Each recurrence starts at the first index where all lagged terms have index $\\ge1$. The GF omits $n=0$.",
+     "nonvacuity": "Concrete counts; ranges nonempty; coefficient lists have lengths 15 and 45 (asserted as conjuncts in Lean, matching verify.py).",
+     "why_useful": "Settles the remaining empirical formulas and recurrence orders listed in Hardin's companion table A203984 (columns of widths 6–8) and Barker's width-six generating function.",
+     "prerequisites": "Labeled count $c_n=\\mathbf1^TA^n\\mathbf1=6b_w(n)$; Gram/Hankel matrix argument $H_r=(c_{2+i+j})$ with $\\det H_r>0$, $\\det H_{r+1}=0$; $\\ker A^m=\\ker A$ for symmetric $A$; finite exact integer certificates (verify.py)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Widths six, seven, eight (A203981–A203983): recurrences, minimal orders 6, 15, 45, and the width-six generating function",
+     "statement": "Let $b_w(n)$ be the number of $(n+1)\\times w$ arrays over $\\{0,1,2\\}$ such that in every contiguous $2\\times2$ block both diagonal pairs have unequal entries (no horizontal or vertical constraints), and which are canonical: in row-major order a color can appear only after all smaller colors have appeared (a color need not occur). Then: (i) for $n\\ge7$, $b_6(n)=25b_6(n-1)-45b_6(n-2)-963b_6(n-3)+2025b_6(n-4)+3645b_6(n-5)-6561b_6(n-6)$; (ii) the recurrence of order 15 listed in OEIS A203982 holds for $b_7(n)$ for all $n\\ge16$; (iii) the recurrence of order 45 listed in A203983 holds for $b_8(n)$ for all $n\\ge46$ (the integer coefficient lists are those in the manuscript's verify.py); (iv) the least order of an eventual homogeneous constant-coefficient recurrence over $\\mathbb Q$ is $6$, $15$, $45$ at widths $6$, $7$, $8$ respectively; (v) $\\sum_{n\\ge1}b_6(n)x^n=\\frac{96x(16-76x-819x^2+2124x^3+3321x^4-6561x^5)}{(1-25x+90x^2-81x^3)(1-45x^2-81x^3)}$ as formal power series over $\\mathbb Q$.",
+     "motivation": "These settle the remaining empirical FORMULA entries and recurrence orders in Hardin's companion table A203984 (the columns of widths 6–8) and the width-six generating function in A203981.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrences are R. H. Hardin's empirical FORMULA entries in A203981–A203983, and the width-six generating function is credited to Colin Barker.",
+     "contribution": "The labeled count is $c_n=\\mathbf 1^TA^n\\mathbf 1=6b_w(n)$ for a symmetric transfer matrix $A$. The recurrence identities are certified by finite exact integer computations (verify.py). Minimality uses a Gram/Hankel matrix argument: with $H_r=(c_{2+i+j})$ one shows $\\det H_r>0$ and $\\det H_{r+1}=0$, using $\\ker A^m=\\ker A$ for symmetric $A$, which gives the least orders 6, 15, 45."
+    },
+    "zh": {
+     "title": "宽度六、七、八(A203981–A203983):递推式、最小阶数 6、15、45 与宽度六的母函数",
+     "statement": "设 $b_w(n)$ 为满足下列条件的 $(n+1)\\times w$ 数组的个数:元素取自 $\\{0,1,2\\}$,每个连续 $2\\times2$ 子块的两条对角线上的两个元素均不相等(无水平或竖直方向的限制),并且数组是规范的:按行优先顺序,一种颜色只有在所有更小的颜色都已出现之后才能出现(某种颜色可以不出现)。则:(i) 对 $n\\ge7$,$b_6(n)=25b_6(n-1)-45b_6(n-2)-963b_6(n-3)+2025b_6(n-4)+3645b_6(n-5)-6561b_6(n-6)$;(ii) OEIS A203982 中所列的 15 阶递推式对 $b_7(n)$ 在所有 $n\\ge16$ 时成立;(iii) A203983 中所列的 45 阶递推式对 $b_8(n)$ 在所有 $n\\ge46$ 时成立(整数系数表见手稿 verify.py);(iv) 在 $\\mathbb Q$ 上,最终成立的常系数齐次递推式的最小阶数在宽度 $6$、$7$、$8$ 时分别为 $6$、$15$、$45$;(v) 在 $\\mathbb Q$ 上的形式幂级数中 $\\sum_{n\\ge1}b_6(n)x^n=\\frac{96x(16-76x-819x^2+2124x^3+3321x^4-6561x^5)}{(1-25x+90x^2-81x^3)(1-45x^2-81x^3)}$。",
+     "motivation": "这些结果解决了 Hardin 配套表 A203984(宽度 6–8 的列)中其余的经验 FORMULA 条目与递推阶数,以及 A203981 中宽度六的母函数。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。这些递推式是 R. H. Hardin 在 A203981–A203983 中的经验 FORMULA 条目,宽度六的母函数归功于 Colin Barker。",
+     "contribution": "对对称转移矩阵 $A$,带标号计数为 $c_n=\\mathbf 1^TA^n\\mathbf 1=6b_w(n)$。递推恒等式由有限的精确整数计算(verify.py)验证。最小性使用 Gram/Hankel 矩阵论证:取 $H_r=(c_{2+i+j})$,证明 $\\det H_r>0$ 且 $\\det H_{r+1}=0$,其中用到对称矩阵 $A$ 满足 $\\ker A^m=\\ker A$,从而得到最小阶数 6、15、45。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Hardest target: large orders (15, 45) and the Hankel-determinant minimality argument backed by finite certificates.",
+     "zh": "最难的目标:阶数很大(15、45),并需要借助有限证书的 Hankel 行列式最小性论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hardinCount w n` for w = 6, 7, 8 is b_w(n) = T(n, w-1), the canonical count of (n+1)×w arrays, defined the same way as in c1. The width-six recurrence has exactly the coefficients 25, -45, -963, 2025, 3645, -6561 for n ≥ 7, so every lag index n-6 ≥ 1. The width-7 and width-8 recurrences are Σ_{j<r} d_{j+1} b(n-(j+1)) for n ≥ 16 and n ≥ 46, which matches the source's ranges and the convention a(n) = Σ d_j a(n-j) used in verify.py. `LeastEventualRecOrder` (an order-r rational eventual recurrence exists and none of smaller order does) faithfully states 'least eventual homogeneous constant-coefficient recurrence orders over ℚ … are 6, 15 and 45'. The width-six generating function is encoded as the series times the factored denominator equals 96X(16-76X-819X^2+2124X^3+3321X^4-6561X^5), with constant term 1 in the denominator, so it is equivalent to the stated rational identity. Nothing is dropped or added, and main_result is an appropriate role for Theorem 2."
+   },
+   "provenance": {
+    "whole_key": "41f7b22f5a92ac948ce79a058dfaa1cf4077ec44dcd4d42970d8cd0c1d06a165",
+    "child_key": "e6630cf18da8f9ed8477f1cd58d8c2fa2fdfa9fe512a1dd1872d3517af03139c",
+    "whole_proposal_sha256": "2d57beaba2df0cb424f838c07b1c0a1d8728736321c40b4e5dc8d4161ddf91ee",
+    "whole_audit_sha256": "eeb2a05c3ec6270e6168cff50ce51cdb9f342ac73148ea808426a4f748f95553",
+    "proposal_sha256": "5dca20eeb63577db6b10927f10a6d8f80880adb0ed4328bf058fe9451859c1c0",
+    "audit_sha256": "68c11020741435aba4722c309696d282b4781a8276859cc4ebbbd942f741672f"
+   }
+  },
+  {
+   "id": "direct-b026ef92ab1cb8546fa0809d",
+   "candidate": "c3",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "b7a260ac0667d998c4919fed534961541ff74144c3f75ca974593c12aac28186",
+    "bytes": 15643,
+    "locator": "quote_1: bytes 7345..7494 sha256 9067d0f1ed8c308cd789caf8092a9d45da22103527dca2e070b9a0e694ed63aa; quote_2: bytes 7590..7635 sha256 116020b1edb7e64b4ad983924fd57b55c25ff12e91deaf1bc573f3965e542db0; quote_3: bytes 8176..8245 sha256 e3665b72638e99464ff8f384dda4f86b1937c6b4969693704ec5d5bb85679e8f; quote_4: bytes 8747..8815 sha256 fbb12e29c15c48705703424e6280830754bde9fbf327ec0a3c1de7c77d37d40a"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, §1): arrays with `m` rows and `w` columns over {0,1,2} in which\n-- \"both diagonal pairs of each contiguous 2×2 block have unequal entries\".\ndef HardinDiagOK (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i j : ℕ) (hi : i + 1 < m) (hj : j + 1 < w),\n    f ⟨i, by omega⟩ ⟨j, by omega⟩ ≠ f ⟨i + 1, hi⟩ ⟨j + 1, hj⟩ ∧\n    f ⟨i, by omega⟩ ⟨j + 1, hj⟩ ≠ f ⟨i + 1, hi⟩ ⟨j, by omega⟩\n\n-- Source (note.tex, §1): \"In row-major order, a color can appear only after all smaller\n-- colors have appeared; a color need not occur.\"\ndef HardinCanonical (m w : ℕ) (f : Fin m → Fin w → Fin 3) : Prop :=\n  ∀ (i : Fin m) (j : Fin w) (c : Fin 3), c < f i j →\n    ∃ (i' : Fin m) (j' : Fin w), (i' < i ∨ (i' = i ∧ j' < j)) ∧ f i' j' = c\n\n-- Source: T(n, w-1) of A203984, the canonical count of (n+1) × w arrays.\nnoncomputable def hardinCount (w n : ℕ) : ℕ :=\n  Nat.card {f : Fin (n + 1) → Fin w → Fin 3 //\n    HardinDiagOK (n + 1) w f ∧ HardinCanonical (n + 1) w f}\n\ndef wishpool_target_prop : Prop :=\n  ∀ n ≥ 1,\n    hardinCount 2 n = 6 * 4 ^ (n - 1) ∧\n    hardinCount 3 n = 4 * 6 ^ n ∧\n    hardinCount 4 n = 96 * 9 ^ (n - 1)\n",
+   "target_sha256": "d69d395134db37adb86621724c2796431bd45cd7760b802f3bb047be4b344cdd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d69d395134db37adb86621724c2796431bd45cd7760b802f3bb047be4b344cdd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:55:48.972895893Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_w(n)$: canonical count of $(n+1)\\times w$ arrays over $\\{0,1,2\\}$ with both diagonal pairs of every $2\\times2$ block unequal, canonical in row-major order (as in c1).",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; widths 2, 3, 4.",
+     "quantifiers": "For all $n\\ge1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$b_2(n)=6\\cdot4^{n-1}$, $b_3(n)=4\\cdot6^n$, $b_4(n)=96\\cdot9^{n-1}$.",
+     "boundaries": "$n=0$ (one-row arrays) excluded; $n=1$ included (e.g. $b_2(1)=6$, $b_3(1)=24$, $b_4(1)=96$).",
+     "nonvacuity": "Concrete counts for every $n\\ge1$.",
+     "why_useful": "Settles the empirical formulas for columns $k=1,2,3$ of Hardin's table A203984.",
+     "prerequisites": "Orbit factor six; parity-class splitting; small transfer matrices (width four: $M$ with rows $(2,2),(1,1)$, $M^2=3M$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Closed forms for widths two, three and four of A203984",
+     "statement": "Let $b_w(n)$ be the number of $(n+1)\\times w$ arrays over $\\{0,1,2\\}$ such that in every contiguous $2\\times2$ block both diagonal pairs have unequal entries (no horizontal or vertical constraints), and which are canonical: in row-major order a color can appear only after all smaller colors have appeared (a color need not occur). Then for all $n\\ge1$: $b_2(n)=6\\cdot4^{n-1}$, $b_3(n)=4\\cdot6^n$, and $b_4(n)=96\\cdot9^{n-1}$.",
+     "motivation": "These settle the empirical formulas for columns $k=1,2,3$ of Hardin's table A203984.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The formulas were listed empirically by R. H. Hardin in A203984.",
+     "contribution": "The same checkerboard parity split as for width five applies, together with the factor of six between labeled and canonical counts. The small transfer matrices are computed directly; for width four, the matrix $M$ with rows $(2,2),(1,1)$ satisfies $M^2=3M$, and squaring the class count and dividing by six gives $96\\cdot9^{n-1}$."
+    },
+    "zh": {
+     "title": "A203984 中宽度二、三、四的闭式公式",
+     "statement": "设 $b_w(n)$ 为满足下列条件的 $(n+1)\\times w$ 数组的个数:元素取自 $\\{0,1,2\\}$,每个连续 $2\\times2$ 子块的两条对角线上的两个元素均不相等(无水平或竖直方向的限制),并且数组是规范的:按行优先顺序,一种颜色只有在所有更小的颜色都已出现之后才能出现(某种颜色可以不出现)。则对所有 $n\\ge1$:$b_2(n)=6\\cdot4^{n-1}$,$b_3(n)=4\\cdot6^n$,$b_4(n)=96\\cdot9^{n-1}$。",
+     "motivation": "这些结果解决了 Hardin 表 A203984 中 $k=1,2,3$ 列的经验公式。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。这些公式由 R. H. Hardin 在 A203984 中经验性地列出。",
+     "contribution": "与宽度五相同,使用棋盘格奇偶分裂以及带标号计数与规范计数之间的因子六。小规模转移矩阵可直接计算;对宽度四,行为 $(2,2),(1,1)$ 的矩阵 $M$ 满足 $M^2=3M$,将类计数平方再除以六即得 $96\\cdot9^{n-1}$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained with tiny transfer matrices and explicit closed forms; the best entry point to the parity-splitting method.",
+     "zh": "自成一体,转移矩阵很小且有显式闭式;是学习奇偶分裂方法的最佳入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Section 3 of the note proves b_2(n) = 6·4^{n-1}, b_3(n) = 4·6^n and b_4(n) = 96·9^{n-1} for n ≥ 1, using the same canonical count. The Lean statement asserts exactly these for all n ≥ 1, and the ℕ subtraction n-1 is genuine there. A hand check at n = 1 agrees: the labeled counts are 36, 144 and 576, which divide by six to 6, 24 and 96. These are proved (written) results that are not in claims.json, so `other_result` with empty claims is appropriate, and the fields are accurate."
+   },
+   "provenance": {
+    "whole_key": "41f7b22f5a92ac948ce79a058dfaa1cf4077ec44dcd4d42970d8cd0c1d06a165",
+    "child_key": "28be1a2e643687e07c487b95ae890cbafdf56f2cf9293ea3dfc3f2cd137a03f5",
+    "whole_proposal_sha256": "2d57beaba2df0cb424f838c07b1c0a1d8728736321c40b4e5dc8d4161ddf91ee",
+    "whole_audit_sha256": "eeb2a05c3ec6270e6168cff50ce51cdb9f342ac73148ea808426a4f748f95553",
+    "proposal_sha256": "d9c3139058ed25d681128da9505fcd67c060ae0d7c3c137925563bad8b482049",
+    "audit_sha256": "3c411b5fc016fa3c2202bb8f84c626f0b43fd583cb3fb130400606ab36d6c62c"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

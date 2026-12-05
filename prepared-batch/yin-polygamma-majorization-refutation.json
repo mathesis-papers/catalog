@@ -1,0 +1,687 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "yin-polygamma-majorization-refutation",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24670664-yin-s-finite-polygamma-majorization-conjecture-a-direct-gao-yang-tian",
+  "revision": "46db8131c5447f42d3538af8e2bc7bde6f5303a3",
+  "tree": "79dcc622b3abe2af9e8231a31ab813252056a31d"
+ },
+ "archive_sha256": "e28e059645ba033cb88426e53291187e1c35e6ee3c31172a4d6b32c4431c17bf",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24670664\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24670665\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 21086, \"sha256\": \"e28e059645ba033cb88426e53291187e1c35e6ee3c31172a4d6b32c4431c17bf\", \"url\": \"/api/v1/collected-papers/yin-polygamma-majorization-refutation/files/source?version=3\"}, \"work\": \"yin-polygamma-majorization-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d98287341f4dd5fa90ee9cf5",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 6480..7035 sha256 4e50644189b6e7d8a1f4fc1f1dc357e7dc5f42ef810c5f257c485a92057ba541; quote_2: bytes 2514..2575 sha256 c6dfa01480c95a63ce18a5a9b94cdbeedc99a2e2fb33c99cf8c921612d50176e; quote_3: bytes 3394..3447 sha256 201c327b1fc73b909c725d765f2adbb5a15acc9c3eb19e46560751f9e09d13bc"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Decreasing rearrangement $(v_{[1]}\\ge\\cdots\\ge v_{[n]})$ of a tuple, as a list. -/\ndef decRearr {n : ℕ} (v : Fin n → ℕ) : List ℕ :=\n  (Finset.univ.val.map v).sort (· ≥ ·)\n\n/-- Source: $a\\prec b$ iff the decreasing rearrangements differ, the first `h`\ndecreasing-prefix sums satisfy `≤` for `1 ≤ h < n`, and the total sums agree. -/\ndef StrictMaj {n : ℕ} (a b : Fin n → ℕ) : Prop :=\n  decRearr a ≠ decRearr b ∧\n  (∀ h : ℕ, 1 ≤ h → h < n → ((decRearr a).take h).sum ≤ ((decRearr b).take h).sum) ∧\n  ∑ i, a i = ∑ i, b i\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\n/-- Source (eq:quotient): $C_{a;b}=\\prod_i a_i!/\\prod_i b_i!$. -/\nnoncomputable def constC {n : ℕ} (a b : Fin n → ℕ) : ℝ :=\n  (∏ i, ((a i).factorial : ℝ)) / (∏ i, ((b i).factorial : ℝ))\n\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k → ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ,\n    (∀ i, 0 < a i) → (∀ i, 0 < b i) →\n    (StrictMaj a b →\n      (∀ x : ℝ, 0 < x → 0 < quotQ a b p k x ∧ quotQ a b p k x < constC a b) ∧\n      Tendsto (quotQ a b p k) (𝓝[>] 0) (𝓝 (constC a b)) ∧\n      Tendsto (quotQ a b p k) atTop (𝓝 (constC a b)) ∧\n      ¬ AntitoneOn (quotQ a b p k) (Ioi 0) ∧\n      ¬ MonotoneOn (quotQ a b p k) (Ioi 0) ∧\n      ∃ M : ℝ, 0 < M ∧ M < constC a b ∧\n        quotQ a b p k '' Ioi 0 = Ico M (constC a b) ∧\n        ∃ x₀ : ℝ, 0 < x₀ ∧ quotQ a b p k x₀ = M) ∧\n    (decRearr a = decRearr b →\n      constC a b = 1 ∧ ∀ x : ℝ, 0 < x → quotQ a b p k x = 1)\n",
+   "target_sha256": "457d76438ad16660624484a7bc172800382eec6c83c4f882f5639cf4ccb1b857",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "457d76438ad16660624484a7bc172800382eec6c83c4f882f5639cf4ccb1b857",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:55:50.291176053Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For integer $p\\ge1$, real $k>0$: $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$ and $\\psi^{(r)}_{p,k}$ its $r$-th derivative. For $a,b\\in\\mathbb N_{>0}^n$ with decreasing rearrangements $a_{[1]}\\ge\\dots\\ge a_{[n]}$, $b_{[1]}\\ge\\dots\\ge b_{[n]}$: $a\\prec b$ means the rearrangements differ, $\\sum_{i\\le h}a_{[i]}\\le\\sum_{i\\le h}b_{[i]}$ for $1\\le h<n$, and $\\sum a_i=\\sum b_i$. $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$, $C_{a;b}=\\prod a_i!/\\prod b_i!$.",
+     "domains": "$p\\in\\mathbb N$, $p\\ge1$; $k\\in\\mathbb R$, $k>0$; $n\\in\\mathbb N$, $n\\ge2$; $a,b:\\{1..n\\}\\to\\mathbb N_{>0}$; $x\\in(0,\\infty)$.",
+     "quantifiers": "For all $p,k,n,a,b$ satisfying the hypotheses: (i) if $a\\prec b$ then for all $x>0$ the bounds hold, both limits equal $C$, $Q$ is not monotone on $(0,\\infty)$, and there exists $M\\in(0,C)$ with $Q((0,\\infty))=[M,C)$ and some $x_0>0$ with $Q(x_0)=M$; (ii) if the rearrangements coincide then $C=1$ and $Q\\equiv1$ on $(0,\\infty)$.",
+     "assumptions": "$p\\ge1$ integer, $k>0$, $n\\ge2$, all entries of $a,b$ positive integers, and $a\\prec b$ (part (i)) or equal rearrangements (part (ii)).",
+     "conclusions": "$0<Q(x)<C_{a;b}$ for $x>0$; $\\lim_{x\\to0^+}Q=\\lim_{x\\to\\infty}Q=C_{a;b}$; $Q$ neither nonincreasing nor nondecreasing on $(0,\\infty)$; image of $(0,\\infty)$ equals $[M,C_{a;b})$ with $M\\in(0,C_{a;b})$ attained at a positive argument. Equal rearrangements: $Q\\equiv C_{a;b}=1$.",
+     "boundaries": "$x$ ranges over the open half-line; $x=0$ excluded (pole). $C$ is excluded from the image (half-open interval). $n=1$ excluded ($n\\ge2$), where strict majorization is impossible anyway.",
+     "nonvacuity": "The source's example $a=(2,2)$, $b=(1,3)$ (equivalently $(3,1)$), $p=k=1$ satisfies $a\\prec b$ (prefix sums 2 ≤ 3, totals 4); the family of Corollary cor:family gives instances for every $m\\ge2$, $n\\ge2$.",
+     "why_useful": "Refutes Yin's Conjecture 4.1 and Theorem 1.1 (2022) for finite cutoff and replaces the claimed open image $(D,C)$ by the exact half-open image $[M,C)$.",
+     "prerequisites": "Derivative formula $\\psi^{(r)}_{p,k}=(-1)^{r+1}r!S_{r+1}$; strict log-convexity of $t\\mapsto\\log\\sum_j u_j^{t+1}$ (weighted variance); majorization via the positive-part functions $H_v(t)$; endpoint limits of normalized sums $F_s$; compactness and IVT. Related to Yang–Tian (2023) Thm 5(ii) and Gao (2010, 2019)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Majorization quotient of finite polygamma derivatives: strict bound, equal endpoint limits, non-monotone, image $[M,C)$",
+     "statement": "For an integer $p\\ge1$ and real $k>0$ let $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$ and let $\\psi^{(r)}_{p,k}$ be its $r$-th derivative. For $a,b\\in\\mathbb N_{>0}^n$ ($n\\ge2$) with decreasing rearrangements $a_{[1]}\\ge\\dots\\ge a_{[n]}$, $b_{[1]}\\ge\\dots\\ge b_{[n]}$, write $a\\prec b$ if the rearrangements differ, $\\sum_{i\\le h}a_{[i]}\\le\\sum_{i\\le h}b_{[i]}$ for $1\\le h<n$, and $\\sum a_i=\\sum b_i$. Put $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$ and $C_{a;b}=\\prod a_i!/\\prod b_i!$. Let $p\\ge1$, $k>0$, $n\\ge2$, $a,b\\in\\mathbb N_{>0}^n$ with $a\\prec b$. Then $0<Q_{a;b,p,k}(x)<C_{a;b}$ for all $x>0$, and $\\lim_{x\\to0^+}Q=\\lim_{x\\to\\infty}Q=C_{a;b}$. $Q$ is neither nonincreasing nor nondecreasing on $(0,\\infty)$. There is $M\\in(0,C_{a;b})$ such that $Q((0,\\infty))=[M,C_{a;b})$, and $M=Q(x_0)$ for some $x_0>0$. If instead the rearrangements of $a$ and $b$ coincide, then $C_{a;b}=1$ and $Q\\equiv1$ on $(0,\\infty)$.",
+     "motivation": "Li Yin (J. Math. Inequal. 16 (2022), Conjecture 4.1) conjectured that such quotients decrease monotonically from $C_{a;b}$ to $D_{a;b}$. This result shows that for finite cutoff the conjecture fails and gives the exact range of the quotient.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), refuting Yin's Conjecture 4.1 and Theorem 1.1 (2022) for finite cutoff. The paper notes that general non-monotonicity specializes Yang–Tian (2023), Theorem 5(ii), Lemma 10 and Remark 11, and for two factors Gao (2010, 2019); the strictness proof, exact image and endpoint analysis are new here.",
+     "contribution": "Using $\\psi^{(r)}_{p,k}=(-1)^{r+1}r!S_{r+1}$ with $S_s=\\sum_j(x+jk)^{-s}$, strict log-convexity of $t\\mapsto\\log\\sum_j u_j^{t+1}$ (a weighted variance) and a majorization comparison through positive-part functions give $Q<C$. Limits of normalized sums show both ends tend to $C$. Compactness and the intermediate value theorem then give an attained minimum and the image $[M,C)$."
+    },
+    "zh": {
+     "title": "有限 polygamma 导数的优超商：严格上界、两端极限相等、非单调、像为 $[M,C)$",
+     "statement": "设整数 $p\\ge1$、实数 $k>0$，令 $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$，$\\psi^{(r)}_{p,k}$ 为其 $r$ 阶导数。对 $a,b\\in\\mathbb N_{>0}^n$（$n\\ge2$），设其递减重排为 $a_{[1]}\\ge\\dots\\ge a_{[n]}$、$b_{[1]}\\ge\\dots\\ge b_{[n]}$；记 $a\\prec b$ 表示两重排不同，对 $1\\le h<n$ 有 $\\sum_{i\\le h}a_{[i]}\\le\\sum_{i\\le h}b_{[i]}$，且 $\\sum a_i=\\sum b_i$。令 $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$，$C_{a;b}=\\prod a_i!/\\prod b_i!$。设 $p\\ge1$、$k>0$、$n\\ge2$、$a,b\\in\\mathbb N_{>0}^n$ 且 $a\\prec b$。则对所有 $x>0$ 有 $0<Q_{a;b,p,k}(x)<C_{a;b}$，且 $\\lim_{x\\to0^+}Q=\\lim_{x\\to\\infty}Q=C_{a;b}$。$Q$ 在 $(0,\\infty)$ 上既非不增也非不减。存在 $M\\in(0,C_{a;b})$ 使 $Q((0,\\infty))=[M,C_{a;b})$，且对某个 $x_0>0$ 有 $M=Q(x_0)$。若 $a,b$ 的重排相同，则 $C_{a;b}=1$ 且在 $(0,\\infty)$ 上 $Q\\equiv1$。",
+     "motivation": "Li Yin（J. Math. Inequal. 16 (2022)，猜想 4.1）猜想此类商从 $C_{a;b}$ 单调递减到 $D_{a;b}$。本结果表明在有限截断下该猜想不成立，并给出商的精确值域。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang（本文）证明，在有限截断下驳斥了 Yin (2022) 的猜想 4.1 与定理 1.1。文中指出一般的非单调性是 Yang–Tian (2023) 定理 5(ii)、引理 10 与注 11 的特例，两因子情形见 Gao (2010, 2019)；严格性证明、精确像与端点分析为本文新给出。",
+     "contribution": "利用 $\\psi^{(r)}_{p,k}=(-1)^{r+1}r!S_{r+1}$（$S_s=\\sum_j(x+jk)^{-s}$）、$t\\mapsto\\log\\sum_j u_j^{t+1}$ 的严格对数凸性（加权方差）以及通过正部函数作优超比较，得到 $Q<C$。归一化和的极限表明两端均趋于 $C$。再由紧性与介值定理得到可达的最小值与像 $[M,C)$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Central theorem of the paper; the other results build on it, and its proof is technical.",
+     "zh": "本文的核心定理，其余结果以它为基础，证明技术性较强。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`finPsi p k x = Real.log (p*k)/k - ∑ j ∈ range (p+1), 1/(x+j*k)` is exactly (eq:psi). Lean's 1/0=0 convention only changes values at the poles x=-jk≤0, and `iteratedDeriv` at x>0 is local, so `iteratedDeriv r (finPsi p k) x` is the classical ψ^{(r)}_{p,k}(x) on (0,∞). `decRearr` sorts the entries with ≥, and `StrictMaj` reproduces the source's three conditions: rearrangements differ, prefix sums ≤ for 1≤h<n, and equal totals. `quotQ` and `constC` are (eq:quotient). The conclusion lists 0<Q<C on x>0, both one-sided endpoint limits equal to C, ¬AntitoneOn and ¬MonotoneOn on Ioi 0, and ∃M∈(0,C) with image Ico M C attained at some x₀>0. The equal-rearrangement clause gives C=1 and Q≡1. This is exactly Theorem thm:all, and the hypotheses (p≥1, k>0, n≥2, positive entries) are neither dropped nor added. The source witness a=(2,2), b=(1,3) shows the hypotheses are satisfiable."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "3dc182da91df4990d2627502198e3c37fb0a88eec15ed500d89bd0ae19bac96e",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "fe4c76186c8d81e5c1c3bdb46861bad383f67dc007b7f3b84c5438968d7ae508",
+    "audit_sha256": "ff04f520ad1e418fab1b2219a32fbc8f13c4a755b449625dd9c9ac3441093b74"
+   }
+  },
+  {
+   "id": "direct-289f9e8d935acb0dcf3baec7",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 9932..10545 sha256 771515ec098ea437897e8281e6131718ba549bd9bacf91cc90dbd4ad824fca2c"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Decreasing rearrangement $(v_{[1]}\\ge\\cdots\\ge v_{[n]})$ of a tuple, as a list. -/\ndef decRearr {n : ℕ} (v : Fin n → ℕ) : List ℕ :=\n  (Finset.univ.val.map v).sort (· ≥ ·)\n\n/-- Source: $a\\prec b$ iff the decreasing rearrangements differ, the first `h`\ndecreasing-prefix sums satisfy `≤` for `1 ≤ h < n`, and the total sums agree. -/\ndef StrictMaj {n : ℕ} (a b : Fin n → ℕ) : Prop :=\n  decRearr a ≠ decRearr b ∧\n  (∀ h : ℕ, 1 ≤ h → h < n → ((decRearr a).take h).sum ≤ ((decRearr b).take h).sum) ∧\n  ∑ i, a i = ∑ i, b i\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\n/-- Source (eq:quotient): $C_{a;b}=\\prod_i a_i!/\\prod_i b_i!$. -/\nnoncomputable def constC {n : ℕ} (a b : Fin n → ℕ) : ℝ :=\n  (∏ i, ((a i).factorial : ℝ)) / (∏ i, ((b i).factorial : ℝ))\n\n/-- Source (Corollary cor:weighted):\n$T_r(x)=(-1)^{r+1}r!\\sum_{j=0}^q w_j(x+d_j)^{-r-1}$. -/\nnoncomputable def weightedT (q : ℕ) (d w : Fin (q + 1) → ℝ) (r : ℕ) (x : ℝ) : ℝ :=\n  (-1) ^ (r + 1) * (r.factorial : ℝ) * ∑ j, w j * ((x + d j) ^ (r + 1))⁻¹\n\n/-- The quotient (eq:quotient) with each derivative $\\psi^{(r)}_{p,k}$ replaced by $T_r$. -/\nnoncomputable def weightedQ {n : ℕ} (a b : Fin n → ℕ) (q : ℕ) (d w : Fin (q + 1) → ℝ)\n    (x : ℝ) : ℝ :=\n  (∏ i, weightedT q d w (a i) x) / (∏ i, weightedT q d w (b i) x)\n\ndef wishpool_target_prop : Prop :=\n  -- Part 1: the weighted replacement preserves every conclusion of Theorem thm:all.\n  (∀ q : ℕ, 1 ≤ q → ∀ d w : Fin (q + 1) → ℝ, d 0 = 0 → StrictMono d → (∀ j, 0 < w j) →\n    ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ, (∀ i, 0 < a i) → (∀ i, 0 < b i) →\n    (StrictMaj a b →\n      (∀ x : ℝ, 0 < x → 0 < weightedQ a b q d w x ∧ weightedQ a b q d w x < constC a b) ∧\n      Tendsto (weightedQ a b q d w) (𝓝[>] 0) (𝓝 (constC a b)) ∧\n      Tendsto (weightedQ a b q d w) atTop (𝓝 (constC a b)) ∧\n      ¬ AntitoneOn (weightedQ a b q d w) (Ioi 0) ∧\n      ¬ MonotoneOn (weightedQ a b q d w) (Ioi 0) ∧\n      ∃ M : ℝ, 0 < M ∧ M < constC a b ∧\n        weightedQ a b q d w '' Ioi 0 = Ico M (constC a b) ∧\n        ∃ x₀ : ℝ, 0 < x₀ ∧ weightedQ a b q d w x₀ = M) ∧\n    (decRearr a = decRearr b →\n      constC a b = 1 ∧ ∀ x : ℝ, 0 < x → weightedQ a b q d w x = 1)) ∧\n  -- Part 2: scaling, quadratic tail, and k-independence of the minimum value,\n  -- under the hypotheses of Theorem thm:all.\n  (∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k → ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ,\n    (∀ i, 0 < a i) → (∀ i, 0 < b i) → StrictMaj a b →\n      (∀ x : ℝ, 0 < x → quotQ a b p k x = quotQ a b p 1 (x / k)) ∧\n      Tendsto (fun x : ℝ => x ^ 2 * (1 - quotQ a b p k x / constC a b)) atTop\n        (𝓝 (k ^ 2 * (p : ℝ) * ((p : ℝ) + 2) / 24 *\n              (∑ i, ((b i : ℝ)) ^ 2 - ∑ i, ((a i : ℝ)) ^ 2))) ∧\n      0 < k ^ 2 * (p : ℝ) * ((p : ℝ) + 2) / 24 *\n              (∑ i, ((b i : ℝ)) ^ 2 - ∑ i, ((a i : ℝ)) ^ 2) ∧\n      sInf (quotQ a b p k '' Ioi 0) = sInf (quotQ a b p 1 '' Ioi 0))\n",
+   "target_sha256": "c795c6fa3c5edd8a6bd8728bc0d8ffa83639a2009da0ff6fb689d13937802a2d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c795c6fa3c5edd8a6bd8728bc0d8ffa83639a2009da0ff6fb689d13937802a2d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:55:58.635415717Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 ($\\psi_{p,k}$, $\\prec$, $Q_{a;b,p,k}$, $C_{a;b}$). For $q\\ge1$, $0=d_0<\\dots<d_q$, $w_j>0$: $T_r(x)=(-1)^{r+1}r!\\sum_{j=0}^q w_j(x+d_j)^{-r-1}$ and the weighted quotient $\\prod_iT_{a_i}(x)/\\prod_iT_{b_i}(x)$.",
+     "domains": "$q,p,n\\in\\mathbb N$; $d_j,w_j,k,x\\in\\mathbb R$; $a,b\\in\\mathbb N_{>0}^n$.",
+     "quantifiers": "Part 1: for all $q\\ge1$, $d$, $w$ as above, $n\\ge2$, $a,b$: all conclusions of Theorem thm:all hold for the weighted quotient. Part 2: for all $p\\ge1$, $k>0$, $n\\ge2$, $a\\prec b$: for all $x>0$, $Q_{a;b,p,k}(x)=Q_{a;b,p,1}(x/k)$; the tail limit holds and its value is positive; the minimum value (infimum of the image) is the same as for $k=1$.",
+     "assumptions": "Those of Theorem thm:all, with $\\psi^{(r)}$ replaced by $T_r$ in Part 1; $d_0=0$, $d$ strictly increasing, $w_j>0$, $q\\ge1$.",
+     "conclusions": "Part 1: $0<Q^T<C$, both endpoint limits $C$, non-monotone, image $[M,C)$ with attained $M\\in(0,C)$; equal rearrangements give $Q^T\\equiv C=1$. Part 2: scaling $Q_{a;b,p,k}(x)=Q_{a;b,p,1}(x/k)$; $\\lim_{x\\to\\infty}x^2(1-Q/C)=\\frac{k^2p(p+2)}{24}(\\sum b_i^2-\\sum a_i^2)>0$; minimum value independent of $k$.",
+     "boundaries": "$x>0$ only. $q\\ge1$ ensures at least two distinct shifts (needed for strictness).",
+     "nonvacuity": "Taking $q=p$, $d_j=jk$, $w_j=1$ recovers the original sums (source: 'For the original equally spaced sums'); $a=(2,2)$, $b=(3,1)$ is an instance of $a\\prec b$.",
+     "why_useful": "Shows the phenomenon depends only on finitely many distinct shifts with positive weights, and gives the exact $x^{-2}$ rate at which the quotient returns to $C$ and the $k$-independence of the minimum.",
+     "prerequisites": "Theorem thm:all and its proof (variance/majorization argument), Taylor expansion of $S_s$, the positive-part comparison applied to $t\\mapsto t^2$; Yang (2025) Theorem 2 gives an alternative proof of the weighted upper bound."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted-shift extension, scaling identity and $x^{-2}$ tail of the quotient",
+     "statement": "Let $q\\ge1$, $0=d_0<d_1<\\dots<d_q$, $w_0,\\dots,w_q>0$ and $T_r(x)=(-1)^{r+1}r!\\sum_{j=0}^q w_j(x+d_j)^{-r-1}$. Replacing each $\\psi^{(r)}_{p,k}$ in $Q_{a;b,p,k}$ (notation of c1: $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$, $a\\prec b$ majorization, $C_{a;b}=\\prod a_i!/\\prod b_i!$) by $T_r$ preserves every conclusion of the main theorem c1. For the original sums with $p\\ge1$, $k>0$, $n\\ge2$, $a\\prec b$: $Q_{a;b,p,k}(x)=Q_{a;b,p,1}(x/k)$ for $x>0$, and $\\lim_{x\\to\\infty}x^2\\bigl(1-Q_{a;b,p,k}(x)/C_{a;b}\\bigr)=\\frac{k^2p(p+2)}{24}\\bigl(\\sum_i b_i^2-\\sum_i a_i^2\\bigr)>0$. Consequently the minimum value of $Q_{a;b,p,k}$ does not depend on $k$.",
+     "motivation": "It shows the phenomenon depends only on finitely many distinct shifts with positive weights, and quantifies the rate $x^{-2}$ at which the quotient returns to $C_{a;b}$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The paper remarks that the weighted upper bound also follows from Yang (2025), Theorem 2.",
+     "contribution": "The proof of c1 is run verbatim with weights and shifts, needing only at least two distinct shifts for strictness. Scaling follows by substituting $x\\mapsto x/k$. The tail coefficient comes from a Taylor expansion of the normalized sums, where terms linear in the variance parameter cancel and the quadratic comparison $t\\mapsto t^2$ gives the sign."
+    },
+    "zh": {
+     "title": "加权平移推广、尺度恒等式与商的 $x^{-2}$ 尾部系数",
+     "statement": "设 $q\\ge1$，$0=d_0<d_1<\\dots<d_q$，$w_0,\\dots,w_q>0$，$T_r(x)=(-1)^{r+1}r!\\sum_{j=0}^q w_j(x+d_j)^{-r-1}$。将 $Q_{a;b,p,k}$ 中每个 $\\psi^{(r)}_{p,k}$ 换成 $T_r$（记号同 c1：$\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$，$a\\prec b$ 为优超，$C_{a;b}=\\prod a_i!/\\prod b_i!$），主定理 c1 的全部结论仍成立。对原等距和，设 $p\\ge1$、$k>0$、$n\\ge2$、$a\\prec b$：对 $x>0$ 有 $Q_{a;b,p,k}(x)=Q_{a;b,p,1}(x/k)$，且 $\\lim_{x\\to\\infty}x^2\\bigl(1-Q_{a;b,p,k}(x)/C_{a;b}\\bigr)=\\frac{k^2p(p+2)}{24}\\bigl(\\sum_i b_i^2-\\sum_i a_i^2\\bigr)>0$。因而 $Q_{a;b,p,k}$ 的最小值与 $k$ 无关。",
+     "motivation": "说明该现象只依赖于有限多个不同的正权平移，并给出商以 $x^{-2}$ 的速率回到 $C_{a;b}$ 的精确量。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。文中指出加权上界亦可由 Yang (2025) 定理 2 推出。",
+     "contribution": "c1 的证明可原样用于带权平移，只需至少两个不同平移以保证严格性。尺度恒等式由代换 $x\\mapsto x/k$ 得到。尾部系数来自归一化和的泰勒展开：方差参数的线性项相消，再用 $t\\mapsto t^2$ 的比较确定符号。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Refines c1 with an explicit asymptotic constant; best read after c1.",
+     "zh": "对 c1 的细化，给出显式渐近常数，宜在 c1 之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d98287341f4dd5fa90ee9cf5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`weightedT` is T_r(x)=(-1)^{r+1} r! ∑_j w_j (x+d_j)^{-r-1}. Its hypotheses are q≥1, d 0 = 0, StrictMono d and w_j>0, which is exactly 0=d_0<…<d_q with positive weights. Part 1 restates every conclusion of thm:all for the weighted quotient, as the corollary claims. Part 2 has three parts. First, the scaling identity Q_{p,k}(x)=Q_{p,1}(x/k). Second, the tail limit with constant k²p(p+2)/24·(∑b_i²−∑a_i²) and its positivity. I re-derived that constant from σ²=k²p(p+2)/12 and the cancellation of the terms linear in s. Third, 'minimum value independent of k' is encoded as equality of sInf of the images. By c1 this sInf is the attained minimum, so the encoding is faithful. Real casts avoid ℕ-subtraction pitfalls, and the hypotheses of thm:all are kept."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "f5afe917343cfb50494cff93334e9775e4a027a4186b8f8a47422660049986ce",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "61d2319e5876f02b4239a631af1b5a4b3fc4a1518d27b678cdaa38f6cb04b031",
+    "audit_sha256": "09be623bbe6a9c27335ea50ad1b0695b5d6704533e2f75be02c100b35c7845a3"
+   }
+  },
+  {
+   "id": "direct-bdbbb378fabde9532f2c047d",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 12664..12862 sha256 2866b12c8955afc241151e4d9987e36f693dfa4035c93509cf1cacc1e92fdfa2; quote_2: bytes 3764..3825 sha256 7e453b3f0ac2120defe2d4c3ac16f79498448b836acd8cebe4e696af89c9cd03"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Decreasing rearrangement $(v_{[1]}\\ge\\cdots\\ge v_{[n]})$ of a tuple, as a list. -/\ndef decRearr {n : ℕ} (v : Fin n → ℕ) : List ℕ :=\n  (Finset.univ.val.map v).sort (· ≥ ·)\n\n/-- Source: $a\\prec b$ iff the decreasing rearrangements differ, the first `h`\ndecreasing-prefix sums satisfy `≤` for `1 ≤ h < n`, and the total sums agree. -/\ndef StrictMaj {n : ℕ} (a b : Fin n → ℕ) : Prop :=\n  decRearr a ≠ decRearr b ∧\n  (∀ h : ℕ, 1 ≤ h → h < n → ((decRearr a).take h).sum ≤ ((decRearr b).take h).sum) ∧\n  ∑ i, a i = ∑ i, b i\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\n/-- Source (eq:quotient): $C_{a;b}=\\prod_i a_i!/\\prod_i b_i!$. -/\nnoncomputable def constC {n : ℕ} (a b : Fin n → ℕ) : ℝ :=\n  (∏ i, ((a i).factorial : ℝ)) / (∏ i, ((b i).factorial : ℝ))\n\n/-- Source (eq:quotient): $D_{a;b}=\\prod_i (a_i-1)!/\\prod_i (b_i-1)!$ (all $a_i,b_i\\ge1$). -/\nnoncomputable def constD {n : ℕ} (a b : Fin n → ℕ) : ℝ :=\n  (∏ i, ((a i - 1).factorial : ℝ)) / (∏ i, ((b i - 1).factorial : ℝ))\n\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℝ, 0 < k → ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ,\n    (∀ i, 0 < a i) → (∀ i, 0 < b i) → StrictMaj a b →\n      constD a b < constC a b ∧\n      -- $\\lim_{p\\to\\infty}\\lim_{x\\to\\infty} Q = C$ (inner limits exist for each $p\\ge1$)\n      (∃ L : ℕ → ℝ,\n        (∀ p : ℕ, 1 ≤ p → Tendsto (fun x : ℝ => quotQ a b p k x) atTop (𝓝 (L p))) ∧\n        Tendsto L atTop (𝓝 (constC a b))) ∧\n      -- $\\lim_{x\\to\\infty}\\lim_{p\\to\\infty} Q = D$ (inner limits exist for each $x>0$)\n      (∃ Qinf : ℝ → ℝ,\n        (∀ x : ℝ, 0 < x → Tendsto (fun p : ℕ => quotQ a b p k x) atTop (𝓝 (Qinf x))) ∧\n        Tendsto Qinf atTop (𝓝 (constD a b)))\n",
+   "target_sha256": "17c4e76a818656310f9dbeceab272dec3d5104408df3eb3151e9d556b0c035d7",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "17c4e76a818656310f9dbeceab272dec3d5104408df3eb3151e9d556b0c035d7",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:08.933843570Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1, plus $D_{a;b}=\\prod(a_i-1)!/\\prod(b_i-1)!$.",
+     "domains": "$k>0$ real, $n\\ge2$, $a,b\\in\\mathbb N_{>0}^n$, $p\\in\\mathbb N_{\\ge1}$, $x>0$ real.",
+     "quantifiers": "For all $k>0$, $n\\ge2$, $a\\prec b$: $D<C$; there is $L(p)$ with $Q_{a;b,p,k}(x)\\to L(p)$ as $x\\to\\infty$ for each $p\\ge1$ and $L(p)\\to C$; there is $Q^\\infty(x)$ with $Q_{a;b,p,k}(x)\\to Q^\\infty(x)$ as $p\\to\\infty$ for each $x>0$ and $Q^\\infty(x)\\to D$ as $x\\to\\infty$.",
+     "assumptions": "Hypotheses of Theorem thm:all ($k>0$, $n\\ge2$, positive integer tuples, $a\\prec b$); $p$ is the varying cutoff.",
+     "conclusions": "$D_{a;b}<C_{a;b}$, $\\lim_{p\\to\\infty}\\lim_{x\\to\\infty}Q=C$, $\\lim_{x\\to\\infty}\\lim_{p\\to\\infty}Q=D$.",
+     "boundaries": "Inner $x$-limit for each finite $p\\ge1$; inner $p$-limit for each fixed $x>0$.",
+     "nonvacuity": "$a=(2,2)$, $b=(3,1)$ satisfy the hypotheses; there $C=2/3$, $D=1/2$.",
+     "why_useful": "Explains why Yin's limit $D$ (valid for infinite sums) differs from the finite-cutoff endpoint $C$, i.e. why Remark 1.1 of Yin (2022) fails to transfer.",
+     "prerequisites": "Theorem thm:all (endpoint limit), integral comparison $x^{1-s}/(k(s-1))\\le S^\\infty_s(x)\\le x^{-s}+x^{1-s}/(k(s-1))$, strict concavity of $\\log$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Noncommuting iterated limits in cutoff $p$ and argument $x$, and $D_{a;b}<C_{a;b}$",
+     "statement": "Notation as in c1 ($\\psi_{p,k}$, $a\\prec b$, $Q_{a;b,p,k}$, $C_{a;b}=\\prod a_i!/\\prod b_i!$). Let $D_{a;b}=\\prod_i(a_i-1)!/\\prod_i(b_i-1)!$. For $k>0$, $n\\ge2$ and $a\\prec b$ in $\\mathbb N_{>0}^n$: $D_{a;b}<C_{a;b}$; for each $p\\ge1$ the limit $L(p)=\\lim_{x\\to\\infty}Q_{a;b,p,k}(x)$ exists and $L(p)\\to C_{a;b}$ as $p\\to\\infty$; for each $x>0$ the limit $Q^\\infty(x)=\\lim_{p\\to\\infty}Q_{a;b,p,k}(x)$ exists and $Q^\\infty(x)\\to D_{a;b}$ as $x\\to\\infty$. Thus $\\lim_{p\\to\\infty}\\lim_{x\\to\\infty}Q=C_{a;b}$ but $\\lim_{x\\to\\infty}\\lim_{p\\to\\infty}Q=D_{a;b}$.",
+     "motivation": "It explains why Yin's limit $D_{a;b}$, valid for the infinite sums, differs from the finite-cutoff endpoint $C_{a;b}$, so that the remark in Yin (2022) does not transfer to finite cutoff.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), concerning the infinite-sum remark of Yin (2022).",
+     "contribution": "The $x\\to\\infty$ limit at finite $p$ is the endpoint limit from c1. For $p\\to\\infty$ at fixed $x$ the sums are compared with integrals via $x^{1-s}/(k(s-1))\\le S^\\infty_s(x)\\le x^{-s}+x^{1-s}/(k(s-1))$, giving $Q^\\infty\\to D_{a;b}$. Strict concavity of $\\log$ gives $D_{a;b}<C_{a;b}$."
+    },
+    "zh": {
+     "title": "截断 $p$ 与自变量 $x$ 的迭代极限不可交换，及 $D_{a;b}<C_{a;b}$",
+     "statement": "记号同 c1（$\\psi_{p,k}$、$a\\prec b$、$Q_{a;b,p,k}$、$C_{a;b}=\\prod a_i!/\\prod b_i!$）。令 $D_{a;b}=\\prod_i(a_i-1)!/\\prod_i(b_i-1)!$。对 $k>0$、$n\\ge2$ 及 $\\mathbb N_{>0}^n$ 中 $a\\prec b$：$D_{a;b}<C_{a;b}$；对每个 $p\\ge1$，极限 $L(p)=\\lim_{x\\to\\infty}Q_{a;b,p,k}(x)$ 存在，且 $p\\to\\infty$ 时 $L(p)\\to C_{a;b}$；对每个 $x>0$，极限 $Q^\\infty(x)=\\lim_{p\\to\\infty}Q_{a;b,p,k}(x)$ 存在，且 $x\\to\\infty$ 时 $Q^\\infty(x)\\to D_{a;b}$。故 $\\lim_{p\\to\\infty}\\lim_{x\\to\\infty}Q=C_{a;b}$，而 $\\lim_{x\\to\\infty}\\lim_{p\\to\\infty}Q=D_{a;b}$。",
+     "motivation": "解释了为何对无穷和成立的 Yin 极限 $D_{a;b}$ 不同于有限截断的端点值 $C_{a;b}$，因而 Yin (2022) 的相应注记不能移到有限截断。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），涉及 Yin (2022) 关于无穷和的注记。",
+     "contribution": "有限 $p$ 下 $x\\to\\infty$ 的极限即 c1 的端点极限。固定 $x$ 令 $p\\to\\infty$ 时，利用 $x^{1-s}/(k(s-1))\\le S^\\infty_s(x)\\le x^{-s}+x^{1-s}/(k(s-1))$ 将和与积分比较，得 $Q^\\infty\\to D_{a;b}$。$\\log$ 的严格凹性给出 $D_{a;b}<C_{a;b}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short consequence of c1's endpoint analysis plus an integral comparison.",
+     "zh": "是 c1 端点分析加积分比较的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d98287341f4dd5fa90ee9cf5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`constD` uses `a i - 1` in ℕ. This is exact because the hypotheses force every a i and b i to be ≥1, so it matches D_{a;b}. The iterated limits are encoded as the existence of inner-limit functions L(p), for p≥1, and Qinf(x), for x>0, together with the outer Tendsto statements. This captures both that each limit exists and its value, without the defaults of `limUnder`. I checked the second limit: x^{s-1}S_s^∞→1/(k(s−1)) gives C·∏b_i/∏a_i = D. Together with D<C, the statement is exactly Corollary cor:limits under the hypotheses of thm:all with p varying."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "fc0145f74885e482dcff47c1ea1ee1eaa8a3b940488a47610aec2cd6fdc3cf00",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "0f6cd187653707ab7cec79b1f4245460df0ba73ba5053bdca5a2d291baba680a",
+    "audit_sha256": "6d18ba48a1983e14756ba979298a7a99e4fe58e04c80cc697dc1f6501c6d405d"
+   }
+  },
+  {
+   "id": "direct-8c957fd9fdd042608d40e857",
+   "candidate": "c4",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 13633..13790 sha256 7a881df23bbf358b48eea182f404ccc2db21988522a2cf23be279495fa23db46"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Decreasing rearrangement $(v_{[1]}\\ge\\cdots\\ge v_{[n]})$ of a tuple, as a list. -/\ndef decRearr {n : ℕ} (v : Fin n → ℕ) : List ℕ :=\n  (Finset.univ.val.map v).sort (· ≥ ·)\n\n/-- Source: $a\\prec b$ iff the decreasing rearrangements differ, the first `h`\ndecreasing-prefix sums satisfy `≤` for `1 ≤ h < n`, and the total sums agree. -/\ndef StrictMaj {n : ℕ} (a b : Fin n → ℕ) : Prop :=\n  decRearr a ≠ decRearr b ∧\n  (∀ h : ℕ, 1 ≤ h → h < n → ((decRearr a).take h).sum ≤ ((decRearr b).take h).sum) ∧\n  ∑ i, a i = ∑ i, b i\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\n/-- Source (eq:quotient): $D_{a;b}=\\prod_i (a_i-1)!/\\prod_i (b_i-1)!$ (all $a_i,b_i\\ge1$). -/\nnoncomputable def constD {n : ℕ} (a b : Fin n → ℕ) : ℝ :=\n  (∏ i, ((a i - 1).factorial : ℝ)) / (∏ i, ((b i - 1).factorial : ℝ))\n\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k → ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ,\n    (∀ i, 0 < a i) → (∀ i, 0 < b i) → StrictMaj a b →\n      (∀ x : ℝ, 0 < x → constD a b < quotQ a b p k x) ∧\n      -- $M_{a;b,p,k}>D_{a;b}$: the infimum of the image (an attained minimum) exceeds $D$\n      constD a b < sInf (quotQ a b p k '' Ioi 0)\n",
+   "target_sha256": "60a34c0eae1fa228d18c9018a2d63b525a346ec128a090cfdb5ca5483a4f06cf",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "60a34c0eae1fa228d18c9018a2d63b525a346ec128a090cfdb5ca5483a4f06cf",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:17.843407226Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 and c3 ($D_{a;b}$).",
+     "domains": "$p\\ge1$ integer, $k>0$ real, $n\\ge2$, $a,b\\in\\mathbb N_{>0}^n$, $x>0$.",
+     "quantifiers": "For all $p,k,n,a,b$ with $a\\prec b$ and all $x>0$: $D<Q(x)$; and $D<M$ where $M$ is the minimum (infimum of the image).",
+     "assumptions": "Hypotheses of Theorem thm:all.",
+     "conclusions": "$D_{a;b}<Q_{a;b,p,k}(x)$ for every $x>0$, and $M_{a;b,p,k}>D_{a;b}$.",
+     "boundaries": "Strict inequalities; $x>0$.",
+     "nonvacuity": "Instance $a=(2,2)$, $b=(3,1)$, $p=k=1$: $D=1/2$ and $Q(1)=54/85$.",
+     "why_useful": "Shows that the lower bound in Yin's (1.10) and its four-factor counterpart remain valid although the monotonicity is false.",
+     "prerequisites": "Log-concavity of $tK_{p,k}(t)$; Yang (2025) Theorem 2 with $\\theta=1$; complete monotonicity and real analyticity; Theorem thm:all (endpoint limit $C>D$, attained minimum)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict lower bound $D_{a;b}<Q(x)$ survives for the finite quotient",
+     "statement": "Notation as in c1 and c3 ($\\psi_{p,k}$, $a\\prec b$, $Q_{a;b,p,k}$, $D_{a;b}=\\prod_i(a_i-1)!/\\prod_i(b_i-1)!$). For $p\\ge1$, $k>0$, $n\\ge2$ and $a\\prec b$ in $\\mathbb N_{>0}^n$: $D_{a;b}<Q_{a;b,p,k}(x)$ for all $x>0$, and $D_{a;b}<M_{a;b,p,k}$, where $M_{a;b,p,k}=\\min_{x>0}Q_{a;b,p,k}(x)$ (the infimum of the image, attained by c1).",
+     "motivation": "The lower bound in Yin's (1.10) and its four-factor counterpart remain valid even though the claimed monotonicity is false.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), as a specialization of Yang (2025), Theorem 2.",
+     "contribution": "Log-concavity of $tK_{p,k}(t)$ and Yang (2025), Theorem 2 with $\\theta=1$, together with complete monotonicity and real analyticity, yield the strict bound $Q>D_{a;b}$. The strict inequality for $M$ follows because $M$ is attained (c1) at a positive argument."
+    },
+    "zh": {
+     "title": "有限商的严格下界 $D_{a;b}<Q(x)$ 依然成立",
+     "statement": "记号同 c1 与 c3（$\\psi_{p,k}$、$a\\prec b$、$Q_{a;b,p,k}$、$D_{a;b}=\\prod_i(a_i-1)!/\\prod_i(b_i-1)!$）。对 $p\\ge1$、$k>0$、$n\\ge2$ 及 $\\mathbb N_{>0}^n$ 中 $a\\prec b$：对所有 $x>0$ 有 $D_{a;b}<Q_{a;b,p,k}(x)$，且 $D_{a;b}<M_{a;b,p,k}$，其中 $M_{a;b,p,k}=\\min_{x>0}Q_{a;b,p,k}(x)$（像的下确界，由 c1 知可达）。",
+     "motivation": "尽管所声称的单调性不成立，Yin 的 (1.10) 式及其四因子对应的下界仍然有效。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），为 Yang (2025) 定理 2 的特例。",
+     "contribution": "利用 $tK_{p,k}(t)$ 的对数凹性、Yang (2025) 定理 2（$\\theta=1$）以及完全单调性与实解析性，得严格界 $Q>D_{a;b}$。$M$ 的严格不等式来自 c1 中 $M$ 在正数处可达。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs c1's attained minimum and relies on external results; not the first entry point.",
+     "zh": "需要 c1 中最小值可达，并依赖外部结果，不宜作为入口。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d98287341f4dd5fa90ee9cf5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement gives D<Q(x) for every x>0 and D< sInf(Q '' Ioi 0), under the full hypotheses of thm:all. That is (eq:lower), with M_{a;b,p,k} identified as the infimum of the image, which c1 shows is attained. This is a proved result that is not in claims.json, so `claims: []` is correct. The example p=k=1, a=(2,2), b=(3,1) gives D=1/2<54/85=Q(1), which confirms the statement is consistent and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "54f744d2230563dbd611ed180fb7753985efe6557602e717428a19ad8dc734ca",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "399d5aacc168056242be594fe7c7ce0164411d27efa1f86113356ca7c097b3c5",
+    "audit_sha256": "ca041030aaacbee671755d487214f823fc9936b2e6fbe551c395ad3c8a258255"
+   }
+  },
+  {
+   "id": "direct-12a1e1c93e809cb7db677c3b",
+   "candidate": "c5",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 18184..18316 sha256 e4ed4dc6f664f7c1c1cfddad74427abbf854cf0f8dcdbf62b6a96289d9ef559c"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, 1 ≤ r → ∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k →\n    Tendsto (fun x : ℝ => x ^ (r + 1) * iteratedDeriv r (finPsi p k) x) (𝓝[>] 0)\n      (𝓝 ((-1) ^ (r + 1) * (r.factorial : ℝ)))\n",
+   "target_sha256": "55278a4d6073e8e5054d979845fd1e8a9237c5a6b50b24447d7de9b9462b7f96",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "55278a4d6073e8e5054d979845fd1e8a9237c5a6b50b24447d7de9b9462b7f96",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:27.221396796Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p1/(x+jk)$ and its $r$-th derivative.",
+     "domains": "$r,p\\in\\mathbb N$, $r,p\\ge1$; $k>0$ real; $x\\to0^+$.",
+     "quantifiers": "For all $r\\ge1$, $p\\ge1$, $k>0$.",
+     "assumptions": "$r\\ge1$, $p\\ge1$, $k>0$.",
+     "conclusions": "$\\lim_{x\\to0^+}x^{r+1}\\psi^{(r)}_{p,k}(x)=(-1)^{r+1}r!$.",
+     "boundaries": "One-sided limit from the right at $0$.",
+     "nonvacuity": "Hypotheses are satisfiable for any $r,p\\ge1$, $k>0$ (e.g. $r=p=k=1$).",
+     "why_useful": "Corrects the value $(-1)^r(r-1)!/k$ printed in Lemma 2.2 of Yin (2022) and Lemma 2.6 of Yin et al. (2018).",
+     "prerequisites": "Derivative formula (eq:derivative) and $F_{r+1}(x)\\to1$ as $x\\to0^+$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Limit of $x^{r+1}\\psi^{(r)}_{p,k}(x)$ as $x\\to0^+$",
+     "statement": "With $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$ and $\\psi^{(r)}_{p,k}$ its $r$-th derivative, for every integer $r\\ge1$, integer $p\\ge1$ and real $k>0$: $\\lim_{x\\to0^+}x^{r+1}\\psi^{(r)}_{p,k}(x)=(-1)^{r+1}r!$.",
+     "motivation": "The behaviour at $0$ is used for the endpoint analysis, and the correct constant differs from the one printed in earlier literature.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It corrects the value $(-1)^r(r-1)!/k$ printed in Lemma 2.2 of Yin (2022) and Lemma 2.6 of Yin et al. (2018).",
+     "contribution": "Differentiating gives $\\psi^{(r)}_{p,k}(x)=(-1)^{r+1}r!\\sum_{j=0}^p(x+jk)^{-r-1}$. Multiplying by $x^{r+1}$, the $j=0$ term is exactly $1$ and the others tend to $0$ as $x\\to0^+$."
+    },
+    "zh": {
+     "title": "$x\\to0^+$ 时 $x^{r+1}\\psi^{(r)}_{p,k}(x)$ 的极限",
+     "statement": "设 $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$，$\\psi^{(r)}_{p,k}$ 为其 $r$ 阶导数。则对每个整数 $r\\ge1$、整数 $p\\ge1$ 与实数 $k>0$：$\\lim_{x\\to0^+}x^{r+1}\\psi^{(r)}_{p,k}(x)=(-1)^{r+1}r!$。",
+     "motivation": "$0$ 处的行为用于端点分析，而正确的常数与先前文献中印出的不同。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。它更正了 Yin (2022) 引理 2.2 与 Yin 等 (2018) 引理 2.6 中给出的值 $(-1)^r(r-1)!/k$。",
+     "contribution": "求导得 $\\psi^{(r)}_{p,k}(x)=(-1)^{r+1}r!\\sum_{j=0}^p(x+jk)^{-r-1}$。乘以 $x^{r+1}$ 后，$j=0$ 项恰为 $1$，其余项在 $x\\to0^+$ 时趋于 $0$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Short, self-contained calculus statement; a good first target.",
+     "zh": "简短、自足的微积分命题，适合作为首个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement is lim_{x→0+} x^{r+1}·iteratedDeriv r (finPsi p k) x = (-1)^{r+1} r!, over reals, for r≥1, p≥1 and k>0. That is exactly Proposition prop:limit. The sign agrees with (eq:derivative): ψ' = ∑(x+jk)^{-2} > 0 at r=1, and the hypotheses are trivially satisfiable."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "0dca1bc06fe45964a30f818246505677bb75bee9dfce66e218a1280bbed3939d",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "1ab51f1a99adff5a80e6376a5fdfa5dfbafb415bc4eddf585d77f6704b77c889",
+    "audit_sha256": "d42eab758586ba70a236bea34d28da5e8d22b5905873c1719391587f3e452278"
+   }
+  },
+  {
+   "id": "direct-0e040ac8b764b13851fc09b8",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 18804..19236 sha256 213665448f2387a4d9719a660a9bf65baeb4b26346e4525d02124c17889d195e"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\ndef wishpool_target_prop : Prop :=\n  -- general cutoff-one two-order shape\n  (∀ k : ℝ, 0 < k → ∀ R u v S : ℕ, R > u → u ≥ v → v > S → S ≥ 1 → u + v = R + S →\n    ∃ xs : ℝ, 0 < xs ∧\n      StrictAntiOn (quotQ ![u, v] ![R, S] 1 k) (Ioc 0 xs) ∧\n      StrictMonoOn (quotQ ![u, v] ![R, S] 1 k) (Ici xs)) ∧\n  -- the explicit case $a=(2,2)$, $b=(3,1)$\n  (∀ k : ℝ, 0 < k →\n    let xs : ℝ := k / 2 * (Real.sqrt (3 + 2 * Real.sqrt 3) - 1)\n    0 < xs ∧\n      StrictAntiOn (quotQ ![2, 2] ![3, 1] 1 k) (Ioc 0 xs) ∧\n      StrictMonoOn (quotQ ![2, 2] ![3, 1] 1 k) (Ici xs) ∧\n      IsMinOn (quotQ ![2, 2] ![3, 1] 1 k) (Ioi 0) xs ∧\n      quotQ ![2, 2] ![3, 1] 1 k xs = (3 - Real.sqrt 3) / 2)\n",
+   "target_sha256": "579abb787cf627647a4e70d666b8b4237e8cc754293ad426ed9f80fbac886098",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "579abb787cf627647a4e70d666b8b4237e8cc754293ad426ed9f80fbac886098",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:36.911345840Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q_{a;b,1,k}$ as in c1 with $p=1$, $n=2$.",
+     "domains": "$k>0$ real; $R,u,v,S\\in\\mathbb N$; $x>0$ real.",
+     "quantifiers": "For all $k>0$ and integers $R>u\\ge v>S\\ge1$ with $u+v=R+S$, there exists $x_*>0$ such that $Q$ is strictly decreasing on $(0,x_*]$ and strictly increasing on $[x_*,\\infty)$. For all $k>0$, with $x_*=\\frac k2(\\sqrt{3+2\\sqrt3}-1)$, the same shape holds for $a=(2,2)$, $b=(3,1)$, $x_*$ is a global minimizer on $(0,\\infty)$ and $Q(x_*)=(3-\\sqrt3)/2$.",
+     "assumptions": "$p=1$, $k>0$, $R>u\\ge v>S\\ge1$, $u+v=R+S$.",
+     "conclusions": "Strict decrease up to $x_*$, strict increase after (hence unique global minimum); explicit $x_*$ and minimum value $(3-\\sqrt3)/2$ for $(2,2),(3,1)$.",
+     "boundaries": "$x_*$ belongs to both monotonicity intervals; the shape determines $x_*$ uniquely.",
+     "nonvacuity": "$R=3,u=v=2,S=1$ satisfies the hypotheses (the source's explicit example).",
+     "why_useful": "Gives uniqueness of the minimizer (not provided by Theorem thm:all) and a closed-form sharp minimum, refuting Yin's Theorem 1.1 concretely.",
+     "prerequisites": "Substitution $t=\\log((x+k)/x)$, hyperbolic factorization $1-q=\\sinh(\\alpha t)\\sinh(\\beta t)/(\\cosh(\\gamma t)\\cosh(\\delta t))$, monotonicity of its logarithmic derivative."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cutoff one, two factors: unique minimum, with sharp value $(3-\\sqrt3)/2$",
+     "statement": "Let $p=1$, $k>0$, and integers $R>u\\ge v>S\\ge1$ with $u+v=R+S$; let $a=(u,v)$, $b=(R,S)$, and $Q_{a;b,1,k}=\\psi^{(u)}_{1,k}\\psi^{(v)}_{1,k}/(\\psi^{(R)}_{1,k}\\psi^{(S)}_{1,k})$, where $\\psi_{1,k}(x)=\\frac{\\log k}{k}-\\frac1x-\\frac1{x+k}$. Then there is $x_*>0$ such that $Q$ is strictly decreasing on $(0,x_*]$ and strictly increasing on $[x_*,\\infty)$; in particular the global minimum is unique. For $a=(2,2)$, $b=(3,1)$ one has $x_*=\\frac k2\\bigl(\\sqrt{3+2\\sqrt3}-1\\bigr)$, $x_*$ is a global minimizer on $(0,\\infty)$, and $\\min_{x>0}Q_{a;b,1,k}(x)=\\frac{3-\\sqrt3}{2}$.",
+     "motivation": "It upgrades the existence of a minimum (c1) to a full unimodal shape with uniqueness, and gives a closed-form minimum that concretely refutes Yin's Theorem 1.1.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), refuting a monotonicity claim of Yin (2022).",
+     "contribution": "Substituting $t=\\log((x+k)/x)$ turns the quotient into a hyperbolic expression. The deficit $1-q$ factors as $\\sinh(\\alpha t)\\sinh(\\beta t)/(\\cosh(\\gamma t)\\cosh(\\delta t))$, and monotonicity of its logarithmic derivative gives the single sign change of $Q'$. The $(2,2),(3,1)$ case reduces to an explicit algebraic equation for the critical point."
+    },
+    "zh": {
+     "title": "截断为一、两因子情形：唯一极小点及精确值 $(3-\\sqrt3)/2$",
+     "statement": "设 $p=1$、$k>0$，整数 $R>u\\ge v>S\\ge1$ 且 $u+v=R+S$；令 $a=(u,v)$、$b=(R,S)$，$Q_{a;b,1,k}=\\psi^{(u)}_{1,k}\\psi^{(v)}_{1,k}/(\\psi^{(R)}_{1,k}\\psi^{(S)}_{1,k})$，其中 $\\psi_{1,k}(x)=\\frac{\\log k}{k}-\\frac1x-\\frac1{x+k}$。则存在 $x_*>0$，使 $Q$ 在 $(0,x_*]$ 上严格递减、在 $[x_*,\\infty)$ 上严格递增；特别地全局最小点唯一。对 $a=(2,2)$、$b=(3,1)$，$x_*=\\frac k2\\bigl(\\sqrt{3+2\\sqrt3}-1\\bigr)$，$x_*$ 是 $(0,\\infty)$ 上的全局最小点，且 $\\min_{x>0}Q_{a;b,1,k}(x)=\\frac{3-\\sqrt3}{2}$。",
+     "motivation": "它把 c1 中最小值的存在性提升为带唯一性的完整单峰形状，并给出闭式最小值，具体地驳斥了 Yin 的定理 1.1。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），驳斥了 Yin (2022) 的一个单调性断言。",
+     "contribution": "代换 $t=\\log((x+k)/x)$ 将商化为双曲函数表达式。亏量 $1-q$ 分解为 $\\sinh(\\alpha t)\\sinh(\\beta t)/(\\cosh(\\gamma t)\\cosh(\\delta t))$，其对数导数的单调性给出 $Q'$ 只变号一次。$(2,2),(3,1)$ 情形化为临界点的显式代数方程。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Hardest self-contained computation, requiring a delicate hyperbolic factorization.",
+     "zh": "最难的自足计算，需要精巧的双曲函数分解。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The general part quantifies over naturals R>u≥v>S≥1 with u+v=R+S, cutoff 1 and tuples ![u,v], ![R,S]. It asserts ∃x_*>0 with StrictAntiOn on (0,x_*] and StrictMonoOn on [x_*,∞), which forces x_* and the global minimizer to be unique, as the source says. The explicit part has the paper's x_*=k/2(√(3+2√3)−1), the shape, IsMinOn, and the value (3−√3)/2. I re-checked these independently. x(x+k)=k²(√3+1)/2 gives that x_*. At z=1+√3, g=(3√3−5)/4, so (2/3)(1−g)=(3−√3)/2."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "b4ff59c3fb0c2e046114d5bc8d34f99a376156f9d08a19927cad98e0f8e6aaf4",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "b1773bb740ff398d458788857cc33c89df9eecb269f5ce588a949505b7f5d29e",
+    "audit_sha256": "0792c6c635fefd85aafb72627aa77246ee77b847171f348c6588c47b213b2dd4"
+   }
+  },
+  {
+   "id": "direct-5a4d414ce54eee8be8fad3ec",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 22348..22828 sha256 ba9fd499fb2973b1f7655eb11cda136b065dfbd6b3133c4fb9b252620d5f32dd"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Source (Corollary cor:digamma):\n$G_{p,k}(x)=\\psi_{p,k}(x)+\\log(\\exp(1/x-1/(x+(p+1)k))-1)$. -/\nnoncomputable def digG (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  finPsi p k x + Real.log (Real.exp (1 / x - 1 / (x + (p + 1) * k)) - 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k →\n    Tendsto (digG p k) (𝓝[>] 0) (𝓝 (finPsi p k k)) ∧\n    Tendsto (deriv (digG p k)) (𝓝[>] 0)\n      (𝓝 (1 / k ^ 2 * ∑ j ∈ Finset.Icc 1 (p + 1), 1 / ((j : ℝ) ^ 2))) ∧\n    0 < 1 / k ^ 2 * ∑ j ∈ Finset.Icc 1 (p + 1), 1 / ((j : ℝ) ^ 2) ∧\n    Tendsto (digG p k) atTop atBot ∧\n    ¬ AntitoneOn (digG p k) (Ioi 0) ∧\n    ¬ MonotoneOn (digG p k) (Ioi 0) ∧\n    ∃ H : ℝ, finPsi p k k < H ∧ digG p k '' Ioi 0 = Iic H\n",
+   "target_sha256": "8882ee03adcda447f2a715bf584711d542e6d03587b1e093b60a4b052a66c2fc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8882ee03adcda447f2a715bf584711d542e6d03587b1e093b60a4b052a66c2fc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:47.636621465Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\psi_{p,k}$ as in c1; $G_{p,k}(x)=\\psi_{p,k}(x)+\\log(\\exp(1/x-1/(x+(p+1)k))-1)$, $U_{p,k}=\\psi_{p,k}(k)$.",
+     "domains": "$p\\in\\mathbb N_{\\ge1}$, $k>0$ real, $x>0$ real.",
+     "quantifiers": "For all $p\\ge1$, $k>0$: the three limits hold, $G$ is not monotone on $(0,\\infty)$, and there exists $H>U$ with $G((0,\\infty))=(-\\infty,H]$.",
+     "assumptions": "$p\\ge1$ integer, $k>0$.",
+     "conclusions": "$\\lim_{0^+}G=U_{p,k}$; $\\lim_{0^+}G'=k^{-2}\\sum_{j=1}^{p+1}j^{-2}>0$; $\\lim_{\\infty}G=-\\infty$; neither nonincreasing nor nondecreasing; image $(-\\infty,H_{p,k}]$ with $H_{p,k}>U_{p,k}$ (the maximum is attained since $H$ lies in the image).",
+     "boundaries": "$x>0$; $H$ included in the image; no uniqueness of the maximizer is claimed.",
+     "nonvacuity": "Any $p\\ge1$, $k>0$ (e.g. $p=k=1$).",
+     "why_useful": "Gives a direct proof of the failure (first shown by Matejíčka 2018) of Conjecture 4.1 of Yin–Huang–Song–Dou (2018) and the exact image.",
+     "prerequisites": "Pole cancellation $\\log(e^y-1)=y+\\log(1-e^{-y})$, asymptotics of $\\Delta(x)=1/x-1/(x+(p+1)k)$, compactness and IVT."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite $(p,k)$-digamma function $G_{p,k}$: endpoints, non-monotonicity, image $(-\\infty,H]$",
+     "statement": "For integer $p\\ge1$ and real $k>0$ let $\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$, $G_{p,k}(x)=\\psi_{p,k}(x)+\\log\\bigl(\\exp\\bigl(\\frac1x-\\frac1{x+(p+1)k}\\bigr)-1\\bigr)$ and $U_{p,k}=\\psi_{p,k}(k)$. Then $\\lim_{x\\to0^+}G_{p,k}(x)=U_{p,k}$, $\\lim_{x\\to0^+}G'_{p,k}(x)=\\frac1{k^2}\\sum_{j=1}^{p+1}\\frac1{j^2}>0$, and $\\lim_{x\\to\\infty}G_{p,k}(x)=-\\infty$. $G_{p,k}$ is neither nonincreasing nor nondecreasing on $(0,\\infty)$. There is $H_{p,k}>U_{p,k}$ with $G_{p,k}((0,\\infty))=(-\\infty,H_{p,k}]$, so the maximum is attained.",
+     "motivation": "It gives a direct proof that Conjecture 4.1 of Yin–Huang–Song–Dou (2018) fails, together with the exact image of $G_{p,k}$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The failure of the conjecture was already proved by Matejíčka (2018), Section 3.1, Remark 1; the image description is new here.",
+     "contribution": "The pole at $0$ is cancelled via $\\log(e^y-1)=y+\\log(1-e^{-y})$. Asymptotics of $\\Delta(x)=1/x-1/(x+(p+1)k)$ give the limits at both ends and the derivative limit. Since $G$ rises initially and tends to $-\\infty$, compactness and the intermediate value theorem give the maximum and the image."
+    },
+    "zh": {
+     "title": "有限 $(p,k)$-digamma 函数 $G_{p,k}$：端点、非单调性与像 $(-\\infty,H]$",
+     "statement": "设整数 $p\\ge1$、实数 $k>0$，$\\psi_{p,k}(x)=\\frac{\\log(pk)}{k}-\\sum_{j=0}^p\\frac1{x+jk}$，$G_{p,k}(x)=\\psi_{p,k}(x)+\\log\\bigl(\\exp\\bigl(\\frac1x-\\frac1{x+(p+1)k}\\bigr)-1\\bigr)$，$U_{p,k}=\\psi_{p,k}(k)$。则 $\\lim_{x\\to0^+}G_{p,k}(x)=U_{p,k}$，$\\lim_{x\\to0^+}G'_{p,k}(x)=\\frac1{k^2}\\sum_{j=1}^{p+1}\\frac1{j^2}>0$，且 $\\lim_{x\\to\\infty}G_{p,k}(x)=-\\infty$。$G_{p,k}$ 在 $(0,\\infty)$ 上既非不增也非不减。存在 $H_{p,k}>U_{p,k}$ 使 $G_{p,k}((0,\\infty))=(-\\infty,H_{p,k}]$，故最大值可达。",
+     "motivation": "它直接证明了 Yin–Huang–Song–Dou (2018) 的猜想 4.1 不成立，并给出 $G_{p,k}$ 的精确像。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。该猜想不成立此前已由 Matejíčka (2018) 第 3.1 节注 1 证明；像的刻画为本文新给出。",
+     "contribution": "利用 $\\log(e^y-1)=y+\\log(1-e^{-y})$ 消去 $0$ 处的极点。$\\Delta(x)=1/x-1/(x+(p+1)k)$ 的渐近式给出两端极限及导数极限。由于 $G$ 起初上升且趋于 $-\\infty$，紧性与介值定理给出最大值与像。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the polygamma quotient results; a concrete one-variable analysis.",
+     "zh": "与多因子 polygamma 商的结果无关，是具体的单变量分析。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`digG` is G_{p,k}(x)=ψ_{p,k}(x)+log(exp(1/x−1/(x+(p+1)k))−1). For x>0 the argument of the log is >1−1=0, so `Real.log` is the true logarithm there, and `deriv` at x>0 is local. The conclusions are lim_{0+}G=ψ_{p,k}(k)=U, lim_{0+}G'=(1/k²)∑_{j=1}^{p+1}1/j² together with its positivity, G→−∞ at +∞ (atBot), non-monotonicity both ways, and ∃H>U with image Iic H. The image statement includes attainment of the maximum. This is exactly Corollary cor:digamma, and it correctly does not claim a unique maximizer."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "4ef131f196a5ff632fdf4cd55182b3815b2d7efe31d9437ca5ee3b0b7f4c971e",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "fdfddc492c15fa1306c410b6a6d9868433c601b8cfcfba35fb15542b70299663",
+    "audit_sha256": "10e87b054081695ab417788beca26b8ea6376e1e2dab31495c14a90add0d5851"
+   }
+  },
+  {
+   "id": "direct-9a85638f1c7963dbb5a35595",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "bfd2cf5a6ebaf88d92579a8958652f67ccda7cbb2193d9c06d42953829d036a3",
+    "bytes": 30727,
+    "locator": "quote_1: bytes 20746..20921 sha256 95da1b0cde2fe2c8e8b9b7c0bd6e8a78fb8161bbd0fd031ad5bc99b018e7c50a"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology Set\n\n/-- Source (eq:psi): $\\psi_{p,k}(x)=\\log(pk)/k-\\sum_{j=0}^p 1/(x+jk)$. -/\nnoncomputable def finPsi (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  Real.log (p * k) / k - ∑ j ∈ Finset.range (p + 1), 1 / (x + j * k)\n\n/-- Decreasing rearrangement $(v_{[1]}\\ge\\cdots\\ge v_{[n]})$ of a tuple, as a list. -/\ndef decRearr {n : ℕ} (v : Fin n → ℕ) : List ℕ :=\n  (Finset.univ.val.map v).sort (· ≥ ·)\n\n/-- Source: $a\\prec b$ iff the decreasing rearrangements differ, the first `h`\ndecreasing-prefix sums satisfy `≤` for `1 ≤ h < n`, and the total sums agree. -/\ndef StrictMaj {n : ℕ} (a b : Fin n → ℕ) : Prop :=\n  decRearr a ≠ decRearr b ∧\n  (∀ h : ℕ, 1 ≤ h → h < n → ((decRearr a).take h).sum ≤ ((decRearr b).take h).sum) ∧\n  ∑ i, a i = ∑ i, b i\n\n/-- Source (eq:quotient): $Q_{a;b,p,k}(x)=\\prod_i\\psi^{(a_i)}_{p,k}(x)/\\prod_i\\psi^{(b_i)}_{p,k}(x)$. -/\nnoncomputable def quotQ {n : ℕ} (a b : Fin n → ℕ) (p : ℕ) (k : ℝ) (x : ℝ) : ℝ :=\n  (∏ i, iteratedDeriv (a i) (finPsi p k) x) / (∏ i, iteratedDeriv (b i) (finPsi p k) x)\n\n/-- Open question (Section 3): is every strictly majorized quotient strictly decreasing\nup to one positive minimizer and strictly increasing thereafter? -/\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, 1 ≤ p → ∀ k : ℝ, 0 < k → ∀ n : ℕ, 2 ≤ n → ∀ a b : Fin n → ℕ,\n    (∀ i, 0 < a i) → (∀ i, 0 < b i) → StrictMaj a b →\n      ∃ xs : ℝ, 0 < xs ∧\n        StrictAntiOn (quotQ a b p k) (Ioc 0 xs) ∧\n        StrictMonoOn (quotQ a b p k) (Ici xs)\n",
+   "target_sha256": "0741fefd468db116bcdd953b036fef014afdf5a1066339b6c4dfb644e382e887",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0741fefd468db116bcdd953b036fef014afdf5a1066339b6c4dfb644e382e887",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:56:57.069667934Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "As in c1.",
+     "domains": "$p\\ge1$ integer, $k>0$ real, $n\\ge2$, $a,b\\in\\mathbb N_{>0}^n$, $x>0$.",
+     "quantifiers": "For all $p\\ge1$, $k>0$, $n\\ge2$, $a\\prec b$, there exists $x_*>0$ with $Q$ strictly decreasing on $(0,x_*]$ and strictly increasing on $[x_*,\\infty)$.",
+     "assumptions": "Hypotheses of Theorem thm:all.",
+     "conclusions": "Open question: is it true that every such quotient is strictly decreasing up to one positive minimizer and strictly increasing thereafter? Known only for $p=1$, $n=2$ (Theorem thm:unique) and verified by Sturm counts on finite grids for $n=2$.",
+     "boundaries": "$x_*>0$ belongs to both intervals.",
+     "nonvacuity": "Hypotheses satisfied e.g. by $a=(2,2)$, $b=(3,1)$, any $p\\ge1$, $k>0$.",
+     "why_useful": "Would upgrade the existence of a minimum (Theorem thm:all) to a full unimodal shape description for all finite cutoffs.",
+     "prerequisites": "Theorem thm:all, Theorem thm:unique (case $p=1$, $n=2$), scaling from Corollary cor:weighted."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open: unique positive minimizer for all cutoffs $p$ and lengths $n$",
+     "statement": "Notation as in c1 ($\\psi_{p,k}$, $a\\prec b$, $Q_{a;b,p,k}$). Question: for arbitrary integer $p\\ge1$, $k>0$, $n\\ge2$ and $a,b\\in\\mathbb N_{>0}^n$ with $a\\prec b$, is there $x_*>0$ such that $Q_{a;b,p,k}$ is strictly decreasing on $(0,x_*]$ and strictly increasing on $[x_*,\\infty)$?",
+     "motivation": "The main theorem (c1) gives only the existence of a minimum; a positive answer would give the full unimodal shape for all finite cutoffs.",
+     "credit": "Posed by Haobo Ma and Wenlin Zhang in this note.",
+     "contribution": "Known: the answer is yes for $p=1$, $n=2$ (c6), and the paper reports Sturm-count checks on finite grids for $n=2$. A minimum exists in general (c1), and scaling in $k$ is harmless (c2). Open: uniqueness of the minimizer and the strict monotone shape for general $p$ and $n$."
+    },
+    "zh": {
+     "title": "未解决：任意截断 $p$ 与长度 $n$ 下是否有唯一正极小点",
+     "statement": "记号同 c1（$\\psi_{p,k}$、$a\\prec b$、$Q_{a;b,p,k}$）。问题：对任意整数 $p\\ge1$、$k>0$、$n\\ge2$ 及 $a,b\\in\\mathbb N_{>0}^n$ 且 $a\\prec b$，是否存在 $x_*>0$，使 $Q_{a;b,p,k}$ 在 $(0,x_*]$ 上严格递减、在 $[x_*,\\infty)$ 上严格递增？",
+     "motivation": "主定理（c1）只给出最小值的存在性；若答案为肯定，则给出所有有限截断下完整的单峰形状。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 在本文中提出。",
+     "contribution": "已知：$p=1$、$n=2$ 时答案为是（c6），文中还对 $n=2$ 在有限网格上做了 Sturm 计数验证。一般情形最小值存在（c1），且 $k$ 的尺度无影响（c2）。未解决：一般 $p$、$n$ 下极小点的唯一性与严格单调形状。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Open problem generalizing c6; hardest.",
+     "zh": "推广 c6 的未解决问题，难度最高。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d98287341f4dd5fa90ee9cf5"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-289f9e8d935acb0dcf3baec7"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-0e040ac8b764b13851fc09b8"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source's open question asks whether, for arbitrary finite p and length n, every strictly majorized quotient is strictly decreasing up to one positive minimizer and strictly increasing thereafter. The Lean proposition states exactly that, under the hypotheses of thm:all, with the same encoding of the shape as c6. The paper proves only the case p=1, n=2, and says its Sturm counts do not establish the shape beyond the grids, so the `open_question` role is correct. The proposition is neither trivially true nor trivially false: its hypotheses are satisfiable, and the p=1, n=2 instances are consistent with it."
+   },
+   "provenance": {
+    "whole_key": "f4559bc32dd41eb230b3e3c86270b9faa5747c364bee0e79252622120dbcc3ac",
+    "child_key": "860e07136526fba0be28824720fe40316480b96116e8a56534f2e70cb71a0a40",
+    "whole_proposal_sha256": "d3f4d34551d0115ee62cea4bee675caa7c78e6f7298d765081c3f28efc4595cf",
+    "whole_audit_sha256": "f06885a5de05ffd3fbcc4d2b4a661ce9d114b4b1c881391394047aa0663eccbd",
+    "proposal_sha256": "5710a9703c98841d68645b15a45f2b37a06f4c87f85e93150c1a8a0290b4ea09",
+    "audit_sha256": "4f4efdfc8f5e164483dc588f4848b5ca0f32b3853ce82ca4ecc67101c6bc2d31"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s4"
+   ],
+   "title": "Neighboring-order family a=(m,...,m), b=(m-1,m+1,m,...,m)",
+   "reason": "trivial_specialization_of:c1"
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "Four-order quotient of Yin (2022)/Yin et al. (2018) is non-monotone with endpoint B_m",
+   "reason": "trivial_specialization_of:c1"
+  }
+ ]
+}

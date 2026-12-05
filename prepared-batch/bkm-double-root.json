@@ -1,0 +1,418 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "bkm-double-root",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23964154-resolving-the-double-root-conjecture-in-ballot-kimberling-moses-2017",
+  "revision": "64ac1e938a594421fcc548fc1e6853e265ec17a9",
+  "tree": "b65112183381dbd735c09f4a9ea8c53fd2df42fd"
+ },
+ "archive_sha256": "cc8a21c86949067cec3c5d477f58af0dc04bd6da9637368e86bd01bf07a8496a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23964154\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23964155\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 96782, \"sha256\": \"cc8a21c86949067cec3c5d477f58af0dc04bd6da9637368e86bd01bf07a8496a\", \"url\": \"/api/v1/collected-papers/bkm-double-root/files/source?version=2\"}, \"work\": \"bkm-double-root\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-c1a20cec6a7464429595d4bc",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6c1dbcac17eeef4721ccfc92bc0fd75f7550e2252ef543f22108721072f851d4",
+    "bytes": 18563,
+    "locator": "quote_1: bytes 3720..4311 sha256 b8413ff26eba8ecce1e2a9d2ec2dcdee61c60e67dfb2a0dfd6b5644b4a4bfb17; quote_2: bytes 2524..2793 sha256 5e59328f1d5573471bff85a45ade8798fe4a32a5919efc31cb272372a5820dfc"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Source §1: `S_0 = {0}`, `S_{n+1} = S_n ∪ {p+1 : p ∈ S_n} ∪ {x p : p ∈ S_n}`\n(residues reachable by at most `n` operations in the quotient ring). -/\ndef bkmReach {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x n ∪ (fun p => p + 1) '' bkmReach x n ∪ (fun p => x * p) '' bkmReach x n\n\n/-- Source §1: `g_0 = {0}`, `g_n = S_n \\ S_{n-1}` for `n ≥ 1`. -/\ndef bkmGen {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x (n + 1) \\ bkmReach x n\n\n/-- Source §1: `G_n = |g_n|`. -/\nnoncomputable def bkmG {R : Type} [CommRing R] (x : R) (n : ℕ) : ℕ := (bkmGen x n).ncard\n\n/-- The quotient ring `ℤ[x]/((x-1)^2)` of the double-root row. -/\nabbrev DoubleRootRing : Type := AdjoinRoot ((X - C (1 : ℤ)) ^ 2 : ℤ[X])\n\ndef wishpool_target_prop : Prop :=\n  let x : DoubleRootRing := AdjoinRoot.root _\n  -- distance formula d(a,b) = a + ⌈b/a⌉ for a ≥ 1, b ≥ 0\n  (∀ a b : ℤ, 1 ≤ a → 0 ≤ b → ∀ n : ℕ,\n      ((a : DoubleRootRing) + (b : DoubleRootRing) * (x - 1)) ∈ bkmGen x n ↔\n        (n : ℤ) = a + ⌈(b : ℚ) / (a : ℚ)⌉) ∧\n  -- the root has distance 0\n  (∀ n : ℕ, (0 : DoubleRootRing) ∈ bkmGen x n ↔ n = 0) ∧\n  -- complete generation for n ≥ 1\n  (∀ n : ℕ, 1 ≤ n →\n      bkmGen x n = {p | ∃ a b : ℤ, p = (a : DoubleRootRing) + (b : DoubleRootRing) * (x - 1) ∧\n        ((a = n ∧ b = 0) ∨\n         (1 ≤ a ∧ a ≤ (n : ℤ) - 1 ∧ a * ((n : ℤ) - a - 1) < b ∧ b ≤ a * ((n : ℤ) - a)))}) ∧\n  -- generation sizes\n  (∀ n : ℕ, bkmG x n = 1 + n.choose 2) ∧\n  -- recurrence from n = 3\n  (∀ n : ℕ, 3 ≤ n →\n      (bkmG x n : ℤ) = 3 * bkmG x (n - 1) - 3 * bkmG x (n - 2) + bkmG x (n - 3))\n",
+   "target_sha256": "d9606472c22fa4478f19a6672fdcf90efb5083980bca5902ab9bd3ba87f4825c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d9606472c22fa4478f19a6672fdcf90efb5083980bca5902ab9bd3ba87f4825c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:29:44.503035577Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Work in $R=\\mathbb Z[x]/((x-1)^2)$. $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$ (residues reachable in at most $n$ operations). $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$ for $n\\ge1$, $G_n=|g_n|$. The source notes this equals first-occurrence generations of the BKM polynomial-form tree. The 'first generation' (distance) of a residue $p$ is the unique $n$ with $p\\in g_n$. Every residue is uniquely $a+b(x-1)$ with $(a,b)=(p(1),p'(1))\\in\\mathbb Z^2$; the pair $(a,b)$ denotes that residue.",
+     "domains": "$a,b\\in\\mathbb Z$ (coordinates), $n\\in\\mathbb N$ (depth); residues in the quotient ring $R$. $G_n\\in\\mathbb N$; the recurrence is read in $\\mathbb Z$.",
+     "quantifiers": "(i) for all integers $a\\ge1$, $b\\ge0$ and all $n\\in\\mathbb N$: $a+b(x-1)\\in g_n$ iff $n=a+\\lceil b/a\\rceil$; (ii) for all $n$: $0\\in g_n$ iff $n=0$; (iii) for all $n\\ge1$: $g_n$ equals the stated set; (iv) for all $n\\ge0$: $G_n=1+\\binom n2$; (v) for all $n\\ge3$: the recurrence.",
+     "assumptions": "Only the ranges $a\\ge1$, $b\\ge0$ for the distance formula, $n\\ge1$ for the shell description, $n\\ge3$ for the recurrence.",
+     "conclusions": "$d(a,b)=a+\\lceil b/a\\rceil$; root at distance 0; $g_n=\\{(n,0)\\}\\,\\dot\\cup\\,\\bigcup_{a=1}^{n-1}\\{(a,b):a(n-a-1)<b\\le a(n-a)\\}$ for $n\\ge1$; $G_n=1+\\binom n2$ for all $n\\ge0$; $G_n=3G_{n-1}-3G_{n-2}+G_{n-3}$ for $n\\ge3$.",
+     "boundaries": "$n=0$: $G_0=1=1+\\binom02$. $n=1,2$: $\\binom12=0$, $\\binom22=1$, giving $G_1=1$, $G_2=2$. $b=0$ gives $d=a$. The recurrence starts at $n=3$, which is included.",
+     "nonvacuity": "The source lists $G_0,\\dots,G_{10}=1,1,2,4,7,11,16,22,29,37,46$; e.g. $(1,0)=1$ has distance 1, $(1,1)=x$ has distance 2. Hypotheses $a\\ge1,b\\ge0$ are satisfiable.",
+     "why_useful": "Settles the conjectured recurrence for the double-root row $x^2-2x+1$ of BKM Table 5 (p. 23), with explicit generation sets and an exact shortest-path formula.",
+     "prerequisites": "Only the definition of the polynomial-form tree (BKM 2017, Section 1) and elementary counting; no prior results are needed."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Double-root tree: exact distances and G_n = 1 + C(n,2)",
+     "statement": "Work in $R=\\mathbb Z[x]/((x-1)^2)$. Let $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$ (residues reachable in at most $n$ operations), $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$ for $n\\ge1$, and $G_n=|g_n|$. The generation of a residue $p$ is the unique $n$ with $p\\in g_n$. Every residue is uniquely $a+b(x-1)$ with $(a,b)=(p(1),p'(1))\\in\\mathbb Z^2$. Then: (i) for $a\\ge1$, $b\\ge0$, the residue $a+b(x-1)$ lies in $g_n$ iff $n=a+\\lceil b/a\\rceil$; (ii) $0\\in g_n$ iff $n=0$; (iii) for $n\\ge1$, $g_n=\\{(n,0)\\}\\ \\dot\\cup\\ \\bigcup_{a=1}^{n-1}\\{(a,b):a(n-a-1)<b\\le a(n-a)\\}$; (iv) $G_n=1+\\binom n2$ for all $n\\ge0$ (with $\\binom02=\\binom12=0$); (v) $G_n=3G_{n-1}-3G_{n-2}+G_{n-3}$ for all $n\\ge3$.",
+     "motivation": "Ballot, Kimberling and Moses build a polynomial-form tree modulo a monic polynomial $q$ and conjecture eventual linear recurrences for the generation sizes (Table 5, p. 23). This target settles the row for the double root $q=x^2-2x+1$, giving explicit generation sets and an exact shortest-path formula.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The tree and the conjectured recurrence are from Ballot, Kimberling and Moses (2017), Section 5, Table 5. The authors mention a pinned Lean proof of the recurrence.",
+     "contribution": "In value-and-derivative coordinates $(a,b)=(p(1),p'(1))$ the proof obtains the exact distance $a+\\lceil b/a\\rceil$ and the explicit shells $g_n$. Counting the shells gives $G_n=1+\\binom n2$. The recurrence with coefficients $(3,-3,1)$ then follows because it annihilates quadratic polynomials in $n$, and it holds from $n=3$."
+    },
+    "zh": {
+     "title": "双根树：精确距离与 G_n = 1 + C(n,2)",
+     "statement": "在 $R=\\mathbb Z[x]/((x-1)^2)$ 中，设 $S_0=\\{0\\}$，$S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$（至多 $n$ 次运算可达的剩余类），$g_0=\\{0\\}$，$n\\ge1$ 时 $g_n=S_n\\setminus S_{n-1}$，$G_n=|g_n|$。剩余类 $p$ 所在的代是唯一满足 $p\\in g_n$ 的 $n$。每个剩余类可唯一写成 $a+b(x-1)$，其中 $(a,b)=(p(1),p'(1))\\in\\mathbb Z^2$。则：(i) 对 $a\\ge1,b\\ge0$，$a+b(x-1)\\in g_n$ 当且仅当 $n=a+\\lceil b/a\\rceil$；(ii) $0\\in g_n$ 当且仅当 $n=0$；(iii) 对 $n\\ge1$，$g_n=\\{(n,0)\\}\\ \\dot\\cup\\ \\bigcup_{a=1}^{n-1}\\{(a,b):a(n-a-1)<b\\le a(n-a)\\}$；(iv) 对所有 $n\\ge0$，$G_n=1+\\binom n2$（$\\binom02=\\binom12=0$）；(v) 对所有 $n\\ge3$，$G_n=3G_{n-1}-3G_{n-2}+G_{n-3}$。",
+     "motivation": "Ballot、Kimberling 和 Moses 在首一多项式 $q$ 的模意义下构造多项式形式树，并猜想各代大小满足最终线性递推（表 5，第 23 页）。本目标解决了双根 $q=x^2-2x+1$ 这一行，给出显式的各代集合和精确的最短路公式。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该树及所猜想的递推来自 Ballot、Kimberling 和 Moses（2017），第 5 节表 5。作者提到该递推另有固定版本的 Lean 证明。",
+     "contribution": "证明在值与导数坐标 $(a,b)=(p(1),p'(1))$ 下得到精确距离 $a+\\lceil b/a\\rceil$ 以及显式的各层 $g_n$。对各层计数得 $G_n=1+\\binom n2$。系数为 $(3,-3,1)$ 的递推能零化关于 $n$ 的二次多项式，因此从 $n=3$ 起成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The paper's main result; it needs the coordinate change and a careful shell count, so it is a step up from the simpler $x^2-1$ row.",
+     "zh": "本文主要结果；需要坐标变换和细致的分层计数，比简单的 $x^2-1$ 行难一些。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`bkmReach`/`bkmGen`/`bkmG` reproduce the source definitions exactly (S_0={0}, S_{n+1}=S_n ∪ (S_n+1) ∪ xS_n, g_0={0}, g_n=S_n\\S_{n-1}, G_n=|g_n|) in `AdjoinRoot ((X - C 1)^2 : ℤ[X])`, and the generations are finite so `ncard` is the true cardinality. The five conjuncts match Theorem 1: the distance formula `(n:ℤ) = a + ⌈(b:ℚ)/(a:ℚ)⌉` for a≥1, b≥0 uses a rational ceiling, so there is no ℕ-division pitfall; the root lies in g_n iff n=0; the shell for n≥1 is `(a = n ∧ b = 0) ∨ (1 ≤ a ≤ n-1 ∧ a(n-a-1) < b ≤ a(n-a))` with integer arithmetic; `bkmG x n = 1 + n.choose 2` holds for all n, including n=0,1 where Nat.choose gives 0 as the source stipulates; and the recurrence is stated in ℤ for n≥3, where n-1, n-2 and n-3 do not truncate. The source's ⊍ only marks the union as disjoint, which is automatic, so leaving it out loses nothing. There are no added or dropped hypotheses, and the statement is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "0f70367cfa3bb343630568cfbd7bf531ac596f1f25f533675e466cc602a7649e",
+    "child_key": "ea2c6518a222f5e67d72ed79dd1cbab4dcc8b08911a76f43ae4812f2bea9476c",
+    "whole_proposal_sha256": "7240e8c3de26d5c0a5632b54fe486bf83d626c711eada03a7113d05ed9dc17d3",
+    "whole_audit_sha256": "c8e7871ae60325e2ecf0598f3755a9be3e475f97c57348316027badb5e35db2b",
+    "proposal_sha256": "a3f542f3fcae5880ec54e41f9f5736eaa53059daa56d6f250e7e732f5d393b87",
+    "audit_sha256": "a630d230dfee84c5047350f6ee193b12fc88fd414a74ba29725772bbd5ff960a"
+   }
+  },
+  {
+   "id": "direct-c8f3cc33e8a862a64868f43a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6c1dbcac17eeef4721ccfc92bc0fd75f7550e2252ef543f22108721072f851d4",
+    "bytes": 18563,
+    "locator": "quote_1: bytes 6372..6618 sha256 3e8b9855768c8db18af4dcb025876e53b16e10c5d33f06350c8b6228a5444afe"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Source §1: `S_0 = {0}`, `S_{n+1} = S_n ∪ {p+1 : p ∈ S_n} ∪ {x p : p ∈ S_n}`. -/\ndef bkmReach {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x n ∪ (fun p => p + 1) '' bkmReach x n ∪ (fun p => x * p) '' bkmReach x n\n\n/-- Source §1: `g_0 = {0}`, `g_n = S_n \\ S_{n-1}` for `n ≥ 1`. -/\ndef bkmGen {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x (n + 1) \\ bkmReach x n\n\n/-- Source §1: `G_n = |g_n|`. -/\nnoncomputable def bkmG {R : Type} [CommRing R] (x : R) (n : ℕ) : ℕ := (bkmGen x n).ncard\n\n/-- The quotient ring `ℤ[x]/(x^2-1)` (Proposition, §3). -/\nabbrev SiblingRing : Type := AdjoinRoot (X ^ 2 - C (1 : ℤ) : ℤ[X])\n\ndef wishpool_target_prop : Prop :=\n  let x : SiblingRing := AdjoinRoot.root _\n  bkmG x 0 = 1 ∧\n  (∀ n : ℕ, 1 ≤ n → bkmG x n = n) ∧\n  (∀ n : ℕ, 3 ≤ n → (bkmG x n : ℤ) = 2 * bkmG x (n - 1) - bkmG x (n - 2)) ∧\n  bkmG x 3 = 3\n",
+   "target_sha256": "3d860a0f9fa8bb039bc8338777d8ae0facf45b1d7313c1f2ba353aa7aae50d41",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3d860a0f9fa8bb039bc8338777d8ae0facf45b1d7313c1f2ba353aa7aae50d41",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:29:53.305950167Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Same tree as for c1 but in $\\mathbb Z[x]/(x^2-1)$: $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1\\}\\cup\\{xp\\}$, $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$, $G_n=|g_n|$.",
+     "domains": "$n\\in\\mathbb N$; residues in $\\mathbb Z[x]/(x^2-1)$; recurrence read in $\\mathbb Z$.",
+     "quantifiers": "$G_0=1$; for all $n\\ge1$, $G_n=n$; for all $n\\ge3$, $G_n=2G_{n-1}-G_{n-2}$; and $G_3=3$.",
+     "assumptions": "None beyond $n\\ge1$ resp. $n\\ge3$.",
+     "conclusions": "$G_0=1$, $G_n=n$ ($n\\ge1$), $G_n=2G_{n-1}-G_{n-2}$ ($n\\ge3$), and $G_3=3$ (so the printed Table 5 value 4 is wrong).",
+     "boundaries": "$n=0$ is the exceptional value $G_0=1$; the recurrence is claimed from $n=3$ (uses $G_1=1$, $G_2=2$).",
+     "nonvacuity": "Unconditional statement about a concrete tree; source lists depth-3 residues $3,2x,x+1$.",
+     "why_useful": "Proves the eventual recurrence of the $x^2-1$ row of BKM Table 5 and corrects its printed initial value $G_3=4$ to $3$.",
+     "prerequisites": "Elementary: coordinates $(u,v)$ for $ux+v$, additions increase $u+v$, multiplication swaps."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quotient by x^2-1: G_n = n and the corrected value G_3 = 3",
+     "statement": "Work in $\\mathbb Z[x]/(x^2-1)$ with the same tree: $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$, $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$ for $n\\ge1$, $G_n=|g_n|$. Then $G_0=1$, $G_n=n$ for every $n\\ge1$, $G_n=2G_{n-1}-G_{n-2}$ for every $n\\ge3$, and in particular $G_3=3$.",
+     "motivation": "This is the $x^2-1$ row of Ballot–Kimberling–Moses Table 5. Proving the eventual recurrence also checks the printed initial data, and the printed value $G_3=4$ turns out to be wrong.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The row and its printed values are from Ballot, Kimberling and Moses (2017), Table 5; the authors correct the printed $G_3=4$ to $3$.",
+     "contribution": "Writing a residue as $ux+v$, adding $1$ increases $u+v$ while multiplication by $x$ swaps the two coordinates. This gives a direct description of each generation and shows $|g_n|=n$ for $n\\ge1$. The recurrence is then immediate, and the depth-3 residues are $3,2x,x+1$, so $G_3=3$."
+    },
+    "zh": {
+     "title": "模 x^2-1 的商环：G_n = n 及修正值 G_3 = 3",
+     "statement": "在 $\\mathbb Z[x]/(x^2-1)$ 中考虑同样的树：$S_0=\\{0\\}$，$S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$，$g_0=\\{0\\}$，$n\\ge1$ 时 $g_n=S_n\\setminus S_{n-1}$，$G_n=|g_n|$。则 $G_0=1$；对所有 $n\\ge1$，$G_n=n$；对所有 $n\\ge3$，$G_n=2G_{n-1}-G_{n-2}$；特别地 $G_3=3$。",
+     "motivation": "这是 Ballot–Kimberling–Moses 表 5 中 $x^2-1$ 的一行。证明最终递推的同时也检验了表中的初值，结果发现印刷的 $G_3=4$ 有误。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该行及其印刷数值来自 Ballot、Kimberling 和 Moses（2017）表 5；作者将印刷的 $G_3=4$ 更正为 $3$。",
+     "contribution": "将剩余类写成 $ux+v$，加 $1$ 使 $u+v$ 增加，乘以 $x$ 则交换两个坐标。由此直接刻画每一代，并证明 $n\\ge1$ 时 $|g_n|=n$。递推随之显然；深度 3 的剩余类为 $3,2x,x+1$，故 $G_3=3$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Fully elementary and self-contained: only two coordinates and a swap, with a concrete numerical correction to check.",
+     "zh": "完全初等且自足：只涉及两个坐标和一次交换，并有可直接验证的具体数值修正。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The ring is `AdjoinRoot (X^2 - C 1)`, with the same faithful tree definitions as c1. The statement gives G_0=1, G_n=n for n≥1, the recurrence G_n=2G_{n-1}-G_{n-2} in ℤ for n≥3 (so index subtraction is exact), and the correction `bkmG x 3 = 3`, which is the mathematical content of 'the printed G_3=4 is 3 instead'. Each part is exactly a conclusion of Proposition 2, and none is weakened or strengthened."
+   },
+   "provenance": {
+    "whole_key": "0f70367cfa3bb343630568cfbd7bf531ac596f1f25f533675e466cc602a7649e",
+    "child_key": "5a5c205bb901ad431c80db71eb5e1894f4807303b37e8e19bec018a04e0e1b41",
+    "whole_proposal_sha256": "7240e8c3de26d5c0a5632b54fe486bf83d626c711eada03a7113d05ed9dc17d3",
+    "whole_audit_sha256": "c8e7871ae60325e2ecf0598f3755a9be3e475f97c57348316027badb5e35db2b",
+    "proposal_sha256": "a34ede5f52bb722c8ff05b150f1407fba718152b41ccf83cf52f2e070a42aa57",
+    "audit_sha256": "dada4c4e74b4517a26e8d1f997cd084508b820b1ffe76dbd28b610797191c79a"
+   }
+  },
+  {
+   "id": "direct-7c36941690c7eb64bbc53e3e",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6c1dbcac17eeef4721ccfc92bc0fd75f7550e2252ef543f22108721072f851d4",
+    "bytes": 18563,
+    "locator": "quote_1: bytes 7443..8043 sha256 0277aa15672f782707783db14396d4ab8f7669421230b1f1c855af2cce77f173"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Source §1: `S_0 = {0}`, `S_{n+1} = S_n ∪ {p+1 : p ∈ S_n} ∪ {x p : p ∈ S_n}`. -/\ndef bkmReach {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x n ∪ (fun p => p + 1) '' bkmReach x n ∪ (fun p => x * p) '' bkmReach x n\n\n/-- Source §1: `g_0 = {0}`, `g_n = S_n \\ S_{n-1}` for `n ≥ 1`. -/\ndef bkmGen {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x (n + 1) \\ bkmReach x n\n\n/-- Source §1: `G_n = |g_n|`. -/\nnoncomputable def bkmG {R : Type} [CommRing R] (x : R) (n : ℕ) : ℕ := (bkmGen x n).ncard\n\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ, 1 ≤ m →\n    let x : AdjoinRoot (X ^ m - C (1 : ℤ) : ℤ[X]) := AdjoinRoot.root _\n    -- every reachable residue is ∑ c_j x^j with c_j ≥ 0 (j < m)\n    (∀ n : ℕ, ∀ p ∈ bkmReach x n,\n        ∃ c : Fin m → ℕ, p = ∑ j : Fin m, (c j : AdjoinRoot (X ^ m - C (1 : ℤ) : ℤ[X])) * x ^ (j : ℕ)) ∧\n    -- every nonzero such residue is reachable, at distance C + r\n    (∀ c : Fin m → ℕ, c ≠ 0 → ∀ n : ℕ,\n        (∑ j : Fin m, (c j : AdjoinRoot (X ^ m - C (1 : ℤ) : ℤ[X])) * x ^ (j : ℕ)) ∈ bkmGen x n ↔\n          n = (∑ j : Fin m, c j) + (Finset.univ.filter (fun j : Fin m => 0 < c j)).sup (fun j => (j : ℕ))) ∧\n    bkmG x 0 = 1 ∧\n    (∀ n : ℕ, 1 ≤ n → bkmG x n = ∑ r ∈ Finset.range m, (n - 1).choose r) ∧\n    -- formal generating function over ℚ\n    (PowerSeries.mk (fun n => (bkmG x n : ℚ)) =\n        1 + ∑ r ∈ Finset.range m, (PowerSeries.X : PowerSeries ℚ) ^ (r + 1) *\n          ((1 - PowerSeries.X : PowerSeries ℚ)⁻¹) ^ (r + 1)) ∧\n    -- m = 3 has the same generation sizes as the double-root tree\n    (m = 3 → ∀ n : ℕ,\n        bkmG x n = bkmG (AdjoinRoot.root ((X - C (1 : ℤ)) ^ 2 : ℤ[X])) n)\n",
+   "target_sha256": "5a68696ee694b8c482f050cc48195980cb8468f00e8597a74a56832c73693ebd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5a68696ee694b8c482f050cc48195980cb8468f00e8597a74a56832c73693ebd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:30:03.251915955Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Tree in $\\mathbb Z[x]/(x^m-1)$ with $S_n$, $g_n$, $G_n$ as in c1. Distance of a residue = the $n$ with residue in $g_n$. For $c=(c_0,\\dots,c_{m-1})\\in\\mathbb N^m$ nonzero: $r=\\max\\{j:c_j>0\\}$, $C=\\sum c_j$.",
+     "domains": "$m\\in\\mathbb N$, $m\\ge1$; $c:\\{0,\\dots,m-1\\}\\to\\mathbb N$; $n\\in\\mathbb N$; generating function as a formal power series over $\\mathbb Q$.",
+     "quantifiers": "For every $m\\ge1$: (i) for all $n$ and every $p\\in S_n$ there is $c\\in\\mathbb N^m$ with $p=\\sum c_jx^j$; (ii) for every nonzero $c\\in\\mathbb N^m$ and every $n$: $\\sum c_jx^j\\in g_n$ iff $n=C+r$ (in particular reachable); (iii) $G_0=1$; (iv) for all $n\\ge1$, $G_n=\\sum_{r=0}^{m-1}\\binom{n-1}{r}$; (v) the generating function identity; (vi) if $m=3$, $G_n$ equals the double-root $G_n$ for every $n$.",
+     "assumptions": "$m\\ge1$; $c\\neq0$ for the distance formula; $n\\ge1$ for the count formula.",
+     "conclusions": "Reachable residues are exactly the nonnegative-coefficient residues; distance $C+r$; $G_0=1$, $G_n=\\sum_{r<m}\\binom{n-1}{r}$; $\\sum G_nz^n=1+\\sum_{r<m}z^{r+1}/(1-z)^{r+1}$; for $m=3$ the generation sizes coincide with those of the $(x-1)^2$ tree.",
+     "boundaries": "$\\binom{n-1}{r}=0$ for $r>n-1$ (Mathlib's `Nat.choose` convention). $m=1$: $x=1$, $G_n=1$ for $n\\ge1$. Zero residue has distance 0 (covered by $G_0=1$).",
+     "nonvacuity": "$m\\ge1$ is satisfiable; source verifies $1\\le m\\le6$ through depth 16; e.g. $m=3$ gives $1,1,2,4,7,\\dots$.",
+     "why_useful": "Gives an entire family of polynomial-form trees with exact distances and closed-form counts, showing $x^3-1$ has the same generation sizes as the double-root tree.",
+     "prerequisites": "Horner construction; stars and bars $\\binom{C+r-1}{r}$; the double-root count of c1 for the $m=3$ comparison."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Cyclic quotients x^m - 1: distance C + r and G_n = sum of C(n-1, r)",
+     "statement": "Fix $m\\ge1$ and work in $\\mathbb Z[x]/(x^m-1)$ with the same tree: $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$, $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$ for $n\\ge1$, $G_n=|g_n|$. Every reachable residue can be written as $\\sum_{j=0}^{m-1}c_jx^j$ with all $c_j\\ge0$ (uniquely), and every nonzero such residue is reachable. For a nonzero residue put $r=\\max\\{j:c_j>0\\}$ and $C=\\sum_j c_j$; its distance (the $n$ with the residue in $g_n$) is $C+r$. Consequently $G_0=1$, $G_n=\\sum_{r=0}^{m-1}\\binom{n-1}{r}$ for $n\\ge1$ (with $\\binom{n-1}{r}=0$ for $r>n-1$), and $\\sum_{n\\ge0}G_nz^n=1+\\sum_{r=0}^{m-1}\\frac{z^{r+1}}{(1-z)^{r+1}}$. In particular, for $m=3$ the generation sizes equal those of the double-root tree at every depth.",
+     "motivation": "It extends the exact-distance and counting analysis from the double-root row to a whole family of polynomial-form trees, and shows that $x^3-1$ and $(x-1)^2$ have the same generation sizes even though the quotient polynomials differ.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, working in the polynomial-form tree framework of Ballot, Kimberling and Moses (2017).",
+     "contribution": "A Horner-type construction shows each nonnegative-coefficient residue is reachable, with distance exactly $C+r$. Residues with a given distance are then counted by stars and bars, and summing gives the stated formula and generating function. For $m=3$ the count agrees with $1+\\binom n2$ from the double-root result."
+    },
+    "zh": {
+     "title": "循环商环 x^m - 1：距离 C + r 与 G_n = ∑ C(n-1, r)",
+     "statement": "固定 $m\\ge1$，在 $\\mathbb Z[x]/(x^m-1)$ 中考虑同样的树：$S_0=\\{0\\}$，$S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$，$g_0=\\{0\\}$，$n\\ge1$ 时 $g_n=S_n\\setminus S_{n-1}$，$G_n=|g_n|$。每个可达剩余类都可（唯一地）写成 $\\sum_{j=0}^{m-1}c_jx^j$ 且所有 $c_j\\ge0$，并且每个这样的非零剩余类都可达。对非零剩余类，令 $r=\\max\\{j:c_j>0\\}$，$C=\\sum_j c_j$；其距离（使该剩余类属于 $g_n$ 的 $n$）为 $C+r$。因此 $G_0=1$；对 $n\\ge1$，$G_n=\\sum_{r=0}^{m-1}\\binom{n-1}{r}$（当 $r>n-1$ 时 $\\binom{n-1}{r}=0$）；且 $\\sum_{n\\ge0}G_nz^n=1+\\sum_{r=0}^{m-1}\\frac{z^{r+1}}{(1-z)^{r+1}}$。特别地，当 $m=3$ 时，各深度的各代大小与双根树完全相同。",
+     "motivation": "它把双根行的精确距离与计数分析推广到一整族多项式形式树，并表明 $x^3-1$ 与 $(x-1)^2$ 虽然商多项式不同，各代大小却相同。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明，所用框架为 Ballot、Kimberling 和 Moses（2017）的多项式形式树。",
+     "contribution": "Horner 型构造表明每个非负系数剩余类都可达，且距离恰为 $C+r$。随后用隔板法对给定距离的剩余类计数，求和即得所述公式与母函数。当 $m=3$ 时该计数与双根结果 $1+\\binom n2$ 一致。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean general family result; the $m=3$ comparison uses the double-root count, so read c1 first.",
+     "zh": "一个简洁的一般族结果；$m=3$ 的比较用到双根计数，建议先读 c1。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-c1a20cec6a7464429595d4bc"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every m≥1 the statement works in `AdjoinRoot (X^m - C 1 : ℤ[X])`. It states: every reachable residue has nonnegative coefficients; every nonzero c gives a residue lying in g_n exactly when n = ∑c_j + max{j : c_j>0} (this covers both reachability and the distance C+r; with c≠0 the `Finset.sup` over the nonempty filter is the true maximum); G_0=1; G_n = ∑_{r<m} (n-1).choose r for n≥1, with no truncation and with Nat.choose giving the stated 'binomial is zero when r>n-1'; the generating function in `PowerSeries ℚ` with `(1 - X)⁻¹`, a genuine inverse because the constant coefficient is 1; and, for m=3, equality of G_n with the double-root tree for every n. Together these match Corollary 3 exactly, apart from the minor uniqueness remark."
+   },
+   "provenance": {
+    "whole_key": "0f70367cfa3bb343630568cfbd7bf531ac596f1f25f533675e466cc602a7649e",
+    "child_key": "79e49c0f64a176fa1dc1eb4453eee4b6f8b1fe0bc2c0bc75231cc4e3b84d629d",
+    "whole_proposal_sha256": "7240e8c3de26d5c0a5632b54fe486bf83d626c711eada03a7113d05ed9dc17d3",
+    "whole_audit_sha256": "c8e7871ae60325e2ecf0598f3755a9be3e475f97c57348316027badb5e35db2b",
+    "proposal_sha256": "524da2aaedba9b056a9425e82769bef47144e88c6a952cf555c1f808bf16c2a1",
+    "audit_sha256": "1432cd193493dd80782d0b49567df854e80a693bfc63d04a8ab3ff5daaad423b"
+   }
+  },
+  {
+   "id": "direct-f173e80f85776aa9816dcc94",
+   "candidate": "c4",
+   "claims": [
+    "s4",
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6c1dbcac17eeef4721ccfc92bc0fd75f7550e2252ef543f22108721072f851d4",
+    "bytes": 18563,
+    "locator": "quote_1: bytes 8804..9208 sha256 63125e52a5093c266a0063c2a906eac6aa69dbebce1f074cfaaf25a5685ed143; quote_2: bytes 11763..11892 sha256 619212bd72c1d75e3c8327b51ed1eab6e69e7c69a4b26ad85e666298f23e8129"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Source §1: `S_0 = {0}`, `S_{n+1} = S_n ∪ {p+1 : p ∈ S_n} ∪ {x p : p ∈ S_n}`. -/\ndef bkmReach {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x n ∪ (fun p => p + 1) '' bkmReach x n ∪ (fun p => x * p) '' bkmReach x n\n\n/-- Source §1: `g_0 = {0}`, `g_n = S_n \\ S_{n-1}` for `n ≥ 1`. -/\ndef bkmGen {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x (n + 1) \\ bkmReach x n\n\n/-- Source §1: `G_n = |g_n|`. -/\nnoncomputable def bkmG {R : Type} [CommRing R] (x : R) (n : ℕ) : ℕ := (bkmGen x n).ncard\n\n/-- The hexagonal quotient ring `ℤ[x]/(x^2-x+1)` (Proposition, §4). -/\nabbrev HexRing : Type := AdjoinRoot (X ^ 2 - X + C (1 : ℤ) : ℤ[X])\n\ndef wishpool_target_prop : Prop :=\n  let x : HexRing := AdjoinRoot.root _\n  let G : ℕ → ℤ := fun n => (bkmG x n : ℤ)\n  -- first eleven values\n  (G 0 = 1 ∧ G 1 = 1 ∧ G 2 = 2 ∧ G 3 = 4 ∧ G 4 = 7 ∧ G 5 = 11 ∧ G 6 = 16 ∧\n    G 7 = 22 ∧ G 8 = 28 ∧ G 9 = 34 ∧ G 10 = 40) ∧\n  -- exact formula for n ≥ 1, with t_+ = max(t,0)\n  (∀ n : ℕ, 1 ≤ n →\n      G n = (∑ j ∈ Finset.range 6, if j + 1 ≤ n then (1 : ℤ) else 0)\n        + (∑ j ∈ Finset.Icc 1 5, max ((n : ℤ) - j - 1) 0) + max ((n : ℤ) - 6) 0) ∧\n  (∀ n : ℕ, 6 ≤ n → G n = 6 * n - 20) ∧\n  (∀ n : ℕ, 8 ≤ n → G n = 2 * G (n - 1) - G (n - 2)) ∧\n  -- sharpness of the onset\n  G 7 ≠ 2 * G 6 - G 5 ∧\n  -- Corollary: formal generating function\n  (PowerSeries.mk (fun n => (G n : ℚ)) * (1 - PowerSeries.X) ^ 2 =\n    1 - PowerSeries.X + PowerSeries.X ^ 2 + PowerSeries.X ^ 3 + PowerSeries.X ^ 4 +\n      PowerSeries.X ^ 5 + PowerSeries.X ^ 6 + PowerSeries.X ^ 7)\n",
+   "target_sha256": "68813b0c5668f50566c6fa5910efe2114e720356314db7f318463e22ff4fd20c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "68813b0c5668f50566c6fa5910efe2114e720356314db7f318463e22ff4fd20c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:30:12.376913666Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Tree in $\\mathbb Z[x]/(x^2-x+1)$ with $S_n$, $g_n$, $G_n$ as in c1. $t_+=\\max(t,0)$; $\\mathbf 1_{n\\ge j+1}$ is the indicator.",
+     "domains": "$n\\in\\mathbb N$; $G_n$ read in $\\mathbb Z$ for the formulas; generating function in $\\mathbb Q[[z]]$.",
+     "quantifiers": "The eleven listed values; for all $n\\ge1$ the exact formula; for all $n\\ge6$, $G_n=6n-20$; for all $n\\ge8$, $G_n=2G_{n-1}-G_{n-2}$; sharpness: the recurrence fails at $n=7$; generating function identity.",
+     "assumptions": "Only the index ranges stated.",
+     "conclusions": "$G_0..G_{10}=1,1,2,4,7,11,16,22,28,34,40$; $G_n=\\sum_{j=0}^5\\mathbf1_{n\\ge j+1}+\\sum_{j=1}^5(n-j-1)_++(n-6)_+$ for $n\\ge1$; $G_n=6n-20$ for $n\\ge6$; recurrence for $n\\ge8$; $G_7\\ne2G_6-G_5$ (discrepancy $22-32+11=1$); $\\sum G_nz^n=(1-z+z^2+\\dots+z^7)/(1-z)^2$.",
+     "boundaries": "$n=6$ is the first index of the linear formula (16 = 36-20); $n=7$ excluded from the recurrence (sharpness); $n=0$ given separately.",
+     "nonvacuity": "Concrete unconditional statements about a specific tree; the explicit values are listed in the source and checked through depth 80 by verify.py.",
+     "why_useful": "Proves the recurrence for the hexagonal row $x^2-x+1$ of BKM Table 5 with the exact onset.",
+     "prerequisites": "Hexagonal-lattice cone decomposition with norm $L(a,b)=\\max\\{|a|,|b|,|a+b|\\}$ and the functional $F(a,b)=a-b$; Horner's construction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hexagonal row x^2-x+1: G_n = 6n-20 and sharp recurrence onset n = 8",
+     "statement": "Work in $\\mathbb Z[x]/(x^2-x+1)$ with the same tree: $S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$, $g_0=\\{0\\}$, $g_n=S_n\\setminus S_{n-1}$ for $n\\ge1$, $G_n=|g_n|$. Then $G_0,\\dots,G_{10}=1,1,2,4,7,11,16,22,28,34,40$. For $n\\ge1$, $G_n=\\sum_{j=0}^{5}\\mathbf 1_{n\\ge j+1}+\\sum_{j=1}^{5}(n-j-1)_++(n-6)_+$, where $t_+=\\max(t,0)$. Hence $G_n=6n-20$ for $n\\ge6$ and $G_n=2G_{n-1}-G_{n-2}$ for all $n\\ge8$; this onset is sharp, since $G_7\\ne 2G_6-G_5$ (the discrepancy is $22-32+11=1$). Moreover $\\sum_{n\\ge0}G_nz^n=\\dfrac{1-z+z^2+z^3+z^4+z^5+z^6+z^7}{(1-z)^2}$.",
+     "motivation": "This is the hexagonal row $x^2-x+1$ of Ballot–Kimberling–Moses Table 5; the target proves its recurrence and pins down exactly where the recurrence starts.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The row is from Ballot, Kimberling and Moses (2017), Table 5.",
+     "contribution": "The proof uses a hexagonal-lattice cone decomposition with the norm $L(a,b)=\\max\\{|a|,|b|,|a+b|\\}$ and the functional $F(a,b)=a-b$, together with Horner's construction. This yields the exact count formula, from which the linear growth $6n-20$, the generating function and the failure of the recurrence at $n=7$ follow."
+    },
+    "zh": {
+     "title": "六角形行 x^2-x+1：G_n = 6n-20 与精确的递推起点 n = 8",
+     "statement": "在 $\\mathbb Z[x]/(x^2-x+1)$ 中考虑同样的树：$S_0=\\{0\\}$，$S_{n+1}=S_n\\cup\\{p+1:p\\in S_n\\}\\cup\\{xp:p\\in S_n\\}$，$g_0=\\{0\\}$，$n\\ge1$ 时 $g_n=S_n\\setminus S_{n-1}$，$G_n=|g_n|$。则 $G_0,\\dots,G_{10}=1,1,2,4,7,11,16,22,28,34,40$。对 $n\\ge1$，$G_n=\\sum_{j=0}^{5}\\mathbf 1_{n\\ge j+1}+\\sum_{j=1}^{5}(n-j-1)_++(n-6)_+$，其中 $t_+=\\max(t,0)$。因此 $n\\ge6$ 时 $G_n=6n-20$，且对所有 $n\\ge8$ 有 $G_n=2G_{n-1}-G_{n-2}$；该起点是精确的，因为 $G_7\\ne 2G_6-G_5$（差为 $22-32+11=1$）。此外 $\\sum_{n\\ge0}G_nz^n=\\dfrac{1-z+z^2+z^3+z^4+z^5+z^6+z^7}{(1-z)^2}$。",
+     "motivation": "这是 Ballot–Kimberling–Moses 表 5 中六角形行 $x^2-x+1$；本目标证明了其递推，并精确确定递推的起始位置。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 证明。该行来自 Ballot、Kimberling 和 Moses（2017）表 5。",
+     "contribution": "证明采用六角格的锥分解，使用范数 $L(a,b)=\\max\\{|a|,|b|,|a+b|\\}$ 和泛函 $F(a,b)=a-b$，并配合 Horner 构造。由此得到精确的计数公式，进而推出线性增长 $6n-20$、母函数以及 $n=7$ 处递推失效。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs a two-dimensional lattice cone decomposition and a many-case count, with a sharpness claim on top.",
+     "zh": "需要二维格的锥分解和多情形计数，并且还要证明起点的精确性。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement covers both s4 and s5 for `AdjoinRoot (X^2 - X + C 1)`. It contains: the eleven listed values; the exact formula for n≥1, with the indicator written as `if j+1 ≤ n`, the positive part as `max t 0` in ℤ, j ranging over range 6 and Icc 1 5 exactly as in eq. (hexcount); G_n=6n-20 for n≥6; the recurrence in ℤ for n≥8; sharpness as `G 7 ≠ 2*G 6 - G 5`, which is the source's own witness (22 versus 21); and the generating function in division-free form `(∑ G_n X^n)(1-X)^2 = 1-X+X^2+…+X^7`. The division-free form is equivalent to the displayed quotient because (1-X)^2 is a unit in ℚ[[X]]. As a check, the formula gives 11, 16 and 22 at n=5, 6, 7, which agrees with the listed values and with 6n-20, so the conjuncts are mutually consistent and the proposition is not vacuous."
+   },
+   "provenance": {
+    "whole_key": "0f70367cfa3bb343630568cfbd7bf531ac596f1f25f533675e466cc602a7649e",
+    "child_key": "b7fee47a2c33858c39008a9604f808b8c2bde0ddd22f398ebf902ff8e923ad90",
+    "whole_proposal_sha256": "7240e8c3de26d5c0a5632b54fe486bf83d626c711eada03a7113d05ed9dc17d3",
+    "whole_audit_sha256": "c8e7871ae60325e2ecf0598f3755a9be3e475f97c57348316027badb5e35db2b",
+    "proposal_sha256": "13b8ff04e320f69f60959cc14f40f1889289f7b36dddbb837dc35b4d8acab517",
+    "audit_sha256": "87885342f2dbb199f5f1506e44fbb135108480d6d845a245c5703e503f61d58c"
+   }
+  },
+  {
+   "id": "direct-e71fbe1f1cf6c0a2937b4214",
+   "candidate": "c5",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "6c1dbcac17eeef4721ccfc92bc0fd75f7550e2252ef543f22108721072f851d4",
+    "bytes": 18563,
+    "locator": "quote_1: bytes 12991..13274 sha256 a5cf2daa10445a9ef3c6f0ec2e58ac37fd433d89b4661f53247bb9bca890fb0e"
+   },
+   "lean": "import Mathlib\n\nopen Polynomial\n\n/-- Source §1: `S_0 = {0}`, `S_{n+1} = S_n ∪ {p+1 : p ∈ S_n} ∪ {x p : p ∈ S_n}`. -/\ndef bkmReach {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x n ∪ (fun p => p + 1) '' bkmReach x n ∪ (fun p => x * p) '' bkmReach x n\n\n/-- Source §1: `g_0 = {0}`, `g_n = S_n \\ S_{n-1}` for `n ≥ 1`; `ℓ(p) = n` iff `p ∈ g_n`. -/\ndef bkmGen {R : Type} [CommRing R] (x : R) : ℕ → Set R\n  | 0 => {0}\n  | n + 1 => bkmReach x (n + 1) \\ bkmReach x n\n\n/-- The `√2` tree: quotient ring `ℤ[x]/(x^2-2)`, with `√2` the image of `x`. -/\nabbrev SqrtTwoRing : Type := AdjoinRoot (X ^ 2 - C (2 : ℤ) : ℤ[X])\n\ndef wishpool_target_prop : Prop :=\n  let s : SqrtTwoRing := AdjoinRoot.root _\n  -- the complete set reached in at most two steps\n  bkmReach s 2 = {0, 1, 2, s} ∧\n  -- ℓ(2√2) = ℓ(3) = 3, so ℓ(2√2) < ℓ(3) fails\n  (2 * s) ∈ bkmGen s 3 ∧ (3 : SqrtTwoRing) ∈ bkmGen s 3\n",
+   "target_sha256": "893d525e19061f61b4e65b5834aa8b4718fd0a85c2eef024dc3b1bc48588b462",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "893d525e19061f61b4e65b5834aa8b4718fd0a85c2eef024dc3b1bc48588b462",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:30:21.720028228Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "The $\\sqrt2$ tree is the polynomial-form tree for $q=x^2-2$, i.e. in $\\mathbb Z[x]/(x^2-2)\\cong\\mathbb Z[\\sqrt2]$; $S_n$, $g_n$ as in c1; $\\ell(p)$ is the depth $n$ with $p\\in g_n$.",
+     "domains": "Elements of $\\mathbb Z[x]/(x^2-2)$.",
+     "quantifiers": "No free variables.",
+     "assumptions": "None.",
+     "conclusions": "$S_2=\\{0,1,2,\\sqrt2\\}$ and both $2\\sqrt2$ and $3$ lie in $g_3$, i.e. $\\ell(2\\sqrt2)=\\ell(3)=3$; hence the strict inequality $\\ell(b+(j+1)\\sqrt2)<\\ell(2j+1+b\\sqrt2)$ fails at $j=1$, $b=0$.",
+     "boundaries": "Equality case $j=1$, $b=0$ of the comparison.",
+     "nonvacuity": "Concrete finite statement.",
+     "why_useful": "Refutes the strict predecessor inequality suggested in Meyerowitz's MathOverflow answer 195264.",
+     "prerequisites": "Direct computation of $S_2$ and $S_3$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A small counterexample in the sqrt(2) tree",
+     "statement": "In $\\mathbb Z[x]/(x^2-2)\\cong\\mathbb Z[\\sqrt2]$ with the same tree ($S_0=\\{0\\}$, $S_{n+1}=S_n\\cup\\{p+1\\}\\cup\\{xp\\}$, $g_n=S_n\\setminus S_{n-1}$), let $\\ell(p)$ be the $n$ with $p\\in g_n$. Then $S_2=\\{0,1,2,\\sqrt2\\}$ and both $2\\sqrt2$ and $3$ lie in $g_3$, so $\\ell(2\\sqrt2)=\\ell(3)=3$. Hence the strict inequality $\\ell(b+(j+1)\\sqrt2)<\\ell(2j+1+b\\sqrt2)$ fails at $j=1$, $b=0$.",
+     "motivation": "A stronger strict inequality for the $\\sqrt2$ tree was suggested in Meyerowitz's MathOverflow answer 195264; one small case shows it cannot hold in general.",
+     "credit": "Counterexample given by Haobo Ma and Wenlin Zhang to the strict inequality suggested in A. Meyerowitz's MathOverflow answer 195264.",
+     "contribution": "Direct computation: the set reached in at most two steps is $\\{0,1,2,\\sqrt2\\}$, while $2\\sqrt2$ and $3$ each have a three-step word and are not in that set. So both have distance exactly $3$."
+    },
+    "zh": {
+     "title": "√2 树中的一个小反例",
+     "statement": "在 $\\mathbb Z[x]/(x^2-2)\\cong\\mathbb Z[\\sqrt2]$ 中考虑同样的树（$S_0=\\{0\\}$，$S_{n+1}=S_n\\cup\\{p+1\\}\\cup\\{xp\\}$，$g_n=S_n\\setminus S_{n-1}$），记 $\\ell(p)$ 为满足 $p\\in g_n$ 的 $n$。则 $S_2=\\{0,1,2,\\sqrt2\\}$，且 $2\\sqrt2$ 与 $3$ 都属于 $g_3$，即 $\\ell(2\\sqrt2)=\\ell(3)=3$。因此严格不等式 $\\ell(b+(j+1)\\sqrt2)<\\ell(2j+1+b\\sqrt2)$ 在 $j=1,b=0$ 时不成立。",
+     "motivation": "Meyerowitz 在 MathOverflow 的回答（answer 195264）中提出了关于 $\\sqrt2$ 树的一个更强的严格不等式；一个很小的例子即说明它一般不成立。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang 给出反例，针对 A. Meyerowitz 在 MathOverflow 回答 195264 中提出的严格不等式。",
+     "contribution": "直接计算：至多两步可达的集合为 $\\{0,1,2,\\sqrt2\\}$，而 $2\\sqrt2$ 与 $3$ 各有一个三步字且不在该集合中，故二者距离恰为 $3$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite computation that is quick to check, but it is a side remark rather than a structural result.",
+     "zh": "有限计算，易于验证，但只是附带说明而非结构性结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The √2 tree is `AdjoinRoot (X^2 - C 2)` with s as the root, and the statement asserts S_2 = {0,1,2,s} and that both 2s and 3 lie in g_3. Because generations are disjoint, membership in g_3 is exactly ℓ(2√2)=ℓ(3)=3, which is the source's counterexample (the equality case j=1, b=0). The external MathOverflow inequality is not formalized; it is only the context that this counterexample refutes, so leaving it out is appropriate. The candidate is not tied to a claims.json entry, and 'other_result' is a reasonable role for this remark."
+   },
+   "provenance": {
+    "whole_key": "0f70367cfa3bb343630568cfbd7bf531ac596f1f25f533675e466cc602a7649e",
+    "child_key": "c034e49f3e25373a560a643b092b80e946d91b9e57f10b7b418b2e24e5e589f8",
+    "whole_proposal_sha256": "7240e8c3de26d5c0a5632b54fe486bf83d626c711eada03a7113d05ed9dc17d3",
+    "whole_audit_sha256": "c8e7871ae60325e2ecf0598f3755a9be3e475f97c57348316027badb5e35db2b",
+    "proposal_sha256": "06dd1f41ca86bf11c8de9de201e7a3f43548c0bb2ec01e7108dcc8e5db713d24",
+    "audit_sha256": "be88efa50febd7d3564df1298aee461e95066d24af80f04ce6981552f4308b24"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

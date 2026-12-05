@@ -1,0 +1,346 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "gahramanov-mammadov-2026-pais-odd-poisson",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24667399-the-pais-uhlenbeck-poisson-brackets-the-odd-resonance-question-and-a-leaf",
+  "revision": "c42a487916737d9a0587c6923ac2e3ba7a71c356",
+  "tree": "983a4b1c080833d76ff2fda1d7b3ca896ae5854b"
+ },
+ "archive_sha256": "bb1621ad6a0fd81916bed61aa63075de69a0c171679e8e2cce3e91668d81dfd2",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24667399\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24667400\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 6721, \"sha256\": \"bb1621ad6a0fd81916bed61aa63075de69a0c171679e8e2cce3e91668d81dfd2\", \"url\": \"/api/v1/collected-papers/gahramanov-mammadov-2026-pais-odd-poisson/files/source?version=3\"}, \"work\": \"gahramanov-mammadov-2026-pais-odd-poisson\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ea1e5a839b926358eece699d",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4a3ac1324748229888fc9f76f6103c43eba7a66688662d3e813ffdf599b24fcf",
+    "bytes": 11861,
+    "locator": "quote_1: bytes 3837..4022 sha256 24361d368d29a66c8e4b4472788bb7130f860a8ea4dea1f32ddf93d6eb5e5029; quote_2: bytes 2815..2848 sha256 e6751de48d6b499c020c012d0fa9d345125e4064a985a4b90620ba9343f9fbc6"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial\n\n/-- Coordinates (source §1): variable 0 = u = H_1, 1 = v = H_2, 2 = x = X, 3 = y = Y.\n`F = u^n v^m`. -/\nnoncomputable def paisF (n m : ℕ) : MvPolynomial (Fin 4) ℝ := X 0 ^ n * X 1 ^ m\n\n/-- The ideal `(x^2 + y^2 - F)` defining `A = ℝ[u,v,x,y]/(x^2+y^2-F)` (source §1). -/\nnoncomputable def paisIdeal (n m : ℕ) : Ideal (MvPolynomial (Fin 4) ℝ) :=\n  Ideal.span {X 2 ^ 2 + X 3 ^ 2 - paisF n m}\n\n/-- Structure matrix `{x_i, x_j}_s` of the table (eq:table); `s = 1` canonical,\n`s = -1` alternative. Skew-symmetric, zero on the diagonal and at `{u,v}`. -/\nnoncomputable def paisMat (n m : ℕ) (Ω s : ℝ) (i j : Fin 4) : MvPolynomial (Fin 4) ℝ :=\n  match i, j with\n  | 0, 2 => C Ω * X 3\n  | 2, 0 => -(C Ω * X 3)\n  | 0, 3 => -(C Ω * X 2)\n  | 3, 0 => C Ω * X 2\n  | 1, 2 => C (s * Ω) * X 3\n  | 2, 1 => -(C (s * Ω) * X 3)\n  | 1, 3 => -(C (s * Ω) * X 2)\n  | 3, 1 => C (s * Ω) * X 2\n  | 2, 3 => -(C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m)))\n  | 3, 2 => C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m))\n  | _, _ => 0\n\n/-- The skew biderivation on `ℝ[u,v,x,y]` defined by the table:\n`{f,g}_s = Σ_{i,j} ∂_i f · ∂_j g · {x_i,x_j}_s`. -/\nnoncomputable def paisBr (n m : ℕ) (Ω s : ℝ) (f g : MvPolynomial (Fin 4) ℝ) :\n    MvPolynomial (Fin 4) ℝ :=\n  ∑ i : Fin 4, ∑ j : Fin 4, pderiv i f * pderiv j g * paisMat n m Ω s i j\n\n/-- `φ : A ≃ₐ[ℝ] A` is a Poisson isomorphism from the alternative bracket (`s = -1`) to the\ncanonical bracket (`s = 1`), stated through polynomial representatives (the source shows the\nbracket descends to `A`). -/\ndef IsPaisPoissonIso (n m : ℕ) (Ω : ℝ)\n    (φ : (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m) ≃ₐ[ℝ]\n      (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m)) : Prop :=\n  ∀ f g f' g' : MvPolynomial (Fin 4) ℝ,\n    Ideal.Quotient.mk (paisIdeal n m) f' = φ (Ideal.Quotient.mk (paisIdeal n m) f) →\n    Ideal.Quotient.mk (paisIdeal n m) g' = φ (Ideal.Quotient.mk (paisIdeal n m) g) →\n    Ideal.Quotient.mk (paisIdeal n m) (paisBr n m Ω 1 f' g') =\n      φ (Ideal.Quotient.mk (paisIdeal n m) (paisBr n m Ω (-1) f g))\n\n/-- Theorem 1 (thm:main). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ n → 1 ≤ m → ∀ Ω : ℝ, Ω ≠ 0 →\n    ((∃ φ : (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m) ≃ₐ[ℝ]\n        (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m), IsPaisPoissonIso n m Ω φ) ↔\n      (Even n ∨ Even m))\n",
+   "target_sha256": "f9c894eab9f9fd0865d09792fae9b8d062abb3e88b4981ef9ae2e38634d4fe05",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f9c894eab9f9fd0865d09792fae9b8d062abb3e88b4981ef9ae2e38634d4fe05",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:22:59.229073736Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Write $(u,v,x,y)$ for the generators and $F=u^nv^m$. $A=\\mathbb R[u,v,x,y]/(x^2+y^2-F)$. For $s=+1$ (canonical) and $s=-1$ (alternative), $\\{\\cdot,\\cdot\\}_s$ is the skew biderivation with $\\{u,v\\}_s=0$, $\\{u,x\\}_s=\\Omega y$, $\\{u,y\\}_s=-\\Omega x$, $\\{v,x\\}_s=s\\Omega y$, $\\{v,y\\}_s=-s\\Omega x$, $\\{x,y\\}_s=-\\frac{\\Omega}{2}(F_u+sF_v)$, which descends to $A$ (the source verifies this, together with Jacobi). A real Poisson isomorphism is an $\\mathbb R$-algebra automorphism $\\varphi$ of $A$ with $\\varphi(\\{a,b\\}_{-1})=\\{\\varphi a,\\varphi b\\}_{+1}$.",
+     "domains": "$n,m$ are natural numbers $\\ge1$, $\\Omega$ is a nonzero real number, and $\\varphi$ ranges over $\\mathbb R$-algebra automorphisms of $A$.",
+     "quantifiers": "For all $n,m\\ge1$ and all real $\\Omega\\ne0$: (there exists a Poisson isomorphism $\\varphi$ from $(A,\\{\\}_{-1})$ to $(A,\\{\\}_{+1})$) iff ($n$ even or $m$ even).",
+     "assumptions": "$n\\ge1$, $m\\ge1$, $\\Omega\\ne0$.",
+     "conclusions": "The two Poisson algebras $(A,\\{\\}_{+1})$ and $(A,\\{\\}_{-1})$ are isomorphic as real Poisson algebras exactly when at least one of $n,m$ is even. In particular, for $n,m$ both odd, which includes the $3:1$ resonance, no isomorphism exists, answering the Gahramanov–Mammadov question negatively.",
+     "boundaries": "$n=0$ or $m=0$ is excluded. $\\Omega=0$ is excluded because then both brackets vanish. All positive $n,m$ are allowed, with no coprimality or $m>n$ condition, and $\\Omega$ may be negative.",
+     "nonvacuity": "The hypotheses hold for, e.g., $n=3,m=1,\\Omega=1$ (the $3:1$ resonance; the right side is false) and $n=2,m=1$ (the explicit substitution $(u,v,x,y)\\mapsto(-u,v,x,-y)$ is an isomorphism). Both sides of the iff are attained.",
+     "why_useful": "It settles the odd-resonance question of Gahramanov–Mammadov (§5.3 of arXiv:2611.17457) by showing that the canonical and alternative Poisson structures of the Pais–Uhlenbeck oscillator are genuinely different for two odd exponents.",
+     "prerequisites": "Lemma (center of the canonical bracket is $\\mathbb R[u-v]$). The even direction uses the diagonal substitutions (28),(29) of Gahramanov–Mammadov. The note says the result also follows from Bavula's center theorem, Daigle's isomorphism criterion and the Blanc–Bot–Poloni classification."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Canonical and alternative Pais–Uhlenbeck brackets are Poisson isomorphic exactly when n or m is even",
+     "statement": "Let $n,m\\ge1$, let $\\Omega\\ne0$ be real, let $F=u^nv^m$ and $A=\\mathbb R[u,v,x,y]/(x^2+y^2-F)$. For $s=\\pm1$ let $\\{\\cdot,\\cdot\\}_s$ be the skew biderivation with $\\{u,v\\}_s=0$, $\\{u,x\\}_s=\\Omega y$, $\\{u,y\\}_s=-\\Omega x$, $\\{v,x\\}_s=s\\Omega y$, $\\{v,y\\}_s=-s\\Omega x$, $\\{x,y\\}_s=-\\frac{\\Omega}{2}(F_u+sF_v)$; it descends to $A$. Here $s=+1$ is the canonical and $s=-1$ the alternative bracket. A real Poisson isomorphism is an $\\mathbb R$-algebra automorphism $\\varphi$ of $A$ with $\\varphi(\\{a,b\\}_{-1})=\\{\\varphi a,\\varphi b\\}_{+1}$. Then $(A,\\{\\}_{-1})$ and $(A,\\{\\}_{+1})$ are isomorphic as real Poisson algebras if and only if at least one of $n,m$ is even. In particular, for $n,m$ both odd (including the $3:1$ resonance) no isomorphism exists.",
+     "motivation": "Gahramanov and Mammadov asked whether, for two odd exponents, a nonlinear change of generators can make the canonical and alternative Poisson structures of the Pais–Uhlenbeck oscillator isomorphic. For even exponents diagonal substitutions do this; the odd case was left open.",
+     "credit": "Proved directly by Haobo Ma and Wenlin Zhang. The question, and the even-parity substitutions, are from Gahramanov and Mammadov (arXiv:2611.17457v1, §5.3). The note says the negative answer also follows from earlier results of Bavula, Daigle, and Blanc–Bot–Poloni.",
+     "contribution": "For even $n$ or $m$ an explicit sign-change substitution, such as $(u,v,x,y)\\mapsto(-u,v,x,-y)$ for even $n$, gives an isomorphism. For both odd, the proof compares real points of zero fibers of the Poisson centers. The canonical center is $\\mathbb R[u-v]$ (c2), and its nonempty zero fibers contain at least two real points. In the alternative bracket the Casimir $u+v$ has a one-point zero fiber, which an isomorphism cannot match."
+    },
+    "zh": {
+     "title": "典范与替代 Pais–Uhlenbeck 括号泊松同构当且仅当 n 或 m 为偶数",
+     "statement": "设 $n,m\\ge1$，$\\Omega\\ne0$ 为实数，$F=u^nv^m$，$A=\\mathbb R[u,v,x,y]/(x^2+y^2-F)$。对 $s=\\pm1$，令 $\\{\\cdot,\\cdot\\}_s$ 为满足 $\\{u,v\\}_s=0$、$\\{u,x\\}_s=\\Omega y$、$\\{u,y\\}_s=-\\Omega x$、$\\{v,x\\}_s=s\\Omega y$、$\\{v,y\\}_s=-s\\Omega x$、$\\{x,y\\}_s=-\\frac{\\Omega}{2}(F_u+sF_v)$ 的斜对称双导子，它可下降到 $A$ 上。其中 $s=+1$ 为典范括号，$s=-1$ 为替代括号。实泊松同构指满足 $\\varphi(\\{a,b\\}_{-1})=\\{\\varphi a,\\varphi b\\}_{+1}$ 的 $A$ 的 $\\mathbb R$-代数自同构 $\\varphi$。则 $(A,\\{\\}_{-1})$ 与 $(A,\\{\\}_{+1})$ 作为实泊松代数同构，当且仅当 $n,m$ 中至少有一个为偶数。特别地，当 $n,m$ 均为奇数（包括 $3:1$ 共振）时不存在同构。",
+     "motivation": "Gahramanov 与 Mammadov 提出问题：当两个指数均为奇数时，能否通过生成元的非线性变换使 Pais–Uhlenbeck 振子的典范与替代泊松结构同构。对偶数指数，对角代换可以做到；奇数情形则未解决。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 直接证明。该问题及偶数情形的代换来自 Gahramanov 与 Mammadov（arXiv:2611.17457v1，§5.3）。文中指出，该否定回答也可由 Bavula、Daigle 以及 Blanc–Bot–Poloni 的已有结果推出。",
+     "contribution": "当 $n$ 或 $m$ 为偶数时，显式的变号代换给出同构，例如 $n$ 为偶数时取 $(u,v,x,y)\\mapsto(-u,v,x,-y)$。当两者均为奇数时，证明比较泊松中心的零纤维的实点。典范中心为 $\\mathbb R[u-v]$（c2），其非空零纤维至少含两个实点；而替代括号的 Casimir $u+v$ 的零纤维只有一个点，同构无法匹配。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result, but its proof needs the center computation c2, so a newcomer should begin with c2.",
+     "zh": "这是主要结果，但其证明依赖中心的计算 c2，因此初学者应先从 c2 入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-753d86ef7bd7964ac7bd511d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean encoding matches the source. `paisF = X 0 ^ n * X 1 ^ m` is F=u^n v^m, and `paisIdeal = span{X2^2+X3^2-F}` gives A. `paisMat` reproduces every entry of eq:table, including {u,x}_s=Ωy, {u,y}_s=-Ωx, {v,x}_s=sΩy, {v,y}_s=-sΩx and {x,y}_s=-(Ω/2)(F_u+sF_v), with F_u and F_v as `pderiv 0/1 paisF`, and it is skew. `paisBr = Σ ∂_i f ∂_j g M_ij` is the unique biderivation with those generator values. x^2+y^2-F is a Casimir of this bracket on the polynomial ring, as the source checks, so the bracket descends to A. That makes the representative-based `IsPaisPoissonIso` equivalent to φ being a Poisson automorphism from {}_{-1} to {}_{+1}. Fixing the direction alternative→canonical loses nothing, because the inverse of a Poisson isomorphism is one. The quantifiers (∀ n m ≥ 1, ∀ Ω ≠ 0) and the biconditional with `Even n ∨ Even m` are exactly Theorem 1. The even direction is witnessed by the source's substitution (au,bv,x,ay), so the iff is not vacuous on either side."
+   },
+   "provenance": {
+    "whole_key": "ac9b6cedec47d19b04ab2cf83f390c3717104c107772214c8b1828a5cc010d19",
+    "child_key": "8f756fe7c000fe66b9b5b985cbb4e9183ef8d358ba699f60e536c65ba70a3ba2",
+    "whole_proposal_sha256": "75d211d21f7fe21e0de74035808b9e0c53f5505f1accf5e3c9b0252e8de7ddc2",
+    "whole_audit_sha256": "d7390981ad0c47630e1c35e28723cd1f7ef51b837b6a37be7da58ca37fb56bfb",
+    "proposal_sha256": "77fec1588eb2c45220af80c8fd8763b6121b0fad329c705c8bbe6ec4a5ca3d4a",
+    "audit_sha256": "0708dcac5a49c7ddc4bca97a35c8cfc93066f6f23ca2764b0bb014009dd8248e"
+   }
+  },
+  {
+   "id": "direct-753d86ef7bd7964ac7bd511d",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4a3ac1324748229888fc9f76f6103c43eba7a66688662d3e813ffdf599b24fcf",
+    "bytes": 11861,
+    "locator": "quote_1: bytes 4079..4143 sha256 efe9206ee2ed37082dade47ee5accf64c72e4e928eb6e1288261fb5694686482"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial\n\n/-- Coordinates (source §1): variable 0 = u = H_1, 1 = v = H_2, 2 = x = X, 3 = y = Y.\n`F = u^n v^m`. -/\nnoncomputable def paisF (n m : ℕ) : MvPolynomial (Fin 4) ℝ := X 0 ^ n * X 1 ^ m\n\n/-- The ideal `(x^2 + y^2 - F)` defining `A = ℝ[u,v,x,y]/(x^2+y^2-F)` (source §1). -/\nnoncomputable def paisIdeal (n m : ℕ) : Ideal (MvPolynomial (Fin 4) ℝ) :=\n  Ideal.span {X 2 ^ 2 + X 3 ^ 2 - paisF n m}\n\n/-- Structure matrix `{x_i, x_j}_s` of the table (eq:table); `s = 1` canonical,\n`s = -1` alternative. Skew-symmetric, zero on the diagonal and at `{u,v}`. -/\nnoncomputable def paisMat (n m : ℕ) (Ω s : ℝ) (i j : Fin 4) : MvPolynomial (Fin 4) ℝ :=\n  match i, j with\n  | 0, 2 => C Ω * X 3\n  | 2, 0 => -(C Ω * X 3)\n  | 0, 3 => -(C Ω * X 2)\n  | 3, 0 => C Ω * X 2\n  | 1, 2 => C (s * Ω) * X 3\n  | 2, 1 => -(C (s * Ω) * X 3)\n  | 1, 3 => -(C (s * Ω) * X 2)\n  | 3, 1 => C (s * Ω) * X 2\n  | 2, 3 => -(C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m)))\n  | 3, 2 => C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m))\n  | _, _ => 0\n\n/-- The skew biderivation on `ℝ[u,v,x,y]` defined by the table:\n`{f,g}_s = Σ_{i,j} ∂_i f · ∂_j g · {x_i,x_j}_s`. -/\nnoncomputable def paisBr (n m : ℕ) (Ω s : ℝ) (f g : MvPolynomial (Fin 4) ℝ) :\n    MvPolynomial (Fin 4) ℝ :=\n  ∑ i : Fin 4, ∑ j : Fin 4, pderiv i f * pderiv j g * paisMat n m Ω s i j\n\n/-- Lemma 2 (lem:center): the Poisson center of the canonical bracket (`s = 1`) on `A` is\n`ℝ[u - v]`, i.e. the class of `f` is central iff it is the class of a real polynomial in `u - v`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ n → 1 ≤ m → ∀ Ω : ℝ, Ω ≠ 0 →\n    ∀ f : MvPolynomial (Fin 4) ℝ,\n      (∀ g : MvPolynomial (Fin 4) ℝ,\n          Ideal.Quotient.mk (paisIdeal n m) (paisBr n m Ω 1 f g) = 0) ↔\n        ∃ p : Polynomial ℝ,\n          Ideal.Quotient.mk (paisIdeal n m) f =\n            Ideal.Quotient.mk (paisIdeal n m)\n              (Polynomial.aeval (X 0 - X 1 : MvPolynomial (Fin 4) ℝ) p)\n",
+   "target_sha256": "fe52524fdbd79911b2ae127a7271d2befd2a7ae450ce244ebfdfb5e703b09945",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fe52524fdbd79911b2ae127a7271d2befd2a7ae450ce244ebfdfb5e703b09945",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:23:08.311544342Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A$, $F=u^nv^m$ and the canonical bracket $\\{\\}_{+1}$ are as in c1 (table eq:table with $s=+1$). The Poisson center is $\\{a\\in A:\\{a,b\\}_{+1}=0\\ \\forall b\\in A\\}$. $\\mathbb R[u-v]$ is the image in $A$ of real polynomials in $u-v$.",
+     "domains": "$n,m\\in\\mathbb N_{\\ge1}$, $\\Omega\\in\\mathbb R\\setminus\\{0\\}$, $f$ a real polynomial in $u,v,x,y$ representing an element of $A$.",
+     "quantifiers": "For all $n,m\\ge1$, $\\Omega\\ne0$ and every $f$: ($\\forall g$, $\\{f,g\\}_{+1}=0$ in $A$) iff ($\\exists p\\in\\mathbb R[t]$ with $f\\equiv p(u-v)$ in $A$).",
+     "assumptions": "The standing hypotheses of the note: $n,m\\ge1$ and $\\Omega\\ne0$.",
+     "conclusions": "An element of $A$ is Poisson-central for the canonical bracket iff it is a real polynomial in $u-v$.",
+     "boundaries": "Constants (p of degree 0) are included. $\\Omega=0$ is excluded, because then every element is central.",
+     "nonvacuity": "Both sides are nontrivial: $u-v$ is central by the table, and $x$ is not central since $\\{u,x\\}_{+1}=\\Omega y\\ne0$ in $A$.",
+     "why_useful": "Its real zero fibers drive the proofs of Theorem 1 and Corollary 3. Every nonempty zero fiber of a canonical central element contains at least two real characters, and at least two points of $S$.",
+     "prerequisites": "The normal form $P+Qy$ in $A$ over $\\mathbb R[c,v,x]$ with $c=u-v$, and degree comparison. The note says it also agrees with Bavula's generalized Weyl Poisson algebra center formula."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The Poisson center of the canonical Pais–Uhlenbeck bracket is R[u−v]",
+     "statement": "With $A$, $F=u^nv^m$ and the canonical bracket $\\{\\}_{+1}$ as in c1 ($n,m\\ge1$, $\\Omega\\ne0$), an element $f\\in A$ satisfies $\\{f,g\\}_{+1}=0$ for all $g\\in A$ if and only if $f=p(u-v)$ in $A$ for some real polynomial $p\\in\\mathbb R[t]$ (constants included).",
+     "motivation": "Real zero fibers of the central elements drive the non-isomorphism arguments for the canonical versus alternative brackets (c1 and c3). The condition $\\Omega\\ne0$ is needed, since otherwise every element is central.",
+     "credit": "Proved directly by Haobo Ma and Wenlin Zhang. The note says it is consistent with Bavula's center formula for generalized Weyl Poisson algebras (arXiv:1902.00695, Cor. 3.2(1)).",
+     "contribution": "Every element of $A$ is written in the normal form $P+Qy$ with $P,Q$ polynomials over $\\mathbb R[c,v,x]$, where $c=u-v$. Imposing vanishing of the brackets with the generators and comparing degrees forces $Q=0$ and $P$ to depend on $c$ only. The converse holds because $u-v$ is central by the bracket table."
+    },
+    "zh": {
+     "title": "典范 Pais–Uhlenbeck 括号的泊松中心为 R[u−v]",
+     "statement": "设 $A$、$F=u^nv^m$ 及典范括号 $\\{\\}_{+1}$ 如 c1 中所述（$n,m\\ge1$，$\\Omega\\ne0$）。则 $f\\in A$ 对所有 $g\\in A$ 都有 $\\{f,g\\}_{+1}=0$，当且仅当在 $A$ 中 $f=p(u-v)$，其中 $p\\in\\mathbb R[t]$ 为某个实多项式（包括常数）。",
+     "motivation": "中心元素的实零纤维是证明典范与替代括号不同构（c1 与 c3）的关键。条件 $\\Omega\\ne0$ 不可缺少，否则每个元素都是中心元素。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 直接证明。文中指出该结果与 Bavula 关于广义 Weyl 泊松代数中心的公式相符（arXiv:1902.00695，Cor. 3.2(1)）。",
+     "contribution": "将 $A$ 中每个元素写成 $P+Qy$ 的标准形式，其中 $P,Q$ 是 $\\mathbb R[c,v,x]$ 上的多项式，$c=u-v$。要求其与各生成元的括号为零，并比较次数，可得 $Q=0$ 且 $P$ 只依赖于 $c$。反向包含由括号表知 $u-v$ 为中心元素得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained algebraic computation that needs no other target and is the key input to c1 and c3.",
+     "zh": "这是一个自足的代数计算，不依赖其他目标，并且是 c1 与 c3 的关键输入。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Poisson-centrality of the class of f is encoded as `∀ g, mk (paisBr n m Ω 1 f g) = 0`. Every element of A has a polynomial representative and the bracket descends to A, so this is exactly centrality for the canonical bracket. The right side, `∃ p : ℝ[X], mk f = mk (aeval (X0 - X1) p)`, is membership in the image of ℝ[u-v] in A, which is the stated center. The standing hypotheses n,m ≥ 1 and Ω ≠ 0 are those of the note. Without Ω ≠ 0 every element would be central, so that hypothesis is needed and correctly included."
+   },
+   "provenance": {
+    "whole_key": "ac9b6cedec47d19b04ab2cf83f390c3717104c107772214c8b1828a5cc010d19",
+    "child_key": "6d7400bd2be7b6431e58a07c6311ca2342c146f19b498862385f0d1f2f153ce3",
+    "whole_proposal_sha256": "75d211d21f7fe21e0de74035808b9e0c53f5505f1accf5e3c9b0252e8de7ddc2",
+    "whole_audit_sha256": "d7390981ad0c47630e1c35e28723cd1f7ef51b837b6a37be7da58ca37fb56bfb",
+    "proposal_sha256": "d774af15a77c7f860782fe9603094dc788c338022bdfaf040e3b08547c71dcc7",
+    "audit_sha256": "33d0873f86001b3d73b64200d7fe92638158df73c8b275125b2bb17350815fd0"
+   }
+  },
+  {
+   "id": "direct-9391cc6e42696ca516b8b640",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4a3ac1324748229888fc9f76f6103c43eba7a66688662d3e813ffdf599b24fcf",
+    "bytes": 11861,
+    "locator": "quote_1: bytes 7645..7826 sha256 1f3c7a5f63fe5b8be0bd11850f1136c37d7eed3f2f4c7a101c0bef2fa495edbd"
+   },
+   "lean": "import Mathlib\n\nopen MvPolynomial\n\n/-- Coordinates (source §1): variable 0 = u = H_1, 1 = v = H_2, 2 = x = X, 3 = y = Y.\n`F = u^n v^m`. -/\nnoncomputable def paisF (n m : ℕ) : MvPolynomial (Fin 4) ℝ := X 0 ^ n * X 1 ^ m\n\n/-- The ideal `(x^2 + y^2 - F)` defining `A = ℝ[u,v,x,y]/(x^2+y^2-F)` (source §1). -/\nnoncomputable def paisIdeal (n m : ℕ) : Ideal (MvPolynomial (Fin 4) ℝ) :=\n  Ideal.span {X 2 ^ 2 + X 3 ^ 2 - paisF n m}\n\n/-- Structure matrix `{x_i, x_j}_s` of the table (eq:table); `s = 1` canonical,\n`s = -1` alternative. Skew-symmetric, zero on the diagonal and at `{u,v}`. -/\nnoncomputable def paisMat (n m : ℕ) (Ω s : ℝ) (i j : Fin 4) : MvPolynomial (Fin 4) ℝ :=\n  match i, j with\n  | 0, 2 => C Ω * X 3\n  | 2, 0 => -(C Ω * X 3)\n  | 0, 3 => -(C Ω * X 2)\n  | 3, 0 => C Ω * X 2\n  | 1, 2 => C (s * Ω) * X 3\n  | 2, 1 => -(C (s * Ω) * X 3)\n  | 1, 3 => -(C (s * Ω) * X 2)\n  | 3, 1 => C (s * Ω) * X 2\n  | 2, 3 => -(C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m)))\n  | 3, 2 => C (Ω / 2) * (pderiv 0 (paisF n m) + C s * pderiv 1 (paisF n m))\n  | _, _ => 0\n\n/-- The skew biderivation on `ℝ[u,v,x,y]` defined by the table:\n`{f,g}_s = Σ_{i,j} ∂_i f · ∂_j g · {x_i,x_j}_s`. -/\nnoncomputable def paisBr (n m : ℕ) (Ω s : ℝ) (f g : MvPolynomial (Fin 4) ℝ) :\n    MvPolynomial (Fin 4) ℝ :=\n  ∑ i : Fin 4, ∑ j : Fin 4, pderiv i f * pderiv j g * paisMat n m Ω s i j\n\n/-- `φ : A ≃ₐ[ℝ] A` is a Poisson isomorphism from the alternative bracket (`s = -1`) to the\ncanonical bracket (`s = 1`), stated through polynomial representatives (the source shows the\nbracket descends to `A`). -/\ndef IsPaisPoissonIso (n m : ℕ) (Ω : ℝ)\n    (φ : (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m) ≃ₐ[ℝ]\n      (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m)) : Prop :=\n  ∀ f g f' g' : MvPolynomial (Fin 4) ℝ,\n    Ideal.Quotient.mk (paisIdeal n m) f' = φ (Ideal.Quotient.mk (paisIdeal n m) f) →\n    Ideal.Quotient.mk (paisIdeal n m) g' = φ (Ideal.Quotient.mk (paisIdeal n m) g) →\n    Ideal.Quotient.mk (paisIdeal n m) (paisBr n m Ω 1 f' g') =\n      φ (Ideal.Quotient.mk (paisIdeal n m) (paisBr n m Ω (-1) f g))\n\n/-- The nonnegative sector-energy domain `S = {(u,v,x,y) : u,v ≥ 0, x^2+y^2 = u^n v^m}`\n(cor:physical). -/\ndef paisS (n m : ℕ) : Set (Fin 4 → ℝ) :=\n  {p | 0 ≤ p 0 ∧ 0 ≤ p 1 ∧ p 2 ^ 2 + p 3 ^ 2 = p 0 ^ n * p 1 ^ m}\n\n/-- Corollary 3 (cor:physical): no Poisson isomorphism induces a bijection of `S` onto itself.\nThe map induced on real points sends `p` to `(eval p (q i))_i`, where `q i` is any polynomial\nrepresentative of `φ(x_i)` (on real points of `x^2+y^2=F` the value does not depend on the\nrepresentative). The inverse of a Poisson isomorphism is one in the other direction and induces\nthe inverse point map, so fixing the direction alternative → canonical loses nothing. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ n → 1 ≤ m → ∀ Ω : ℝ, Ω ≠ 0 →\n    ¬ ∃ φ : (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m) ≃ₐ[ℝ]\n        (MvPolynomial (Fin 4) ℝ ⧸ paisIdeal n m),\n      IsPaisPoissonIso n m Ω φ ∧\n      ∃ q : Fin 4 → MvPolynomial (Fin 4) ℝ,\n        (∀ i, Ideal.Quotient.mk (paisIdeal n m) (q i) =\n          φ (Ideal.Quotient.mk (paisIdeal n m) (X i))) ∧\n        Set.BijOn (fun p : Fin 4 → ℝ => fun i => MvPolynomial.eval p (q i))\n          (paisS n m) (paisS n m)\n",
+   "target_sha256": "3db180e509714d819e3b4bc6450fc990053780e468880e3699624e193d630a50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3db180e509714d819e3b4bc6450fc990053780e468880e3699624e193d630a50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:23:17.586522598Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A$, the brackets and real Poisson isomorphisms are as in c1. $S=\\{(u,v,x,y)\\in\\mathbb R^4:u,v\\ge0,\\ x^2+y^2=u^nv^m\\}$. An algebra map $\\varphi$ of $A$ induces the map on real points $p\\mapsto(\\varphi(u)(p),\\varphi(v)(p),\\varphi(x)(p),\\varphi(y)(p))$ (precomposition of characters with $\\varphi$).",
+     "domains": "$n,m\\in\\mathbb N_{\\ge1}$, $\\Omega\\in\\mathbb R\\setminus\\{0\\}$, $\\varphi$ an $\\mathbb R$-algebra automorphism of $A$, real points $p\\in\\mathbb R^4$.",
+     "quantifiers": "For all $n,m\\ge1$ and $\\Omega\\ne0$, there is no Poisson isomorphism $\\varphi$ whose induced point map restricts to a bijection $S\\to S$.",
+     "assumptions": "$n\\ge1$, $m\\ge1$, $\\Omega\\ne0$. There is no parity assumption.",
+     "conclusions": "No real Poisson isomorphism between the canonical and alternative brackets induces a bijection of $S$ onto itself.",
+     "boundaries": "This holds in every parity, including the even cases where Poisson isomorphisms of $A$ do exist (they are then shown not to preserve $S$). The origin belongs to $S$.",
+     "nonvacuity": "For even $n$ or $m$, Poisson isomorphisms exist (e.g. $(u,v,x,y)\\mapsto(-u,v,x,-y)$ when $n$ is even), so the statement is not implied by c1 in that case. $S$ is nonempty and contains the points $(t+r,r,\\sqrt{(t+r)^nr^m},0)$.",
+     "why_useful": "It shows that the physical, nonnegative sector-energy domain distinguishes the two brackets in every parity. Gahramanov–Mammadov observed this distinction on $S$ (compact versus noncompact levels).",
+     "prerequisites": "Lemma (center $\\mathbb R[u-v]$, c2). On $S$, $h=u+v$ vanishes only at the origin, while every canonical fiber $u-v=t$ meets $S$ in at least two points."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No Poisson isomorphism of the Pais–Uhlenbeck brackets preserves the nonnegative domain",
+     "statement": "Let $n,m\\ge1$, $\\Omega\\ne0$, and $S=\\{(u,v,x,y)\\in\\mathbb R^4: u,v\\ge0,\\ x^2+y^2=u^nv^m\\}$. An $\\mathbb R$-algebra automorphism $\\varphi$ of $A$ induces the map on real points $p\\mapsto(\\varphi(u)(p),\\varphi(v)(p),\\varphi(x)(p),\\varphi(y)(p))$. Then no real Poisson isomorphism $\\varphi$ from $(A,\\{\\}_{-1})$ to $(A,\\{\\}_{+1})$ induces a bijection of $S$ onto itself. There is no parity assumption.",
+     "motivation": "The physical sector-energy domain is the nonnegative one, $S$. Gahramanov and Mammadov observed that on $S$ the canonical and alternative structures differ (noncompact versus compact levels). This result shows that no Poisson isomorphism respects $S$, even when isomorphisms of $A$ exist.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The setting is from Gahramanov and Mammadov (§5.3).",
+     "contribution": "On $S$ the function $h=u+v$ vanishes only at the origin, whereas by the center lemma c2 every canonical fiber $u-v=t$ meets $S$ in at least two points. A Poisson isomorphism carries the alternative Casimir to a canonical central element. A point-count comparison of zero fibers then contradicts bijectivity on $S$. This also covers the even cases, where isomorphisms exist but move $S$."
+    },
+    "zh": {
+     "title": "Pais–Uhlenbeck 括号之间不存在保持非负区域的泊松同构",
+     "statement": "设 $n,m\\ge1$，$\\Omega\\ne0$，$S=\\{(u,v,x,y)\\in\\mathbb R^4: u,v\\ge0,\\ x^2+y^2=u^nv^m\\}$。$A$ 的 $\\mathbb R$-代数自同构 $\\varphi$ 在实点上诱导映射 $p\\mapsto(\\varphi(u)(p),\\varphi(v)(p),\\varphi(x)(p),\\varphi(y)(p))$。则不存在从 $(A,\\{\\}_{-1})$ 到 $(A,\\{\\}_{+1})$ 的实泊松同构 $\\varphi$，使其诱导的映射是 $S$ 到自身的双射。此处无奇偶性假设。",
+     "motivation": "物理上的扇区能量区域是非负区域 $S$。Gahramanov 与 Mammadov 观察到在 $S$ 上典范与替代结构不同（非紧与紧的水平集）。本结果表明，即使 $A$ 上存在同构，也没有泊松同构保持 $S$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该设定来自 Gahramanov 与 Mammadov（§5.3）。",
+     "contribution": "在 $S$ 上函数 $h=u+v$ 仅在原点为零；而由中心引理 c2，每个典范纤维 $u-v=t$ 与 $S$ 至少交于两点。泊松同构把替代 Casimir 映为典范中心元素，比较零纤维的点数即与 $S$ 上的双射性矛盾。这也涵盖存在同构的偶数情形，因为这些同构不保持 $S$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short consequence of c2 and a simple look at the fibers on S, so it is approachable once c2 is understood.",
+     "zh": "它是 c2 加上对 S 上纤维的简单观察所得的较短推论，理解 c2 后即可着手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-753d86ef7bd7964ac7bd511d"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The point map induced by an algebra map φ of A is precomposition of real characters, χ_p ↦ χ_p∘φ. In coordinates this is p ↦ (eval p (q i))_i, where q i represents φ(x_i), and on real points of x^2+y^2=F it does not depend on the choice of representatives. Since S lies inside the variety, `∃ q` together with `Set.BijOn … (paisS n m) (paisS n m)` encodes 'induces a bijection of S onto itself'. `paisS` is exactly {u,v ≥ 0, x^2+y^2=u^n v^m}. The direction alternative→canonical is without loss of generality: the inverse isomorphism induces the inverse point map, which restricts to the inverse bijection of S. No parity hypothesis is added. The statement is nontrivial in even parity, where Poisson isomorphisms exist (for example, (u,v,x,y)↦(-u,v,x,-y) when n is even) but move S off itself."
+   },
+   "provenance": {
+    "whole_key": "ac9b6cedec47d19b04ab2cf83f390c3717104c107772214c8b1828a5cc010d19",
+    "child_key": "3f3c98aeeb8fa4524fc980f2e3752542f5e41272ceabb1a650b89079dc5cff59",
+    "whole_proposal_sha256": "75d211d21f7fe21e0de74035808b9e0c53f5505f1accf5e3c9b0252e8de7ddc2",
+    "whole_audit_sha256": "d7390981ad0c47630e1c35e28723cd1f7ef51b837b6a37be7da58ca37fb56bfb",
+    "proposal_sha256": "9e1a6bd0bf30e46c2ca3d208ac6603ca821b4e43970ee91eb4190368ef28d005",
+    "audit_sha256": "acc2ae5bc0a03137bfefa01112780b8d64baab2b03d1a89459899743a8e67fc0"
+   }
+  },
+  {
+   "id": "direct-bcce1f4444fbd05408d146e2",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "4a3ac1324748229888fc9f76f6103c43eba7a66688662d3e813ffdf599b24fcf",
+    "bytes": 11861,
+    "locator": "quote_1: bytes 8835..9120 sha256 924b229a129ed51db88c1dbec66e567d6f6c8c5cb53ee4673a9b361ff4b8c51d"
+   },
+   "lean": "import Mathlib\n\n/-- Ambient structure bivector of the table (eq:table) at a real point `p = (u,v,x,y)`\n(index 0 = u, 1 = v, 2 = x, 3 = y): `π_s(p)_{ij} = {x_i, x_j}_s (p)`, with\n`F = u^n v^m`, `F_u = n u^(n-1) v^m`, `F_v = m u^n v^(m-1)` (here `n, m ≥ 1`). `s = 1` is the\ncanonical bracket and `s = -1` the alternative one. -/\nnoncomputable def paisPi (n m : ℕ) (Ω s : ℝ) (p : Fin 4 → ℝ) (i j : Fin 4) : ℝ :=\n  let Fu : ℝ := (n : ℝ) * p 0 ^ (n - 1) * p 1 ^ m\n  let Fv : ℝ := (m : ℝ) * p 0 ^ n * p 1 ^ (m - 1)\n  match i, j with\n  | 0, 2 => Ω * p 3\n  | 2, 0 => -(Ω * p 3)\n  | 0, 3 => -(Ω * p 2)\n  | 3, 0 => Ω * p 2\n  | 1, 2 => s * Ω * p 3\n  | 2, 1 => -(s * Ω * p 3)\n  | 1, 3 => -(s * Ω * p 2)\n  | 3, 1 => s * Ω * p 2\n  | 2, 3 => -(Ω / 2 * (Fu + s * Fv))\n  | 3, 2 => Ω / 2 * (Fu + s * Fv)\n  | _, _ => 0\n\n/-- `S° = {(u,v,x,y) : u, v > 0, x^2 + y^2 = u^n v^m}` (thm:area). -/\ndef paisSo (n m : ℕ) : Set (Fin 4 → ℝ) :=\n  {p | 0 < p 0 ∧ 0 < p 1 ∧ p 2 ^ 2 + p 3 ^ 2 = p 0 ^ n * p 1 ^ m}\n\n/-- Bracket `{Φ_i, Φ_j}_s (p) = Σ_{k,l} ∂_k Φ_i(p) ∂_l Φ_j(p) π_s(p)_{kl}` of the components of a\nmap `Φ : ℝ^4 → ℝ^4` (smooth near `p`). Since `x^2+y^2-F` is a Casimir of the table, the\nbivector is tangent to `S°`, so this only depends on `Φ|_{S°}`. -/\nnoncomputable def paisCompBr (n m : ℕ) (Ω s : ℝ) (Φ : (Fin 4 → ℝ) → (Fin 4 → ℝ))\n    (p : Fin 4 → ℝ) (i j : Fin 4) : ℝ :=\n  ∑ k : Fin 4, ∑ l : Fin 4,\n    fderiv ℝ Φ p (Pi.single k 1) i * fderiv ℝ Φ p (Pi.single l 1) j * paisPi n m Ω s p k l\n\n/-- Theorem 4 (thm:area), \"in particular\" clause: for `n, m ≥ 1`, `Ω ≠ 0` there is no smooth\nPoisson diffeomorphism of `S°` from the alternative bracket to the canonical bracket.\nSmooth maps on the closed embedded submanifold `S°` of the open set `{u,v>0}` are encoded as\nrestrictions of maps that are `C^∞` on an open neighbourhood of `S°`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n m : ℕ, 1 ≤ n → 1 ≤ m → ∀ Ω : ℝ, Ω ≠ 0 →\n    ¬ ∃ Φ Ψ : (Fin 4 → ℝ) → (Fin 4 → ℝ), ∃ U V : Set (Fin 4 → ℝ),\n      IsOpen U ∧ paisSo n m ⊆ U ∧ ContDiffOn ℝ (⊤ : ℕ∞) Φ U ∧\n      IsOpen V ∧ paisSo n m ⊆ V ∧ ContDiffOn ℝ (⊤ : ℕ∞) Ψ V ∧\n      Set.MapsTo Φ (paisSo n m) (paisSo n m) ∧ Set.MapsTo Ψ (paisSo n m) (paisSo n m) ∧\n      (∀ p ∈ paisSo n m, Ψ (Φ p) = p) ∧ (∀ p ∈ paisSo n m, Φ (Ψ p) = p) ∧\n      ∀ p ∈ paisSo n m, ∀ i j : Fin 4,\n        paisCompBr n m Ω (-1) Φ p i j = paisPi n m Ω 1 (Φ p) i j\n",
+   "target_sha256": "cd55d2aaf3f4136a4c011f680c393c4a93eca8ca247b13ad289e75239252f9b9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cd55d2aaf3f4136a4c011f680c393c4a93eca8ca247b13ad289e75239252f9b9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:23:27.443348812Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S^\\circ=\\{(u,v,x,y)\\in\\mathbb R^4:u,v>0,\\ x^2+y^2=u^nv^m\\}$, a smooth 3-dimensional submanifold. The brackets $\\{\\}_{\\pm1}$ on $S^\\circ$ are given by the table (eq:table). Since $x^2+y^2-F$ is a Casimir of the ambient bivector on $\\mathbb R^4$, the bivector is tangent to $S^\\circ$. A smooth Poisson diffeomorphism $\\Phi:(S^\\circ,\\{\\}_{-1})\\to(S^\\circ,\\{\\}_{+1})$ is a smooth bijection with smooth inverse such that $\\{f\\circ\\Phi,g\\circ\\Phi\\}_{-1}=\\{f,g\\}_{+1}\\circ\\Phi$. Symplectic leaves are the connected levels of the Casimir $k=u-sv$, and their area is the integral of the absolute symplectic density.",
+     "domains": "$n,m\\in\\mathbb N_{\\ge1}$, $\\Omega\\in\\mathbb R\\setminus\\{0\\}$, and maps $\\Phi,\\Psi:\\mathbb R^4\\to\\mathbb R^4$ smooth on open neighbourhoods of $S^\\circ$.",
+     "quantifiers": "For all $n,m\\ge1$ and $\\Omega\\ne0$, there are no $\\Phi,\\Psi$ (and open sets $U,V\\supseteq S^\\circ$ on which they are $C^\\infty$) such that $\\Phi,\\Psi$ map $S^\\circ$ to itself, are mutually inverse on $S^\\circ$, and $\\Phi$ is Poisson from the alternative to the canonical bracket at every point of $S^\\circ$.",
+     "assumptions": "$n\\ge1$, $m\\ge1$, $\\Omega\\ne0$. There is no parity assumption.",
+     "conclusions": "Each canonical leaf $\\{u-v=t\\}\\cap S^\\circ$ has infinite symplectic area, and each alternative leaf $\\{u+v=h\\}\\cap S^\\circ$ ($h>0$) has area $2\\pi h/|\\Omega|$. Consequently there is no smooth Poisson diffeomorphism between the two brackets on $S^\\circ$ (this consequence is the Lean target).",
+     "boundaries": "Points with $u=0$ or $v=0$ are excluded. The alternative leaves at $h>0$ are open cylinders with finite area, and canonical leaves are unbounded in $u$. All parities and both signs of $\\Omega$ are included.",
+     "nonvacuity": "$S^\\circ$ is nonempty (e.g. $(1,1,1,0)$), and smooth self-maps of $S^\\circ$ (e.g. the identity) satisfy all the diffeomorphism conditions, so only the Poisson condition can fail. The statement holds in even parity as well, where algebraic Poisson isomorphisms of $A$ exist but do not preserve $S^\\circ$.",
+     "why_useful": "It gives an intrinsic, coordinate-free invariant (leaf area) that separates the canonical and alternative Pais–Uhlenbeck structures on the physical domain in all parities. This is the compact versus noncompact Casimir-level distinction observed by Gahramanov–Mammadov, Efstathiou and Holm–Vizman.",
+     "prerequisites": "Polar coordinates $x+iy=(u^nv^m)^{1/2}e^{i\\theta}$ with $\\{u,\\theta\\}_s=-\\Omega$, the identification of symplectic leaves with connected Casimir levels, and invariance of symplectic area under symplectomorphisms."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "No smooth Poisson diffeomorphism between the Pais–Uhlenbeck brackets on the positive domain",
+     "statement": "Let $n,m\\ge1$, $\\Omega\\ne0$, and $S^\\circ=\\{(u,v,x,y)\\in\\mathbb R^4:u,v>0,\\ x^2+y^2=u^nv^m\\}$, a smooth 3-dimensional submanifold. The brackets $\\{\\}_{\\pm1}$ are given on $S^\\circ$ by the table of c1; the bivector is tangent to $S^\\circ$ because $x^2+y^2-F$ is a Casimir. The symplectic leaves are the connected level sets of the Casimir $u-sv$ for $s=\\pm1$. Each canonical leaf $\\{u-v=t\\}\\cap S^\\circ$ has infinite symplectic area, and each alternative leaf $\\{u+v=h\\}\\cap S^\\circ$ with $h>0$ has area $2\\pi h/|\\Omega|$. Consequently there is no smooth Poisson diffeomorphism $\\Phi:(S^\\circ,\\{\\}_{-1})\\to(S^\\circ,\\{\\}_{+1})$, that is, no smooth bijection with smooth inverse satisfying $\\{f\\circ\\Phi,g\\circ\\Phi\\}_{-1}=\\{f,g\\}_{+1}\\circ\\Phi$. This holds in every parity.",
+     "motivation": "Leaf area is an intrinsic invariant that separates the two structures on the physical domain without using algebraic isomorphisms. It captures the compact versus noncompact distinction of Casimir levels noted in the literature.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The compact versus noncompact distinction is noted by Gahramanov–Mammadov (§5.3, after (30)), Efstathiou (thesis §0.4.1) and Holm–Vizman (§§5, 9).",
+     "contribution": "In polar coordinates $x+iy=(u^nv^m)^{1/2}e^{i\\theta}$ one has $\\{u,\\theta\\}_s=-\\Omega$, which gives the symplectic form on each leaf. Integrating shows that the alternative leaves are cylinders of finite area $2\\pi h/|\\Omega|$, whereas canonical leaves are unbounded in $u$ and have infinite area. A Poisson diffeomorphism would map leaves to leaves symplectically and preserve area, which is impossible."
+    },
+    "zh": {
+     "title": "在正区域上 Pais–Uhlenbeck 两个括号之间不存在光滑泊松微分同胚",
+     "statement": "设 $n,m\\ge1$，$\\Omega\\ne0$，$S^\\circ=\\{(u,v,x,y)\\in\\mathbb R^4:u,v>0,\\ x^2+y^2=u^nv^m\\}$，它是 3 维光滑子流形。括号 $\\{\\}_{\\pm1}$ 在 $S^\\circ$ 上由 c1 中的表给出；因为 $x^2+y^2-F$ 是 Casimir，该双向量与 $S^\\circ$ 相切。辛叶是 Casimir $u-sv$（$s=\\pm1$）的连通水平集。每个典范叶 $\\{u-v=t\\}\\cap S^\\circ$ 的辛面积无穷，每个替代叶 $\\{u+v=h\\}\\cap S^\\circ$（$h>0$）的面积为 $2\\pi h/|\\Omega|$。因此不存在光滑泊松微分同胚 $\\Phi:(S^\\circ,\\{\\}_{-1})\\to(S^\\circ,\\{\\}_{+1})$，即不存在逆也光滑、且满足 $\\{f\\circ\\Phi,g\\circ\\Phi\\}_{-1}=\\{f,g\\}_{+1}\\circ\\Phi$ 的光滑双射。此结论对任何奇偶性成立。",
+     "motivation": "叶的面积是一个内蕴不变量，可在物理区域上区分两种结构，而无需借助代数同构。它刻画了文献中指出的 Casimir 水平集紧与非紧的区别。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。紧与非紧的区别在 Gahramanov–Mammadov（§5.3，(30) 之后）、Efstathiou（论文 §0.4.1）及 Holm–Vizman（§§5、9）中已被指出。",
+     "contribution": "在极坐标 $x+iy=(u^nv^m)^{1/2}e^{i\\theta}$ 下有 $\\{u,\\theta\\}_s=-\\Omega$，由此得到每个叶上的辛形式。积分表明替代叶是面积有限的柱面，面积为 $2\\pi h/|\\Omega|$；而典范叶在 $u$ 方向无界，面积无穷。泊松微分同胚会把叶辛地映为叶并保持面积，这是不可能的。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs differential-geometric notions (symplectic leaves, area) that are not in Mathlib, and the target encodes only the final non-existence claim.",
+     "zh": "它涉及微分几何概念（辛叶、面积），Mathlib 中没有，且形式化目标只编码最终的不存在性结论。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`paisPi` is the ambient bivector of eq:table on ℝ^4, with F_u = n u^(n-1) v^m and F_v = m u^n v^(m-1). The ℕ subtractions n-1 and m-1 are harmless because n,m ≥ 1. `paisSo` is exactly S° = {u,v>0, x^2+y^2=u^n v^m}. The gradient of x^2+y^2-F has F_u>0 there, so S° is a closed embedded submanifold of the open set {u,v>0}. Smooth maps on S° are therefore precisely restrictions of maps that are C^∞ on an open neighbourhood, which justifies the `ContDiffOn … U` encoding with mutual inverses mapping S° to S°. `paisCompBr` computes {Φ_i,Φ_j}_{-1}(p) = Σ ∂_kΦ_i ∂_lΦ_j π_{-1}(p)_{kl}. Because π is tangent to S° (x^2+y^2-F is a Casimir), this value depends only on Φ restricted to S°. Requiring it to equal π_{+1}(Φ p)_{ij} for all coordinate pairs is the Poisson-map condition. The statement is therefore exactly the source's conclusion that no smooth Poisson diffeomorphism exists between the two brackets on S°, in every parity and for every Ω ≠ 0."
+   },
+   "provenance": {
+    "whole_key": "ac9b6cedec47d19b04ab2cf83f390c3717104c107772214c8b1828a5cc010d19",
+    "child_key": "019addc357536efa4f8e0ec95774c636025d2406b6dc3904a429284be75bf8cd",
+    "whole_proposal_sha256": "75d211d21f7fe21e0de74035808b9e0c53f5505f1accf5e3c9b0252e8de7ddc2",
+    "whole_audit_sha256": "d7390981ad0c47630e1c35e28723cd1f7ef51b837b6a37be7da58ca37fb56bfb",
+    "proposal_sha256": "d23ff3ee262ae992bcf438f571e019da4158e9a2ff1ffcbe5f84d696793fc34d",
+    "audit_sha256": "ae4e1b3009f285914a376ee24201b380335295e21b6221280d9494309f4335e2"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

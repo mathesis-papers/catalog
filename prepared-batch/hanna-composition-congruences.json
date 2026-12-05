@@ -1,0 +1,667 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hanna-composition-congruences",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24408312-proof-of-hanna-s-oeis-a389474-formula-4-and-extensions-of-salerno-silverman",
+  "revision": "9201592cbfb8b50a8d6f1d62eb7e508c22e33562",
+  "tree": "8d3c0719620b1096ac41b6c35395e1a799bf442e"
+ },
+ "archive_sha256": "f98fd13966810119bbaf1e8468dedd452cc8552ce5494ca12dbb782eb8d9a766",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24408312\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24408313\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 22670, \"sha256\": \"f98fd13966810119bbaf1e8468dedd452cc8552ce5494ca12dbb782eb8d9a766\", \"url\": \"/api/v1/collected-papers/hanna-composition-congruences/files/source?version=2\"}, \"work\": \"hanna-composition-congruences\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-17e3ab030d01c7ccfaa1d640",
+   "candidate": "c1",
+   "claims": [
+    "s1",
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 2962..3033 sha256 02427af3e3720d7fc58c94d292c39a0906e4498a2a8a4baf4a1ef5167b07e6ab; quote_2: bytes 3048..3135 sha256 2b0d28753f88690b8a29c0a9dc32dcb6ebcc93d548874c45a9d92066956e2280; quote_3: bytes 3148..3196 sha256 d85bfb6dfe6fedb61865487d8f9d179ee80e71b41c0d1aa76bac9c958efade3f; quote_4: bytes 3211..3420 sha256 c21e178def251d1e0afc5c23ffe5a26a6c5a5bf9ec78699733b2a425c846ac09; quote_5: bytes 5185..5305 sha256 d00dd427075f4a96ced4d422737e7069cda8e541fe56f2be9544e031d00c594e"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero (note.tex: \"All compositions are defined because the inner\n-- series have zero ... coefficient\"). Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Normalized: F ∈ x + x^2 ℚ[[x]] (x^0 coefficient 0, linear coefficient 1).\ndef hanna_normalized (F : PowerSeries ℚ) : Prop :=\n  constantCoeff F = 0 ∧ coeff 1 F = 1\n\n-- Integral: all coefficients are integers.\ndef hanna_integral (F : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F = (z : ℚ)\n\n-- Congruence modulo m: coefficientwise divisibility of F - G by m (in ℤ).\ndef hanna_congMod (m : ℤ) (F G : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F - coeff n G = (m : ℚ) * (z : ℚ)\n\n-- Equation (eq:A): A(x^2 + 2x^3 + 2A(x)^2) = 3A(x)^2.\ndef hanna_eqA (A : PowerSeries ℚ) : Prop :=\n  hanna_comp A (X ^ 2 + 2 * X ^ 3 + 2 * A ^ 2) = 3 * A ^ 2\n\n-- Equation (eq:B): B(3x^2) = 2x^2 + B(x)^2 - 2B(x)^3.\ndef hanna_eqB (B : PowerSeries ℚ) : Prop :=\n  hanna_comp B (3 * X ^ 2) = 2 * X ^ 2 + B ^ 2 - 2 * B ^ 3\n\ndef wishpool_target_prop : Prop :=\n  (∃! A : PowerSeries ℚ, hanna_normalized A ∧ hanna_eqA A) ∧\n  (∃! B : PowerSeries ℚ, hanna_normalized B ∧ hanna_eqB B) ∧\n  (∀ A : PowerSeries ℚ, hanna_normalized A → hanna_eqA A →\n    hanna_integral A ∧\n    (∀ k : ℕ, hanna_congMod 3 (A ^ (3 * k)) ((hanna_comp A (X ^ 3)) ^ k)) ∧\n    hanna_congMod 9 (A ^ 2) (X ^ 2 + 2 * X ^ 3)) ∧\n  (∀ B : PowerSeries ℚ, hanna_normalized B → hanna_eqB B →\n    hanna_integral B ∧\n    hanna_congMod 3 (B ^ 3) (hanna_comp B (X ^ 3)) ∧\n    hanna_congMod 3 (B ^ 2) (X ^ 2 + 2 * hanna_comp B (X ^ 3)))\n",
+   "target_sha256": "720218844fcf0bd170ee71f27e796b65b0984d385041b8d9b1d0717f84f2b060",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "720218844fcf0bd170ee71f27e796b65b0984d385041b8d9b1d0717f84f2b060",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:05.266819868Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Formal power series over $\\mathbb Q$. Composition $F(G)$ for $G$ with zero constant coefficient: $[x^n]F(G)=\\sum_{j\\le n}[x^j]F\\,[x^n]G^j$. Normalized: $F\\in x+x^2\\mathbb Q[[x]]$, i.e. $[x^0]F=0$, $[x^1]F=1$ (the $x^2$ coefficient is free). Integral: all coefficients in $\\mathbb Z$. $F\\equiv G\\pmod m$ means every coefficient of $F-G$ is $m$ times an integer (coefficientwise divisibility in $\\mathbb Z[[x]]$, no convergence).",
+     "domains": "$A,B\\in\\mathbb Q[[x]]$; $k\\in\\mathbb N$.",
+     "quantifiers": "There exists a unique normalized $A$ solving (eq:A); there exists a unique normalized $B$ solving (eq:B); for every normalized solution $A$ of (eq:A): $A$ integral, for all $k\\ge0$ $A^{3k}\\equiv A(x^3)^k$ mod 3, and $A^2\\equiv x^2+2x^3$ mod 9; for every normalized solution $B$ of (eq:B): $B$ integral, $B^3\\equiv B(x^3)$ mod 3, $B^2\\equiv x^2+2B(x^3)$ mod 3.",
+     "assumptions": "Normalization $A,B\\in x+x^2\\mathbb Q[[x]]$ and the defining equations $A(x^2+2x^3+2A(x)^2)=3A(x)^2$, $B(3x^2)=2x^2+B(x)^2-2B(x)^3$.",
+     "conclusions": "Unique existence over $\\mathbb Q$ of both normalized solutions; integer coefficients; $A(x)^{3k}\\equiv A(x^3)^k\\pmod3$ for all $k\\ge0$; $A(x)^2\\equiv x^2+2x^3\\pmod9$; $B(x)^3\\equiv B(x^3)\\pmod3$; $B(x)^2\\equiv x^2+2B(x^3)\\pmod3$.",
+     "boundaries": "$k=0$ is included (both sides equal 1). All degrees $n\\ge0$ including the constant coefficient. The modulus 9 is sharp ($[x^4]A^2=9$), not part of the target.",
+     "nonvacuity": "The paper constructs the solutions explicitly by the recursion $c_n=K_n/2$ with $c_2=1$ (\"In both cases $E(x)=2x^3$, so $c_2=1$\"); verify.py checks them through degree 96 against OEIS A389474/A389475. So the universally quantified parts apply to an actual series.",
+     "why_useful": "Proves Hanna's conjectures A389474 (3), (4) and A389475 (4.a), (4.b), and integral existence/uniqueness of the implicitly defined series.",
+     "prerequisites": "Lemma (lem:triangular): the triangular coefficient calculation with diagonal $-2$; parity $E(P)\\equiv P(x^2)-P(x)^2\\equiv0$ mod 2; Frobenius $F(x)^p\\equiv F(x^p)$ mod $p$ for $F\\in\\mathbb Z[[x]]$; inversion of a unit $U=1+HQ(H)$ in $\\mathbb Z[[x]]$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Unique integral solutions of Hanna's composition equations and their mod 3 / mod 9 congruences",
+     "statement": "Throughout, series are formal power series; $F\\equiv G \\pmod m$ means every coefficient of $F-G$ is an integer multiple of $m$; composition $F(G)$ is formal substitution (with $G$ having zero constant term); a series is normalized if it lies in $x+x^2\\mathbb Q[[x]]$. There is a unique normalized $A$ with $A(x^2+2x^3+2A(x)^2)=3A(x)^2$ and a unique normalized $B$ with $B(3x^2)=2x^2+B(x)^2-2B(x)^3$. Both have integer coefficients, and for every such solution: $A(x)^{3k}\\equiv A(x^3)^k \\pmod 3$ for all $k\\ge0$, $A(x)^2\\equiv x^2+2x^3\\pmod 9$, $B(x)^3\\equiv B(x^3)\\pmod 3$, and $B(x)^2\\equiv x^2+2B(x^3)\\pmod 3$.",
+     "motivation": "Paul D. Hanna's OEIS entries A389474 and A389475 define these series implicitly by composition equations and conjecture the congruences; it is natural to ask whether the implicit equations have integral solutions at all and whether Frobenius-type congruences hold.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The congruences are conjectures of Paul D. Hanna in OEIS A389474 and A389475; the method extends the integrality argument of Salerno–Silverman (2017), Theorem 4.",
+     "contribution": "The coefficient equation is triangular with diagonal $-2$, and the residual numerators are even (since $P(x^2)\\equiv P(x)^2$ mod 2), so a unique rational solution exists and is integral. The Frobenius congruence $F(x)^p\\equiv F(x^p)$ mod $p$ then gives the mod 3 statements, and a unit-factor argument gives the mod 9 square congruence."
+    },
+    "zh": {
+     "title": "Hanna 复合方程的唯一整系数解及其模 3 / 模 9 同余",
+     "statement": "本文中级数均为形式幂级数；$F\\equiv G \\pmod m$ 指 $F-G$ 的每个系数都是 $m$ 的整数倍；复合 $F(G)$ 为形式代入（$G$ 的常数项为零）；规范化指属于 $x+x^2\\mathbb Q[[x]]$。存在唯一的规范化 $A$ 满足 $A(x^2+2x^3+2A(x)^2)=3A(x)^2$，也存在唯一的规范化 $B$ 满足 $B(3x^2)=2x^2+B(x)^2-2B(x)^3$。二者均为整系数，且对每个这样的解：对所有 $k\\ge0$ 有 $A(x)^{3k}\\equiv A(x^3)^k \\pmod 3$，$A(x)^2\\equiv x^2+2x^3\\pmod 9$，$B(x)^3\\equiv B(x^3)\\pmod 3$，$B(x)^2\\equiv x^2+2B(x^3)\\pmod 3$。",
+     "motivation": "Paul D. Hanna 在 OEIS A389474 与 A389475 中用复合方程隐式定义这些级数并猜想了上述同余；自然的问题是隐式方程是否有整系数解，以及 Frobenius 型同余是否成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些同余是 Paul D. Hanna 在 OEIS A389474 与 A389475 中提出的猜想；方法推广了 Salerno–Silverman (2017) 定理 4 的整性论证。",
+     "contribution": "系数方程是对角元为 $-2$ 的三角形递推，且余项分子为偶数（因 $P(x^2)\\equiv P(x)^2$ mod 2），故存在唯一有理解且为整系数。再由 Frobenius 同余 $F(x)^p\\equiv F(x^p)$ mod $p$ 得模 3 的结论，并用单位因子论证得到模 9 的平方同余。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the paper's main theorem and carries the key triangular/parity argument that the other targets reuse.",
+     "zh": "这是本文的主定理，包含其他目标所复用的三角递推与奇偶性论证核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `hanna_comp F G := mk (n ↦ Σ_{j≤n} coeff j F * coeff n (G^j))` is true substitution whenever G has zero constant coefficient, and every inner series used (X^2+2X^3+2A^2, 3X^2, X^3) has zero constant term under `hanna_normalized` (constantCoeff = 0 ∧ coeff 1 = 1), which is exactly the source's x+x^2ℚ[[x]]. The statement gives ∃! for both normalized equations (Theorem thm:main / Lemma lem:integer), and for every normalized solution integrality, `∀ k : ℕ, hanna_congMod 3 (A^(3k)) (A(X^3)^k)` (source has k≥0, so k=0 is correctly included), the mod-9 square congruence, and both B congruences, all coefficientwise as the source specifies ('congruences mean coefficientwise divisibility in ℤ[[x]]'). Stating the congruences for every solution rather than 'the' solution is equivalent given the ∃! conjuncts, and no hypothesis is added or dropped."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "862c16cd21fc9300377af9de12743e96b64b30f76e8f6ff089da6b6d4d1559f5",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "131ba6b0d00179fc49630cde36d741d6526b3286d5b6689fb1b033094bf4a48b",
+    "audit_sha256": "1af09c18ef77322d0007a25e349356075979b94964201f7d3d14382e4982c589"
+   }
+  },
+  {
+   "id": "direct-4c9a27729e0d489d19ff6586",
+   "candidate": "c2",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 7891..8093 sha256 0ce021168b04e03c428e91fdf69daa598879e01f5ee543860118e7a1c9b95eeb"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero (note.tex: \"All compositions are defined because the inner\n-- series have zero ... coefficient\"). Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Normalized: F ∈ x + x^2 ℚ[[x]] (x^0 coefficient 0, linear coefficient 1).\ndef hanna_normalized (F : PowerSeries ℚ) : Prop :=\n  constantCoeff F = 0 ∧ coeff 1 F = 1\n\n-- Integral: all coefficients are integers.\ndef hanna_integral (F : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F = (z : ℚ)\n\n-- Equation (eq:A): A(x^2 + 2x^3 + 2A(x)^2) = 3A(x)^2.\ndef hanna_eqA (A : PowerSeries ℚ) : Prop :=\n  hanna_comp A (X ^ 2 + 2 * X ^ 3 + 2 * A ^ 2) = 3 * A ^ 2\n\n-- Equation (eq:B): B(3x^2) = 2x^2 + B(x)^2 - 2B(x)^3.\ndef hanna_eqB (B : PowerSeries ℚ) : Prop :=\n  hanna_comp B (3 * X ^ 2) = 2 * X ^ 2 + B ^ 2 - 2 * B ^ 3\n\ndef wishpool_target_prop : Prop :=\n  (∀ A : PowerSeries ℚ, hanna_normalized A → hanna_eqA A →\n    ∃ R : PowerSeries ℚ, constantCoeff R = 0 ∧ hanna_integral R ∧\n      hanna_comp A R = X ∧ hanna_comp R A = X ∧\n      hanna_comp A (2 * X ^ 2 + R ^ 2 + 2 * R ^ 3) = 3 * X ^ 2 ∧\n      hanna_comp R (3 * X ^ 2) = 2 * X ^ 2 + R ^ 2 + 2 * R ^ 3) ∧\n  (∀ B : PowerSeries ℚ, hanna_normalized B → hanna_eqB B →\n    ∃ R : PowerSeries ℚ, constantCoeff R = 0 ∧ hanna_integral R ∧\n      hanna_comp B R = X ∧ hanna_comp R B = X ∧\n      hanna_comp B (3 * R ^ 2) = 2 * R ^ 2 + X ^ 2 - 2 * X ^ 3)\n",
+   "target_sha256": "ea6af4636e458678f3e721c6d47cadb5ceb2cb05a21d1c1a4f1fc725d0b0e434",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ea6af4636e458678f3e721c6d47cadb5ceb2cb05a21d1c1a4f1fc725d0b0e434",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:14.359856219Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: composition, normalized, integral. Compositional inverse $R$ of $F$: series with zero constant coefficient and $F(R)=x=R(F)$.",
+     "domains": "$A,B,R\\in\\mathbb Q[[x]]$; the variable $t$ is the formal variable $x$.",
+     "quantifiers": "For every normalized solution $A$ of (eq:A) there exists $R$ (zero constant term, integral) with $A(R)=x$, $R(A)=x$ and the two A-identities; for every normalized solution $B$ of (eq:B) there exists such $R$ with $B(R)=R(B)=x$ and the B-identity.",
+     "assumptions": "$A$ (resp. $B$) normalized and satisfying (eq:A) (resp. (eq:B)).",
+     "conclusions": "$R_A,R_B$ exist, are integral, two-sided inverses, and $A(2t^2+R_A^2+2R_A^3)=3t^2$, $R_A(3x^2)=2x^2+R_A^2+2R_A^3$, $B(3R_B^2)=2R_B^2+t^2-2t^3$.",
+     "boundaries": "All coefficients, including degree 0 and 1.",
+     "nonvacuity": "The normalized solutions exist (c1 / Lemma lem:integer, checked numerically by verify.py).",
+     "why_useful": "Proves A389474 (2), its RELATED SERIES identity, and A389475 (2).",
+     "prerequisites": "c1 (integral existence); reversion of a series with linear coefficient one over $\\mathbb Z$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Integral compositional inverses and the reversion identities of A389474 and A389475",
+     "statement": "Conventions as in the main target (formal series, composition is substitution). With $A,B$ the normalized solutions of $A(x^2+2x^3+2A(x)^2)=3A(x)^2$ and $B(3x^2)=2x^2+B(x)^2-2B(x)^3$, each has an integral compositional inverse $R_A$, $R_B$ (zero constant term, $A(R_A)=R_A(A)=x$, likewise for $B$), and $A(2t^2+R_A(t)^2+2R_A(t)^3)=3t^2$, $R_A(3x^2)=2x^2+R_A(x)^2+2R_A(x)^3$, $B(3R_B(t)^2)=2R_B(t)^2+t^2-2t^3$.",
+     "motivation": "These are the reversion identities stated in the OEIS entries; they express the defining equations in terms of the inverse series.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the identities are stated by Paul D. Hanna in A389474 and A389475.",
+     "contribution": "A series in $x+x^2\\mathbb Z[[x]]$ has an integral inverse by the standard reversion argument. Substituting $x=R_A(t)$ (resp. $R_B(t)$) into the defining equations and applying the inverse gives the three identities."
+    },
+    "zh": {
+     "title": "A389474 与 A389475 的整系数复合逆及反演恒等式",
+     "statement": "约定同主目标（形式幂级数，复合即代入）。设 $A,B$ 为方程 $A(x^2+2x^3+2A(x)^2)=3A(x)^2$ 与 $B(3x^2)=2x^2+B(x)^2-2B(x)^3$ 的规范化解，则各有整系数复合逆 $R_A,R_B$（常数项为零，$A(R_A)=R_A(A)=x$，$B$ 同理），且 $A(2t^2+R_A(t)^2+2R_A(t)^3)=3t^2$，$R_A(3x^2)=2x^2+R_A(x)^2+2R_A(x)^3$，$B(3R_B(t)^2)=2R_B(t)^2+t^2-2t^3$。",
+     "motivation": "这些是 OEIS 条目中给出的反演恒等式，用逆级数改写了原定义方程。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；这些恒等式由 Paul D. Hanna 在 A389474 与 A389475 中给出。",
+     "contribution": "$x+x^2\\mathbb Z[[x]]$ 中的级数由标准反演论证有整系数逆。把 $x=R_A(t)$（或 $R_B(t)$）代入定义方程并作用逆，即得三个恒等式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Follows from the integral existence in the main theorem by a short substitution argument.",
+     "zh": "由主定理的整系数存在性通过简短的代入论证即可得到。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-17e3ab030d01c7ccfaa1d640"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every normalized solution of eq:A (resp. eq:B), the Lean asserts an integral R with zero constant term and two-sided inverse equations `hanna_comp A R = X ∧ hanna_comp R A = X`, which pins down R as the unique compositional inverse R_A (resp. R_B) and records the source's 'integral compositional inverses'. The three identities `A(2X^2+R^2+2R^3) = 3X^2`, `R(3X^2) = 2X^2+R^2+2R^3`, `B(3R^2) = 2R^2+X^2-2X^3` are exactly Corollary cor:inverses with t written as X; I re-derived each by substituting x=R(t) into eq:A/eq:B (and by applying R_A for the second), and all inner series have zero constant term, so `hanna_comp` is genuine composition."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "94b83dc1db346669f536f28d565e9fc89a245c02797287e51289b7d190030083",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "7d9128389885ae8138bce8dd4403fc4369480cc45d90de9f1ea04e54850e6b68",
+    "audit_sha256": "2d59c30fa9ad4294584aaaac99afcb4a438ae9859e52e3baaef5f0e538f7643b"
+   }
+  },
+  {
+   "id": "direct-98c22d12e432a3c0fe339d8f",
+   "candidate": "c3",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 9179..9282 sha256 47cfbb307eb0a30f73b0be044a706608dc986f54ccc30dc1b38fc02c35a1b455"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero. Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Corollary (cor:catalan): for C = x + C^2 with x^0 coefficient zero,\n-- C(x^2 + 2x C(x)^2) = C(x)^2.\ndef wishpool_target_prop : Prop :=\n  ∀ C : PowerSeries ℚ, constantCoeff C = 0 → C = X + C ^ 2 →\n    hanna_comp C (X ^ 2 + 2 * X * C ^ 2) = C ^ 2\n",
+   "target_sha256": "5d7d52cfdde2888e8027d70ad8abaf72b3cda501a5801c3ad6c68dcfc9e43935",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5d7d52cfdde2888e8027d70ad8abaf72b3cda501a5801c3ad6c68dcfc9e43935",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:22.964289100Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Composition as in c1. $C$ is the Catalan generating function $x+x^2+2x^3+\\dots$, characterized by $C=x+C^2$, $[x^0]C=0$.",
+     "domains": "$C\\in\\mathbb Q[[x]]$.",
+     "quantifiers": "For every $C$ with zero constant coefficient and $C=x+C^2$.",
+     "assumptions": "$[x^0]C=0$ and $C=x+C^2$.",
+     "conclusions": "$C(x^2+2xC(x)^2)=C(x)^2$.",
+     "boundaries": "All coefficients.",
+     "nonvacuity": "The Catalan series (coefficient of $x^n$ is the $(n-1)$st Catalan number) satisfies the hypotheses, as the proof notes.",
+     "why_useful": "Proves the comparison stated in A389474, COMMENTS.",
+     "prerequisites": "Uniqueness of the zero-constant solution of $Y-Y^2=x^2+2xC^2$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Catalan composition identity C(x^2+2xC^2)=C^2",
+     "statement": "If $C$ is a formal power series with zero constant coefficient and $C=x+C^2$ (the Catalan series $x+x^2+2x^3+\\cdots$), then $C(x^2+2xC(x)^2)=C(x)^2$.",
+     "motivation": "The identity is noted in the comments of OEIS A389474 as a comparison between the Catalan series and Hanna's series.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the identity is stated in OEIS A389474, COMMENTS.",
+     "contribution": "One shows that both $C(x^2+2xC^2)$ and $C^2$ solve $Y-Y^2=x^2+2xC^2$ with zero constant term, and that this equation has a unique such solution."
+    },
+    "zh": {
+     "title": "Catalan 复合恒等式 C(x^2+2xC^2)=C^2",
+     "statement": "若形式幂级数 $C$ 常数项为零且 $C=x+C^2$（即 Catalan 级数 $x+x^2+2x^3+\\cdots$），则 $C(x^2+2xC(x)^2)=C(x)^2$。",
+     "motivation": "该恒等式出现在 OEIS A389474 的注释中，用于比较 Catalan 级数与 Hanna 级数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该恒等式由 OEIS A389474 的 COMMENTS 给出。",
+     "contribution": "证明 $C(x^2+2xC^2)$ 与 $C^2$ 都是 $Y-Y^2=x^2+2xC^2$ 的常数项为零的解，而该方程此类解唯一。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short and self-contained, though less central than the congruence results.",
+     "zh": "简短且自成一体，但不如同余结果核心。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean `∀ C, constantCoeff C = 0 → C = X + C^2 → C(X^2 + 2X·C^2) = C^2` matches Corollary cor:catalan word for word: the hypotheses 'C=x+C^2 with constant coefficient zero' are both present, and nothing else is assumed. The hypotheses can be satisfied (the shifted Catalan generating function), the inner series has zero constant term so the composition is faithful, and the conclusion is neither weakened nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "8376d4509371c371584629bbd346549d145a59ba4e8b47fa056cf367e74439a2",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "117d9208e333a14f5263a834770478bd1b5708e0b5f5bbb6ec56b4d86d4016fa",
+    "audit_sha256": "2d10cff1f7f3e2e495e3d87669c36b6613b51b54371bb1207ae9c41d061365e1"
+   }
+  },
+  {
+   "id": "direct-068a1851af108c9ebd69c3ac",
+   "candidate": "c4",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 9859..10222 sha256 0828d38836c496ab5e148cbd2d2808b4727eb4893a6b46e2b88ea934778ab8b2"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero. Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Normalized: F ∈ x + x^2 ℚ[[x]] (x^0 coefficient 0, linear coefficient 1).\ndef hanna_normalized (F : PowerSeries ℚ) : Prop :=\n  constantCoeff F = 0 ∧ coeff 1 F = 1\n\n-- Integral: all coefficients are integers.\ndef hanna_integral (F : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F = (z : ℚ)\n\n-- Congruence modulo m: coefficientwise divisibility of F - G by m (in ℤ).\ndef hanna_congMod (m : ℤ) (F G : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F - coeff n G = (m : ℚ) * (z : ℚ)\n\n-- A_m(x^2 + 2m x^3 + 2m A_m(x)^2) = q A_m(x)^2 with q = 2m+1.\ndef hanna_eqAm (m : ℤ) (A : PowerSeries ℚ) : Prop :=\n  hanna_comp A (X ^ 2 + 2 * (m : PowerSeries ℚ) * X ^ 3 + 2 * (m : PowerSeries ℚ) * A ^ 2)\n    = ((2 * m + 1 : ℤ) : PowerSeries ℚ) * A ^ 2\n\n-- B_q(q x^2) = (q-1) x^2 + B_q(x)^2 - 2 B_q(x)^3.\ndef hanna_eqBq (q : ℤ) (B : PowerSeries ℚ) : Prop :=\n  hanna_comp B ((q : PowerSeries ℚ) * X ^ 2)\n    = ((q - 1 : ℤ) : PowerSeries ℚ) * X ^ 2 + B ^ 2 - 2 * B ^ 3\n\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℤ,\n    (∃! A : PowerSeries ℚ, hanna_normalized A ∧ hanna_eqAm m A) ∧\n    (∃! B : PowerSeries ℚ, hanna_normalized B ∧ hanna_eqBq (2 * m + 1) B) ∧\n    (∀ A : PowerSeries ℚ, hanna_normalized A → hanna_eqAm m A →\n      hanna_integral A ∧\n      hanna_congMod ((2 * m + 1) ^ 2) (A ^ 2) (X ^ 2 + 2 * (m : PowerSeries ℚ) * X ^ 3) ∧\n      coeff 4 (A ^ 2) = (m : ℚ) * ((2 * m + 1 : ℤ) : ℚ) ^ 2) ∧\n    (∀ B : PowerSeries ℚ, hanna_normalized B → hanna_eqBq (2 * m + 1) B →\n      hanna_integral B ∧\n      ∀ p : ℕ, p.Prime → (p : ℤ) ∣ 2 * m + 1 →\n        hanna_congMod (p : ℤ) (B ^ 2) (X ^ 2 + 2 * B ^ 3))\n",
+   "target_sha256": "bb029e57ca588ad56ed200882dd755df51d5d65acf221a1f3b4b910b6fb705bd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bb029e57ca588ad56ed200882dd755df51d5d65acf221a1f3b4b910b6fb705bd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:31.646217871Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (composition, normalized $=x+x^2\\mathbb Q[[x]]$, integral, coefficientwise congruence).",
+     "domains": "$m\\in\\mathbb Z$, $q=2m+1$; $A_m,B_q\\in\\mathbb Q[[x]]$; primes $p\\in\\mathbb N$.",
+     "quantifiers": "For every integer $m$: unique existence of normalized $A_m$ and of normalized $B_q$; for every such solution: integrality, $A_m^2-x^2-2mx^3\\in q^2\\mathbb Z[[x]]$, $[x^4]A_m^2=mq^2$; for every prime $p\\mid q$, $B_q^2\\equiv x^2+2B_q^3\\pmod p$.",
+     "assumptions": "$m\\in\\mathbb Z$ arbitrary (negative allowed); normalization; the two defining equations.",
+     "conclusions": "As stated above. The 'in particular' identifications ($A=A_1$, $B=B_3$, $B_1$ is A273095's series) are immediate specializations and not part of the target.",
+     "boundaries": "$m=0$ ($q=1$) and negative $m$ included; for $q=\\pm1$ the prime clause is vacuous.",
+     "nonvacuity": "For $m=1$ this specializes to c1's $A$ and $B=B_3$, which exist; the paper's construction applies to every $m$.",
+     "why_useful": "Extends the integrality and mod-$q^2$ square congruence to a whole family; covers A273095's defining series as $B_1$.",
+     "prerequisites": "Lemmas lem:triangular and lem:integer (diagonal $-2$, parity), unit-factor argument of Theorem thm:main."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Odd-parameter families A_m and B_q: unique integral solutions and congruences",
+     "statement": "Conventions as in the main target (formal series; normalized means in $x+x^2\\mathbb Q[[x]]$; congruence is coefficientwise). For every integer $m$, put $q=2m+1$. There are unique normalized $A_m,B_q$ with $A_m(x^2+2mx^3+2mA_m(x)^2)=qA_m(x)^2$ and $B_q(qx^2)=(q-1)x^2+B_q(x)^2-2B_q(x)^3$. Both are integral, $A_m^2-x^2-2mx^3\\in q^2\\mathbb Z[[x]]$, $[x^4]A_m^2=mq^2$, and for every prime $p\\mid q$, $B_q^2\\equiv x^2+2B_q^3\\pmod p$.",
+     "motivation": "It places Hanna's case $m=1$ in a one-parameter family and shows the integrality and square-congruence phenomena are not accidents of $q=3$; $B_1$ is the series of A273095.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the parameterized statement is not posed in the OEIS entries.",
+     "contribution": "The same triangular recursion with diagonal $-2$ and even numerators gives unique integral existence for every $m$, and the unit-factor argument gives the modulus $q^2$; the coefficient $[x^4]A_m^2=mq^2$ is a direct computation showing sharpness."
+    },
+    "zh": {
+     "title": "奇参数族 A_m 与 B_q：唯一整系数解及同余",
+     "statement": "约定同主目标（形式幂级数；规范化指属于 $x+x^2\\mathbb Q[[x]]$；同余逐系数）。对每个整数 $m$，令 $q=2m+1$。存在唯一的规范化 $A_m,B_q$ 满足 $A_m(x^2+2mx^3+2mA_m(x)^2)=qA_m(x)^2$ 与 $B_q(qx^2)=(q-1)x^2+B_q(x)^2-2B_q(x)^3$。二者均为整系数，$A_m^2-x^2-2mx^3\\in q^2\\mathbb Z[[x]]$，$[x^4]A_m^2=mq^2$，且对每个素数 $p\\mid q$ 有 $B_q^2\\equiv x^2+2B_q^3\\pmod p$。",
+     "motivation": "它把 Hanna 的 $m=1$ 情形放入单参数族，说明整性与平方同余并非 $q=3$ 的偶然现象；$B_1$ 即 A273095 的级数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；该参数化陈述未在 OEIS 条目中提出。",
+     "contribution": "同样的对角元为 $-2$、分子为偶数的三角递推对每个 $m$ 给出唯一整系数解，单位因子论证给出模 $q^2$；$[x^4]A_m^2=mq^2$ 为直接计算，说明其尖锐性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct parametric generalization of the main theorem; best read after it.",
+     "zh": "主定理的直接参数化推广，宜在其后阅读。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every m : ℤ (negative and zero included, as in 'For every integer m'), the Lean gives ∃! normalized solutions of `A(X^2+2mX^3+2mA^2) = (2m+1)A^2` and `B(qX^2) = (q-1)X^2+B^2-2B^3` with q=2m+1, integrality of both, `hanna_congMod ((2m+1)^2) (A^2) (X^2+2mX^3)` (= A_m^2-x^2-2mx^3 ∈ q^2ℤ[[x]]), `coeff 4 (A^2) = m·q^2`, and for every prime p with (p:ℤ) ∣ 2m+1, B_q^2 ≡ x^2+2B_q^3 mod p. I checked [x^4]A_m^2 independently: with A_m = x+mx^2+cx^3, degree 4 of the equation gives m q^2 = m^2+2c, so [x^4]A_m^2 = m^2+2c = mq^2. The source's 'in particular' identifications are immediate specializations and leaving them out is harmless."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "3eb39b82d28a5b73a1e3639b6762b9317508ce6f4165f604ec9657e138d7f798",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "3494c43d74f1b278cac7433280f908c070b54d0ede646be1fb1fbab4935fabf7",
+    "audit_sha256": "5f40a2293d907e2ce4ba0d678fdae64f0806f862f3180cee3907adfb0a514989"
+   }
+  },
+  {
+   "id": "direct-b5eaabc90227fbd5a48beecb",
+   "candidate": "c5",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 11095..11401 sha256 44b9609e6c90d9ca5396d26d7395924444cdfef8ea386b6ebdf2002ab26bb010"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero. Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- C = x + O(x^2): x^0 coefficient 0, linear coefficient 1.\ndef hanna_normalized (F : PowerSeries ℚ) : Prop :=\n  constantCoeff F = 0 ∧ coeff 1 F = 1\n\n-- Integral: all coefficients are integers.\ndef hanna_integral (F : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F = (z : ℚ)\n\n-- C_p(x^p) = C_p(x)^p - p C_p(x)^(p+1).\ndef hanna_eqCp (p : ℕ) (C : PowerSeries ℚ) : Prop :=\n  hanna_comp C (X ^ p) = C ^ p - (p : PowerSeries ℚ) * C ^ (p + 1)\n\n-- P_p(t) = t^p - p t^(p+1).\nnoncomputable def hanna_Pp (p : ℕ) : PowerSeries ℚ :=\n  X ^ p - (p : PowerSeries ℚ) * X ^ (p + 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ p : ℕ, p.Prime →\n    (∃! C : PowerSeries ℚ, hanna_normalized C ∧ hanna_eqCp p C) ∧\n    (∀ C : PowerSeries ℚ, hanna_normalized C → hanna_eqCp p C →\n      hanna_integral C ∧\n      ∃ S : PowerSeries ℚ, constantCoeff S = 0 ∧\n        hanna_comp C S = X ∧ hanna_comp S C = X ∧\n        hanna_comp S (hanna_Pp p) = S ^ p ∧\n        ∀ r : ℕ, hanna_comp C (S ^ (p ^ r)) = (fun G => hanna_comp (hanna_Pp p) G)^[r] X)\n",
+   "target_sha256": "6ffd2ee3a3e5556eebb12866f9c1f4e90ba77fefb183c984df9e260484936051",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "6ffd2ee3a3e5556eebb12866f9c1f4e90ba77fefb183c984df9e260484936051",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:40.360658702Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Composition as in c1. $C_p=x+O(x^2)$ means $[x^0]C_p=0$, $[x^1]C_p=1$. $P_p(t)=t^p-pt^{p+1}$; $P_p^{\\circ r}$ is the $r$-fold composition, $P_p^{\\circ0}(t)=t$. $S_p$ is the compositional inverse of $C_p$.",
+     "domains": "$p$ prime natural number; $C_p,S_p\\in\\mathbb Q[[x]]$; $r\\in\\mathbb N$.",
+     "quantifiers": "For every prime $p$: unique existence of $C_p$; for that solution, integrality, and existence of an inverse $S_p$ such that $S_p(P_p)=S_p^p$ and for all $r\\ge0$, $C_p(S_p^{p^r})=P_p^{\\circ r}$.",
+     "assumptions": "$p$ prime; $C_p=x+O(x^2)$ satisfies the equation.",
+     "conclusions": "Unique rational solution, integral; the reversion identity and the iteration identity for all $r\\ge0$.",
+     "boundaries": "$r=0$ included ($C_p(S_p)=t$). $p=2,3$ are the A273095/A274396 cases.",
+     "nonvacuity": "The construction divides each residual coefficient by $p$ starting from $E_p(x)=px^{p+1}$; checked for $p=2,3,5,7$ through degree 30 in verify.py.",
+     "why_useful": "Gives an alternative coefficient proof of the prime-degree case of Salerno–Silverman Theorem 4 and proves the reversion and iteration identities of A273095 and A274396.",
+     "prerequisites": "Triangular calculation with diagonal $-p$; Frobenius mod $p$; integral reversion (Corollary cor:inverses)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Prime-degree family C_p(x^p)=C_p^p-pC_p^{p+1}: integrality, reversion and iteration",
+     "statement": "Formal power series, composition is substitution, $C_p=x+O(x^2)$. For every prime $p$ the equation $C_p(x^p)=C_p(x)^p-pC_p(x)^{p+1}$ has a unique rational solution, and it is integral. Let $P_p(t)=t^p-pt^{p+1}$ and $S_p$ the compositional inverse of $C_p$. Then $S_p(P_p(t))=S_p(t)^p$ and, for every $r\\ge0$, $C_p(S_p(t)^{p^r})=P_p^{\\circ r}(t)$, where $P_p^{\\circ r}$ is the $r$-fold iterate ($P_p^{\\circ0}(t)=t$).",
+     "motivation": "This is the prime-degree case of the Salerno–Silverman integrality theorem and underlies the reversion and iteration identities of OEIS A273095 ($p=2$) and A274396 ($p=3$).",
+     "credit": "Haobo Ma and Wenlin Zhang give an alternative proof; integrality is a special case of Salerno–Silverman (2017), Theorem 4 with $\\varphi(t)=t^p-pt^{p+1}$; the identities are stated by P. D. Hanna (2016) in A273095 and A274396.",
+     "contribution": "A triangular coefficient recursion with diagonal $-p$ and residuals divisible by $p$ (by Frobenius mod $p$) yields unique integral existence. The reversion identity follows by substituting the inverse, and the iteration identity follows by induction on $r$."
+    },
+    "zh": {
+     "title": "素数次族 C_p(x^p)=C_p^p-pC_p^{p+1}：整性、反演与迭代",
+     "statement": "形式幂级数，复合即代入，$C_p=x+O(x^2)$。对每个素数 $p$，方程 $C_p(x^p)=C_p(x)^p-pC_p(x)^{p+1}$ 有唯一有理解，且为整系数。令 $P_p(t)=t^p-pt^{p+1}$，$S_p$ 为 $C_p$ 的复合逆，则 $S_p(P_p(t))=S_p(t)^p$，且对每个 $r\\ge0$ 有 $C_p(S_p(t)^{p^r})=P_p^{\\circ r}(t)$，其中 $P_p^{\\circ r}$ 为 $r$ 次迭代（$P_p^{\\circ0}(t)=t$）。",
+     "motivation": "这是 Salerno–Silverman 整性定理的素数次情形，也是 OEIS A273095（$p=2$）与 A274396（$p=3$）的反演与迭代恒等式的基础。",
+     "credit": "Haobo Ma 与 Wenlin Zhang 给出另一种证明；整性是 Salerno–Silverman (2017) 定理 4 在 $\\varphi(t)=t^p-pt^{p+1}$ 时的特例；恒等式由 P. D. Hanna (2016) 在 A273095 与 A274396 中给出。",
+     "contribution": "对角元为 $-p$、余项可被 $p$ 整除（由模 $p$ 的 Frobenius 同余）的三角系数递推给出唯一整系数解。反演恒等式由代入逆级数得到，迭代恒等式对 $r$ 归纳。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Combines integral existence, reversion and an iteration induction for all primes simultaneously.",
+     "zh": "同时对所有素数结合整系数存在性、反演与迭代归纳，难度较大。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every prime p, the Lean gives ∃! normalized C solving `C(X^p) = C^p - p·C^(p+1)`, integrality, and a two-sided inverse S (hence S = C^{⟨-1⟩}) with `S(P_p) = S^p` and `∀ r : ℕ, C(S^(p^r)) = (G ↦ P_p(G))^[r] X`. `Function.iterate` unfolds to P_p(P_p(…P_p(X))), with the value X at r=0, which is exactly P_p^{∘r}(t) with P_p^{∘0}(t)=t as the source says. I checked both identities from C(z^p) = P_p(C(z)), and every inner series has zero constant term."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "1084d11382b519f90709bf83ee329ee0916c0ba6de637d5c60ca01d3a356c0eb",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "118fdcd9afce5836bd7111d0d454ab10d6cdcc1943958205bd89dc6f8a0ec6ba",
+    "audit_sha256": "bd3b1b4a68655725250420dc85db85696d0ecf5b362470febe7280eff3391673"
+   }
+  },
+  {
+   "id": "direct-1e98c4c5cc2ab6827a862ace",
+   "candidate": "c6",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 12823..13178 sha256 b39c731cf3a7e5c3323d79fe3e430d6b3233493d7539e9a059dc3b96a1317488"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero. Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Normalized: F ∈ x + x^2 ℚ[[x]] (x^0 coefficient 0, linear coefficient 1).\ndef hanna_normalized (F : PowerSeries ℚ) : Prop :=\n  constantCoeff F = 0 ∧ coeff 1 F = 1\n\n-- Integral: all coefficients are integers.\ndef hanna_integral (F : PowerSeries ℚ) : Prop :=\n  ∀ n : ℕ, ∃ z : ℤ, coeff n F = (z : ℚ)\n\n-- ε D(ε x^2) = D^2 - 2 D^3.\ndef hanna_eqD (ε : ℤ) (D : PowerSeries ℚ) : Prop :=\n  (ε : PowerSeries ℚ) * hanna_comp D ((ε : PowerSeries ℚ) * X ^ 2) = D ^ 2 - 2 * D ^ 3\n\ndef wishpool_target_prop : Prop :=\n  ∀ ε : ℤ, (ε = 1 ∨ ε = -1) →\n    (∃! D : PowerSeries ℚ, hanna_normalized D ∧ hanna_eqD ε D) ∧\n    (∀ D : PowerSeries ℚ, hanna_normalized D → hanna_eqD ε D →\n      hanna_integral D ∧\n      ∃ T : PowerSeries ℚ, constantCoeff T = 0 ∧\n        hanna_comp D T = X ∧ hanna_comp T D = X ∧\n        (ε : PowerSeries ℚ) * hanna_comp D ((ε : PowerSeries ℚ) * T ^ 2) = X ^ 2 - 2 * X ^ 3 ∧\n        hanna_comp T ((ε : PowerSeries ℚ) * (X ^ 2 - 2 * X ^ 3)) = (ε : PowerSeries ℚ) * T ^ 2)\n",
+   "target_sha256": "574a690016337c7c25a4627a6048dad953b97f85eced141e20ad6ecaacf299e8",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "574a690016337c7c25a4627a6048dad953b97f85eced141e20ad6ecaacf299e8",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:49.440143875Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1; normalized $=x+x^2\\mathbb Q[[x]]$; $T_\\epsilon$ is the compositional inverse of $D_\\epsilon$.",
+     "domains": "$\\epsilon\\in\\{1,-1\\}\\subset\\mathbb Z$; $D_\\epsilon,T_\\epsilon\\in\\mathbb Q[[x]]$.",
+     "quantifiers": "For each $\\epsilon\\in\\{\\pm1\\}$: unique existence of normalized $D_\\epsilon$; for it, integrality and existence of inverse $T_\\epsilon$ with the two identities.",
+     "assumptions": "$\\epsilon=\\pm1$, normalization, the defining equation.",
+     "conclusions": "Unique existence; integrality; $\\epsilon D_\\epsilon(\\epsilon T_\\epsilon^2)=t^2-2t^3$ and $T_\\epsilon(\\epsilon(t^2-2t^3))=\\epsilon T_\\epsilon^2$.",
+     "boundaries": "Both signs included.",
+     "nonvacuity": "Constructed by Lemmas lem:triangular–lem:integer (residual value $2x^3$ at $F=x$); A273320 (case $\\epsilon=-1$) checked to 30 terms.",
+     "why_useful": "Proves A273320's defining and reversion identities ($\\epsilon=-1$).",
+     "prerequisites": "Lemmas lem:triangular, lem:integer; reversion as in Corollary cor:inverses."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Signed family εD(εx^2)=D^2-2D^3: unique integral solution and inverse identities",
+     "statement": "Formal power series; normalized means in $x+x^2\\mathbb Q[[x]]$. For $\\epsilon\\in\\{1,-1\\}$ there is a unique normalized rational series $D_\\epsilon$ with $\\epsilon D_\\epsilon(\\epsilon x^2)=D_\\epsilon^2-2D_\\epsilon^3$. It is integral. Its compositional inverse $T_\\epsilon$ satisfies $\\epsilon D_\\epsilon(\\epsilon T_\\epsilon(t)^2)=t^2-2t^3$ and $T_\\epsilon(\\epsilon(t^2-2t^3))=\\epsilon T_\\epsilon(t)^2$.",
+     "motivation": "The case $\\epsilon=-1$ is the series of OEIS A273320, whose defining and reversion identities are thereby established.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; for $\\epsilon=-1$ integrality is also covered by Salerno–Silverman (2017), Theorem 4; identities stated by P. D. Hanna (2016) in A273320.",
+     "contribution": "The same triangular recursion (residual $2x^3$ at $F=x$, diagonal $-2$, even numerators) gives unique integral existence, and substituting the inverse yields the two identities."
+    },
+    "zh": {
+     "title": "带符号族 εD(εx^2)=D^2-2D^3：唯一整系数解与逆恒等式",
+     "statement": "形式幂级数；规范化指属于 $x+x^2\\mathbb Q[[x]]$。对 $\\epsilon\\in\\{1,-1\\}$，存在唯一规范化有理级数 $D_\\epsilon$ 满足 $\\epsilon D_\\epsilon(\\epsilon x^2)=D_\\epsilon^2-2D_\\epsilon^3$，且它是整系数的。其复合逆 $T_\\epsilon$ 满足 $\\epsilon D_\\epsilon(\\epsilon T_\\epsilon(t)^2)=t^2-2t^3$ 与 $T_\\epsilon(\\epsilon(t^2-2t^3))=\\epsilon T_\\epsilon(t)^2$。",
+     "motivation": "$\\epsilon=-1$ 即 OEIS A273320 的级数，由此证明了其定义与反演恒等式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明；$\\epsilon=-1$ 时整性亦被 Salerno–Silverman (2017) 定理 4 涵盖；恒等式由 P. D. Hanna (2016) 在 A273320 中给出。",
+     "contribution": "同样的三角递推（$F=x$ 时余项为 $2x^3$，对角元 $-2$，分子为偶数）给出唯一整系数解，代入逆级数即得两个恒等式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Same method as the main theorem with a sign twist.",
+     "zh": "方法与主定理相同，仅多一个符号扭转。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source's ε∈{1,-1} is encoded as `ε : ℤ, ε = 1 ∨ ε = -1` with casts into ℚ[[x]]. The defining equation `ε·D(εX^2) = D^2-2D^3`, the ∃! normalized solution, integrality, and the inverse identities `ε·D(εT^2) = X^2-2X^3` and `T(ε(X^2-2X^3)) = ε·T^2` match Corollary cor:signed exactly. I re-derived the second identity using ε^2=1 (D(εx^2) = ε(D^2-2D^3), then apply T and set x=T(t)). T is pinned down as the inverse by the two-sided inverse equations, and all inner series have zero constant term."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "748e0d2f9a93bd4710bd3593c652e99ba369861a0bb6ac2b7e48c4eaaacfa4fa",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "ad5ee917aedc261c60873b4153309bba454143cc2f680d6e416d9b4a6143b7ff",
+    "audit_sha256": "5585507c93e747fcd0ed82724782ef9436a4371ef520a20a302f493f331e493c"
+   }
+  },
+  {
+   "id": "direct-9b649fff5114914828fd2e79",
+   "candidate": "c7",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 13824..13996 sha256 bea0b63485256514da6859b6dae1d0691b3f1ac57e9660dd865c279cedcec793"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero (here G = x^p). Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Corollary (cor:powers): for every F ∈ ℤ[[x]], prime p, r ≥ 1, k ≥ 0,\n-- F(x)^(p^r k) ≡ F(x^p)^(p^(r-1) k) (mod p^r), and for k > 0 modulo p^(r + v_p(k)).\ndef wishpool_target_prop : Prop :=\n  ∀ F : PowerSeries ℤ, ∀ p : ℕ, p.Prime → ∀ r : ℕ, 1 ≤ r → ∀ k : ℕ,\n    (∀ n : ℕ, (p : ℤ) ^ r ∣\n      coeff n (F ^ (p ^ r * k) - (hanna_comp F (X ^ p)) ^ (p ^ (r - 1) * k))) ∧\n    (0 < k → ∀ n : ℕ, (p : ℤ) ^ (r + padicValNat p k) ∣\n      coeff n (F ^ (p ^ r * k) - (hanna_comp F (X ^ p)) ^ (p ^ (r - 1) * k)))\n",
+   "target_sha256": "337da98057a2219a448723c2e85348e6a4fec1d2bfd56c75f33c25e209bb3e97",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "337da98057a2219a448723c2e85348e6a4fec1d2bfd56c75f33c25e209bb3e97",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:44:57.704299121Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$F(x^p)$ is substitution of $x^p$. $v_p(k)$ is the $p$-adic valuation. Congruence is coefficientwise divisibility in $\\mathbb Z[[x]]$.",
+     "domains": "$F\\in\\mathbb Z[[x]]$ (arbitrary, any constant term); $p$ prime; $r\\ge1$, $k\\ge0$ naturals.",
+     "quantifiers": "For all $F$, all primes $p$, all $r\\ge1$, all $k\\ge0$, all degrees $n$.",
+     "assumptions": "$F$ has integer coefficients, $p$ prime, $r\\ge1$.",
+     "conclusions": "$p^r$ divides every coefficient of $F^{p^rk}-F(x^p)^{p^{r-1}k}$; if $k>0$, $p^{r+v_p(k)}$ divides every coefficient.",
+     "boundaries": "$k=0$: difference is $0$. $r=1$ is Frobenius.",
+     "nonvacuity": "Any integral series, e.g. $F=x+x^2$, for which the paper notes the strengthened modulus is sharp.",
+     "why_useful": "Strengthens A389474 (4) to all integral series and prime powers.",
+     "prerequisites": "Frobenius congruence; binomial lifting $U\\equiv V$ mod $p^s\\Rightarrow U^p\\equiv V^p$ mod $p^{s+1}$ (Pomerat–Straub 2024, Lemma 2.1, eq. (7))."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Prime-power Frobenius congruence F(x)^{p^r k} ≡ F(x^p)^{p^{r-1}k}",
+     "statement": "For every $F\\in\\mathbb Z[[x]]$, prime $p$, $r\\ge1$ and $k\\ge0$, $F(x)^{p^rk}\\equiv F(x^p)^{p^{r-1}k}\\pmod{p^r}$, meaning every coefficient of the difference is divisible by $p^r$. For $k>0$ the modulus can be strengthened to $p^{r+v_p(k)}$, where $v_p$ is the $p$-adic valuation.",
+     "motivation": "It extends the Frobenius congruence $F(x)^p\\equiv F(x^p)$ mod $p$, which underlies Hanna's mod 3 conjecture, to arbitrary integral series and prime powers.",
+     "credit": "Haobo Ma and Wenlin Zhang give an elementary proof, described as a standard consequence of Pomerat–Straub (2024), Lemma 2.1 and equation (7).",
+     "contribution": "Starting from $F(x)^p\\equiv F(x^p)$ mod $p$, one repeatedly uses the lifting $U\\equiv V \\pmod{p^s}\\Rightarrow U^p\\equiv V^p \\pmod{p^{s+1}}$ to raise the exponent of the modulus, and the factor $p^{v_p(k)}$ comes from writing $k$ as a power of $p$ times a unit."
+    },
+    "zh": {
+     "title": "素数幂 Frobenius 同余 F(x)^{p^r k} ≡ F(x^p)^{p^{r-1}k}",
+     "statement": "对每个 $F\\in\\mathbb Z[[x]]$、素数 $p$、$r\\ge1$ 与 $k\\ge0$，有 $F(x)^{p^rk}\\equiv F(x^p)^{p^{r-1}k}\\pmod{p^r}$，即差的每个系数都可被 $p^r$ 整除。当 $k>0$ 时模数可加强为 $p^{r+v_p(k)}$，其中 $v_p$ 为 $p$-进赋值。",
+     "motivation": "它把支撑 Hanna 模 3 猜想的 Frobenius 同余 $F(x)^p\\equiv F(x^p)$ mod $p$ 推广到任意整系数级数与素数幂。",
+     "credit": "Haobo Ma 与 Wenlin Zhang 给出初等证明，称其为 Pomerat–Straub (2024) 引理 2.1 与公式 (7) 的标准推论。",
+     "contribution": "从 $F(x)^p\\equiv F(x^p)$ mod $p$ 出发，反复使用提升 $U\\equiv V \\pmod{p^s}\\Rightarrow U^p\\equiv V^p \\pmod{p^{s+1}}$ 提高模的幂次；因子 $p^{v_p(k)}$ 来自把 $k$ 写成 $p$ 的幂乘以单位。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained elementary number theory with no implicit equations; a good entry point.",
+     "zh": "自成一体的初等数论，不涉及隐式方程，是很好的入门目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean quantifies over every F : ℤ⟦X⟧ (any constant term, matching 'every integral series F'), every prime p, every r ≥ 1 and every k : ℕ. It asserts p^r ∣ every coefficient of F^(p^r k) - F(X^p)^(p^(r-1) k), and for 0<k divisibility by p^(r + padicValNat p k), which is exactly Corollary cor:powers. `r - 1` is ℕ subtraction, but the hypothesis 1 ≤ r makes it exact; k=0 gives the difference 0, and the strengthened modulus is correctly restricted to k>0. I checked that the strengthened statement is true: with k=p^a u, the height-(r+a) case with exponent u has the same exponents p^r k and p^(r-1) k."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "8c35f1957bb9d81c97e28d3ad1a78850919d1919484a22ed9d94d0c1ced88af0",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "26f4789ec89e9a79af27b6af7efdccba292032ef94f34e25b81697acac4ca06a",
+    "audit_sha256": "b3e6689a96dc301edd5801cc74136e4b9e8c9f90f7f008b857fcccf6d0a312e9"
+   }
+  },
+  {
+   "id": "direct-74f206aeaa18499f32e498f5",
+   "candidate": "c8",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/hanna-composition-congruences-v2/note.tex",
+    "sha256": "30caab2a0db10818c85da9638a9461450d910c1477cc99320a43dff9b9bc2ed4",
+    "bytes": 21328,
+    "locator": "quote_1: bytes 12541..12785 sha256 d9885c6e4f1ae8cf9fefcbb590a12ef9422a26acb14d6fbda0e6e18e16c25783"
+   },
+   "lean": "import Mathlib\n\nopen PowerSeries\n\n-- Composition F(G) of formal power series, used only for inner series G whose\n-- x^0 coefficient is zero (here G = x^4). Then [x^n] F(G) = sum_{j<=n} f_j [x^n] G^j.\nnoncomputable def hanna_comp {R : Type} [CommRing R] (F G : PowerSeries R) : PowerSeries R :=\n  PowerSeries.mk fun n => ∑ j ∈ Finset.range (n + 1), coeff j F * coeff n (G ^ j)\n\n-- Degree-four obstruction: every rational F = x + O(x^2) with F(x^4) = F^4 - 4F^5\n-- has [x^3]F = 7/2, and no such F has integer coefficients.\ndef wishpool_target_prop : Prop :=\n  (∀ F : PowerSeries ℚ, constantCoeff F = 0 → coeff 1 F = 1 →\n    hanna_comp F (X ^ 4) = F ^ 4 - 4 * F ^ 5 → coeff 3 F = 7 / 2) ∧\n  ¬ ∃ F : PowerSeries ℤ, constantCoeff F = 0 ∧ coeff 1 F = 1 ∧\n    hanna_comp F (X ^ 4) = F ^ 4 - 4 * F ^ 5\n",
+   "target_sha256": "e11d49ae2b7e75ec9d975756b3992780f975ff3da1acaa04beb2b31bd6408a35",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e11d49ae2b7e75ec9d975756b3992780f975ff3da1acaa04beb2b31bd6408a35",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:45:07.281046160Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Composition with $x^4$; $F=x+O(x^2)$ means $[x^0]F=0$, $[x^1]F=1$.",
+     "domains": "$F\\in\\mathbb Q[[x]]$ for the first part, $F\\in\\mathbb Z[[x]]$ for the second.",
+     "quantifiers": "For every rational $F=x+O(x^2)$ with $F(x^4)=F^4-4F^5$: $[x^3]F=7/2$. There is no integral $F=x+O(x^2)$ satisfying the equation.",
+     "assumptions": "$F=x+O(x^2)$ and $F(x^4)=F^4-4F^5$.",
+     "conclusions": "$[x^3]F=7/2$; hence no integer-coefficient solution exists (the counterexample to composite-degree integrality).",
+     "boundaries": "Only $d=4$ is asserted.",
+     "nonvacuity": "A rational solution exists: adding $tx^n$ ($n\\ge2$) changes the degree $n+3$ residual coefficient by $-4t$ (from $F^4$; $F(x^4)$ changes only from degree $4n$), so the coefficient recursion is triangular with invertible diagonal over $\\mathbb Q$; the paper computes $c_2=1$, $c_3=7/2$.",
+     "why_useful": "Shows the prime hypothesis in the prime-degree family (c5) cannot be dropped.",
+     "prerequisites": "Direct coefficient extraction in degrees 5 and 6."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Degree-4 obstruction: no integral solution of F(x^4)=F^4-4F^5",
+     "statement": "If $F\\in\\mathbb Q[[x]]$ with $F=x+O(x^2)$ satisfies $F(x^4)=F^4-4F^5$, then $[x^3]F=7/2$. Consequently there is no $F\\in\\mathbb Z[[x]]$ with $F=x+O(x^2)$ satisfying this equation.",
+     "motivation": "It shows the prime hypothesis in the prime-degree family cannot simply be replaced by an arbitrary degree $d$; integrality fails already for $d=4$.",
+     "credit": "Haobo Ma and Wenlin Zhang; the paper notes that the composite-degree analogue is not posed in the cited OEIS entries.",
+     "contribution": "The equation forces $F=x+x^2+cx^3+O(x^4)$; comparing coefficients in degree six gives $4c=14$, so $c=7/2\\notin\\mathbb Z$."
+    },
+    "zh": {
+     "title": "四次阻碍：F(x^4)=F^4-4F^5 无整系数解",
+     "statement": "若 $F\\in\\mathbb Q[[x]]$，$F=x+O(x^2)$ 且 $F(x^4)=F^4-4F^5$，则 $[x^3]F=7/2$。因此不存在满足该方程且 $F=x+O(x^2)$ 的 $F\\in\\mathbb Z[[x]]$。",
+     "motivation": "它说明素数次族中的素数假设不能简单换成任意次数 $d$；$d=4$ 时整性即已失效。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出；文中指出合数次的类似命题未在所引 OEIS 条目中提出。",
+     "contribution": "方程迫使 $F=x+x^2+cx^3+O(x^4)$；比较六次项系数得 $4c=14$，故 $c=7/2\\notin\\mathbb Z$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short explicit coefficient computation; a quick counterexample companion to the prime-degree family.",
+     "zh": "简短的显式系数计算，是素数次族的一个快速反例。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "I recomputed the remark after cor:prime: with F = x+ax^2+cx^3+…, degree 5 gives a=1 and degree 6 gives 0 = 6+4c-20, so c = 7/2. The Lean's two conjuncts ([x^3]F = 7/2 for every rational normalized solution, and no integral normalized solution) state exactly the source's degree-4 obstruction. This is an uncatalogued remark (claims: []), and listing it as other_result is reasonable."
+   },
+   "provenance": {
+    "whole_key": "25ebf49a691922c3dede73fb8590897d5aa64cc1af28a9689b5178df70bbb1df",
+    "child_key": "e2c979d61790541db5b49893852d1cdaa807719c522589695ae22c016bdc3031",
+    "whole_proposal_sha256": "c15802ede3c55a70b416c7a6430d3c0f3951a8a1bab29ced5af22e4d041d644c",
+    "whole_audit_sha256": "65554ac1f243dbe595ac7ec6a8fd3252e7ca9379bfb5e4d821cc021e0bcea4a5",
+    "proposal_sha256": "a752d1e90630ec7b86042b0db24f667558050a7d8a52a5d7a42b282b133db4f1",
+    "audit_sha256": "15025459310e21266ae5e4f8dbe123b553455d997283f3cc6a4df0b0162746fe"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s2"
+   ],
+   "title": "Triangular coefficient lemma for the residuals E_A, E_B",
+   "reason": "supporting_only: proof device (diagonal -2 of the coefficient recursion) used to establish unique existence and integrality in c1; its content is subsumed by c1."
+  },
+  {
+   "claims": [
+    "s5"
+   ],
+   "title": "A389475 (3.a),(3.b) coefficient identities",
+   "reason": "trivial_specialization_of:c1 — obtained by extracting odd and even coefficients of the defining equation (eq:B), which c1 asserts B satisfies."
+  }
+ ]
+}

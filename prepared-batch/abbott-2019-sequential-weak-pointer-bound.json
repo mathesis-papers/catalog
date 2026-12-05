@@ -1,0 +1,508 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "abbott-2019-sequential-weak-pointer-bound",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24212411-extending-sun-luo-ye-bounds-to-refute-abbott-et-al-s-pointer-product",
+  "revision": "a6a14feec55b0cd963b58a9897969f2a0c33b8a5",
+  "tree": "c51b05521baef6f21ce3bb24aee2071a7a89e274"
+ },
+ "archive_sha256": "98ca2b3100b6a0d6d57ee2e1e44a2364c7c6370d874a23017d567daadaa431b6",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24212411\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24212412\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15823, \"sha256\": \"98ca2b3100b6a0d6d57ee2e1e44a2364c7c6370d874a23017d567daadaa431b6\", \"url\": \"/api/v1/collected-papers/abbott-2019-sequential-weak-pointer-bound/files/source?version=2\"}, \"work\": \"abbott-2019-sequential-weak-pointer-bound\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-f65e02de88332333ed21c7c0",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 4780..5414 sha256 5de1bcbcd44c03e53f2cb07b905d3a5ec83d880aac7535adf8a40dc3a18a3ac9; quote_2: bytes 2692..2789 sha256 0d79cba0bba2c91f7da68b696c6637a2725170785359e944b7e226f1117d422c"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\nopen scoped ComplexOrder\n\n-- Source eq. (quantity): J_P(X) = (PX + XP)/2.\nnoncomputable def jordanMap {d : ℕ} (P X : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (1 / 2 : ℂ) • (P * X + X * P)\n\n-- Source eq. (quantity): X_n = P_n, X_j = J_{P_j}(X_{j+1}); returns X_1.\n-- Encoded as J_{P_1}(J_{P_2}(... J_{P_n}(I))), using J_{P_n}(I) = P_n.\nnoncomputable def nestedJordan {d n : ℕ} (P : Fin n → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (List.ofFn P).foldr jordanMap 1\n\n-- Source eq. (quantity): μ_n = Tr(ρ X_1) (real for Hermitian ρ, X_1; we take the real part).\nnoncomputable def muN {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (Matrix.trace (ρ * nestedJordan P)).re\n\n-- Orthogonal projection: P = P^* = P^2.\ndef IsOrthProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P\n\n-- Density matrix: ρ ⪰ 0, Tr ρ = 1.\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Source: F(c) = (1+c)^2 / (8(1-c)).\nnoncomputable def recF (c : ℝ) : ℝ := (1 + c) ^ 2 / (8 * (1 - c))\n\n-- cAux k = c_{k+1}: c_1 = 0, c_{r+1} = F(c_r).\nnoncomputable def cAux : ℕ → ℝ\n  | 0 => 0\n  | k + 1 => recF (cAux k)\n\n-- c_n for n ≥ 1.\nnoncomputable def cSeq (n : ℕ) : ℝ := cAux (n - 1)\n\n-- real unit vector embedded in ℂ^n\ndef realToC {n : ℕ} (v : Fin n → ℝ) : Fin n → ℂ := fun i => (v i : ℂ)\n\n-- set of all achievable pointer products μ_n, over all n ≥ 1 and finite d\ndef pointerValues : Set ℝ :=\n  {x | ∃ n : ℕ, 1 ≤ n ∧ ∃ d : ℕ, ∃ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∃ ρ : Matrix (Fin d) (Fin d) ℂ, (∀ j, IsOrthProj (P j)) ∧ IsDensity ρ ∧ x = muN ρ P}\n\ndef wishpool_target_prop : Prop :=\n  -- bounds\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, (∀ j, IsOrthProj (P j)) → IsDensity ρ →\n      -cSeq n ≤ muN ρ P ∧ muN ρ P ≤ 1) ∧\n  -- lower bound attained in dimension n by real codimension-one projections\n  -- P_j = I - q_j q_jᵀ (q_j real unit) and a real pure state v vᵀ\n  (∀ n : ℕ, 1 ≤ n → ∃ q : Fin n → (Fin n → ℝ), ∃ v : Fin n → ℝ,\n    (∀ j, ∑ i, q j i ^ 2 = 1) ∧ ∑ i, v i ^ 2 = 1 ∧\n    muN (Matrix.vecMulVec (realToC v) (realToC v))\n      (fun j => 1 - Matrix.vecMulVec (realToC (q j)) (realToC (q j))) = -cSeq n) ∧\n  -- properties of c_n\n  (∀ n : ℕ, 1 ≤ n → 0 ≤ cSeq n ∧ cSeq n < 1 / 3) ∧\n  StrictMono cAux ∧\n  Tendsto cAux atTop (𝓝 (1 / 3)) ∧\n  cSeq 2 = 1 / 8 ∧ cSeq 3 = 81 / 448 ∧ cSeq 4 = 279841 / 1315328 ∧\n  Asymptotics.IsEquivalent atTop (fun n : ℕ => 1 / 3 - cSeq n)\n    (fun n : ℕ => 16 / (27 * (n : ℝ))) ∧\n  -- uniform infimum -1/3, not attained\n  IsGLB pointerValues (-1 / 3) ∧ (-1 / 3 : ℝ) ∉ pointerValues ∧\n  -- upper bound 1 attained (at every length)\n  (∀ n : ℕ, 1 ≤ n → ∃ d : ℕ, ∃ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∃ ρ : Matrix (Fin d) (Fin d) ℂ, (∀ j, IsOrthProj (P j)) ∧ IsDensity ρ ∧ muN ρ P = 1)\n",
+   "target_sha256": "bef1e8f510f3f3b0a3ef1b8ce55fdddd0ae8720144f0d16d49ae5f3e65fb621d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bef1e8f510f3f3b0a3ef1b8ce55fdddd0ae8720144f0d16d49ae5f3e65fb621d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:31.406108455Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $P,X\\in M_d(\\mathbb C)$, $\\mathcal J_P(X)=(PX+XP)/2$. Given orthogonal projections $P_1,\\dots,P_n$ ($P_j=P_j^*=P_j^2$) on $\\mathbb C^d$, set $X_n=P_n$, $X_j=\\mathcal J_{P_j}(X_{j+1})$, and $\\mu_n=\\operatorname{Tr}(\\rho X_1)$ for a density matrix $\\rho\\succeq0$, $\\operatorname{Tr}\\rho=1$. $F(c)=(1+c)^2/(8(1-c))$, $c_1=0$, $c_{r+1}=F(c_r)$. 'Real codimension-one projection' in dimension $n$: $I-qq^{\\mathsf T}$ with $q\\in\\mathbb R^n$ a unit vector (for $n=1$ this is the zero projection). 'Pure state': $vv^{\\mathsf T}$, $v$ a real unit vector (as in the construction). The uniform infimum is over all $n\\ge1$, finite $d$, projections and density matrices.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; $d\\in\\mathbb N$ (finite); $P_j,\\rho\\in M_d(\\mathbb C)$; $c_n\\in\\mathbb R$; in the attainment clause $q_j,v\\in\\mathbb R^n$.",
+     "quantifiers": "(i) For all $n\\ge1$, all $d$, all projections $P_1..P_n$, all density $\\rho$: $-c_n\\le\\mu_n\\le1$. (ii) For all $n\\ge1$ there exist real unit $q_1,\\dots,q_n,v\\in\\mathbb R^n$ with $\\mu_n=-c_n$ for $P_j=I-q_jq_j^{\\mathsf T}$, $\\rho=vv^{\\mathsf T}$. (iii) For all $n\\ge1$: $0\\le c_n<1/3$; $c_n$ strictly increasing with limit $1/3$; specific values; asymptotic. (iv) The set of all $\\mu_n$ values has greatest lower bound $-1/3$, which is not a member. (v) For each $n\\ge1$ some configuration gives $\\mu_n=1$.",
+     "assumptions": "Projections are orthogonal ($P^*=P=P^2$), $\\rho$ positive semidefinite with unit trace; $d$ finite; $n\\ge1$. No further hypotheses.",
+     "conclusions": "$-c_n\\le\\mu_n\\le1$; lower bound attained in dimension $n$ by real codimension-one projections and a real pure state; $0\\le c_n<1/3$, $c_n\\uparrow 1/3$ (strictly increasing, as shown in the proof); $c_2=1/8$, $c_3=81/448$, $c_4=279841/1315328$; $1/3-c_n\\sim 16/(27n)$; uniform infimum $-1/3$ not attained; upper bound 1 attained.",
+     "boundaries": "$n=1$: $c_1=0$, $\\mu_1=\\operatorname{Tr}(\\rho P_1)\\in[0,1]$, minimum attained by the zero projection in $d=1$. $d=0$ is excluded automatically since no density matrix exists there. Equality in the lower bound is attained at every finite $n$; $-1/3$ itself is never attained.",
+     "nonvacuity": "Projections and density matrices exist in every $d\\ge1$ (e.g. $P_j=I$, which attains the upper bound 1 per the proof). The source's explicit construction (eq. construction) gives $\\mu_n=-c_n$, and the rational witness gives $-1/6$ at $n=3$.",
+     "why_useful": "Gives the exact minimum of the sequential weak pointer product at each length, refuting the arbitrary-rank reading of Abbott et al.'s $-1/8$ conjecture and showing the sharp uniform infimum is $-1/3$, separated by $2/3$ from the ordered weak value $-1$.",
+     "prerequisites": "Operator interval step $-F(c)I\\preceq\\mathcal J_P(X)\\preceq I$ for $-cI\\preceq X\\preceq I$, $0\\le c\\le1/3$ (Cauchy–Schwarz); identities $F(c)-c=(1-3c)^2/(8(1-c))$, $1/3-F(c)=(1-3c)(c+5)/(24(1-c))$; two-dimensional equality case; Cesàro averaging. The recurrence and rate correspond to Sun–Luo–Ye (80), (118); Jordan-product estimate attributed to Strang."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp lower bounds $-c_n$ for nested Jordan pointer products, with infimum $-1/3$",
+     "statement": "For orthogonal projections $P_1,\\dots,P_n$ on $\\mathbb C^d$ and a density matrix $\\rho$, let $\\mathcal J_P(X)=(PX+XP)/2$, $X_n=P_n$, $X_j=\\mathcal J_{P_j}(X_{j+1})$ and $\\mu_n=\\operatorname{Tr}(\\rho X_1)$. Let $F(c)=(1+c)^2/(8(1-c))$, $c_1=0$, $c_{r+1}=F(c_r)$. Then for all $n\\ge1$, all finite $d$, all such $P_j$ and $\\rho$: $-c_n\\le\\mu_n\\le1$. The lower bound is attained in dimension $n$ by real codimension-one projections $P_j=I-q_jq_j^{\\mathsf T}$ (unit $q_j\\in\\mathbb R^n$) and a real pure state $\\rho=vv^{\\mathsf T}$; for $n=1$ the zero projection suffices. Moreover $0\\le c_n<1/3$, $c_n$ increases strictly to $1/3$, $c_2=1/8$, $c_3=81/448$, $c_4=279841/1315328$, and $1/3-c_n\\sim 16/(27n)$. Hence the infimum of $\\mu_n$ over all $n$, $d$, projections and states is $-1/3$ and is not attained. The upper bound $1$ is attained for each $n$.",
+     "motivation": "The quantity $\\mu_n$ is the normalized mean product of pointer positions in $n$ sequential weak measurements of projection observables. Abbott, Silva, Wechs, Brunner and Branciard could not find values below $-1/8$ and conjectured this holds for all $n$; the question is how negative such products can be.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It builds on Sun, Luo and Ye (Math. Oper. Res. 45, 2020), whose recurrence and asymptotic rate are prior results, and on Strang's Jordan-product eigenvalue estimate (1962). The case $c_2=1/8$ is from Appendix C of Abbott et al.",
+     "contribution": "An operator-interval step shows that $-cI\\preceq X\\preceq I$ implies $-F(c)I\\preceq\\mathcal J_P(X)\\preceq I$ (via Cauchy–Schwarz), giving the bound $-c_n$ by induction. Explicit identities for $F(c)-c$ and $1/3-F(c)$ show $c_n\\uparrow1/3$ with the stated rate. Equality is realized by real codimension-one projections in a two-dimensional equality case, extended by Cesàro averaging. This refutes the arbitrary-rank reading of the $-1/8$ conjecture."
+    },
+    "zh": {
+     "title": "嵌套 Jordan 指针乘积的精确下界 $-c_n$ 及下确界 $-1/3$",
+     "statement": "对 $\\mathbb C^d$ 上的正交投影 $P_1,\\dots,P_n$ 与密度矩阵 $\\rho$，令 $\\mathcal J_P(X)=(PX+XP)/2$，$X_n=P_n$，$X_j=\\mathcal J_{P_j}(X_{j+1})$，$\\mu_n=\\operatorname{Tr}(\\rho X_1)$。令 $F(c)=(1+c)^2/(8(1-c))$，$c_1=0$，$c_{r+1}=F(c_r)$。则对所有 $n\\ge1$、所有有限 $d$、所有此类 $P_j$ 与 $\\rho$，有 $-c_n\\le\\mu_n\\le1$。下界在 $n$ 维中可由实的余维一投影 $P_j=I-q_jq_j^{\\mathsf T}$（$q_j\\in\\mathbb R^n$ 为单位向量）与实纯态 $\\rho=vv^{\\mathsf T}$ 取到；$n=1$ 时取零投影即可。此外 $0\\le c_n<1/3$，$c_n$ 严格递增趋于 $1/3$，$c_2=1/8$，$c_3=81/448$，$c_4=279841/1315328$，且 $1/3-c_n\\sim 16/(27n)$。因此 $\\mu_n$ 在所有 $n$、$d$、投影与态上的下确界为 $-1/3$，且不可取到。对每个 $n$，上界 $1$ 可以取到。",
+     "motivation": "$\\mu_n$ 是对投影可观测量进行 $n$ 次相继弱测量时指针位置乘积的归一化平均。Abbott、Silva、Wechs、Brunner 与 Branciard 未能找到小于 $-1/8$ 的值，并猜想对所有 $n$ 均如此；问题在于这类乘积能有多负。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该工作建立在 Sun、Luo 与 Ye（Math. Oper. Res. 45, 2020）的结果之上，其递推与渐近速率为已有结果，并使用 Strang 的 Jordan 积特征值估计（1962）。$c_2=1/8$ 的情形来自 Abbott 等人的附录 C。",
+     "contribution": "一个算子区间步骤表明，由 $-cI\\preceq X\\preceq I$ 可得 $-F(c)I\\preceq\\mathcal J_P(X)\\preceq I$（利用 Cauchy–Schwarz），归纳得到下界 $-c_n$。关于 $F(c)-c$ 与 $1/3-F(c)$ 的显式恒等式给出 $c_n\\uparrow1/3$ 及其速率。等号由二维等号情形中的实余维一投影实现，并通过 Cesàro 平均推广。这驳斥了 $-1/8$ 猜想在任意秩下的解读。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem: the sharp recurrence, attainment and asymptotics all need the full operator-interval argument.",
+     "zh": "这是主定理：精确递推、取等与渐近都需要完整的算子区间论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`nestedJordan P = (List.ofFn P).foldr jordanMap 1` gives J_{P_1}(...J_{P_n}(I)), and since J_{P_n}(I)=P_n this is exactly the source's X_1 from eq. (quantity). `muN` is the real part of Tr(ρX_1), which is already real for Hermitian ρ and X_1. Projections are encoded as `IsHermitian ∧ P*P=P` and density matrices as `PosSemidef ∧ trace = 1`. `cAux`/`cSeq` implement c_1=0, c_{r+1}=F(c_r) from the recursion itself, with the index shift `cSeq n = cAux (n-1)` used only for n ≥ 1. Each clause of Theorem 1 is present with the right quantifier order: the bounds for all n ≥ 1, all d, P and ρ; attainment in dimension n by projections `1 - vecMulVec q q` with real unit q and a real pure state vvᵀ (for n=1 this forces the zero projection, as in the source); 0 ≤ c_n < 1/3; strict monotonicity and the limit 1/3 (the source's c_n↑1/3, and the proof says 'increases strictly'); the three exact values; the asymptotic `IsEquivalent atTop (1/3 - c_n) (16/(27n))`; IsGLB of the set of all values at -1/3 with -1/3 not in the set; and the upper bound 1 attained. The case d=0 is vacuous because no density matrix has trace 1 there, so no hypothesis is weakened. Every hypothesis is satisfiable."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "f983793033373eb69e4ce8c56a669aac69601db69af8f09e5cc3ff3bbade4194",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "b18716b64cd1b72e7057f746820861b750b7642870d7f0676b7c74b98487a4a4",
+    "audit_sha256": "599ad97b90302f4d5fdde6135a81b3202ee4b1b869d2d84ecdd73a55ee6622c5"
+   }
+  },
+  {
+   "id": "direct-2ba176614ac464e293e6a5ad",
+   "candidate": "c2",
+   "claims": [],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 11640..11919 sha256 505509dd4b33229e4dddc796fbb02d21088bdc7a43e8aa08eaa0ed3489aa643b; quote_2: bytes 12338..12471 sha256 71cdb18a086454e88db8e103750befc0ea444dc428bdf3f6517184df5a8258b7"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source eq. (quantity): J_P(X) = (PX + XP)/2.\nnoncomputable def jordanMap {d : ℕ} (P X : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (1 / 2 : ℂ) • (P * X + X * P)\n\n-- Source eq. (quantity): X_1 = J_{P_1}(... J_{P_n}(I)), using J_{P_n}(I) = P_n.\nnoncomputable def nestedJordan {d n : ℕ} (P : Fin n → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (List.ofFn P).foldr jordanMap 1\n\n-- μ_n = Tr(ρ X_1).\nnoncomputable def muN {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (Matrix.trace (ρ * nestedJordan P)).re\n\ndef IsOrthProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P\n\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Source Section 3: the rational witness on ℂ^3.\nnoncomputable def witP1 : Matrix (Fin 3) (Fin 3) ℂ :=\n  !![1 / 3, 1 / 3, -1 / 3; 1 / 3, 1 / 3, -1 / 3; -1 / 3, -1 / 3, 1 / 3]\n\nnoncomputable def witP2 : Matrix (Fin 3) (Fin 3) ℂ :=\n  !![1, 0, 0; 0, 1 / 2, 1 / 2; 0, 1 / 2, 1 / 2]\n\nnoncomputable def witP3 : Matrix (Fin 3) (Fin 3) ℂ :=\n  !![1 / 2, 0, 1 / 2; 0, 1, 0; 1 / 2, 0, 1 / 2]\n\n-- ρ = e_3 e_3^*, ψ = e_3 = (0,0,1)ᵀ.\nnoncomputable def witRho : Matrix (Fin 3) (Fin 3) ℂ :=\n  !![0, 0, 0; 0, 0, 0; 0, 0, 1]\n\ndef wishpool_target_prop : Prop :=\n  IsOrthProj witP1 ∧ IsOrthProj witP2 ∧ IsOrthProj witP3 ∧ IsDensity witRho ∧\n  muN witRho ![witP1, witP2, witP3] = -1 / 6 ∧\n  muN witRho ![witP1, witP2, witP3] < -1 / 8\n",
+   "target_sha256": "0664b2b01f6941776f3cdf9f06961e000f839345b8eeffe448ad14d0c2967bb5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0664b2b01f6941776f3cdf9f06961e000f839345b8eeffe448ad14d0c2967bb5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:41.955020398Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal J_P(X)=(PX+XP)/2$, $\\mu_3=\\operatorname{Tr}(\\rho\\,\\mathcal J_{P_1}(\\mathcal J_{P_2}(P_3)))$ as in eq. (quantity); $\\rho=e_3e_3^*$ is the pure state of $\\psi=e_3$. The three explicit $3\\times3$ matrices are given in the source.",
+     "domains": "Fixed matrices in $M_3(\\mathbb C)$ with rational entries.",
+     "quantifiers": "None (closed concrete statement).",
+     "assumptions": "None; the projection and density properties are part of the claim (source: 'every required projection identity holds').",
+     "conclusions": "$P_1,P_2,P_3$ are orthogonal projections, $e_3e_3^*$ is a density matrix, and $\\mu_3=-1/6<-1/8$, refuting the conjectured all-length lower bound $-1/8$.",
+     "boundaries": "Not applicable (single instance).",
+     "nonvacuity": "Concrete statement; no hypotheses.",
+     "why_useful": "A simple exact counterexample to the arbitrary-rank reading of Abbott et al.'s conjecture, checkable by exact arithmetic.",
+     "prerequisites": "Only matrix arithmetic."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A rational three-projection witness with $\\mu_3=-1/6<-1/8$",
+     "statement": "Let $P_1=\\frac13\\begin{pmatrix}1&1&-1\\\\1&1&-1\\\\-1&-1&1\\end{pmatrix}$, $P_2=\\begin{pmatrix}1&0&0\\\\0&1/2&1/2\\\\0&1/2&1/2\\end{pmatrix}$, $P_3=\\begin{pmatrix}1/2&0&1/2\\\\0&1&0\\\\1/2&0&1/2\\end{pmatrix}$ and $\\rho=e_3e_3^*$ with $e_3=(0,0,1)^{\\mathsf T}$. Then $P_1,P_2,P_3$ are orthogonal projections on $\\mathbb C^3$, $\\rho$ is a density matrix, and $\\mu_3=\\operatorname{Tr}(\\rho\\,\\mathcal J_{P_1}(\\mathcal J_{P_2}(P_3)))=-1/6$, where $\\mathcal J_P(X)=(PX+XP)/2$. In particular $\\mu_3<-1/8$.",
+     "motivation": "Abbott et al. conjectured that the sequential weak pointer product is never below $-1/8$; a concrete, exactly checkable counterexample settles the arbitrary-rank reading.",
+     "credit": "Found by Haobo Ma and Wenlin Zhang. It refutes the conjecture of Abbott, Silva, Wechs, Brunner and Branciard (Quantum 3, 194 (2019)).",
+     "contribution": "The proof is direct matrix arithmetic. With $B=P_2P_3+P_3P_2$ one has $\\mu_3=\\tfrac14\\langle e_3,(P_1B+BP_1)e_3\\rangle=\\tfrac12\\operatorname{Re}\\langle P_1e_3,Be_3\\rangle=-1/6$, after verifying the projection identities."
+    },
+    "zh": {
+     "title": "有理系数的三投影见证：$\\mu_3=-1/6<-1/8$",
+     "statement": "设 $P_1=\\frac13\\begin{pmatrix}1&1&-1\\\\1&1&-1\\\\-1&-1&1\\end{pmatrix}$，$P_2=\\begin{pmatrix}1&0&0\\\\0&1/2&1/2\\\\0&1/2&1/2\\end{pmatrix}$，$P_3=\\begin{pmatrix}1/2&0&1/2\\\\0&1&0\\\\1/2&0&1/2\\end{pmatrix}$，$\\rho=e_3e_3^*$，其中 $e_3=(0,0,1)^{\\mathsf T}$。则 $P_1,P_2,P_3$ 是 $\\mathbb C^3$ 上的正交投影，$\\rho$ 是密度矩阵，且 $\\mu_3=\\operatorname{Tr}(\\rho\\,\\mathcal J_{P_1}(\\mathcal J_{P_2}(P_3)))=-1/6$，其中 $\\mathcal J_P(X)=(PX+XP)/2$。特别地 $\\mu_3<-1/8$。",
+     "motivation": "Abbott 等人猜想相继弱测量的指针乘积永不低于 $-1/8$；一个具体且可精确验证的反例即可否定该猜想在任意秩下的解读。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 给出。它驳斥了 Abbott、Silva、Wechs、Brunner 与 Branciard（Quantum 3, 194 (2019)）的猜想。",
+     "contribution": "证明是直接的矩阵运算。记 $B=P_2P_3+P_3P_2$，在验证投影恒等式后有 $\\mu_3=\\tfrac14\\langle e_3,(P_1B+BP_1)e_3\\rangle=\\tfrac12\\operatorname{Re}\\langle P_1e_3,Be_3\\rangle=-1/6$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A closed, concrete statement that needs only $3\\times3$ matrix arithmetic.",
+     "zh": "这是一个封闭的具体命题，只需 $3\\times3$ 矩阵运算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The three matrices `witP1`, `witP2` and `witP3` reproduce the source's P_1, P_2 and P_3 entry by entry, and `witRho = diag(0,0,1)` is e_3e_3^*, the state of ψ=e_3. `muN witRho ![witP1,witP2,witP3]` unfolds to Tr(ρ J_{P1}(J_{P2}(P3))) = ¼⟨e_3,(P_1B+BP_1)e_3⟩, exactly the boxed quantity. The projection and density properties are included as conjuncts, matching the source's 'every required projection identity holds'. A hand check gives ½·(−3/4 − 3/4 + 1/2)/3 = −1/6, so the statement is true and closed, and it is labelled correctly as a supporting result."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "6e258955e7a05731ea88c048fdc0587158dd0c7a94ca0722e272c534e00e5a14",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "a904d28e1023ebd63d9a544740a9f7fc13324d9a859b826cbb281c5b222c6280",
+    "audit_sha256": "03eaa9d3a443ae62e1cdb2ff709da7b8ec4df03bbddc66d74812e576f6e28f54"
+   }
+  },
+  {
+   "id": "direct-30ce7deab79d247fb1994271",
+   "candidate": "c3",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 8983..9095 sha256 ae056b0fe24781912f0fa4361bc1da416ad0b3188e7e89a926a00eb7555d5eed"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source eq. (quantity): J_P(X) = (PX + XP)/2.\nnoncomputable def jordanMap {d : ℕ} (P X : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (1 / 2 : ℂ) • (P * X + X * P)\n\n-- Nested Jordan product X_1 = J_{A_1}(... J_{A_n}(I)) (so X_n = A_n).\nnoncomputable def nestedJordan {d n : ℕ} (A : Fin n → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (List.ofFn A).foldr jordanMap 1\n\n-- Nested Jordan expectation Tr(ρ X_1).\nnoncomputable def muN {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (A : Fin n → Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (Matrix.trace (ρ * nestedJordan A)).re\n\n-- Positive contraction 0 ⪯ A ⪯ I.\ndef IsPosContraction {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  A.PosSemidef ∧ (1 - A).PosSemidef\n\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Source: F(c) = (1+c)^2 / (8(1-c)); c_1 = 0, c_{r+1} = F(c_r); cAux k = c_{k+1}.\nnoncomputable def recF (c : ℝ) : ℝ := (1 + c) ^ 2 / (8 * (1 - c))\n\nnoncomputable def cAux : ℕ → ℝ\n  | 0 => 0\n  | k + 1 => recF (cAux k)\n\nnoncomputable def cSeq (n : ℕ) : ℝ := cAux (n - 1)\n\n-- all nested Jordan expectations of length n with positive contractions, any finite d\ndef contractionValues (n : ℕ) : Set ℝ :=\n  {x | ∃ d : ℕ, ∃ A : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∃ ρ : Matrix (Fin d) (Fin d) ℂ, (∀ j, IsPosContraction (A j)) ∧ IsDensity ρ ∧\n      x = muN ρ A}\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    IsLeast (contractionValues n) (-cSeq n) ∧ IsGreatest (contractionValues n) 1\n",
+   "target_sha256": "7de7eb9863a332ddf6fca8ad9b030af0beb067b35cb3c58c0f90177d4f8113a0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7de7eb9863a332ddf6fca8ad9b030af0beb067b35cb3c58c0f90177d4f8113a0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:54:51.541874648Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Positive contraction: $A\\in M_d(\\mathbb C)$ with $0\\preceq A\\preceq I$. Nested Jordan expectation: $\\operatorname{Tr}(\\rho X_1)$ with $X_n=A_n$, $X_j=\\mathcal J_{A_j}(X_{j+1})$. $c_n$ as in c1.",
+     "domains": "$n\\ge1$, finite $d$, $A_j,\\rho\\in M_d(\\mathbb C)$.",
+     "quantifiers": "For each $n\\ge1$: over all $d$, all positive contractions $A_1..A_n$ and density $\\rho$, the minimum value of the expectation is exactly $-c_n$ and the maximum is exactly 1 (both attained).",
+     "assumptions": "$0\\preceq A_j\\preceq I$, $\\rho$ density matrix, $n\\ge1$.",
+     "conclusions": "The set of nested Jordan expectations with positive contractions at length $n$ has least element $-c_n$ and greatest element $1$.",
+     "boundaries": "Includes $A_j=0$ and $A_j=I$; extrema are attained (by projections, from c1).",
+     "nonvacuity": "Projections are positive contractions; the c1 construction and $A_j=I$ realize the extrema.",
+     "why_useful": "Extends the sharp bounds from projective to unsharp (effect) observables.",
+     "prerequisites": "c1 (bounds and attainment); spectral decomposition of $A_j$ as a convex combination of projections; multilinearity of the nested expression."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Same exact extrema for positive contractions",
+     "statement": "For each $n\\ge1$, consider all finite $d$, all $A_1,\\dots,A_n\\in M_d(\\mathbb C)$ with $0\\preceq A_j\\preceq I$ and all density matrices $\\rho$, and the nested Jordan expectation $\\operatorname{Tr}(\\rho X_1)$ with $X_n=A_n$, $X_j=\\mathcal J_{A_j}(X_{j+1})$, $\\mathcal J_A(X)=(AX+XA)/2$. The set of values has least element $-c_n$ and greatest element $1$, with $c_n$ as in the sharp-bound theorem ($c_1=0$, $c_{r+1}=(1+c_r)^2/(8(1-c_r))$).",
+     "motivation": "Weak measurements are often unsharp, so one asks whether the sharp bounds persist beyond projections to general effects.",
+     "credit": "Haobo Ma and Wenlin Zhang; the note states this as an extension of its main bound.",
+     "contribution": "Projections are positive contractions, so the extrema from the main theorem are attained. For the bound, each $A_j$ is a convex combination of projections by spectral decomposition, and the nested expression is multilinear in the $A_j$, so it reduces to the projection case."
+    },
+    "zh": {
+     "title": "正压缩算子的相同精确极值",
+     "statement": "对每个 $n\\ge1$，考虑所有有限 $d$、所有满足 $0\\preceq A_j\\preceq I$ 的 $A_1,\\dots,A_n\\in M_d(\\mathbb C)$ 以及所有密度矩阵 $\\rho$，并考察嵌套 Jordan 期望 $\\operatorname{Tr}(\\rho X_1)$，其中 $X_n=A_n$，$X_j=\\mathcal J_{A_j}(X_{j+1})$，$\\mathcal J_A(X)=(AX+XA)/2$。该值集合的最小元为 $-c_n$，最大元为 $1$，其中 $c_n$ 同精确下界定理（$c_1=0$，$c_{r+1}=(1+c_r)^2/(8(1-c_r))$）。",
+     "motivation": "弱测量常常是不尖锐的，因此需要问：精确界在由投影推广到一般效应算子时是否依然成立。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；该文把它作为主界的推广陈述。",
+     "contribution": "投影是正压缩算子，因此主定理中的极值可以取到。至于界本身，由谱分解每个 $A_j$ 是投影的凸组合，而嵌套表达式关于 $A_j$ 是多重线性的，因而可归结为投影情形。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It follows from the main theorem by a convexity argument, so it is best read after the main result.",
+     "zh": "它由主定理经凸性论证得到，宜在主结果之后阅读。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f65e02de88332333ed21c7c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 2 says that the same exact extrema (−c_n and 1, both attained) hold for 0 ⪯ A_j ⪯ I. The Lean statement says exactly this: for each n ≥ 1, `IsLeast (contractionValues n) (-cSeq n)` and `IsGreatest (contractionValues n) 1`, taken over all finite d. `PosSemidef A ∧ PosSemidef (1-A)` is the Loewner-order definition of a positive contraction, and Mathlib's PosSemidef includes Hermiticity. The nesting and c_n are the same definitions as in c1, and projections are positive contractions, so neither the bound nor the attainment is vacuous."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "d3974966d01ceba59b87d78c208e6ae91e9108d485b600fcffaa771477a63c2c",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "5a90ecbc89d68fd916cce04646a06444632f492af924584fccfe4d793981704b",
+    "audit_sha256": "9513c01dedf7aa1e4ee495c1f8ce0ed753a00d43a9416591290716ebea3f377a"
+   }
+  },
+  {
+   "id": "direct-b5dd692f5ab7254f9ef479f1",
+   "candidate": "c4",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 9702..9966 sha256 ea7c86a4e5c5a4521188e42ca3ad4cef9eda97c3b813e65d4ef1b0f5c8bf140f; quote_2: bytes 3135..3273 sha256 1256668c73c4bb47721c8eb952660740b9c2ee614bf2af60fb787b553cd45b57"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\nopen MeasureTheory\n\ndef IsOrthProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P\n\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Source: F(c) = (1+c)^2 / (8(1-c)); c_1 = 0, c_{r+1} = F(c_r); cAux k = c_{k+1}.\nnoncomputable def recF (c : ℝ) : ℝ := (1 + c) ^ 2 / (8 * (1 - c))\n\nnoncomputable def cAux : ℕ → ℝ\n  | 0 => 0\n  | k + 1 => recF (cAux k)\n\nnoncomputable def cSeq (n : ℕ) : ℝ := cAux (n - 1)\n\n-- Source: centered real Gaussian pointer φ(x) = (2πσ²)^(-1/4) exp(-x²/(4σ²)).\nnoncomputable def pointerWF (σ x : ℝ) : ℝ :=\n  (2 * Real.pi * σ ^ 2) ^ (-(1 / 4 : ℝ)) * Real.exp (-x ^ 2 / (4 * σ ^ 2))\n\n-- Coupling exp(-i h P ⊗ p) shifts the pointer by h on the range of P; reading the\n-- pointer at position x leaves the system operator φ(x - h) P + φ(x) (I - P).\nnoncomputable def krausOp {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) (σ h x : ℝ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  ((pointerWF σ (x - h) : ℝ) : ℂ) • P + ((pointerWF σ x : ℝ) : ℂ) • (1 - P)\n\n-- Chronological composition M_n(x_n) ⋯ M_1(x_1).\nnoncomputable def krausTotal {d n : ℕ} (P : Fin n → Matrix (Fin d) (Fin d) ℂ)\n    (σ h x : Fin n → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((List.ofFn fun j => krausOp (P j) (σ j) (h j) (x j)).reverse).prod\n\n-- Joint probability density of the pointer readings x = (x_1,…,x_n): Tr(M ρ M^*).\nnoncomputable def outcomeDensity {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) (σ h x : Fin n → ℝ) : ℝ :=\n  (Matrix.trace (krausTotal P σ h x * ρ * Matrix.conjTranspose (krausTotal P σ h x))).re\n\n-- m_n = E[x_1 ⋯ x_n] / ∏_j h_j.\nnoncomputable def gaussM {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) (σ h : Fin n → ℝ) : ℝ :=\n  (∫ x : Fin n → ℝ, (∏ j, x j) * outcomeDensity ρ P σ h x) / ∏ j, h j\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ σ h : Fin n → ℝ,\n      (∀ j, IsOrthProj (P j)) → IsDensity ρ → (∀ j, 0 < σ j) → (∀ j, 0 < h j) →\n        -cSeq n ≤ gaussM ρ P σ h ∧ gaussM ρ P σ h ≤ 1) ∧\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ, ∀ σ h σ' h' : Fin n → ℝ,\n      (∀ j, IsOrthProj (P j)) → IsDensity ρ →\n      (∀ j, 0 < σ j) → (∀ j, 0 < h j) → (∀ j, 0 < σ' j) → (∀ j, 0 < h' j) →\n      (∀ j : Fin n, j.val + 1 < n → σ j = σ' j ∧ h j = h' j) →\n        gaussM ρ P σ h = gaussM ρ P σ' h')\n",
+   "target_sha256": "70ffac1c0f6612e0ab967d140842ab95fba1d15ffbf6a55e28517d42b11814f1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "70ffac1c0f6612e0ab967d140842ab95fba1d15ffbf6a55e28517d42b11814f1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:55:01.618196281Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Pointer $j$ starts in $\\phi_j(x)=(2\\pi\\sigma_j^2)^{-1/4}e^{-x^2/(4\\sigma_j^2)}$; coupling $\\exp(-ih_jP_j\\otimes p_j)$ applied chronologically ($j=1$ first), with $h_j=\\varepsilon g_j$. Since $e^{-ihp}$ translates the pointer by $h$, reading pointer $j$ at $x_j$ leaves the system operator $M_j(x_j)=\\phi_j(x_j-h_j)P_j+\\phi_j(x_j)(I-P_j)$; the joint density of $(x_1,\\dots,x_n)$ is $p(x)=\\operatorname{Tr}(M\\rho M^*)$ with $M=M_n(x_n)\\cdots M_1(x_1)$. $m_n=\\mathbb E[x_1\\cdots x_n]/\\prod_jh_j$. $c_n$ as in c1.",
+     "domains": "$n\\ge1$, finite $d$, projections $P_j$ and density $\\rho$ on $\\mathbb C^d$, $\\sigma_j>0$, $h_j>0$ real, $x\\in\\mathbb R^n$.",
+     "quantifiers": "(i) For all $n\\ge1,d,P,\\rho,\\sigma,h$ (positive): $-c_n\\le m_n\\le1$. (ii) For all $n\\ge1,d,P,\\rho$ and positive $\\sigma,h,\\sigma',h'$ agreeing in all indices except the last: $m_n(\\sigma,h)=m_n(\\sigma',h')$.",
+     "assumptions": "Orthogonal projections, density matrix, $\\sigma_j>0$, $h_j>0$.",
+     "conclusions": "$-c_n\\le m_n\\le1$ at every coupling strength; $m_n$ does not depend on $\\sigma_n,h_n$.",
+     "boundaries": "All couplings strictly positive (no weak limit taken); $n=1$ gives $m_1=\\operatorname{Tr}(\\rho P_1)$.",
+     "nonvacuity": "Any projections, density and positive widths/couplings satisfy the hypotheses (e.g. $P_j=I$, $d=1$).",
+     "why_useful": "Shows the sharp weak-limit bounds are envelopes at every finite measurement strength, and recovers the final-measurement-strength independence of Abbott et al. Appendix B.3.",
+     "prerequisites": "Gaussian integral $\\int x\\phi(x-ah)\\phi(x-bh)dx=\\frac{h(a+b)}2e^{-h^2(a-b)^2/(8\\sigma^2)}$; moment map $T_{P,t}(Y)=t\\mathcal J_P(Y)+(1-t)PYP$; step inequality (eq. step) from c1's proof; $F(c)\\ge c$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite-strength Gaussian envelope $-c_n\\le m_n\\le1$ and independence of the final pointer",
+     "statement": "Let pointer $j$ start in $\\phi_j(x)=(2\\pi\\sigma_j^2)^{-1/4}e^{-x^2/(4\\sigma_j^2)}$ with $\\sigma_j>0$, and apply the couplings $\\exp(-ih_jP_j\\otimes p_j)$ chronologically ($j=1$ first) with arbitrary $h_j>0$ and orthogonal projections $P_j$ on $\\mathbb C^d$. Reading the pointers at $x_1,\\dots,x_n$ has joint density $\\operatorname{Tr}(M\\rho M^*)$ with $M=M_n(x_n)\\cdots M_1(x_1)$ and $M_j(x)=\\phi_j(x-h_j)P_j+\\phi_j(x)(I-P_j)$. Put $m_n=\\mathbb E[x_1\\cdots x_n]/\\prod_jh_j$. Then $-c_n\\le m_n\\le1$ at every coupling strength, and $m_n$ does not depend on $\\sigma_n$ and $h_n$ of the final pointer.",
+     "motivation": "The sharp bounds concern the weak-coupling limit; this shows they remain envelopes at every finite measurement strength, and recovers the independence of the final pointer from Abbott et al. Appendix B.3.",
+     "credit": "Haobo Ma and Wenlin Zhang; the final-pointer independence recovers a statement of Abbott et al. (Appendix B.3).",
+     "contribution": "Gaussian integrals turn the expectation into a nested moment map $T_{P,t}(Y)=t\\mathcal J_P(Y)+(1-t)PYP$. A step inequality from the proof of the main bound, together with $F(c)\\ge c$, then gives the envelope. The final pointer integrates to a constant multiple of $P_n$, which gives the independence."
+    },
+    "zh": {
+     "title": "有限强度高斯包络 $-c_n\\le m_n\\le1$ 与末位指针无关性",
+     "statement": "设第 $j$ 个指针初态为 $\\phi_j(x)=(2\\pi\\sigma_j^2)^{-1/4}e^{-x^2/(4\\sigma_j^2)}$，$\\sigma_j>0$，并按时间顺序（先 $j=1$）施加耦合 $\\exp(-ih_jP_j\\otimes p_j)$，其中 $h_j>0$ 任意，$P_j$ 为 $\\mathbb C^d$ 上的正交投影。读出各指针位置 $x_1,\\dots,x_n$ 的联合密度为 $\\operatorname{Tr}(M\\rho M^*)$，其中 $M=M_n(x_n)\\cdots M_1(x_1)$，$M_j(x)=\\phi_j(x-h_j)P_j+\\phi_j(x)(I-P_j)$。令 $m_n=\\mathbb E[x_1\\cdots x_n]/\\prod_jh_j$。则在任意耦合强度下 $-c_n\\le m_n\\le1$，且 $m_n$ 与末位指针的 $\\sigma_n$、$h_n$ 无关。",
+     "motivation": "精确界针对弱耦合极限；这里表明它们在任何有限测量强度下仍是包络，并恢复了 Abbott 等人附录 B.3 中末位指针无关性的结论。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；末位指针无关性恢复了 Abbott 等人（附录 B.3）的一个结论。",
+     "contribution": "高斯积分把期望化为嵌套的矩映射 $T_{P,t}(Y)=t\\mathcal J_P(Y)+(1-t)PYP$。主界证明中的一个步进不等式，加上 $F(c)\\ge c$，即得包络。末位指针积分后给出 $P_n$ 的常数倍，由此得到无关性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It transfers the main bound to finite coupling, so it needs the main step inequality and the Gaussian computation.",
+     "zh": "它把主界推广到有限耦合，需要主定理的步进不等式与高斯计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f65e02de88332333ed21c7c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The physical quantity is built from first principles rather than from the paper's moment-map formula. The pointer wavefunction is (2πσ²)^{-1/4}e^{-x²/(4σ²)}. exp(−ihP⊗p) translates the pointer by h on the range of P, so reading position x leaves the Kraus operator φ(x−h)P + φ(x)(I−P). The chronological product M_n⋯M_1 comes from the reversed `List.ofFn` product. The outcome density is Tr(MρM^*), and m_n = ∫∏x_j·density / ∏h_j over Lebesgue measure on ℝ^n. This agrees with the source: integrating x_n first against M_n^*(·)M_n gives h_nP_n, which is the moment map T_{P,t} with T_{P_n,t_n}(I)=P_n. Both claims are encoded: −c_n ≤ m_n ≤ 1 for all positive σ_j and h_j, and m_n does not change when only σ_{n−1} and h_{n−1} (the last pointer, 0-indexed) vary. The integrand is a Gaussian moment, so it is integrable and the Bochner default of 0 for non-integrable functions never applies."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "b04b887268c417f2c46aa9801006b67b017b637212bfc7e45ef8cbbab6745919",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "4aa1a2af643221d8ca84e7537e986cf2b3c2d430e89ab95fcd1d3a157417310d",
+    "audit_sha256": "734a63c677e06086edfb4d7f55ae60ea9cf9ea319d295a62c3bf29853b97f0e1"
+   }
+  },
+  {
+   "id": "direct-4c928c461899c1112453df91",
+   "candidate": "c5",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 10825..11145 sha256 e1de9065d0c6941170edf72bbfc9f4b536924d53a47d0c66da5ae4e8fb16bae0"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\nopen scoped Matrix.Norms.L2Operator\nopen MeasureTheory\n\n-- Source eq. (quantity): J_A(X) = (AX + XA)/2.\nnoncomputable def jordanMap {d : ℕ} (A X : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (1 / 2 : ℂ) • (A * X + X * A)\n\n-- Nested Jordan product X_1 = J_{A_1}(... J_{A_n}(I)) (so X_n = A_n).\nnoncomputable def nestedJordan {d n : ℕ} (A : Fin n → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (List.ofFn A).foldr jordanMap 1\n\n-- Nested Jordan coefficient Tr(ρ X_1).\nnoncomputable def muN {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (A : Fin n → Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (Matrix.trace (ρ * nestedJordan A)).re\n\ndef IsOrthProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P\n\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Source: centered real Gaussian pointer φ(x) = (2πσ²)^(-1/4) exp(-x²/(4σ²)).\nnoncomputable def pointerWF (σ x : ℝ) : ℝ :=\n  (2 * Real.pi * σ ^ 2) ^ (-(1 / 4 : ℝ)) * Real.exp (-x ^ 2 / (4 * σ ^ 2))\n\n-- Coupling exp(-i h P ⊗ p) followed by reading pointer position x:\n-- system operator φ(x - h) P + φ(x) (I - P).\nnoncomputable def krausOp {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) (σ h x : ℝ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  ((pointerWF σ (x - h) : ℝ) : ℂ) • P + ((pointerWF σ x : ℝ) : ℂ) • (1 - P)\n\n-- Chronological composition M_n(x_n) ⋯ M_1(x_1).\nnoncomputable def krausTotal {d n : ℕ} (P : Fin n → Matrix (Fin d) (Fin d) ℂ)\n    (σ h x : Fin n → ℝ) : Matrix (Fin d) (Fin d) ℂ :=\n  ((List.ofFn fun j => krausOp (P j) (σ j) (h j) (x j)).reverse).prod\n\n-- Joint density of pointer readings: Tr(M ρ M^*).\nnoncomputable def outcomeDensity {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) (σ h x : Fin n → ℝ) : ℝ :=\n  (Matrix.trace (krausTotal P σ h x * ρ * Matrix.conjTranspose (krausTotal P σ h x))).re\n\n-- m_n = E[x_1 ⋯ x_n] / ∏_j h_j.\nnoncomputable def gaussM {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) (σ h : Fin n → ℝ) : ℝ :=\n  (∫ x : Fin n → ℝ, (∏ j, x j) * outcomeDensity ρ P σ h x) / ∏ j, h j\n\ndef wishpool_target_prop : Prop :=\n  -- commuting projections: 0 ≤ μ_n ≤ 1 and 0 ≤ m_n ≤ 1\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ,\n      (∀ j, IsOrthProj (P j)) → (∀ i j, P i * P j = P j * P i) → IsDensity ρ →\n        (0 ≤ muN ρ P ∧ muN ρ P ≤ 1) ∧\n        (∀ σ h : Fin n → ℝ, (∀ j, 0 < σ j) → (∀ j, 0 < h j) →\n          0 ≤ gaussM ρ P σ h ∧ gaussM ρ P σ h ≤ 1)) ∧\n  -- Hermitian observables: |coefficient| ≤ ∏ ‖A_j‖ (operator norm)\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ A : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ,\n      (∀ j, (A j).IsHermitian) → IsDensity ρ →\n        |muN ρ A| ≤ ∏ j, ‖A j‖) ∧\n  -- symmetric spectra: coefficient lies between the extreme products of spectral values\n  (∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ A : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ,\n      (∀ j, (A j).IsHermitian) → IsDensity ρ →\n      (∀ j, ∀ z : ℂ, z ∈ spectrum ℂ (A j) → -z ∈ spectrum ℂ (A j)) →\n        ∃ l u : Fin n → ℝ,\n          (∀ j, ((l j : ℝ) : ℂ) ∈ spectrum ℂ (A j)) ∧\n          (∀ j, ((u j : ℝ) : ℂ) ∈ spectrum ℂ (A j)) ∧\n          (∏ j, l j) ≤ muN ρ A ∧ muN ρ A ≤ ∏ j, u j)\n",
+   "target_sha256": "ef2655ac9b7ece876eca34494ae5510185031d614dead019fbbcfe460d1acecc",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ef2655ac9b7ece876eca34494ae5510185031d614dead019fbbcfe460d1acecc",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:55:10.517652465Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mu_n$, nested Jordan coefficient $\\operatorname{Tr}(\\rho X_1)$ with $X_n=A_n$, $X_j=\\mathcal J_{A_j}(X_{j+1})$; $m_n$ the Gaussian pointer quantity of c4; $\\|A\\|$ the operator norm; spectrum = set of eigenvalues. 'Extreme products of spectral values': the minimum and maximum of $\\prod_j\\lambda_j$ over choices $\\lambda_j\\in\\operatorname{spec}(A_j)$.",
+     "domains": "$n\\ge1$, finite $d$, matrices in $M_d(\\mathbb C)$, $\\sigma_j,h_j>0$.",
+     "quantifiers": "(i) For all commuting projections and density $\\rho$: $0\\le\\mu_n\\le1$, and for all positive $\\sigma,h$: $0\\le m_n\\le1$. (ii) For all Hermitian $A_j$ and density $\\rho$: $|\\operatorname{Tr}(\\rho X_1)|\\le\\prod_j\\|A_j\\|$. (iii) For all Hermitian $A_j$ with spectra symmetric about 0 and density $\\rho$: there exist spectral choices $l_j,u_j\\in\\operatorname{spec}(A_j)$ with $\\prod l_j\\le\\operatorname{Tr}(\\rho X_1)\\le\\prod u_j$.",
+     "assumptions": "(i) $P_iP_j=P_jP_i$, orthogonal projections; (ii),(iii) $A_j$ Hermitian; (iii) $\\operatorname{spec}(A_j)=-\\operatorname{spec}(A_j)$; $\\rho$ density.",
+     "conclusions": "As in quantifiers.",
+     "boundaries": "Includes $A_j=0$ (both sides 0); non-strict inequalities.",
+     "nonvacuity": "Commuting projections e.g. $P_j=I$; Hermitian $A_j=\\operatorname{diag}(1,-1)$ has symmetric spectrum.",
+     "why_useful": "Recovers the non-anomaly statements of Abbott et al. (Section 3, eq. (21); Section 5) showing anomalous values need noncommuting, non-symmetric-spectrum observables.",
+     "prerequisites": "Commuting Jordan recursion reduces to $P_1\\cdots P_n$; $\\|(AY+YA)/2\\|\\le\\|A\\|\\|Y\\|$; $|\\operatorname{Tr}(\\rho Y)|\\le\\|Y\\|$; Gaussian moment map from c4."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Non-anomaly results: commuting projections, Hermitian norm bound, symmetric spectra",
+     "statement": "(i) If the projections $P_1,\\dots,P_n$ pairwise commute, then $0\\le\\mu_n\\le1$, and also $0\\le m_n\\le1$ for all positive $\\sigma_j,h_j$ (with $m_n$ as in the Gaussian pointer model). (ii) For Hermitian $A_j$ and a density matrix $\\rho$, the nested Jordan coefficient $\\operatorname{Tr}(\\rho X_1)$ ($X_n=A_n$, $X_j=\\mathcal J_{A_j}(X_{j+1})$) has absolute value at most $\\prod_j\\|A_j\\|$. (iii) If moreover every spectrum is symmetric about $0$, the coefficient lies between the extreme products of spectral values, i.e. there are $l_j,u_j\\in\\operatorname{spec}(A_j)$ with $\\prod_jl_j\\le\\operatorname{Tr}(\\rho X_1)\\le\\prod_ju_j$.",
+     "motivation": "These statements show which hypotheses are needed for anomalously negative pointer products: they require non-commuting observables without symmetric spectra.",
+     "credit": "Haobo Ma and Wenlin Zhang; the note says these recover non-anomaly statements of Abbott et al.",
+     "contribution": "For commuting projections the Jordan recursion collapses to the product $P_1\\cdots P_n$. The norm bound follows from $\\|(AY+YA)/2\\|\\le\\|A\\|\\|Y\\|$ and $|\\operatorname{Tr}(\\rho Y)|\\le\\|Y\\|$. The symmetric-spectrum case uses the same estimates with the extreme spectral values, and the Gaussian case uses the moment map of the previous result."
+    },
+    "zh": {
+     "title": "无反常结果：交换投影、Hermite 范数界与对称谱",
+     "statement": "(i) 若投影 $P_1,\\dots,P_n$ 两两可交换，则 $0\\le\\mu_n\\le1$，并且对所有正的 $\\sigma_j,h_j$ 也有 $0\\le m_n\\le1$（$m_n$ 为高斯指针模型中的量）。(ii) 对 Hermite 算子 $A_j$ 与密度矩阵 $\\rho$，嵌套 Jordan 系数 $\\operatorname{Tr}(\\rho X_1)$（$X_n=A_n$，$X_j=\\mathcal J_{A_j}(X_{j+1})$）的绝对值至多为 $\\prod_j\\|A_j\\|$。(iii) 若进一步每个谱都关于 $0$ 对称，则该系数介于谱值的极端乘积之间，即存在 $l_j,u_j\\in\\operatorname{spec}(A_j)$ 使 $\\prod_jl_j\\le\\operatorname{Tr}(\\rho X_1)\\le\\prod_ju_j$。",
+     "motivation": "这些陈述说明了反常负值的指针乘积需要哪些条件：必须是不对易且谱不对称的可观测量。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；该文指出这些结果恢复了 Abbott 等人的无反常陈述。",
+     "contribution": "对于交换投影，Jordan 递推退化为乘积 $P_1\\cdots P_n$。范数界来自 $\\|(AY+YA)/2\\|\\le\\|A\\|\\|Y\\|$ 与 $|\\operatorname{Tr}(\\rho Y)|\\le\\|Y\\|$。对称谱情形用同样的估计配合极端谱值，高斯情形则使用前述结果中的矩映射。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "These are elementary estimates, but the $m_n$ part uses the Gaussian setup of the previous result.",
+     "zh": "这些是初等估计，但 $m_n$ 部分用到前一结果的高斯设置。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-b5dd692f5ab7254f9ef479f1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Commuting projections (pairwise `P i * P j = P j * P i`) give 0 ≤ μ_n ≤ 1 and 0 ≤ m_n ≤ 1 for all positive widths and couplings, with m_n the same Kraus-model quantity as in c4. The Hermitian bound |μ| ≤ ∏‖A_j‖ uses Mathlib's L2 operator norm, which is the source's ‖A_j‖. For symmetric spectra, the source's 'lies within the extreme products of spectral values' is encoded as the existence of spectral choices l_j, u_j with ∏l ≤ μ ≤ ∏u. This is equivalent to min ≤ μ ≤ max over the finite set of products. The symmetry hypothesis z ∈ spec ↔ −z ∈ spec is stated directly, so no assumption is dropped or added."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "3553c0162c2b8bdd56c3191f36704889d8fed6e0237b78cba2eed2ee3bcdb910",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "61139563ab8fa1a98d8c5d57700c02382f229b945d19f4b160d0661005c3632a",
+    "audit_sha256": "c6150b327e79abcf515d7b8c593e1a462bb87243da27428d101729c5f0b68a0f"
+   }
+  },
+  {
+   "id": "direct-90893adda654585162daf573",
+   "candidate": "c6",
+   "claims": [],
+   "kind": "open-question",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "be88abca77659a879bca77ea54205614f48708a4c754b7811c9a092fa5045c31",
+    "bytes": 16359,
+    "locator": "quote_1: bytes 2384..2556 sha256 aa3f2198c12e6d516ed9d63fb88231ee956f2033f4b41759d45ff62fd4b335d4; quote_2: bytes 13974..14117 sha256 425f6f99090f1e13076b2b22add52da0fcc9c698973c8ffe53b3d4a26ab5b76a"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source eq. (quantity): J_P(X) = (PX + XP)/2.\nnoncomputable def jordanMap {d : ℕ} (P X : Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (1 / 2 : ℂ) • (P * X + X * P)\n\n-- X_1 = J_{P_1}(... J_{P_n}(I)), using J_{P_n}(I) = P_n.\nnoncomputable def nestedJordan {d n : ℕ} (P : Fin n → Matrix (Fin d) (Fin d) ℂ) :\n    Matrix (Fin d) (Fin d) ℂ :=\n  (List.ofFn P).foldr jordanMap 1\n\n-- μ_n = Tr(ρ X_1).\nnoncomputable def muN {d n : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ)\n    (P : Fin n → Matrix (Fin d) (Fin d) ℂ) : ℝ :=\n  (Matrix.trace (ρ * nestedJordan P)).re\n\ndef IsOrthProj {d : ℕ} (P : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  P.IsHermitian ∧ P * P = P\n\ndef IsDensity {d : ℕ} (ρ : Matrix (Fin d) (Fin d) ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n-- Rank-one reading of Abbott et al.'s conjecture (left open by the note):\n-- for rank-one projections, every length n and every finite dimension, μ_n ≥ -1/8.\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n → ∀ d : ℕ, ∀ P : Fin n → Matrix (Fin d) (Fin d) ℂ,\n    ∀ ρ : Matrix (Fin d) (Fin d) ℂ,\n      (∀ j, IsOrthProj (P j) ∧ (P j).rank = 1) → IsDensity ρ →\n        -1 / 8 ≤ muN ρ P\n",
+   "target_sha256": "cc5df996f3ce3dc08e61d7b9a0a6df7e42a7ea7b741abba87a4e8e051ab5564b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cc5df996f3ce3dc08e61d7b9a0a6df7e42a7ea7b741abba87a4e8e051ab5564b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T07:55:19.209841113Z"
+   },
+   "template": {
+    "role": "open_question",
+    "status": "open",
+    "fields": {
+     "definitions": "$\\mu_n=\\operatorname{Tr}(\\rho X_1)$, nested Jordan product of orthogonal projections as in c1; all projections have rank one.",
+     "domains": "$n\\ge1$, finite $d$, rank-one orthogonal projections and density matrices in $M_d(\\mathbb C)$.",
+     "quantifiers": "For all $n\\ge1$, all $d$, all rank-one orthogonal projections $P_1..P_n$, all density $\\rho$.",
+     "assumptions": "$P_j$ orthogonal projections of rank 1; $\\rho$ density matrix.",
+     "conclusions": "Open: is $\\mu_n\\ge-1/8$ always? (The arbitrary-rank version is false by c1/c2; the note leaves the all-rank-one problem for $n\\ge3$ unsettled.)",
+     "boundaries": "$n=1,2$ are known ($\\mu_1\\ge0$; $n=2$ is Abbott et al.'s Appendix C, $c_2=1/8$); the open content is $n\\ge3$.",
+     "nonvacuity": "Rank-one projections exist in every $d\\ge1$; the $n=2$ extremizer in c1's construction (dimension 2) uses rank-one projections and attains $-1/8$.",
+     "why_useful": "Decides whether Abbott et al.'s conjecture survives under the rank-one interpretation not addressed by the note's codimension-one constructions.",
+     "prerequisites": "c1 (general bound $-c_n$ applies a fortiori)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Does the $-1/8$ bound hold for rank-one projections?",
+     "statement": "Open question: for all $n\\ge1$, finite $d$, rank-one orthogonal projections $P_1,\\dots,P_n$ on $\\mathbb C^d$ and density matrices $\\rho$, is $\\mu_n=\\operatorname{Tr}(\\rho X_1)\\ge-1/8$, where $X_n=P_n$, $X_j=\\mathcal J_{P_j}(X_{j+1})$, $\\mathcal J_P(X)=(PX+XP)/2$?",
+     "motivation": "The $-1/8$ conjecture of Abbott et al. does not state a rank restriction, and the note refutes it for arbitrary rank. Whether it survives for rank-one projections is a natural remaining reading.",
+     "credit": "The conjecture was posed by Abbott, Silva, Wechs, Brunner and Branciard (Quantum 3, 194 (2019)): \"we were unable to obtain a value smaller than $-1/8$, and we conjecture that this is in fact the case for all $n$.\" The note by Haobo Ma and Wenlin Zhang says the all-rank-one problem for $n\\ge3$ is not covered.",
+     "contribution": "For $n=1$ one has $\\mu_1\\ge0$, and $n=2$ gives exactly $-1/8$ (Abbott et al. Appendix C), attained by rank-one projections in dimension 2. For arbitrary rank the minimum is $-c_n$, with $c_3=81/448>1/8$. The extremizers there have rank $n-1$, so the rank-one problem for $n\\ge3$ remains open."
+    },
+    "zh": {
+     "title": "$-1/8$ 下界对秩一投影是否成立？",
+     "statement": "开放问题：对所有 $n\\ge1$、有限 $d$、$\\mathbb C^d$ 上的秩一正交投影 $P_1,\\dots,P_n$ 与密度矩阵 $\\rho$，是否总有 $\\mu_n=\\operatorname{Tr}(\\rho X_1)\\ge-1/8$？其中 $X_n=P_n$，$X_j=\\mathcal J_{P_j}(X_{j+1})$，$\\mathcal J_P(X)=(PX+XP)/2$。",
+     "motivation": "Abbott 等人的 $-1/8$ 猜想并未限定秩，而该文对任意秩驳斥了它。它在秩一投影下是否成立，是自然的剩余问题。",
+     "credit": "该猜想由 Abbott、Silva、Wechs、Brunner 与 Branciard 提出（Quantum 3, 194 (2019)）：\"we were unable to obtain a value smaller than $-1/8$, and we conjecture that this is in fact the case for all $n$.\" Haobo Ma 与 Wenlin Zhang 的文章指出 $n\\ge3$ 的全秩一问题未被涵盖。",
+     "contribution": "$n=1$ 时 $\\mu_1\\ge0$；$n=2$ 时最小值恰为 $-1/8$（Abbott 等人附录 C），由二维中的秩一投影取到。对任意秩，最小值为 $-c_n$，其中 $c_3=81/448>1/8$，其极值点的秩为 $n-1$，因此 $n\\ge3$ 的秩一问题仍然开放。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is an open problem not settled by the paper's constructions, which use rank $n-1$ projections.",
+     "zh": "这是论文的构造（使用秩 $n-1$ 投影）未能解决的开放问题。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-f65e02de88332333ed21c7c0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean proposition is the −1/8 bound of Abbott et al. restricted to projections with `Matrix.rank (P j) = 1`, for every n ≥ 1 and every finite d, using the same μ_n as c1. That is the 'all-rank-one problem' the note says it does not cover. Including n = 1 and n = 2 (already true by μ_1 ≥ 0 and Abbott Appendix C) does not change the open content for n ≥ 3. The proposition is not trivially true or false: rank-one projections exist, and the n=2 rank-one extremizer attains exactly −1/8."
+   },
+   "provenance": {
+    "whole_key": "e88b6b4e561f28854b80b04690eba7a2b09c327a01c996fe97ab302f5bd75d47",
+    "child_key": "5ce1b4f235d9f0ac18bb713b38df19f24288e193dabd21340f736640c9f6f24b",
+    "whole_proposal_sha256": "063fb13fdd6ec5507ad385c8aa1296600af5b36eceef7f7878486dc695eb69a4",
+    "whole_audit_sha256": "978996b7f9f7a958b06a5b8cc11e469f525c262007b831388d59d22b733c66d8",
+    "proposal_sha256": "9eaafd9b1735f87d6bd671cb731598fe422ed2cac3ec0f346e887528ad265db2",
+    "audit_sha256": "ec203e6ff260814c2fdba46ccab08159c1dc28224a27640736f9cc31ae5a95de"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

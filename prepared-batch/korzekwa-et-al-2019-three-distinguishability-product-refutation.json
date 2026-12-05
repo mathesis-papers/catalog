@@ -1,0 +1,773 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "korzekwa-et-al-2019-three-distinguishability-product-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24406606-counterexamples-to-korzekwa-et-al-2019-section-iii-b-p-6-eq-30-extending",
+  "revision": "00b2809c923853e31704fe5741ed3558924d87f1",
+  "tree": "57053fedac522dcf56e8d6a19b13ac275d8c43a0"
+ },
+ "archive_sha256": "0de89384dbce1a11bdb8b0635f957ecd97d9b581887b477105a6896a992e9464",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24406606\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24406607\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 17835, \"sha256\": \"0de89384dbce1a11bdb8b0635f957ecd97d9b581887b477105a6896a992e9464\", \"url\": \"/api/v1/collected-papers/korzekwa-et-al-2019-three-distinguishability-product-refutation/files/source?version=2\"}, \"work\": \"korzekwa-et-al-2019-three-distinguishability-product-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-4314b075b0c91dd8d86a13f8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 3629..4079 sha256 847a3ab07300ad9cd6b4fe6481ef6b338ae4ab033cd76f0b37a1e8864bbefff0; quote_2: bytes 1728..1887 sha256 1ed4f2f9f389b84e65699a50664b742a92d65ca0b77a5c5b415bcab6ceffdf7d; quote_3: bytes 2113..2219 sha256 318071432af120c8e99a6564004bc279ad514755f10d2b774c69eeffa94fbe0c"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$ (the form used in the note's proofs).\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Source (note.tex, Eq. (ansatz)): the conjectured product form for a fixed ordering σ.\ndef ProductForm (σ : Equiv.Perm (Fin 4)) (p : Fin 4 → ℝ) : Prop :=\n  ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧ ∀ k,\n    p k = a * b * fvert (σ 0) k + a * (1 - b) * fvert (σ 1) k\n      + (1 - a) * b * fvert (σ 2) k + (1 - a) * (1 - b) * fvert (σ 3) k\n\n-- Source (note.tex, Thm 1): three orthogonal pure-state witnesses, i.e. unit vectors\n-- $x_0,x_1,x_2\\in\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and pairwise zero inner products\n-- (so $\\rho_j=x_jx_j^*$ are pure density matrices witnessing $p\\in\\A_4^3$).\ndef InA43Pure (p : Fin 4 → ℝ) : Prop :=\n  ∃ x : Fin 3 → Fin 4 → ℂ,\n    (∀ j, ∑ k, Complex.normSq (x j k) = 1) ∧\n    (∀ j k, Complex.normSq (x j k) = p k) ∧\n    (∀ i j, i ≠ j → ∑ k, star (x i k) * x j k = 0)\n\n-- Theorem 1 (Eq. (point)): $p=(\\alpha,\\beta,\\alpha,\\gamma)$ with $r=\\sqrt5$.\ndef wishpool_target_prop : Prop :=\n  let r : ℝ := Real.sqrt 5\n  let α : ℝ := (5 - r) / 10\n  let β : ℝ := (5 - r) / 20\n  let γ : ℝ := (r - 1) / 4\n  let p : Fin 4 → ℝ := ![α, β, α, γ]\n  InA43 p ∧ InA43Pure p ∧ (∀ k, 0 < 1 - 3 * p k) ∧\n    ∀ σ : Equiv.Perm (Fin 4), ¬ ProductForm σ p\n",
+   "target_sha256": "614055cbe50c14f06be35f6934e754ae83f9cef6c45ae9af6e8a8b49848c6f8d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "614055cbe50c14f06be35f6934e754ae83f9cef6c45ae9af6e8a8b49848c6f8d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:48.702076632Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_4^3$: probability vectors $p\\in\\mathbb R^4$ that are the common diagonal (in the fixed standard basis) of three $4\\times4$ density matrices (PSD, trace one) with pairwise orthogonal supports; for PSD matrices orthogonal supports is equivalent to $\\rho_i\\rho_j=0$ for $i\\ne j$. Vertices $f^j_k=(1-\\delta_{jk})/3$, $j,k\\in\\{0,1,2,3\\}$. Product form (Eq. (30)) for a permutation $\\sigma$ of $\\{0,1,2,3\\}$: there are $a,b\\in[0,1]$ with $p=abf^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)bf^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$. Pure-state witnesses: unit vectors $x_0,x_1,x_2\\in\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and pairwise zero Hermitian inner products. Strict interior of the tetrahedron $\\mathcal P_4^3=\\mathrm{conv}\\{f^k\\}$: all barycentric weights $q_k=1-3p_k$ positive.",
+     "domains": "$r=\\sqrt5\\in\\mathbb R$; $p\\in\\mathbb R^4$ fixed; $\\sigma\\in S_4$; $a,b\\in[0,1]\\subset\\mathbb R$; density matrices are complex $4\\times4$.",
+     "quantifiers": "For the specific $p=(\\alpha,\\beta,\\alpha,\\gamma)$: (there exist three density matrices witnessing $p\\in\\mathcal A_4^3$) and (there exist three pure witnesses) and (for all $k$, $1-3p_k>0$) and for all $\\sigma\\in S_4$ there are no $a,b\\in[0,1]$ giving the product form.",
+     "assumptions": "None beyond the explicit definitions $r=\\sqrt5$, $\\alpha=(5-r)/10$, $\\beta=(5-r)/20$, $\\gamma=(r-1)/4$.",
+     "conclusions": "$p\\in\\mathcal A_4^3$ (with pure witnesses), $p$ lies in the strict interior of $\\mathcal P_4^3$, and Eq. (30) fails for every permutation $\\sigma$ and every $a,b\\in[0,1]$.",
+     "boundaries": "$a,b$ range over the closed interval $[0,1]$, endpoints included; all 24 permutations are excluded. The point is strictly interior ($0<p_k<1/3$).",
+     "nonvacuity": "Closed statement about one explicit point; no hypotheses. The source gives explicit witnesses $x_0,x_1,x_2$ built from $z=e^{\\pi i/5}$ (Eq. (states)) and explicit nonzero pairing differences (Eq. (gaps)).",
+     "why_useful": "Refutes the necessity of the product structure conjectured in Korzekwa et al. (2019), Section III.B, Eq. (30), even for pure states and interior points, and even allowing the ordering to depend on the point.",
+     "prerequisites": "Identities for $z=e^{\\pi i/5}$ ($z^5=-1$, $z+\\bar z=(1+\\sqrt5)/2$); sign bounds $11/5<\\sqrt5<9/4$; necessity direction of the rank-one criterion (product form forces $q_{\\sigma(0)}q_{\\sigma(3)}=q_{\\sigma(1)}q_{\\sigma(2)}$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "An explicit √5 counterexample to the product-structure conjecture",
+     "statement": "Let $\\mathcal A_4^3$ be the set of probability vectors $p\\in\\mathbb R^4$ that are the common diagonal, in the fixed standard basis, of three $4\\times4$ density matrices (positive semidefinite, trace one) with pairwise orthogonal supports (equivalently $\\rho_i\\rho_j=0$ for $i\\ne j$). Let $f^j_k=(1-\\delta_{jk})/3$ be the vertices of the tetrahedron $\\mathcal P_4^3=\\mathrm{conv}\\{f^k\\}$. Say $p$ has the product form (Eq. (30)) for a permutation $\\sigma$ of $\\{0,1,2,3\\}$ if there are $a,b\\in[0,1]$ with $p=ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$. Put $r=\\sqrt5$, $\\alpha=(5-r)/10$, $\\beta=(5-r)/20$, $\\gamma=(r-1)/4$ and $p=(\\alpha,\\beta,\\alpha,\\gamma)$. Then $p\\in\\mathcal A_4^3$, with pure witnesses (unit vectors $x_0,x_1,x_2\\in\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and pairwise zero inner products); $p$ lies in the strict interior of $\\mathcal P_4^3$ (all weights $1-3p_k>0$); and the product form fails for every permutation $\\sigma$ and every $a,b\\in[0,1]$.",
+     "motivation": "Korzekwa, Czachórski, Puchała and Życzkowski conjectured that every diagonal shared by three perfectly distinguishable states in dimension four has the product structure of Eq. (30). A single explicit point settles the conjecture negatively, even when restricted to pure states and interior points, and even when the vertex ordering may depend on the point.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It refutes the conjecture of Korzekwa, Czachórski, Puchała and Życzkowski (2019), Eq. (30); the definition of $\\mathcal A_d^M$ is Definition 1 of that paper.",
+     "contribution": "The note gives explicit pure witnesses $x_0,x_1,x_2$ built from $z=e^{\\pi i/5}$, which show membership in $\\mathcal A_4^3$. It then computes the residual weights $q_k=1-3p_k$ and shows that all three pairing differences $q_0q_1-q_2q_3$, $q_0q_2-q_1q_3$, $q_0q_3-q_1q_2$ are nonzero, using the bounds $11/5<\\sqrt5<9/4$. By the rank-one criterion (necessity direction) the product form then fails for every ordering."
+    },
+    "zh": {
+     "title": "乘积结构猜想的显式 √5 反例",
+     "statement": "设 $\\mathcal A_4^3$ 为概率向量 $p\\in\\mathbb R^4$ 的集合,这些 $p$ 是三个两两支撑正交的 $4\\times4$ 密度矩阵(半正定、迹为一)在固定标准基下的公共对角线(等价于 $\\rho_i\\rho_j=0,\\ i\\ne j$)。设 $f^j_k=(1-\\delta_{jk})/3$ 为四面体 $\\mathcal P_4^3=\\mathrm{conv}\\{f^k\\}$ 的顶点。对 $\\{0,1,2,3\\}$ 的置换 $\\sigma$,称 $p$ 具有乘积形式(式 (30)),若存在 $a,b\\in[0,1]$ 使得 $p=ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$。令 $r=\\sqrt5$,$\\alpha=(5-r)/10$,$\\beta=(5-r)/20$,$\\gamma=(r-1)/4$,$p=(\\alpha,\\beta,\\alpha,\\gamma)$。则 $p\\in\\mathcal A_4^3$,且有纯态见证(单位向量 $x_0,x_1,x_2\\in\\mathbb C^4$,满足 $|x_{jk}|^2=p_k$ 且两两内积为零);$p$ 位于 $\\mathcal P_4^3$ 的严格内部(所有权重 $1-3p_k>0$);并且对每个置换 $\\sigma$ 及每个 $a,b\\in[0,1]$,乘积形式均不成立。",
+     "motivation": "Korzekwa、Czachórski、Puchała 和 Życzkowski 猜想:四维中三个可完美区分的态所共有的对角线都具有式 (30) 的乘积结构。一个显式点即可否定该猜想,即使限制在纯态和内部点,且允许顶点排序依赖于该点。",
+     "credit": "由 Haobo Ma 和 Wenlin Zhang(本文)证明。它反驳了 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)式 (30) 的猜想;$\\mathcal A_d^M$ 的定义出自该文定义 1。",
+     "contribution": "本文利用 $z=e^{\\pi i/5}$ 构造显式纯态见证 $x_0,x_1,x_2$,证明 $p\\in\\mathcal A_4^3$。随后计算剩余权重 $q_k=1-3p_k$,并借助 $11/5<\\sqrt5<9/4$ 证明三个配对差 $q_0q_1-q_2q_3$、$q_0q_2-q_1q_3$、$q_0q_3-q_1q_2$ 均不为零。由秩一判据(必要性方向),任何排序下乘积形式均不成立。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is the headline result and is a concrete finite check, but it needs the rank-one criterion (c2) and an explicit witness computation.",
+     "zh": "这是核心结果,是具体的有限验证,但需要秩一判据(c2)以及显式见证的计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0f8cd630bc59aff3805f4dc5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "InA43 encodes the note's definition of A_4^3 (common diagonal in the fixed basis of three density matrices with pairwise orthogonal supports) as three PSD, trace-one complex 4x4 matrices with `ρ i * ρ j = 0` for i ≠ j and `ρ j k k = (p k : ℂ)`. For PSD matrices, a zero product is equivalent to orthogonal supports, and this is the form the proof uses. `fvert j k = if j = k then 0 else 1/3` is f^j_k, and ProductForm is Eq. (ansatz) with a, b ∈ Icc 0 1 and σ ranging over all 24 permutations. The point ![α, β, α, γ] with r = Real.sqrt 5 is Eq. (point). The conjunction `InA43 p ∧ InA43Pure p ∧ (∀ k, 0 < 1 - 3 * p k) ∧ ∀ σ, ¬ ProductForm σ p` states membership, the pure-state restriction, the strict-interior restriction (all barycentric weights positive; the sum is automatically 1) and failure for every σ, a and b. These are exactly the claims of Theorem 1. The statement is closed, true and not trivial: the pairing gaps in Eq. (gaps) are nonzero."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "81eac2bbea9aa28c991be86aa179afc40cff89e50267a25deb143859feee594a",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "ad85d584250073ddb55dcf8e2e3c12c678bbb0ffc348e9868540cc733e0269ae",
+    "audit_sha256": "0a2cd29864233e657f650baa0ad312b7a0feaadd4ed4a47a7ab99f82139bef3b"
+   }
+  },
+  {
+   "id": "direct-0f8cd630bc59aff3805f4dc5",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 6988..7364 sha256 b50d5e58d8f9038ffd095e640c86ef3c671ce23772705096c1bafc27f63b5d40; quote_2: bytes 2113..2219 sha256 318071432af120c8e99a6564004bc279ad514755f10d2b774c69eeffa94fbe0c"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Source (note.tex, Eq. (ansatz)): the conjectured product form for a fixed ordering σ.\ndef ProductForm (σ : Equiv.Perm (Fin 4)) (p : Fin 4 → ℝ) : Prop :=\n  ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧ ∀ k,\n    p k = a * b * fvert (σ 0) k + a * (1 - b) * fvert (σ 1) k\n      + (1 - a) * b * fvert (σ 2) k + (1 - a) * (1 - b) * fvert (σ 3) k\n\n-- Proposition 2 (rank-one criterion), with residual weights $q_k=1-3p_k$.\ndef wishpool_target_prop : Prop :=\n  ∀ p : Fin 4 → ℝ, (∀ k, 0 ≤ p k ∧ p k ≤ 1 / 3) → ∑ k, p k = 1 →\n    let q : Fin 4 → ℝ := fun k => 1 - 3 * p k\n    (∀ σ : Equiv.Perm (Fin 4),\n      (ProductForm σ p ↔\n        Matrix.det !![q (σ 0), q (σ 1); q (σ 2), q (σ 3)] = 0)) ∧\n    ((∃ σ : Equiv.Perm (Fin 4), ProductForm σ p) ↔\n      (q 0 * q 1 - q 2 * q 3 = 0 ∨ q 0 * q 2 - q 1 * q 3 = 0 ∨\n        q 0 * q 3 - q 1 * q 2 = 0))\n",
+   "target_sha256": "83fce9d1c8a1cc376fbce9b7ad4f866ce298bffc6f9e3dd4cc194937141c4d09",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "83fce9d1c8a1cc376fbce9b7ad4f866ce298bffc6f9e3dd4cc194937141c4d09",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:43:57.977546873Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Vertices $f^j_k=(1-\\delta_{jk})/3$; product form (Eq. (30)) for $\\sigma\\in S_4$: $\\exists a,b\\in[0,1]$ with $p=abf^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)bf^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$. Residual weights $q_k=1-3p_k$. The 'three equal-product pairings' are the differences $q_0q_1-q_2q_3$, $q_0q_2-q_1q_3$, $q_0q_3-q_1q_2$ (listed in Eq. (gaps)).",
+     "domains": "$p\\in\\mathbb R^4$, $\\sigma\\in S_4$, $a,b\\in\\mathbb R$.",
+     "quantifiers": "For all $p$ with $0\\le p_k\\le1/3$ and $\\sum p_k=1$: (for all $\\sigma$, product form for $\\sigma$ iff $q_{\\sigma(0)}q_{\\sigma(3)}-q_{\\sigma(1)}q_{\\sigma(2)}=0$) and ((exists $\\sigma$ with product form) iff one of the three pairing differences is zero).",
+     "assumptions": "$0\\le p_k\\le 1/3$ for all $k$ and $\\sum_k p_k=1$.",
+     "conclusions": "For each fixed $\\sigma$: Eq. (30) holds iff $\\det\\begin{pmatrix}q_{\\sigma(0)}&q_{\\sigma(1)}\\\\q_{\\sigma(2)}&q_{\\sigma(3)}\\end{pmatrix}=0$. Consequently $p$ lies in the union of all product forms iff at least one of $q_0q_1-q_2q_3$, $q_0q_2-q_1q_3$, $q_0q_3-q_1q_2$ is zero.",
+     "boundaries": "Endpoints $p_k=0$ and $p_k=1/3$ included (so $q_k\\in[0,1]$, zero rows/columns allowed, as the proof notes); $a,b\\in[0,1]$ closed.",
+     "nonvacuity": "Hypotheses satisfied e.g. by $p=(1/4,1/4,1/4,1/4)$ or the points of Theorem 1 and Corollary 5.",
+     "why_useful": "Reduces the conjectured product structure to an exact algebraic test on barycentric weights; used to exclude all orderings for every counterexample and to derive the distance bounds.",
+     "prerequisites": "Elementary algebra: uniqueness of barycentric weights $p=\\sum q_kf^k$, row/column-sum argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank-one criterion for the product form",
+     "statement": "With $f^j_k=(1-\\delta_{jk})/3$, say $p$ has the product form for $\\sigma\\in S_4$ if $p=ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$ for some $a,b\\in[0,1]$. Suppose $0\\le p_k\\le1/3$ for all $k$ and $\\sum_kp_k=1$, and put $q_k=1-3p_k$. Then for each fixed $\\sigma$, the product form holds if and only if $\\det\\begin{pmatrix}q_{\\sigma(0)}&q_{\\sigma(1)}\\\\q_{\\sigma(2)}&q_{\\sigma(3)}\\end{pmatrix}=0$. Consequently, some $\\sigma$ gives the product form if and only if at least one of $q_0q_1-q_2q_3$, $q_0q_2-q_1q_3$, $q_0q_3-q_1q_2$ is zero.",
+     "motivation": "It turns the conjectured product structure into an exact algebraic test on the barycentric weights, which makes counterexamples easy to check and gives distance bounds.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the product form is Eq. (30) of Korzekwa, Czachórski, Puchała and Życzkowski (2019).",
+     "contribution": "Barycentric weights $q_k$ of $p$ with respect to the vertices $f^k$ are unique, since $p=\\sum_kq_kf^k$ with $\\sum q_k=1$. The product form says the $2\\times2$ array of weights $(q_{\\sigma(0)},q_{\\sigma(1)};q_{\\sigma(2)},q_{\\sigma(3)})$ equals the outer product $(a,1-a)^T(b,1-b)$ of a row and column probability vector. Such an array exists exactly when its determinant vanishes, a row/column-sum argument that also covers zero rows and columns."
+    },
+    "zh": {
+     "title": "乘积形式的秩一判据",
+     "statement": "设 $f^j_k=(1-\\delta_{jk})/3$。对 $\\sigma\\in S_4$,称 $p$ 具有乘积形式,若存在 $a,b\\in[0,1]$ 使 $p=ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$。设对所有 $k$ 有 $0\\le p_k\\le1/3$ 且 $\\sum_kp_k=1$,令 $q_k=1-3p_k$。则对每个固定的 $\\sigma$,乘积形式成立当且仅当 $\\det\\begin{pmatrix}q_{\\sigma(0)}&q_{\\sigma(1)}\\\\q_{\\sigma(2)}&q_{\\sigma(3)}\\end{pmatrix}=0$。因此,存在某个 $\\sigma$ 使乘积形式成立当且仅当 $q_0q_1-q_2q_3$、$q_0q_2-q_1q_3$、$q_0q_3-q_1q_2$ 中至少有一个为零。",
+     "motivation": "它把猜想的乘积结构转化为关于重心权重的精确代数检验,使反例易于验证,并可得到距离下界。",
+     "credit": "Haobo Ma 和 Wenlin Zhang(本文);乘积形式即 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)的式 (30)。",
+     "contribution": "$p$ 关于顶点 $f^k$ 的重心权重 $q_k$ 是唯一的,因为 $p=\\sum_kq_kf^k$ 且 $\\sum q_k=1$。乘积形式意味着权重的 $2\\times2$ 数组 $(q_{\\sigma(0)},q_{\\sigma(1)};q_{\\sigma(2)},q_{\\sigma(3)})$ 等于行、列概率向量的外积 $(a,1-a)^T(b,1-b)$。这样的数组存在当且仅当其行列式为零,该行列和论证也涵盖了零行和零列的情形。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is pure elementary algebra with no quantum content, and the other counterexample statements build on it.",
+     "zh": "它是纯初等代数,不涉及量子内容,其余反例结论均以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses `0 ≤ p k ∧ p k ≤ 1/3` and `∑ p = 1` are exactly Proposition 2's, and they make q = 1 - 3p a probability vector. The proposition says ProductForm for a fixed σ holds iff `Matrix.det !![q (σ 0), q (σ 1); q (σ 2), q (σ 3)] = 0`, which is the source's matrix entry by entry. I checked both directions. Forward: barycentric weights are unique, so q_{σ(i)} equal the four weights ab, a(1-b), (1-a)b, (1-a)(1-b), and the determinant vanishes. Backward: the row/column-sum construction gives a and b. The 'Consequently' clause is the disjunction of the three pairings of Eq. (gaps). Each σ gives the pairing {σ0,σ3}|{σ1,σ2} up to sign, and all three pairings occur, so the union statement is exactly the source's. The endpoints p_k ∈ {0, 1/3} are kept."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "04a5d90e5e205ba71ebb8c161c405e7c77ef741254b0868121a4f704dbb8b943",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "9d16f05def38a342517f34ee3b653adf205dbcb00ecda89c0897b91ccc92caf2",
+    "audit_sha256": "40be34e47b0e19be4e353907513ab2aeccc319a1dd24c4dc570de10bcad3751d"
+   }
+  },
+  {
+   "id": "direct-78c200a7e7f797f2cf5870d5",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 7796..8003 sha256 a3b472b238f86f1d7ea411dab2182d6f9c1aa8c7f722ab463c4f247c1f1881ca; quote_2: bytes 3681..3801 sha256 c55657eee1dedc7706d36c1ed8e6c8cac4fe6bfa2903cccb2b1b79ea55ceeb25"
+   },
+   "lean": "import Mathlib\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Source (note.tex, Eq. (ansatz)): the conjectured product form for a fixed ordering σ.\ndef ProductForm (σ : Equiv.Perm (Fin 4)) (p : Fin 4 → ℝ) : Prop :=\n  ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧ ∀ k,\n    p k = a * b * fvert (σ 0) k + a * (1 - b) * fvert (σ 1) k\n      + (1 - a) * b * fvert (σ 2) k + (1 - a) * (1 - b) * fvert (σ 3) k\n\n-- Corollary 3: the total-variation distance from the point of Eq. (point) to the union S\n-- of all product forms is at least $(15\\sqrt5-33)/240>0$. The infimum bound is stated\n-- pointwise for every $p'\\in S$ (equivalent since S is nonempty).\ndef wishpool_target_prop : Prop :=\n  let r : ℝ := Real.sqrt 5\n  let p : Fin 4 → ℝ := ![(5 - r) / 10, (5 - r) / 20, (5 - r) / 10, (r - 1) / 4]\n  0 < (15 * r - 33) / 240 ∧\n  ∀ p' : Fin 4 → ℝ, (∃ σ : Equiv.Perm (Fin 4), ProductForm σ p') →\n    (15 * r - 33) / 240 ≤ (1 / 2) * ∑ k, |p k - p' k|\n",
+   "target_sha256": "967672c743404f1cc9a62a94108ab1c8cff1f96f5cf22f9db826732fed802450",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "967672c743404f1cc9a62a94108ab1c8cff1f96f5cf22f9db826732fed802450",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:07.811251578Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$S=\\{p'\\in\\mathbb R^4:\\exists\\sigma\\in S_4\\ \\exists a,b\\in[0,1],\\ p'=abf^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)bf^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}\\}$ with $f^j_k=(1-\\delta_{jk})/3$. $\\|\\cdot\\|_1$ is the $\\ell^1$ norm on $\\mathbb R^4$. $p=(\\alpha,\\beta,\\alpha,\\gamma)$ with $r=\\sqrt5$, $\\alpha=(5-r)/10$, $\\beta=(5-r)/20$, $\\gamma=(r-1)/4$.",
+     "domains": "$p'\\in\\mathbb R^4$, $\\sigma\\in S_4$, $a,b\\in[0,1]$.",
+     "quantifiers": "For all $p'\\in S$: $\\frac12\\|p-p'\\|_1\\ge(15\\sqrt5-33)/240$; plus $(15\\sqrt5-33)/240>0$.",
+     "assumptions": "None (explicit point).",
+     "conclusions": "$\\inf_{p'\\in S}\\frac12\\|p-p'\\|_1\\ge(15\\sqrt5-33)/240>0$.",
+     "boundaries": "Non-strict inequality for the infimum; strict positivity of the constant.",
+     "nonvacuity": "$S$ is nonempty (e.g. $a=b=1$ gives $f^{\\sigma(0)}$), so the infimum bound is a genuine lower bound; the constant is positive because $\\sqrt5>11/5$.",
+     "why_useful": "Quantifies that the counterexample is robust: it is bounded away from every product form, so numerical evidence at precision below this distance would detect it.",
+     "prerequisites": "Theorem 1 pairing values (Eq. (gaps)); necessity direction of Proposition 2; Lipschitz bound $|D(q)-D(q')|\\le\\|q-q'\\|_1$ for pairing polynomials on probability vectors."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The √5 counterexample is bounded away from all product forms",
+     "statement": "Let $S\\subset\\mathbb R^4$ be the union of all product forms $ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$ over $\\sigma\\in S_4$ and $a,b\\in[0,1]$, where $f^j_k=(1-\\delta_{jk})/3$. For $p=(\\alpha,\\beta,\\alpha,\\gamma)$ with $r=\\sqrt5$, $\\alpha=(5-r)/10$, $\\beta=(5-r)/20$, $\\gamma=(r-1)/4$, we have $\\inf_{p'\\in S}\\tfrac12\\|p-p'\\|_1\\ \\ge\\ \\dfrac{15\\sqrt5-33}{240}>0$.",
+     "motivation": "It shows the counterexample is robust: it lies at a definite total-variation distance from every product form, so numerical evidence at precision below that distance would have detected it.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The pairing differences at $p$ are nonzero, with explicit values from Theorem 1. For $p'\\in S$ one pairing polynomial vanishes by the rank-one criterion. These polynomials are Lipschitz in the $\\ell^1$ norm on probability vectors, $|D(q)-D(q')|\\le\\|q-q'\\|_1$, so the smallest gap at $p$ lower-bounds the distance. Positivity of the constant follows from $\\sqrt5>11/5$."
+    },
+    "zh": {
+     "title": "√5 反例与所有乘积形式保持正距离",
+     "statement": "设 $S\\subset\\mathbb R^4$ 为所有乘积形式 $ab\\,f^{\\sigma(0)}+a(1-b)f^{\\sigma(1)}+(1-a)b\\,f^{\\sigma(2)}+(1-a)(1-b)f^{\\sigma(3)}$($\\sigma\\in S_4$,$a,b\\in[0,1]$)之并,其中 $f^j_k=(1-\\delta_{jk})/3$。对 $p=(\\alpha,\\beta,\\alpha,\\gamma)$,其中 $r=\\sqrt5$,$\\alpha=(5-r)/10$,$\\beta=(5-r)/20$,$\\gamma=(r-1)/4$,有 $\\inf_{p'\\in S}\\tfrac12\\|p-p'\\|_1\\ \\ge\\ \\dfrac{15\\sqrt5-33}{240}>0$。",
+     "motivation": "这说明反例是稳健的:它与每个乘积形式都有确定的全变差距离,因此精度低于该距离的数值实验本可以发现它。",
+     "credit": "Haobo Ma 和 Wenlin Zhang(本文)。",
+     "contribution": "$p$ 处的配对差均不为零,其显式数值来自定理 1。对 $p'\\in S$,由秩一判据,某个配对多项式为零。这些多项式在概率向量上关于 $\\ell^1$ 范数是 Lipschitz 的,$|D(q)-D(q')|\\le\\|q-q'\\|_1$,所以 $p$ 处最小的间隙给出距离的下界。常数为正由 $\\sqrt5>11/5$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short quantitative corollary once c1 and c2 are in hand.",
+     "zh": "在掌握 c1 和 c2 之后,这是一个简短的定量推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4314b075b0c91dd8d86a13f8"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0f8cd630bc59aff3805f4dc5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The point is Eq. (point), and S is {p' | ∃ σ, ProductForm σ p'}, the union over all permutations and all a, b ∈ [0,1]. The infimum bound is stated pointwise for every p' ∈ S, which is equivalent because S is nonempty. The constant (15r-33)/240 equals m/6 with m = (15r-33)/40, matching the source's argument m ≤ 3‖p - p'‖₁. The positivity '> 0' is a separate conjunct, and (1/2)∑|p k - p' k| is the total-variation distance."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "078eac70c56cdb0dd9987e0dc43727347c453064af8433b885bce8a9760aa50e",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "540764eb30064ab0537a414463b5a57cde436da0a98e4fc74994d5170b488f49",
+    "audit_sha256": "0898de35a72270b48c5df9b63b4209eb871603a11faa1494d4e0fbb3865c68e2"
+   }
+  },
+  {
+   "id": "direct-256f0f5e35928b4f52c63709",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 8680..8947 sha256 073a14a61d86a64cdc34612476755a2ed7feeb7c6b1b686ce72984312bcc003f"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$.\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Source (note.tex, Eq. (ansatz)): the conjectured product form for a fixed ordering σ.\ndef ProductForm (σ : Equiv.Perm (Fin 4)) (p : Fin 4 → ℝ) : Prop :=\n  ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧ ∀ k,\n    p k = a * b * fvert (σ 0) k + a * (1 - b) * fvert (σ 1) k\n      + (1 - a) * b * fvert (σ 2) k + (1 - a) * (1 - b) * fvert (σ 3) k\n\n-- \"pure-state witnesses\": unit vectors $x_0,x_1,x_2$ with $|x_{jk}|^2=p_k$ and pairwise\n-- zero inner products (so $\\rho_j=x_jx_j^*$ witness membership in $\\A_4^3$).\ndef InA43Pure (p : Fin 4 → ℝ) : Prop :=\n  ∃ x : Fin 3 → Fin 4 → ℂ,\n    (∀ j, ∑ k, Complex.normSq (x j k) = 1) ∧\n    (∀ j k, Complex.normSq (x j k) = p k) ∧\n    (∀ i j, i ≠ j → ∑ k, star (x i k) * x j k = 0)\n\n-- Proposition 4 (centre-to-edge family of Korzekwa et al., App. C.1).\ndef wishpool_target_prop : Prop :=\n  ∀ s t : ℝ, 0 ≤ s → s ≤ 1 / 2 → 0 ≤ t → t ≤ 1 / 3 →\n    let a : ℝ := (1 - 3 * t) / 4 + s * t\n    let b : ℝ := (1 - 3 * t) / 4 + (1 - s) * t\n    let h : ℝ := (1 + t) / 4\n    let p : Fin 4 → ℝ := ![a, b, h, h]\n    InA43 p ∧ InA43Pure p ∧\n      (s < 1 / 2 → 0 < t → t < 1 / 3 → ∀ σ : Equiv.Perm (Fin 4), ¬ ProductForm σ p)\n",
+   "target_sha256": "366720553b4861bae76e04268839dd89ce7366a3c950b08677b89c0fce953088",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "366720553b4861bae76e04268839dd89ce7366a3c950b08677b89c0fce953088",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:16.756943066Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_4^3$, $f^j$, product form and pure-state witnesses exactly as in c1 (Definition 1 of KCPZ; Eq. (30)).",
+     "domains": "$s,t\\in\\mathbb R$; $\\sigma\\in S_4$.",
+     "quantifiers": "For all $s\\in[0,1/2]$, $t\\in[0,1/3]$: $p(s,t)\\in\\mathcal A_4^3$ with pure witnesses, and if moreover $s<1/2$ and $0<t<1/3$ then for all $\\sigma$ the product form fails.",
+     "assumptions": "$0\\le s\\le1/2$, $0\\le t\\le1/3$ (membership); additionally $s<1/2$, $0<t<1/3$ (exclusion).",
+     "conclusions": "$p(s,t)=(a,b,h,h)\\in\\mathcal A_4^3$ with $a=(1-3t)/4+st$, $b=(1-3t)/4+(1-s)t$, $h=(1+t)/4$, witnessed by three orthogonal pure states; and in the open range Eq. (30) fails for every permutation.",
+     "boundaries": "Membership includes all endpoints $s\\in\\{0,1/2\\}$, $t\\in\\{0,1/3\\}$ (the proof 'also handles the endpoints'); exclusion requires $s<1/2$ (includes $s=0$, the radial subfamily) and $0<t<1/3$ strictly.",
+     "nonvacuity": "The parameter ranges are nonempty; e.g. $s=1/4$, $t=1/6$ gives $p_*=(1/6,1/4,7/24,7/24)$ (Corollary 5) with explicit witnesses.",
+     "why_useful": "Shows that most points of the previously proved centre-to-edge inclusion of Korzekwa et al. (App. C.1) already violate their own conjecture Eq. (30); gives a two-parameter family of counterexamples.",
+     "prerequisites": "Korzekwa et al. (2019) App. C.1 (membership; reproved here); Bengtsson et al. (2005) Sec. 4 for $s=0$; the pairing argument of Theorem 1 / Proposition 2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A two-parameter centre-to-edge family of counterexamples",
+     "statement": "For $0\\le s\\le1/2$ and $0\\le t\\le1/3$ put $a=\\frac{1-3t}{4}+st$, $b=\\frac{1-3t}{4}+(1-s)t$, $h=\\frac{1+t}{4}$. Then $p(s,t)=(a,b,h,h)\\in\\mathcal A_4^3$, with pure-state witnesses (three unit vectors in $\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and pairwise zero inner products). If moreover $0\\le s<1/2$ and $0<t<1/3$, then $p(s,t)$ fails the product form of Eq. (30) for every permutation $\\sigma$ and all $a',b'\\in[0,1]$. Here $\\mathcal A_4^3$ and the product form are as in the first target.",
+     "motivation": "Korzekwa et al. already showed a centre-to-edge inclusion in $\\mathcal A_4^3$. This result shows that most of those points violate their own conjecture, so counterexamples form a genuine two-parameter family.",
+     "credit": "Membership: Korzekwa, Czachórski, Puchała and Życzkowski (2019), Appendix C.1, with the radial subfamily $s=0$ from Bengtsson et al. (2005). The short reproof and the failure of Eq. (30) are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The note reproves membership by constructing explicit orthogonal pure witnesses, including at the endpoints. It then evaluates the residual weights $q_k=1-3p_k$ and shows that all three pairing differences are nonzero in the open range. The rank-one criterion then excludes every ordering."
+    },
+    "zh": {
+     "title": "由中心到边的双参数反例族",
+     "statement": "对 $0\\le s\\le1/2$,$0\\le t\\le1/3$,令 $a=\\frac{1-3t}{4}+st$,$b=\\frac{1-3t}{4}+(1-s)t$,$h=\\frac{1+t}{4}$。则 $p(s,t)=(a,b,h,h)\\in\\mathcal A_4^3$,且有纯态见证(三个 $\\mathbb C^4$ 中的单位向量,满足 $|x_{jk}|^2=p_k$ 且两两内积为零)。若进一步 $0\\le s<1/2$ 且 $0<t<1/3$,则 $p(s,t)$ 对每个置换 $\\sigma$ 及所有 $a',b'\\in[0,1]$ 都不满足式 (30) 的乘积形式。这里 $\\mathcal A_4^3$ 与乘积形式的定义同第一个目标。",
+     "motivation": "Korzekwa 等人已证明了由中心到边的一族点属于 $\\mathcal A_4^3$。本结果表明其中大多数点违反了他们自己的猜想,因此反例构成真正的双参数族。",
+     "credit": "成员性:Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)附录 C.1,其中径向子族 $s=0$ 来自 Bengtsson 等人(2005)。简短的重新证明以及式 (30) 的失败由 Haobo Ma 和 Wenlin Zhang 给出。",
+     "contribution": "本文通过构造显式正交纯态见证(包括端点)重新证明了成员性。随后计算剩余权重 $q_k=1-3p_k$,证明在开区间内三个配对差均不为零。再由秩一判据排除所有排序。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It generalises the single counterexample to a family and requires explicit witness constructions with parameters.",
+     "zh": "它把单个反例推广为一族,需要带参数的显式见证构造。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0f8cd630bc59aff3805f4dc5"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Real s and t range over the closed rectangle 0 ≤ s ≤ 1/2, 0 ≤ t ≤ 1/3, matching the membership claim, which the source proves including the endpoints. a, b and h are defined exactly as in Proposition 4, p = ![a, b, h, h], and both InA43 and InA43Pure are asserted, covering 'with pure-state witnesses'. The exclusion is guarded by exactly s < 1/2, 0 < t and t < 1/3 and asserts ∀ σ, ¬ ProductForm σ p. I recomputed the residual vector q = (c+3t(1-s), c+3ts, c, c) and the pairing differences 3ct+9t²s(1-s) and 3ct(1-2s) (twice). All three are positive in the open range, so the statement is true and its conditions can all hold together."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "26c59e0b73fc86a2c640f73f92bfc80fc30c922a6207399a6cb6913414acf838",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "299ef283a42c1185340351f65dd9d47613606c3e67d82871e11b82c15d7210fe",
+    "audit_sha256": "cc4b216a857c2a54bde8326e492796c8d65c0ea20dfd847c0d320518d6106c2b"
+   }
+  },
+  {
+   "id": "direct-8d2afad2ed2775ef55cdd673",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 10198..10449 sha256 292a7f577f8db4876becf824b6a67d1e002199183f9283bb6dd77736bdfd7579"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$.\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Source (note.tex, Eq. (ansatz)): the conjectured product form for a fixed ordering σ.\ndef ProductForm (σ : Equiv.Perm (Fin 4)) (p : Fin 4 → ℝ) : Prop :=\n  ∃ a b : ℝ, a ∈ Set.Icc (0 : ℝ) 1 ∧ b ∈ Set.Icc (0 : ℝ) 1 ∧ ∀ k,\n    p k = a * b * fvert (σ 0) k + a * (1 - b) * fvert (σ 1) k\n      + (1 - a) * b * fvert (σ 2) k + (1 - a) * (1 - b) * fvert (σ 3) k\n\n-- Corollary 5: the rational diagonal $p_*=(1/6,1/4,7/24,7/24)$.\ndef wishpool_target_prop : Prop :=\n  let p : Fin 4 → ℝ := ![1 / 6, 1 / 4, 7 / 24, 7 / 24]\n  InA43 p ∧ (∀ σ : Equiv.Perm (Fin 4), ¬ ProductForm σ p) ∧\n    ∀ p' : Fin 4 → ℝ, (∃ σ : Equiv.Perm (Fin 4), ProductForm σ p') →\n      (1 / 192 : ℝ) ≤ (1 / 2) * ∑ k, |p k - p' k|\n",
+   "target_sha256": "67aaeee84a34761397a0e9938ab62a2f0802e53a49cbbad234ac3d3fc01b7009",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "67aaeee84a34761397a0e9938ab62a2f0802e53a49cbbad234ac3d3fc01b7009",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:26.090473623Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_4^3$, $f^j$, product form as in c1; $S$ the union of all product forms over all permutations and $a,b\\in[0,1]$, as in c3.",
+     "domains": "$p'\\in\\mathbb R^4$, $\\sigma\\in S_4$, $a,b\\in[0,1]$.",
+     "quantifiers": "$p_*\\in\\mathcal A_4^3$; for all $\\sigma$, no product form; for all $p'\\in S$, $\\frac12\\|p_*-p'\\|_1\\ge1/192$.",
+     "assumptions": "None (explicit rational point).",
+     "conclusions": "$p_*=(1/6,1/4,7/24,7/24)\\in\\mathcal A_4^3$, $p_*$ has no product representation under any ordering, and $\\inf_{p'\\in S}\\frac12\\|p_*-p'\\|_1\\ge1/192$.",
+     "boundaries": "Non-strict lower bound on the infimum.",
+     "nonvacuity": "Explicit point; $S$ nonempty. The source gives explicit witness phases $\\omega,v,w$ and residual vector $(1/2,1/4,1/8,1/8)$ with pairing differences $7/64,1/32,1/32$.",
+     "why_useful": "A fully rational, easily checked counterexample with a quantitative robustness margin.",
+     "prerequisites": "Proposition 4 at $s=1/4$, $t=1/6$; the Lipschitz argument of Corollary 3 with $m=1/32$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A rational counterexample $(1/6,1/4,7/24,7/24)$ at distance at least $1/192$",
+     "statement": "The rational vector $p_*=(1/6,1/4,7/24,7/24)$ lies in $\\mathcal A_4^3$, has no product representation (Eq. (30)) under any ordering $\\sigma$, and satisfies $\\inf_{p'\\in S}\\tfrac12\\|p_*-p'\\|_1\\ge\\frac1{192}$, where $S$ is the union of all product forms over all $\\sigma\\in S_4$ and $a,b\\in[0,1]$.",
+     "motivation": "It gives a fully rational, easily checked counterexample with a quantitative robustness margin.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), as an instance of the centre-to-edge family of Korzekwa, Czachórski, Puchała and Życzkowski (2019), Appendix C.1.",
+     "contribution": "This is the family point $s=1/4$, $t=1/6$, with explicit witness phases. The residual weights are $(1/2,1/4,1/8,1/8)$ and the three pairing differences are $7/64,1/32,1/32$. The Lipschitz argument for the pairing polynomials, with minimum gap $m=1/32$, gives the distance bound."
+    },
+    "zh": {
+     "title": "有理反例 $(1/6,1/4,7/24,7/24)$,距离至少为 $1/192$",
+     "statement": "有理向量 $p_*=(1/6,1/4,7/24,7/24)$ 属于 $\\mathcal A_4^3$,在任何排序 $\\sigma$ 下都没有乘积表示(式 (30)),并且 $\\inf_{p'\\in S}\\tfrac12\\|p_*-p'\\|_1\\ge\\frac1{192}$,其中 $S$ 是所有 $\\sigma\\in S_4$、$a,b\\in[0,1]$ 的乘积形式之并。",
+     "motivation": "它给出完全有理、易于验证的反例,并带有定量的稳健性余量。",
+     "credit": "Haobo Ma 和 Wenlin Zhang(本文),作为 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)附录 C.1 中由中心到边的族的一个实例。",
+     "contribution": "这是该族中 $s=1/4$、$t=1/6$ 的点,带有显式见证相位。剩余权重为 $(1/2,1/4,1/8,1/8)$,三个配对差为 $7/64,1/32,1/32$。对配对多项式使用 Lipschitz 论证,最小间隙 $m=1/32$,即得距离下界。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete rational instance with explicit arithmetic, though it relies on the family (c4) and the criterion (c2).",
+     "zh": "这是带显式算术的具体有理实例,但依赖于族结果(c4)和判据(c2)。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-0f8cd630bc59aff3805f4dc5"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-256f0f5e35928b4f52c63709"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "p = ![1/6, 1/4, 7/24, 7/24] over ℝ. The three conjuncts (InA43, no ProductForm for any σ, and the pointwise lower bound 1/192 over S) are exactly the three assertions of Corollary 5. I verified q = (1/2, 1/4, 1/8, 1/8), the pairing differences 7/64, 1/32 and 1/32, and 1/192 = (1/32)/6, so the bound matches the source's Lipschitz argument."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "359dab6b9cfdb6154ce19c6d9de99dbda95c01e91f5ecba4f57ad61d2a50acfb",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "27291d3cfebc4bca434caf3d1c25e84ae000c97b8f7e4a8b85bc9fd22047ea64",
+    "audit_sha256": "a465a896c04b4276281d10c54aa87659aa8c845f2392ec7920e1ccde9a4bb92b"
+   }
+  },
+  {
+   "id": "direct-ae9765c00d6c1da5015c7983",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 13233..13326 sha256 e64a93ae975bb70bcdf22248e4e28a01e21d0392669958d61304044ee7056a24; quote_2: bytes 6818..6882 sha256 617361e503713b8dc65f092052d5dce5d0c56778a05a8686a3158d7bedb8370b"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$.\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Source (note.tex, Sec. 1): vertices $f^j_k=(1-\\delta_{jk})/3$;\n-- $\\Pp_4^3=\\operatorname{conv}\\{f^0,f^1,f^2,f^3\\}$.\nnoncomputable def fvert (j k : Fin 4) : ℝ := if j = k then 0 else 1 / 3\n\n-- Corollary 7: no point of the relative interior of a 2-dimensional face of $\\Pp_4^3$\n-- lies in $\\A_4^3$. Since the $f^j$ are affinely independent, the relative interior of the\n-- face $\\operatorname{conv}\\{f^j : j\\ne k_0\\}$ is the set of $\\sum_j q_jf^j$ with\n-- $q_{k_0}=0$, $q_j>0$ for $j\\ne k_0$, $\\sum_j q_j=1$.\ndef wishpool_target_prop : Prop :=\n  ∀ (p : Fin 4 → ℝ) (q : Fin 4 → ℝ) (k₀ : Fin 4),\n    q k₀ = 0 → (∀ j, j ≠ k₀ → 0 < q j) → ∑ j, q j = 1 →\n    (∀ k, p k = ∑ j, q j * fvert j k) → ¬ InA43 p\n",
+   "target_sha256": "e9bc5d3b1f0b74ea97b3ccdee719057dcce27d68ef87041145a49a72ad89d422",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e9bc5d3b1f0b74ea97b3ccdee719057dcce27d68ef87041145a49a72ad89d422",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:36.110207205Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal P_4^3=\\mathrm{conv}\\{f^0,f^1,f^2,f^3\\}$ with $f^j_k=(1-\\delta_{jk})/3$; its two-dimensional faces are $\\mathrm{conv}\\{f^j:j\\ne k_0\\}$; since the $f^j$ are affinely independent, the relative interior of that face is $\\{\\sum_j q_jf^j: q_{k_0}=0,\\ q_j>0\\ (j\\ne k_0),\\ \\sum_jq_j=1\\}$. $\\mathcal A_4^3$ as in c1.",
+     "domains": "$p,q\\in\\mathbb R^4$, $k_0\\in\\{0,1,2,3\\}$.",
+     "quantifiers": "For all $p$, $q$, $k_0$: if $q_{k_0}=0$, $q_j>0$ for $j\\ne k_0$, $\\sum q_j=1$ and $p=\\sum_j q_jf^j$, then $p\\notin\\mathcal A_4^3$.",
+     "assumptions": "$p$ lies in the relative interior of a two-dimensional face of $\\mathcal P_4^3$.",
+     "conclusions": "$p\\notin\\mathcal A_4^3$.",
+     "boundaries": "Relative interior only: edges and vertices of the face (some other $q_j=0$) are not covered.",
+     "nonvacuity": "The relative interior is nonempty, e.g. $q=(0,1/3,1/3,1/3)$ gives $p=(1/3,2/9,2/9,2/9)$.",
+     "why_useful": "Shows $\\mathcal A_4^3$ does not reach the open 2-faces of its bounding tetrahedron; gives a short proof of the source's face exclusion.",
+     "prerequisites": "Korzekwa et al. (2019) Lemma 6 (reduction to pure states; or Proposition 8 here), Gram-matrix argument with cube roots of unity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Open two-dimensional faces of the tetrahedron avoid $\\mathcal A_4^3$",
+     "statement": "Let $\\mathcal P_4^3=\\mathrm{conv}\\{f^0,\\dots,f^3\\}$ with $f^j_k=(1-\\delta_{jk})/3$. Let $k_0\\in\\{0,1,2,3\\}$ and let $q\\in\\mathbb R^4$ satisfy $q_{k_0}=0$, $q_j>0$ for $j\\ne k_0$, and $\\sum_jq_j=1$. Then $p=\\sum_jq_jf^j$, which is a point of the relative interior of a two-dimensional face of $\\mathcal P_4^3$, does not belong to $\\mathcal A_4^3$ (the set of common diagonals of three density matrices with pairwise orthogonal supports).",
+     "motivation": "It shows that $\\mathcal A_4^3$ does not reach the open $2$-faces of its bounding tetrahedron, which describes part of the shape of the set.",
+     "credit": "This exclusion is due to Korzekwa, Czachórski, Puchała and Życzkowski (2019), Appendix C.2; the note gives a short reproof by Haobo Ma and Wenlin Zhang and says it is not a new exclusion.",
+     "contribution": "The proof reduces to pure witnesses, via Lemma 6 of Korzekwa et al. or the note's Proposition 8. A Gram-matrix argument with cube roots of unity then shows that three orthogonal pure states cannot have such a diagonal."
+    },
+    "zh": {
+     "title": "四面体的二维面的相对内部与 $\\mathcal A_4^3$ 不相交",
+     "statement": "设 $\\mathcal P_4^3=\\mathrm{conv}\\{f^0,\\dots,f^3\\}$,$f^j_k=(1-\\delta_{jk})/3$。设 $k_0\\in\\{0,1,2,3\\}$,$q\\in\\mathbb R^4$ 满足 $q_{k_0}=0$,对 $j\\ne k_0$ 有 $q_j>0$,且 $\\sum_jq_j=1$。则 $p=\\sum_jq_jf^j$(即 $\\mathcal P_4^3$ 某个二维面相对内部的点)不属于 $\\mathcal A_4^3$(三个两两支撑正交的密度矩阵的公共对角线的集合)。",
+     "motivation": "它说明 $\\mathcal A_4^3$ 不会到达其外包四面体的开 $2$-面,刻画了该集合形状的一部分。",
+     "credit": "该排除结果归功于 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)附录 C.2;本文由 Haobo Ma 和 Wenlin Zhang 给出简短的重新证明,并说明这不是新的排除结果。",
+     "contribution": "证明通过 Korzekwa 等人的引理 6 或本文命题 8 归约到纯态见证。随后利用 Gram 矩阵与三次单位根的论证,证明三个正交纯态不可能具有这样的对角线。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It needs the reduction to pure witnesses and a delicate Gram-matrix argument.",
+     "zh": "它需要归约到纯态见证,以及较精细的 Gram 矩阵论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-00ddbe5b7ece6da7909272cf"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The vertices f^j are affinely independent, so the two-dimensional faces of P_4^3 are conv{f^j : j ≠ k₀}. Their relative interiors are exactly the points ∑ q_j f^j with q k₀ = 0, q j > 0 for j ≠ k₀ and ∑ q = 1, which are the hypotheses of the Lean statement. Such a point has p_{k₀} = 1/3 and 0 < p_j < 1/3, matching the proof's normalization. The conclusion ¬ InA43 p uses the general (mixed) definition, as Corollary 7 states, and the hypotheses can be satisfied, e.g. q = (0, 1/3, 1/3, 1/3)."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "9c727fb70f194cae73d4858c1b965cb6d9db5d6751afebbf5853d53d3fdf5f59",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "1784b51344230793e7e699b1f885efa653c0abc81d1de40facd30d298be78463",
+    "audit_sha256": "d211a8df8cc087418c6023c9428f20e9b961863808906a924c9cf38274b74689"
+   }
+  },
+  {
+   "id": "direct-00ddbe5b7ece6da7909272cf",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 14277..14427 sha256 9403a7bac1eca413a7d43c5070b8609d3589520256e288847ca69755a00e565e"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$.\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- \"three orthogonal pure-state witnesses\": unit vectors $x_0,x_1,x_2$ with\n-- $|x_{jk}|^2=p_k$ and pairwise zero inner products ($\\rho_j=x_jx_j^*$).\ndef InA43Pure (p : Fin 4 → ℝ) : Prop :=\n  ∃ x : Fin 3 → Fin 4 → ℂ,\n    (∀ j, ∑ k, Complex.normSq (x j k) = 1) ∧\n    (∀ j k, Complex.normSq (x j k) = p k) ∧\n    (∀ i j, i ≠ j → ∑ k, star (x i k) * x j k = 0)\n\n-- $B(p)=(p\\ p\\ p\\ \\mathbf 1-3p)$: columns 0,1,2 equal p, column 3 equals $1-3p$.\nnoncomputable def Bmat (p : Fin 4 → ℝ) (i j : Fin 4) : ℝ :=\n  if j = 3 then 1 - 3 * p i else p i\n\n-- unistochastic: $B_{ij}=|U_{ij}|^2$ for some unitary U.\ndef Unistochastic (B : Fin 4 → Fin 4 → ℝ) : Prop :=\n  ∃ U ∈ Matrix.unitaryGroup (Fin 4) ℂ, ∀ i j, Complex.normSq (U i j) = B i j\n\n-- Proposition 8.\ndef wishpool_target_prop : Prop :=\n  ∀ p : Fin 4 → ℝ,\n    (InA43 p → InA43Pure p) ∧ (InA43 p ↔ Unistochastic (Bmat p))\n",
+   "target_sha256": "873b24e8ac09539012eef83082cc2f38fbeaea8d98f7b45a2f2d2cc1300e5209",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "873b24e8ac09539012eef83082cc2f38fbeaea8d98f7b45a2f2d2cc1300e5209",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:45.453828337Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_4^3$ as in c1. Pure witnesses: unit vectors $x_0,x_1,x_2\\in\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and $\\langle x_i,x_j\\rangle=0$ for $i\\ne j$. $B(p)$ is the $4\\times4$ real matrix whose first three columns equal $p$ and whose last column is $\\mathbf 1-3p$. A matrix $B$ is unistochastic if $B_{ij}=|U_{ij}|^2$ for some unitary $U\\in U(4)$.",
+     "domains": "$p\\in\\mathbb R^4$; $U$ a complex $4\\times4$ unitary.",
+     "quantifiers": "For all $p\\in\\mathbb R^4$: ($p\\in\\mathcal A_4^3\\Rightarrow$ there exist three orthogonal pure witnesses) and ($p\\in\\mathcal A_4^3\\iff\\exists U$ unitary with $|U_{ij}|^2=B(p)_{ij}$ for all $i,j$).",
+     "assumptions": "None beyond $p\\in\\mathbb R^4$ (for the first part, $p\\in\\mathcal A_4^3$).",
+     "conclusions": "Every $p\\in\\mathcal A_4^3$ has three orthogonal pure-state witnesses; $p\\in\\mathcal A_4^3$ iff $B(p)$ is unistochastic.",
+     "boundaries": "Coordinates $p_k=0$ are allowed (the proof treats them).",
+     "nonvacuity": "$\\mathcal A_4^3$ is nonempty: $(1/4,1/4,1/4,1/4)$ via Fourier columns (Corollary 9), and the points of Theorem 1 and Proposition 4.",
+     "why_useful": "Reduces mixed-state questions about $\\mathcal A_4^3$ to pure states (used to extend the radial exclusion to mixed states) and links $\\mathcal A_4^3$ to repeated-column unistochastic matrices.",
+     "prerequisites": "Rank counting, diagonal unitary rephasing, real spectral decomposition on a conjugation-invariant 2-dimensional subspace, unitary completion of orthonormal columns (KCPZ Lemma 5)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Pure witnesses and the unistochasticity equivalence",
+     "statement": "Every $p\\in\\mathcal A_4^3$ has three orthogonal pure-state witnesses: unit vectors $x_0,x_1,x_2\\in\\mathbb C^4$ with $|x_{jk}|^2=p_k$ and $\\langle x_i,x_j\\rangle=0$ for $i\\ne j$. Moreover, $p\\in\\mathcal A_4^3$ if and only if the real matrix $B(p)=(p\\ p\\ p\\ \\mathbf1-3p)$, whose first three columns equal $p$ and whose last column is $\\mathbf1-3p$, is unistochastic, i.e. $B(p)_{ij}=|U_{ij}|^2$ for some unitary $U\\in U(4)$.",
+     "motivation": "It reduces mixed-state questions about $\\mathcal A_4^3$ to pure states and links $\\mathcal A_4^3$ to unistochastic matrices with repeated columns.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note); the unitary completion step is as in Lemma 5 of Korzekwa, Czachórski, Puchała and Życzkowski (2019).",
+     "contribution": "The proof counts ranks, rephases by diagonal unitaries, and uses a real spectral decomposition on a conjugation-invariant two-dimensional subspace to produce three pure witnesses. Completing the three orthonormal columns to a unitary with fourth column of moduli squared $1-3p_k$ gives the unistochastic matrix. The converse reads off the first three columns of $U$ as pure witnesses. Coordinates $p_k=0$ are handled separately."
+    },
+    "zh": {
+     "title": "纯态见证与单随机性等价",
+     "statement": "每个 $p\\in\\mathcal A_4^3$ 都有三个正交纯态见证:单位向量 $x_0,x_1,x_2\\in\\mathbb C^4$,满足 $|x_{jk}|^2=p_k$ 且 $i\\ne j$ 时 $\\langle x_i,x_j\\rangle=0$。此外,$p\\in\\mathcal A_4^3$ 当且仅当实矩阵 $B(p)=(p\\ p\\ p\\ \\mathbf1-3p)$(前三列等于 $p$,最后一列为 $\\mathbf1-3p$)是单随机的,即存在酉矩阵 $U\\in U(4)$ 使 $B(p)_{ij}=|U_{ij}|^2$。",
+     "motivation": "它把关于 $\\mathcal A_4^3$ 的混合态问题归约为纯态问题,并把 $\\mathcal A_4^3$ 与带重复列的单随机矩阵联系起来。",
+     "credit": "Haobo Ma 和 Wenlin Zhang(本文);酉补全步骤同 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)的引理 5。",
+     "contribution": "证明通过秩的计数、对角酉矩阵的重新定相,以及在共轭不变的二维子空间上使用实谱分解,构造出三个纯态见证。将这三个标准正交列补全为酉矩阵,其第四列的模平方为 $1-3p_k$,由此得到单随机矩阵。反方向则把 $U$ 的前三列视为纯态见证。$p_k=0$ 的坐标单独处理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the structural theorem of the note and combines several linear-algebra steps including a spectral argument.",
+     "zh": "这是本文的结构性定理,综合了包括谱论证在内的多个线性代数步骤。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Bmat p i j = if j = 3 then 1 - 3 * p i else p i` gives columns 0–2 equal to p and column 3 equal to 1 - 3p, which is B(p) = (p p p 1-3p). Unistochastic is the standard definition: |U_ij|² = B_ij for some U in Matrix.unitaryGroup. The statement `(InA43 p → InA43Pure p) ∧ (InA43 p ↔ Unistochastic (Bmat p))` is Proposition 8. Quantifying over all real p is harmless because each side forces p to be a probability vector: diagonals of PSD trace-one matrices, or squared moduli of a unitary column. The iff is correct: the first three unitary columns give the witnesses, and row normalization gives |U_k3|² = 1 - 3p_k."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "ed83697eb64c611d7622145aad552e818fe3d72fae93a23686181a7c636ccb0c",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "8d1862f06d5f1ce1b4ea81c6ec240db1d6afdc0f9263b07e89c41bb70f414b2c",
+    "audit_sha256": "90c5067f4b8cc0c2ee753ed04507cc56bcd24d26969d6b77d50e6fa6533ac850"
+   }
+  },
+  {
+   "id": "direct-fb440c7a43734d7d8601534c",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 15651..15804 sha256 c8186c6fa0c7ecf0d3a7ba51db0b41c6b210f0ec22af8e5c8d33f01b49aa15f1"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): $\\A_4^3$ = probability vectors that are common diagonals,\n-- in a fixed orthonormal basis, of 3 density matrices with pairwise orthogonal supports\n-- (Definition 1 of KCPZ). For positive semidefinite matrices, orthogonal supports is\n-- equivalent to $\\rho_i\\rho_j=0$.\ndef InA43 (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin 3 → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Corollary 9: $p_t=(1-3t,1+t,1+t,1+t)/4\\notin\\A_4^3$ for $-1/9\\le t<0$, and\n-- $p_0=(1,1,1,1)/4\\in\\A_4^3$.\ndef wishpool_target_prop : Prop :=\n  (∀ t : ℝ, -1 / 9 ≤ t → t < 0 →\n    ¬ InA43 ![(1 - 3 * t) / 4, (1 + t) / 4, (1 + t) / 4, (1 + t) / 4]) ∧\n  InA43 ![1 / 4, 1 / 4, 1 / 4, 1 / 4]\n",
+   "target_sha256": "c06b834fba53208b5e0b0413bf94b87c67a45ac27fecd47349c53024353fa131",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c06b834fba53208b5e0b0413bf94b87c67a45ac27fecd47349c53024353fa131",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:44:54.405015715Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathcal A_4^3$ as in c1 (arbitrary density matrices, not only pure).",
+     "domains": "$t\\in\\mathbb R$.",
+     "quantifiers": "For all $t$ with $-1/9\\le t<0$: $p_t\\notin\\mathcal A_4^3$; and $p_0\\in\\mathcal A_4^3$.",
+     "assumptions": "$-1/9\\le t<0$.",
+     "conclusions": "$p_t=((1-3t)/4,(1+t)/4,(1+t)/4,(1+t)/4)\\notin\\mathcal A_4^3$ for $-1/9\\le t<0$, and $(1/4,1/4,1/4,1/4)\\in\\mathcal A_4^3$.",
+     "boundaries": "$t=-1/9$ included (then $p_t=(1/3,2/9,2/9,2/9)$); $t=0$ excluded from the exclusion and shown to be in $\\mathcal A_4^3$, correcting the interval printed after Eq. (C37) of KCPZ.",
+     "nonvacuity": "The interval $[-1/9,0)$ is nonempty; e.g. $t=-1/18$.",
+     "why_useful": "Extends the pure-state radial exclusion of Bengtsson et al. to arbitrary density matrices and corrects the endpoint of the exclusion interval in Korzekwa et al. (2019).",
+     "prerequisites": "Bengtsson et al. (2005), Section 4, Eqs. (35)–(38) and the lemma in its Appendix C (no solution for $L>1$); Proposition 8 (pure witnesses); Fourier matrix columns for $t=0$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Radial exclusion on $[-1/9,0)$ and membership of the centre",
+     "statement": "For $-1/9\\le t<0$, the probability vector $p_t=\\big(\\tfrac{1-3t}{4},\\tfrac{1+t}{4},\\tfrac{1+t}{4},\\tfrac{1+t}{4}\\big)$ does not belong to $\\mathcal A_4^3$, where $\\mathcal A_4^3$ allows arbitrary (not only pure) density matrices. The endpoint $p_0=(1/4,1/4,1/4,1/4)$ does belong to $\\mathcal A_4^3$.",
+     "motivation": "It extends the pure-state radial exclusion of Bengtsson et al. to arbitrary density matrices and corrects the endpoint of the exclusion interval printed in Korzekwa et al.",
+     "credit": "Pure-state exclusion: Bengtsson, Ericsson, Kuś, Tadej and Życzkowski (2005). The radial exclusion is stated in Korzekwa, Czachórski, Puchała and Życzkowski (2019), Appendix C.2. The extension to mixed states and the endpoint correction are by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Pure witnesses (Proposition 8) reduce the mixed-state case to the pure-state case, where the exclusion follows from Bengtsson et al., Section 4, Eqs. (35)–(38), and the lemma in their Appendix C (no solution for $L>1$). Membership of $p_0$ comes from the columns of the Fourier matrix. This shows that $t=0$ must be removed from the interval printed after Eq. (C37) of Korzekwa et al."
+    },
+    "zh": {
+     "title": "$[-1/9,0)$ 上的径向排除与中心点的成员性",
+     "statement": "当 $-1/9\\le t<0$ 时,概率向量 $p_t=\\big(\\tfrac{1-3t}{4},\\tfrac{1+t}{4},\\tfrac{1+t}{4},\\tfrac{1+t}{4}\\big)$ 不属于 $\\mathcal A_4^3$,其中 $\\mathcal A_4^3$ 允许任意(不仅是纯)密度矩阵。端点 $p_0=(1/4,1/4,1/4,1/4)$ 属于 $\\mathcal A_4^3$。",
+     "motivation": "它把 Bengtsson 等人的纯态径向排除推广到任意密度矩阵,并更正了 Korzekwa 等人所给排除区间的端点。",
+     "credit": "纯态排除:Bengtsson、Ericsson、Kuś、Tadej 和 Życzkowski(2005)。径向排除见 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)附录 C.2。向混合态的推广及端点更正由 Haobo Ma 和 Wenlin Zhang 给出。",
+     "contribution": "利用纯态见证(命题 8)把混合态情形归约为纯态情形,后者由 Bengtsson 等人第 4 节式 (35)–(38) 及其附录 C 中的引理($L>1$ 时无解)得出。$p_0$ 的成员性来自 Fourier 矩阵的列。这表明 $t=0$ 必须从 Korzekwa 等人式 (C37) 之后所给的区间中去掉。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It rests on the pure-witness reduction and on external results of Bengtsson et al.",
+     "zh": "它依赖于纯态见证的归约以及 Bengtsson 等人的外部结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-00ddbe5b7ece6da7909272cf"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The vector ![(1-3t)/4, (1+t)/4, (1+t)/4, (1+t)/4] is p_t, and the range -1/9 ≤ t < 0 is the source's half-open interval: t = -1/9 is included (the face point (1/3, 2/9, 2/9, 2/9)) and t = 0 is excluded. The first conjunct is a mixed-state non-membership statement, as the corollary claims through Proposition 8. The second conjunct, `InA43 ![1/4,1/4,1/4,1/4]`, is the endpoint inclusion that corrects KCPZ's interval."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "8aef3025025b684e7ef13e10debfbcc1648387c005fae6d4b06de959971f7e63",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "49c440d81fe71561bab1f7e40c6ded1d7a169efd006d35819a4a43191979eaf3",
+    "audit_sha256": "3997d3a7195a184cbcaf01803434982dcfdab9b52a21c98afa9c2f572b3ada82"
+   }
+  },
+  {
+   "id": "direct-12a9e841d6dcfdb413a7023c",
+   "candidate": "c9",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "556c07f2cb095cf94ab57dda99c9bc24b60580a432fa198a82dbf33e9c00c7a1",
+    "bytes": 24046,
+    "locator": "quote_1: bytes 11735..11903 sha256 636399c89df8e74cf318ef5d1fdbad8a11d9794de20d46c7df568f2134438b2e; quote_2: bytes 12224..12393 sha256 29dd6baaaef9313784162b15160d5e0541917f231268e6ea95af51aa9d9d2001"
+   },
+   "lean": "import Mathlib\n\nopen scoped ComplexOrder\n\n-- Source (note.tex, Sec. 1): common diagonal, in a fixed orthonormal basis, of M density\n-- matrices with pairwise orthogonal supports (Definition 1 of KCPZ), here in dimension 4.\n-- For positive semidefinite matrices, orthogonal supports is equivalent to $\\rho_i\\rho_j=0$.\ndef InA4M (M : ℕ) (p : Fin 4 → ℝ) : Prop :=\n  ∃ ρ : Fin M → Matrix (Fin 4) (Fin 4) ℂ,\n    (∀ j, (ρ j).PosSemidef) ∧ (∀ j, (ρ j).trace = 1) ∧\n    (∀ i j, i ≠ j → ρ i * ρ j = 0) ∧ (∀ j k, ρ j k k = (p k : ℂ))\n\n-- Corollary 6 (state-capacity part): for either explicit diagonal (Eq. (point) with r = √5,\n-- and p_* = (1/6,1/4,7/24,7/24)), the largest number of perfectly distinguishable states\n-- (density matrices with pairwise orthogonal supports) with that diagonal is exactly three.\ndef wishpool_target_prop : Prop :=\n  let r : ℝ := Real.sqrt 5\n  let p₁ : Fin 4 → ℝ := ![(5 - r) / 10, (5 - r) / 20, (5 - r) / 10, (r - 1) / 4]\n  let p₂ : Fin 4 → ℝ := ![1 / 6, 1 / 4, 7 / 24, 7 / 24]\n  (InA4M 3 p₁ ∧ ∀ M : ℕ, 4 ≤ M → ¬ InA4M M p₁) ∧\n  (InA4M 3 p₂ ∧ ∀ M : ℕ, 4 ≤ M → ¬ InA4M M p₂)\n",
+   "target_sha256": "250c95425cb24e2dc8addadb0664f821ff5355363305dc854a069b39e89ad477",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "250c95425cb24e2dc8addadb0664f821ff5355363305dc854a069b39e89ad477",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:46:59.714753569Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Perfectly distinguishable states = density matrices (PSD, trace one, $4\\times4$ complex) with pairwise orthogonal supports, equivalently $\\rho_i\\rho_j=0$ for $i\\ne j$ (KCPZ Definition 1, as recalled in the note). 'With that diagonal' means every $\\rho_j$ has diagonal $p$ in the fixed basis. The two explicit diagonals are $p_1=(\\alpha,\\beta,\\alpha,\\gamma)$ of Eq. (point) with $r=\\sqrt5$, and $p_*=(1/6,1/4,7/24,7/24)$ of Corollary 5.",
+     "domains": "$M\\in\\mathbb N$; density matrices in $M_4(\\mathbb C)$; $p_1,p_*\\in\\mathbb R^4$ fixed.",
+     "quantifiers": "For each $p\\in\\{p_1,p_*\\}$: there exist three such matrices with diagonal $p$, and for every $M\\ge4$ there do not exist $M$ such matrices with diagonal $p$.",
+     "assumptions": "None (explicit points).",
+     "conclusions": "The maximal number of pairwise orthogonal-support density matrices sharing diagonal $p$ is exactly $3$, for both $p_1$ and $p_*$.",
+     "boundaries": "$M=3$ attained; all $M\\ge4$ excluded (four already impossible; more is impossible a fortiori, since a subfamily would give four).",
+     "nonvacuity": "Existence of three is the nontrivial content of Theorem 1 / Corollary 5 (explicit pure witnesses in the source); the non-existence part is non-trivial since the uniform diagonal $(1/4,\\dots)$ does admit four (Fourier vectors).",
+     "why_useful": "Pins down the exact state capacity of the counterexample diagonals, used in the channel-distinguishability instances of Corollary 6.",
+     "prerequisites": "Theorem 1 and Corollary 5 (membership in $\\mathcal A_4^3$); rank counting: four orthogonal-support density matrices in dimension four are rank one and sum to the identity."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact state capacity three for the two explicit counterexample diagonals",
+     "statement": "Let $p_1=(\\alpha,\\beta,\\alpha,\\gamma)$ with $r=\\sqrt5$, $\\alpha=(5-r)/10$, $\\beta=(5-r)/20$, $\\gamma=(r-1)/4$, and $p_*=(1/6,1/4,7/24,7/24)$. For each $p\\in\\{p_1,p_*\\}$, there exist three $4\\times4$ density matrices with pairwise orthogonal supports (equivalently $\\rho_i\\rho_j=0$ for $i\\ne j$), each with diagonal $p$ in the fixed basis. For no $M\\ge4$ do there exist $M$ such matrices. So the largest number of perfectly distinguishable states with diagonal $p$ is exactly three.",
+     "motivation": "It determines exactly how many perfectly distinguishable states these counterexample diagonals support. The note uses this in the channel-distinguishability instances of its Corollary 6.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), using the framework of Korzekwa, Czachórski, Puchała and Życzkowski (2019).",
+     "contribution": "Existence of three states is the membership of $p_1$ and $p_*$ in $\\mathcal A_4^3$ from Theorem 1 and Corollary 5. For non-existence of four, orthogonal-support density matrices in dimension four would all be rank one and sum to the identity, forcing $4p_k=1$ for all $k$, which neither diagonal satisfies. Larger $M$ is excluded because a subfamily would give four. The channel-distinguishability part of the note's claim is not part of this target."
+    },
+    "zh": {
+     "title": "两个显式反例对角线的态容量恰为三",
+     "statement": "设 $p_1=(\\alpha,\\beta,\\alpha,\\gamma)$,其中 $r=\\sqrt5$,$\\alpha=(5-r)/10$,$\\beta=(5-r)/20$,$\\gamma=(r-1)/4$,并设 $p_*=(1/6,1/4,7/24,7/24)$。对每个 $p\\in\\{p_1,p_*\\}$,存在三个两两支撑正交(等价于 $i\\ne j$ 时 $\\rho_i\\rho_j=0$)的 $4\\times4$ 密度矩阵,每个在固定基下的对角线都为 $p$。对任何 $M\\ge4$,不存在 $M$ 个这样的矩阵。因此对角线为 $p$ 的可完美区分态的最大个数恰为三。",
+     "motivation": "它精确确定这些反例对角线能支持多少个可完美区分的态。本文在推论 6 的信道区分实例中使用了这一点。",
+     "credit": "Haobo Ma 和 Wenlin Zhang(本文),使用了 Korzekwa、Czachórski、Puchała 和 Życzkowski(2019)的框架。",
+     "contribution": "三个态的存在性即定理 1 与推论 5 中 $p_1$、$p_*$ 属于 $\\mathcal A_4^3$。四个态不存在:四维中支撑正交的密度矩阵都必为秩一且和为单位阵,这迫使对所有 $k$ 有 $4p_k=1$,而两个对角线都不满足。更大的 $M$ 被排除,因为其子族会给出四个。本文该论断中关于信道区分的部分不在此目标之内。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Membership is inherited from the counterexamples and the upper bound is a short rank-counting argument.",
+     "zh": "成员性由反例继承,上界只是简短的秩计数论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-4314b075b0c91dd8d86a13f8"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-8d2afad2ed2775ef55cdd673"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "InA4M generalizes the InA43 encoding to M matrices, with Fin M, PSD, trace one, pairwise zero products and common diagonal p. 'Largest number is exactly three' is encoded as `InA4M 3 p ∧ ∀ M ≥ 4, ¬ InA4M M p` for both p₁ (the √5 point, identical to Eq. (point)) and p₂ = p_*, which is exactly the maximality claim. The statement is true by the source's rank count: four orthogonal-support density matrices in dimension 4 are rank one and sum to the identity, so 4p_k = 1. The non-existence part is not trivial, because the uniform vector does admit four."
+   },
+   "provenance": {
+    "whole_key": "e8521c2582d8912626b7caca735e76bebadea0f552dbcdbc7611e0aeb9b16996",
+    "child_key": "1c4dcb412500427e30b8ca1c40fe8f6a2e994fe2e32bf37448d3ecde771c63c8",
+    "whole_proposal_sha256": "469822d79e31a0c6dba5f91e2f88f2094bb251b3d2d29c723e5de9048fd6df7e",
+    "whole_audit_sha256": "b462442d07783ff830a36dc6c01476d5225bed2eb30d9d5e4c0acc641504508f",
+    "proposal_sha256": "958a7d574fcca1dcb4019fc5aaa9b39159f1c2d77fa3a39441b35dfca8fc1962",
+    "audit_sha256": "627ca4efce691d8eb3a660a59a66fa4098a96c0ce75c983930e04f505a190aac"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

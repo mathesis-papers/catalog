@@ -1,0 +1,541 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "kang-jager-2026-universal-permutative-lift-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.23885964-a-negative-answer-to-kang-jager-s-question-1-10-on-permutative-lifts",
+  "revision": "5a3d547e494d91c1a79c3d0e2dbcb5d45a693a1f",
+  "tree": "fa3431ea82b0484139001ccc9839d8b38969bdaa"
+ },
+ "archive_sha256": "d72a96ff874e970cc96ada12c1d20bd30a456dfa7105c8b31e1e65da9b790266",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.23885964\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.23885965\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 12194, \"sha256\": \"d72a96ff874e970cc96ada12c1d20bd30a456dfa7105c8b31e1e65da9b790266\", \"url\": \"/api/v1/collected-papers/kang-jager-2026-universal-permutative-lift-refutation/files/source?version=2\"}, \"work\": \"kang-jager-2026-universal-permutative-lift-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-3cecd1486fa4ad0f4f921c36",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 2746..3149 sha256 c6fc3b3625cf7037df64bb4919b7d18ace18f926dc42adf17df0e9e2d00c5453"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory Filter\n\n/-- The left shift on `A^ℤ`, `A = {0,1}`: `(S y)_i = y_{i+1}` (source, Section 1). -/\ndef klShift (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + 1)\n\n/-- The `k`-th power of the shift, `(S^k y)_i = y_{i+k}`, for `k ∈ ℤ`. -/\ndef klShiftBy (k : ℤ) (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + k)\n\n/-- Subshift: a nonempty closed shift-invariant set (source, Section 1). -/\ndef KLIsSubshift (Y : Set (ℤ → Fin 2)) : Prop :=\n  Y.Nonempty ∧ IsClosed Y ∧ ∀ y, y ∈ Y ↔ klShift y ∈ Y\n\n/-- Minimal subshift: every (two-sided) orbit is dense (source, Section 1). -/\ndef KLIsMinimal (Y : Set (ℤ → Fin 2)) : Prop :=\n  KLIsSubshift Y ∧ ∀ y ∈ Y, Y ⊆ closure (Set.range fun k : ℤ => klShiftBy k y)\n\n/-- `μ` is a shift-invariant Borel probability measure carried by `Y`. -/\ndef KLIsInvProb (Y : Set (ℤ → Fin 2)) (μ : Measure (ℤ → Fin 2)) : Prop :=\n  IsProbabilityMeasure μ ∧ μ Yᶜ = 0 ∧ MeasurePreserving klShift μ μ\n\n/-- Strictly ergodic: minimal with a unique invariant Borel probability (source, Section 1). -/\ndef KLIsStrictlyErgodic (Y : Set (ℤ → Fin 2)) : Prop :=\n  KLIsMinimal Y ∧ ∃! μ : Measure (ℤ → Fin 2), KLIsInvProb Y μ\n\n/-- Aperiodic: no point of `Y` is periodic. -/\ndef KLIsAperiodic (Y : Set (ℤ → Fin 2)) : Prop :=\n  ∀ y ∈ Y, ∀ p : ℤ, 0 < p → ∃ i : ℤ, y (i + p) ≠ y i\n\n/-- `i ∈ Per(y,p)`: the symbol at `i` is unchanged by every translate by `p`. -/\ndef KLInPer (y : ℤ → Fin 2) (p : ℕ) (i : ℤ) : Prop :=\n  ∀ k : ℤ, y (i + k * (p : ℤ)) = y i\n\n/-- Toeplitz point: every coordinate is periodic for some positive period. -/\ndef KLIsToeplitzPoint (y : ℤ → Fin 2) : Prop :=\n  ∀ i : ℤ, ∃ p : ℕ, 0 < p ∧ KLInPer y p i\n\n/-- `q` is a period of the colored skeleton `s_p` (equal to `y` on `Per(y,p)`, holes elsewhere):\ntranslation by `q` preserves the hole set and the symbols on non-hole coordinates. -/\ndef KLSkelPeriod (y : ℤ → Fin 2) (p q : ℕ) : Prop :=\n  ∀ i : ℤ, (KLInPer y p i ↔ KLInPer y p (i + q)) ∧ (KLInPer y p i → y (i + q) = y i)\n\n/-- Essential period: `p > 0` and `p` is the least positive period of the skeleton `s_p`. -/\ndef KLIsEssentialPeriod (y : ℤ → Fin 2) (p : ℕ) : Prop :=\n  0 < p ∧ ∀ q : ℕ, 0 < q → q < p → ¬ KLSkelPeriod y p q\n\n/-- Density `|Per(y,p) ∩ [0,p)| / p` of the `p`-skeleton. -/\nnoncomputable def klSkelDensity (y : ℤ → Fin 2) (p : ℕ) : ℝ :=\n  (({j : ℕ | j < p ∧ KLInPer y p (j : ℤ)}.ncard : ℕ) : ℝ) / (p : ℝ)\n\n/-- Regular Toeplitz point: a period structure (strictly increasing divisibility chain of\nessential periods whose skeletons cover every coordinate) along which the skeleton densities\ntend to one (source, proof of Lemma 4). -/\ndef KLIsRegularToeplitzPoint (y : ℤ → Fin 2) : Prop :=\n  KLIsToeplitzPoint y ∧\n  ∃ P : ℕ → ℕ, StrictMono P ∧ (∀ n, KLIsEssentialPeriod y (P n)) ∧\n    (∀ n, P n ∣ P (n + 1)) ∧ (∀ i : ℤ, ∃ n, KLInPer y (P n) i) ∧\n    Tendsto (fun n => klSkelDensity y (P n)) atTop (nhds 1)\n\n/-- Regular Toeplitz subshift: the orbit closure of a non-periodic regular Toeplitz point. -/\ndef KLIsRegularToeplitzSubshift (Y : Set (ℤ → Fin 2)) : Prop :=\n  ∃ y : ℤ → Fin 2, KLIsRegularToeplitzPoint y ∧\n    (∀ p : ℤ, 0 < p → ∃ i : ℤ, y (i + p) ≠ y i) ∧\n    Y = closure (Set.range fun k : ℤ => klShiftBy k y)\n\n/-- Permutative (bipermutative) block map `h : A^ℓ → A` with `ℓ = k + 2`: bijective in each\nendpoint when the other letters are fixed (source, Section 1). -/\ndef KLIsPermutative {k : ℕ} (h : (Fin (k + 2) → Fin 2) → Fin 2) : Prop :=\n  (∀ w : Fin (k + 1) → Fin 2,\n      Function.Bijective fun a : Fin 2 => h (Fin.cons (α := fun _ => Fin 2) a w)) ∧\n  (∀ w : Fin (k + 1) → Fin 2,\n      Function.Bijective fun a : Fin 2 => h (Fin.snoc (α := fun _ => Fin 2) w a))\n\n/-- Sliding block map `(η_h x)_i = h(x_i, …, x_{i+ℓ-1})`. -/\ndef klSliding {k : ℕ} (h : (Fin (k + 2) → Fin 2) → Fin 2) (x : ℤ → Fin 2) : ℤ → Fin 2 :=\n  fun i => h (fun j => x (i + (j : ℕ)))\n\n/-- Theorem 1: one aperiodic regular Toeplitz strictly ergodic binary subshift `Y` such that,\nfor every `ℓ = k + 2 ≥ 2` and every permutative `h`, the entire lift `η_h⁻¹(Y)` is conjugate\nover `Y` to `Y × A^{ℓ-1}` with `S × id`. -/\ndef wishpool_target_prop : Prop :=\n  ∃ Y : Set (ℤ → Fin 2),\n    KLIsSubshift Y ∧ KLIsAperiodic Y ∧ KLIsRegularToeplitzSubshift Y ∧ KLIsStrictlyErgodic Y ∧\n    ∀ k : ℕ, ∀ h : (Fin (k + 2) → Fin 2) → Fin 2, KLIsPermutative h →\n      ∃ Θ : (klSliding h ⁻¹' Y) ≃ₜ (Y × (Fin (k + 1) → Fin 2)),\n        (∀ x : klSliding h ⁻¹' Y, ((Θ x).1 : ℤ → Fin 2) = klSliding h x) ∧\n        (∀ x x' : klSliding h ⁻¹' Y, (x' : ℤ → Fin 2) = klShift x →\n          ((Θ x').1 : ℤ → Fin 2) = klShift ((Θ x).1 : ℤ → Fin 2) ∧ (Θ x').2 = (Θ x).2) ∧\n        ¬ KLIsMinimal (klSliding h ⁻¹' Y)\n",
+   "target_sha256": "7dcfdd25253c2bdd09e0acf4a9777ab6db3be925e895404f98b1246a6ec7853b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7dcfdd25253c2bdd09e0acf4a9777ab6db3be925e895404f98b1246a6ec7853b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:28:39.390323512Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A=\\{0,1\\}$, $(Sy)_i=y_{i+1}$ on $A^{\\mathbb Z}$ (product topology). Subshift: nonempty closed shift-invariant set. Minimal: every orbit is dense. Strictly ergodic: minimal with a unique shift-invariant Borel probability. Aperiodic: no point $y\\in Y$ with $S^py=y$, $p>0$. $\\Per(y,p)=\\{i:\\ y_{i+kp}=y_i\\ \\forall k\\in\\mathbb Z\\}$; $y$ is Toeplitz if every coordinate lies in some $\\Per(y,p)$, $p>0$. The skeleton $s_p$ equals $y$ on $\\Per(y,p)$ and is a hole elsewhere; $p$ is an essential period if it is the least positive period of $s_p$. Regular: there is a period structure (strictly increasing divisibility chain of essential periods whose skeletons cover every coordinate) along which the densities $|\\Per(y,p)\\cap[0,p)|/p$ tend to one. A regular Toeplitz subshift is the orbit closure of a non-periodic regular Toeplitz point. $h:A^\\ell\\to A$ is permutative if it is bijective in each endpoint when the other letters are fixed; $(\\eta_hx)_i=h(x_i,\\dots,x_{i+\\ell-1})$.",
+     "domains": "$Y\\subseteq A^{\\mathbb Z}$; $\\ell\\in\\mathbb N$, $\\ell\\ge2$; $h:A^\\ell\\to A$; $\\Theta_h$ a homeomorphism from the subspace $\\eta_h^{-1}(Y)$ to $Y\\times A^{\\ell-1}$ ($A^{\\ell-1}$ discrete).",
+     "quantifiers": "There exists $Y$ such that for all $\\ell\\ge2$ and all permutative $h$ of length $\\ell$ there exists $\\Theta_h$ (the base is chosen before the length and the code).",
+     "assumptions": "Only that $h$ is permutative of length $\\ell\\ge2$.",
+     "conclusions": "$Y$ is a subshift, aperiodic, a regular Toeplitz subshift, strictly ergodic; and for each such $h$ there is a homeomorphism $\\Theta_h:\\eta_h^{-1}(Y)\\to Y\\times A^{\\ell-1}$ with first coordinate $\\eta_h$ and $\\Theta_h\\circ S=(S\\times\\id)\\circ\\Theta_h$; in particular $\\eta_h^{-1}(Y)$ is not minimal.",
+     "boundaries": "$\\ell=2$ included (then $A^{\\ell-1}$ has 2 points). $\\ell=1$ excluded.",
+     "nonvacuity": "Permutative codes exist for every $\\ell\\ge2$, e.g. $h(x_0,\\dots,x_{\\ell-1})=x_0+x_{\\ell-1}\\bmod 2$; the source treats all binary permutative rules of lengths 2 to 5 in its checker. The existential is witnessed by the explicit $Y$ of Section 2.",
+     "why_useful": "Answers Kang–Jäger's Question 1.10 negatively in all its variants (minimal / strictly ergodic, with or without Toeplitz): the source places the existential choice of the base before both the length and the code, strengthening KJ Theorem 1.9(b), Proposition 6.12 and Theorem 6.11.",
+     "prerequisites": "Lemmas 2–5 of the note (recognizability, minimality, regular Toeplitz, unique ergodicity); the coboundary identity $c(Sy)=\\pi_{y_0}c(y)$ from $P(U_n)=P(V_n)=1$ for $n\\ge|Q|$; the finite skew-product description of permutative lifts [KJ, Proposition 1.1, Theorem 1.3], going back to Hedlund."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "One regular Toeplitz strictly ergodic base whose every permutative lift is a trivial product",
+     "statement": "Let $A=\\{0,1\\}$ and $(Sy)_i=y_{i+1}$ on $A^{\\mathbb Z}$ (product topology). A block code $h:A^\\ell\\to A$ is permutative if it is bijective in its first and in its last argument when the other letters are fixed, and $(\\eta_hx)_i=h(x_i,\\dots,x_{i+\\ell-1})$. There exists a subshift $Y\\subset A^{\\mathbb Z}$ that is aperiodic, regular Toeplitz (the orbit closure of a non-periodic Toeplitz point whose skeleton densities along a period structure of essential periods tend to one) and strictly ergodic (minimal with a unique invariant Borel probability), such that for every $\\ell\\ge2$ and every permutative $h:A^\\ell\\to A$ there is a homeomorphism $\\Theta_h:\\eta_h^{-1}(Y)\\to Y\\times A^{\\ell-1}$ (with $A^{\\ell-1}$ discrete) whose first coordinate is $\\eta_h$ and which satisfies $\\Theta_h\\circ S=(S\\times\\mathrm{id})\\circ\\Theta_h$. In particular $\\eta_h^{-1}(Y)$ is not minimal. The base $Y$ is chosen before $\\ell$ and $h$; $\\ell=2$ is included.",
+     "motivation": "Kang and Jäger described permutative lifts as finite skew products over the base. Their Question 1.10 asks whether every minimal or strictly ergodic (possibly Toeplitz) binary subshift admits a permutative block code of length at least two whose entire lift is again minimal or strictly ergodic. A single base that defeats all lengths and all codes at once answers every variant negatively.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It answers Question 1.10 of Kang–Jäger. It uses their skew-product description of permutative lifts [KJ, Prop. 1.1, Thm. 1.3], which goes back to Hedlund, and the idea of cobounding maps as minimality obstructions from Berthé et al. [Def. 7.3, Prop. 7.4, Thm. 7.5].",
+     "contribution": "The base is built from recognizable equal-length words $U_n,V_n$ with factorial repetition counts $m_n=(n+1)!$. These counts make every finite permutation cocycle a coboundary, with the identity $c(Sy)=\\pi_{y_0}c(y)$ for large $n$. This trivializes the skew product and gives $\\Theta_h$. The words differ on a proportion $3^{-n}$ of columns, which keeps $Y$ regular Toeplitz and uniquely ergodic. The proof combines the lemmas on recognizability, minimality, regular Toeplitz structure and unique ergodicity."
+    },
+    "zh": {
+     "title": "一个正则 Toeplitz 严格遍历基，其每个置换型提升都是平凡乘积",
+     "statement": "设 $A=\\{0,1\\}$，在 $A^{\\mathbb Z}$（乘积拓扑）上 $(Sy)_i=y_{i+1}$。块码 $h:A^\\ell\\to A$ 称为置换型的，若固定其余字母时它对第一个变量和最后一个变量都是双射；$(\\eta_hx)_i=h(x_i,\\dots,x_{i+\\ell-1})$。存在子移位 $Y\\subset A^{\\mathbb Z}$，它是非周期的、正则 Toeplitz 的（即某个非周期 Toeplitz 点的轨道闭包，其骨架密度沿一个由本质周期构成的周期结构趋于 1），且是严格遍历的（极小且只有唯一的不变 Borel 概率测度），使得对每个 $\\ell\\ge2$ 和每个置换型 $h:A^\\ell\\to A$，存在同胚 $\\Theta_h:\\eta_h^{-1}(Y)\\to Y\\times A^{\\ell-1}$（$A^{\\ell-1}$ 取离散拓扑），其第一个坐标为 $\\eta_h$，并且 $\\Theta_h\\circ S=(S\\times\\mathrm{id})\\circ\\Theta_h$。特别地，$\\eta_h^{-1}(Y)$ 不是极小的。基 $Y$ 先于 $\\ell$ 和 $h$ 选取；$\\ell=2$ 的情形包含在内。",
+     "motivation": "Kang 与 Jäger 把置换型提升刻画为基上的有限斜积。他们的问题 1.10 问：是否每个极小或严格遍历（可为 Toeplitz）的二元子移位都存在长度至少为 2 的置换型块码，使其整个提升仍是极小或严格遍历的。一个同时击败所有长度和所有码的基，对该问题的所有变体都给出否定回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文）。它回答了 Kang–Jäger 的问题 1.10。证明使用了他们对置换型提升的斜积描述 [KJ, Prop. 1.1, Thm. 1.3]（可追溯到 Hedlund），以及 Berthé 等人 [Def. 7.3, Prop. 7.4, Thm. 7.5] 中把上边缘映射作为极小性障碍的思想。",
+     "contribution": "基由可识别的等长词 $U_n,V_n$ 构造，重复次数取阶乘 $m_n=(n+1)!$。这些次数使每个有限置换上循环都是上边缘，对充分大的 $n$ 有恒等式 $c(Sy)=\\pi_{y_0}c(y)$，从而斜积被平凡化并得到 $\\Theta_h$。两个词在比例为 $3^{-n}$ 的列上不同，这保证 $Y$ 是正则 Toeplitz 且唯一遍历的。证明综合了可识别性、极小性、正则 Toeplitz 结构和唯一遍历性这几个引理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the main theorem and it needs every other lemma together with the skew-product machinery of Kang–Jäger.",
+     "zh": "这是主定理，需要其余所有引理以及 Kang–Jäger 的斜积工具。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9ba883b418847d42c7ac46a6"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a89e52ce99f917bd059caec1"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-e9105623be3afa0345147eb0"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-afc7d0d29b99b267e3256064"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean proposition places `∃ Y` before `∀ k h`, matching the source's 'There is ... Y ... For every ℓ≥2 and every permutative h', with ℓ = k+2 encoding ℓ ≥ 2 and A^{ℓ-1} = Fin (k+1) → Fin 2. The definitions are the ones the source uses: the shift `(S y)_i = y_{i+1}`; subshift as a nonempty closed shift-invariant set; minimality as every two-sided orbit being dense; strict ergodicity as minimality plus `∃!` invariant probability carried by Y; aperiodicity; regular Toeplitz as the orbit closure of a non-periodic Toeplitz point with a period structure of essential periods whose densities tend to 1 (exactly as in Lemma 4's proof); permutativity via `Fin.cons`/`Fin.snoc` bijectivity at the two endpoints; and `η_h` via `h (fun j => x (i + j))`. The homeomorphism Θ between the subtype `klSliding h ⁻¹' Y` and `Y × (Fin (k+1) → Fin 2)` has first coordinate η_h, and the pointwise conjugacy condition (for x' = Sx) is equivalent to `Θ ∘ S = (S × id) ∘ Θ` because the lift is shift-invariant. The 'in particular' nonminimality is included as a conjunct. No hypothesis was added or dropped, and the statement is not vacuous (for example, `x_0 + x_{ℓ-1} mod 2` is permutative)."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "808a30524c4b7919a9b1a4f5a3491f22c2eb50a3f3addde0c658a6c8f4c7ac24",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "cfb7ccf37216cfe80094bb237e9816da7a73d6676f83906b8bca540421b523f9",
+    "audit_sha256": "8e9ae29c049956e65a2f2e2d7018ddf92d6ccacf88e7edae4fb444b5e1ad2d57"
+   }
+  },
+  {
+   "id": "direct-9ba883b418847d42c7ac46a6",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 4738..4949 sha256 196e87cd8cbcf08277a8737fd0c37c024795ddff636d2e4ad67787cb67335dab; quote_2: bytes 4159..4336 sha256 7d3a21cad9dcb11b53b43cba492689e3a54b1c85c68cc753d06f5effa41932ed; quote_3: bytes 4388..4521 sha256 156e381f98c8c5a1cec06b3173473ace35f380f94138e68c85b90f8ba2756967"
+   },
+   "lean": "import Mathlib\n\n/-- `m_n = (n+1)!` (source, Section 2). -/\ndef klM (n : ℕ) : ℕ := (n + 1).factorial\n\n/-- The pair `(U_n, V_n)`: `U_0 = 0`, `V_0 = 1`, `U_{n+1} = U_n^{2m_n} V_n^{m_n}`,\n`V_{n+1} = U_n^{m_n} V_n^{2m_n}` (source, equation (1)). -/\ndef klWords : ℕ → List (Fin 2) × List (Fin 2)\n  | 0 => ([0], [1])\n  | n + 1 =>\n    ((List.replicate (2 * klM n) (klWords n).1).flatten ++\n        (List.replicate (klM n) (klWords n).2).flatten,\n      (List.replicate (klM n) (klWords n).1).flatten ++\n        (List.replicate (2 * klM n) (klWords n).2).flatten)\n\n/-- `U_n`. -/\ndef klU (n : ℕ) : List (Fin 2) := (klWords n).1\n\n/-- `V_n`. -/\ndef klV (n : ℕ) : List (Fin 2) := (klWords n).2\n\n/-- The common length `H_n` (`H_0 = 1`, `H_{n+1} = 3 m_n H_n`). -/\ndef klH (n : ℕ) : ℕ := (klU n).length\n\n/-- Letter `j` of the `n`-tile of type `b` (`false` = `U_n`, `true` = `V_n`). -/\ndef klTileLetter (n : ℕ) (b : Bool) (j : ℕ) : Fin 2 :=\n  (if b then klV n else klU n).getD j 0\n\n/-- The bi-infinite concatenation of `n`-tiles with type sequence `t : ℤ → Bool`, placed so that\nthe origin sits at position `θ` of tile number `0`; tile `k` occupies `[k H_n - θ, (k+1) H_n - θ)`. -/\ndef klConcat (n θ : ℕ) (t : ℤ → Bool) : ℤ → Fin 2 := fun i =>\n  klTileLetter n (t ((i + θ) / (klH n : ℤ))) (((i + θ) % (klH n : ℤ)).toNat)\n\n/-- `Y_n`: all bi-infinite concatenations of `U_n, V_n`, with every phase modulo `H_n`. -/\ndef klYn (n : ℕ) : Set (ℤ → Fin 2) :=\n  {y | ∃ θ : ℕ, θ < klH n ∧ ∃ t : ℤ → Bool, y = klConcat n θ t}\n\n/-- `Y = ⋂_n Y_n`. -/\ndef klY : Set (ℤ → Fin 2) := ⋂ n : ℕ, klYn n\n\n/-- Lemma 2 (recognizability). For every `n`:\n(a) every point of `Y_n` has a unique marked tiling (phase `θ < H_n` and type sequence);\n(b) the marked tiling depends continuously on the point;\n(c) on `Y`, the `(n+1)`-tiling refines into the `n`-tiling: phases are compatible and each\nparent tile of type `U_{n+1}` (resp. `V_{n+1}`) splits into `n`-tiles of types\n`0^{2m_n} 1^{m_n}` (resp. `0^{m_n} 1^{2m_n}`). -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ,\n    (∀ y ∈ klYn n, ∃! p : ℕ × (ℤ → Bool), p.1 < klH n ∧ y = klConcat n p.1 p.2) ∧\n    (∃ f : klYn n → ℕ × (ℤ → Bool), Continuous f ∧\n      ∀ y : klYn n, (f y).1 < klH n ∧ (y : ℤ → Fin 2) = klConcat n (f y).1 (f y).2) ∧\n    (∀ y ∈ klY, ∀ θ' : ℕ, ∀ t' : ℤ → Bool, ∀ θ : ℕ, ∀ t : ℤ → Bool,\n      θ' < klH (n + 1) → y = klConcat (n + 1) θ' t' → θ < klH n → y = klConcat n θ t →\n      θ = θ' % klH n ∧\n      ∀ k : ℤ, ∀ r : ℕ, r < 3 * klM n →\n        t (3 * (klM n : ℤ) * k - ((θ' / klH n : ℕ) : ℤ) + (r : ℤ)) =\n          (if t' k then decide (klM n ≤ r) else decide (2 * klM n ≤ r)))\n",
+   "target_sha256": "1c823752f78758eebc4eba03bd03fa5710be7fa0a8f00c33be6699926e397aab",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1c823752f78758eebc4eba03bd03fa5710be7fa0a8f00c33be6699926e397aab",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:28:54.250838987Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$U_0=0$, $V_0=1$, $m_n=(n+1)!$, $U_{n+1}=U_n^{2m_n}V_n^{m_n}$, $V_{n+1}=U_n^{m_n}V_n^{2m_n}$, common length $H_n$. $Y_n$ = all bi-infinite concatenations of $U_n,V_n$ with every phase modulo $H_n$; $Y=\\bigcap_n Y_n$. A marked tiling of a point of $Y_n$ is a phase $\\theta\\in[0,H_n)$ (position of the origin in its tile) together with a bi-infinite type sequence in $\\{U_n,V_n\\}$ whose concatenation is the point.",
+     "domains": "$n\\in\\mathbb N$; points $y\\in A^{\\mathbb Z}$; phases $\\theta\\in\\{0,\\dots,H_n-1\\}$; type sequences $t:\\mathbb Z\\to\\{U,V\\}$.",
+     "quantifiers": "For every $n$: for every $y\\in Y_n$ there is exactly one marked tiling; there is a continuous tiling map on $Y_n$; for every $y\\in Y$ the level-$(n+1)$ tiling refines into the level-$n$ tiling.",
+     "assumptions": "None beyond $y\\in Y_n$ (resp. $y\\in Y$ for refinement).",
+     "conclusions": "(a) uniqueness of the marked tiling of each point of $Y_n$; (b) the map $y\\mapsto(\\theta,t)$ is continuous on $Y_n$; (c) on $Y$, the $n$-tiling is obtained by splitting each $(n+1)$-tile: $\\theta_n=\\theta_{n+1}\\bmod H_n$ and an $(n+1)$-tile of type $U_{n+1}$ (resp. $V_{n+1}$) splits into $n$-tiles of types $U^{2m_n}V^{m_n}$ (resp. $U^{m_n}V^{2m_n}$).",
+     "boundaries": "$n=0$ included ($Y_0=A^{\\mathbb Z}$, $H_0=1$, trivial tiling).",
+     "nonvacuity": "$Y_n$ is nonempty (any type sequence gives a point) and $Y\\neq\\varnothing$ by compactness and $Y_{n+1}\\subseteq Y_n$ (source, Section 2).",
+     "why_useful": "Gives the continuous phase maps $\\theta_n$ with $\\theta_n(Sy)=\\theta_n(y)+1$ (aperiodicity), the continuous cocycle $c(y)$ used to trivialize every permutation action, and the column structure used for regularity and unique ergodicity.",
+     "prerequisites": "Only the word recursion; the transitions $10$ in the type sequence mark parent starts and the run lengths $2m_n$ vs $m_n$ distinguish parent types."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Recognizability: unique continuous marked tilings of $Y_n$ by $U_n,V_n$, refining each other on $Y$",
+     "statement": "Set $U_0=0$, $V_0=1$, $m_n=(n+1)!$, $U_{n+1}=U_n^{2m_n}V_n^{m_n}$, $V_{n+1}=U_n^{m_n}V_n^{2m_n}$, and let $H_n$ be the common length of $U_n$ and $V_n$. Let $Y_n$ be the set of all bi-infinite concatenations of $U_n,V_n$ with every phase modulo $H_n$, and $Y=\\bigcap_nY_n$. A marked tiling of $y\\in Y_n$ is a phase $\\theta\\in\\{0,\\dots,H_n-1\\}$ (the position of the origin in its tile) together with a type sequence $t:\\mathbb Z\\to\\{U,V\\}$ whose concatenation is $y$. Then for every $n$: (a) every $y\\in Y_n$ has exactly one marked tiling; (b) the map $y\\mapsto(\\theta,t)$ is continuous on $Y_n$; (c) for $y\\in Y$ the level-$n$ tiling refines the level-$(n+1)$ tiling, that is $\\theta_n=\\theta_{n+1}\\bmod H_n$, and each $(n+1)$-tile of type $U_{n+1}$ (resp. $V_{n+1}$) splits into $n$-tiles of types $U^{2m_n}V^{m_n}$ (resp. $U^{m_n}V^{2m_n}$). The case $n=0$ is included, with $H_0=1$.",
+     "motivation": "The construction needs to read off, continuously and canonically, where a point sits inside its level-$n$ blocks. These phases give aperiodicity and the continuous cocycle that trivializes permutation actions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It uses only the word recursion defined there.",
+     "contribution": "The transitions $10$ in the type sequence mark where parent tiles start, and the run lengths $2m_n$ versus $m_n$ distinguish the two parent types. This gives uniqueness and continuity of the tiling at each level, and the refinement follows from the recursion."
+    },
+    "zh": {
+     "title": "可识别性：$Y_n$ 上由 $U_n,V_n$ 给出的唯一连续标记铺砌，且在 $Y$ 上相互加细",
+     "statement": "令 $U_0=0$，$V_0=1$，$m_n=(n+1)!$，$U_{n+1}=U_n^{2m_n}V_n^{m_n}$，$V_{n+1}=U_n^{m_n}V_n^{2m_n}$，并设 $H_n$ 为 $U_n,V_n$ 的公共长度。令 $Y_n$ 为所有由 $U_n,V_n$ 拼接而成的双向无限序列（允许模 $H_n$ 的任意相位）之集，$Y=\\bigcap_nY_n$。$y\\in Y_n$ 的标记铺砌是指一个相位 $\\theta\\in\\{0,\\dots,H_n-1\\}$（原点在其所在砖块中的位置）以及一个类型序列 $t:\\mathbb Z\\to\\{U,V\\}$，其拼接恰为 $y$。则对每个 $n$：(a) 每个 $y\\in Y_n$ 恰有一个标记铺砌；(b) 映射 $y\\mapsto(\\theta,t)$ 在 $Y_n$ 上连续；(c) 对 $y\\in Y$，第 $n$ 层铺砌加细第 $(n+1)$ 层铺砌，即 $\\theta_n=\\theta_{n+1}\\bmod H_n$，且类型为 $U_{n+1}$（相应地 $V_{n+1}$）的每块 $(n+1)$ 层砖块分裂为类型为 $U^{2m_n}V^{m_n}$（相应地 $U^{m_n}V^{2m_n}$）的 $n$ 层砖块。包含 $n=0$ 的情形，此时 $H_0=1$。",
+     "motivation": "构造需要连续且规范地读出一个点在其第 $n$ 层块中的位置。这些相位给出非周期性，以及使置换作用平凡化的连续上循环。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文）。证明只用到文中定义的词递推。",
+     "contribution": "类型序列中的转换 $10$ 标出父砖块的起点，游程长度 $2m_n$ 与 $m_n$ 区分两种父类型。由此得到每一层铺砌的唯一性与连续性，加细性则由递推直接得出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is self-contained, needing only the explicit word recursion, and it is the combinatorial base for the other lemmas.",
+     "zh": "它是自包含的，只需要显式的词递推，并且是其余引理的组合基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`klWords` follows the source recursion U_{n+1} = U_n^{2m_n} V_n^{m_n}, V_{n+1} = U_n^{m_n} V_n^{2m_n} with m_n = (n+1)!. `klConcat` uses Int ediv/emod with H_n > 0, which correctly places the origin at position θ of tile 0, and `klYn` allows every phase θ < H_n, as in the source. Part (a) is unique existence of the marked tiling (phase, type sequence). Part (b) is a continuous tiling section on Y_n, which together with (a) is the continuous dependence the source claims. Part (c) states the refinement concretely, and I checked the index arithmetic: child r of parent tile k starts at kH_{n+1} − θ' + rH_n, which is n-tile index 3m_n k − ⌊θ'/H_n⌋ + r when θ = θ' mod H_n. The child types 0^{2m}1^m for a U parent (V iff r ≥ 2m) and 0^m1^{2m} for a V parent (V iff r ≥ m) are encoded correctly. Uniqueness on all of Y_n (not only on Y) is true and is what the source asserts."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "3b2d35bf7bf29eff88af126e0ed645f1dce83ed6aee716f05989f77e22b53958",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "857870ceceacc9fe126dbb59711ac14c2ca2d3649706d49e9fcc8ef66353ea5f",
+    "audit_sha256": "a2d80a199d43515bfe07c788cfd369587016fd4b048f25ca6bcb36c6e66c309b"
+   }
+  },
+  {
+   "id": "direct-a89e52ce99f917bd059caec1",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 6127..6155 sha256 b5f48b802d28fdf0a8a1469f961e99f4b70b03c428de2eb71a5ff0d207b0a18a; quote_2: bytes 4388..4521 sha256 156e381f98c8c5a1cec06b3173473ace35f380f94138e68c85b90f8ba2756967"
+   },
+   "lean": "import Mathlib\n\n/-- `m_n = (n+1)!` (source, Section 2). -/\ndef klM (n : ℕ) : ℕ := (n + 1).factorial\n\n/-- The pair `(U_n, V_n)`: `U_0 = 0`, `V_0 = 1`, `U_{n+1} = U_n^{2m_n} V_n^{m_n}`,\n`V_{n+1} = U_n^{m_n} V_n^{2m_n}` (source, equation (1)). -/\ndef klWords : ℕ → List (Fin 2) × List (Fin 2)\n  | 0 => ([0], [1])\n  | n + 1 =>\n    ((List.replicate (2 * klM n) (klWords n).1).flatten ++\n        (List.replicate (klM n) (klWords n).2).flatten,\n      (List.replicate (klM n) (klWords n).1).flatten ++\n        (List.replicate (2 * klM n) (klWords n).2).flatten)\n\n/-- `U_n`. -/\ndef klU (n : ℕ) : List (Fin 2) := (klWords n).1\n\n/-- `V_n`. -/\ndef klV (n : ℕ) : List (Fin 2) := (klWords n).2\n\n/-- The common length `H_n` (`H_0 = 1`, `H_{n+1} = 3 m_n H_n`). -/\ndef klH (n : ℕ) : ℕ := (klU n).length\n\n/-- Letter `j` of the `n`-tile of type `b` (`false` = `U_n`, `true` = `V_n`). -/\ndef klTileLetter (n : ℕ) (b : Bool) (j : ℕ) : Fin 2 :=\n  (if b then klV n else klU n).getD j 0\n\n/-- The bi-infinite concatenation of `n`-tiles with type sequence `t : ℤ → Bool`, placed so that\nthe origin sits at position `θ` of tile number `0`; tile `k` occupies `[k H_n - θ, (k+1) H_n - θ)`. -/\ndef klConcat (n θ : ℕ) (t : ℤ → Bool) : ℤ → Fin 2 := fun i =>\n  klTileLetter n (t ((i + θ) / (klH n : ℤ))) (((i + θ) % (klH n : ℤ)).toNat)\n\n/-- `Y_n`: all bi-infinite concatenations of `U_n, V_n`, with every phase modulo `H_n`. -/\ndef klYn (n : ℕ) : Set (ℤ → Fin 2) :=\n  {y | ∃ θ : ℕ, θ < klH n ∧ ∃ t : ℤ → Bool, y = klConcat n θ t}\n\n/-- `Y = ⋂_n Y_n`. -/\ndef klY : Set (ℤ → Fin 2) := ⋂ n : ℕ, klYn n\n\n/-- The left shift `(S y)_i = y_{i+1}`. -/\ndef klShift (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + 1)\n\n/-- `(S^k y)_i = y_{i+k}`, `k ∈ ℤ`. -/\ndef klShiftBy (k : ℤ) (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + k)\n\n/-- Lemma 3: `Y` is a minimal subshift: nonempty, closed, shift-invariant, and every orbit is\ndense in `Y`. -/\ndef wishpool_target_prop : Prop :=\n  klY.Nonempty ∧ IsClosed klY ∧ (∀ y, y ∈ klY ↔ klShift y ∈ klY) ∧\n    ∀ y ∈ klY, klY ⊆ closure (Set.range fun k : ℤ => klShiftBy k y)\n",
+   "target_sha256": "57a8e27c551b82d9cafa60f5c97aa049fb952e24aaf37e1195ae12027b039984",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "57a8e27c551b82d9cafa60f5c97aa049fb952e24aaf37e1195ae12027b039984",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:29:04.882963616Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Y=\\bigcap_n Y_n$ built from $U_n,V_n$ as in Section 2 (see c2). Minimal: nonempty closed shift-invariant set in which every orbit is dense.",
+     "domains": "Points of $A^{\\mathbb Z}$, $A=\\{0,1\\}$, product topology.",
+     "quantifiers": "For every $y\\in Y$, the $\\mathbb Z$-orbit of $y$ is dense in $Y$.",
+     "assumptions": "None.",
+     "conclusions": "$Y$ is nonempty, closed, shift-invariant (the subshift property established in Section 2) and every orbit of a point of $Y$ is dense in $Y$.",
+     "boundaries": "None.",
+     "nonvacuity": "$Y\\ne\\varnothing$ (source, Section 2: compactness and $Y_{n+1}\\subseteq Y_n$), so the density statement is about a real system.",
+     "why_useful": "Gives the minimality half of strict ergodicity of the base and that every orbit closure in the trivialized lift is a full slice $Y\\times\\{q\\}$.",
+     "prerequisites": "Lemma 2 (tilings); all four ordered pairs of $n$-tile types occur inside each $(n+2)$-tile, giving bounded gaps."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The factorial Toeplitz subshift $Y$ is minimal",
+     "statement": "With $Y=\\bigcap_nY_n$ built from $U_n,V_n$ as in the recognizability lemma, $Y$ is a nonempty closed shift-invariant subset of $\\{0,1\\}^{\\mathbb Z}$, and for every $y\\in Y$ the $\\mathbb Z$-orbit of $y$ is dense in $Y$.",
+     "motivation": "Minimality is the first half of strict ergodicity of the base. It is also what makes every orbit closure in the trivialized lift a full slice $Y\\times\\{q\\}$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "By the tiling lemma, each $(n+2)$-tile contains all four ordered pairs of $n$-tile types. Hence every $n$-block of $Y$ occurs with bounded gaps in every point of $Y$, which gives density of every orbit."
+    },
+    "zh": {
+     "title": "阶乘 Toeplitz 子移位 $Y$ 是极小的",
+     "statement": "设 $Y=\\bigcap_nY_n$ 如可识别性引理中由 $U_n,V_n$ 构造。则 $Y$ 是 $\\{0,1\\}^{\\mathbb Z}$ 的非空闭的移位不变子集，且对每个 $y\\in Y$，$y$ 的 $\\mathbb Z$-轨道在 $Y$ 中稠密。",
+     "motivation": "极小性是基的严格遍历性的前半部分，也使得平凡化提升中每条轨道闭包都是完整的切片 $Y\\times\\{q\\}$。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文）。",
+     "contribution": "由铺砌引理，每块 $(n+2)$ 层砖块中含有 $n$ 层砖块类型的全部四种有序对。因此 $Y$ 的每个 $n$ 块在 $Y$ 的每个点中都以有界间隙出现，从而每条轨道稠密。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is approachable once the tiling lemma is understood and is a standard bounded-gaps argument.",
+     "zh": "理解铺砌引理之后即可入手，是标准的有界间隙论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9ba883b418847d42c7ac46a6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Y is built from the same faithful construction as c2, and the proposition asserts that Y is nonempty, closed and shift-invariant (the subshift properties the source establishes in Section 2) and that every two-sided orbit of a point of Y is dense in Y. That is exactly the source's definition of a minimal subshift. No extra hypotheses are added, and the boundary-free statement matches Lemma 3."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "048f2c9e51711dddde37ae940060106b84ac4316c79ff43507847e54dbf9cd01",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "e6cb6005509a516c2a02eb500cfa51314913d562e919ce3acaa1dcad83362acf",
+    "audit_sha256": "36bf23e12e9a00e926f42ca2e2ba406eda6e3619380bd74f2a09540435ed6273"
+   }
+  },
+  {
+   "id": "direct-e9105623be3afa0345147eb0",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 7171..7329 sha256 9770166b087ba346f46529d82ab0fcf234f55327bd37de4e034a58bb748a097c"
+   },
+   "lean": "import Mathlib\n\nopen Filter\n\n/-- `m_n = (n+1)!` (source, Section 2). -/\ndef klM (n : ℕ) : ℕ := (n + 1).factorial\n\n/-- The pair `(U_n, V_n)`: `U_0 = 0`, `V_0 = 1`, `U_{n+1} = U_n^{2m_n} V_n^{m_n}`,\n`V_{n+1} = U_n^{m_n} V_n^{2m_n}` (source, equation (1)). -/\ndef klWords : ℕ → List (Fin 2) × List (Fin 2)\n  | 0 => ([0], [1])\n  | n + 1 =>\n    ((List.replicate (2 * klM n) (klWords n).1).flatten ++\n        (List.replicate (klM n) (klWords n).2).flatten,\n      (List.replicate (klM n) (klWords n).1).flatten ++\n        (List.replicate (2 * klM n) (klWords n).2).flatten)\n\n/-- `U_n`. -/\ndef klU (n : ℕ) : List (Fin 2) := (klWords n).1\n\n/-- `V_n`. -/\ndef klV (n : ℕ) : List (Fin 2) := (klWords n).2\n\n/-- The common length `H_n` (`H_0 = 1`, `H_{n+1} = 3 m_n H_n`). -/\ndef klH (n : ℕ) : ℕ := (klU n).length\n\n/-- Letter `j` of the `n`-tile of type `b` (`false` = `U_n`, `true` = `V_n`). -/\ndef klTileLetter (n : ℕ) (b : Bool) (j : ℕ) : Fin 2 :=\n  (if b then klV n else klU n).getD j 0\n\n/-- The bi-infinite concatenation of `n`-tiles with type sequence `t : ℤ → Bool`, placed so that\nthe origin sits at position `θ` of tile number `0`; tile `k` occupies `[k H_n - θ, (k+1) H_n - θ)`. -/\ndef klConcat (n θ : ℕ) (t : ℤ → Bool) : ℤ → Fin 2 := fun i =>\n  klTileLetter n (t ((i + θ) / (klH n : ℤ))) (((i + θ) % (klH n : ℤ)).toNat)\n\n/-- `Y_n`: all bi-infinite concatenations of `U_n, V_n`, with every phase modulo `H_n`. -/\ndef klYn (n : ℕ) : Set (ℤ → Fin 2) :=\n  {y | ∃ θ : ℕ, θ < klH n ∧ ∃ t : ℤ → Bool, y = klConcat n θ t}\n\n/-- `Y = ⋂_n Y_n`. -/\ndef klY : Set (ℤ → Fin 2) := ⋂ n : ℕ, klYn n\n\n/-- `(S^k y)_i = y_{i+k}`, `k ∈ ℤ`. -/\ndef klShiftBy (k : ℤ) (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + k)\n\n/-- `i ∈ Per(y,p)`: the symbol at `i` is unchanged by every translate by `p`. -/\ndef KLInPer (y : ℤ → Fin 2) (p : ℕ) (i : ℤ) : Prop :=\n  ∀ k : ℤ, y (i + k * (p : ℤ)) = y i\n\n/-- Toeplitz point: every coordinate is periodic for some positive period. -/\ndef KLIsToeplitzPoint (y : ℤ → Fin 2) : Prop :=\n  ∀ i : ℤ, ∃ p : ℕ, 0 < p ∧ KLInPer y p i\n\n/-- `q` is a period of the colored skeleton `s_p` (equal to `y` on `Per(y,p)`, holes elsewhere):\ntranslation by `q` preserves the hole set and the symbols on non-hole coordinates. -/\ndef KLSkelPeriod (y : ℤ → Fin 2) (p q : ℕ) : Prop :=\n  ∀ i : ℤ, (KLInPer y p i ↔ KLInPer y p (i + q)) ∧ (KLInPer y p i → y (i + q) = y i)\n\n/-- Essential period: `p > 0` and `p` is the least positive period of the skeleton `s_p`. -/\ndef KLIsEssentialPeriod (y : ℤ → Fin 2) (p : ℕ) : Prop :=\n  0 < p ∧ ∀ q : ℕ, 0 < q → q < p → ¬ KLSkelPeriod y p q\n\n/-- Density `|Per(y,p) ∩ [0,p)| / p` of the `p`-skeleton. -/\nnoncomputable def klSkelDensity (y : ℤ → Fin 2) (p : ℕ) : ℝ :=\n  (({j : ℕ | j < p ∧ KLInPer y p (j : ℤ)}.ncard : ℕ) : ℝ) / (p : ℝ)\n\n/-- Lemma 4: there is a non-periodic Toeplitz point `y_* ∈ Y` whose orbit closure is `Y`, with a\nperiod structure (strictly increasing divisibility chain of essential periods whose skeletons\ncover every coordinate) along which the skeleton densities tend to one. -/\ndef wishpool_target_prop : Prop :=\n  ∃ y : ℤ → Fin 2, y ∈ klY ∧ KLIsToeplitzPoint y ∧\n    (∀ p : ℤ, 0 < p → ∃ i : ℤ, y (i + p) ≠ y i) ∧\n    closure (Set.range fun k : ℤ => klShiftBy k y) = klY ∧\n    ∃ P : ℕ → ℕ, StrictMono P ∧ (∀ n, KLIsEssentialPeriod y (P n)) ∧\n      (∀ n, P n ∣ P (n + 1)) ∧ (∀ i : ℤ, ∃ n, KLInPer y (P n) i) ∧\n      Tendsto (fun n => klSkelDensity y (P n)) atTop (nhds 1)\n",
+   "target_sha256": "bc9c6ed19aa15ee681a96149505a1a866a63e53975ce9041ffca05696c4afa08",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bc9c6ed19aa15ee681a96149505a1a866a63e53975ce9041ffca05696c4afa08",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:29:17.534005260Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Y$ as in Section 2. $\\Per(y,p)$: coordinates whose symbols are unchanged by every translate by $p$; Toeplitz point: every coordinate in some $\\Per(y,p)$, $p>0$; skeleton $s_p$: $y$ on $\\Per(y,p)$, holes elsewhere; essential period: least positive period of $s_p$ (periods of a skeleton preserve the hole set and the symbols); period structure: strictly increasing divisibility sequence of essential periods whose skeletons cover every coordinate; skeleton density $|\\Per(y,p)\\cap[0,p)|/p$.",
+     "domains": "$y\\in A^{\\mathbb Z}$; periods $p\\in\\mathbb N_{>0}$.",
+     "quantifiers": "There exist $y_*\\in Y$ and a sequence $(p_n)$ such that ...",
+     "assumptions": "None.",
+     "conclusions": "$y_*\\in Y$ is Toeplitz, not periodic, its orbit closure is $Y$, and there is a period structure $(p_n)$ of essential periods covering all coordinates with $|\\Per(y_*,p_n)\\cap[0,p_n)|/p_n\\to1$.",
+     "boundaries": "None.",
+     "nonvacuity": "The source constructs $y_*\\in\\bigcap_n K_n$ (points with an $n$-tile boundary at the origin for every $n$) and shows density $\\ge1-3^{-n}$ at $p=H_n$.",
+     "why_useful": "Shows $Y$ is a regular Toeplitz subshift, so the counterexample covers the Toeplitz versions of Question 1.10.",
+     "prerequisites": "Lemma 2, Lemma 3, the phase relation $\\theta_n(Sy)=\\theta_n(y)+1$, the mismatch count $|D_n|/H_n=3^{-n}$; conventions of [KJ, Section 6.1]."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "$Y$ is the orbit closure of an aperiodic regular Toeplitz point",
+     "statement": "For $y\\in A^{\\mathbb Z}$ and $p>0$ let $\\mathrm{Per}(y,p)=\\{i:\\ y_{i+kp}=y_i\\ \\forall k\\in\\mathbb Z\\}$. The skeleton $s_p$ equals $y$ on $\\mathrm{Per}(y,p)$ and has holes elsewhere. A period $p$ is essential if it is the least positive period of $s_p$, where a period of a skeleton preserves the hole set and the symbols. A period structure is a strictly increasing divisibility chain of essential periods whose skeletons cover every coordinate. Then there is $y_*\\in Y$ that is Toeplitz (every coordinate lies in some $\\mathrm{Per}(y_*,p)$), not periodic, with orbit closure equal to $Y$, and there is a period structure $(p_n)$ for $y_*$ along which $|\\mathrm{Per}(y_*,p_n)\\cap[0,p_n)|/p_n\\to1$.",
+     "motivation": "This shows that $Y$ is a regular Toeplitz subshift, so that the counterexample also covers the Toeplitz versions of Kang–Jäger's Question 1.10.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). The conventions on essential periods and period structures are those of Kang–Jäger [KJ, Section 6.1].",
+     "contribution": "The point $y_*$ is chosen in $\\bigcap_nK_n$, where $K_n$ is the set of points with an $n$-tile boundary at the origin. The periods are $p_n=H_n$, and the mismatch set between $U_n$ and $V_n$ has density $3^{-n}$. So the skeleton density at $H_n$ is at least $1-3^{-n}$. Aperiodicity comes from the phase relation $\\theta_n(Sy)=\\theta_n(y)+1$ and minimality gives the orbit closure."
+    },
+    "zh": {
+     "title": "$Y$ 是某个非周期正则 Toeplitz 点的轨道闭包",
+     "statement": "对 $y\\in A^{\\mathbb Z}$ 与 $p>0$，令 $\\mathrm{Per}(y,p)=\\{i:\\ y_{i+kp}=y_i\\ \\forall k\\in\\mathbb Z\\}$。骨架 $s_p$ 在 $\\mathrm{Per}(y,p)$ 上等于 $y$，其余位置为空洞。周期 $p$ 称为本质的，若它是 $s_p$ 的最小正周期（骨架的周期保持空洞集与符号）。周期结构是由本质周期构成的严格递增整除链，其骨架覆盖每个坐标。则存在 $y_*\\in Y$，它是 Toeplitz 的（每个坐标都属于某个 $\\mathrm{Per}(y_*,p)$）、非周期的、轨道闭包等于 $Y$，并且存在 $y_*$ 的周期结构 $(p_n)$，使 $|\\mathrm{Per}(y_*,p_n)\\cap[0,p_n)|/p_n\\to1$。",
+     "motivation": "这说明 $Y$ 是正则 Toeplitz 子移位，因此该反例同样涵盖 Kang–Jäger 问题 1.10 的 Toeplitz 版本。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文）。关于本质周期与周期结构的约定来自 Kang–Jäger [KJ, Section 6.1]。",
+     "contribution": "点 $y_*$ 取自 $\\bigcap_nK_n$，其中 $K_n$ 是在原点处有 $n$ 层砖块边界的点之集。周期取 $p_n=H_n$，$U_n$ 与 $V_n$ 的不一致位置的密度为 $3^{-n}$，所以 $H_n$ 处的骨架密度至少为 $1-3^{-n}$。非周期性来自相位关系 $\\theta_n(Sy)=\\theta_n(y)+1$，轨道闭包等于 $Y$ 来自极小性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a concrete Toeplitz computation, but it needs the tiling and minimality lemmas and the precise period-structure conventions.",
+     "zh": "这是具体的 Toeplitz 计算，但需要铺砌引理、极小性引理以及精确的周期结构约定。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9ba883b418847d42c7ac46a6"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a89e52ce99f917bd059caec1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement gives y ∈ Y that is Toeplitz, satisfies `∀ p>0, ∃ i, y(i+p) ≠ y i` (aperiodic), and has orbit closure equal to Y ('generating Y'). It also gives a period structure P: strictly increasing, a divisibility chain, essential periods, skeletons covering every coordinate, and skeleton densities |Per(y,P n) ∩ [0,P n)|/P n tending to 1. These match the source's conventions in the proof of Lemma 4. The skeleton-period definition (preserving both the hole set and the symbols) matches the source's description, and the essential period is the least positive skeleton period. The statement is neither weakened nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "a072ce7db22523f3f2d500c657796b8c6a38c656149a32e8b87313a2e2da7423",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "03f53fd6c18e3266b3b3c1073d90da09771a8ffc00adef446a6e5f0bbdd2c5a8",
+    "audit_sha256": "77bae850fbd4f8bff03da64adb383054adf62ecff50d72dfafdc3168124820fc"
+   }
+  },
+  {
+   "id": "direct-afc7d0d29b99b267e3256064",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 9701..9762 sha256 ee1c9e3a421b9dd62206fe7b7f364973ad11257fa9e6fc1451f572635b746263"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- `m_n = (n+1)!` (source, Section 2). -/\ndef klM (n : ℕ) : ℕ := (n + 1).factorial\n\n/-- The pair `(U_n, V_n)`: `U_0 = 0`, `V_0 = 1`, `U_{n+1} = U_n^{2m_n} V_n^{m_n}`,\n`V_{n+1} = U_n^{m_n} V_n^{2m_n}` (source, equation (1)). -/\ndef klWords : ℕ → List (Fin 2) × List (Fin 2)\n  | 0 => ([0], [1])\n  | n + 1 =>\n    ((List.replicate (2 * klM n) (klWords n).1).flatten ++\n        (List.replicate (klM n) (klWords n).2).flatten,\n      (List.replicate (klM n) (klWords n).1).flatten ++\n        (List.replicate (2 * klM n) (klWords n).2).flatten)\n\n/-- `U_n`. -/\ndef klU (n : ℕ) : List (Fin 2) := (klWords n).1\n\n/-- `V_n`. -/\ndef klV (n : ℕ) : List (Fin 2) := (klWords n).2\n\n/-- The common length `H_n` (`H_0 = 1`, `H_{n+1} = 3 m_n H_n`). -/\ndef klH (n : ℕ) : ℕ := (klU n).length\n\n/-- Letter `j` of the `n`-tile of type `b` (`false` = `U_n`, `true` = `V_n`). -/\ndef klTileLetter (n : ℕ) (b : Bool) (j : ℕ) : Fin 2 :=\n  (if b then klV n else klU n).getD j 0\n\n/-- The bi-infinite concatenation of `n`-tiles with type sequence `t : ℤ → Bool`, placed so that\nthe origin sits at position `θ` of tile number `0`; tile `k` occupies `[k H_n - θ, (k+1) H_n - θ)`. -/\ndef klConcat (n θ : ℕ) (t : ℤ → Bool) : ℤ → Fin 2 := fun i =>\n  klTileLetter n (t ((i + θ) / (klH n : ℤ))) (((i + θ) % (klH n : ℤ)).toNat)\n\n/-- `Y_n`: all bi-infinite concatenations of `U_n, V_n`, with every phase modulo `H_n`. -/\ndef klYn (n : ℕ) : Set (ℤ → Fin 2) :=\n  {y | ∃ θ : ℕ, θ < klH n ∧ ∃ t : ℤ → Bool, y = klConcat n θ t}\n\n/-- `Y = ⋂_n Y_n`. -/\ndef klY : Set (ℤ → Fin 2) := ⋂ n : ℕ, klYn n\n\n/-- The left shift `(S y)_i = y_{i+1}`. -/\ndef klShift (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + 1)\n\n/-- Lemma 5: `Y` carries exactly one shift-invariant Borel probability measure (measures on the\nfull shift `A^ℤ` with full mass on `Y`; the product σ-algebra on `A^ℤ` is the Borel one). -/\ndef wishpool_target_prop : Prop :=\n  ∃! μ : Measure (ℤ → Fin 2),\n    IsProbabilityMeasure μ ∧ μ klYᶜ = 0 ∧ MeasurePreserving klShift μ μ\n",
+   "target_sha256": "0ece625b0d1523c2ac9b0798bcc6a0cd42f582988a46aa3cc56d173d5ce61ba1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0ece625b0d1523c2ac9b0798bcc6a0cd42f582988a46aa3cc56d173d5ce61ba1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:29:28.099598842Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Y$ as in Section 2 (see c2). Invariant Borel probability: probability measure $\\mu$ on $Y$ with $\\mu\\circ S^{-1}=\\mu$.",
+     "domains": "Borel probability measures on $A^{\\mathbb Z}$ concentrated on $Y$.",
+     "quantifiers": "There exists exactly one such $\\mu$.",
+     "assumptions": "None.",
+     "conclusions": "Exactly one shift-invariant Borel probability measure is carried by $Y$.",
+     "boundaries": "None.",
+     "nonvacuity": "Existence is part of the claim (weak limit of empirical measures on the compact nonempty $Y$).",
+     "why_useful": "With Lemma 3 gives strict ergodicity of $Y$; used for the simplex description of invariant probabilities on the lift.",
+     "prerequisites": "Lemma 2 (phases equidistributed under any invariant measure), mismatch density $|D_n|/H_n=3^{-n}$ giving $|\\mu(C)-\\nu(C)|\\le r3^{-n}$ on cylinders."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "$Y$ is uniquely ergodic",
+     "statement": "There is exactly one shift-invariant Borel probability measure $\\mu$ on $\\{0,1\\}^{\\mathbb Z}$ with $\\mu(Y)=1$, where $Y=\\bigcap_nY_n$ is the subshift built from $U_n,V_n$ as in the recognizability lemma.",
+     "motivation": "With minimality, unique ergodicity gives strict ergodicity of the base. It is also used for the simplex description of the invariant probabilities of the lift.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "By the tiling lemma, any invariant measure makes the phases equidistributed. The words $U_n$ and $V_n$ differ on a proportion $3^{-n}$ of columns. For two invariant measures $\\mu,\\nu$ and a cylinder $C$ of length $r$ this gives $|\\mu(C)-\\nu(C)|\\le r3^{-n}$. Letting $n\\to\\infty$ shows $\\mu=\\nu$. Existence comes from compactness."
+    },
+    "zh": {
+     "title": "$Y$ 是唯一遍历的",
+     "statement": "在 $\\{0,1\\}^{\\mathbb Z}$ 上恰有一个满足 $\\mu(Y)=1$ 的移位不变 Borel 概率测度 $\\mu$，其中 $Y=\\bigcap_nY_n$ 是如可识别性引理中由 $U_n,V_n$ 构造的子移位。",
+     "motivation": "结合极小性，唯一遍历性给出基的严格遍历性，也用于描述提升的不变概率测度的单纯形结构。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文）。",
+     "contribution": "由铺砌引理，任意不变测度都使相位等分布。$U_n$ 与 $V_n$ 在比例为 $3^{-n}$ 的列上不同。对两个不变测度 $\\mu,\\nu$ 与长度为 $r$ 的柱集 $C$，有 $|\\mu(C)-\\nu(C)|\\le r3^{-n}$。令 $n\\to\\infty$ 得 $\\mu=\\nu$。存在性来自紧性。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a clean measure-theoretic estimate, but it relies on the tiling lemma and the mismatch density $3^{-n}$.",
+     "zh": "这是清晰的测度论估计，但依赖铺砌引理与不一致密度 $3^{-n}$。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9ba883b418847d42c7ac46a6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement asserts unique existence (`∃!`) of a probability measure on A^ℤ that gives Y full mass and is preserved by the shift. Because Y is closed (hence Borel) and the product σ-algebra on {0,1}^ℤ is the Borel one, this is equivalent to Y having exactly one invariant Borel probability. Existence and uniqueness are both included, as in the source."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "f6f7dec37567a2f0051179bd4cb691134424f02ea5e6605f14147b54a25d5e13",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "61137fde1aaa2116f657c0c11652313c306418bf7ea2fc4d1878eecd81278132",
+    "audit_sha256": "9ab4d026c004c2ae3ec4860c75da6191c49ed4abc5eb7448dbeb78a8af3d934f"
+   }
+  },
+  {
+   "id": "direct-64989fa86a63cd8bdc5804f1",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "ccf2afac0263016b1f85296129c3be0df545e9bd519ce150422ce2329e80bab8",
+    "bytes": 16119,
+    "locator": "quote_1: bytes 12933..13221 sha256 db3078a6381125dc988188e633f32a329efa575747c73d25955da599c1b042ce"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- `m_n = (n+1)!` (source, Section 2). -/\ndef klM (n : ℕ) : ℕ := (n + 1).factorial\n\n/-- The pair `(U_n, V_n)`: `U_0 = 0`, `V_0 = 1`, `U_{n+1} = U_n^{2m_n} V_n^{m_n}`,\n`V_{n+1} = U_n^{m_n} V_n^{2m_n}` (source, equation (1)). -/\ndef klWords : ℕ → List (Fin 2) × List (Fin 2)\n  | 0 => ([0], [1])\n  | n + 1 =>\n    ((List.replicate (2 * klM n) (klWords n).1).flatten ++\n        (List.replicate (klM n) (klWords n).2).flatten,\n      (List.replicate (klM n) (klWords n).1).flatten ++\n        (List.replicate (2 * klM n) (klWords n).2).flatten)\n\n/-- `U_n`. -/\ndef klU (n : ℕ) : List (Fin 2) := (klWords n).1\n\n/-- `V_n`. -/\ndef klV (n : ℕ) : List (Fin 2) := (klWords n).2\n\n/-- The common length `H_n` (`H_0 = 1`, `H_{n+1} = 3 m_n H_n`). -/\ndef klH (n : ℕ) : ℕ := (klU n).length\n\n/-- Letter `j` of the `n`-tile of type `b` (`false` = `U_n`, `true` = `V_n`). -/\ndef klTileLetter (n : ℕ) (b : Bool) (j : ℕ) : Fin 2 :=\n  (if b then klV n else klU n).getD j 0\n\n/-- The bi-infinite concatenation of `n`-tiles with type sequence `t : ℤ → Bool`, placed so that\nthe origin sits at position `θ` of tile number `0`; tile `k` occupies `[k H_n - θ, (k+1) H_n - θ)`. -/\ndef klConcat (n θ : ℕ) (t : ℤ → Bool) : ℤ → Fin 2 := fun i =>\n  klTileLetter n (t ((i + θ) / (klH n : ℤ))) (((i + θ) % (klH n : ℤ)).toNat)\n\n/-- `Y_n`: all bi-infinite concatenations of `U_n, V_n`, with every phase modulo `H_n`. -/\ndef klYn (n : ℕ) : Set (ℤ → Fin 2) :=\n  {y | ∃ θ : ℕ, θ < klH n ∧ ∃ t : ℤ → Bool, y = klConcat n θ t}\n\n/-- `Y = ⋂_n Y_n`. -/\ndef klY : Set (ℤ → Fin 2) := ⋂ n : ℕ, klYn n\n\n/-- The left shift `(S y)_i = y_{i+1}`. -/\ndef klShift (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + 1)\n\n/-- `(S^k y)_i = y_{i+k}`, `k ∈ ℤ`. -/\ndef klShiftBy (k : ℤ) (y : ℤ → Fin 2) : ℤ → Fin 2 := fun i => y (i + k)\n\n/-- Permutative (bipermutative) block map `h : A^ℓ → A` with `ℓ = k + 2`: bijective in each\nendpoint when the other letters are fixed (source, Section 1). -/\ndef KLIsPermutative {k : ℕ} (h : (Fin (k + 2) → Fin 2) → Fin 2) : Prop :=\n  (∀ w : Fin (k + 1) → Fin 2,\n      Function.Bijective fun a : Fin 2 => h (Fin.cons (α := fun _ => Fin 2) a w)) ∧\n  (∀ w : Fin (k + 1) → Fin 2,\n      Function.Bijective fun a : Fin 2 => h (Fin.snoc (α := fun _ => Fin 2) w a))\n\n/-- Sliding block map `(η_h x)_i = h(x_i, …, x_{i+ℓ-1})`. -/\ndef klSliding {k : ℕ} (h : (Fin (k + 2) → Fin 2) → Fin 2) (x : ℤ → Fin 2) : ℤ → Fin 2 :=\n  fun i => h (fun j => x (i + (j : ℕ)))\n\n/-- `M` is a minimal component (minimal subsystem) of `L`: a nonempty closed shift-invariant\nsubset of `L` in which every orbit is dense. -/\ndef KLIsMinimalComponent (L M : Set (ℤ → Fin 2)) : Prop :=\n  M ⊆ L ∧ M.Nonempty ∧ IsClosed M ∧ (∀ x, x ∈ M ↔ klShift x ∈ M) ∧\n    ∀ x ∈ M, M ⊆ closure (Set.range fun k : ℤ => klShiftBy k x)\n\n/-- `μ` is a shift-invariant Borel probability measure carried by `L`. -/\ndef KLIsInvProb (L : Set (ℤ → Fin 2)) (μ : Measure (ℤ → Fin 2)) : Prop :=\n  IsProbabilityMeasure μ ∧ μ Lᶜ = 0 ∧ MeasurePreserving klShift μ μ\n\n/-- Corollary 6: for every `ℓ = k + 2 ≥ 2` and permutative `h`, the complete lift\n`L = η_h⁻¹(Y)` has exactly `2^{ℓ-1}` minimal components; they cover `L`, each is clopen in `L` and\ntopologically conjugate to `(Y, S)`; and the invariant probabilities on `L` form a simplex with\nexactly `2^{ℓ-1}` ergodic vertices (every invariant probability is a unique convex combination\nof the `2^{ℓ-1}` ergodic ones). -/\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, ∀ h : (Fin (k + 2) → Fin 2) → Fin 2, KLIsPermutative h →\n    {M : Set (ℤ → Fin 2) | KLIsMinimalComponent (klSliding h ⁻¹' klY) M}.ncard = 2 ^ (k + 1) ∧\n    ⋃₀ {M : Set (ℤ → Fin 2) | KLIsMinimalComponent (klSliding h ⁻¹' klY) M} =\n      klSliding h ⁻¹' klY ∧\n    (∀ M, KLIsMinimalComponent (klSliding h ⁻¹' klY) M →\n      (∃ O : Set (ℤ → Fin 2), IsOpen O ∧ M = O ∩ klSliding h ⁻¹' klY) ∧\n      ∃ φ : M ≃ₜ klY, ∀ x x' : M, (x' : ℤ → Fin 2) = klShift x →\n        ((φ x' : klY) : ℤ → Fin 2) = klShift ((φ x : klY) : ℤ → Fin 2)) ∧\n    ∃ ν : Fin (2 ^ (k + 1)) → Measure (ℤ → Fin 2), Function.Injective ν ∧\n      Set.range ν = {μ | KLIsInvProb (klSliding h ⁻¹' klY) μ ∧ Ergodic klShift μ} ∧\n      ∀ μ, KLIsInvProb (klSliding h ⁻¹' klY) μ →\n        ∃! c : Fin (2 ^ (k + 1)) → ENNReal, ∑ i, c i = 1 ∧ μ = ∑ i, c i • ν i\n",
+   "target_sha256": "8a175518b870aefb11e38f4334276d1278b01b325fee637e441fc9a9d093e5ce",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8a175518b870aefb11e38f4334276d1278b01b325fee637e441fc9a9d093e5ce",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:29:38.616252416Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Y$ as in Section 2; allowed $h$: permutative $h:A^\\ell\\to A$, $\\ell\\ge2$; complete lift $L=\\eta_h^{-1}(Y)$. Minimal component: nonempty closed shift-invariant subset of $L$ in which every orbit is dense.",
+     "domains": "$\\ell\\ge2$, $h:A^\\ell\\to A$; subsets of $A^{\\mathbb Z}$; Borel probability measures on $A^{\\mathbb Z}$ carried by $L$.",
+     "quantifiers": "For every $\\ell\\ge2$ and every permutative $h$: (statements about $L$).",
+     "assumptions": "$h$ permutative of length $\\ell\\ge2$.",
+     "conclusions": "$L$ has exactly $2^{\\ell-1}$ minimal components, which cover $L$; each is clopen in $L$ and conjugate to $(Y,S)$; the ergodic invariant probabilities on $L$ are exactly $2^{\\ell-1}$ measures $\\nu_1,\\dots$, and every invariant probability on $L$ is a unique convex combination of them (simplex).",
+     "boundaries": "$\\ell=2$ included (2 components).",
+     "nonvacuity": "Permutative $h$ exist for every $\\ell\\ge2$, e.g. $x_0+x_{\\ell-1}\\bmod2$; source checks all binary permutative rules of lengths 2–5.",
+     "why_useful": "Gives the exact structure of every lift: never minimal and never uniquely ergodic since $2^{\\ell-1}\\ge2$, covering all alternatives of Question 1.10.",
+     "prerequisites": "Theorem 1 (conjugacy $\\Theta_h$), Lemma 3 (minimality), Lemma 5 (unique ergodicity)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Every permutative lift of $Y$ has exactly $2^{\\ell-1}$ clopen minimal components and $2^{\\ell-1}$ ergodic measures",
+     "statement": "Let $\\ell\\ge2$, let $h:A^\\ell\\to A$ be permutative, and let $L=\\eta_h^{-1}(Y)$ be the complete lift of $Y$. Then $L$ has exactly $2^{\\ell-1}$ minimal components, that is nonempty closed shift-invariant subsets of $L$ in which every orbit is dense, and these cover $L$. Each is clopen in $L$ and conjugate to $(Y,S)$, hence strictly ergodic. The ergodic invariant probability measures on $L$ are exactly $2^{\\ell-1}$ in number, and every invariant probability on $L$ is a unique convex combination of them, so the invariant probabilities form a simplex with $2^{\\ell-1}$ vertices. The case $\\ell=2$ is included.",
+     "motivation": "This describes the exact structure of every permutative lift of $Y$. Since $2^{\\ell-1}\\ge2$, no lift is minimal or uniquely ergodic, which covers every alternative in Kang–Jäger's Question 1.10.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), as a consequence of their conjugacy theorem for the base $Y$.",
+     "contribution": "The conjugacy $\\Theta_h$ identifies $L$ with $Y\\times A^{\\ell-1}$ carrying $S\\times\\mathrm{id}$. The slices $Y\\times\\{q\\}$ are the clopen components. Each is minimal because $Y$ is, and carries a unique invariant measure because $Y$ is uniquely ergodic. Every invariant measure on the product decomposes uniquely over the $2^{\\ell-1}$ slices."
+    },
+    "zh": {
+     "title": "$Y$ 的每个置换型提升恰有 $2^{\\ell-1}$ 个开闭极小分量和 $2^{\\ell-1}$ 个遍历测度",
+     "statement": "设 $\\ell\\ge2$，$h:A^\\ell\\to A$ 为置换型，$L=\\eta_h^{-1}(Y)$ 为 $Y$ 的完整提升。则 $L$ 恰有 $2^{\\ell-1}$ 个极小分量（即 $L$ 中非空闭的移位不变、其中每条轨道稠密的子集），且它们覆盖 $L$。每个分量在 $L$ 中既开又闭，并与 $(Y,S)$ 共轭，因而是严格遍历的。$L$ 上的遍历不变概率测度恰有 $2^{\\ell-1}$ 个，且 $L$ 上每个不变概率测度都唯一地表示为它们的凸组合，因此不变概率测度构成有 $2^{\\ell-1}$ 个顶点的单纯形。包含 $\\ell=2$ 的情形。",
+     "motivation": "这刻画了 $Y$ 的每个置换型提升的精确结构。由于 $2^{\\ell-1}\\ge2$，没有任何提升是极小的或唯一遍历的，从而涵盖 Kang–Jäger 问题 1.10 的所有选项。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明（本文），是其关于基 $Y$ 的共轭定理的推论。",
+     "contribution": "共轭 $\\Theta_h$ 把 $L$ 等同于带有 $S\\times\\mathrm{id}$ 的 $Y\\times A^{\\ell-1}$。切片 $Y\\times\\{q\\}$ 就是开闭分量。因 $Y$ 极小，每个切片极小；因 $Y$ 唯一遍历，每个切片上有唯一的不变测度。乘积上的每个不变测度都唯一地按这 $2^{\\ell-1}$ 个切片分解。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Once the conjugacy theorem is available it is a short structural consequence.",
+     "zh": "一旦有了共轭定理，这是一个简短的结构性推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-3cecd1486fa4ad0f4f921c36"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a89e52ce99f917bd059caec1"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-afc7d0d29b99b267e3256064"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every ℓ = k+2 and permutative h, the statement says the family of minimal subsystems of L = η_h⁻¹(Y) has ncard 2^{ℓ-1} (which also forces finiteness), these subsystems cover L, and each is relatively clopen in L and shift-conjugate to Y. This matches 'exactly 2^{ℓ-1} minimal components, each clopen and conjugate to Y'. The simplex claim is encoded as an injective enumeration of exactly 2^{ℓ-1} ergodic invariant probabilities on L, with every invariant probability being a unique convex combination of them. That is precisely a simplex with 2^{ℓ-1} ergodic vertices. No hypothesis was added, and ℓ = 2 is included."
+   },
+   "provenance": {
+    "whole_key": "bf8fd6c5261f8238e5305380cb40ce270cd8f1737c2035d50af64a86503c02ef",
+    "child_key": "e2c1d31881f8e4dd21ff1f509afb23e2754f39e31d801d615d8a1ab368c87266",
+    "whole_proposal_sha256": "223202c2e84b593fd222c7964f64d0f5b01bff5697777d9a786b6f033741935a",
+    "whole_audit_sha256": "6e1f2047a2c917d77b03747f7f23bd569bf85bea4c0d74bf3429c1eeb68ffa45",
+    "proposal_sha256": "96d222c1657737034fd4927f5c68be6ba65c93ffeba0ed6cf8b468cd7723d688",
+    "audit_sha256": "531200089d385d0e9e308bcb66cefce72abdf756906f73e78dab471b11849e87"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

@@ -1,0 +1,429 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin-barker-trace-array-formulas",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24487245-hardin-barker-s-trace-array-formulas-five-states-and-flajolet-sedgewick-s",
+  "revision": "e9433f3be85243ac0ceeb039c263591ca6190be7",
+  "tree": "a57b532f9fdfc1cafd1d1f4a53acb1778f30fc62"
+ },
+ "archive_sha256": "6b2f04b0c870f203530ebe3ca6ae6894491d5e9c54696953dfb3cfae3677d5e3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24487245\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24487246\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 34633, \"sha256\": \"6b2f04b0c870f203530ebe3ca6ae6894491d5e9c54696953dfb3cfae3677d5e3\", \"url\": \"/api/v1/collected-papers/hardin-barker-trace-array-formulas/files/source?version=2\"}, \"work\": \"hardin-barker-trace-array-formulas\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d19a635385de374c34d11844",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dfb862539c7a58c44d5007927a0a33f57e42d0c6545d5a355dd6f8baa4b2cd6c",
+    "bytes": 17562,
+    "locator": "quote_1: bytes 2935..3032 sha256 9ef7d698e9347b13d7bbd9f300bfc7baf4b3968064f6782a92012f306a924468; quote_2: bytes 3064..3128 sha256 56b7d41489e1c7989baf8112f9f555f47c66f0820cc19664344aaea608399651; quote_3: bytes 3144..3213 sha256 1d2441ebe30e90704d653c1bfc725c3942a32bb962587d147a2b68783859efe8; quote_4: bytes 3244..3292 sha256 ab5ca3967522e3bf028e0400c6838698d7752a07aac1565fd92437ff46ec9559; quote_5: bytes 3308..3360 sha256 800c856d306de63bb3c102ec96995129abadf276b380c217284588ffc990cf40; quote_6: bytes 3396..3493 sha256 eb8f66d5c6eeb9940b55bb6f85535d2dbfb793573f4fbc86177f15c6df7f1516; quote_7: bytes 2459..2617 sha256 3442afdefcff1baebebe2be9d79dd553f4797d21df7de835d372a40377a011ec"
+   },
+   "lean": "import Mathlib\n\n-- Entry of a binary array as a natural number (0 outside the array; only used in range).\ndef hbCell {m w : ℕ} (B : Fin m → Fin w → Fin 2) (r c : ℕ) : ℕ :=\n  if h : r < m ∧ c < w then (B ⟨r, h.1⟩ ⟨c, h.2⟩).val else 0\n\n-- Source: t_i = b_{i,0} + b_{i+1,1} + b_{i+2,2}, 0 ≤ i < n.\ndef hbTrace3 {n : ℕ} (B : Fin (n + 2) → Fin 3 → Fin 2) (i : ℕ) : ℕ :=\n  hbCell B i 0 + hbCell B (i + 1) 1 + hbCell B (i + 2) 2\n\n-- Source: B is valid when t_i ≠ t_{i+1} for 0 ≤ i < n-1.\ndef hbValid3 (n : ℕ) (B : Fin (n + 2) → Fin 3 → Fin 2) : Prop :=\n  ∀ i : ℕ, i + 1 < n → hbTrace3 B i ≠ hbTrace3 B (i + 1)\n\n-- Source: C_n, the number of valid (n+2) × 3 binary arrays.\nnoncomputable def hbC (n : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin 3 → Fin 2 // hbValid3 n B}\n\n-- Source: a_n = C_n / 128 in ℚ.\nnoncomputable def hbA (n : ℕ) : ℚ := (hbC n : ℚ) / 128\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → 128 ∣ hbC n) ∧\n  hbA 1 = 4 ∧ hbA 2 = 22 ∧\n  (∀ n : ℕ, 1 ≤ n → hbA (n + 2) = 4 * hbA (n + 1) + 9 * hbA n) ∧\n  (PowerSeries.mk (fun m => if m = 0 then (0 : ℚ) else hbA m) *\n      (1 - 4 * PowerSeries.X - 9 * PowerSeries.X ^ 2) =\n    2 * PowerSeries.X * (2 + 3 * PowerSeries.X)) ∧\n  (∀ n : ℕ, 1 ≤ n →\n    ((hbA n : ℚ) : ℝ) =\n      ((2 - Real.sqrt 13) ^ n * (-4 + Real.sqrt 13) +\n          (2 + Real.sqrt 13) ^ n * (4 + Real.sqrt 13)) / (3 * Real.sqrt 13))\n",
+   "target_sha256": "4c73b3d849fbcbb93872045e47a3eade3922c054ecc8155f8224dc989641c485",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4c73b3d849fbcbb93872045e47a3eade3922c054ecc8155f8224dc989641c485",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:18.004924450Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n\\geq1$, $B=(b_{r,c})$ is an $(n+2)\\times3$ binary array, $0\\le r\\le n+1$, $0\\le c\\le 2$, $b_{r,c}\\in\\{0,1\\}$. The trace of the block starting in row $i$ is $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$ for $0\\le i<n$. $B$ is valid when $t_i\\ne t_{i+1}$ for $0\\le i<n-1$. $C_n$ is the number of valid arrays (counted literally) and $a_n=C_n/128$ with division in $\\mathbb Q$.",
+     "domains": "$n$ ranges over positive integers; arrays are functions $\\{0,..,n+1\\}\\times\\{0,1,2\\}\\to\\{0,1\\}$; $a_n\\in\\mathbb Q$; the generating function is a formal power series over $\\mathbb Q$; the radical formula is an identity in $\\mathbb R$.",
+     "quantifiers": "For all $n\\ge1$: $128\\mid C_n$. $a_1=4$, $a_2=22$, and for all $n\\ge1$, $a_{n+2}=4a_{n+1}+9a_n$. The single power-series identity $\\sum_{n\\ge1}a_nx^n=2x(2+3x)/(1-4x-9x^2)$. For all $n\\ge1$, the radical formula.",
+     "assumptions": "None beyond $n\\geq1$.",
+     "conclusions": "(i) $128\\mid C_n$ for $n\\ge1$; (ii) $a_1=4,a_2=22,a_{n+2}=4a_{n+1}+9a_n$ ($n\\ge1$); (iii) $\\sum_{n\\ge1}a_nx^n=\\frac{2x(2+3x)}{1-4x-9x^2}$ in $\\mathbb Q[[x]]$; (iv) $a_n=\\frac{(2-\\sqrt{13})^n(-4+\\sqrt{13})+(2+\\sqrt{13})^n(4+\\sqrt{13})}{3\\sqrt{13}}$ for $n\\ge1$.",
+     "boundaries": "The sequence starts at $n=1$; the constant coefficient of the series is zero by definition of the displayed sum (no value $a_0$ is assigned). For $n=1$ the validity condition is vacuous, so $C_1=2^9=512$, $a_1=4$.",
+     "nonvacuity": "Unconditional statement about explicit counts; $a_1=4$, $a_2=22$ (computed in the proof from $(X_1,Y_1)=(1,3)$, $(X_2,Y_2)=(7,15)$) and matches Hardin's 200-term b-file.",
+     "why_useful": "Proves Hardin's empirical recurrence and Barker's conjectured generating function and radical expression for OEIS A185858, and shows the normalization by 128 is integral.",
+     "prerequisites": "Lemma (C_n = 64 W_n, weighted-word form); the two-state transfer matrix $M=\\begin{pmatrix}1&2\\\\6&3\\end{pmatrix}$ with $M^2=4M+9I$; Flajolet-Sedgewick's Smirnov-word generating function (Analytic Combinatorics, Example III.24, eq. (70)) for the generating function."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width-three trace arrays: divisibility by 128, recurrence, generating function and radical formula (A185858)",
+     "statement": "For $n\\ge1$ let $C_n$ be the number of binary arrays $(b_{r,c})$ of size $(n+2)\\times3$ such that, with $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$ for $0\\le i<n$, we have $t_i\\ne t_{i+1}$ for $0\\le i<n-1$. Let $a_n=C_n/128$. Then (i) $128\\mid C_n$; (ii) $a_1=4$, $a_2=22$, $a_{n+2}=4a_{n+1}+9a_n$ for $n\\ge1$; (iii) in $\\mathbb Q[[x]]$, $\\sum_{n\\ge1}a_nx^n=\\frac{2x(2+3x)}{1-4x-9x^2}$; (iv) for $n\\ge1$, $a_n=\\frac{(2-\\sqrt{13})^n(-4+\\sqrt{13})+(2+\\sqrt{13})^n(4+\\sqrt{13})}{3\\sqrt{13}}$.",
+     "motivation": "OEIS A185858 records an empirical recurrence by Hardin and a conjectured generating function and radical expression by Barker; this result proves them and shows the normalization by 128 is integral.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence was recorded as empirical by R. H. Hardin, and the generating function and radical expression were conjectured by Colin Barker (OEIS A185858). The generating function is a specialization of the Smirnov-word formula of Flajolet and Sedgewick (2009, Example III.24, eq. (70)), following Goulden and Jackson.",
+     "contribution": "The array count is reduced to weighted words ($C_n=64W_n$). A two-state transfer matrix $M=\\begin{pmatrix}1&2\\\\6&3\\end{pmatrix}$ satisfies $M^2=4M+9I$, which gives the recurrence and initial values. The generating function comes from the Flajolet–Sedgewick Smirnov-word formula, and the radical formula follows from the roots $2\\pm\\sqrt{13}$ of $z^2-4z-9$."
+    },
+    "zh": {
+     "title": "宽度为三的迹数组:128 整除性、递推式、生成函数与根式公式(A185858)",
+     "statement": "对 $n\\ge1$,令 $C_n$ 为 $(n+2)\\times3$ 二元数组 $(b_{r,c})$ 的个数,其中记 $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$($0\\le i<n$),要求 $t_i\\ne t_{i+1}$($0\\le i<n-1$)。令 $a_n=C_n/128$。则 (i) $128\\mid C_n$;(ii) $a_1=4$,$a_2=22$,且 $n\\ge1$ 时 $a_{n+2}=4a_{n+1}+9a_n$;(iii) 在 $\\mathbb Q[[x]]$ 中 $\\sum_{n\\ge1}a_nx^n=\\frac{2x(2+3x)}{1-4x-9x^2}$;(iv) $n\\ge1$ 时 $a_n=\\frac{(2-\\sqrt{13})^n(-4+\\sqrt{13})+(2+\\sqrt{13})^n(4+\\sqrt{13})}{3\\sqrt{13}}$。",
+     "motivation": "OEIS A185858 中 Hardin 给出经验递推式,Barker 猜想了生成函数与根式表达式;本结果证明了它们,并说明以 128 归一化后为整数。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。递推式由 R. H. Hardin 作为经验结果记录,生成函数与根式表达式由 Colin Barker 猜想(OEIS A185858)。生成函数是 Flajolet 与 Sedgewick(2009,Example III.24,式 (70))Smirnov 词公式的特例,该公式沿用 Goulden 与 Jackson。",
+     "contribution": "先将数组计数化归为加权词($C_n=64W_n$)。二状态转移矩阵 $M=\\begin{pmatrix}1&2\\\\6&3\\end{pmatrix}$ 满足 $M^2=4M+9I$,由此得到递推式与初值。生成函数来自 Flajolet–Sedgewick 的 Smirnov 词公式,根式公式则由 $z^2-4z-9$ 的根 $2\\pm\\sqrt{13}$ 得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The main width-three result; it is best approached after the reduction lemma c2.",
+     "zh": "宽度为三的主要结果,宜在化归引理 c2 之后处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-4dfb25f5310d9bff9b838d83"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The array model `Fin (n + 2) → Fin 3 → Fin 2` with `hbTrace3 B i = hbCell B i 0 + hbCell B (i+1) 1 + hbCell B (i+2) 2` is exactly the source's t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}. Every index it uses is within range for i<n, so the out-of-range default of `hbCell` is never used. Validity `∀ i, i + 1 < n → t_i ≠ t_{i+1}` is exactly 0≤i<n-1, with no truncated subtraction, and `hbC` is the literal Nat.card count. `hbA = hbC/128` in ℚ matches a_n=C_n/128 'with division in the rational numbers'. The conjunction covers all four parts of the theorem: 128 ∣ C_n for n≥1; a_1=4 and a_2=22; the recurrence for n≥1, in ℚ; and the series identity in ℚ[[x]], written as F·D=P with F's constant coefficient 0 as the source specifies. Writing it as F·D=P is equivalent to F=P/D because D(0)=1. The radical formula uses `Real.sqrt 13` (the positive root) for n≥1. No hypotheses were added or dropped, and the statement is unconditional and non-vacuous."
+   },
+   "provenance": {
+    "whole_key": "5b6d2544b8d41eb7ddb3a36974726a4446ba5aeb24079f57831c993ae826276d",
+    "child_key": "8982b2d5ffafc1967226f0b5bc212678ddbc36c228552128716dfa3830f0b8cc",
+    "whole_proposal_sha256": "799fc1b1d61a5312954de8f22a593b7031e987f837af0ace79694197c6d2379d",
+    "whole_audit_sha256": "aecbc45089053ffe2ebc61cc99a881238513eec0f48bfcf7a23a88c4e09367c1",
+    "proposal_sha256": "d214b0852433be0f90b9c000bd451b13bbd99e733fe6beeccd46e99008b76335",
+    "audit_sha256": "fa632f2e7a5b2d70680debf97af17609c68faa813d06561980a94860b6464070"
+   }
+  },
+  {
+   "id": "direct-4dfb25f5310d9bff9b838d83",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dfb862539c7a58c44d5007927a0a33f57e42d0c6545d5a355dd6f8baa4b2cd6c",
+    "bytes": 17562,
+    "locator": "quote_1: bytes 3781..3945 sha256 e49daedbb7b3e3b27e87cb4d92c11a815ab27def876701dc1cafe816c3585545; quote_2: bytes 3981..4142 sha256 9aa7fed8f262e17ab328725689db848276962546af04730facb506452996c7b0"
+   },
+   "lean": "import Mathlib\n\n-- Entry of a binary array as a natural number (0 outside the array; only used in range).\ndef hbCell {m w : ℕ} (B : Fin m → Fin w → Fin 2) (r c : ℕ) : ℕ :=\n  if h : r < m ∧ c < w then (B ⟨r, h.1⟩ ⟨c, h.2⟩).val else 0\n\n-- Source: t_i = b_{i,0} + b_{i+1,1} + b_{i+2,2}, 0 ≤ i < n.\ndef hbTrace3 {n : ℕ} (B : Fin (n + 2) → Fin 3 → Fin 2) (i : ℕ) : ℕ :=\n  hbCell B i 0 + hbCell B (i + 1) 1 + hbCell B (i + 2) 2\n\n-- Source: B is valid when t_i ≠ t_{i+1} for 0 ≤ i < n-1.\ndef hbValid3 (n : ℕ) (B : Fin (n + 2) → Fin 3 → Fin 2) : Prop :=\n  ∀ i : ℕ, i + 1 < n → hbTrace3 B i ≠ hbTrace3 B (i + 1)\n\n-- Source: C_n, the number of valid (n+2) × 3 binary arrays.\nnoncomputable def hbC (n : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin 3 → Fin 2 // hbValid3 n B}\n\n-- Coordinate sum of a binary triple.\ndef hbTripleSum (d : Fin 3 → Fin 2) : ℕ := ∑ c : Fin 3, (d c).val\n\n-- Source (Lemma 2): W_n, words (d_0,…,d_{n-1}) of binary triples whose successive\n-- coordinate sums differ.\nnoncomputable def hbW (n : ℕ) : ℕ :=\n  Nat.card {d : Fin n → Fin 3 → Fin 2 //\n    ∀ i j : Fin n, j.val = i.val + 1 → hbTripleSum (d i) ≠ hbTripleSum (d j)}\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    hbC n = 64 * hbW n ∧\n    hbW n = ∑ s ∈ (Finset.univ : Finset (Fin n → Fin 4)).filter\n        (fun s => ∀ i j : Fin n, j.val = i.val + 1 → s i ≠ s j),\n      ∏ i : Fin n, Nat.choose 3 (s i).val\n",
+   "target_sha256": "d29386248bcd5ccfc05ce8deda165034cae047c1b9285164c26513e2a58ab3a9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d29386248bcd5ccfc05ce8deda165034cae047c1b9285164c26513e2a58ab3a9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:27.372117365Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$C_n$ as in Theorem 1 (number of valid $(n+2)\\times3$ binary arrays with $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$ and $t_i\\ne t_{i+1}$ for $0\\le i<n-1$). $W_n$ is the number of words $(d_0,\\dots,d_{n-1})$, $d_i\\in\\{0,1\\}^3$, such that the coordinate sums of $d_i$ and $d_{i+1}$ differ for $0\\le i<n-1$.",
+     "domains": "$n$ a positive integer; $d_i\\in\\{0,1\\}^3$; $s_i\\in\\{0,1,2,3\\}$.",
+     "quantifiers": "For every $n\\ge1$: $C_n=64W_n$ and $W_n=\\sum_{s}\\prod_i\\binom{3}{s_i}$, the sum over sequences $s\\in\\{0,1,2,3\\}^n$ with $s_i\\ne s_{i+1}$ for $0\\le i<n-1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$C_n=64W_n$ and $W_n=\\sum_{s_0,\\dots,s_{n-1}\\in\\{0,..,3\\},\\ s_i\\ne s_{i+1}}\\prod_{i=0}^{n-1}\\binom3{s_i}$.",
+     "boundaries": "For $n=1$ there is no adjacency condition: $W_1=8$, $C_1=512$.",
+     "nonvacuity": "Unconditional counting identity for every $n\\ge1$; e.g. $W_1=8$ and $C_1=512=64\\cdot8$.",
+     "why_useful": "Reduces the array count to Smirnov-type weighted words with weights $\\binom3s$, giving the factor 64 and enabling both the two-state recurrence and the Flajolet-Sedgewick generating function.",
+     "prerequisites": "Elementary bijection: the triples $d_i=(b_{i,0},b_{i+1,1},b_{i+2,2})$ use $3n$ distinct cells, leaving six free cells."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width-three arrays reduce to weighted words of binary triples",
+     "statement": "For $n\\ge1$ let $C_n$ be the number of $(n+2)\\times3$ binary arrays $B=(b_{r,c})$ with $t_i\\ne t_{i+1}$ for $0\\le i<n-1$, where $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$. Let $W_n$ be the number of words $(d_0,\\dots,d_{n-1})$ of binary triples $d_i\\in\\{0,1\\}^3$ whose successive coordinate sums differ (sum of $d_i\\ne$ sum of $d_{i+1}$ for $0\\le i<n-1$). Then $C_n=64W_n$, and $W_n=\\sum \\prod_{i=0}^{n-1}\\binom3{s_i}$, summed over $s_0,\\dots,s_{n-1}\\in\\{0,1,2,3\\}$ with $s_i\\ne s_{i+1}$ for $0\\le i<n-1$.",
+     "motivation": "Counting arrays whose diagonal block traces alternate is reduced to a Smirnov-type weighted word count, which makes the problem amenable to transfer matrices and generating functions.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (an elementary diagonal-word correspondence).",
+     "contribution": "The triples $d_i=(b_{i,0},b_{i+1,1},b_{i+2,2})$ occupy $3n$ distinct cells of the array, leaving exactly six free cells, which gives the factor $2^6=64$. The trace condition becomes the condition that successive coordinate sums differ. Grouping triples by their sum $s$ gives weight $\\binom3s$."
+    },
+    "zh": {
+     "title": "宽度为三的数组化归为二元三元组的加权词",
+     "statement": "对 $n\\ge1$,令 $C_n$ 为满足 $t_i\\ne t_{i+1}$($0\\le i<n-1$)的 $(n+2)\\times3$ 二元数组 $B=(b_{r,c})$ 的个数,其中 $t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}$。令 $W_n$ 为二元三元组词 $(d_0,\\dots,d_{n-1})$($d_i\\in\\{0,1\\}^3$)的个数,要求相邻三元组的坐标和不同($0\\le i<n-1$)。则 $C_n=64W_n$,且 $W_n=\\sum\\prod_{i=0}^{n-1}\\binom3{s_i}$,求和遍历满足 $s_i\\ne s_{i+1}$($0\\le i<n-1$)的 $s_0,\\dots,s_{n-1}\\in\\{0,1,2,3\\}$。",
+     "motivation": "将对角块迹交替的数组计数化归为 Smirnov 型加权词计数,从而可用转移矩阵与生成函数处理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明(初等的对角线词对应)。",
+     "contribution": "三元组 $d_i=(b_{i,0},b_{i+1,1},b_{i+2,2})$ 占用数组中 $3n$ 个互不相同的格子,恰余六个自由格子,故得因子 $2^6=64$。迹条件变为相邻坐标和不同。按坐标和 $s$ 分组,权重为 $\\binom3s$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A short, self-contained counting identity with an elementary bijective proof.",
+     "zh": "简短、自成体系的计数恒等式,证明为初等双射。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "C_n uses the same literal encoding as c1. W_n is the Nat.card of words `Fin n → Fin 3 → Fin 2` in which every successive pair (i, i+1) has different coordinate sums. The condition `j.val = i.val + 1` lists exactly the pairs 0≤i<n-1. The weighted sum ranges over `s : Fin n → Fin 4` (s_i∈{0,1,2,3}) with the same adjacency filter and the product ∏ choose 3 s_i, which matches the displayed equation (eq:weights). Both identities are stated for every n≥1 in ℕ, with no subtraction issues, so the lemma is faithful as stated."
+   },
+   "provenance": {
+    "whole_key": "5b6d2544b8d41eb7ddb3a36974726a4446ba5aeb24079f57831c993ae826276d",
+    "child_key": "922eb73f5ad8fc77cc285eb60a77261eaa78a435a2095411095590e7086e431f",
+    "whole_proposal_sha256": "799fc1b1d61a5312954de8f22a593b7031e987f837af0ace79694197c6d2379d",
+    "whole_audit_sha256": "aecbc45089053ffe2ebc61cc99a881238513eec0f48bfcf7a23a88c4e09367c1",
+    "proposal_sha256": "d669c1f4b6869c7b4fce4d2b26c6b605b3f866037936ffd5ec92398b08a9f6db",
+    "audit_sha256": "45d292b6577fc6fa3f2803638b9b7cdfd068280eae658c1b1cb4730861b77b29"
+   }
+  },
+  {
+   "id": "direct-b8bbb6cd66a5778a468bb4ce",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dfb862539c7a58c44d5007927a0a33f57e42d0c6545d5a355dd6f8baa4b2cd6c",
+    "bytes": 17562,
+    "locator": "quote_1: bytes 7822..7978 sha256 c1ffa6d3a886222fb2fcaf86398280b8e4683ed45977a19e391c12adac3dbeda; quote_2: bytes 7555..7786 sha256 42b8d45e9ec7df0f5b6b069c79fe17f52f95acb8c8361a5936e9141d708ab17b"
+   },
+   "lean": "import Mathlib\n\n-- Entry of a binary array as a natural number (0 outside the array; only used in range).\ndef hbCell {m w : ℕ} (B : Fin m → Fin w → Fin 2) (r c : ℕ) : ℕ :=\n  if h : r < m ∧ c < w then (B ⟨r, h.1⟩ ⟨c, h.2⟩).val else 0\n\n-- Ordinary trace of the contiguous 3×3 block with top-left corner (i, j).\ndef hbBlockTrace {m w : ℕ} (B : Fin m → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  ∑ d ∈ Finset.range 3, hbCell B (i + d) (j + d)\n\n-- Source (A185866): (n+2)×(k+2) binary arrays in which the traces of horizontally or\n-- vertically adjacent contiguous 3×3 blocks differ (blocks indexed 0 ≤ i < n, 0 ≤ j < k).\ndef hbValidRect (n k : ℕ) (B : Fin (n + 2) → Fin (k + 2) → Fin 2) : Prop :=\n  ∀ i j : ℕ, i < n → j < k →\n    (j + 1 < k → hbBlockTrace B i j ≠ hbBlockTrace B i (j + 1)) ∧\n    (i + 1 < n → hbBlockTrace B i j ≠ hbBlockTrace B (i + 1) j)\n\n-- Literal number of valid (n+2)×(k+2) arrays (T(n,k) = this / 128).\nnoncomputable def hbRect (n k : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin (k + 2) → Fin 2 // hbValidRect n k B}\n\n-- Width-three model of Theorem 1: t_i = b_{i,0} + b_{i+1,1} + b_{i+2,2}.\ndef hbTrace3 {n : ℕ} (B : Fin (n + 2) → Fin 3 → Fin 2) (i : ℕ) : ℕ :=\n  hbCell B i 0 + hbCell B (i + 1) 1 + hbCell B (i + 2) 2\n\ndef hbValid3 (n : ℕ) (B : Fin (n + 2) → Fin 3 → Fin 2) : Prop :=\n  ∀ i : ℕ, i + 1 < n → hbTrace3 B i ≠ hbTrace3 B (i + 1)\n\nnoncomputable def hbC (n : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin 3 → Fin 2 // hbValid3 n B}\n\ndef wishpool_target_prop : Prop :=\n  (∀ n k : ℕ, 1 ≤ n → 1 ≤ k → 128 ∣ hbRect n k ∧ hbRect n k = hbRect k n) ∧\n  (∀ n : ℕ, 1 ≤ n → hbRect n 1 = hbC n ∧ hbRect 1 n = hbC n)\n",
+   "target_sha256": "fa57b463cc461c170727696158d6b582a94f31d5cecfaebdc0538ee76677e71a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "fa57b463cc461c170727696158d6b582a94f31d5cecfaebdc0538ee76677e71a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:38.479592810Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For positive $n,k$, an $(n+2)\\times(k+2)$ binary array $B$ has contiguous $3\\times3$ blocks with top-left corners $(i,j)$, $0\\le i<n$, $0\\le j<k$; the ordinary trace of block $(i,j)$ is $\\sum_{d=0}^{2}b_{i+d,j+d}$. $B$ is valid when horizontally adjacent blocks $(i,j),(i,j+1)$ and vertically adjacent blocks $(i,j),(i+1,j)$ have different traces. $T(n,k)$ is the number of valid arrays divided by 128. $a_n=C_n/128$ as in Theorem 1.",
+     "domains": "$n,k$ positive integers; counts are natural numbers; $T(n,k)\\in\\mathbb Q$.",
+     "quantifiers": "For all $n,k\\ge1$: $128$ divides the literal count and $T(n,k)=T(k,n)$. For all $n\\ge1$: $T(n,1)=T(1,n)=a_n$.",
+     "assumptions": "$n,k\\ge1$.",
+     "conclusions": "$T(n,k)\\in\\mathbb Z$ (equivalently $128\\mid$ literal count), $T(n,k)=T(k,n)$, and $T(n,1)=T(1,n)=a_n$.",
+     "boundaries": "For $k=1$ there is a single block column and no horizontal pairs, reducing to the width-three model.",
+     "nonvacuity": "Unconditional counting statement over all positive $n,k$; e.g. $T(1,1)=a_1=4$.",
+     "why_useful": "Shows the normalization in OEIS A185866 is integral for the whole table and that the table is symmetric, identifying its first row/column with A185858.",
+     "prerequisites": "Characterization of used cells ($-(k-1)\\le r-c\\le n-1$; six unused corner cells), fixed-point-free complementation of used bits, transposition bijection; Theorem 1 for the identification with $a_n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rectangular trace arrays (A185866): integrality, transposition symmetry, width-three border",
+     "statement": "For $n,k\\ge1$, consider $(n+2)\\times(k+2)$ binary arrays $B$. The block with top-left corner $(i,j)$ ($0\\le i<n$, $0\\le j<k$) is a contiguous $3\\times3$ block with trace $\\sum_{d=0}^2 b_{i+d,j+d}$. $B$ is valid if horizontally adjacent blocks $(i,j),(i,j+1)$ and vertically adjacent blocks $(i,j),(i+1,j)$ have different traces. Let $T(n,k)$ be the number of valid arrays divided by $128$. Then $T(n,k)$ is an integer (the count is divisible by 128), $T(n,k)=T(k,n)$, and $T(n,1)=T(1,n)=a_n$ with $a_n$ as in the width-three theorem.",
+     "motivation": "OEIS A185866 tabulates these counts normalized by 128; the result shows the normalization is always integral, the table is symmetric, and its first row and column is A185858.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the table is R. H. Hardin's OEIS A185866.",
+     "contribution": "The cells used by some block are those with $-(k-1)\\le r-c\\le n-1$, leaving six unused corner cells. Complementing the used bits is a fixed-point-free involution on valid arrays, which gives divisibility by 128 (together with the six free cells). A transposition bijection gives symmetry. The case $k=1$ is the width-three model."
+    },
+    "zh": {
+     "title": "矩形迹数组(A185866):整性、转置对称性与宽度三的边界",
+     "statement": "对 $n,k\\ge1$,考虑 $(n+2)\\times(k+2)$ 二元数组 $B$。左上角为 $(i,j)$($0\\le i<n$,$0\\le j<k$)的连续 $3\\times3$ 块的迹为 $\\sum_{d=0}^2 b_{i+d,j+d}$。若水平相邻块 $(i,j),(i,j+1)$ 与竖直相邻块 $(i,j),(i+1,j)$ 的迹都不同,则称 $B$ 有效。令 $T(n,k)$ 为有效数组个数除以 $128$。则 $T(n,k)$ 为整数(个数可被 128 整除),$T(n,k)=T(k,n)$,且 $T(n,1)=T(1,n)=a_n$($a_n$ 如宽度三定理所定义)。",
+     "motivation": "OEIS A185866 列出了以 128 归一化的这些计数;本结果说明归一化总是整数,表格对称,且其首行首列即 A185858。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明;该表为 R. H. Hardin 的 OEIS A185866。",
+     "contribution": "被某个块用到的格子为满足 $-(k-1)\\le r-c\\le n-1$ 者,另有六个未用角格。对已用比特取补是有效数组上的无不动点对合,结合六个自由格得到 128 整除性。转置双射给出对称性。$k=1$ 的情形即宽度三模型。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the width-three theorem for the border identification, but the divisibility and symmetry arguments are combinatorial.",
+     "zh": "边界识别需用宽度三定理,但整除性与对称性的论证是组合式的。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d19a635385de374c34d11844"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The rectangular model takes (n+2)×(k+2) binary arrays with block traces ∑_{d<3} b_{i+d,j+d} for blocks 0≤i<n, 0≤j<k. Validity requires different traces for every horizontally adjacent pair (j+1<k) and every vertically adjacent pair (i+1<n). This is the source's A185866 definition with ordinary traces, and it does not add a diagonal-neighbour condition. 'T(n,k) is an integer' is encoded as 128 ∣ (literal count), and T(n,k)=T(k,n) as equality of the literal counts; both are equivalent after the common division by 128. For k=1 the model has only block column j=0, so validity reduces to the vertical condition on t_i=b_{i,0}+b_{i+1,1}+b_{i+2,2}. That makes `hbRect n 1 = hbC n` and `hbRect 1 n = hbC n` exactly T(n,1)=T(1,n)=a_n, and all clauses quantify over positive n and k as in the source."
+   },
+   "provenance": {
+    "whole_key": "5b6d2544b8d41eb7ddb3a36974726a4446ba5aeb24079f57831c993ae826276d",
+    "child_key": "475805d8d2e477121a68b3e0755d67c05efa40a0ce8909644ab3624a5e9beb81",
+    "whole_proposal_sha256": "799fc1b1d61a5312954de8f22a593b7031e987f837af0ace79694197c6d2379d",
+    "whole_audit_sha256": "aecbc45089053ffe2ebc61cc99a881238513eec0f48bfcf7a23a88c4e09367c1",
+    "proposal_sha256": "6b24010b78e3ea65279c812a880d090c9d4e472bcfe17d33568cac4da84614f8",
+    "audit_sha256": "05281f72eeba0ff649126a73bca4b355c6716142ef2852fb71c8f09fa4e8d79b"
+   }
+  },
+  {
+   "id": "direct-885768575675fbf0bca414e9",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dfb862539c7a58c44d5007927a0a33f57e42d0c6545d5a355dd6f8baa4b2cd6c",
+    "bytes": 17562,
+    "locator": "quote_1: bytes 9268..9369 sha256 84bbfaad0dd9e0b4a61985e1fa45e59a9812dc42703cbcd5c4c9c312be330a91; quote_2: bytes 9387..9440 sha256 9ff9e16e562dce0c51919b358c5f7cd4bacc30cf8b50e574a62add5b585e9ad9; quote_3: bytes 9537..9627 sha256 6d9dda2feb5296a3caaeec591e5fd1c5a73c387413dd4d6c4b62495317b6ec9e"
+   },
+   "lean": "import Mathlib\n\n-- Entry of a binary array as a natural number (0 outside the array; only used in range).\ndef hbCell {m w : ℕ} (B : Fin m → Fin w → Fin 2) (r c : ℕ) : ℕ :=\n  if h : r < m ∧ c < w then (B ⟨r, h.1⟩ ⟨c, h.2⟩).val else 0\n\n-- Ordinary trace of the contiguous 3×3 block with top-left corner (i, j).\ndef hbBlockTrace {m w : ℕ} (B : Fin m → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  ∑ d ∈ Finset.range 3, hbCell B (i + d) (j + d)\n\n-- Source (A185866): (n+2)×(k+2) binary arrays in which the traces of horizontally or\n-- vertically adjacent contiguous 3×3 blocks differ (blocks indexed 0 ≤ i < n, 0 ≤ j < k).\ndef hbValidRect (n k : ℕ) (B : Fin (n + 2) → Fin (k + 2) → Fin 2) : Prop :=\n  ∀ i j : ℕ, i < n → j < k →\n    (j + 1 < k → hbBlockTrace B i j ≠ hbBlockTrace B i (j + 1)) ∧\n    (i + 1 < n → hbBlockTrace B i j ≠ hbBlockTrace B (i + 1) j)\n\nnoncomputable def hbRect (n k : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin (k + 2) → Fin 2 // hbValidRect n k B}\n\n-- Source: T(n,k) = (literal count)/128, in ℚ.\nnoncomputable def hbT (n k : ℕ) : ℚ := (hbRect n k : ℚ) / 128\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 1 ≤ n → hbT 2 n = hbT n 2) ∧\n  hbT 1 2 = 22 ∧ hbT 2 2 = 164 ∧ hbT 3 2 = 1254 ∧ hbT 4 2 = 9604 ∧ hbT 5 2 = 73542 ∧\n  (∀ n : ℕ, 1 ≤ n →\n    hbT (n + 5) 2 = 6 * hbT (n + 4) 2 + 17 * hbT (n + 3) 2 - 36 * hbT (n + 2) 2\n      + 24 * hbT (n + 1) 2 - 6 * hbT n 2) ∧\n  (PowerSeries.mk (fun m => if m = 0 then (0 : ℚ) else hbT m 2) *\n      (1 - 6 * PowerSeries.X - 17 * PowerSeries.X ^ 2 + 36 * PowerSeries.X ^ 3\n        - 24 * PowerSeries.X ^ 4 + 6 * PowerSeries.X ^ 5) =\n    2 * PowerSeries.X * (11 + 16 * PowerSeries.X - 52 * PowerSeries.X ^ 2\n        + 42 * PowerSeries.X ^ 3 - 12 * PowerSeries.X ^ 4))\n",
+   "target_sha256": "8c505b5bb5a69499fcfc9487da417ad298613ee81237a1c4e61fe2d7686dadd3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8c505b5bb5a69499fcfc9487da417ad298613ee81237a1c4e61fe2d7686dadd3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:50.037485400Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in Corollary 3 (number of valid $(n+2)\\times(k+2)$ binary arrays, adjacent $3\\times3$ block traces differing horizontally and vertically, divided by 128). $b_n=T(n,2)$ (the width-four sequence A185859).",
+     "domains": "$n$ positive integers; $b_n\\in\\mathbb Q$ (a posteriori integers); series in $\\mathbb Q[[x]]$.",
+     "quantifiers": "For every $n\\ge1$: $T(2,n)=T(n,2)$; initial values $b_1..b_5$; for every $n\\ge1$ the recurrence; one generating-function identity.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$T(2,n)=T(n,2)=b_n$; $(b_1,\\dots,b_5)=(22,164,1254,9604,73542)$; $b_{n+5}=6b_{n+4}+17b_{n+3}-36b_{n+2}+24b_{n+1}-6b_n$ for $n\\ge1$; $\\sum_{n\\ge1}b_nx^n=\\frac{2x(11+16x-52x^2+42x^3-12x^4)}{1-6x-17x^2+36x^3-24x^4+6x^5}$.",
+     "boundaries": "The recurrence holds from $n=1$ (the case $n=1$ is checked separately in the proof via $b_6=563180$). Constant coefficient of the series is zero.",
+     "nonvacuity": "Unconditional statement about explicit counts; values $b_1=22$, $b_2=164$ etc. given in the source and matched with Hardin's b-file.",
+     "why_useful": "Proves Hardin's empirical recurrence and Barker's empirical generating function in OEIS A185859 and gives the second row/column of A185866.",
+     "prerequisites": "Five-state transfer matrix $M_4$ with $b_n=h^TM_4^{n-2}v$ ($n\\ge2$), its characteristic polynomial $z^5-6z^4-17z^3+36z^2-24z+6$ and Cayley-Hamilton; Corollary 3 (symmetry) for $T(2,n)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Width-four trace arrays (A185859): fifth-order recurrence and generating function",
+     "statement": "With $T(n,k)$ as in the rectangular-table result, let $b_n=T(n,2)$. Then $T(2,n)=T(n,2)=b_n$ for $n\\ge1$, $(b_1,\\dots,b_5)=(22,164,1254,9604,73542)$, $b_{n+5}=6b_{n+4}+17b_{n+3}-36b_{n+2}+24b_{n+1}-6b_n$ for $n\\ge1$, and $\\sum_{n\\ge1}b_nx^n=\\frac{2x(11+16x-52x^2+42x^3-12x^4)}{1-6x-17x^2+36x^3-24x^4+6x^5}$ in $\\mathbb Q[[x]]$.",
+     "motivation": "OEIS A185859 records an empirical recurrence by Hardin and an empirical generating function by Barker for the width-four case; this proves them and gives the second row and column of A185866.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence was recorded as empirical by R. H. Hardin (2011) and the generating function by Colin Barker (2018) in OEIS A185859.",
+     "contribution": "A five-state transfer matrix $M_4$ gives $b_n=h^TM_4^{n-2}v$ for $n\\ge2$. Its characteristic polynomial is $z^5-6z^4-17z^3+36z^2-24z+6$, and Cayley–Hamilton yields the recurrence; the case $n=1$ is checked separately via $b_6=563180$. The generating function follows, and symmetry from the rectangular-table result gives $T(2,n)=T(n,2)$."
+    },
+    "zh": {
+     "title": "宽度为四的迹数组(A185859):五阶递推式与生成函数",
+     "statement": "沿用矩形表结果中的 $T(n,k)$,令 $b_n=T(n,2)$。则对 $n\\ge1$ 有 $T(2,n)=T(n,2)=b_n$,$(b_1,\\dots,b_5)=(22,164,1254,9604,73542)$,$b_{n+5}=6b_{n+4}+17b_{n+3}-36b_{n+2}+24b_{n+1}-6b_n$($n\\ge1$),且在 $\\mathbb Q[[x]]$ 中 $\\sum_{n\\ge1}b_nx^n=\\frac{2x(11+16x-52x^2+42x^3-12x^4)}{1-6x-17x^2+36x^3-24x^4+6x^5}$。",
+     "motivation": "OEIS A185859 中 Hardin 给出宽度四情形的经验递推式,Barker 给出经验生成函数;本结果证明了它们,并给出 A185866 的第二行与第二列。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。递推式由 R. H. Hardin(2011)作为经验结果记录,生成函数由 Colin Barker(2018)记录于 OEIS A185859。",
+     "contribution": "五状态转移矩阵 $M_4$ 给出 $n\\ge2$ 时 $b_n=h^TM_4^{n-2}v$。其特征多项式为 $z^5-6z^4-17z^3+36z^2-24z+6$,由 Cayley–Hamilton 定理得递推式;$n=1$ 的情形通过 $b_6=563180$ 单独验证。由此得生成函数,矩形表结果中的对称性给出 $T(2,n)=T(n,2)$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The hardest computation of the paper: a five-state transfer matrix and its characteristic polynomial, relying on the symmetry result.",
+     "zh": "本文计算量最大的结果:五状态转移矩阵及其特征多项式,并依赖对称性结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-b8bbb6cd66a5778a468bb4ce"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "b_n is taken literally as `hbT n 2` (T(n,2)=count/128 in ℚ), which matches the source's 'Write b_n=T(n,2)'. The statement includes T(2,n)=T(n,2) for n≥1, the five stated initial values, and the fifth-order recurrence for every n≥1, stated in ℚ so the subtractions are genuine. The generating-function identity is written as F·D=P with the exact numerator 2x(11+16x-52x^2+42x^3-12x^4) and denominator 1-6x-17x^2+36x^3-24x^4+6x^5, with zero constant coefficient as in ∑_{n≥1}. D(0)=1, so this is equivalent to the quotient form, and the target is exactly Corollary 4."
+   },
+   "provenance": {
+    "whole_key": "5b6d2544b8d41eb7ddb3a36974726a4446ba5aeb24079f57831c993ae826276d",
+    "child_key": "eca796298672c65e7aeaa08b749c3649b683ae3f42f72bf295066269b0e78a45",
+    "whole_proposal_sha256": "799fc1b1d61a5312954de8f22a593b7031e987f837af0ace79694197c6d2379d",
+    "whole_audit_sha256": "aecbc45089053ffe2ebc61cc99a881238513eec0f48bfcf7a23a88c4e09367c1",
+    "proposal_sha256": "aad48c0dc05fe22a93586cb0dffa2cbeccaf2ba05e7d91216fb2da20f5228fd6",
+    "audit_sha256": "7ae36232c18f0fedbbd5f7e57ae20d111a03c28075edabb3e73b6d9cb4da6700"
+   }
+  },
+  {
+   "id": "direct-0227b8d65e76382142bc2999",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "dfb862539c7a58c44d5007927a0a33f57e42d0c6545d5a355dd6f8baa4b2cd6c",
+    "bytes": 17562,
+    "locator": "quote_1: bytes 12716..12819 sha256 3b864ce635fbc001da9226b923548c799283bf3029c71e7b79b2190d26bea041"
+   },
+   "lean": "import Mathlib\n\n-- Entry of a binary array as a natural number (0 outside the array; only used in range).\ndef hbCell {m w : ℕ} (B : Fin m → Fin w → Fin 2) (r c : ℕ) : ℕ :=\n  if h : r < m ∧ c < w then (B ⟨r, h.1⟩ ⟨c, h.2⟩).val else 0\n\n-- Ordinary trace of the contiguous 3×3 block with top-left corner (i, j).\ndef hbBlockTrace {m w : ℕ} (B : Fin m → Fin w → Fin 2) (i j : ℕ) : ℕ :=\n  ∑ d ∈ Finset.range 3, hbCell B (i + d) (j + d)\n\n-- Source (A185866): (n+2)×(k+2) binary arrays in which the traces of horizontally or\n-- vertically adjacent contiguous 3×3 blocks differ (blocks indexed 0 ≤ i < n, 0 ≤ j < k).\ndef hbValidRect (n k : ℕ) (B : Fin (n + 2) → Fin (k + 2) → Fin 2) : Prop :=\n  ∀ i j : ℕ, i < n → j < k →\n    (j + 1 < k → hbBlockTrace B i j ≠ hbBlockTrace B i (j + 1)) ∧\n    (i + 1 < n → hbBlockTrace B i j ≠ hbBlockTrace B (i + 1) j)\n\nnoncomputable def hbRect (n k : ℕ) : ℕ :=\n  Nat.card {B : Fin (n + 2) → Fin (k + 2) → Fin 2 // hbValidRect n k B}\n\nnoncomputable def hbT (n k : ℕ) : ℚ := (hbRect n k : ℚ) / 128\n\n-- Rationality over ℚ: F · Q = P for polynomials P, Q with Q(0) ≠ 0 (so Q is invertible).\ndef wishpool_target_prop : Prop :=\n  ∀ k : ℕ, 1 ≤ k →\n    ∃ P Q : Polynomial ℚ, Q.coeff 0 ≠ 0 ∧\n      PowerSeries.mk (fun m => if m = 0 then (0 : ℚ) else hbT m k) * (Q : PowerSeries ℚ) =\n        (P : PowerSeries ℚ)\n",
+   "target_sha256": "1c5d429f79a232f3427d72d30f9dd14db61b1d38b848dfac44dd0ca7795f1daa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1c5d429f79a232f3427d72d30f9dd14db61b1d38b848dfac44dd0ca7795f1daa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T09:53:59.452426647Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T(n,k)$ as in Corollary 3. A formal power series $F\\in\\mathbb Q[[x]]$ is rational over $\\mathbb Q$ if $F=P/Q$ for polynomials $P,Q\\in\\mathbb Q[x]$ with $Q(0)\\ne0$.",
+     "domains": "$k$ a positive integer; $n\\ge1$ indexes coefficients; $P,Q\\in\\mathbb Q[x]$.",
+     "quantifiers": "For every $k\\ge1$ there exist polynomials $P,Q$ with $Q(0)\\neq0$ and $Q\\cdot\\sum_{n\\ge1}T(n,k)x^n=P$.",
+     "assumptions": "$k\\ge1$.",
+     "conclusions": "$\\sum_{n\\ge1}T(n,k)x^n$ is a rational formal power series over $\\mathbb Q$.",
+     "boundaries": "$k=1,2$ are given explicitly by Theorem 1 and Corollary 4.",
+     "nonvacuity": "Unconditional for each $k\\ge1$; the requirement $Q(0)\\ne0$ excludes the trivial witness $Q=0$.",
+     "why_useful": "Shows every column of A185866 satisfies a linear recurrence with constant coefficients, supporting the empirical recurrences recorded for higher widths.",
+     "prerequisites": "Transfer-matrix method (Stanley, Enumerative Combinatorics vol. 1, Section 4.7.1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rationality of every fixed-width column series of A185866",
+     "statement": "For every fixed positive integer $k$, the formal power series $\\sum_{n\\ge1}T(n,k)x^n\\in\\mathbb Q[[x]]$ is rational over $\\mathbb Q$, i.e. equals $P/Q$ with $P,Q\\in\\mathbb Q[x]$ and $Q(0)\\ne0$. Here $T(n,k)$ is the number of valid $(n+2)\\times(k+2)$ binary arrays (adjacent $3\\times3$ block traces differ horizontally and vertically) divided by $128$.",
+     "motivation": "It shows that every column of A185866 satisfies a linear recurrence with constant coefficients, supporting the empirical recurrences recorded for larger widths.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang using the transfer-matrix method (Stanley, Enumerative Combinatorics vol. 1, Section 4.7.1).",
+     "contribution": "For fixed width $k$, the valid arrays are generated row by row by a finite-state transfer matrix, so the counts are of the form $h^TM^nv$. By the standard transfer-matrix theorem the generating function is rational. The cases $k=1,2$ are the explicit formulas of the earlier results."
+    },
+    "zh": {
+     "title": "A185866 中每个固定宽度列级数的有理性",
+     "statement": "对每个固定的正整数 $k$,形式幂级数 $\\sum_{n\\ge1}T(n,k)x^n\\in\\mathbb Q[[x]]$ 在 $\\mathbb Q$ 上有理,即等于 $P/Q$,其中 $P,Q\\in\\mathbb Q[x]$ 且 $Q(0)\\ne0$。这里 $T(n,k)$ 为有效 $(n+2)\\times(k+2)$ 二元数组(水平与竖直相邻 $3\\times3$ 块的迹均不同)的个数除以 $128$。",
+     "motivation": "这说明 A185866 的每一列都满足常系数线性递推,支持了对更大宽度所记录的经验递推式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 利用转移矩阵法证明(Stanley,Enumerative Combinatorics 第 1 卷,第 4.7.1 节)。",
+     "contribution": "固定宽度 $k$ 时,有效数组可由有限状态转移矩阵逐行生成,计数形如 $h^TM^nv$。由标准转移矩阵定理,生成函数是有理的。$k=1,2$ 的情形即前述结果中的显式公式。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A general structural statement that is approachable but requires setting up the transfer matrix for arbitrary width.",
+     "zh": "一般性的结构结论,可以着手,但需对任意宽度建立转移矩阵。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For each k≥1, the series ∑_{n≥1} T(n,k) x^n is encoded with zero constant coefficient and T(m,k) as coefficient m≥1. Rationality over ℚ is encoded as polynomials P and Q with Q(0)≠0 and F·Q=P. This is the standard meaning, and it is equivalent to F·Q=P with Q≠0: factor x^m out of Q and P. The condition Q(0)≠0 also rules out the trivial witness Q=0, so the statement is neither weaker nor stronger than Corollary 5."
+   },
+   "provenance": {
+    "whole_key": "5b6d2544b8d41eb7ddb3a36974726a4446ba5aeb24079f57831c993ae826276d",
+    "child_key": "2b76b02fb3e65d7257545718fd7a8f59b171625c56e136a66117df9b3836d6b3",
+    "whole_proposal_sha256": "799fc1b1d61a5312954de8f22a593b7031e987f837af0ace79694197c6d2379d",
+    "whole_audit_sha256": "aecbc45089053ffe2ebc61cc99a881238513eec0f48bfcf7a23a88c4e09367c1",
+    "proposal_sha256": "2d5195d48ada80b342a52d5d296cc0c5b8ce156c3c3bca004c06ec30a3caee4b",
+    "audit_sha256": "f2fe563b7da088ec15bbd7800a557688602bb3efdabe4842856cf892b5712767"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

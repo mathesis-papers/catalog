@@ -1,0 +1,594 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "rather-2026-zero-divisor-problem-one",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24647404-strict-log-concavity-for-rather-s-three-prime-zero-divisor-problem-and",
+  "revision": "03041f10ea361cad485b4b883eeac4488e9264ce",
+  "tree": "de30075a105511981e68e3388b11f91e1caac13a"
+ },
+ "archive_sha256": "daee296da77e54875a6380ceb81871fe17f23a0d3a5556bb747405395ffe4a96",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24647404\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24647405\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20887, \"sha256\": \"daee296da77e54875a6380ceb81871fe17f23a0d3a5556bb747405395ffe4a96\", \"url\": \"/api/v1/collected-papers/rather-2026-zero-divisor-problem-one/files/source?version=3\"}, \"work\": \"rather-2026-zero-divisor-problem-one\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-7525d895d2d1ec1e9cd32bb4",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 3353..3754 sha256 30efa045c881fdabbba072b73f784293c03fc53d51c7814748e4eb3aa6e4beec; quote_2: bytes 3759..3932 sha256 fe9830741a48a55b158f2d4b4dc9b9442c7d14b8c20b014c11489c20c396d6f8; quote_3: bytes 4693..5007 sha256 76a686b3bd5688a9346fc6c364d762446bda26a47a9cbc9ecb92ebd69ecbbee7"
+   },
+   "lean": "import Mathlib\n\n/-! Support graph `H(a,b,c)` of note.tex, Section 1: six disjoint independent\nvertex classes `V_S`, `S` ranging over the nonempty proper subsets of `{1,2,3}`\n(here `Fin 3`), with `|V_S| = ∏_{i ∈ S} param i` (so `|V_{1}| = a`,\n`|V_{1,2}| = ab`, ...); two vertices are adjacent exactly when the indices of\ntheir classes are disjoint. -/\n\n/-- The class-size parameters `(a, b, c)` indexed by `Fin 3`. -/\ndef ZDParam (a b c : ℕ) : Fin 3 → ℕ := ![a, b, c]\n\n/-- Supports: nonempty proper subsets of `{1,2,3}`. -/\nabbrev ZDSupp := {S : Finset (Fin 3) // S.Nonempty ∧ S ≠ Finset.univ}\n\n/-- Vertex set of `H(a,b,c)`: the disjoint union of the classes `V_S`. -/\nabbrev ZDV (a b c : ℕ) := Σ S : ZDSupp, Fin (∏ i ∈ S.1, ZDParam a b c i)\n\n/-- The graph `H(a,b,c)`: edges exactly between classes with disjoint indices. -/\ndef ZDH (a b c : ℕ) : SimpleGraph (ZDV a b c) where\n  Adj u v := Disjoint u.1.1 v.1.1\n  symm := ⟨fun _ _ h => h.symm⟩\n  loopless := ⟨fun u h => u.1.2.1.ne_empty (Finset.disjoint_self_iff_empty _ |>.mp h)⟩\n\n/-- `s_k`: the number of independent vertex subsets of cardinality `k`\n(coefficient of `x^k` in the independence polynomial `I(G,x)`). -/\nnoncomputable def indepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ G.IsIndepSet (t : Set V)}\n\n/-- Theorem (thm:main). -/\ndef wishpool_target_prop : Prop :=\n  ∀ a b c : ℕ, 1 ≤ a → a ≤ b → b ≤ c →\n    let s : ℕ → ℕ := indepCount (ZDH a b c)\n    let N : ℕ := max (a * b + a * c + b * c) (c + a * c + b * c)\n    3 ≤ N ∧\n    (∀ k, k ≤ N → 0 < s k) ∧\n    (∀ k, N < k → s k = 0) ∧\n    (∀ k, 1 ≤ k → k < N → s (k - 1) * s (k + 1) < s k ^ 2) ∧\n    (∀ k, 1 ≤ k → s (k - 1) * s (k + 1) ≤ s k ^ 2) ∧\n    (∃ m, (∀ j, j < m → s j ≤ s (j + 1)) ∧ (∀ j, m ≤ j → s (j + 1) ≤ s j)) ∧\n    (∃ t : Finset (ZDV a b c), (ZDH a b c).IsIndepSet (t : Set (ZDV a b c)) ∧ t.card = N) ∧\n    (∀ t : Finset (ZDV a b c), (ZDH a b c).IsIndepSet (t : Set (ZDV a b c)) → t.card ≤ N)\n",
+   "target_sha256": "1794485d586d9a999cc8eae9ec0b8d0690c4e5e88e9ea471d534a05efc440c2e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1794485d586d9a999cc8eae9ec0b8d0690c4e5e88e9ea471d534a05efc440c2e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:11.619809384Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "H(a,b,c) (positive integers a,b,c): six pairwise disjoint vertex classes V_S indexed by the nonempty proper subsets S of {1,2,3}, each class independent, with |V_{1}|=a, |V_{2}|=b, |V_{3}|=c, |V_{1,2}|=ab, |V_{1,3}|=ac, |V_{2,3}|=bc; two vertices of different classes are adjacent exactly when the class indices are disjoint. I(G,x)=sum_k s_k x^k where s_k is the number of independent vertex subsets of cardinality k (s_0=1). Log-concave: s_k^2 >= s_{k-1}s_{k+1} for k>=1; unimodal: weakly increases up to one index and weakly decreases thereafter, zero coefficients beyond the degree included. Parameters: A=ab+ac+bc, T_3=ac+bc, U_3=c+T_3, N=max(A,U_3).",
+     "domains": "a,b,c natural numbers (positive integers); k natural number; s_k natural numbers; independent sets are finite subsets of the (finite) vertex set of H(a,b,c).",
+     "quantifiers": "For all integers a,b,c with 1<=a<=b<=c: N>=3; for all k<=N, s_k>0; for all k>N, s_k=0; for all 1<=k<N, s_k^2 > s_{k-1}s_{k+1}; for all k>=1, s_k^2 >= s_{k-1}s_{k+1}; there exists m such that s is weakly increasing on indices below m and weakly decreasing from m; some independent set has size N and every independent set has size <= N.",
+     "assumptions": "1 <= a <= b <= c integers. No other hypotheses.",
+     "conclusions": "The independence polynomial of H(a,b,c) has degree N=max(A,U_3)>=3, positive coefficients s_0,...,s_N, strict log-concavity s_k^2>s_{k-1}s_{k+1} for 1<=k<N; the zero-extended coefficient sequence is log-concave and unimodal; the independence number is N.",
+     "boundaries": "Includes a=b=c=1 (N=3, coefficients (1,6,9,4)). Strict inequality only for 1<=k<N; for k>=N only the weak inequality (s_{N+1}=0).",
+     "nonvacuity": "Every triple 1<=a<=b<=c is admissible; the source lists (1,1,1) -> (1,6,9,4), (1,1,2) -> (1,9,25,32,21,7,1), (1,2,2) -> (1,13,58,134,184,157,82,24,3).",
+     "why_useful": "Generalizes the answer to Rather's Problem 1 to all positive class parameters, covering every zero-divisor graph of Z/(pqr)Z and of a product of three finite fields; these graphs are neither well-covered nor claw-free, so standard log-concavity/real-rootedness tools do not apply.",
+     "prerequisites": "The four-family counting formula I(H,x)=(1+x)^A+sum_i((1+x)^{U_i}-(1+x)^{T_i}) (Rather's Theorem 4.1 in support notation); Lemma lem:curvature (candidate c4); the density bound 11E <= v(v-1); exact checks for three small triples (N<9) and eight low-index triples."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict log-concavity and unimodality of the independence polynomial of H(a,b,c)",
+     "statement": "For positive integers $a,b,c$, let $H(a,b,c)$ be the graph with six disjoint independent vertex classes $V_S$ indexed by the nonempty proper subsets $S\\subset\\{1,2,3\\}$, of sizes $|V_{\\{1\\}}|=a$, $|V_{\\{2\\}}|=b$, $|V_{\\{3\\}}|=c$, $|V_{\\{1,2\\}}|=ab$, $|V_{\\{1,3\\}}|=ac$, $|V_{\\{2,3\\}}|=bc$; vertices in different classes are adjacent exactly when their index sets are disjoint. Let $I(G,x)=\\sum_k s_kx^k$ with $s_k$ the number of independent $k$-subsets ($s_0=1$). Put $A=ab+ac+bc$, $U_3=c+ac+bc$, $N=\\max(A,U_3)$. For all integers $1\\le a\\le b\\le c$: $N\\ge3$; $s_k>0$ for $0\\le k\\le N$ and $s_k=0$ for $k>N$; $s_k^2>s_{k-1}s_{k+1}$ for $1\\le k<N$; the zero-extended sequence is log-concave ($s_k^2\\ge s_{k-1}s_{k+1}$ for all $k\\ge1$) and unimodal (there is $m$ with $s$ weakly increasing before $m$ and weakly decreasing from $m$); and the independence number of $H(a,b,c)$ is $N$ (an independent set of size $N$ exists, none is larger). For example $(1,1,1)$ gives $(1,6,9,4)$.",
+     "motivation": "Rather asked whether the independence polynomial of the zero-divisor graph of $\\mathbb Z/(pqr)\\mathbb Z$ is unimodal and log-concave. These graphs are neither well-covered nor claw-free, so standard log-concavity or real-rootedness tools do not apply; $H(a,b,c)$ is the support graph that captures this graph and all three-field products.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). It builds on Rather's four-family counting formula (arXiv:2606.04789, Theorem 4.1) and answers Rather's Problem 1.",
+     "contribution": "The proof uses Rather's counting formula $I(H,x)=(1+x)^A+\\sum_i\\big((1+x)^{U_i}-(1+x)^{T_i}\\big)$ and controls the normalized second differences of the resulting binomial terms with the uniform curvature bound (c4). The density bound $11E\\le v(v-1)$ handles large parameters, and a few small and low-index triples are checked exactly."
+    },
+    "zh": {
+     "title": "H(a,b,c) 的独立多项式的严格对数凹性与单峰性",
+     "statement": "对正整数 $a,b,c$,设 $H(a,b,c)$ 是由六个互不相交的独立顶点类 $V_S$($S$ 取遍 $\\{1,2,3\\}$ 的非空真子集)构成的图,其大小为 $|V_{\\{1\\}}|=a$、$|V_{\\{2\\}}|=b$、$|V_{\\{3\\}}|=c$、$|V_{\\{1,2\\}}|=ab$、$|V_{\\{1,3\\}}|=ac$、$|V_{\\{2,3\\}}|=bc$;不同类的两个顶点相邻当且仅当它们的指标集不相交。设 $I(G,x)=\\sum_k s_kx^k$,其中 $s_k$ 为大小为 $k$ 的独立集个数($s_0=1$)。记 $A=ab+ac+bc$,$U_3=c+ac+bc$,$N=\\max(A,U_3)$。对所有整数 $1\\le a\\le b\\le c$:$N\\ge3$;当 $0\\le k\\le N$ 时 $s_k>0$,当 $k>N$ 时 $s_k=0$;当 $1\\le k<N$ 时 $s_k^2>s_{k-1}s_{k+1}$;补零后的序列对数凹(对所有 $k\\ge1$ 有 $s_k^2\\ge s_{k-1}s_{k+1}$)且单峰(存在 $m$,使序列在 $m$ 之前弱增、自 $m$ 起弱减);并且 $H(a,b,c)$ 的独立数为 $N$(存在大小为 $N$ 的独立集,且无更大者)。例如 $(1,1,1)$ 给出 $(1,6,9,4)$。",
+     "motivation": "Rather 问 $\\mathbb Z/(pqr)\\mathbb Z$ 的零因子图的独立多项式是否单峰且对数凹。这些图既不是 well-covered 也不是无爪图,标准的对数凹性或实根性工具不适用;$H(a,b,c)$ 是涵盖该图及所有三域乘积的支撑图。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。建立在 Rather 的四族计数公式(arXiv:2606.04789,定理 4.1)之上,并回答了 Rather 的问题 1。",
+     "contribution": "证明利用 Rather 的计数公式 $I(H,x)=(1+x)^A+\\sum_i\\big((1+x)^{U_i}-(1+x)^{T_i}\\big)$,并用一致曲率界(c4)控制由此产生的二项式项的归一化二阶差分。稠密度界 $11E\\le v(v-1)$ 处理大参数情形,少数小参数及低指标三元组则精确验证。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the paper's main theorem and carries the full proof, combining the counting formula, the curvature lemma and finite checks.",
+     "zh": "这是本文的主定理,证明综合了计数公式、曲率引理和有限验证,最为困难。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-4d47d882d883089e08b7874a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ZDH a b c` is built on the sigma type over nonempty proper `S ⊆ Fin 3` with class size `∏ i ∈ S, ![a,b,c] i`, giving class sizes a,b,c,ab,ac,bc. `Adj u v := Disjoint u.1.1 v.1.1` matches the source's 'between two different classes put all edges precisely when their indices are disjoint', because a nonempty support is never disjoint from itself, so each class is independent. N is `max (a*b+a*c+b*c) (c+a*c+b*c)`, which is max(A,U_3). Each conclusion of Theorem thm:main is encoded: N≥3; s_k>0 for k≤N and s_k=0 for k>N (together these say the degree is N); strict `s (k-1) * s (k+1) < s k ^ 2` for 1≤k<N; weak log-concavity for every k≥1, including the zero tail; unimodality as an existential mode over all indices; and an independent set of size N exists while none is larger. The hypotheses 1≤a≤b≤c are exactly the source's. ℕ subtraction appears only as k-1 under k≥1, so it is safe."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "34c8c3c6854bb31ed6b185ada4b677fdb59c006d3f42de36013b2a3198ab2302",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "67d695a0ef63800808872e8f6a05361e8f4f2bfdfac5014b6dbef56b76c638d8",
+    "audit_sha256": "89bc692f7b2c5e19f8c388abd24898f3e34f100ca7bd233a3175b74c0ccc3880"
+   }
+  },
+  {
+   "id": "direct-8fccb6fd7b374f697b85190a",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 1762..1930 sha256 9f145de0d416f7587a6558b880279a7a491bf934b7519f481af7bd57158456aa; quote_2: bytes 2297..2440 sha256 7e243621794e5c95ee44082add46182956f6e6ebe330005df33e17592cf10252; quote_3: bytes 5057..5296 sha256 8eedaa551f4d9457b26d6a1f1e796a5df886f6da730766da37857812680ff6a9"
+   },
+   "lean": "import Mathlib\n\n/-- Vertices of `Γ(R)` (note.tex, Section 1): the nonzero zero divisors of the\ncommutative ring `R`, i.e. `x ≠ 0` with `x * y = 0` for some `y ≠ 0`. -/\nabbrev ZDivSet (R : Type) [CommRing R] := {x : R // x ≠ 0 ∧ ∃ y : R, y ≠ 0 ∧ x * y = 0}\n\n/-- The zero-divisor graph `Γ(R)`: distinct vertices are adjacent when their\nproduct is zero. -/\ndef ZDGraph (R : Type) [CommRing R] : SimpleGraph (ZDivSet R) where\n  Adj x y := x ≠ y ∧ x.1 * y.1 = 0\n  symm := ⟨fun _ _ h => ⟨h.1.symm, by rw [mul_comm]; exact h.2⟩⟩\n  loopless := ⟨fun _ h => h.1 rfl⟩\n\n/-- `s_k`: the number of independent vertex subsets of cardinality `k`\n(coefficient of `x^k` in `I(G,x)`). -/\nnoncomputable def indepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ G.IsIndepSet (t : Set V)}\n\n/-- Corollary (cor:ring): all conclusions of Theorem thm:main for\n`Γ(ℤ/(pqr)ℤ)`, with `N ≥ 14` and the explicit independence number. -/\ndef wishpool_target_prop : Prop :=\n  ∀ p q r : ℕ, p.Prime → q.Prime → r.Prime → p < q → q < r →\n    let s : ℕ → ℕ := indepCount (ZDGraph (ZMod (p * q * r)))\n    let N : ℕ := max ((p - 1) * (q - 1) + (p - 1) * (r - 1) + (q - 1) * (r - 1))\n                     ((r - 1) * (p + q - 1))\n    14 ≤ N ∧\n    (∀ k, k ≤ N → 0 < s k) ∧\n    (∀ k, N < k → s k = 0) ∧\n    (∀ k, 1 ≤ k → k < N → s (k - 1) * s (k + 1) < s k ^ 2) ∧\n    (∀ k, 1 ≤ k → s (k - 1) * s (k + 1) ≤ s k ^ 2) ∧\n    (∃ m, (∀ j, j < m → s j ≤ s (j + 1)) ∧ (∀ j, m ≤ j → s (j + 1) ≤ s j)) ∧\n    (∃ t : Finset (ZDivSet (ZMod (p * q * r))),\n        (ZDGraph (ZMod (p * q * r))).IsIndepSet (t : Set _) ∧ t.card = N) ∧\n    (∀ t : Finset (ZDivSet (ZMod (p * q * r))),\n        (ZDGraph (ZMod (p * q * r))).IsIndepSet (t : Set _) → t.card ≤ N)\n",
+   "target_sha256": "4311a43405558b58710467d925f8a0fdc735de3598022535d152806d1a26690d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4311a43405558b58710467d925f8a0fdc735de3598022535d152806d1a26690d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:20.975715087Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Gamma(R) for a finite commutative ring R: vertices are the nonzero zero divisors (x != 0 with xy=0 for some y != 0); distinct vertices are adjacent when their product is zero. s_k, log-concavity and unimodality as in c1. With a=p-1, b=q-1, c=r-1: N=max(A,U_3)=max((p-1)(q-1)+(p-1)(r-1)+(q-1)(r-1), (r-1)(p+q-1)).",
+     "domains": "p,q,r natural numbers that are prime; k natural number; s_k natural numbers counting independent finite sets of nonzero zero divisors of Z/(pqr)Z.",
+     "quantifiers": "For all primes p<q<r: N>=14; s_k>0 for all k<=N; s_k=0 for all k>N; strict log-concavity for all 1<=k<N; weak log-concavity for all k>=1; there is a mode m (unimodality); there is an independent set of size N and none larger.",
+     "assumptions": "p,q,r primes with p<q<r (p=2 allowed).",
+     "conclusions": "All conclusions of Theorem thm:main hold for Gamma(Z/(pqr)Z) with N>=14, and its independence number is max((p-1)(q-1)+(p-1)(r-1)+(q-1)(r-1), (r-1)(p+q-1)).",
+     "boundaries": "p=2 is included. Strict inequality only on interior indices 1<=k<N.",
+     "nonvacuity": "(p,q,r)=(2,3,5) (modulus 30) is an instance; the source also discusses (3,7,11) and (3,7,13).",
+     "why_useful": "Answers Problem 1 of Rather (arXiv:2606.04789v1, p. 24) as posed, with strict interior log-concavity.",
+     "prerequisites": "Theorem thm:main (c1) and the Chinese remainder isomorphism Z/(pqr)Z = F_p x F_q x F_r, which identifies the zero-divisor graph with H(p-1,q-1,r-1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Answer to Rather's Problem 1: the zero-divisor graph of Z/(pqr)Z",
+     "statement": "For a finite commutative ring $R$, $\\Gamma(R)$ has the nonzero zero divisors as vertices, with distinct vertices adjacent when their product is $0$. Let $s_k$ be the number of independent $k$-subsets of $\\Gamma(\\mathbb Z/(pqr)\\mathbb Z)$. For primes $p<q<r$ (including $p=2$), with $N=\\max\\big((p-1)(q-1)+(p-1)(r-1)+(q-1)(r-1),\\,(r-1)(p+q-1)\\big)$: $N\\ge14$, and all conclusions of c1 hold: $s_k>0$ for $k\\le N$, $s_k=0$ for $k>N$, $s_k^2>s_{k-1}s_{k+1}$ for $1\\le k<N$, weak log-concavity and unimodality of the extended sequence, and independence number $N$.",
+     "motivation": "Problem 1 of Rather (p. 24) asks whether this independence polynomial is unimodal and log-concave for primes $p<q<r$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The problem is posed by B. A. Rather (arXiv:2606.04789v1, Problem 1); the proof uses Rather's Theorem 4.1, and the degree formula is also Rather's Proposition 4.3.",
+     "contribution": "By the Chinese remainder theorem $\\mathbb Z/(pqr)\\mathbb Z\\cong\\mathbb F_p\\times\\mathbb F_q\\times\\mathbb F_r$, whose zero-divisor graph is $H(p-1,q-1,r-1)$. The result is then the main theorem (c1) applied to this triple, with $N\\ge14$ read off from the smallest case."
+    },
+    "zh": {
+     "title": "对 Rather 问题 1 的回答:Z/(pqr)Z 的零因子图",
+     "statement": "对有限交换环 $R$,$\\Gamma(R)$ 以非零零因子为顶点,不同顶点相邻当且仅当其乘积为 $0$。设 $s_k$ 为 $\\Gamma(\\mathbb Z/(pqr)\\mathbb Z)$ 中大小为 $k$ 的独立集个数。对素数 $p<q<r$(允许 $p=2$),令 $N=\\max\\big((p-1)(q-1)+(p-1)(r-1)+(q-1)(r-1),\\,(r-1)(p+q-1)\\big)$:则 $N\\ge14$,且 c1 的全部结论成立:$k\\le N$ 时 $s_k>0$,$k>N$ 时 $s_k=0$,$1\\le k<N$ 时 $s_k^2>s_{k-1}s_{k+1}$,补零序列弱对数凹且单峰,独立数为 $N$。",
+     "motivation": "Rather 的问题 1(第 24 页)问:对素数 $p<q<r$,该独立多项式是否单峰且对数凹。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。该问题由 B. A. Rather 提出(arXiv:2606.04789v1,问题 1);证明使用 Rather 的定理 4.1,度数公式亦见于 Rather 的命题 4.3。",
+     "contribution": "由中国剩余定理 $\\mathbb Z/(pqr)\\mathbb Z\\cong\\mathbb F_p\\times\\mathbb F_q\\times\\mathbb F_r$,其零因子图即 $H(p-1,q-1,r-1)$。于是结论是主定理(c1)对该三元组的应用,$N\\ge14$ 由最小情形得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of c1 once the ring is identified with a three-field product.",
+     "zh": "在把该环等同于三域乘积之后,这是 c1 的直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7525d895d2d1ec1e9cd32bb4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`ZDivSet R` is the set of x≠0 with some y≠0 and x*y=0, which is the set of nonzero zero divisors. `ZDGraph` makes distinct vertices adjacent exactly when their product is zero, as in the source's definition of Γ(R). The ring is `ZMod (p*q*r)` with p<q<r prime, and p=2 is allowed. The N in the Lean is the source's formula max((p-1)(q-1)+(p-1)(r-1)+(q-1)(r-1), (r-1)(p+q-1)); here (r-1)(p+q-1)=c(1+a+b)=U_3, and every ℕ subtraction is exact because primes are at least 2. The statement includes N≥14 and repeats every conclusion of thm:main for this graph, so it says exactly what Corollary cor:ring claims."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "2c55c101e10926398c7fa5dc5ab997daefa13b1c8d280f4dae1101e944c8be2f",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "71ec3d593b42dbaf538f8d9a7f7fce847f3ef9d4de2e5a37052438026abf168b",
+    "audit_sha256": "26fdaceb4529e00128bbf7039e00984d5dae0203c729dcbfa7601995fb8ddf70"
+   }
+  },
+  {
+   "id": "direct-6fca741b4845431be6fb83ee",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 5812..6129 sha256 ed5de0956c1f4a1d930cca68606830aa6018615cbd834ee52051ddfd438fc778"
+   },
+   "lean": "import Mathlib\n\n/-- Vertices of `Γ(R)` (note.tex, Section 1): the nonzero zero divisors of the\ncommutative ring `R`, i.e. `x ≠ 0` with `x * y = 0` for some `y ≠ 0`. -/\nabbrev ZDivSet (R : Type) [CommRing R] := {x : R // x ≠ 0 ∧ ∃ y : R, y ≠ 0 ∧ x * y = 0}\n\n/-- The zero-divisor graph `Γ(R)`: distinct vertices are adjacent when their\nproduct is zero. -/\ndef ZDGraph (R : Type) [CommRing R] : SimpleGraph (ZDivSet R) where\n  Adj x y := x ≠ y ∧ x.1 * y.1 = 0\n  symm := ⟨fun _ _ h => ⟨h.1.symm, by rw [mul_comm]; exact h.2⟩⟩\n  loopless := ⟨fun _ h => h.1 rfl⟩\n\n/-- `s_k`: the number of independent vertex subsets of cardinality `k`\n(coefficient of `x^k` in `I(G,x)`). -/\nnoncomputable def indepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ G.IsIndepSet (t : Set V)}\n\n/-- Corollary (cor:fields). `a ≤ b ≤ c` are the three field cardinalities\nminus one, in increasing order (encoded as an equality of multisets). -/\ndef wishpool_target_prop : Prop :=\n  ∀ (F₁ F₂ F₃ : Type) [Field F₁] [Field F₂] [Field F₃]\n    [Fintype F₁] [Fintype F₂] [Fintype F₃],\n  ∀ a b c : ℕ, a ≤ b → b ≤ c →\n    ({a, b, c} : Multiset ℕ) =\n      {Fintype.card F₁ - 1, Fintype.card F₂ - 1, Fintype.card F₃ - 1} →\n    let s : ℕ → ℕ := indepCount (ZDGraph (F₁ × F₂ × F₃))\n    let N : ℕ := max (a * b + a * c + b * c) (c + a * c + b * c)\n    (∀ k, k ≤ N → 0 < s k) ∧\n    (∀ k, N < k → s k = 0) ∧\n    (∀ k, 1 ≤ k → k < N → s (k - 1) * s (k + 1) < s k ^ 2) ∧\n    (∃ m, (∀ j, j < m → s j ≤ s (j + 1)) ∧ (∀ j, m ≤ j → s (j + 1) ≤ s j)) ∧\n    (∃ t : Finset (ZDivSet (F₁ × F₂ × F₃)),\n        (ZDGraph (F₁ × F₂ × F₃)).IsIndepSet (t : Set _) ∧ t.card = N) ∧\n    (∀ t : Finset (ZDivSet (F₁ × F₂ × F₃)),\n        (ZDGraph (F₁ × F₂ × F₃)).IsIndepSet (t : Set _) → t.card ≤ N)\n",
+   "target_sha256": "945e940690694ad7f203bc3b79710bd1a21052dbf2ea5761c2e7912a517541b0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "945e940690694ad7f203bc3b79710bd1a21052dbf2ea5761c2e7912a517541b0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:30.224290955Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Gamma(R) as in c2. s_k as in c1. a<=b<=c are the three field cardinalities minus one, in increasing order. 'Positive coefficient sequence' is s_0,...,s_N where N is the degree; strictly log-concave means s_k^2 > s_{k-1}s_{k+1} for 1<=k<N.",
+     "domains": "F_1,F_2,F_3 arbitrary finite fields (sizes may coincide); a,b,c natural numbers; k natural number.",
+     "quantifiers": "For all finite fields F_1,F_2,F_3 and all a<=b<=c with multiset {a,b,c} = {|F_1|-1,|F_2|-1,|F_3|-1}, with N=max(ab+ac+bc, c+ac+bc): s_k>0 for k<=N; s_k=0 for k>N; s_k^2>s_{k-1}s_{k+1} for 1<=k<N; the zero-extended sequence is unimodal; some independent set has size N and none is larger.",
+     "assumptions": "F_1,F_2,F_3 finite fields; no distinctness or size restrictions.",
+     "conclusions": "The positive coefficient sequence of I(Gamma(F_1 x F_2 x F_3),x) is strictly log-concave; its degree and independence number equal max(ab+ac+bc, c+ac+bc); the extended coefficient sequence is unimodal.",
+     "boundaries": "Repeated field sizes included, e.g. F_2^3 (a=b=c=1, N=3).",
+     "nonvacuity": "The source explicitly mentions F_2^3 and F_2 x F_2 x F_q for every prime power q.",
+     "why_useful": "Answers Rather's follow-up question (p. 18) affirmatively for every three-field product, including repeated field sizes.",
+     "prerequisites": "Theorem thm:main (c1) and the coordinate-support identification of Gamma(F_1 x F_2 x F_3) with H(a,b,c). The independence-number formula is Alikhani-Mirvakili, Theorem 5 (2013)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Strict log-concavity for zero-divisor graphs of products of three finite fields",
+     "statement": "Let $F_1,F_2,F_3$ be any finite fields (sizes may coincide) and let $a\\le b\\le c$ be the three field cardinalities minus one. With $N=\\max(ab+ac+bc,\\,c+ac+bc)$ and $s_k$ the number of independent $k$-sets of $\\Gamma(F_1\\times F_2\\times F_3)$: $s_k>0$ for $k\\le N$, $s_k=0$ for $k>N$, $s_k^2>s_{k-1}s_{k+1}$ for $1\\le k<N$, the extended sequence is unimodal, and the independence number equals $N$.",
+     "motivation": "Rather also asked (p. 18) a follow-up about three-field products; repeated field sizes such as $\\mathbb F_2^3$ are not covered by the prime-triple setting.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The independence-number formula is due to Alikhani and Mirvakili (arXiv:1301.1452, Theorem 5); the strict log-concavity is new here.",
+     "contribution": "Identifying $\\Gamma(F_1\\times F_2\\times F_3)$ with $H(a,b,c)$ via coordinate supports, the statement follows from c1. The argument needs no distinctness of the field sizes."
+    },
+    "zh": {
+     "title": "三个有限域乘积的零因子图的严格对数凹性",
+     "statement": "设 $F_1,F_2,F_3$ 为任意有限域(大小可以相同),$a\\le b\\le c$ 为三个域的元素个数各减 $1$。令 $N=\\max(ab+ac+bc,\\,c+ac+bc)$,$s_k$ 为 $\\Gamma(F_1\\times F_2\\times F_3)$ 中大小为 $k$ 的独立集个数:则 $k\\le N$ 时 $s_k>0$,$k>N$ 时 $s_k=0$,$1\\le k<N$ 时 $s_k^2>s_{k-1}s_{k+1}$,补零序列单峰,且独立数等于 $N$。",
+     "motivation": "Rather 还(第 18 页)就三域乘积提出了后续问题;像 $\\mathbb F_2^3$ 这样域大小重复的情形不在素数三元组的设定之内。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。独立数公式属于 Alikhani 与 Mirvakili(arXiv:1301.1452,定理 5);严格对数凹性为本文新结果。",
+     "contribution": "通过坐标支撑把 $\\Gamma(F_1\\times F_2\\times F_3)$ 等同于 $H(a,b,c)$,由 c1 即得结论。论证不要求域的大小互不相同。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Another direct consequence of c1, extending to repeated field sizes.",
+     "zh": "c1 的又一直接推论,并推广到域大小重复的情形。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7525d895d2d1ec1e9cd32bb4"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The sorted values 'a≤b≤c, the three field cardinalities minus one' are encoded by quantifying over a≤b≤c together with the multiset equality `{a,b,c} = {card F₁ - 1, card F₂ - 1, card F₃ - 1}`. This determines (a,b,c) uniquely, and the ℕ subtraction is exact because every field has at least 2 elements. The conclusions are exactly what cor:fields claims: positivity up to N and vanishing after N (so the degree is N), strict log-concavity on 1≤k<N (the 'positive coefficient sequence'), unimodality of the zero-extended sequence, and independence number N = max(ab+ac+bc, c+ac+bc). Repeated field sizes are allowed, as the source requires."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "7530b08774d51ad99adcd171a0159a3a05c4f7228581e12e8225be6ad305e6ac",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "b3cec23daa0339880c16a428fa1ff62b5bf94533cbd7e0fbaef1b421e4a63d4d",
+    "audit_sha256": "dfda9ff71f2325a1911d5fdabf6ef8f60d8027021bf385f6669e97170bf9c8da"
+   }
+  },
+  {
+   "id": "direct-4d47d882d883089e08b7874a",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 7070..7118 sha256 e15c8e413e1c3c329450f471b0760ea1e9fbd668d7652e6ba6645833cf0f7f96; quote_2: bytes 7155..7372 sha256 971ee8dd487efbb7dcd93564c1be2847c6b3b2e0b11ac19654dc3ea996370550"
+   },
+   "lean": "import Mathlib\n\n/-- Lemma (lem:curvature): for `g_m(j) = C(m,j)/C(N,j)` (with `C(m,j) = 0` for\n`j > m`), the second difference at `k` lies in `[0, 1/(3(k+1))]`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ N m k : ℕ, 9 ≤ N → m ≤ N → 3 ≤ k → k < N →\n    let g : ℕ → ℚ := fun j => (Nat.choose m j : ℚ) / (Nat.choose N j : ℚ)\n    0 ≤ g (k - 1) - 2 * g k + g (k + 1) ∧\n    g (k - 1) - 2 * g k + g (k + 1) ≤ 1 / (3 * ((k : ℚ) + 1))\n",
+   "target_sha256": "66fc185a920ce4bca991c79f52f524797204e689764d60989b36bc6bec075716",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "66fc185a920ce4bca991c79f52f524797204e689764d60989b36bc6bec075716",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:39.615555914Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "g_m(j) = binom(m,j)/binom(N,j) for 0<=j<=N, with binom(m,j)=0 for j>m>=0.",
+     "domains": "N,m,k natural numbers; g_m(j) rational.",
+     "quantifiers": "For all integers N,m,k with N>=9, 0<=m<=N, 3<=k<N.",
+     "assumptions": "N>=9, 0<=m<=N, 3<=k<N.",
+     "conclusions": "0 <= g_m(k-1) - 2 g_m(k) + g_m(k+1) <= 1/(3(k+1)).",
+     "boundaries": "m=0 and m=N included (for m=N the difference is 0); k=N excluded; the indices k-1,k,k+1 lie in [2,N], so no denominator vanishes.",
+     "nonvacuity": "E.g. N=9, m=5, k=4; the source's nine-point table gives exact maxima 5/63, 1/21, 1/28 for k=3,4,5.",
+     "why_useful": "Controls the normalized second difference of the four-family counting formula, the key analytic input for strict log-concavity in Theorem thm:main.",
+     "prerequisites": "The exact identity D_m = binom(m,k-1) binom(N-m,2) / (binom(N,k+1) binom(k+1,2)), Vandermonde's identity (k>=6), and a nine-point hypergeometric averaging argument for k=3,4,5."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Uniform bound on second differences of normalized binomial coefficients",
+     "statement": "For integers $N\\ge9$, $0\\le m\\le N$, define $g_m(j)=\\binom mj/\\binom Nj$ for $0\\le j\\le N$, with $\\binom mj=0$ for $j>m$. Then for every $3\\le k<N$, $0\\le g_m(k-1)-2g_m(k)+g_m(k+1)\\le \\dfrac1{3(k+1)}$.",
+     "motivation": "It controls the normalized second difference of the four-family counting formula, which is the key analytic input for strict log-concavity.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The second difference has the exact form $D_m=\\binom m{k-1}\\binom{N-m}2/\\big(\\binom N{k+1}\\binom{k+1}2\\big)\\ge0$. For $k\\ge6$ Vandermonde's identity gives the upper bound; for $k=3,4,5$ a nine-point hypergeometric averaging argument gives exact maxima $5/63,1/21,1/28$."
+    },
+    "zh": {
+     "title": "归一化二项式系数二阶差分的一致界",
+     "statement": "对整数 $N\\ge9$、$0\\le m\\le N$,令 $g_m(j)=\\binom mj/\\binom Nj$($0\\le j\\le N$),并约定 $j>m$ 时 $\\binom mj=0$。则对每个 $3\\le k<N$,有 $0\\le g_m(k-1)-2g_m(k)+g_m(k+1)\\le \\dfrac1{3(k+1)}$。",
+     "motivation": "它控制四族计数公式的归一化二阶差分,是严格对数凹性的关键分析输入。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。",
+     "contribution": "二阶差分有精确表达式 $D_m=\\binom m{k-1}\\binom{N-m}2/\\big(\\binom N{k+1}\\binom{k+1}2\\big)\\ge0$。$k\\ge6$ 时由 Vandermonde 恒等式得上界;$k=3,4,5$ 时用九点超几何平均论证,精确最大值分别为 $5/63,1/21,1/28$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained elementary inequality about binomial coefficients, and the key lemma behind c1.",
+     "zh": "这是关于二项式系数的自足初等不等式,也是 c1 背后的关键引理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`g j := (choose m j : ℚ) / (choose N j : ℚ)`. Mathlib's `Nat.choose m j = 0` for j>m matches the source's convention that binom(m,k)=0 for k>m≥0. The hypotheses `9 ≤ N`, `m ≤ N`, `3 ≤ k`, `k < N` are exactly those of Lemma lem:curvature. Because k+1≤N, none of the three denominators is zero, and k-1 is exact in ℕ. The conclusion is the two-sided bound 0 ≤ g(k-1)-2g(k)+g(k+1) ≤ 1/(3(k+1)), computed in ℚ, exactly as stated."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "231f33ab3149613cfe2e431fbdf6eee6a96b305759e125adac778c567b3c3c6c",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "f7c0a67d5f6dfa81e8820c4df3b75129e6d15ea60ed26b7f04fcf18db3fc1707",
+    "audit_sha256": "5b5d8e20f186b09b77755ab1e5ee7be87a171b3b3af6267e13c2d0f38af1efe0"
+   }
+  },
+  {
+   "id": "direct-ddb6c35a0836a50cf94c8ac5",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 13562..13915 sha256 d95c6e0962656d67f2e09f7196a8eae7c09545246fc6444825e092d3f2d0798b"
+   },
+   "lean": "import Mathlib\n\n/-- Vertices of `Γ(R)` (note.tex, Section 1): the nonzero zero divisors of the\ncommutative ring `R`, i.e. `x ≠ 0` with `x * y = 0` for some `y ≠ 0`. -/\nabbrev ZDivSet (R : Type) [CommRing R] := {x : R // x ≠ 0 ∧ ∃ y : R, y ≠ 0 ∧ x * y = 0}\n\n/-- The zero-divisor graph `Γ(R)`: distinct vertices are adjacent when their\nproduct is zero. -/\ndef ZDGraph (R : Type) [CommRing R] : SimpleGraph (ZDivSet R) where\n  Adj x y := x ≠ y ∧ x.1 * y.1 = 0\n  symm := ⟨fun _ _ h => ⟨h.1.symm, by rw [mul_comm]; exact h.2⟩⟩\n  loopless := ⟨fun _ h => h.1 rfl⟩\n\n/-- `s_k`: the number of independent vertex subsets of cardinality `k`. -/\nnoncomputable def indepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ G.IsIndepSet (t : Set V)}\n\n/-- The independence polynomial `I(G,x) = ∑_k s_k x^k` over `ℂ` of a graph on a\nfinite vertex type (no independent set has more than `|V|` elements, so the\nrange `0 ≤ k ≤ |V|` captures every coefficient). -/\nnoncomputable def indepPolyC {V : Type} (G : SimpleGraph V) : Polynomial ℂ :=\n  ∑ k ∈ Finset.range (Nat.card V + 1),\n    Polynomial.C (indepCount G k : ℂ) * Polynomial.X ^ k\n\n/-- Corollary (cor:top), for the prime-triple graph `Γ(ℤ/(pqr)ℤ)`\n(which is `H(p-1,q-1,r-1)` by Corollary cor:ring); `N = max(A, U_3)`,\n`v = A + a + b + c`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ p q r : ℕ, p.Prime → q.Prime → r.Prime → p < q → q < r →\n    let a : ℕ := p - 1\n    let b : ℕ := q - 1\n    let c : ℕ := r - 1\n    let A : ℕ := a * b + a * c + b * c\n    let U₃ : ℕ := c + a * c + b * c\n    let N : ℕ := max A U₃\n    let v : ℕ := A + a + b + c\n    let G := ZDGraph (ZMod (p * q * r))\n    let s : ℕ → ℕ := indepCount G\n    s N = (if c = a * b then 2 else 1) ∧\n    s (N - 1) = N * s N ∧\n    Nat.card {t : Finset (ZDivSet (ZMod (p * q * r))) //\n        G.IsIndepSet (t : Set _) ∧\n        ∀ t' : Finset (ZDivSet (ZMod (p * q * r))), G.IsIndepSet (t' : Set _) → t'.card ≤ t.card}\n      = s N ∧\n    (a * b < c → N = U₃) ∧ (c < a * b → N = A) ∧ (c = a * b → A = U₃) ∧\n    ∀ z : ℂ, (indepPolyC G).IsRoot z → 1 / (v : ℝ) ≤ ‖z‖ ∧ ‖z‖ ≤ (N : ℝ)\n",
+   "target_sha256": "e61e70b1d2808c6d5a9188d7fe470b31b4cbff050c79876735b0c61d2a9c0a88",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e61e70b1d2808c6d5a9188d7fe470b31b4cbff050c79876735b0c61d2a9c0a88",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:49.113116103Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Gamma(R) and s_k as in c2; with a=p-1, b=q-1, c=r-1: A=ab+ac+bc, U_3=c+ac+bc, N=max(A,U_3), v=A+a+b+c (the number of vertices). s_k are the coefficients of I(Gamma(Z/(pqr)Z),x), equal to those of H(a,b,c) by Corollary cor:ring. A maximum independent set is an independent set of largest cardinality.",
+     "domains": "p,q,r primes; z complex; |z| the complex modulus.",
+     "quantifiers": "For all primes p<q<r: the two coefficient identities, the count of maximum independent sets, the three-way degree case split, and for all complex zeros z of I(Gamma(Z/(pqr)Z),x), 1/v <= |z| <= N.",
+     "assumptions": "p<q<r primes.",
+     "conclusions": "s_N = 2 if c=ab and 1 otherwise; s_{N-1} = N s_N; the number of maximum independent sets is s_N; N=U_3 if c>ab, N=A if c<ab, and A=U_3 if c=ab; every complex zero z satisfies 1/v <= |z| <= N.",
+     "boundaries": "The equality case c=ab is included, e.g. (3,7,13) with A=U_3=108 and s_108=2.",
+     "nonvacuity": "(p,q,r)=(3,7,11) (c<ab, A=92>U_3=90) and (3,7,13) (c=ab) are given in the source; (2,3,5) also qualifies.",
+     "why_useful": "Determines the two highest coefficients and the extreme coefficient ratios, corrects a proof step in Rather's Proposition 4.3, and supplies the endpoints of Rather's annulus (Theorem 4.4), including the case c=ab.",
+     "prerequisites": "The counting formula (eq:poly) with parity of A,U_2,U_3; strict log-concavity (c1/c2) making consecutive ratios monotone; the elementary Enestrom-Kakeya-type coefficient-ratio root bound."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Top coefficients, maximum independent sets, degree cases and root annulus for prime triples",
+     "statement": "For primes $p<q<r$ let $a=p-1,b=q-1,c=r-1$, $A=ab+ac+bc$, $U_3=c+ac+bc$, $N=\\max(A,U_3)$, $v=A+a+b+c$ (number of vertices of $\\Gamma(\\mathbb Z/(pqr)\\mathbb Z)$), and $s_k$ the coefficients of its independence polynomial. Then $s_N=2$ if $c=ab$ and $s_N=1$ otherwise, and $s_{N-1}=Ns_N$. There are exactly $s_N$ maximum independent sets. The degree is $N=U_3$ if $c>ab$, $N=A$ if $c<ab$, and $A=U_3$ if $c=ab$. Every complex zero $z$ of the polynomial satisfies $1/v\\le|z|\\le N$.",
+     "motivation": "It pins down the extreme coefficients and ratios, corrects a step in Rather's Proposition 4.3, and gives the endpoints of Rather's root annulus including the case $c=ab$ (e.g. $(3,7,13)$).",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The annulus is stated by Rather (arXiv:2606.04789, Theorem 4.4); the degree formula is from Rather's Proposition 4.3.",
+     "contribution": "Parity of $A,U_2,U_3$ in the counting formula determines the top two coefficients. Strict log-concavity (c1/c2) makes consecutive coefficient ratios monotone, and an Eneström–Kakeya type ratio bound gives the root annulus."
+    },
+    "zh": {
+     "title": "素数三元组零因子图的最高两项系数、最大独立集、度数情形与根环域",
+     "statement": "对素数 $p<q<r$,令 $a=p-1,b=q-1,c=r-1$,$A=ab+ac+bc$,$U_3=c+ac+bc$,$N=\\max(A,U_3)$,$v=A+a+b+c$(即 $\\Gamma(\\mathbb Z/(pqr)\\mathbb Z)$ 的顶点数),$s_k$ 为其独立多项式的系数。则 $c=ab$ 时 $s_N=2$,否则 $s_N=1$;且 $s_{N-1}=Ns_N$。恰有 $s_N$ 个最大独立集。度数:$c>ab$ 时 $N=U_3$,$c<ab$ 时 $N=A$,$c=ab$ 时 $A=U_3$。该多项式的每个复零点 $z$ 满足 $1/v\\le|z|\\le N$。",
+     "motivation": "它确定了最高系数与极端系数比,修正了 Rather 命题 4.3 中的一步,并给出 Rather 根环域的端点,包括 $c=ab$ 的情形(如 $(3,7,13)$)。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。环域由 Rather 陈述(arXiv:2606.04789,定理 4.4);度数公式来自 Rather 的命题 4.3。",
+     "contribution": "计数公式中 $A,U_2,U_3$ 的奇偶性决定最高两项系数。严格对数凹性(c1/c2)使相邻系数比单调,再由 Eneström–Kakeya 型的系数比界得到根环域。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs c1/c2 plus parity case analysis; a finer refinement rather than an entry point.",
+     "zh": "需要 c1/c2 以及奇偶性分类讨论,属于精细化结果而非入门目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-7525d895d2d1ec1e9cd32bb4"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-8fccb6fd7b374f697b85190a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement is about Γ(ℤ/(pqr)ℤ) directly, with a=p-1, b=q-1, c=r-1 and A, U_3, N, v as in the source. It asserts s_N = (2 if c=ab else 1) and s_{N-1} = N·s_N, with N-1 safe since N≥14. It asserts that the number of maximum independent sets equals s_N, encoded as the count of independent finsets whose size is at least that of every independent finset. It gives the three-way degree case split. `indepPolyC` sums C(s_k)X^k over k ≤ |V|, which captures every coefficient because no independent set has more than |V| elements. The bound 1/v ≤ ‖z‖ ≤ N for each complex root matches the source's statement. The extreme coefficient ratios s_0/s_1 = 1/v and s_{N-1}/s_N = N confirm that the bounds are consistent and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "85c36f910e30cf85491be4117d684d60d06f5537a49272bc6d806f8b0327ba3f",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "761c34bf9ce7b162aa446d11bc257b756a3e46580d9778324e054fa50cb5daf7",
+    "audit_sha256": "1185527b2ef54157cae2dd8f4468f25082748cae5ba7fff17711bb77c6246179"
+   }
+  },
+  {
+   "id": "direct-c38921077a5b6f92c912c52d",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 16004..16210 sha256 5b61eae45b4966faa5ee7543320283b1adab34ae45ef3dfd14df3b1ef0bfef03"
+   },
+   "lean": "import Mathlib\n\n/-! Support graph `H(a,b,c)` of note.tex, Section 1: six disjoint independent\nvertex classes `V_S`, `S` ranging over the nonempty proper subsets of `{1,2,3}`\n(here `Fin 3`), with `|V_S| = ∏_{i ∈ S} param i`; two vertices are adjacent\nexactly when the indices of their classes are disjoint. -/\n\n/-- The class-size parameters `(a, b, c)` indexed by `Fin 3`. -/\ndef ZDParam (a b c : ℕ) : Fin 3 → ℕ := ![a, b, c]\n\n/-- Supports: nonempty proper subsets of `{1,2,3}`. -/\nabbrev ZDSupp := {S : Finset (Fin 3) // S.Nonempty ∧ S ≠ Finset.univ}\n\n/-- Vertex set of `H(a,b,c)`. -/\nabbrev ZDV (a b c : ℕ) := Σ S : ZDSupp, Fin (∏ i ∈ S.1, ZDParam a b c i)\n\n/-- The graph `H(a,b,c)`. -/\ndef ZDH (a b c : ℕ) : SimpleGraph (ZDV a b c) where\n  Adj u v := Disjoint u.1.1 v.1.1\n  symm := ⟨fun _ _ h => h.symm⟩\n  loopless := ⟨fun u h => u.1.2.1.ne_empty (Finset.disjoint_self_iff_empty _ |>.mp h)⟩\n\n/-- `s_k`: the number of independent vertex subsets of cardinality `k`. -/\nnoncomputable def indepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ G.IsIndepSet (t : Set V)}\n\n/-- The independence polynomial `I(G,x) = ∑_k s_k x^k` over `ℤ` of a graph on a\nfinite vertex type (the range `0 ≤ k ≤ |V|` captures every coefficient). -/\nnoncomputable def indepPolyZ {V : Type} (G : SimpleGraph V) : Polynomial ℤ :=\n  ∑ k ∈ Finset.range (Nat.card V + 1),\n    Polynomial.C (indepCount G k : ℤ) * Polynomial.X ^ k\n\n/-- Corollary (cor:shift). -/\ndef wishpool_target_prop : Prop :=\n  (∀ a b c : ℕ, 1 ≤ a → a ≤ b → b ≤ c →\n    (indepPolyZ (ZDH a b c)).rootMultiplicity (-1) = a * (b + c) ∧\n    (indepPolyZ (ZDH a b c)).coeff 0 ≠ 0) ∧\n  (∀ p q r : ℕ, p.Prime → q.Prime → r.Prime → p < q → q < r →\n    (indepPolyZ (ZDH (p - 1) (q - 1) (r - 1))).rootMultiplicity (-1)\n      = (p - 1) * (q + r - 2))\n",
+   "target_sha256": "83021272d63d18c27ea3bdc3faa6df9fcefa1b570d6b00c9005d663dd675914b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "83021272d63d18c27ea3bdc3faa6df9fcefa1b570d6b00c9005d663dd675914b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:06:58.422953021Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "H(a,b,c) and I(G,x)=sum_k s_k x^k as in c1. Multiplicity of a zero is the usual root multiplicity of a nonzero polynomial. 'Smallest exponent of x is zero' means the constant coefficient is nonzero.",
+     "domains": "a,b,c positive integers; polynomial with integer coefficients; p,q,r primes for the last sentence.",
+     "quantifiers": "For all 1<=a<=b<=c; and for all primes p<q<r (with a=p-1, b=q-1, c=r-1).",
+     "assumptions": "1<=a<=b<=c; for the last sentence p<q<r primes.",
+     "conclusions": "x=-1 is a zero of I(H(a,b,c),x) of multiplicity exactly a(b+c); the constant coefficient is nonzero; for prime triples the multiplicity is (p-1)(q+r-2).",
+     "boundaries": "a=b=c=1 included: 1+6x+9x^2+4x^3=(1+x)^2(1+4x), multiplicity 2 = a(b+c).",
+     "nonvacuity": "Any positive triple; e.g. (1,1,1) with the source's coefficient list (1,6,9,4).",
+     "why_useful": "Extends Rather's Theorem 4.2 multiplicity to all positive parameters and clarifies the minimum-exponent sentence of Rather's Proposition 4.3.",
+     "prerequisites": "The counting formula (eq:poly) written in y=1+x."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The zero x=-1 of I(H(a,b,c),x) has multiplicity exactly a(b+c)",
+     "statement": "For all positive integers $a\\le b\\le c$, $x=-1$ is a zero of $I(H(a,b,c),x)$ of multiplicity exactly $a(b+c)$, and the constant coefficient is nonzero (smallest exponent of $x$ is $0$). For primes $p<q<r$ and $(a,b,c)=(p-1,q-1,r-1)$ the multiplicity is $(p-1)(q+r-2)$. For example $1+6x+9x^2+4x^3=(1+x)^2(1+4x)$.",
+     "motivation": "It extends Rather's Theorem 4.2 multiplicity to all positive parameters and clarifies the minimum-exponent sentence of Rather's Proposition 4.3.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The prime-triple multiplicity is Rather's Theorem 4.2 (arXiv:2606.04789).",
+     "contribution": "Write the counting formula in $y=1+x$ and read off the order of vanishing at $y=0$ from the lowest-degree term."
+    },
+    "zh": {
+     "title": "I(H(a,b,c),x) 在 x=-1 处的零点重数恰为 a(b+c)",
+     "statement": "对所有正整数 $a\\le b\\le c$,$x=-1$ 是 $I(H(a,b,c),x)$ 的零点,重数恰为 $a(b+c)$,且常数项非零($x$ 的最小指数为 $0$)。对素数 $p<q<r$、$(a,b,c)=(p-1,q-1,r-1)$,重数为 $(p-1)(q+r-2)$。例如 $1+6x+9x^2+4x^3=(1+x)^2(1+4x)$。",
+     "motivation": "它把 Rather 定理 4.2 的重数推广到所有正参数,并澄清了 Rather 命题 4.3 中关于最小指数的一句话。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。素数三元组的重数是 Rather 的定理 4.2(arXiv:2606.04789)。",
+     "contribution": "把计数公式写成 $y=1+x$ 的形式,由最低次项读出 $y=0$ 处的零点阶数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short algebraic computation from the counting formula; independent of the log-concavity argument.",
+     "zh": "由计数公式出发的简短代数计算,独立于对数凹性论证。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`indepPolyZ (ZDH a b c)` is the independence polynomial over ℤ. It is nonzero because s_0=1, so `rootMultiplicity (-1) = a * (b + c)` is the usual multiplicity, and the hypotheses 1≤a≤b≤c are the source's. 'The smallest exponent of x is zero' is encoded as `coeff 0 ≠ 0`, which is faithful. In the prime clause, `(p-1)*(q+r-2)` is exact in ℕ and equals a(b+c). The statement is neither weakened nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "4da66a053bfcf1138df885ee28f5bd46a825ff0e6dada4eb3ce1430512d8d5fb",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "2dabeaa33ea1a175017799b87c93db3e5237d222e1c2c1b8d4e5221212146a00",
+    "audit_sha256": "a5385b2f0f4fd6d961981fe0fa40eafb492290dea4883115088cc448ba73ddbc"
+   }
+  },
+  {
+   "id": "direct-560c65a2ac9fc200e332bda2",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "f01c9111897c48c1080bcd8ff73d77372fd4f59024824ca8b43d7ec3bcf5dc6b",
+    "bytes": 23691,
+    "locator": "quote_1: bytes 16912..17325 sha256 90fb23358ca0f9cfc50e0c1d0c8c003ee2797f7b58ea16848f9c34067bd0d487"
+   },
+   "lean": "import Mathlib\n\n/-! Support graph `H(a,b,c)` of note.tex, Section 1: six disjoint independent\nvertex classes `V_S`, `S` ranging over the nonempty proper subsets of `{1,2,3}`\n(here `Fin 3`), with `|V_S| = ∏_{i ∈ S} param i`; two vertices are adjacent\nexactly when the indices of their classes are disjoint. -/\n\n/-- The class-size parameters `(a, b, c)` indexed by `Fin 3`. -/\ndef ZDParam (a b c : ℕ) : Fin 3 → ℕ := ![a, b, c]\n\n/-- Supports: nonempty proper subsets of `{1,2,3}`. -/\nabbrev ZDSupp := {S : Finset (Fin 3) // S.Nonempty ∧ S ≠ Finset.univ}\n\n/-- Vertex set of `H(a,b,c)`. -/\nabbrev ZDV (a b c : ℕ) := Σ S : ZDSupp, Fin (∏ i ∈ S.1, ZDParam a b c i)\n\n/-- The graph `H(a,b,c)`. -/\ndef ZDH (a b c : ℕ) : SimpleGraph (ZDV a b c) where\n  Adj u v := Disjoint u.1.1 v.1.1\n  symm := ⟨fun _ _ h => h.symm⟩\n  loopless := ⟨fun u h => u.1.2.1.ne_empty (Finset.disjoint_self_iff_empty _ |>.mp h)⟩\n\n/-- Maximal independent set: independent and not properly contained in any\nindependent set. -/\ndef IsMaxIndep {V : Type} (G : SimpleGraph V) (t : Set V) : Prop :=\n  G.IsIndepSet t ∧ ∀ u : Set V, G.IsIndepSet u → t ⊆ u → u = t\n\n/-- `d_k`: number of maximal independent sets of size `k`, i.e. the\ncoefficients of the size-generating polynomial `D(G,x)`. -/\nnoncomputable def maxIndepCount {V : Type} (G : SimpleGraph V) (k : ℕ) : ℕ :=\n  Nat.card {t : Finset V // t.card = k ∧ IsMaxIndep G (t : Set V)}\n\n/-- Corollary (cor:domination). -/\ndef wishpool_target_prop : Prop :=\n  (∀ a b c : ℕ, 1 ≤ a → a ≤ b → b ≤ c →\n    (∀ t : Set (ZDV a b c), IsMaxIndep (ZDH a b c) t ↔\n      (t = {x | x.1.1.card = 2} ∨ ∃ i : Fin 3, t = {x | i ∈ x.1.1})) ∧\n    (∀ k : ℕ, maxIndepCount (ZDH a b c) k =\n      (if k = a * b + a * c + b * c then 1 else 0) +\n      (if k = a + (a * b + a * c) then 1 else 0) +\n      (if k = b + (a * b + b * c) then 1 else 0) +\n      (if k = c + (a * c + b * c) then 1 else 0))) ∧\n  (∀ p q r : ℕ, p.Prime → q.Prime → r.Prime → p < q → q < r →\n    let d : ℕ → ℕ := maxIndepCount (ZDH (p - 1) (q - 1) (r - 1))\n    (¬ ∃ m, (∀ j, j < m → d j ≤ d (j + 1)) ∧ (∀ j, m ≤ j → d (j + 1) ≤ d j)) ∧\n    ((∀ k, 1 ≤ k → d (k - 1) * d (k + 1) ≤ d k ^ 2) ↔\n      |((r : ℤ) - 1) - ((p : ℤ) - 1) * ((q : ℤ) - 1)| ≠ 2))\n",
+   "target_sha256": "b260d8c8200df614dd960fa751f5bf97f70be2e724561f08dccc076aac23ce88",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b260d8c8200df614dd960fa751f5bf97f70be2e724561f08dccc076aac23ce88",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:07:07.366964624Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "H(a,b,c), A, U_i as in c1 (U_1=a+ab+ac, U_2=b+ab+bc, U_3=c+ac+bc). A maximal independent set is an independent set not properly contained in another independent set. The all-pair-support set is the union of the classes V_S with |S|=2; the full singleton star of i is the set of all vertices whose support contains i. D(H,x)=sum_k d_k x^k, d_k the number of maximal independent sets of size k. Unimodality and weak log-concavity of (d_k)_{k>=0} as in c1, internal zeros retained.",
+     "domains": "a,b,c positive integers; vertex subsets of H(a,b,c); p,q,r primes.",
+     "quantifiers": "For all 1<=a<=b<=c: for every vertex set t, t is maximal independent iff t is the all-pair-support set or one of the three stars; for every k, d_k = [k=A]+[k=U_1]+[k=U_2]+[k=U_3]. For all primes p<q<r with (a,b,c)=(p-1,q-1,r-1): (d_k) is not unimodal, and (d_k) is weakly log-concave iff |c-ab| != 2.",
+     "assumptions": "1<=a<=b<=c integers; primes p<q<r for the last two assertions.",
+     "conclusions": "The maximal independent sets are exactly the all-pair-support set and the three full singleton stars; D(H(a,b,c),x)=x^A+x^{U_1}+x^{U_2}+x^{U_3}; for primes p<q<r, D is not unimodal and its coefficient sequence is weakly log-concave exactly when |c-ab| != 2.",
+     "boundaries": "Coincident exponents are counted with multiplicity in the general formula (e.g. (1,1,1): D=4x^3).",
+     "nonvacuity": "Any positive triple; prime instances (2,3,5) (|c-ab|=2, not weakly log-concave) and (2,3,7) (|c-ab|=4).",
+     "why_useful": "Reproves Rather's 2024 Proposition 2.5 on the independent domination polynomial and describes the maximal independent sets for all parameters, showing the graphs are not well-covered.",
+     "prerequisites": "The four-family structure of independent sets (Section 2)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximal independent sets of H(a,b,c) and the independent domination polynomial",
+     "statement": "For positive integers $a\\le b\\le c$, with $U_1=a+ab+ac$, $U_2=b+ab+bc$, $U_3=c+ac+bc$, $A=ab+ac+bc$, the maximal independent sets of $H(a,b,c)$ are exactly the all-pair-support set (union of the classes $V_S$ with $|S|=2$) and the three full singleton stars (all vertices whose support contains $i$, $i=1,2,3$). Hence $D(H,x)=\\sum_k d_kx^k=x^A+x^{U_1}+x^{U_2}+x^{U_3}$, where $d_k$ counts maximal independent sets of size $k$ (coincident exponents add). For primes $p<q<r$ with $(a,b,c)=(p-1,q-1,r-1)$, $D$ is not unimodal, and $(d_k)$ (internal zeros retained) is weakly log-concave exactly when $|c-ab|\\ne2$.",
+     "motivation": "It describes maximal independent sets for all parameters, shows these graphs are not well-covered, and reproves a statement on the independent domination polynomial.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The prime-triple assertions are Rather's Proposition 2.5 (arXiv:2401.02559, 2024).",
+     "contribution": "Using the four-family structure of independent sets, one checks that any independent set extends to one of the four listed sets and that these are pairwise incomparable. The size generating function and the prime-triple unimodality and log-concavity statements are then read off from the four exponents."
+    },
+    "zh": {
+     "title": "H(a,b,c) 的极大独立集与独立控制多项式",
+     "statement": "对正整数 $a\\le b\\le c$,令 $U_1=a+ab+ac$,$U_2=b+ab+bc$,$U_3=c+ac+bc$,$A=ab+ac+bc$。则 $H(a,b,c)$ 的极大独立集恰为全对支撑集(所有 $|S|=2$ 的类 $V_S$ 之并)以及三个完整单点星(支撑含 $i$ 的全部顶点,$i=1,2,3$)。因此 $D(H,x)=\\sum_k d_kx^k=x^A+x^{U_1}+x^{U_2}+x^{U_3}$,其中 $d_k$ 为大小为 $k$ 的极大独立集个数(指数相同则相加)。对素数 $p<q<r$、$(a,b,c)=(p-1,q-1,r-1)$,$D$ 不单峰,且 $(d_k)$(保留内部的零)弱对数凹当且仅当 $|c-ab|\\ne2$。",
+     "motivation": "它对所有参数描述了极大独立集,说明这些图不是 well-covered,并重新证明了关于独立控制多项式的一个结论。",
+     "credit": "Haobo Ma 与 Wenlin Zhang(本文)。素数三元组的断言是 Rather 的命题 2.5(arXiv:2401.02559,2024)。",
+     "contribution": "利用独立集的四族结构,验证任一独立集都可扩充为所列四个集合之一,且它们两两互不包含。大小生成函数及素数三元组的单峰与对数凹性结论即由这四个指数读出。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Purely combinatorial and self-contained: it only needs the definition of H(a,b,c) and a case check of maximal independent sets.",
+     "zh": "纯组合且自足:只需 H(a,b,c) 的定义和对极大独立集的情形检查。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsMaxIndep` (independent, and every independent superset equals it) is the standard notion of a maximal independent set. The all-pair-support set `{x | x.1.1.card = 2}` and the stars `{x | i ∈ x.1.1}` are exactly the four sets the source describes. The characterisation is an iff over all `Set`s, as 'exactly' requires. The coefficient formula sums four indicators at A, U_1=a+(ab+ac), U_2=b+(ab+bc), U_3=c+(ac+bc), which is faithful to D=x^A+x^{U_1}+x^{U_2}+x^{U_3} with coincident exponents adding. The prime clause states non-unimodality as the negation of the c1 unimodality predicate. It also states weak log-concavity over all ℕ indices, which keeps the internal zeros as the source requires, and makes it equivalent to |c-ab|≠2 computed in ℤ, so there is no truncation. The example (2,3,5) has support {7,12,14,16}, which confirms that the statement is not trivially true."
+   },
+   "provenance": {
+    "whole_key": "d9c242b474df8911a5976e1df5a01b4fdd06fdd3353bd28cc148751fe0ef2ee1",
+    "child_key": "bb3294cf52fe6dc834ed57e94285672eccca6757699c0e7c7cec437bfa4535df",
+    "whole_proposal_sha256": "35a51d76b54c8ef66b429e72bd050bc094857b5abc5ac74facac3b1ea21db603",
+    "whole_audit_sha256": "4e9dbf7562b38be60aa15fc4ebcf35148ffff134d986104f4c85fcfb06033cde",
+    "proposal_sha256": "b005e1a24a60f8dee99a7cd520e4379fcc8945a853eff8f1e8ae44c28cfc034e",
+    "audit_sha256": "2d007907fbbd1a14f8ef3a311b9f644316a7927bd1f428635de0052251c34984"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

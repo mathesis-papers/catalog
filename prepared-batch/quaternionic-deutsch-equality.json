@@ -1,0 +1,950 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "quaternionic-deutsch-equality",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24413801-krishna-s-quaternionic-deutsch-equality-question-and-a-short-proof-of",
+  "revision": "e1d6d5ac64b1ed0bfdd21e6a4675e94365f24891",
+  "tree": "725511364d469e75d8bc617fcda12e998ae63727"
+ },
+ "archive_sha256": "59688341f9c09ab9914f92a396ff29c30f2e966508d9b6b12c40c4c88b5fc858",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24413801\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24413802\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 18386, \"sha256\": \"59688341f9c09ab9914f92a396ff29c30f2e966508d9b6b12c40c4c88b5fc858\", \"url\": \"/api/v1/collected-papers/quaternionic-deutsch-equality/files/source?version=2\"}, \"work\": \"quaternionic-deutsch-equality\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-d451f2909e85f1160778e0f2",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 4867..5434 sha256 bdbfc8b45220e1467a557bbd2276edaf5a5295c5f9e1ef87799d20f8334e25e0; quote_2: bytes 3463..3600 sha256 7f2672d4d078ddc96708412dec3069d7daefc20034b2999fc06990df3bc9c122"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- The real quaternions `ℍ`. -/\nabbrev HQ : Type := Quaternion ℝ\n\n/-- Right quaternionic Hilbert space (note, lines 57–60): `E` is a complete normed additive\ngroup carrying a right `ℍ`-module structure (encoded as a left module over `ℍᵐᵒᵖ`, so that\n`MulOpposite.op q • z` is the right product `z q`), together with an `ℍ`-valued inner product\nthat is additive and right-linear in its second argument (`⟨y, z q⟩ = ⟨y, z⟩ q`), conjugate\nsymmetric (`⟨y, z⟩ = conj ⟨z, y⟩`, hence conjugate-linear in the first argument), and induces\nthe norm (`⟨y, y⟩ = ‖y‖²`). -/\nstructure IsQuatHilbert (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) : Prop where\n  complete : CompleteSpace E\n  add_right : ∀ y z z' : E, inner y (z + z') = inner y z + inner y z'\n  smul_right : ∀ (y z : E) (q : HQ), inner y (MulOpposite.op q • z) = inner y z * q\n  conj_symm : ∀ y z : E, inner y z = star (inner z y)\n  self_eq : ∀ y : E, inner y y = ((‖y‖ ^ 2 : ℝ) : HQ)\n\n/-- 1-bounded continuous Parseval frame (note, lines 61–70, eq. (parseval)): measurable\ncoefficient maps `α ↦ ⟨τ_α, y⟩`, Parseval identity `∫ |⟨τ_α, y⟩|² dμ = ‖y‖²` for every `y`\n(as an extended nonnegative integral), and `‖τ_α‖ ≤ 1` at every index. -/\ndef IsBddParsevalFrame {E : Type} [NormedAddCommGroup E] (inner : E → E → HQ)\n    {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2)) ∧\n  (∀ α, ‖τ α‖ ≤ 1)\n\n/-- Normalized state `u = x / ‖x‖` (right multiplication by the real scalar `‖x‖⁻¹`). -/\nnoncomputable def unitState {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] (x : E) : E :=\n  MulOpposite.op (((‖x‖)⁻¹ : ℝ) : HQ) • x\n\n/-- Density `p(α) = |⟨τ_α, u⟩|²` with `u = x/‖x‖` (note, line 79). -/\nnoncomputable def density {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) {Ω : Type} (τ : Ω → E) (x : E) (α : Ω) : ℝ :=\n  ‖inner (τ α) (unitState x)‖ ^ 2\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -p log p dμ` (note, line 89). -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\n/-- Overlap `c = sup_{α, β} |⟨τ_α, ω_β⟩|` over all indices, including null ones (note, line 81). -/\nnoncomputable def overlap {E : Type} (inner : E → E → HQ) {Ω Δ : Type} (τ : Ω → E)\n    (ω : Δ → E) : ℝ :=\n  ⨆ α, ⨆ β, ‖inner (τ α) (ω β)‖\n\n/-- `D(c) = -2 log((1+c)/2)` (note, line 91). -/\nnoncomputable def deutschBound (c : ℝ) : ℝ := -2 * Real.log ((1 + c) / 2)\n\n/-- Common pointwise nonzero-coefficient domain: `x ≠ 0`, `x ∈ 𝒬_τ ∩ 𝒬_ω` (note, lines 72–77). -/\ndef InCommonDomain {E : Type} [NormedAddCommGroup E] (inner : E → E → HQ) {Ω Δ : Type}\n    (τ : Ω → E) (ω : Δ → E) (x : E) : Prop :=\n  x ≠ 0 ∧ (∀ α, inner (τ α) x ≠ 0) ∧ (∀ β, inner (ω β) x ≠ 0)\n\n/-- Condition 2 of the theorem: `dim_ℍ 𝒬 = 1`, `‖τ_α‖ = 1` μ-a.e., `‖ω_β‖ = 1` ν-a.e. -/\ndef RigidCond (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] {Ω Δ : Type}\n    [MeasurableSpace Ω] [MeasurableSpace Δ] (μ : Measure Ω) (ν : Measure Δ)\n    (τ : Ω → E) (ω : Δ → E) : Prop :=\n  Module.rank HQᵐᵒᵖ E = 1 ∧ (∀ᵐ α ∂μ, ‖τ α‖ = 1) ∧ (∀ᵐ β ∂ν, ‖ω β‖ = 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] (inner : E → E → HQ),\n    IsQuatHilbert E inner → Nontrivial E →\n    ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsBddParsevalFrame inner μ τ → IsBddParsevalFrame inner ν ω →\n      -- statements about a fixed state `x` of the common domain\n      (∀ x : E, InCommonDomain inner τ ω x →\n        ((entropy μ (density inner τ x) + entropy ν (density inner ω x)\n            = ENNReal.ofReal (deutschBound (overlap inner τ ω))) ↔ RigidCond E μ ν τ ω) ∧\n        ((entropy μ (density inner τ x) + entropy ν (density inner ω x)\n            = ENNReal.ofReal (deutschBound (overlap inner τ ω))) ∨ RigidCond E μ ν τ ω →\n          μ Set.univ = 1 ∧ ν Set.univ = 1 ∧ overlap inner τ ω = 1 ∧\n          entropy μ (density inner τ x) = 0 ∧ entropy ν (density inner ω x) = 0 ∧\n          deutschBound (overlap inner τ ω) = 0 ∧\n          Real.log ((μ Set.univ).toReal * (ν Set.univ).toReal) = 0)) ∧\n      -- existence criterion for an equality state, for the fixed frame pair\n      ((∃ x : E, InCommonDomain inner τ ω x ∧\n          entropy μ (density inner τ x) + entropy ν (density inner ω x)\n            = ENNReal.ofReal (deutschBound (overlap inner τ ω))) ↔\n        (RigidCond E μ ν τ ω ∧ (∀ α, τ α ≠ 0) ∧ (∀ β, ω β ≠ 0)))\n",
+   "target_sha256": "9d6820cbae37c6bfbfc85d8093ed7876f9c59f96a2c21b672517381eec322a6b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9d6820cbae37c6bfbfc85d8093ed7876f9c59f96a2c21b672517381eec322a6b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:07:39.101895956Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Right quaternionic Hilbert space $\\mathcal Q\\ne\\{0\\}$: complete normed space with right $\\mathbb H$-action and $\\mathbb H$-valued inner product, conjugate-linear in the first and right-linear in the second argument ($\\langle y,zq\\rangle=\\langle y,z\\rangle q$, $\\langle y,z\\rangle=\\overline{\\langle z,y\\rangle}$), with $\\langle y,y\\rangle=\\|y\\|^2$. Continuous Parseval frame $\\tau:\\Omega\\to\\mathcal Q$: measurable coefficient maps and $\\int_\\Omega|\\langle\\tau_\\alpha,y\\rangle|^2d\\mu=\\|y\\|^2$ for all $y$. 1-bounded: $\\|\\tau_\\alpha\\|\\le1$ at every index. $\\mathcal Q_\\tau=\\{x:\\langle\\tau_\\alpha,x\\rangle\\ne0\\ \\forall\\alpha\\}$, same for $\\omega$. For $x\\ne0$ in both, $u=x/\\|x\\|$, $p(\\alpha)=|\\langle\\tau_\\alpha,u\\rangle|^2$, $q(\\beta)=|\\langle\\omega_\\beta,u\\rangle|^2$, $c=\\sup_{\\alpha,\\beta}|\\langle\\tau_\\alpha,\\omega_\\beta\\rangle|$ (all indices, including null ones). $S_\\tau(x)=\\int-p\\log p\\,d\\mu$, $S_\\omega(x)=\\int-q\\log q\\,d\\nu$ as nonnegative extended integrals; $D(c)=-2\\log\\frac{1+c}{2}$; $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$ possibly infinite.",
+     "domains": "Arbitrary measure spaces $(\\Omega,\\mu)$, $(\\Delta,\\nu)$ (no finiteness or sigma-finiteness); $\\tau:\\Omega\\to\\mathcal Q$, $\\omega:\\Delta\\to\\mathcal Q$; $x\\in\\mathcal Q$; entropies in $[0,\\infty]$; $c\\in[0,1]$.",
+     "quantifiers": "For every right quaternionic Hilbert space $\\mathcal Q\\ne0$, all measure spaces and all 1-bounded continuous Parseval frames $\\tau,\\omega$: (i) for every $x\\ne0$ in $\\mathcal Q_\\tau\\cap\\mathcal Q_\\omega$, (1)$\\iff$(2), and either implies $m=n=c=1$, $S_\\tau=S_\\omega=0$; (ii) [exists such $x$ with (1)] iff [(2) and every $\\tau_\\alpha$, $\\omega_\\beta$ nonzero].",
+     "assumptions": "$\\mathcal Q\\ne\\{0\\}$ right quaternionic Hilbert; $\\tau,\\omega$ continuous Parseval frames with measurable coefficient maps and $\\|\\tau_\\alpha\\|\\le1$, $\\|\\omega_\\beta\\|\\le1$ at every index; $x\\ne0$ with all coefficients $\\langle\\tau_\\alpha,x\\rangle$, $\\langle\\omega_\\beta,x\\rangle$ nonzero (for part (i)).",
+     "conclusions": "$S_\\tau(x)+S_\\omega(x)=D(c)$ iff $\\dim_{\\mathbb H}\\mathcal Q=1$, $\\|\\tau_\\alpha\\|=1$ $\\mu$-a.e. and $\\|\\omega_\\beta\\|=1$ $\\nu$-a.e. Under either, $m=n=c=1$, $S_\\tau(x)=S_\\omega(x)=0$, hence $\\log(mn)=S_\\tau+S_\\omega=D(c)=0$ (every link of the chain is equality). For a fixed frame pair, an equality state in the common domain exists iff condition 2 holds and every $\\tau_\\alpha$ and $\\omega_\\beta$ is nonzero, including at null indices.",
+     "boundaries": "Infinite masses and infinite entropies allowed (entropies stay infinite). Null indices count in $c$ and in the nonvanishing requirement. $x=0$ is excluded. The pointwise (not a.e.) coefficient domain is essential: the source gives a dimension-two counting example with $S_\\tau+S_\\omega=D(1)=0$ outside the common domain.",
+     "nonvacuity": "The source's example: $\\mathcal Q=\\mathbb H$, both index sets singletons of mass one, both frame vectors equal to $1$; every $x\\ne0$ is in the domain and equality holds. Non-equality instances: two copies of an orthonormal basis of $\\mathbb H^2$ with $u=(1,1)/\\sqrt2$.",
+     "why_useful": "Answers the central lower-equality part of Krishna's Question 2.12 (arXiv:2610.35881v1): the quaternionic Deutsch bound is attained only in the trivial rank-one sector, so it is never sharp in dimension $\\ge2$ on the common domain.",
+     "prerequisites": "Quaternionic Buzano inequality $2|\\langle u,a\\rangle||\\langle u,b\\rangle|\\le\\|a\\|\\|b\\|+|\\langle a,b\\rangle|$ (proved in the note; cf. Krishna Theorem 2.1), giving $p(\\alpha)q(\\beta)\\le((1+c)/2)^2$; the entropy-saturation Lemma (c2); Parseval identity and orthogonal projection onto $u\\mathbb H$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Equality in the quaternionic continuous Deutsch bound forces rank one",
+     "statement": "Let $\\mathcal Q\\ne\\{0\\}$ be a right quaternionic Hilbert space (complete, with right $\\mathbb H$-action and $\\mathbb H$-valued inner product conjugate-linear in the first and right-linear in the second argument, $\\langle y,y\\rangle=\\|y\\|^2$). Let $(\\Omega,\\mu)$, $(\\Delta,\\nu)$ be arbitrary measure spaces and $\\tau:\\Omega\\to\\mathcal Q$, $\\omega:\\Delta\\to\\mathcal Q$ continuous Parseval frames: coefficient maps are measurable and $\\int_\\Omega|\\langle\\tau_\\alpha,y\\rangle|^2d\\mu=\\|y\\|^2$ for all $y$ (likewise for $\\omega$, $\\nu$), and both are 1-bounded: $\\|\\tau_\\alpha\\|\\le1$, $\\|\\omega_\\beta\\|\\le1$ at every index. Let $x\\ne0$ lie in the common domain, i.e. $\\langle\\tau_\\alpha,x\\rangle\\ne0$ and $\\langle\\omega_\\beta,x\\rangle\\ne0$ for all $\\alpha,\\beta$. Put $u=x/\\|x\\|$, $p(\\alpha)=|\\langle\\tau_\\alpha,u\\rangle|^2$, $q(\\beta)=|\\langle\\omega_\\beta,u\\rangle|^2$, $S_\\tau(x)=\\int-p\\log p\\,d\\mu$, $S_\\omega(x)=\\int-q\\log q\\,d\\nu$ (nonnegative extended integrals), $c=\\sup_{\\alpha,\\beta}|\\langle\\tau_\\alpha,\\omega_\\beta\\rangle|$ over all indices including null ones, $D(c)=-2\\log\\frac{1+c}{2}$, $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$ (possibly infinite). Then (i) $S_\\tau(x)+S_\\omega(x)=D(c)$ if and only if $\\dim_{\\mathbb H}\\mathcal Q=1$, $\\|\\tau_\\alpha\\|=1$ for $\\mu$-a.e. $\\alpha$ and $\\|\\omega_\\beta\\|=1$ for $\\nu$-a.e. $\\beta$. Under either condition $m=n=c=1$ and $S_\\tau(x)=S_\\omega(x)=0$, so $\\log(mn)=S_\\tau+S_\\omega=D(c)=0$: every link of the chain $S_\\tau+S_\\omega\\le\\log(mn)$, $S_\\tau+S_\\omega\\ge D(c)\\ge0$ is an equality. (ii) For a fixed frame pair, a state $x$ in the common domain with equality exists if and only if the norm condition above holds with $\\dim_{\\mathbb H}\\mathcal Q=1$ and every $\\tau_\\alpha$ and every $\\omega_\\beta$ is nonzero, including at null indices.",
+     "motivation": "Krishna's quaternionic Deutsch-type entropic uncertainty bound $S_\\tau(x)+S_\\omega(x)\\ge-2\\log\\frac{1+c}{2}$ for continuous Parseval frames raises the natural question (Question 2.12) of when it is sharp. This result shows that it is attained only in the trivial rank-one sector, so it is never sharp in dimension $\\ge2$ on the pointwise nonzero-coefficient domain.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note). It answers the central lower-equality part of K. Mahesh Krishna's Question 2.12 on Theorem 2.9, (11) of arXiv:2610.35881v1, and uses Krishna's setting (Definitions 2.7–2.8) and a Buzano-type inequality as in Krishna's Theorem 2.1.",
+     "contribution": "The proof first establishes a quaternionic Buzano inequality, which gives $p(\\alpha)q(\\beta)\\le((1+c)/2)^2$ for all index pairs. The scalar entropy-saturation lemma then forces $p$ and $q$ to be constant a.e. at equality. Parseval rigidity (projection onto $u\\mathbb H$) combined with 1-boundedness then gives dimension one, unit norms a.e. and $m=n=c=1$. The converse is a direct computation in the rank-one model."
+    },
+    "zh": {
+     "title": "四元数连续 Deutsch 界取等号迫使空间为一维",
+     "statement": "设 $\\mathcal Q\\ne\\{0\\}$ 为右四元数 Hilbert 空间(完备,带右 $\\mathbb H$-作用及 $\\mathbb H$ 值内积,内积对第一变量共轭线性、对第二变量右线性,且 $\\langle y,y\\rangle=\\|y\\|^2$)。设 $(\\Omega,\\mu)$、$(\\Delta,\\nu)$ 为任意测度空间,$\\tau:\\Omega\\to\\mathcal Q$、$\\omega:\\Delta\\to\\mathcal Q$ 为连续 Parseval 框架:系数映射可测,且对所有 $y$ 有 $\\int_\\Omega|\\langle\\tau_\\alpha,y\\rangle|^2d\\mu=\\|y\\|^2$($\\omega,\\nu$ 同理);并且二者均为 1-有界:对每个指标 $\\|\\tau_\\alpha\\|\\le1$、$\\|\\omega_\\beta\\|\\le1$。设 $x\\ne0$ 属于公共定义域,即对所有 $\\alpha,\\beta$ 有 $\\langle\\tau_\\alpha,x\\rangle\\ne0$ 且 $\\langle\\omega_\\beta,x\\rangle\\ne0$。记 $u=x/\\|x\\|$,$p(\\alpha)=|\\langle\\tau_\\alpha,u\\rangle|^2$,$q(\\beta)=|\\langle\\omega_\\beta,u\\rangle|^2$,$S_\\tau(x)=\\int-p\\log p\\,d\\mu$,$S_\\omega(x)=\\int-q\\log q\\,d\\nu$(取非负的广义积分),$c=\\sup_{\\alpha,\\beta}|\\langle\\tau_\\alpha,\\omega_\\beta\\rangle|$(对所有指标取上确界,包括零测指标),$D(c)=-2\\log\\frac{1+c}{2}$,$m=\\mu(\\Omega)$,$n=\\nu(\\Delta)$(可为无穷)。则 (i) $S_\\tau(x)+S_\\omega(x)=D(c)$ 当且仅当 $\\dim_{\\mathbb H}\\mathcal Q=1$,且对 $\\mu$-几乎处处的 $\\alpha$ 有 $\\|\\tau_\\alpha\\|=1$,对 $\\nu$-几乎处处的 $\\beta$ 有 $\\|\\omega_\\beta\\|=1$。在任一条件下 $m=n=c=1$ 且 $S_\\tau(x)=S_\\omega(x)=0$,从而 $\\log(mn)=S_\\tau+S_\\omega=D(c)=0$:链 $S_\\tau+S_\\omega\\le\\log(mn)$、$S_\\tau+S_\\omega\\ge D(c)\\ge0$ 中的每一环都取等号。(ii) 对固定的框架对,公共定义域中存在取等号的态 $x$,当且仅当上述范数条件与 $\\dim_{\\mathbb H}\\mathcal Q=1$ 成立,且每个 $\\tau_\\alpha$ 与每个 $\\omega_\\beta$ 均非零(包括零测指标处)。",
+     "motivation": "Krishna 给出了连续 Parseval 框架的四元数 Deutsch 型熵不确定性下界 $S_\\tau(x)+S_\\omega(x)\\ge-2\\log\\frac{1+c}{2}$,自然产生何时取等号的问题(问题 2.12)。本结果表明该界只在平凡的一维情形取到,因此在逐点非零系数定义域上,维数 $\\ge2$ 时该界永不精确。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。它回答了 K. Mahesh Krishna 在 arXiv:2610.35881v1 中关于定理 2.9 (11) 的问题 2.12 的中心下界等号部分,并使用了 Krishna 的设定(定义 2.7–2.8)及其定理 2.1 类型的 Buzano 不等式。",
+     "contribution": "证明先建立四元数 Buzano 不等式,得到对所有指标对有 $p(\\alpha)q(\\beta)\\le((1+c)/2)^2$。再由标量熵饱和引理,取等号时 $p,q$ 几乎处处为常数。随后结合 Parseval 刚性(向 $u\\mathbb H$ 的投影)与 1-有界性,得到维数为一、范数几乎处处为 1 以及 $m=n=c=1$。反方向由一维模型直接计算得出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "This is the paper's central theorem, but reading it requires the quaternionic setup and the saturation lemma c2 first.",
+     "zh": "这是本文的核心定理,但需要先熟悉四元数设定和饱和引理 c2。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ea66fa4eee335f0d3e440316"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`IsQuatHilbert` axiomatizes a right quaternionic Hilbert space faithfully: `op q • z` is a genuine right action, `smul_right`/`add_right` give right-linearity in the second slot, `conj_symm` gives conjugate-linearity in the first, `self_eq` ties the inner product to the norm (whence ‖zq‖=|q|‖z‖ and Cauchy–Schwarz), and `CompleteSpace`/`Nontrivial E` encode completeness and 𝒬≠{0}. The frame definition keeps measurable coefficients, Parseval for every y as an extended integral, and the pointwise bound ‖τ_α‖≤1 at every index. `InCommonDomain` is the pointwise domain with x≠0, the overlap is the real ⨆ over all indices, including null ones (bounded by 1, so it is the true supremum), the entropy is the nonnegative lintegral of −p log p, and `Module.rank ℍᵐᵒᵖ E = 1` is dim_ℍ 𝒬 = 1. The three parts of Theorem 1 are all encoded: (1)⇔(2); either one implies m=n=c=1, both entropies 0, D(c)=0 and log(mn)=0 (every link of the chain); and the existence criterion with nonvanishing at every index. Nothing is dropped or strengthened, and the one-point model ℍ with mass-one singletons shows the hypotheses can be met."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "6eb5a383b64829da2d07e6246f981ab5419d7a6faebb3b687b3d314c1d8ae461",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "3e98a094d3f2145e2a1da67ff66d73631329ee8143d4c185ea1f719265caa074",
+    "audit_sha256": "6e2a327fa0f7edffe96899c36ac41a6735b5d7f5a2b93503a29744e7e0532dbb"
+   }
+  },
+  {
+   "id": "direct-ea66fa4eee335f0d3e440316",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 5597..5963 sha256 f57ab438dadf1f5b3df170c3f08368239096912381f074f0ba326d8a17a39b04"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -p log p dμ` (note, line 89 and\nLemma `lem:entropy`). -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\ndef wishpool_target_prop : Prop :=\n  ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (Δ : Type) [MeasurableSpace Δ]\n    (ν : Measure Δ) (p : Ω → ℝ) (q : Δ → ℝ) (M : ℝ),\n    Measurable p → Measurable q →\n    (∀ α, 0 < p α ∧ p α ≤ 1) → (∀ β, 0 < q β ∧ q β ≤ 1) →\n    ∫⁻ α, ENNReal.ofReal (p α) ∂μ = 1 → ∫⁻ β, ENNReal.ofReal (q β) ∂ν = 1 →\n    0 < M → M ≤ 1 →\n    (∀ α β, p α * q β ≤ M) →\n    ENNReal.ofReal (-Real.log M) ≤ entropy μ p + entropy ν q ∧\n    (entropy μ p + entropy ν q = ENNReal.ofReal (-Real.log M) ↔\n      ∃ A B : ℝ, 0 < A ∧ A ≤ 1 ∧ 0 < B ∧ B ≤ 1 ∧ A * B = M ∧\n        (p =ᵐ[μ] fun _ => A) ∧ (q =ᵐ[ν] fun _ => B))\n",
+   "target_sha256": "30bb3612b5940061a5ba34184fa2bd70a6c4c0fa80390145cef2082b8810e4ed",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "30bb3612b5940061a5ba34184fa2bd70a6c4c0fa80390145cef2082b8810e4ed",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:07:48.823315926Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Entropy $\\int-p\\log p\\,d\\mu$ as the nonnegative extended integral (the integrand is $\\ge0$ since $0<p\\le1$). No other non-standard notions.",
+     "domains": "$(\\Omega,\\mu)$, $(\\Delta,\\nu)$ arbitrary measure spaces; $p:\\Omega\\to(0,1]$, $q:\\Delta\\to(0,1]$ real measurable; $M\\in(0,1]$ real.",
+     "quantifiers": "For all measure spaces, all measurable $p,q$ and all $M$ satisfying the hypotheses: the inequality holds, and equality holds iff there exist $A,B\\in(0,1]$ with $AB=M$, $p=A$ a.e., $q=B$ a.e.",
+     "assumptions": "$p,q$ measurable with values in $(0,1]$; $\\int p\\,d\\mu=\\int q\\,d\\nu=1$; $0<M\\le1$; $p(\\alpha)q(\\beta)\\le M$ for every pair $(\\alpha,\\beta)$.",
+     "conclusions": "$\\int-p\\log p\\,d\\mu+\\int-q\\log q\\,d\\nu\\ge-\\log M$ in $[0,\\infty]$; equality iff $\\exists A,B\\in(0,1]$, $AB=M$, $p=A$ $\\mu$-a.e., $q=B$ $\\nu$-a.e.",
+     "boundaries": "Entropies may be infinite (then strict inequality). $M=1$ allowed (bound $0$). No mass finiteness or product measure assumed; at equality $A\\mu(\\Omega)=B\\nu(\\Delta)=1$ forces finite masses.",
+     "nonvacuity": "E.g. $\\Omega=\\Delta$ a point of mass 1, $p=q=1$, $M=1$ (equality, both entropies $0$); or the uniform densities $1/4$ on mass-4 singletons from the source's functional example with $M=1/16$.",
+     "why_useful": "The scalar equality step 'useful independently of the scalar field': it drives the quaternionic, real/complex and functional equality classifications (Theorem, Corollaries cor:functional, cor:mass).",
+     "prerequisites": "Decomposition $-p\\log p=(-\\log A)p+p\\log(A/p)$ with $A=\\sup p$; a nonnegative measurable function with zero integral vanishes a.e."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Entropy saturation lemma for product-bounded densities",
+     "statement": "Let $(\\Omega,\\mu)$, $(\\Delta,\\nu)$ be arbitrary measure spaces, $0<M\\le1$, and let $p:\\Omega\\to(0,1]$, $q:\\Delta\\to(0,1]$ be measurable with $\\int p\\,d\\mu=\\int q\\,d\\nu=1$ and $p(\\alpha)q(\\beta)\\le M$ for every pair of indices $(\\alpha,\\beta)$. Then $\\int-p\\log p\\,d\\mu+\\int-q\\log q\\,d\\nu\\ge-\\log M$ (entropies are nonnegative extended integrals, possibly infinite). Equality holds if and only if there are $A,B\\in(0,1]$ with $AB=M$ such that $p=A$ $\\mu$-a.e. and $q=B$ $\\nu$-a.e.",
+     "motivation": "This scalar equality step is useful independently of the scalar field. It drives the quaternionic, real/complex and functional equality classifications in the paper.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "With $A=\\sup p$ and $B=\\sup q$ one has $AB\\le M$. The proof decomposes $-p\\log p=(-\\log A)p+p\\log(A/p)$ and similarly for $q$. Integrating, the entropy sum equals $-\\log(AB)$ plus nonnegative remainders, which gives the bound. Equality forces the remainders to vanish, so $p=A$ and $q=B$ a.e. and $AB=M$."
+    },
+    "zh": {
+     "title": "乘积有界密度的熵饱和引理",
+     "statement": "设 $(\\Omega,\\mu)$、$(\\Delta,\\nu)$ 为任意测度空间,$0<M\\le1$,$p:\\Omega\\to(0,1]$、$q:\\Delta\\to(0,1]$ 可测,满足 $\\int p\\,d\\mu=\\int q\\,d\\nu=1$,且对每一对指标 $(\\alpha,\\beta)$ 有 $p(\\alpha)q(\\beta)\\le M$。则 $\\int-p\\log p\\,d\\mu+\\int-q\\log q\\,d\\nu\\ge-\\log M$(熵取非负广义积分,可为无穷)。等号成立当且仅当存在 $A,B\\in(0,1]$,$AB=M$,使得 $p=A$ $\\mu$-几乎处处且 $q=B$ $\\nu$-几乎处处。",
+     "motivation": "这一标量等号步骤与标量域无关,可独立使用,并驱动了本文中四元数、实/复以及泛函情形的等号分类。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明。",
+     "contribution": "取 $A=\\sup p$、$B=\\sup q$,则 $AB\\le M$。证明将 $-p\\log p$ 分解为 $(-\\log A)p+p\\log(A/p)$,对 $q$ 同理。积分后熵之和等于 $-\\log(AB)$ 加上非负余项,由此得到不等式。取等号时余项为零,故 $p=A$、$q=B$ 几乎处处且 $AB=M$。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "It is a self-contained real-analysis statement with no frame or quaternion background, so a newcomer can attack it directly.",
+     "zh": "这是一个自足的实分析命题,不需要框架或四元数背景,新手可直接入手。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The hypotheses match Lemma 2 exactly: measurable real p,q with values in (0,1], `∫⁻ ofReal p = 1` (the same as ∫p=1 for a positive measurable function), 0<M≤1, and p(α)q(β)≤M for every pair. The conclusion gives the inequality in [0,∞] against `ofReal(−log M)` (exact, since M≤1) and the equality characterization with A,B∈(0,1], AB=M, p=A a.e., q=B a.e. Arbitrary measures are allowed, as in the source, and the singleton mass-one case with p=q=M=1 shows the hypotheses can be met."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "1446b21bb3917534ed51a86e9ee33305f5e94f9b384103e6c594f3dc752727e7",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "7232b1868c18ab7e8265859937096349c17f68e6e2a05ec831f5c432289318f3",
+    "audit_sha256": "6a7f4c217edc5f9aa3b428f91209e4998ab424908848b2d77328674130961278"
+   }
+  },
+  {
+   "id": "direct-c6d463553ec409ed9cbd1f23",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 10528..11022 sha256 9a3b5f6dc15f124a240524dd3314cc456100681cda6441ef48ddc397662e2ee6"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- The real quaternions `ℍ`. -/\nabbrev HQ : Type := Quaternion ℝ\n\n/-- Right quaternionic Hilbert space (note, lines 57–60): `E` is a complete normed additive\ngroup carrying a right `ℍ`-module structure (encoded as a left module over `ℍᵐᵒᵖ`, so that\n`MulOpposite.op q • z` is the right product `z q`), together with an `ℍ`-valued inner product\nthat is additive and right-linear in its second argument (`⟨y, z q⟩ = ⟨y, z⟩ q`), conjugate\nsymmetric, and induces the norm (`⟨y, y⟩ = ‖y‖²`). -/\nstructure IsQuatHilbert (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) : Prop where\n  complete : CompleteSpace E\n  add_right : ∀ y z z' : E, inner y (z + z') = inner y z + inner y z'\n  smul_right : ∀ (y z : E) (q : HQ), inner y (MulOpposite.op q • z) = inner y z * q\n  conj_symm : ∀ y z : E, inner y z = star (inner z y)\n  self_eq : ∀ y : E, inner y y = ((‖y‖ ^ 2 : ℝ) : HQ)\n\n/-- Quaternionic continuous Parseval frame with pointwise norm bound `a` (note, lines 61–70 and\nCorollary `cor:scaled`): measurable coefficient maps, Parseval identity, `‖τ_α‖ ≤ a` everywhere. -/\ndef IsQParsevalFrameBd {E : Type} [NormedAddCommGroup E] (inner : E → E → HQ)\n    {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E) (a : ℝ) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2)) ∧\n  (∀ α, ‖τ α‖ ≤ a)\n\n/-- Real/complex continuous Parseval frame with pointwise norm bound `a`. -/\ndef IsKParsevalFrameBd (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n    (a : ℝ) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner 𝕜 (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner 𝕜 (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2)) ∧\n  (∀ α, ‖τ α‖ ≤ a)\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -p log p dμ` (note, line 89). -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\n/-- Quaternionic density `p(α) = |⟨τ_α, x/‖x‖⟩|²`. -/\nnoncomputable def qDensity {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) {Ω : Type} (τ : Ω → E) (x : E) (α : Ω) : ℝ :=\n  ‖inner (τ α) (MulOpposite.op (((‖x‖)⁻¹ : ℝ) : HQ) • x)‖ ^ 2\n\n/-- Real/complex density `p(α) = |⟨τ_α, x/‖x‖⟩|²`. -/\nnoncomputable def kDensity (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω : Type} (τ : Ω → E) (x : E) (α : Ω) : ℝ :=\n  ‖inner 𝕜 (τ α) (((‖x‖ : 𝕜))⁻¹ • x)‖ ^ 2\n\n/-- Quaternionic overlap `c = sup_{α,β} |⟨τ_α, ω_β⟩|` over all indices. -/\nnoncomputable def qOverlap {E : Type} (inner : E → E → HQ) {Ω Δ : Type} (τ : Ω → E)\n    (ω : Δ → E) : ℝ :=\n  ⨆ α, ⨆ β, ‖inner (τ α) (ω β)‖\n\n/-- Real/complex overlap `c = sup_{α,β} |⟨τ_α, ω_β⟩|` over all indices. -/\nnoncomputable def kOverlap (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω Δ : Type} (τ : Ω → E) (ω : Δ → E) : ℝ :=\n  ⨆ α, ⨆ β, ‖inner 𝕜 (τ α) (ω β)‖\n\n/-- `D(c) = -2 log((1+c)/2)` (note, line 91), the source's central lower bound. -/\nnoncomputable def deutschBound (c : ℝ) : ℝ := -2 * Real.log ((1 + c) / 2)\n\n/-- The norm-sensitive bound `-2 log((ab+c)/2)`. -/\nnoncomputable def scaledBound (a b c : ℝ) : ℝ := -2 * Real.log ((a * b + c) / 2)\n\ndef wishpool_target_prop : Prop :=\n  -- quaternionic statement\n  (∀ (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] (inner : E → E → HQ),\n    IsQuatHilbert E inner → Nontrivial E →\n    ∀ (a b : ℝ), 0 < a → a ≤ 1 → 0 < b → b ≤ 1 →\n    ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsQParsevalFrameBd inner μ τ a → IsQParsevalFrameBd inner ν ω b →\n      ∀ x : E, x ≠ 0 → (∀ α, inner (τ α) x ≠ 0) → (∀ β, inner (ω β) x ≠ 0) →\n        ENNReal.ofReal (scaledBound a b (qOverlap inner τ ω)) ≤\n            entropy μ (qDensity inner τ x) + entropy ν (qDensity inner ω x) ∧\n        ((entropy μ (qDensity inner τ x) + entropy ν (qDensity inner ω x) =\n            ENNReal.ofReal (scaledBound a b (qOverlap inner τ ω))) ↔\n          (Module.rank HQᵐᵒᵖ E = 1 ∧ (∀ᵐ α ∂μ, ‖τ α‖ = a) ∧ (∀ᵐ β ∂ν, ‖ω β‖ = b))) ∧\n        ((entropy μ (qDensity inner τ x) + entropy ν (qDensity inner ω x) =\n            ENNReal.ofReal (scaledBound a b (qOverlap inner τ ω))) →\n          μ Set.univ = ENNReal.ofReal (a ^ (-2 : ℤ)) ∧ ν Set.univ = ENNReal.ofReal (b ^ (-2 : ℤ)) ∧\n          qOverlap inner τ ω = a * b) ∧\n        (a * b < 1 → deutschBound (qOverlap inner τ ω) < scaledBound a b (qOverlap inner τ ω))) ∧\n  -- real and complex statement\n  (∀ (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]\n      [CompleteSpace E], Nontrivial E →\n    ∀ (a b : ℝ), 0 < a → a ≤ 1 → 0 < b → b ≤ 1 →\n    ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsKParsevalFrameBd 𝕜 μ τ a → IsKParsevalFrameBd 𝕜 ν ω b →\n      ∀ x : E, x ≠ 0 → (∀ α, inner 𝕜 (τ α) x ≠ 0) → (∀ β, inner 𝕜 (ω β) x ≠ 0) →\n        ENNReal.ofReal (scaledBound a b (kOverlap 𝕜 τ ω)) ≤\n            entropy μ (kDensity 𝕜 τ x) + entropy ν (kDensity 𝕜 ω x) ∧\n        ((entropy μ (kDensity 𝕜 τ x) + entropy ν (kDensity 𝕜 ω x) =\n            ENNReal.ofReal (scaledBound a b (kOverlap 𝕜 τ ω))) ↔\n          (Module.rank 𝕜 E = 1 ∧ (∀ᵐ α ∂μ, ‖τ α‖ = a) ∧ (∀ᵐ β ∂ν, ‖ω β‖ = b))) ∧\n        ((entropy μ (kDensity 𝕜 τ x) + entropy ν (kDensity 𝕜 ω x) =\n            ENNReal.ofReal (scaledBound a b (kOverlap 𝕜 τ ω))) →\n          μ Set.univ = ENNReal.ofReal (a ^ (-2 : ℤ)) ∧ ν Set.univ = ENNReal.ofReal (b ^ (-2 : ℤ)) ∧\n          kOverlap 𝕜 τ ω = a * b) ∧\n        (a * b < 1 → deutschBound (kOverlap 𝕜 τ ω) < scaledBound a b (kOverlap 𝕜 τ ω)))\n",
+   "target_sha256": "b064675eaff8ac4ab5f2c41de6a55b371a6966ee9736959d68c21a0a769bf148",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b064675eaff8ac4ab5f2c41de6a55b371a6966ee9736959d68c21a0a769bf148",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:07:58.242512837Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 (quaternionic Hilbert space, continuous Parseval frames, $p,q,c,S_\\tau,S_\\omega$, $D(c)$), but with pointwise norm bounds $\\|\\tau_\\alpha\\|\\le a$, $\\|\\omega_\\beta\\|\\le b$ instead of $\\le1$. Real/complex version: same with a real or complex Hilbert space and its inner product.",
+     "domains": "$a,b\\in(0,1]$ reals; arbitrary measure spaces; $x$ in the common nonzero-coefficient domain; scalar field $\\mathbb H$, or $\\mathbb R$/$\\mathbb C$.",
+     "quantifiers": "For every Hilbert space (quaternionic; resp. real/complex), all $a,b\\in(0,1]$, all Parseval frames with the norm bounds, every $x$ in the common domain: inequality; equality iff rank-one profile; equality implies mass/overlap formulas; $ab<1$ implies strict improvement over $D(c)$.",
+     "assumptions": "$\\mathcal Q\\ne0$; $\\tau,\\omega$ continuous Parseval frames with measurable coefficients; $\\|\\tau_\\alpha\\|\\le a$, $\\|\\omega_\\beta\\|\\le b$ at every index; $x\\ne0$ with all coefficients nonzero.",
+     "conclusions": "$S_\\tau(x)+S_\\omega(x)\\ge-2\\log\\frac{ab+c}2$; equality iff $\\dim\\mathcal Q=1$, $\\|\\tau_\\alpha\\|=a$ a.e., $\\|\\omega_\\beta\\|=b$ a.e.; at equality $m=a^{-2}$, $n=b^{-2}$, $c=ab$; if $ab<1$ then $-2\\log\\frac{ab+c}2>-2\\log\\frac{1+c}2$. Same over $\\mathbb R$ and $\\mathbb C$.",
+     "boundaries": "$a=b=1$ recovers c1. Infinite masses/entropies allowed. Strictness only claimed for $ab<1$.",
+     "nonvacuity": "Rescaling the source's one-point model: $\\mathcal Q=\\mathbb H$, singleton index of mass $a^{-2}$ carrying vector $a$ (and $b^{-2}$, $b$); verify.py checks norm pairs $(3/5,4/5)$, $(1/2,1/3)$.",
+     "why_useful": "Not posed by Krishna; strengthens the central lower bound when frames have smaller norms and classifies its equality.",
+     "prerequisites": "Theorem c1 (and its real/complex version c6) applied to the rescaled frames $(\\tau/a,a^2\\mu)$, $(\\omega/b,b^2\\nu)$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Norm-sensitive Deutsch bound with rank-one equality",
+     "statement": "Work in the setting of c1 (or the analogous real/complex setting), but suppose the frames satisfy pointwise norm bounds $\\|\\tau_\\alpha\\|\\le a$ and $\\|\\omega_\\beta\\|\\le b$ at every index, with $a,b\\in(0,1]$. Then for every $x$ in the common nonzero-coefficient domain, $S_\\tau(x)+S_\\omega(x)\\ge-2\\log\\frac{ab+c}{2}$. Equality holds if and only if $\\dim\\mathcal Q=1$, $\\|\\tau_\\alpha\\|=a$ $\\mu$-a.e. and $\\|\\omega_\\beta\\|=b$ $\\nu$-a.e. In that case $m=a^{-2}$, $n=b^{-2}$ and $c=ab$. If $ab<1$, then $-2\\log\\frac{ab+c}{2}>-2\\log\\frac{1+c}{2}$, so the bound strictly strengthens the 1-bounded one. The same statement holds over $\\mathbb R$ and $\\mathbb C$.",
+     "motivation": "When the frames have smaller norms, the 1-bounded Deutsch bound is not the best available one. This bound sharpens it and classifies its equality case; the question was not posed by Krishna.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), building on Krishna's bound in Theorem 2.9 of arXiv:2610.35881v1.",
+     "contribution": "The proof rescales the frames to $(\\tau/a,a^2\\mu)$ and $(\\omega/b,b^2\\nu)$, which are 1-bounded Parseval frames. The rescaling changes the entropies and overlap in a controlled way, and applying the main rank-one theorem (c1, or c6 over $\\mathbb R,\\mathbb C$) to them gives the bound and the equality case. The mass formulas follow from unit norms of the rescaled frames."
+    },
+    "zh": {
+     "title": "对范数敏感的 Deutsch 界及其一维等号情形",
+     "statement": "在 c1 的设定(或类似的实/复设定)下,假设框架满足逐点范数界:对每个指标 $\\|\\tau_\\alpha\\|\\le a$、$\\|\\omega_\\beta\\|\\le b$,其中 $a,b\\in(0,1]$。则对公共非零系数定义域中的每个 $x$,有 $S_\\tau(x)+S_\\omega(x)\\ge-2\\log\\frac{ab+c}{2}$。等号成立当且仅当 $\\dim\\mathcal Q=1$,$\\|\\tau_\\alpha\\|=a$ $\\mu$-几乎处处,且 $\\|\\omega_\\beta\\|=b$ $\\nu$-几乎处处。此时 $m=a^{-2}$,$n=b^{-2}$,$c=ab$。若 $ab<1$,则 $-2\\log\\frac{ab+c}{2}>-2\\log\\frac{1+c}{2}$,即严格强于 1-有界情形的界。对 $\\mathbb R$ 与 $\\mathbb C$ 同样成立。",
+     "motivation": "当框架范数较小时,1-有界的 Deutsch 界并非最佳。该界对其作了加强并分类了等号情形;此问题并非 Krishna 所提。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,建立在 Krishna 在 arXiv:2610.35881v1 定理 2.9 中的界之上。",
+     "contribution": "证明将框架重标度为 $(\\tau/a,a^2\\mu)$ 与 $(\\omega/b,b^2\\nu)$,它们是 1-有界 Parseval 框架。重标度以可控方式改变熵与重叠量,对其应用主定理(c1,实/复情形用 c6)即得不等式与等号情形。质量公式来自重标度后框架的单位范数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "It is a short rescaling corollary once the main rank-one theorem is understood.",
+     "zh": "在理解主定理之后,这只是一个简短的重标度推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d451f2909e85f1160778e0f2"
+     },
+     {
+      "entry_id": "c6",
+      "target_identity": "direct-fa36092f8c1b907d7807d009"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The quaternionic and RCLike conjuncts each keep the Parseval frame, the pointwise bounds ‖τ_α‖≤a and ‖ω_β‖≤b with 0<a,b≤1, and the common nonzero-coefficient domain. They state the bound −2log((ab+c)/2), the equality criterion (rank 1, ‖τ_α‖=a a.e., ‖ω_β‖=b a.e.), the consequences m=a⁻², n=b⁻², c=ab, and the strict improvement D(c) < scaledBound when ab<1, which is exactly Corollary 3 including 'the same statement over ℝ and ℂ'. Embedding with `ofReal` is exact because ab+c≤2. Since an admissible x is assumed, c>0, so the logarithms are not hit by a junk-value accident."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "6eff2ee767ae18d891f4b3738cd21c4ae0eecd46c13087d560eee09ab9770ee2",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "e896611acb34c3979418e5b34698ee818ca0dc7b88d03a07a0eb6036abb9491a",
+    "audit_sha256": "3f600c302849a9f96a4732e4d2aa9dd40496e574decf3287d8cab38d278b7b99"
+   }
+  },
+  {
+   "id": "direct-972d3fb526a2b1569abb81f9",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 11718..11962 sha256 dd953ce5a44e8f8dcc1d28410925c665f788df194dd9e5bbd361465eb67af97c"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- The real quaternions `ℍ`. -/\nabbrev HQ : Type := Quaternion ℝ\n\n/-- Right quaternionic Hilbert space (note, lines 57–60): `E` is a complete normed additive\ngroup carrying a right `ℍ`-module structure (encoded as a left module over `ℍᵐᵒᵖ`, so that\n`MulOpposite.op q • z` is the right product `z q`), together with an `ℍ`-valued inner product\nthat is additive and right-linear in its second argument (`⟨y, z q⟩ = ⟨y, z⟩ q`), conjugate\nsymmetric, and induces the norm (`⟨y, y⟩ = ‖y‖²`). -/\nstructure IsQuatHilbert (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) : Prop where\n  complete : CompleteSpace E\n  add_right : ∀ y z z' : E, inner y (z + z') = inner y z + inner y z'\n  smul_right : ∀ (y z : E) (q : HQ), inner y (MulOpposite.op q • z) = inner y z * q\n  conj_symm : ∀ y z : E, inner y z = star (inner z y)\n  self_eq : ∀ y : E, inner y y = ((‖y‖ ^ 2 : ℝ) : HQ)\n\n/-- 1-bounded continuous Parseval frame (note, lines 61–70): measurable coefficient maps,\nParseval identity for every `y`, and `‖τ_α‖ ≤ 1` at every index. -/\ndef IsBddParsevalFrame {E : Type} [NormedAddCommGroup E] (inner : E → E → HQ)\n    {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2)) ∧\n  (∀ α, ‖τ α‖ ≤ 1)\n\n/-- Density `p(α) = |⟨τ_α, x/‖x‖⟩|²` (note, line 79). -/\nnoncomputable def density {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) {Ω : Type} (τ : Ω → E) (x : E) (α : Ω) : ℝ :=\n  ‖inner (τ α) (MulOpposite.op (((‖x‖)⁻¹ : ℝ) : HQ) • x)‖ ^ 2\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -p log p dμ` (note, line 89). -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\n/-- Overlap `c = sup_{α,β} |⟨τ_α, ω_β⟩|` over all indices (note, line 81). -/\nnoncomputable def overlap {E : Type} (inner : E → E → HQ) {Ω Δ : Type} (τ : Ω → E)\n    (ω : Δ → E) : ℝ :=\n  ⨆ α, ⨆ β, ‖inner (τ α) (ω β)‖\n\n/-- `D(c) = -2 log((1+c)/2)` (note, line 91). -/\nnoncomputable def deutschBound (c : ℝ) : ℝ := -2 * Real.log ((1 + c) / 2)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] (inner : E → E → HQ),\n    IsQuatHilbert E inner → Nontrivial E →\n    ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsBddParsevalFrame inner μ τ → IsBddParsevalFrame inner ν ω →\n      ∀ x : E, x ≠ 0 → (∀ α, inner (τ α) x ≠ 0) → (∀ β, inner (ω β) x ≠ 0) →\n        (μ Set.univ ≠ ⊤ → ν Set.univ ≠ ⊤ →\n          ((entropy μ (density inner τ x) + entropy ν (density inner ω x) =\n              ENNReal.ofReal (Real.log ((μ Set.univ).toReal * (ν Set.univ).toReal))) ↔\n            ((density inner τ x =ᵐ[μ] fun _ => 1 / (μ Set.univ).toReal) ∧\n             (density inner ω x =ᵐ[ν] fun _ => 1 / (ν Set.univ).toReal)))) ∧\n        (deutschBound (overlap inner τ ω) = 0 ↔ overlap inner τ ω = 1)\n",
+   "target_sha256": "529bb92be5e10272bf51cfc9c952e6d1962c718d8df131fd065b2b0918e070ef",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "529bb92be5e10272bf51cfc9c952e6d1962c718d8df131fd065b2b0918e070ef",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:07.714764951Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1: quaternionic Hilbert space, 1-bounded continuous Parseval frames, densities $p,q$, entropies, $c$, $D(c)$, $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$.",
+     "domains": "As in c1; $m,n\\in(0,\\infty)$ for the first assertion.",
+     "quantifiers": "For every setting as in c1 and every $x$ in the common domain: if $m,n<\\infty$ then (upper equality iff uniform densities); and ($D(c)=0$ iff $c=1$).",
+     "assumptions": "As in c1, plus $m,n<\\infty$ for the upper criterion.",
+     "conclusions": "$S_\\tau(x)+S_\\omega(x)=\\log(mn)$ iff $p=1/m$ $\\mu$-a.e. and $q=1/n$ $\\nu$-a.e.; $D(c)=0$ iff $c=1$.",
+     "boundaries": "Infinite masses excluded from the upper criterion (the source remarks that there the endpoint is $+\\infty$). $m,n\\ge1$ automatically.",
+     "nonvacuity": "Source example: two copies of an orthonormal basis of $\\mathbb H^2$, $u=(1,1)/\\sqrt2$, $p=q=(1/2,1/2)$, $c=1$, attaining the upper bound $2\\log2$.",
+     "why_useful": "Settles finite-mass upper equality in Krishna's chain (Question 2.12 coverage) and shows upper equality alone gives no rank-one conclusion.",
+     "prerequisites": "Nonnegativity of $t\\log t-t+1$ with equality only at $t=1$; Parseval ($\\int p=1$), $p\\le1$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite-mass upper equality criterion and the last link",
+     "statement": "In the setting of c1 (1-bounded continuous Parseval frames $\\tau,\\omega$ in a right quaternionic Hilbert space, $x$ in the common nonzero-coefficient domain, densities $p,q$, masses $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$), suppose $m,n<\\infty$. Then the upper equality $S_\\tau(x)+S_\\omega(x)=\\log(mn)$ holds if and only if $p=1/m$ $\\mu$-a.e. and $q=1/n$ $\\nu$-a.e. Moreover, equality in the last link $D(c)\\ge0$, i.e. $D(c)=0$, holds if and only if $c=1$.",
+     "motivation": "This completes the analysis of the chain of inequalities in Krishna's Question 2.12: besides the central lower equality, it settles when the upper link and the last link are equalities. It also shows that upper equality alone gives no rank-one conclusion.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), on Krishna's chain (11) of arXiv:2610.35881v1.",
+     "contribution": "The proof uses the nonnegativity of $t\\log t-t+1$, which vanishes only at $t=1$. Applied to $mp$ and integrated with $\\int p=1$ and $m<\\infty$, it gives $\\log m-\\int p\\log(1/p)\\ge0$, with equality iff $p=1/m$ a.e. The same applies to $q$. The last link is the elementary fact $-2\\log\\frac{1+c}{2}=0\\iff c=1$."
+    },
+    "zh": {
+     "title": "有限质量的上界等号判据及最后一环",
+     "statement": "在 c1 的设定下(右四元数 Hilbert 空间中的 1-有界连续 Parseval 框架 $\\tau,\\omega$,$x$ 属于公共非零系数定义域,密度 $p,q$,质量 $m=\\mu(\\Omega)$、$n=\\nu(\\Delta)$),设 $m,n<\\infty$。则上界等号 $S_\\tau(x)+S_\\omega(x)=\\log(mn)$ 成立当且仅当 $p=1/m$ $\\mu$-几乎处处且 $q=1/n$ $\\nu$-几乎处处。此外,最后一环 $D(c)\\ge0$ 取等号,即 $D(c)=0$,当且仅当 $c=1$。",
+     "motivation": "这完成了对 Krishna 问题 2.12 中不等式链的分析:除中心下界等号外,还确定了上界一环与最后一环何时取等号,并表明仅凭上界等号不能推出一维结论。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,针对 arXiv:2610.35881v1 中 Krishna 的链 (11)。",
+     "contribution": "证明利用 $t\\log t-t+1$ 非负且仅在 $t=1$ 处为零。将其作用于 $mp$ 并利用 $\\int p=1$ 与 $m<\\infty$ 积分,得到 $\\log m-\\int p\\log(1/p)\\ge0$,等号当且仅当 $p=1/m$ 几乎处处;对 $q$ 同理。最后一环即初等事实 $-2\\log\\frac{1+c}{2}=0\\iff c=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short convexity argument, approachable once the setting of c1 is fixed.",
+     "zh": "这是一个简短的凸性论证,在掌握 c1 的设定后即可入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d451f2909e85f1160778e0f2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Under the c1 setting with μ(univ),ν(univ)≠⊤, the Lean states that upper equality with `ofReal(log(m n))` holds iff p=1/m a.e. and q=1/n a.e., with m,n the `toReal` masses. This is exact because m,n≥1 is automatic, so log(mn)≥0. The last-link statement D(c)=0 ↔ c=1 is the source's second sentence and is not trivial, because c∈[0,1] is derived and not assumed. The two-copies-of-an-orthonormal-basis example in ℍ² makes the upper-equality side nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "d570f2ab54c3a798421f31d6db97d077f8ae47c76cafe898f3c1fcb74299f494",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "35ba5cd4b3650556d28c757c233714b41e407dc021b7628b98f4ec49f8546c7a",
+    "audit_sha256": "75488bd521003eadbad94a4165b7f532b1249fc27f73a2db3efc49c7bff327ae"
+   }
+  },
+  {
+   "id": "direct-5e1b14fcebf1aa98b92bcc99",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 13012..13328 sha256 17963277457aef88360693442819a8afffdb71069bb3ca66970e7ddd989c148e"
+   },
+   "lean": "import Mathlib\n\n/-- The real quaternions `ℍ`. -/\nabbrev HQ : Type := Quaternion ℝ\n\n/-- Right quaternionic Hilbert space (note, lines 57–60): `E` is a complete normed additive\ngroup carrying a right `ℍ`-module structure (encoded as a left module over `ℍᵐᵒᵖ`, so that\n`MulOpposite.op q • z` is the right product `z q`), together with an `ℍ`-valued inner product\nthat is additive and right-linear in its second argument (`⟨y, z q⟩ = ⟨y, z⟩ q`), conjugate\nsymmetric, and induces the norm (`⟨y, y⟩ = ‖y‖²`). -/\nstructure IsQuatHilbert (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) : Prop where\n  complete : CompleteSpace E\n  add_right : ∀ y z z' : E, inner y (z + z') = inner y z + inner y z'\n  smul_right : ∀ (y z : E) (q : HQ), inner y (MulOpposite.op q • z) = inner y z * q\n  conj_symm : ∀ y z : E, inner y z = star (inner z y)\n  self_eq : ∀ y : E, inner y y = ((‖y‖ ^ 2 : ℝ) : HQ)\n\n/-- Finite Parseval frame with counting measure: `∑_i |⟨τ_i, y⟩|² = ‖y‖²` for all `y`. -/\ndef IsFiniteParseval {E : Type} [NormedAddCommGroup E] (inner : E → E → HQ)\n    {ι : Type} [Fintype ι] (τ : ι → E) : Prop :=\n  ∀ y : E, ∑ i, ‖inner (τ i) y‖ ^ 2 = ‖y‖ ^ 2\n\n/-- Orthonormal basis of the right quaternionic Hilbert space: orthonormal and spanning. -/\ndef IsOrthonormalBasis {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) {ι : Type} [DecidableEq ι] (τ : ι → E) : Prop :=\n  (∀ i j, inner (τ i) (τ j) = if i = j then 1 else 0) ∧\n  Submodule.span HQᵐᵒᵖ (Set.range τ) = ⊤\n\n/-- Density `p(i) = |⟨τ_i, x/‖x‖⟩|²` (note, line 79). -/\nnoncomputable def density {E : Type} [NormedAddCommGroup E] [Module HQᵐᵒᵖ E]\n    (inner : E → E → HQ) {ι : Type} (τ : ι → E) (x : E) (i : ι) : ℝ :=\n  ‖inner (τ i) (MulOpposite.op (((‖x‖)⁻¹ : ℝ) : HQ) • x)‖ ^ 2\n\n/-- Entropy for counting measure: `∑_i -p_i log p_i` (note, line 89). -/\nnoncomputable def entropy {ι : Type} [Fintype ι] (p : ι → ℝ) : ℝ :=\n  ∑ i, -(p i * Real.log (p i))\n\n/-- Overlap `c = max_{i,j} |⟨τ_i, ω_j⟩|` (note, line 81). -/\nnoncomputable def overlap {E : Type} (inner : E → E → HQ) {ι κ : Type} (τ : ι → E)\n    (ω : κ → E) : ℝ :=\n  ⨆ i, ⨆ j, ‖inner (τ i) (ω j)‖\n\n/-- `D(c) = -2 log((1+c)/2)` (note, line 91). -/\nnoncomputable def deutschBound (c : ℝ) : ℝ := -2 * Real.log ((1 + c) / 2)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (E : Type) [NormedAddCommGroup E] [Module HQᵐᵒᵖ E] (inner : E → E → HQ),\n    IsQuatHilbert E inner → Nontrivial E →\n    -- central lower equality for finite Parseval frames\n    (∀ (ι κ : Type) [Fintype ι] [Fintype κ] (τ : ι → E) (ω : κ → E),\n      IsFiniteParseval inner τ → IsFiniteParseval inner ω →\n      ∀ x : E, x ≠ 0 → (∀ i, inner (τ i) x ≠ 0) → (∀ j, inner (ω j) x ≠ 0) →\n        (entropy (density inner τ x) + entropy (density inner ω x) =\n            deutschBound (overlap inner τ ω) ↔\n          (Module.rank HQᵐᵒᵖ E = 1 ∧ Fintype.card ι = 1 ∧ Fintype.card κ = 1 ∧\n            (∀ i, ‖τ i‖ = 1) ∧ (∀ j, ‖ω j‖ = 1)))) ∧\n    -- strictness for two orthonormal bases in dimension greater than one\n    (∀ (ι κ : Type) [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]\n      (τ : ι → E) (ω : κ → E),\n      IsOrthonormalBasis inner τ → IsOrthonormalBasis inner ω →\n      1 < Module.rank HQᵐᵒᵖ E →\n      ∀ x : E, x ≠ 0 → (∀ i, inner (τ i) x ≠ 0) → (∀ j, inner (ω j) x ≠ 0) →\n        deutschBound (overlap inner τ ω) <\n          entropy (density inner τ x) + entropy (density inner ω x))\n",
+   "target_sha256": "0a15a524e539e263c1df35f46b3ea14e8eb59e3e9522846d103408337cbe2c7d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "0a15a524e539e263c1df35f46b3ea14e8eb59e3e9522846d103408337cbe2c7d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:16.672941307Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Finite Parseval frame (counting measure): finite family $(\\tau_i)$ with $\\sum_i|\\langle\\tau_i,y\\rangle|^2=\\|y\\|^2$ for all $y$. Entropies $\\sum_i-p_i\\log p_i$, overlap $c=\\max_{i,j}|\\langle\\tau_i,\\omega_j\\rangle|$, $D(c)$ as in c1. Orthonormal basis: orthonormal family whose right $\\mathbb H$-span is the whole space.",
+     "domains": "Finite index types $\\iota,\\kappa$; quaternionic Hilbert space $\\mathcal Q\\ne0$; $x$ in the common nonzero-coefficient domain.",
+     "quantifiers": "(a) For all finite Parseval frames $\\tau,\\omega$ and all $x$ in the common domain: equality iff ($\\dim=1$, $|\\iota|=|\\kappa|=1$, all frame vectors unit). (b) For all orthonormal bases $\\tau,\\omega$ with $\\dim\\mathcal Q>1$ and all $x$ in the common domain: strict inequality.",
+     "assumptions": "Finite Parseval frames with counting measure (1-boundedness is not assumed; it is automatic); $x\\ne0$ with all coefficients nonzero. For (b): two orthonormal bases, dimension $>1$.",
+     "conclusions": "(a) $S_\\tau+S_\\omega=D(c)$ iff both frames consist of a single unit vector and $\\dim_\\mathbb H\\mathcal Q=1$. (b) $S_\\tau+S_\\omega>D(c)$.",
+     "boundaries": "Common domain is pointwise; the source notes that outside it (e.g. two identical bases of dimension two with $x=e_1$, convention $0\\log0=0$) $S_\\tau+S_\\omega=D(1)=0$ can occur.",
+     "nonvacuity": "Source: $\\mathcal Q=\\mathbb H$, singleton frames with vector $1$ (equality); two copies of an orthonormal basis of $\\mathbb H^2$ with $x=(1,1)$ in the common domain (strict).",
+     "why_useful": "Answers equality/strictness for Krishna's finite Corollaries 2.10-2.11 (arXiv:2610.35881v1).",
+     "prerequisites": "Theorem c1; automatic 1-boundedness of finite Parseval frames ($\\|a\\|^4\\le\\|a\\|^2$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite counting Parseval frames: lower equality only for single unit vectors in dimension one",
+     "statement": "Let $\\mathcal Q\\ne\\{0\\}$ be a right quaternionic Hilbert space and let $\\tau=(\\tau_i)_{i\\in\\iota}$, $\\omega=(\\omega_j)_{j\\in\\kappa}$ be finite Parseval frames with counting measure ($\\sum_i|\\langle\\tau_i,y\\rangle|^2=\\|y\\|^2$ for all $y$). For $x$ in the common nonzero-coefficient domain, with entropies $\\sum_i-p_i\\log p_i$ and overlap $c=\\max_{i,j}|\\langle\\tau_i,\\omega_j\\rangle|$: (a) $S_\\tau(x)+S_\\omega(x)=D(c)$ if and only if both frames consist of a single unit vector and $\\dim_{\\mathbb H}\\mathcal Q=1$. (b) If $\\tau,\\omega$ are orthonormal bases and $\\dim_{\\mathbb H}\\mathcal Q>1$, then $S_\\tau(x)+S_\\omega(x)>D(c)$ for every $x$ in the common domain.",
+     "motivation": "It answers equality and strictness for the finite-frame corollaries (Corollaries 2.10–2.11) of Krishna's quaternionic entropic uncertainty paper.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), on Krishna's Corollaries 2.10–2.11 of arXiv:2610.35881v1.",
+     "contribution": "Finite Parseval frames are automatically 1-bounded, since $\\|a\\|^4\\le\\|a\\|^2$ for each frame vector, so the main theorem c1 applies with counting measure. Equality then forces dimension one and unit norm a.e., and with counting measure a.e. means everywhere. Parseval in dimension one then forces a single vector. Part (b) follows because an orthonormal basis in dimension $>1$ has more than one element."
+    },
+    "zh": {
+     "title": "有限计数 Parseval 框架:仅在一维、单个单位向量时取下界等号",
+     "statement": "设 $\\mathcal Q\\ne\\{0\\}$ 为右四元数 Hilbert 空间,$\\tau=(\\tau_i)_{i\\in\\iota}$、$\\omega=(\\omega_j)_{j\\in\\kappa}$ 为带计数测度的有限 Parseval 框架(对所有 $y$ 有 $\\sum_i|\\langle\\tau_i,y\\rangle|^2=\\|y\\|^2$)。对公共非零系数定义域中的 $x$,熵为 $\\sum_i-p_i\\log p_i$,重叠量 $c=\\max_{i,j}|\\langle\\tau_i,\\omega_j\\rangle|$:(a) $S_\\tau(x)+S_\\omega(x)=D(c)$ 当且仅当两个框架均只含一个单位向量且 $\\dim_{\\mathbb H}\\mathcal Q=1$。(b) 若 $\\tau,\\omega$ 为标准正交基且 $\\dim_{\\mathbb H}\\mathcal Q>1$,则对公共定义域中每个 $x$ 有 $S_\\tau(x)+S_\\omega(x)>D(c)$。",
+     "motivation": "回答了 Krishna 四元数熵不确定性论文中有限框架推论(推论 2.10–2.11)的等号与严格性问题。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,针对 arXiv:2610.35881v1 中 Krishna 的推论 2.10–2.11。",
+     "contribution": "有限 Parseval 框架自动是 1-有界的,因为每个框架向量满足 $\\|a\\|^4\\le\\|a\\|^2$,所以主定理 c1 可用于计数测度。取等号时维数为一且范数几乎处处为 1,计数测度下几乎处处即处处;一维中的 Parseval 条件再迫使只有一个向量。(b) 成立是因为维数 $>1$ 的标准正交基含多于一个元素。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of c1 in the finite setting; accessible after the main theorem.",
+     "zh": "这是 c1 在有限情形下的直接推论,掌握主定理后易于入手。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d451f2909e85f1160778e0f2"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Finite counting Parseval frames are encoded as Fintype families with the finite-sum Parseval identity. 1-boundedness is correctly left out because the source proves it is automatic. Entropies are finite real sums and the overlap is the maximum over the indices. The equivalence with 'rank 1, both index sets of cardinality one, all vectors of unit norm' is exactly 'both frames consist of a single unit vector in a one-dimensional space'. The strictness clause (orthonormal and right-spanning finite families, rank > 1, x in the common domain) matches 'two orthonormal bases in dimension greater than one'."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "8f7d9d2d51df077fc0929c0f03b3c870c0c44fda9c8c07afecb8c2d3e8c6d8c7",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "91061a27b63e09bda7e4152a185d6c6856de650ab350b4f26f0c61a3f0bd0bc3",
+    "audit_sha256": "f1daf55b76609b138f6aad45615eee69bd4bf40dd9b6e7a6b3800e2f0cc5cfe4"
+   }
+  },
+  {
+   "id": "direct-fa36092f8c1b907d7807d009",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 14035..14459 sha256 236eca41a1036b95e6179cd2ccec432e34726c468aeb39a345d411698b230f61"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- 1-bounded continuous Parseval frame in a real or complex Hilbert space (note, lines 61–70,\ntransported by Corollary `cor:fields`): measurable coefficient maps, Parseval identity\n`∫ |⟨τ_α, y⟩|² dμ = ‖y‖²` for every `y`, and `‖τ_α‖ ≤ 1` at every index. -/\ndef IsBddParsevalFrame (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner 𝕜 (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner 𝕜 (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2)) ∧\n  (∀ α, ‖τ α‖ ≤ 1)\n\n/-- Density `p(α) = |⟨τ_α, x/‖x‖⟩|²` (note, line 79). -/\nnoncomputable def density (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω : Type} (τ : Ω → E) (x : E) (α : Ω) : ℝ :=\n  ‖inner 𝕜 (τ α) (((‖x‖ : 𝕜))⁻¹ • x)‖ ^ 2\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -p log p dμ` (note, line 89). -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\n/-- Overlap `c = sup_{α,β} |⟨τ_α, ω_β⟩|` over all indices, including null ones (note, line 81). -/\nnoncomputable def overlap (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω Δ : Type} (τ : Ω → E) (ω : Δ → E) : ℝ :=\n  ⨆ α, ⨆ β, ‖inner 𝕜 (τ α) (ω β)‖\n\n/-- `D(c) = -2 log((1+c)/2)` (note, line 91). -/\nnoncomputable def deutschBound (c : ℝ) : ℝ := -2 * Real.log ((1 + c) / 2)\n\n/-- Common pointwise nonzero-coefficient domain (note, lines 72–77). -/\ndef InCommonDomain (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {Ω Δ : Type} (τ : Ω → E) (ω : Δ → E) (x : E) : Prop :=\n  x ≠ 0 ∧ (∀ α, inner 𝕜 (τ α) x ≠ 0) ∧ (∀ β, inner 𝕜 (ω β) x ≠ 0)\n\n/-- Condition 2 of Theorem `thm:main` with dimension over `𝕜`. -/\ndef RigidCond (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]\n    {Ω Δ : Type} [MeasurableSpace Ω] [MeasurableSpace Δ] (μ : Measure Ω) (ν : Measure Δ)\n    (τ : Ω → E) (ω : Δ → E) : Prop :=\n  Module.rank 𝕜 E = 1 ∧ (∀ᵐ α ∂μ, ‖τ α‖ = 1) ∧ (∀ᵐ β ∂ν, ‖ω β‖ = 1)\n\n/-- Finite Parseval frame with counting measure. -/\ndef IsFiniteParseval (𝕜 : Type) [RCLike 𝕜] {E : Type} [NormedAddCommGroup E]\n    [InnerProductSpace 𝕜 E] {ι : Type} [Fintype ι] (τ : ι → E) : Prop :=\n  ∀ y : E, ∑ i, ‖inner 𝕜 (τ i) y‖ ^ 2 = ‖y‖ ^ 2\n\n/-- Entropy for counting measure on a finite index set. -/\nnoncomputable def finEntropy {ι : Type} [Fintype ι] (p : ι → ℝ) : ℝ :=\n  ∑ i, -(p i * Real.log (p i))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (𝕜 : Type) [RCLike 𝕜] (E : Type) [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]\n    [CompleteSpace E], Nontrivial E →\n  -- (A) Theorem `thm:main` over `𝕜`\n  (∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsBddParsevalFrame 𝕜 μ τ → IsBddParsevalFrame 𝕜 ν ω →\n      (∀ x : E, InCommonDomain 𝕜 τ ω x →\n        ((entropy μ (density 𝕜 τ x) + entropy ν (density 𝕜 ω x)\n            = ENNReal.ofReal (deutschBound (overlap 𝕜 τ ω))) ↔ RigidCond 𝕜 E μ ν τ ω) ∧\n        ((entropy μ (density 𝕜 τ x) + entropy ν (density 𝕜 ω x)\n            = ENNReal.ofReal (deutschBound (overlap 𝕜 τ ω))) ∨ RigidCond 𝕜 E μ ν τ ω →\n          μ Set.univ = 1 ∧ ν Set.univ = 1 ∧ overlap 𝕜 τ ω = 1 ∧\n          entropy μ (density 𝕜 τ x) = 0 ∧ entropy ν (density 𝕜 ω x) = 0 ∧\n          deutschBound (overlap 𝕜 τ ω) = 0 ∧\n          Real.log ((μ Set.univ).toReal * (ν Set.univ).toReal) = 0)) ∧\n      ((∃ x : E, InCommonDomain 𝕜 τ ω x ∧\n          entropy μ (density 𝕜 τ x) + entropy ν (density 𝕜 ω x)\n            = ENNReal.ofReal (deutschBound (overlap 𝕜 τ ω))) ↔\n        (RigidCond 𝕜 E μ ν τ ω ∧ (∀ α, τ α ≠ 0) ∧ (∀ β, ω β ≠ 0)))) ∧\n  -- (B) Corollary `cor:upper` over `𝕜`\n  (∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E)\n      (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (ω : Δ → E),\n      IsBddParsevalFrame 𝕜 μ τ → IsBddParsevalFrame 𝕜 ν ω →\n      ∀ x : E, InCommonDomain 𝕜 τ ω x →\n        (μ Set.univ ≠ ⊤ → ν Set.univ ≠ ⊤ →\n          ((entropy μ (density 𝕜 τ x) + entropy ν (density 𝕜 ω x) =\n              ENNReal.ofReal (Real.log ((μ Set.univ).toReal * (ν Set.univ).toReal))) ↔\n            ((density 𝕜 τ x =ᵐ[μ] fun _ => 1 / (μ Set.univ).toReal) ∧\n             (density 𝕜 ω x =ᵐ[ν] fun _ => 1 / (ν Set.univ).toReal)))) ∧\n        (deutschBound (overlap 𝕜 τ ω) = 0 ↔ overlap 𝕜 τ ω = 1)) ∧\n  -- (C) Corollary `cor:counting` over `𝕜`\n  (∀ (ι κ : Type) [Fintype ι] [Fintype κ] (τ : ι → E) (ω : κ → E),\n      IsFiniteParseval 𝕜 τ → IsFiniteParseval 𝕜 ω →\n      ∀ x : E, InCommonDomain 𝕜 τ ω x →\n        (finEntropy (density 𝕜 τ x) + finEntropy (density 𝕜 ω x) =\n            deutschBound (overlap 𝕜 τ ω) ↔\n          (Module.rank 𝕜 E = 1 ∧ Fintype.card ι = 1 ∧ Fintype.card κ = 1 ∧\n            (∀ i, ‖τ i‖ = 1) ∧ (∀ j, ‖ω j‖ = 1)))) ∧\n  (∀ (ι κ : Type) [Fintype ι] [Fintype κ] (τ : ι → E) (ω : κ → E),\n      Orthonormal 𝕜 τ → Submodule.span 𝕜 (Set.range τ) = ⊤ →\n      Orthonormal 𝕜 ω → Submodule.span 𝕜 (Set.range ω) = ⊤ →\n      1 < Module.rank 𝕜 E →\n      ∀ x : E, InCommonDomain 𝕜 τ ω x →\n        deutschBound (overlap 𝕜 τ ω) <\n          finEntropy (density 𝕜 τ x) + finEntropy (density 𝕜 ω x))\n",
+   "target_sha256": "8c6989db4e38198dbcdf24e2eb450cf53970b60ff5cd1085e478f76151e3460e",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8c6989db4e38198dbcdf24e2eb450cf53970b60ff5cd1085e478f76151e3460e",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:25.978153571Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1, c4, c5 but with a real or complex Hilbert space $E$ and its inner product (conjugate-linear in the first argument); dimension is over $\\mathbb R$ or $\\mathbb C$.",
+     "domains": "Scalar field $\\mathbb K\\in\\{\\mathbb R,\\mathbb C\\}$; nonzero Hilbert space $E$ over $\\mathbb K$; arbitrary measure spaces / finite index sets.",
+     "quantifiers": "Same quantifier structure as c1 (Theorem), c4 (Corollary cor:upper) and c5 (Corollary cor:counting), for every real or complex Hilbert space.",
+     "assumptions": "Same frame, measure and pointwise-domain hypotheses as in c1, c4, c5.",
+     "conclusions": "(A) Theorem thm:main over $\\mathbb K$: lower equality iff $\\dim_\\mathbb K E=1$ and unit norms a.e.; then $m=n=c=1$, zero entropies, every link equal; existence criterion. (B) Finite-mass upper criterion and $D(c)=0\\iff c=1$. (C) Counting-frame classification and strictness for orthonormal bases in dimension $>1$.",
+     "boundaries": "As in c1, c4, c5.",
+     "nonvacuity": "$E=\\mathbb K$, singleton frames with vector $1$ and mass one (equality); two copies of an orthonormal basis of $\\mathbb K^2$ (strict lower, upper equality).",
+     "why_useful": "Answers the central lower and simultaneous equality cases, and finite-mass upper cases, of Krishna's Question 2.4 (arXiv:2310.01450v1).",
+     "prerequisites": "Same proof as c1, c4, c5: projection identities, Cauchy–Schwarz, Buzano inequality over $\\mathbb R$/$\\mathbb C$, Lemma c2."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Real and complex counterpart (Krishna's Question 2.4)",
+     "statement": "Let $\\mathbb K\\in\\{\\mathbb R,\\mathbb C\\}$ and replace the quaternionic space and scalar field by a nonzero real or complex Hilbert space $E$ over $\\mathbb K$, with the same frame, measure and pointwise-domain hypotheses. Then: (A) the main theorem c1 holds with dimension over $\\mathbb K$: lower equality $S_\\tau+S_\\omega=D(c)$ holds iff $\\dim_{\\mathbb K}E=1$ and unit norms a.e., in which case $m=n=c=1$, both entropies vanish and every link is an equality, together with the existence criterion for equality states; (B) the finite-mass upper criterion and $D(c)=0\\iff c=1$ of c4 hold; (C) the counting-frame classification and the strictness for orthonormal bases in dimension $>1$ of c5 hold.",
+     "motivation": "This transfers the quaternionic classification to the classical real and complex scalar fields, where Krishna's earlier Deutsch-type result for continuous Parseval frames lives.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), answering K. Mahesh Krishna's Question 2.4 (central lower and simultaneous equality cases, and finite-mass upper cases) of arXiv:2310.01450v1.",
+     "contribution": "The proofs of c1, c4 and c5 transfer verbatim: projection identities, Cauchy–Schwarz and the Buzano inequality hold over $\\mathbb R$ and $\\mathbb C$, and the scalar lemma c2 does not depend on the field. Only the dimension is counted over the corresponding field."
+    },
+    "zh": {
+     "title": "实与复情形的对应结果(Krishna 问题 2.4)",
+     "statement": "设 $\\mathbb K\\in\\{\\mathbb R,\\mathbb C\\}$,把四元数空间及其标量域换成 $\\mathbb K$ 上非零的实或复 Hilbert 空间 $E$,框架、测度与逐点定义域的假设不变。则:(A) 主定理 c1 在以 $\\mathbb K$ 计维数时成立:下界等号 $S_\\tau+S_\\omega=D(c)$ 当且仅当 $\\dim_{\\mathbb K}E=1$ 且范数几乎处处为 1;此时 $m=n=c=1$,两个熵均为零,链中每一环取等号,并有等号态的存在性判据;(B) c4 中有限质量的上界判据及 $D(c)=0\\iff c=1$ 成立;(C) c5 中计数框架的分类及维数 $>1$ 时标准正交基的严格性成立。",
+     "motivation": "把四元数分类结果转移到经典的实、复标量域上,Krishna 早先关于连续 Parseval 框架的 Deutsch 型结果即在此处。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,回答了 K. Mahesh Krishna 在 arXiv:2310.01450v1 中的问题 2.4(中心下界与同时等号情形及有限质量上界情形)。",
+     "contribution": "c1、c4、c5 的证明原样转移:投影恒等式、Cauchy–Schwarz 与 Buzano 不等式在 $\\mathbb R$、$\\mathbb C$ 上均成立,标量引理 c2 与域无关。仅需在相应的域上计算维数。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Same arguments as c1, c4 and c5 over the classical fields; the most familiar setting for a newcomer to check after c1.",
+     "zh": "与 c1、c4、c5 论证相同,但在经典域上进行;在读完 c1 后对新手而言最为熟悉。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-d451f2909e85f1160778e0f2"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-972d3fb526a2b1569abb81f9"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-5e1b14fcebf1aa98b92bcc99"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 6 transfers Theorem 1 and Corollaries 4–5 (cor:upper through cor:counting) to real and complex Hilbert spaces. Conjuncts (A), (B) and (C) reproduce c1, c4 and c5 over an arbitrary `RCLike 𝕜` with `InnerProductSpace 𝕜 E`, `CompleteSpace E` and `Nontrivial E`. Dimension is `Module.rank 𝕜 E`, as the source requires ('dimension over the corresponding scalar field'), and orthonormal bases are Mathlib's `Orthonormal` plus a spanning condition. The hypotheses (pointwise domain, 1-bounded Parseval frames, arbitrary measures) are the ones of the quaternionic statement, as the source requires."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "a5a4ac630032de584e9bf9f009b59a9defd5aedf3eb82bc0a96a1f02e8171c60",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "2987e78c8eba6fa6964bcbf801ea493c148ae557028936cf99b1e3eb93e861c8",
+    "audit_sha256": "a5a34767d44a7eaee2142f255b312fc969b55363cc4a5eab1e93a44174a4869d"
+   }
+  },
+  {
+   "id": "direct-0c9714be5148d6682554484f",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 14743..15794 sha256 dfacebfe079962f485b1b44c47f2efbb185e450686fea55ad14fea89f895a211"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- 1-bounded continuous Parseval `r`-frame of linear functionals on a real or complex Banach\nspace `X` (Corollary `cor:functional`): measurable coefficient maps `α ↦ f_α(y)`, the identity\n`∫ |f_α(y)|^r dμ = ‖y‖^r` for every `y` (extended nonnegative integral), and `‖f_α‖ ≤ 1` at\nevery index. Functionals of norm at most one are continuous, so they are elements of `X →L[𝕜] 𝕜`. -/\ndef IsBddParsevalRFrame (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] (r : ℝ) {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω)\n    (f : Ω → X →L[𝕜] 𝕜) : Prop :=\n  (∀ y : X, StronglyMeasurable (fun α => f α y)) ∧\n  (∀ y : X, ∫⁻ α, ENNReal.ofReal (‖f α y‖ ^ r) ∂μ = ENNReal.ofReal (‖y‖ ^ r)) ∧\n  (∀ α, ‖f α‖ ≤ 1)\n\n/-- `C = sup_{‖y‖=1, α, β} |f_α(y) g_β(y)|` (Corollary `cor:functional`). -/\nnoncomputable def funcOverlap (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] {Ω Δ : Type} (f : Ω → X →L[𝕜] 𝕜) (g : Δ → X →L[𝕜] 𝕜) : ℝ :=\n  ⨆ y : {y : X // ‖y‖ = 1}, ⨆ α, ⨆ β, ‖f α y.1 * g β y.1‖\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -P log P dμ`. -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\ndef wishpool_target_prop : Prop :=\n  ∀ (𝕜 : Type) [RCLike 𝕜] (X : Type) [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    [CompleteSpace X] (r : ℝ), 1 ≤ r →\n  ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (f : Ω → X →L[𝕜] 𝕜)\n    (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (g : Δ → X →L[𝕜] 𝕜),\n    IsBddParsevalRFrame 𝕜 r μ f → IsBddParsevalRFrame 𝕜 r ν g →\n    ∀ u : X, ‖u‖ = 1 → (∀ α, f α u ≠ 0) → (∀ β, g β u ≠ 0) →\n      -- the lower entropy bound\n      ENNReal.ofReal (-r * Real.log (funcOverlap 𝕜 f g)) ≤\n          entropy μ (fun α => ‖f α u‖ ^ r) + entropy ν (fun β => ‖g β u‖ ^ r) ∧\n      -- coefficient criterion for equality\n      ((entropy μ (fun α => ‖f α u‖ ^ r) + entropy ν (fun β => ‖g β u‖ ^ r) =\n          ENNReal.ofReal (-r * Real.log (funcOverlap 𝕜 f g))) ↔\n        ∃ A B : ℝ, 0 < A ∧ 0 < B ∧\n          ((fun α => ‖f α u‖ ^ r) =ᵐ[μ] fun _ => A) ∧\n          ((fun β => ‖g β u‖ ^ r) =ᵐ[ν] fun _ => B) ∧\n          A * B = funcOverlap 𝕜 f g ^ r) ∧\n      -- total masses are finite at equality\n      ((entropy μ (fun α => ‖f α u‖ ^ r) + entropy ν (fun β => ‖g β u‖ ^ r) =\n          ENNReal.ofReal (-r * Real.log (funcOverlap 𝕜 f g))) →\n        μ Set.univ < ⊤ ∧ ν Set.univ < ⊤) ∧\n      -- finite-mass upper criterion\n      (μ Set.univ < ⊤ → ν Set.univ < ⊤ →\n        ((entropy μ (fun α => ‖f α u‖ ^ r) + entropy ν (fun β => ‖g β u‖ ^ r) =\n            ENNReal.ofReal (Real.log ((μ Set.univ).toReal * (ν Set.univ).toReal))) ↔\n          (((fun α => ‖f α u‖ ^ r) =ᵐ[μ] fun _ => 1 / (μ Set.univ).toReal) ∧\n           ((fun β => ‖g β u‖ ^ r) =ᵐ[ν] fun _ => 1 / (ν Set.univ).toReal))))\n",
+   "target_sha256": "695991a3a32cffe73448b7fde678ba8e817d0bc047bd0824649473bf70ac1f06",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "695991a3a32cffe73448b7fde678ba8e817d0bc047bd0824649473bf70ac1f06",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:35.653771461Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "1-bounded continuous Parseval $r$-frame of linear functionals on a Banach space $X$: functionals $f_\\alpha$ ($\\alpha\\in\\Omega$) with $\\|f_\\alpha\\|\\le1$, measurable coefficient maps $\\alpha\\mapsto f_\\alpha(y)$, and $\\int|f_\\alpha(y)|^r d\\mu=\\|y\\|^r$ for all $y$. $P,Q,C$ as in the quote; entropies are nonnegative extended integrals; $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$.",
+     "domains": "$r\\in[1,\\infty)$ real; $X$ a real or complex Banach space; arbitrary measure spaces; $u\\in X$ with $\\|u\\|=1$ and all $f_\\alpha(u)$, $g_\\beta(u)$ nonzero.",
+     "quantifiers": "For all $r$, $X$, frames $f,g$ and admissible unit $u$: lower bound holds; equality iff $\\exists A,B>0$ with $P=A$ a.e., $Q=B$ a.e., $AB=C^r$; equality implies $m,n<\\infty$; if $m,n<\\infty$ then upper equality iff $P=1/m$, $Q=1/n$ a.e.",
+     "assumptions": "$1\\le r<\\infty$; both families 1-bounded continuous Parseval $r$-frames; $u$ a unit vector with all coefficients nonzero; $m,n<\\infty$ for the upper criterion.",
+     "conclusions": "$\\int-P\\log P+\\int-Q\\log Q\\ge-r\\log C$ with equality exactly when $P\\equiv A$, $Q\\equiv B$ a.e., $AB=C^r$, $A,B>0$; masses finite at equality; finite-mass upper equality $=\\log(mn)$ iff $P=1/m$, $Q=1/n$ a.e. Same for the dual-space frames on $X^*$.",
+     "boundaries": "$r=1$ included. Infinite masses allowed in the lower criterion. $0<C\\le1$ because an admissible state exists.",
+     "nonvacuity": "$X=\\mathbb R$, singleton frames with the identity functional (mass one): $P=Q=1$, $C=1$, equality. Source example with masses 4 (multiplier 1/2): densities $1/4$.",
+     "why_useful": "Gives the coefficient criterion for the lower endpoints in Krishna's Questions 2.10 and 2.13 (arXiv:2310.01450v1) under 1-bounded hypotheses.",
+     "prerequisites": "Lemma c2 with $M=C^r$ (using $PQ\\le C^r$); the scalar argument of c4 for the upper endpoint."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Functional r-frames: coefficient criterion for lower and upper entropy equality",
+     "statement": "Let $1\\le r<\\infty$ and let $\\{f_\\alpha\\}_{\\alpha\\in\\Omega}$, $\\{g_\\beta\\}_{\\beta\\in\\Delta}$ be 1-bounded continuous Parseval $r$-frames of linear functionals on a real or complex Banach space $X$: $\\|f_\\alpha\\|\\le1$, the coefficient maps are measurable, and $\\int|f_\\alpha(y)|^r\\,d\\mu=\\|y\\|^r$ for all $y$, with the analogous identity for $g$. For a unit vector $u$ with all coefficients $f_\\alpha(u)$, $g_\\beta(u)$ nonzero, put $P(\\alpha)=|f_\\alpha(u)|^r$, $Q(\\beta)=|g_\\beta(u)|^r$, $C=\\sup_{\\|y\\|=1,\\alpha,\\beta}|f_\\alpha(y)g_\\beta(y)|$. Then $\\int-P\\log P+\\int-Q\\log Q\\ge-r\\log C$, with equality exactly when $P=A$ a.e., $Q=B$ a.e. for constants $A,B>0$ with $AB=C^r$. In particular both total masses are finite at equality. The same criterion holds for dual-space frames with $f_\\alpha(h)=h(\\tau_\\alpha)$, $g_\\beta(h)=h(\\omega_\\beta)$ on $X^*$. If $m=\\mu(\\Omega)$ and $n=\\nu(\\Delta)$ are finite, upper entropy equality with $\\log(mn)$ holds exactly when $P=1/m$ and $Q=1/n$ almost everywhere.",
+     "motivation": "Krishna proved functional Deutsch-type entropic inequalities for Parseval $r$-frames on Banach spaces and asked when the endpoints are attained (Questions 2.10 and 2.13). This gives the coefficient-level criterion under the 1-bounded hypothesis.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), on K. Mahesh Krishna's functional Deutsch inequalities (Theorems 2.8 and 2.12; Questions 2.10 and 2.13 of arXiv:2310.01450v1).",
+     "contribution": "Since $|f_\\alpha(u)g_\\beta(u)|\\le C$, one gets $PQ\\le C^r$ at every index pair, and the saturation lemma c2 with $M=C^r$ gives both the bound and the equality case. Finiteness of masses follows from $A\\mu(\\Omega)=1=B\\nu(\\Delta)$. The upper endpoint uses the scalar convexity argument of c4. The dual-space version is the instance obtained by evaluation functionals on $X^*$."
+    },
+    "zh": {
+     "title": "泛函 r-框架:下界与上界熵等号的系数判据",
+     "statement": "设 $1\\le r<\\infty$,$\\{f_\\alpha\\}_{\\alpha\\in\\Omega}$、$\\{g_\\beta\\}_{\\beta\\in\\Delta}$ 为实或复 Banach 空间 $X$ 上线性泛函的 1-有界连续 Parseval $r$-框架:$\\|f_\\alpha\\|\\le1$,系数映射可测,且对所有 $y$ 有 $\\int|f_\\alpha(y)|^r\\,d\\mu=\\|y\\|^r$,$g$ 满足类似恒等式。对使所有系数 $f_\\alpha(u)$、$g_\\beta(u)$ 均非零的单位向量 $u$,记 $P(\\alpha)=|f_\\alpha(u)|^r$,$Q(\\beta)=|g_\\beta(u)|^r$,$C=\\sup_{\\|y\\|=1,\\alpha,\\beta}|f_\\alpha(y)g_\\beta(y)|$。则 $\\int-P\\log P+\\int-Q\\log Q\\ge-r\\log C$,等号成立当且仅当存在常数 $A,B>0$,$AB=C^r$,使 $P=A$ 几乎处处、$Q=B$ 几乎处处。特别地,取等号时两个总质量均有限。对 $X^*$ 上以 $f_\\alpha(h)=h(\\tau_\\alpha)$、$g_\\beta(h)=h(\\omega_\\beta)$ 给出的对偶空间框架,同一判据成立。若 $m=\\mu(\\Omega)$、$n=\\nu(\\Delta)$ 有限,则与 $\\log(mn)$ 的上界熵等号成立当且仅当 $P=1/m$ 且 $Q=1/n$ 几乎处处。",
+     "motivation": "Krishna 对 Banach 空间上的 Parseval $r$-框架证明了泛函型 Deutsch 熵不等式,并询问端点何时取到(问题 2.10 与 2.13)。本结果在 1-有界假设下给出系数层面的判据。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,针对 K. Mahesh Krishna 的泛函 Deutsch 不等式(arXiv:2310.01450v1 中的定理 2.8、2.12 及问题 2.10、2.13)。",
+     "contribution": "由于 $|f_\\alpha(u)g_\\beta(u)|\\le C$,对每一对指标有 $PQ\\le C^r$,取 $M=C^r$ 应用饱和引理 c2 即得不等式与等号情形。质量有限性来自 $A\\mu(\\Omega)=1=B\\nu(\\Delta)$。上界端点使用 c4 的标量凸性论证。对偶空间版本是在 $X^*$ 上取赋值泛函所得的特例。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct application of the saturation lemma c2 in the Banach-space setting, but with heavier definitions than c2 itself.",
+     "zh": "这是饱和引理 c2 在 Banach 空间情形的直接应用,但定义比 c2 本身繁重。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ea66fa4eee335f0d3e440316"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-972d3fb526a2b1569abb81f9"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Encoding the functionals as `X →L[𝕜] 𝕜` with ‖f α‖≤1 is faithful, because the source's functionals have norm at most one and so are bounded. Measurable coefficients and the r-Parseval identity (real rpow inside a lintegral) are kept. C is the iSup over the unit sphere and all indices, the admissible unit u has all coefficients nonzero, and 1≤r is a hypothesis. The conclusions are the lower bound −r log C, the equality criterion with A,B>0 and AB=C^r, finite masses at equality, and the finite-mass upper criterion. The dual-space version of Krishna's Theorem 2.12 is literally the instance X:=X'→L 𝕜 with evaluation functionals of norm ≤‖τ_α‖≤1, so stating the general version loses nothing."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "534c6cd35076746b8233b0b7ec9853a698600112d7533762d8b1b01d82dd99a0",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "4422b2aad753234651a8603ee72583248a7c05f7cd0a37c587c6eecdbb9bfce2",
+    "audit_sha256": "dbcd8fdebf3eca56e1a280c0b4e0fbfbc5e2c3bd3baf45c76ed48347bfc05023"
+   }
+  },
+  {
+   "id": "direct-d377371753097daa2e96d148",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 16624..17515 sha256 ae9a08577706d68ac676e7eb1df037d429854347008445c91dda94a747116dfe"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- 1-bounded continuous Parseval `r`-frame of linear functionals on a real or complex Banach\nspace `X` (Corollary `cor:functional`): measurable coefficient maps `α ↦ f_α(y)`, the identity\n`∫ |f_α(y)|^r dμ = ‖y‖^r` for every `y` (extended nonnegative integral), and `‖f_α‖ ≤ 1` at\nevery index. Functionals of norm at most one are continuous, so they are elements of `X →L[𝕜] 𝕜`. -/\ndef IsBddParsevalRFrame (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] (r : ℝ) {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω)\n    (f : Ω → X →L[𝕜] 𝕜) : Prop :=\n  (∀ y : X, StronglyMeasurable (fun α => f α y)) ∧\n  (∀ y : X, ∫⁻ α, ENNReal.ofReal (‖f α y‖ ^ r) ∂μ = ENNReal.ofReal (‖y‖ ^ r)) ∧\n  (∀ α, ‖f α‖ ≤ 1)\n\n/-- `C = sup_{‖y‖=1, α, β} |f_α(y) g_β(y)|` (Corollary `cor:functional`). -/\nnoncomputable def funcOverlap (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] {Ω Δ : Type} (f : Ω → X →L[𝕜] 𝕜) (g : Δ → X →L[𝕜] 𝕜) : ℝ :=\n  ⨆ y : {y : X // ‖y‖ = 1}, ⨆ α, ⨆ β, ‖f α y.1 * g β y.1‖\n\n/-- Entropy in nats as the nonnegative extended integral `∫ -P log P dμ`. -/\nnoncomputable def entropy {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (p : Ω → ℝ) :\n    ENNReal :=\n  ∫⁻ α, ENNReal.ofReal (-(p α * Real.log (p α))) ∂μ\n\n/-- The rank-one norm profile of Corollary `cor:mass`: `dim X = 1`, `‖f_α‖ ≤ m^{-1/r}` and\n`‖g_β‖ ≤ n^{-1/r}` at every index, with equality almost everywhere (`m = μ(Ω)`, `n = ν(Δ)`). -/\ndef MassProfile (𝕜 : Type) [RCLike 𝕜] (X : Type) [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    (r : ℝ) {Ω Δ : Type} [MeasurableSpace Ω] [MeasurableSpace Δ] (μ : Measure Ω)\n    (ν : Measure Δ) (f : Ω → X →L[𝕜] 𝕜) (g : Δ → X →L[𝕜] 𝕜) : Prop :=\n  Module.rank 𝕜 X = 1 ∧\n  (∀ α, ‖f α‖ ≤ (μ Set.univ).toReal ^ (-1 / r)) ∧\n  (∀ β, ‖g β‖ ≤ (ν Set.univ).toReal ^ (-1 / r)) ∧\n  (∀ᵐ α ∂μ, ‖f α‖ = (μ Set.univ).toReal ^ (-1 / r)) ∧\n  (∀ᵐ β ∂ν, ‖g β‖ = (ν Set.univ).toReal ^ (-1 / r))\n\n/-- Admissible state: a unit vector with all coefficients of both families nonzero. -/\ndef Admissible (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    {Ω Δ : Type} (f : Ω → X →L[𝕜] 𝕜) (g : Δ → X →L[𝕜] 𝕜) (u : X) : Prop :=\n  ‖u‖ = 1 ∧ (∀ α, f α u ≠ 0) ∧ (∀ β, g β u ≠ 0)\n\n/-- Lower entropy equality `∫ -P log P + ∫ -Q log Q = -r log C` at the state `u`. -/\ndef LowerEq (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    (r : ℝ) {Ω Δ : Type} [MeasurableSpace Ω] [MeasurableSpace Δ] (μ : Measure Ω)\n    (ν : Measure Δ) (f : Ω → X →L[𝕜] 𝕜) (g : Δ → X →L[𝕜] 𝕜) (u : X) : Prop :=\n  entropy μ (fun α => ‖f α u‖ ^ r) + entropy ν (fun β => ‖g β u‖ ^ r) =\n    ENNReal.ofReal (-r * Real.log (funcOverlap 𝕜 f g))\n\ndef wishpool_target_prop : Prop :=\n  ∀ (𝕜 : Type) [RCLike 𝕜] (X : Type) [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    [CompleteSpace X], Nontrivial X → ∀ (r : ℝ), 1 ≤ r →\n  ∀ (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) (f : Ω → X →L[𝕜] 𝕜)\n    (Δ : Type) [MeasurableSpace Δ] (ν : Measure Δ) (g : Δ → X →L[𝕜] 𝕜),\n    IsBddParsevalRFrame 𝕜 r μ f → IsBddParsevalRFrame 𝕜 r ν g →\n    -- mass endpoint (finite masses)\n    (μ Set.univ ≠ ⊤ → ν Set.univ ≠ ⊤ →\n      (((μ Set.univ).toReal * (ν Set.univ).toReal) ^ (-1 / r) = funcOverlap 𝕜 f g ↔\n          MassProfile 𝕜 X r μ ν f g) ∧\n      (MassProfile 𝕜 X r μ ν f g → ∀ u : X, Admissible 𝕜 f g u → LowerEq 𝕜 r μ ν f g u)) ∧\n    -- lower entropy equality for arbitrary total masses\n    (∀ u : X, Admissible 𝕜 f g u →\n      (LowerEq 𝕜 r μ ν f g u ↔\n        (μ Set.univ ≠ ⊤ ∧ ν Set.univ ≠ ⊤ ∧ MassProfile 𝕜 X r μ ν f g))) ∧\n    -- existence of an admissible equality state for the fixed pair\n    ((∃ u : X, Admissible 𝕜 f g u ∧ LowerEq 𝕜 r μ ν f g u) ↔\n      (μ Set.univ ≠ ⊤ ∧ ν Set.univ ≠ ⊤ ∧ MassProfile 𝕜 X r μ ν f g ∧\n        (∀ α, f α ≠ 0) ∧ (∀ β, g β ≠ 0)))\n",
+   "target_sha256": "2ce56fd45aadd5e5563f15783a31b992cf1d65c12633f7316f9c61f60857f09c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "2ce56fd45aadd5e5563f15783a31b992cf1d65c12633f7316f9c61f60857f09c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:46.033688489Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Functional setting of c7: 1-bounded continuous Parseval $r$-frames $f,g$ on a real or complex Banach space $X$, $C=\\sup_{\\|y\\|=1,\\alpha,\\beta}|f_\\alpha(y)g_\\beta(y)|$, $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$. Admissible state: unit $u$ with all $f_\\alpha(u)$, $g_\\beta(u)$ nonzero. Lower entropy equality: $\\int-P\\log P+\\int-Q\\log Q=-r\\log C$.",
+     "domains": "$r\\in[1,\\infty)$; $X\\ne\\{0\\}$ real or complex Banach; arbitrary measure spaces.",
+     "quantifiers": "For all such $X,r,f,g$: (i) if $m,n<\\infty$: [$(mn)^{-1/r}=C$ iff profile], and profile implies every admissible state attains lower equality; (ii) for every admissible $u$: lower equality iff ($m,n<\\infty$ and profile); (iii) [exists admissible $u$ with lower equality] iff ($m,n<\\infty$, profile, all functionals nonzero).",
+     "assumptions": "As in c7, plus $X\\ne\\{0\\}$; $m,n<\\infty$ in part (i).",
+     "conclusions": "Profile: $\\dim X=1$, $\\|f_\\alpha\\|\\le m^{-1/r}$ and $\\|g_\\beta\\|\\le n^{-1/r}$ at every index, with equality a.e. The equivalences (i)-(iii) above. Same for the dual formulation on $X^*$ with evaluation maps.",
+     "boundaries": "Pointwise bounds include null indices and are essential: source counterexample ($X=\\mathbb R$, $r=2$, multipliers $1/2$, $1$ on masses $4$, $0$) has uniform densities but $C=1/2>(mn)^{-1/2}=1/4$.",
+     "nonvacuity": "$X=\\mathbb R$, $r=2$, both families a single index of mass 4 with multiplier $1/2$: $m=n=4$, $C=1/4=(mn)^{-1/2}$, profile holds.",
+     "why_useful": "Geometric lower-equality and mass-endpoint classification for Krishna's functional Questions 2.10 and 2.13 (arXiv:2310.01450v1).",
+     "prerequisites": "Corollary c7; Lemma c2; density/continuity argument excluding two-dimensional subspaces; Parseval integration of $P_yQ_y\\le C^r$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Functional mass endpoint and geometric lower-equality classification",
+     "statement": "In the setting of c7, let $X\\ne\\{0\\}$ be a real or complex Banach space, $1\\le r<\\infty$, $f,g$ 1-bounded continuous Parseval $r$-frames, $C=\\sup_{\\|y\\|=1,\\alpha,\\beta}|f_\\alpha(y)g_\\beta(y)|$, $m=\\mu(\\Omega)$, $n=\\nu(\\Delta)$. Call the profile the conditions: $\\dim X=1$, $\\|f_\\alpha\\|\\le m^{-1/r}$ and $\\|g_\\beta\\|\\le n^{-1/r}$ at every index, with equality in each bound almost everywhere. (i) If $m,n<\\infty$, then $(mn)^{-1/r}=C$ if and only if the profile holds; and then every admissible state (unit $u$ with all coefficients nonzero) attains the lower entropy bound $-r\\log C$. (ii) For an admissible $u$ and arbitrary masses, lower entropy equality holds if and only if $m,n$ are finite and the profile holds. (iii) An admissible state with lower entropy equality exists if and only if $m,n<\\infty$, the profile holds, and every $f_\\alpha$ and $g_\\beta$ is nonzero, including at null indices. The same holds for the dual formulation with $X$ replaced by $X^*$ and evaluation maps.",
+     "motivation": "Krishna's functional theorems contain the inequality $(mn)^{-1/r}\\le C$ among their chain; the question is when it is sharp and how that relates to lower entropy equality (Questions 2.10 and 2.13). This gives a purely geometric classification.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), on Krishna's Theorems 2.8 and 2.12, (4)–(5), of arXiv:2310.01450v1.",
+     "contribution": "Coefficient-level equality from c7 is combined with Parseval integration of $P_yQ_y\\le C^r$ to compare $(mn)^{-1/r}$ with $C$. A countable-dense-subset and continuity argument excludes dimension $\\ge2$: on a two-dimensional subspace some single functional would satisfy $|f_\\alpha(y)|=m^{-1/r}\\|y\\|$ for all $y$ in it, an impossibility for a linear map into the scalar field. The pointwise norm bounds, including at null indices, are essential, as the source's counterexample shows."
+    },
+    "zh": {
+     "title": "泛函质量端点与下界等号的几何分类",
+     "statement": "在 c7 的设定下,设 $X\\ne\\{0\\}$ 为实或复 Banach 空间,$1\\le r<\\infty$,$f,g$ 为 1-有界连续 Parseval $r$-框架,$C=\\sup_{\\|y\\|=1,\\alpha,\\beta}|f_\\alpha(y)g_\\beta(y)|$,$m=\\mu(\\Omega)$,$n=\\nu(\\Delta)$。称下列条件为\"轮廓\":$\\dim X=1$,每个指标处 $\\|f_\\alpha\\|\\le m^{-1/r}$ 且 $\\|g_\\beta\\|\\le n^{-1/r}$,且每个范数界几乎处处取等号。(i) 若 $m,n<\\infty$,则 $(mn)^{-1/r}=C$ 当且仅当轮廓成立;此时每个可容许态(所有系数非零的单位向量 $u$)都取到下界熵 $-r\\log C$。(ii) 对可容许的 $u$ 与任意质量,下界熵等号成立当且仅当 $m,n$ 有限且轮廓成立。(iii) 存在取下界熵等号的可容许态,当且仅当 $m,n<\\infty$、轮廓成立,且每个 $f_\\alpha$、$g_\\beta$ 均非零(包括零测指标处)。对偶形式(把 $X$ 换成 $X^*$、泛函换成赋值映射)同样成立。",
+     "motivation": "Krishna 的泛函定理的不等式链中含有 $(mn)^{-1/r}\\le C$;问题是它何时取等号以及与下界熵等号的关系(问题 2.10 与 2.13)。本结果给出纯几何的分类。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,针对 arXiv:2310.01450v1 中 Krishna 的定理 2.8 与 2.12 的 (4)–(5)。",
+     "contribution": "将 c7 的系数层面等号与对 $P_yQ_y\\le C^r$ 的 Parseval 积分结合,比较 $(mn)^{-1/r}$ 与 $C$。可数稠密子集与连续性论证排除维数 $\\ge2$ 的情形:在二维子空间上会存在单个泛函对其中所有 $y$ 满足 $|f_\\alpha(y)|=m^{-1/r}\\|y\\|$,而这对到标量域的线性映射是不可能的。逐点范数界(包括零测指标处)是必不可少的,原文的反例说明了这一点。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The most intricate statement: it has three parts, mixes geometry of Banach spaces with the entropy criterion, and needs a delicate density argument.",
+     "zh": "这是最复杂的命题:包含三部分,把 Banach 空间几何与熵判据相结合,并需要精细的稠密性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-0c9714be5148d6682554484f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-ea66fa4eee335f0d3e440316"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`MassProfile` encodes 'dim X = 1, ‖f_α‖≤m^{-1/r} and ‖g_β‖≤n^{-1/r} at every index, with equality almost everywhere'. Each of the source's four assertions is a conjunct: the finite-mass mass endpoint (mn)^{-1/r}=C ⇔ profile; profile ⇒ every admissible state attains lower equality; for arbitrary masses, lower equality at an admissible u ⇔ (finite masses ∧ profile); and existence ⇔ (finite masses ∧ profile ∧ all functionals nonzero, null indices included). At infinite mass, `toReal` gives 0 and rpow junk values appear, but they only occur alongside an explicit finiteness conjunct, so they cannot change the truth value. Nontrivial X matches X≠{0}, and the dual formulation is covered by instantiation as in c7."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "46e1dbe5658f544426cb09a46e31b7ed689faa8bef344cefa950439d21455005",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "14e7e987e64ece1f56953faa637843c8299de644ca7a79d5e9b379e38c9a820f",
+    "audit_sha256": "25ce490e730bd74f4b1534c6f755d8ea8939dd37c50422f2d9bc762afdbfa9e8"
+   }
+  },
+  {
+   "id": "direct-d10506c7b095031e75013505",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 19732..19809 sha256 9f3e33edcd602ec91db558357489f58bda16635c9a16c093d23dfa61708d63f7; quote_2: bytes 19840..19929 sha256 8b8990603230709681c5dec276423d814182b611c59ac4c9c4dd0f379a889d72"
+   },
+   "lean": "import Mathlib\n\nopen MeasureTheory\n\n/-- Continuous Parseval frame in a real Hilbert space `E` (note, eq. (parseval)): measurable\ncoefficient maps and `∫ |⟨τ_α, y⟩|² dμ = ‖y‖²` for every `y`. No norm bound is imposed. -/\ndef IsParsevalFrame {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]\n    {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (τ : Ω → E) : Prop :=\n  (∀ y : E, StronglyMeasurable (fun α => inner ℝ (τ α) y)) ∧\n  (∀ y : E, ∫⁻ α, ENNReal.ofReal (‖inner ℝ (τ α) y‖ ^ 2) ∂μ = ENNReal.ofReal (‖y‖ ^ 2))\n\n/-- Continuous Parseval frames on arbitrary measure spaces need not be 1-bounded: there is a\ncontinuous Parseval frame (on the one-dimensional space `ℝ`) with a frame vector of norm `> 1`. -/\ndef wishpool_target_prop : Prop :=\n  ∃ (Ω : Type) (_ : MeasurableSpace Ω) (μ : Measure Ω) (τ : Ω → ℝ),\n    IsParsevalFrame μ τ ∧ ∃ α, 1 < ‖τ α‖\n",
+   "target_sha256": "8b0df355a3c9d201be87f00c9ba903953e6a143dc2342b97025f24583d1babf5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8b0df355a3c9d201be87f00c9ba903953e6a143dc2342b97025f24583d1babf5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:08:55.777205038Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Continuous Parseval frame: measurable coefficient maps and $\\int|\\langle\\tau_\\alpha,y\\rangle|^2d\\mu=\\|y\\|^2$ for all $y$. 1-bounded: $\\|\\tau_\\alpha\\|\\le1$ for all $\\alpha$.",
+     "domains": "Existential over a measure space and a frame in the one-dimensional real Hilbert space $\\mathbb R$.",
+     "quantifiers": "There exist $(\\Omega,\\mu)$ and $\\tau:\\Omega\\to\\mathbb R$ Parseval with some $\\|\\tau_\\alpha\\|>1$.",
+     "assumptions": "None (existence statement).",
+     "conclusions": "Some continuous Parseval frame is not 1-bounded.",
+     "boundaries": "Not a refutation of a claim of Krishna; an obstruction to extending results to unbounded frames.",
+     "nonvacuity": "Witness: one index of mass $1/4$ carrying the vector $2$: $(1/4)|2y|^2=|y|^2$.",
+     "why_useful": "Shows the 1-bounded hypothesis in Krishna's setting is a genuine restriction.",
+     "prerequisites": "None."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Continuous Parseval frames need not be 1-bounded",
+     "statement": "There exist a measure space $(\\Omega,\\mu)$ and a map $\\tau:\\Omega\\to\\mathbb R$ into the one-dimensional real Hilbert space $\\mathbb R$, with measurable coefficient map, such that $\\int_\\Omega|\\langle\\tau_\\alpha,y\\rangle|^2\\,d\\mu=\\|y\\|^2$ for all $y\\in\\mathbb R$ (a continuous Parseval frame), but $\\|\\tau_\\alpha\\|>1$ for some $\\alpha$. For example, one index of mass $1/4$ carrying the vector $2$ satisfies $\\frac14|2y|^2=|y|^2$.",
+     "motivation": "Krishna's results assume 1-bounded frames. This example shows that the 1-bounded hypothesis is a genuine restriction on continuous Parseval frames over arbitrary measure spaces, and so results cannot simply be extended to unbounded frames.",
+     "credit": "Observed by Haobo Ma and Wenlin Zhang (this note), as a comment on the setting of arXiv:2310.01450v1, p. 3. It is not a refutation of any claim of Krishna.",
+     "contribution": "The proof is the one-line verification that a single point of mass $1/4$ carrying the vector $2$ gives $\\frac14\\cdot4|y|^2=|y|^2$, while $\\|2\\|=2>1$."
+    },
+    "zh": {
+     "title": "连续 Parseval 框架不一定是 1-有界的",
+     "statement": "存在测度空间 $(\\Omega,\\mu)$ 及映射 $\\tau:\\Omega\\to\\mathbb R$(取值于一维实 Hilbert 空间 $\\mathbb R$,系数映射可测),使得对所有 $y\\in\\mathbb R$ 有 $\\int_\\Omega|\\langle\\tau_\\alpha,y\\rangle|^2\\,d\\mu=\\|y\\|^2$(即连续 Parseval 框架),但对某个 $\\alpha$ 有 $\\|\\tau_\\alpha\\|>1$。例如,单个质量为 $1/4$、携带向量 $2$ 的指标满足 $\\frac14|2y|^2=|y|^2$。",
+     "motivation": "Krishna 的结果假设框架为 1-有界。该例说明在任意测度空间上,1-有界假设对连续 Parseval 框架是真正的限制,结果不能简单推广到无界框架。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)指出,是对 arXiv:2310.01450v1 第 3 页设定的评注;并非对 Krishna 任何论断的反驳。",
+     "contribution": "证明即一行验证:质量为 $1/4$、携带向量 $2$ 的单点给出 $\\frac14\\cdot4|y|^2=|y|^2$,而 $\\|2\\|=2>1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A trivial existence statement; it is a useful sanity check of the definitions but not a research target.",
+     "zh": "这是一个平凡的存在性命题,可用于核对定义,但并非研究目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The corollary is an existence claim: some continuous Parseval frame on some measure space is not 1-bounded. The Lean asserts exactly that, with Parseval defined without a norm bound and with measurable coefficients. The source witness (mass 1/4, vector 2) satisfies it, so the statement is neither vacuous nor strengthened."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "f01d61d8856b919ae643d68390f408f68d46cbbacbfb508d9a019de8304c733e",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "b61852755afcec358f5f35fe5b82c7b2959e510e6cb4513f44651092219594f1",
+    "audit_sha256": "b5130b0dab944050b769693a13c1a9d212a1d4738d0c5d88295cb25ebd422f88"
+   }
+  },
+  {
+   "id": "direct-d2709ab5c4318ac68dd862ab",
+   "candidate": "c11",
+   "claims": [
+    "s11"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 20686..21146 sha256 8b60ca4b7b0ef13c448ca43ecebe2957d3692000c9f5bea30e872395beb0d326; quote_2: bytes 21639..21719 sha256 f4cf359c093a633867558640a800b36b8d5910415e7bacbb32d8a723f3b945cf"
+   },
+   "lean": "import Mathlib\n\n/-- Finite counting Parseval `r`-frame of (continuous) linear functionals on `X`:\n`∑_i |f_i(y)|^r = ‖y‖^r` for every `y` (Corollary `cor:finitefunctional`). -/\ndef IsCountingParsevalRFrame (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] (r : ℝ) {ι : Type} [Fintype ι] (f : ι → X →L[𝕜] 𝕜) : Prop :=\n  ∀ y : X, ∑ i, ‖f i y‖ ^ r = ‖y‖ ^ r\n\n/-- Admissible state: a unit vector with all coefficients of both families nonzero. -/\ndef Admissible (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    {ι κ : Type} (f : ι → X →L[𝕜] 𝕜) (g : κ → X →L[𝕜] 𝕜) (u : X) : Prop :=\n  ‖u‖ = 1 ∧ (∀ i, f i u ≠ 0) ∧ (∀ j, g j u ≠ 0)\n\n/-- The overlap used in the finite functional bounds: the supremum of `|f_i(y) g_j(y)|` over\nunit vectors `y` of the common nonzero-coefficient domain and all indices `i, j`. -/\nnoncomputable def domOverlap (𝕜 : Type) [RCLike 𝕜] {X : Type} [NormedAddCommGroup X]\n    [NormedSpace 𝕜 X] {ι κ : Type} (f : ι → X →L[𝕜] 𝕜) (g : κ → X →L[𝕜] 𝕜) : ℝ :=\n  ⨆ y : {y : X // Admissible 𝕜 f g y}, ⨆ i, ⨆ j, ‖f i y.1 * g j y.1‖\n\n/-- Shannon entropy in nats of a finite family: `∑_i -P_i log P_i`. -/\nnoncomputable def finEntropy {ι : Type} [Fintype ι] (p : ι → ℝ) : ℝ :=\n  ∑ i, -(p i * Real.log (p i))\n\n/-- Rank-one equal-norm profile: `dim X = 1`, all first-family norms `m^{-1/r}` and all\nsecond-family norms `n^{-1/r}`, with `m, n` the numbers of frame elements. -/\ndef EqualNormProfile (𝕜 : Type) [RCLike 𝕜] (X : Type) [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n    (r : ℝ) {ι κ : Type} [Fintype ι] [Fintype κ] (f : ι → X →L[𝕜] 𝕜)\n    (g : κ → X →L[𝕜] 𝕜) : Prop :=\n  Module.rank 𝕜 X = 1 ∧\n  (∀ i, ‖f i‖ = (Fintype.card ι : ℝ) ^ (-1 / r)) ∧\n  (∀ j, ‖g j‖ = (Fintype.card κ : ℝ) ^ (-1 / r))\n\ndef wishpool_target_prop : Prop :=\n  (∀ (𝕜 : Type) [RCLike 𝕜] (X : Type) [NormedAddCommGroup X] [NormedSpace 𝕜 X]\n      [CompleteSpace X], Nontrivial X → ∀ (r : ℝ), 1 ≤ r →\n    ∀ (ι κ : Type) [Fintype ι] [Fintype κ] (f : ι → X →L[𝕜] 𝕜) (g : κ → X →L[𝕜] 𝕜),\n      IsCountingParsevalRFrame 𝕜 r f → IsCountingParsevalRFrame 𝕜 r g →\n      -- mass equality\n      (((Fintype.card ι : ℝ) * (Fintype.card κ : ℝ)) ^ (-1 / r) = domOverlap 𝕜 f g ↔\n        EqualNormProfile 𝕜 X r f g) ∧\n      (∀ u : X, Admissible 𝕜 f g u →\n        -- central lower entropy equality\n        ((finEntropy (fun i => ‖f i u‖ ^ r) + finEntropy (fun j => ‖g j u‖ ^ r) =\n            -r * Real.log (domOverlap 𝕜 f g)) ↔ EqualNormProfile 𝕜 X r f g) ∧\n        -- corrected (nonstrict) sign of the lower endpoint\n        0 ≤ -r * Real.log (domOverlap 𝕜 f g))) ∧\n  -- sharpness: two singleton identity-functional frames on the scalar field\n  (∀ (𝕜 : Type) [RCLike 𝕜] (r : ℝ), 1 ≤ r →\n    Admissible 𝕜 (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜)\n      (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜) (1 : 𝕜) ∧\n    domOverlap 𝕜 (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜)\n      (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜) = 1 ∧\n    -r * Real.log (domOverlap 𝕜 (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜)\n      (fun _ : Unit => ContinuousLinearMap.id 𝕜 𝕜)) = 0 ∧\n    finEntropy (fun _ : Unit => ‖(1 : 𝕜)‖ ^ r) + finEntropy (fun _ : Unit => ‖(1 : 𝕜)‖ ^ r) = 0)\n",
+   "target_sha256": "cc382f756e30a9e7ad6e0da7d1d87143425d2e6a603ddd122ea203b97a17c093",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cc382f756e30a9e7ad6e0da7d1d87143425d2e6a603ddd122ea203b97a17c093",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:09:05.231242375Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Finite counting Parseval $r$-frames: finite families of linear functionals with $\\sum_i|f_i(y)|^r=\\|y\\|^r$. $m,n$ the numbers of elements. Overlap: supremum of $|f_i(y)g_j(y)|$ over unit $y$ in the common nonzero-coefficient domain and all $i,j$ (the quantity of Krishna's (5),(7)). Entropies $\\sum-P_i\\log P_i$ with $P_i=|f_i(u)|^r$.",
+     "domains": "$r\\in[1,\\infty)$; nonzero real or complex Banach space $X$; finite index sets.",
+     "quantifiers": "For all such $X,r,f,g$: [mass equality iff profile]; for every admissible unit $u$: [entropy equality iff profile] and $-r\\log C\\ge0$. Plus: for every scalar field and $r\\ge1$, singleton identity frames on the scalar field give $C=1$ and zero entropies.",
+     "assumptions": "Finite counting Parseval $r$-frames (1-boundedness automatic); $X\\ne0$.",
+     "conclusions": "$(mn)^{-1/r}=C$ iff $\\dim X=1$, all $\\|f_i\\|=m^{-1/r}$, all $\\|g_j\\|=n^{-1/r}$; for admissible $u$, $S_P+S_Q=-r\\log C$ iff the same; the lower endpoint satisfies $-r\\log C\\ge0$ and $0$ is attained (so the printed strict sign fails).",
+     "boundaries": "Lower endpoint $0$ attained by two singleton identity-functional frames; strict positivity fails, nonnegativity is sharp.",
+     "nonvacuity": "Singleton identity-functional frames on $\\mathbb K$: admissible $u=1$, $C=1$, entropies zero.",
+     "why_useful": "Answers Krishna's Questions 1-2 of 'Functional Deutsch uncertainty principle' (J. Classical Analysis 2024) and corrects the sign of its lower endpoint.",
+     "prerequisites": "Corollary c8 specialized to counting measure; density of the complement of finitely many kernels; automatic 1-boundedness."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Finite functional Deutsch equalities: rank-one equal-norm frames and nonnegative endpoint",
+     "statement": "Let $1\\le r<\\infty$, $X\\ne\\{0\\}$ a real or complex Banach space, and $(f_i)_{i\\le m}$, $(g_j)_{j\\le n}$ finite counting Parseval $r$-frames of functionals ($\\sum_i|f_i(y)|^r=\\|y\\|^r$, likewise for $g$), where $m,n$ are the numbers of frame elements. Let $C$ be the supremum of $|f_i(y)g_j(y)|$ over unit vectors $y$ in the common nonzero-coefficient domain and all $i,j$. Then: (a) $(mn)^{-1/r}=C$ if and only if $\\dim X=1$, all $\\|f_i\\|=m^{-1/r}$ and all $\\|g_j\\|=n^{-1/r}$. (b) For every admissible unit $u$, with $P_i=|f_i(u)|^r$, $Q_j=|g_j(u)|^r$, the lower entropy equality $\\sum-P_i\\log P_i+\\sum-Q_j\\log Q_j=-r\\log C$ holds if and only if the same conditions hold. (c) The lower endpoint satisfies $-r\\log C\\ge0$, and the value $0$ is attained, for instance by singleton identity-functional frames on the scalar field ($C=1$, zero entropies). Hence the strict positivity printed in the cited theorems must be replaced by nonnegativity.",
+     "motivation": "Krishna's finite functional Deutsch theorems (with Questions 1–2) ask when the mass and central lower entropy equalities hold. This answers them and corrects the sign of the lower endpoint.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang (this note), on K. Mahesh Krishna, Functional Deutsch uncertainty principle, J. Classical Analysis 23 (2024), Questions 1–2 and Theorems 4–5, (5) and (7).",
+     "contribution": "Finite Parseval frames are automatically 1-bounded, so the functional corollary c8 applies with counting measure. The supremum over the common domain equals $C$ because the complement of finitely many kernels is dense. The sharpness example comes from the one-dimensional model, which yields $C=1$ and $-r\\log C=0$."
+    },
+    "zh": {
+     "title": "有限泛函 Deutsch 等式:一维等范数框架与非负端点",
+     "statement": "设 $1\\le r<\\infty$,$X\\ne\\{0\\}$ 为实或复 Banach 空间,$(f_i)_{i\\le m}$、$(g_j)_{j\\le n}$ 为有限计数 Parseval $r$-框架(对所有 $y$ 有 $\\sum_i|f_i(y)|^r=\\|y\\|^r$,$g$ 同理),其中 $m,n$ 为框架元素个数。设 $C$ 为在公共非零系数定义域内的单位向量 $y$ 及所有 $i,j$ 上 $|f_i(y)g_j(y)|$ 的上确界。则:(a) $(mn)^{-1/r}=C$ 当且仅当 $\\dim X=1$,所有 $\\|f_i\\|=m^{-1/r}$ 且所有 $\\|g_j\\|=n^{-1/r}$。(b) 对每个可容许单位向量 $u$,记 $P_i=|f_i(u)|^r$、$Q_j=|g_j(u)|^r$,下界熵等号 $\\sum-P_i\\log P_i+\\sum-Q_j\\log Q_j=-r\\log C$ 成立当且仅当上述条件成立。(c) 下界端点满足 $-r\\log C\\ge0$,且值 $0$ 可以取到,例如标量域上的单点恒等泛函框架($C=1$,熵为零)。因此所引定理中印出的严格正性必须改为非负性。",
+     "motivation": "Krishna 的有限泛函 Deutsch 定理(及问题 1–2)询问质量等式与中心下界熵等式何时成立。本结果回答了这些问题,并更正了下界端点的符号。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang(本文)证明,针对 K. Mahesh Krishna,Functional Deutsch uncertainty principle,J. Classical Analysis 23 (2024),问题 1–2 与定理 4–5 的 (5) 和 (7)。",
+     "contribution": "有限 Parseval 框架自动是 1-有界的,因此泛函推论 c8 可用于计数测度。公共定义域上的上确界等于 $C$,因为有限个核的补集稠密。精确性例子来自一维模型,给出 $C=1$ 与 $-r\\log C=0$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite-dimensional specialization of c8, plus a sign correction; moderately accessible once c8 is known.",
+     "zh": "这是 c8 的有限情形特例,外加符号更正;在了解 c8 后难度适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c8",
+      "target_identity": "direct-d377371753097daa2e96d148"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Counting Parseval r-frames are finite sums with no extra boundedness, which the source shows is automatic. m and n are the cardinalities. The overlap is the supremum over admissible unit vectors, which is the quantity in K24 (5),(7) that the source proves equals C. The case with no admissible vector is harmless, since then both sides of the mass equivalence are false. The mass-equality and per-state lower-entropy equivalences with 'dim 1, all norms m^{-1/r} / n^{-1/r}' are the source's classification. The nonstrict endpoint `0 ≤ -r log C` together with the zero-attaining singleton instance is exactly the stated sign correction."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "30a1f0f894d4c8f79bfa4b05d0a2cbcf52de7124c4cb8cf88efcfc9f19e7b23e",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "50f821fed8fd7984334671ed4cdc354f56872ef03cb7326e8df0933d4eb89424",
+    "audit_sha256": "af972322c6e2d7c4069ae01372bbf64b2d508e13152222100bd08c473250dc6b"
+   }
+  },
+  {
+   "id": "direct-37eab225f1983ca251d53691",
+   "candidate": "c12",
+   "claims": [
+    "s12"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "5a75aae00baaa3def6477aa2b1e420f54f994fddd761a6866c65095da7e71fbf",
+    "bytes": 30788,
+    "locator": "quote_1: bytes 23279..23482 sha256 6f032059784e8e81ebab22953cc904cd8d1421bf541f452c71bc9bba05bf5fc1"
+   },
+   "lean": "import Mathlib\n\n/-- The right shift `R_N(z_1, …, z_N) = (0, z_1, …, z_{N-1})` on `ℍ^N` (Proposition\n`prop:shift`), with coordinates indexed by `Fin N` (index `j` holds `z_{j+1}`). -/\ndef rightShift (N : ℕ) (z : Fin N → Quaternion ℝ) : Fin N → Quaternion ℝ :=\n  fun j => if h : (j : ℕ) = 0 then 0 else z ⟨(j : ℕ) - 1, by omega⟩\n\n/-- Standard quaternionic inner product on `ℍ^N`, conjugate-linear in the first argument:\n`⟨z, w⟩ = ∑_j conj(z_j) w_j`. -/\ndef quatInner (N : ℕ) (z w : Fin N → Quaternion ℝ) : Quaternion ℝ :=\n  ∑ j, star (z j) * w j\n\n/-- Quaternionic numerical radius `w_ℍ(R_N) = sup_{‖z‖=1} |⟨z, R_N z⟩|`, where `‖z‖` is the\nEuclidean norm `(∑_j |z_j|²)^{1/2}`. -/\nnoncomputable def shiftRadius (N : ℕ) : ℝ :=\n  sSup ((fun z => ‖quatInner N z (rightShift N z)‖) ''\n    {z : Fin N → Quaternion ℝ | ∑ j, ‖z j‖ ^ 2 = 1})\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 1 ≤ N → shiftRadius N = Real.cos (Real.pi / (N + 1))\n",
+   "target_sha256": "cf4dc7028dbda91c6c99c65090f8585dc0d7fdc3f2a758f89681a8401521ac40",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "cf4dc7028dbda91c6c99c65090f8585dc0d7fdc3f2a758f89681a8401521ac40",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:09:14.922074015Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$\\mathbb H^N$ with inner product $\\langle z,w\\rangle=\\sum_j\\overline{z_j}w_j$ (conjugate-linear in the first argument, as fixed in the note) and Euclidean norm. Right shift $R_N$. $w_\\mathbb H(R_N)=\\sup_{\\|z\\|=1}|\\langle z,R_Nz\\rangle|$.",
+     "domains": "$N\\in\\mathbb N$, $N\\ge1$; $z\\in\\mathbb H^N$.",
+     "quantifiers": "For every $N\\ge1$: $w_\\mathbb H(R_N)=\\cos(\\pi/(N+1))$.",
+     "assumptions": "$N\\ge1$.",
+     "conclusions": "$w_\\mathbb H(R_N)=\\cos\\frac{\\pi}{N+1}$.",
+     "boundaries": "$N=1$: shift is zero and $\\cos(\\pi/2)=0$. Supremum attained by the real vector proportional to $(\\sin(j\\pi/(N+1)))_j$.",
+     "nonvacuity": "The unit sphere of $\\mathbb H^N$ is nonempty for $N\\ge1$; nontrivial for $N\\ge2$ (e.g. $N=2$: value $1/2$).",
+     "why_useful": "Elementary all-dimension proof over $\\mathbb H$ of the shift observation preceding Krishna's Theorem 2.6 (arXiv:2610.35881v1).",
+     "prerequisites": "Sine recurrence $v_{j-1}+v_{j+1}=2\\cos\\theta\\,v_j$, a sum-of-squares identity, quaternionic norm multiplicativity. Known previously from Carvalho–Diogo–Mendes (2019, Thm 3.7; 2021, Cor 3.3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Quaternionic numerical radius of the finite right shift",
+     "statement": "Let $N\\ge1$, equip $\\mathbb H^N$ with $\\langle z,w\\rangle=\\sum_j\\overline{z_j}w_j$ and the Euclidean norm, and let $R_N:\\mathbb H^N\\to\\mathbb H^N$ be the right shift $R_N(z_1,\\ldots,z_N)=(0,z_1,\\ldots,z_{N-1})$. With $w_{\\mathbb H}(R_N)=\\sup_{\\|z\\|=1}|\\langle z,R_Nz\\rangle|$, one has $w_{\\mathbb H}(R_N)=\\cos\\frac{\\pi}{N+1}$.",
+     "motivation": "The shift's numerical radius appears as an observation preceding Krishna's Theorem 2.6 in his quaternionic uncertainty paper. This gives a short, elementary proof valid in every dimension $N$ over $\\mathbb H$.",
+     "credit": "The value was previously known from Carvalho, Diogo and Mendes (Linear Algebra Appl. 581 (2019), Theorem 3.7; Linear Algebra Appl. 620 (2021), Corollary 3.3). The elementary direct proof over $\\mathbb H$ is by Haobo Ma and Wenlin Zhang (this note), in connection with arXiv:2610.35881v1.",
+     "contribution": "For the upper bound, one bounds $|\\langle z,R_Nz\\rangle|\\le\\sum_j|z_j||z_{j+1}|$ using multiplicativity of the quaternionic norm, and the triangle inequality, which reduces to a real problem. This is then controlled by the nonnegative sum-of-squares identity $\\cos\\theta\\sum r_j^2-\\sum r_jr_{j+1}=\\frac12\\sum v_jv_{j+1}(r_j/v_j-r_{j+1}/v_{j+1})^2$, built from $v_j=\\sin(j\\theta)$ and the sine recurrence $v_{j-1}+v_{j+1}=2\\cos\\theta\\,v_j$ with $\\theta=\\pi/(N+1)$. The supremum is attained by the real vector proportional to $(\\sin(j\\pi/(N+1)))_j$."
+    },
+    "zh": {
+     "title": "有限右移位算子的四元数数值半径",
+     "statement": "设 $N\\ge1$,在 $\\mathbb H^N$ 上取内积 $\\langle z,w\\rangle=\\sum_j\\overline{z_j}w_j$ 及欧氏范数,设 $R_N:\\mathbb H^N\\to\\mathbb H^N$ 为右移位 $R_N(z_1,\\ldots,z_N)=(0,z_1,\\ldots,z_{N-1})$。记 $w_{\\mathbb H}(R_N)=\\sup_{\\|z\\|=1}|\\langle z,R_Nz\\rangle|$,则 $w_{\\mathbb H}(R_N)=\\cos\\frac{\\pi}{N+1}$。",
+     "motivation": "移位算子的数值半径出现在 Krishna 四元数不确定性论文定理 2.6 之前的一个观察中。本结果给出对任意维数 $N$、在 $\\mathbb H$ 上成立的简短初等证明。",
+     "credit": "该值此前已由 Carvalho、Diogo 与 Mendes 得到(Linear Algebra Appl. 581 (2019),定理 3.7;Linear Algebra Appl. 620 (2021),推论 3.3)。在 $\\mathbb H$ 上的初等直接证明由 Haobo Ma 与 Wenlin Zhang(本文)给出,与 arXiv:2610.35881v1 相关。",
+     "contribution": "上界部分利用四元数范数的乘性与三角不等式,把 $|\\langle z,R_Nz\\rangle|$ 估计为 $\\le\\sum_j|z_j||z_{j+1}|$,化为实问题;再用非负的平方和恒等式 $\\cos\\theta\\sum r_j^2-\\sum r_jr_{j+1}=\\frac12\\sum v_jv_{j+1}(r_j/v_j-r_{j+1}/v_{j+1})^2$ 加以控制,其中 $v_j=\\sin(j\\theta)$,由正弦递推 $v_{j-1}+v_{j+1}=2\\cos\\theta\\,v_j$($\\theta=\\pi/(N+1)$)得到。上确界在正比于 $(\\sin(j\\pi/(N+1)))_j$ 的实向量处取到。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A concrete, self-contained finite-dimensional computation with no frame theory needed, and independent of the other targets.",
+     "zh": "这是具体、自足的有限维计算,不需要框架理论,且独立于其他目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`rightShift` sends coordinate 0 to 0 and coordinate j≥1 to z_{j-1}, which is R_N(z₁,…,z_N)=(0,z₁,…,z_{N−1}) in 0-based indexing; the truncated subtraction is guarded by j≠0. The inner product ∑ star(z_j) w_j is conjugate-linear in the first slot as fixed in the note. The unit sphere uses the Euclidean norm ∑‖z_j‖²=1, not Mathlib's sup norm, and the sSup is over a nonempty, bounded set for N≥1. The conclusion `Real.cos (π/(N+1))` with N cast to ℝ for all N≥1 is exactly Proposition 12, including the N=1 case (value 0)."
+   },
+   "provenance": {
+    "whole_key": "a8629e9992427cd26ccb5c46f0ca042b26959c3edd68e043065a5211988566a6",
+    "child_key": "9ffc5568d4d2a3403e496850da8bb582205c8ee0bf8ea6fa171c20669d5dfc66",
+    "whole_proposal_sha256": "e2e445f4721fc18b28fcf363365c6b75261c7b6b81c57b53701e26af5cca78b9",
+    "whole_audit_sha256": "b4bd9b25a1aafb6f6a403f8582797b726cc3d4c7acdba0aad49f50873c7f56fc",
+    "proposal_sha256": "413ec54626c43bf5eb97bef0ce2931bc09f3d95dcd47023c43d73f9fa6d58be7",
+    "audit_sha256": "af939a5a2e8622845d0d6d25641783c8575774c95af654faae88b9e408a1ff18"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s10"
+   ],
+   "title": "Rank-one Kraus sector attains Krishna's Kraus conjectures with equality",
+   "reason": "trivial_specialization_of:c1 — immediate from c1's conclusions $c=1$ and zero entropies (so $S_\\tau+S_\\omega=-2\\log c=0$), and of c6 for the real/complex case; the conjectures themselves are not stated in the manuscript."
+  }
+ ]
+}

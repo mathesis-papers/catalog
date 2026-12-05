@@ -1,0 +1,515 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin229697",
+ "version": 4,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24577685-proof-of-hardin-s-recurrence-for-two-defect-strips",
+  "revision": "0f83e9c7c71db75c74346a3989e07eff4038b710",
+  "tree": "ef0150bb11f36e617737c92d21774c043018135c"
+ },
+ "archive_sha256": "e2b976e133b2bc6eb630695cac2a26d4c09dfe0b0d6923a5ccdfc3fd00f54741",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24577685\", \"current_version\": 4, \"doi\": \"10.5281/zenodo.24577686\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 67031, \"sha256\": \"e2b976e133b2bc6eb630695cac2a26d4c09dfe0b0d6923a5ccdfc3fd00f54741\", \"url\": \"/api/v1/collected-papers/hardin229697/files/source?version=4\"}, \"work\": \"hardin229697\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-ba6ee655fa2415c632070473",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 3034..3218 sha256 67c3093805fd933295c17c163f4865b33420735e7f5f21ccdda287bc712fb08d; quote_2: bytes 2590..2939 sha256 d80c0c4c256e108a12dba5126c74d6a04d3f386e5ceb3ff5b21a0a2d14bebd2f"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. `a_n = stripCount 4 n 2` (A229697); `A(h,k) = stripCount h k 2` (A229694). -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- Theorem 1 (Hardin's recurrence for A229697), stated with `n = m + 18`, `m ∈ ℕ`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ m : ℕ,\n    ((stripCount 4 (m + 18) 2 : ℤ)) =\n      27 * (stripCount 4 (m + 17) 2 : ℤ) - 288 * (stripCount 4 (m + 16) 2 : ℤ)\n      + 1557 * (stripCount 4 (m + 15) 2 : ℤ) - 4644 * (stripCount 4 (m + 14) 2 : ℤ)\n      + 8073 * (stripCount 4 (m + 13) 2 : ℤ) - 8343 * (stripCount 4 (m + 12) 2 : ℤ)\n      + 5022 * (stripCount 4 (m + 11) 2 : ℤ) - 1620 * (stripCount 4 (m + 10) 2 : ℤ)\n      + 216 * (stripCount 4 (m + 9) 2 : ℤ)\n",
+   "target_sha256": "84c41352864dc82b24aaacafbc36ff5162a9efb0d272aa4e323c25f482767ef4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "84c41352864dc82b24aaacafbc36ff5162a9efb0d272aa4e323c25f482767ef4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:02:53.251368075Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "An array is a function $f:\\{0,1,2,3\\}\\times\\{0,\\dots,n-1\\}\\to\\{0,1,2\\}$ (row $i$, column $j$). Bonds: $(i,j)\\sim(i,j+1)$ for $0\\le i\\le 3$ and $(i+1,j)\\sim(i,j+1)$ for $0\\le i\\le 2$, with $0\\le j<n-1$; no vertical or periodic bonds. A defect is a bond whose endpoints have equal colour. The array is canonical if, reading cells row by row left to right, the successive new colours are 0, then 1, then 2 (omitting absent colours). $a_n$ = number of canonical arrays with exactly two defects.",
+     "domains": "$n\\in\\mathbb Z$, $n\\ge 18$; $a_n\\in\\mathbb N$, identity read in $\\mathbb Z$.",
+     "quantifiers": "For all integers $n\\ge 18$.",
+     "assumptions": "$n\\ge 18$ only.",
+     "conclusions": "$a_n=27a_{n-1}-288a_{n-2}+1557a_{n-3}-4644a_{n-4}+8073a_{n-5}-8343a_{n-6}+5022a_{n-7}-1620a_{n-8}+216a_{n-9}$.",
+     "boundaries": "$n=18$ included (first index); the recurrence fails at $n=17$ (residual 62208, Corollary 4).",
+     "nonvacuity": "Universally quantified over all $n\\ge18$; $a_n$ is a nonzero count, e.g. $a_2=336$, $a_3=6732$ (Section 6 lists first nine values).",
+     "why_useful": "Turns Hardin's empirical OEIS A229697 formula into a theorem for every length.",
+     "prerequisites": "Lemma 2 (transfer count $uT^{n-1}z=6a_n$) and the finite vector certificate $v_{17}=\\sum_{j=0}^8 c_j v_{8+j}$ with $v_m=uT^m$ (exact integer arithmetic)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's order-9 recurrence for two-defect 4×n strips (A229697)",
+     "statement": "Let $a_n$ be the number of canonical 3-colourings $f:\\{0,1,2,3\\}\\times\\{0,\\dots,n-1\\}\\to\\{0,1,2\\}$ of the $4\\times n$ strip with exactly two defects. Bonds are $(i,j)\\sim(i,j+1)$ for $0\\le i\\le3$ and $(i+1,j)\\sim(i,j+1)$ for $0\\le i\\le2$ (no vertical or periodic bonds). A defect is a bond whose endpoints have equal colour. Canonical means that, reading cells row by row and left to right, the new colours appear in the order 0, then 1, then 2. Then for every integer $n\\ge18$: $a_n=27a_{n-1}-288a_{n-2}+1557a_{n-3}-4644a_{n-4}+8073a_{n-5}-8343a_{n-6}+5022a_{n-7}-1620a_{n-8}+216a_{n-9}$ (an identity in $\\mathbb Z$).",
+     "motivation": "Hardin's OEIS entry A229697 recorded this recurrence only empirically; the result turns it into a theorem for every length.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The recurrence was conjectured empirically by R. H. Hardin in OEIS A229697.",
+     "contribution": "The count is expressed through an exact 42-state transfer matrix (c2). A single finite 42-coordinate vector identity $v_{17}=\\sum_{j=0}^8 c_jv_{8+j}$ with $v_m=uT^m$ is verified in exact integer arithmetic and then propagated to all later $n$. The recurrence fails at $n=17$ (residual 62208)."
+    },
+    "zh": {
+     "title": "Hardin 关于两缺陷 4×n 条带的 9 阶递推（A229697）",
+     "statement": "设 $a_n$ 为 $4\\times n$ 条带上恰有两个缺陷的规范三染色 $f:\\{0,1,2,3\\}\\times\\{0,\\dots,n-1\\}\\to\\{0,1,2\\}$ 的个数。键为 $(i,j)\\sim(i,j+1)$（$0\\le i\\le3$）与 $(i+1,j)\\sim(i,j+1)$（$0\\le i\\le2$），无竖直键与周期键。缺陷指两端点同色的键。规范指按行、每行从左到右读取时，新颜色依次按 0、1、2 的顺序出现。则对每个整数 $n\\ge18$：$a_n=27a_{n-1}-288a_{n-2}+1557a_{n-3}-4644a_{n-4}+8073a_{n-5}-8343a_{n-6}+5022a_{n-7}-1620a_{n-8}+216a_{n-9}$（在 $\\mathbb Z$ 中的恒等式）。",
+     "motivation": "OEIS 条目 A229697 中 Hardin 仅给出该递推的经验形式；本结果将其变为对所有长度成立的定理。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该递推最早由 R. H. Hardin 在 OEIS A229697 中经验性地猜出。",
+     "contribution": "借助精确的 42 状态转移矩阵（c2）表示计数；在精确整数运算下验证一个有限的 42 坐标向量恒等式 $v_{17}=\\sum_{j=0}^8 c_jv_{8+j}$（$v_m=uT^m$），再将其传播到所有更大的 $n$。该递推在 $n=17$ 处不成立（残差为 62208）。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline theorem; its proof reduces to the transfer-matrix lemma c2 plus a finite certificate.",
+     "zh": "核心定理；其证明归结为转移矩阵引理 c2 加一个有限验证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9c7d107247e4ff934a107870"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "stripDefects counts exactly the horizontal bonds (i,j)~(i,j+1) (filter `p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2`) and the antidiagonal bonds (i+1,j)~(i,j+1) (`f p.1.2 p.2.1 = f p.1.1 p.2.2` with p.1.2 = i+1, p.2.2 = j+1), with no vertical or periodic bonds, as in Section 1. stripCanonical (every nonzero colour c+1 has an earlier row-major cell of colour c) is equivalent to the restricted-growth condition 'new colours appear as 0, then 1, then 2', which is the reading forced by the paper's one-representative-per-orbit argument. The reindexing n = m+18 gives exactly n ≥ 18, the nine coefficients and signs match the theorem, and the identity is stated in ℤ, so ℕ subtraction cannot interfere."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "1ebfc7664b36a8e34837c478f6ffc6a997f76cbe67309adc1c07aeada73d87ca",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "1b4ea73c1611331841f69a09b53f244ad9ee28e6945a82076187ed7209ef55f6",
+    "audit_sha256": "7eca61c93ff11658ecbb55cbd31e261a4761bd3c169d2bffcf2f02bc9769baa7"
+   }
+  },
+  {
+   "id": "direct-9c7d107247e4ff934a107870",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 4858..4925 sha256 8ceb13db1193d59b28719aca95452e9ada703d37ad8d7506d8e536627b7a15cb; quote_2: bytes 3893..3949 sha256 1c68c97992be27dede4cce6308c8ea155fdd7bcfb89041de119b8af6bb1ae571; quote_3: bytes 4104..4162 sha256 b3f273fa25cb576f1e700976e906341c21acb9e04b2cddeacd1948ef1618d65a; quote_4: bytes 4595..4810 sha256 fc9018804c68ea0849253f79f4042bd01986afb42659bed5b669e08a1d30e074"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. `a_n = stripCount 4 n 2` (A229697). -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- A normalized column word (first-occurrence normalized, `κ(w) = w`): new colours appear\nin the order `0,1,2`. These index the column orbits `𝓡` (14 of them for height 4). -/\ndef normWord {h : ℕ} (w : Fin h → Fin 3) : Prop :=\n  ∀ i : Fin h, (w i).val ≠ 0 → ∃ j : Fin h, j < i ∧ (w j).val + 1 = (w i).val\n\ninstance normWord_decidable {h : ℕ} : DecidablePred (@normWord h) :=\n  fun w => by unfold normWord; infer_instance\n\n/-- Column cost `b(p,q) = ∑_i [p_i = q_i] + ∑_i [p_{i+1} = q_i]` (note.tex, eq. (cost)). -/\ndef colCost {h : ℕ} (p q : Fin h → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun i : Fin h => p i = q i)).card +\n  (Finset.univ.filter (fun ii : Fin h × Fin h =>\n      ii.2.val = ii.1.val + 1 ∧ p ii.2 = q ii.1)).card\n\n/-- `(B_d)_{r,s}` = number of `q` with `κ(q) = s` and `b(r,q) = d` (note.tex, eq. (block)); `κ(q) = s` for a\nnormalized `s` is encoded as \"`s` lies in the orbit of `q` under a colour permutation\". -/\nnoncomputable def orbitBlock (h d : ℕ) :\n    Matrix {w : Fin h → Fin 3 // normWord w} {w : Fin h → Fin 3 // normWord w} ℕ :=\n  open Classical in\n  fun r s => (Finset.univ.filter (fun q : Fin h → Fin 3 =>\n      (∃ σ : Equiv.Perm (Fin 3), (fun i => σ (q i)) = s.val) ∧ colCost r.val q = d)).card\n\n/-- The 42-state transfer `T` (note.tex, eq. (transfer)): state `(d, r)` with `d ∈ {0,1,2}`\ndefects used; block `(d, d')` is `B_{d'-d}` for `d ≤ d'` and `0` otherwise. -/\nnoncomputable def transferT :\n    Matrix (Fin 3 × {w : Fin 4 → Fin 3 // normWord w})\n      (Fin 3 × {w : Fin 4 → Fin 3 // normWord w}) ℕ :=\n  fun x y => if x.1 ≤ y.1 then orbitBlock 4 (y.1.val - x.1.val) x.2 y.2 else 0\n\n/-- `u`: budget 0, multiplicity 3 for the orbit of `0000`, 6 for the other 13 orbits. -/\nnoncomputable def initU : Fin 3 × {w : Fin 4 → Fin 3 // normWord w} → ℕ :=\n  open Classical in\n  fun x => if x.1 = 0 then (if ∀ i, x.2.val i = 0 then 3 else 6) else 0\n\n/-- `z`: selects the states with exactly two defects. -/\ndef termZ : Fin 3 × {w : Fin 4 → Fin 3 // normWord w} → ℕ :=\n  fun x => if x.1 = 2 then 1 else 0\n\n/-- Lemma 2: for all `n ≥ 1`, `u T^{n-1} z = 6 a_n`. -/\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 1 ≤ n →\n    dotProduct initU (Matrix.mulVec (transferT ^ (n - 1)) termZ) = 6 * stripCount 4 n 2\n",
+   "target_sha256": "d41055a0e06af176674b2f7059f087d0a50fcf8f81e03d42344af7aecca1c9c9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d41055a0e06af176674b2f7059f087d0a50fcf8f81e03d42344af7aecca1c9c9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:03.032733966Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1. $\\kappa(w)$ is first-occurrence normalization of a colour word; $\\mathcal R$ is the set of 14 normalized height-4 columns (orbit representatives under global colour permutations), ordered lexicographically with $0000$ first. $b(p,q)=\\sum_{i=0}^3[p_i=q_i]+\\sum_{i=0}^2[p_{i+1}=q_i]$. $(B_d)_{r,s}=\\#\\{q\\in\\{0,1,2\\}^4:\\kappa(q)=s,\\ b(r,q)=d\\}$ for $d=0,1,2$, $r,s\\in\\mathcal R$. $T$ is the $42\\times42$ block upper-triangular matrix with blocks $B_0,B_1,B_2$ / $0,B_0,B_1$ / $0,0,B_0$ (states $(d,r)$, $d$ = defects used). $u=(3,6,\\dots,6,0,\\dots,0)$ (orbit multiplicities at budget 0, 3 for $0000$), $z$ = indicator of budget 2.",
+     "domains": "$n\\in\\mathbb N$, $n\\ge1$; matrices over $\\mathbb N$.",
+     "quantifiers": "For all $n\\ge 1$.",
+     "assumptions": "$n\\ge1$.",
+     "conclusions": "$uT^{n-1}z=6a_n$.",
+     "boundaries": "$n=1$ included: $uT^0z=0=6a_1$ since a single column has no bonds.",
+     "nonvacuity": "Holds for all $n\\ge1$; e.g. $n=2$ gives $6\\cdot336$.",
+     "why_useful": "Reduces the counting problem to linear algebra over a 42-dimensional transfer; it is the bridge that converts the finite vector certificate into the all-$n$ recurrence.",
+     "prerequisites": "Colour-permutation invariance of $b$; free action of $S_3$ on arrays with exactly two defects (constant arrays have $7(n-1)\\neq2$ defects)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact 42-state transfer-matrix count for two-defect 4×n strips",
+     "statement": "Let $a_n$ be the number of canonical 3-colourings of the $4\\times n$ strip with exactly two defects (bonds $(i,j)\\sim(i,j+1)$ for $0\\le i\\le3$ and $(i+1,j)\\sim(i,j+1)$ for $0\\le i\\le2$; a defect is a bond with equal endpoint colours; canonical means new colours appear in the order 0,1,2 when reading row by row, left to right). Let $\\mathcal R$ be the 14 first-occurrence-normalized words in $\\{0,1,2\\}^4$ and $\\kappa$ the first-occurrence normalization. For $p,q\\in\\{0,1,2\\}^4$ put $b(p,q)=\\sum_{i=0}^3[p_i=q_i]+\\sum_{i=0}^2[p_{i+1}=q_i]$, and for $d=0,1,2$ and $r,s\\in\\mathcal R$ let $(B_d)_{r,s}=\\#\\{q:\\kappa(q)=s,\\ b(r,q)=d\\}$. Let $T$ be the $42\\times42$ block upper-triangular matrix with block rows $(B_0,B_1,B_2)$, $(0,B_0,B_1)$, $(0,0,B_0)$ (states $(d,r)$, $d$ = defects used). Let $u$ be supported on budget 0, with entry 3 at $0000$ and 6 at the other 13 words, and let $z$ be the indicator of budget 2. Then for all $n\\ge1$: $uT^{n-1}z=6a_n$.",
+     "motivation": "It reduces the counting problem to linear algebra in dimension 42 and is the bridge from a finite certificate to a recurrence valid for all $n$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using the standard transfer-matrix technique.",
+     "contribution": "Colour permutations preserve $b$, and $S_3$ acts freely on arrays with exactly two defects (constant arrays have $7(n-1)\\ne2$ defects). So labelled colourings number $6a_n$, and they are counted column by column by tracking normalized columns and defects used."
+    },
+    "zh": {
+     "title": "两缺陷 4×n 条带的精确 42 状态转移矩阵计数",
+     "statement": "设 $a_n$ 为 $4\\times n$ 条带上恰有两个缺陷的规范三染色个数（键为 $(i,j)\\sim(i,j+1)$，$0\\le i\\le3$，与 $(i+1,j)\\sim(i,j+1)$，$0\\le i\\le2$；缺陷指两端点同色的键；规范指按行、每行从左到右读取时新颜色依次为 0,1,2）。设 $\\mathcal R$ 为 $\\{0,1,2\\}^4$ 中 14 个按首次出现规范化的字，$\\kappa$ 为首次出现规范化映射。对 $p,q\\in\\{0,1,2\\}^4$ 令 $b(p,q)=\\sum_{i=0}^3[p_i=q_i]+\\sum_{i=0}^2[p_{i+1}=q_i]$；对 $d=0,1,2$ 及 $r,s\\in\\mathcal R$，令 $(B_d)_{r,s}=\\#\\{q:\\kappa(q)=s,\\ b(r,q)=d\\}$。设 $T$ 为 $42\\times42$ 分块上三角矩阵，分块行为 $(B_0,B_1,B_2)$、$(0,B_0,B_1)$、$(0,0,B_0)$（状态 $(d,r)$，$d$ 为已用缺陷数）。设 $u$ 支撑在预算 0 上，在 $0000$ 处取 3，在其余 13 个字处取 6；$z$ 为预算 2 的指示向量。则对所有 $n\\ge1$：$uT^{n-1}z=6a_n$。",
+     "motivation": "它把计数问题化为 42 维线性代数，是从有限验证过渡到对所有 $n$ 成立的递推的桥梁。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，使用标准的转移矩阵方法。",
+     "contribution": "颜色置换保持 $b$ 不变，且 $S_3$ 在恰有两个缺陷的数组上自由作用（常数数组有 $7(n-1)\\ne2$ 个缺陷），因此带标号的染色数为 $6a_n$；再通过逐列记录规范化列与已用缺陷数来计数。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Self-contained, finite and concrete: a direct linear-algebra check with no heavy certificate.",
+     "zh": "自成一体、有限而具体：只需直接的线性代数验证，无需大型证书。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "colCost implements b(p,q)=Σ[p_i=q_i]+Σ[p_{i+1}=q_i] exactly, and orbitBlock encodes κ(q)=s for normalized s as 's lies in the colour-permutation orbit of q'. That is equivalent because each orbit contains exactly one first-occurrence-normalized word. transferT puts B_{d'-d} in block (d,d') for d ≤ d' and 0 below the diagonal, which is the displayed T. initU is 3 at 0000 and 6 at the other normalized words, at budget 0 only, and termZ selects budget 2. With n-1 guarded by 1 ≤ n, `dotProduct initU (T^(n-1) *ᵥ termZ) = 6 * stripCount 4 n 2` is exactly the statement uT^{n-1}z = 6a_n for all n ≥ 1. The ordering of 𝓡 is irrelevant once u is described intrinsically."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "9e74e33beb54ac856bade0dc26e79e6fdc6a6082c1263a1d99037d12e442325a",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "adb30e9371cff8a0ca096d1943375ad38d9e68939d73bf16a3c176544e78e77c",
+    "audit_sha256": "36db1aabcd490d0747bd8b300282950b3490a946497ac069f339ff9abef7954a"
+   }
+  },
+  {
+   "id": "direct-79ce493390f492df371ddfd1",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 7247..7607 sha256 1722f3afb62ac796e45040ac64b182896ebfab0c0cdf256b2104d9d052740ace"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. `a_n = stripCount 4 n 2` (A229697). -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- Corollary 3: in `ℚ[[x]]`, `∑_{n ≥ 1} a_n x^n = P(x) / (1 - 9x + 15x^2 - 6x^3)^3`,\nstated in the equivalent multiplied-out form (the denominator is invertible, its value at 0 being 1). -/\ndef wishpool_target_prop : Prop :=\n  let X : PowerSeries ℚ := PowerSeries.X\n  PowerSeries.mk (fun n : ℕ => if n = 0 then (0 : ℚ) else (stripCount 4 n 2 : ℚ)) *\n      (1 - 9 * X + 15 * X ^ 2 - 6 * X ^ 3) ^ 3 =\n    336 * X ^ 2 - 2340 * X ^ 3 - 4239 * X ^ 4 + 84162 * X ^ 5 - 397910 * X ^ 6\n    + 1300479 * X ^ 7 - 3271908 * X ^ 8 + 6458343 * X ^ 9 - 9582351 * X ^ 10\n    + 8545887 * X ^ 11 - 2743632 * X ^ 12 - 1672344 * X ^ 13 + 1496592 * X ^ 14\n    - 51840 * X ^ 15 - 248832 * X ^ 16 + 62208 * X ^ 17\n",
+   "target_sha256": "aa1af23c60e601f0a620d84dd7cd692dce8c0d7a71a85ef09049116d83d4b868",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "aa1af23c60e601f0a620d84dd7cd692dce8c0d7a71a85ef09049116d83d4b868",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:12.120620228Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1 (canonical 3-colourings of the $4\\times n$ horizontal-antidiagonal strip with exactly two defects).",
+     "domains": "Formal power series over $\\mathbb Q$ in $x$.",
+     "quantifiers": "None beyond the series identity (all coefficients).",
+     "assumptions": "None.",
+     "conclusions": "$\\sum_{n\\ge1}a_nx^n=P(x)/(1-9x+15x^2-6x^3)^3$ with $P(x)=336x^2-2340x^3-4239x^4+84162x^5-397910x^6+1300479x^7-3271908x^8+6458343x^9-9582351x^{10}+8545887x^{11}-2743632x^{12}-1672344x^{13}+1496592x^{14}-51840x^{15}-248832x^{16}+62208x^{17}$.",
+     "boundaries": "Sum starts at $n=1$ ($a_1=0$); no $x^0$ term.",
+     "nonvacuity": "A concrete identity of power series; nontrivial since $a_2=336$ etc.",
+     "why_useful": "Closed form for the whole sequence; basis of the minimality and sharp-onset statements.",
+     "prerequisites": "Theorem 1 (c1) and Lemma 2 (c2) for the first 17 coefficients."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rational generating function of A229697",
+     "statement": "Let $a_n$ be the number of canonical 3-colourings of the $4\\times n$ horizontal–antidiagonal strip with exactly two defects (as in c1). In $\\mathbb Q[[x]]$, $\\sum_{n\\ge1}a_nx^n=P(x)/(1-9x+15x^2-6x^3)^3$, where $P(x)=336x^2-2340x^3-4239x^4+84162x^5-397910x^6+1300479x^7-3271908x^8+6458343x^9-9582351x^{10}+8545887x^{11}-2743632x^{12}-1672344x^{13}+1496592x^{14}-51840x^{15}-248832x^{16}+62208x^{17}$.",
+     "motivation": "It gives a closed form for the whole sequence and underlies the minimality and sharp-onset statements.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The recurrence of c1 gives the denominator $(1-9x+15x^2-6x^3)^3$, and the numerator is read off from the first 17 coefficients, which come from the transfer count of c2."
+    },
+    "zh": {
+     "title": "A229697 的有理生成函数",
+     "statement": "设 $a_n$ 为 $4\\times n$ 水平–反对角条带上恰有两个缺陷的规范三染色个数（同 c1）。在 $\\mathbb Q[[x]]$ 中 $\\sum_{n\\ge1}a_nx^n=P(x)/(1-9x+15x^2-6x^3)^3$，其中 $P(x)=336x^2-2340x^3-4239x^4+84162x^5-397910x^6+1300479x^7-3271908x^8+6458343x^9-9582351x^{10}+8545887x^{11}-2743632x^{12}-1672344x^{13}+1496592x^{14}-51840x^{15}-248832x^{16}+62208x^{17}$。",
+     "motivation": "它给出整个序列的封闭形式，是极小性与起始指标尖锐性结论的基础。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "c1 的递推给出分母 $(1-9x+15x^2-6x^3)^3$，分子由前 17 个系数（来自 c2 的转移矩阵计数）读出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct consequence of c1 and c2 once the first coefficients are computed.",
+     "zh": "在算出前若干系数后，是 c1 与 c2 的直接推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ba6ee655fa2415c632070473"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-9c7d107247e4ff934a107870"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The series has coefficient 0 at x^0 and a_n = stripCount 4 n 2 for n ≥ 1, matching Σ_{n≥1} a_n x^n. The statement multiplies out the quotient: the series times (1-9X+15X^2-6X^3)^3 equals P. Because the denominator has constant term 1 and is a unit in ℚ[[x]], this is equivalent to the paper's quotient form. All sixteen coefficients of P (336x^2 through 62208x^17) agree term by term with the source."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "d289b02b7b5e8b958a9a8b584145114e66d49f41e495a91580beda5efb32ddbb",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "8d30ad047e502802d89e610503b8377181fd35f6a6108acaf313d984f855ae0f",
+    "audit_sha256": "41fbf5aded8057cf348a9274245a1dfd80429afdb7b601e941ee3ec580639193"
+   }
+  },
+  {
+   "id": "direct-30682699d9455956d1e6c6a0",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 8152..8365 sha256 fef6b8c49ef1d76c5a0985f9e732ac5c3d72566f92c02a09b89f2548ee079c10"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. `a_n = stripCount 4 n 2` (A229697). -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- `s` satisfies an eventual homogeneous linear recurrence of order `d` with coefficients\nin `ℚ`: `s (n+d) = ∑_{i<d} c_i s (n+i)` for all sufficiently large `n`. -/\ndef HasEventualRec (s : ℕ → ℚ) (d : ℕ) : Prop :=\n  ∃ c : Fin d → ℚ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s (n + d) = ∑ i : Fin d, c i * s (n + i.val)\n\n/-- Corollary 4: the minimum order of an eventual recurrence for `(a_n)` over `ℚ` is nine,\nand the residual of the Theorem 1 recurrence at `n = 17` is `62208`. -/\ndef wishpool_target_prop : Prop :=\n  let a : ℕ → ℚ := fun n => (stripCount 4 n 2 : ℚ)\n  (HasEventualRec a 9 ∧ ∀ d : ℕ, d < 9 → ¬ HasEventualRec a d) ∧\n  a 17 - (27 * a 16 - 288 * a 15 + 1557 * a 14 - 4644 * a 13 + 8073 * a 12\n      - 8343 * a 11 + 5022 * a 10 - 1620 * a 9 + 216 * a 8) = 62208\n",
+   "target_sha256": "e4b79c99bdceac936ea7da5c888e7bd27ae9bd427b30080ca9a1362f1a4b065c",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "e4b79c99bdceac936ea7da5c888e7bd27ae9bd427b30080ca9a1362f1a4b065c",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:21.946240043Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1. An eventual homogeneous constant-coefficient recurrence of order $d$ over $\\mathbb Q$: rationals $c_0,\\dots,c_{d-1}$ and $N$ such that $a_{n+d}=\\sum_{i<d}c_ia_{n+i}$ for all $n\\ge N$. Residual at 17: $a_{17}-(27a_{16}-288a_{15}+1557a_{14}-4644a_{13}+8073a_{12}-8343a_{11}+5022a_{10}-1620a_9+216a_8)$.",
+     "domains": "Orders $d\\in\\mathbb N$, coefficients in $\\mathbb Q$, thresholds $N\\in\\mathbb N$.",
+     "quantifiers": "There exists an order-9 eventual recurrence, and for every $d<9$ there is none.",
+     "assumptions": "None.",
+     "conclusions": "Minimum eventual recurrence order is 9; residual of the Theorem 1 recurrence at $n=17$ equals $62208$ (so it first holds at $n=18$).",
+     "boundaries": "Order 0 (eventually zero sequence) is included among the excluded orders.",
+     "nonvacuity": "Existence part is witnessed by Theorem 1; non-existence is a genuine statement.",
+     "why_useful": "Shows Hardin's recurrence is optimal in both order and starting index.",
+     "prerequisites": "Corollary 3 (c3); irreducibility of $1-9x+15x^2-6x^3$ over $\\mathbb Q$ and $\\gcd(P,q^3)=1$ via the remainder of $P$ mod $q$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Minimal recurrence order nine and sharp onset 18",
+     "statement": "With $a_n$ as in c1: the minimum order of an eventual homogeneous constant-coefficient recurrence over $\\mathbb Q$ for $(a_n)$ is 9. That is, there are $c_0,\\dots,c_8\\in\\mathbb Q$ and $N$ with $a_{n+9}=\\sum_{i<9}c_ia_{n+i}$ for all $n\\ge N$, but for no $d<9$ (including $d=0$) is there such a recurrence of order $d$. Moreover the residual at $n=17$ of the recurrence of c1, $a_{17}-(27a_{16}-288a_{15}+1557a_{14}-4644a_{13}+8073a_{12}-8343a_{11}+5022a_{10}-1620a_9+216a_8)$, equals $62208\\ne0$, so it first holds at $n=18$.",
+     "motivation": "It shows Hardin's recurrence is optimal both in order and in starting index.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Using the generating function of c3, minimal order equals the degree of the reduced denominator. This follows from irreducibility of $q=1-9x+15x^2-6x^3$ over $\\mathbb Q$ and the fact that $P$ is not divisible by it (nonzero remainder mod $q$), so $\\gcd(P,q^3)=1$. The sharp onset comes from the nonzero top coefficient 62208 of $P$."
+    },
+    "zh": {
+     "title": "递推最小阶为 9 且起始指标 18 尖锐",
+     "statement": "设 $a_n$ 如 c1：$(a_n)$ 在 $\\mathbb Q$ 上最终齐次常系数递推的最小阶为 9。即存在 $c_0,\\dots,c_8\\in\\mathbb Q$ 与 $N$，使得对所有 $n\\ge N$ 有 $a_{n+9}=\\sum_{i<9}c_ia_{n+i}$；而对任何 $d<9$（含 $d=0$）都不存在 $d$ 阶这样的递推。此外，c1 中递推在 $n=17$ 处的残差 $a_{17}-(27a_{16}-288a_{15}+1557a_{14}-4644a_{13}+8073a_{12}-8343a_{11}+5022a_{10}-1620a_9+216a_8)$ 等于 $62208\\ne0$，故其自 $n=18$ 起才成立。",
+     "motivation": "说明 Hardin 的递推在阶数与起始指标两方面都是最优的。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "利用 c3 的生成函数，最小阶等于既约分母的次数。这由 $q=1-9x+15x^2-6x^3$ 在 $\\mathbb Q$ 上不可约，且 $P$ 不被其整除（模 $q$ 余式非零），从而 $\\gcd(P,q^3)=1$ 得出。起始指标的尖锐性来自 $P$ 的最高次系数 62208 非零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs c3 plus an irreducibility and coprimality check; elementary but fiddly.",
+     "zh": "需要 c3 以及不可约性与互素性检验；初等但较繁琐。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-ba6ee655fa2415c632070473"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-79ce493390f492df371ddfd1"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "HasEventualRec s d is the standard notion of an eventual homogeneous constant-coefficient recurrence of order d over ℚ: s(n+d) = Σ_{i<d} c_i s(n+i) for all n ≥ N. 'Minimum order nine' is stated as existence at order 9 together with non-existence for every d < 9, including d = 0. The residual expression a17 - (27a16 - 288a15 + ... + 216a8) = 62208 is exactly [x^17](Q·A) and gives the stated residual at 17. Together with c1 (the recurrence holds for all n ≥ 18), this captures 'first holds at n=18' faithfully."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "17284075fb6a1c22a3bf91ebe5db3c6ec4c57aed1ef095ec1ad94acc9d21ce6e",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "149e07185baec750f795414c5e82e2748b9318810af00095a1a6b49cab0612d5",
+    "audit_sha256": "7b150672c9e0576056a090dd90a3d5571549447c1822f8dbeafabd4b8a036a9d"
+   }
+  },
+  {
+   "id": "direct-3a5aced780899a8ec7b41f1a",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 9374..9644 sha256 1bbc3558eb7857771aa5e50155931de25095ace58a322969085df35f1b0db762; quote_2: bytes 9781..10134 sha256 1f30ee8ab9c8f163771f5ca1cc41ebf4197949163d8ae717c4c3415655392973; quote_3: bytes 10501..10592 sha256 aaf26df88596369da071e574f8386bd059882e7a953e842f853ff33ddb2207de"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. `A(h,k) = stripCount h k 2` (A229694, Section 5 of note.tex). -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- Row family `R_h(x) = ∑_{k ≥ 1} A(h,k) x^k`. -/\nnoncomputable def rowGF (h : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun k : ℕ => if k = 0 then (0 : ℚ) else (stripCount h k 2 : ℚ))\n\n/-- Column family `C_k(x) = ∑_{h ≥ 1} A(h,k) x^h`. -/\nnoncomputable def colGF (k : ℕ) : PowerSeries ℚ :=\n  PowerSeries.mk (fun h : ℕ => if h = 0 then (0 : ℚ) else (stripCount h k 2 : ℚ))\n\n/-- `s` satisfies an eventual homogeneous linear recurrence of order `d` with coefficients\nin `ℚ`: `s (n+d) = ∑_{i<d} c_i s (n+i)` for all sufficiently large `n`. -/\ndef HasEventualRec (s : ℕ → ℚ) (d : ℕ) : Prop :=\n  ∃ c : Fin d → ℚ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n → s (n + d) = ∑ i : Fin d, c i * s (n + i.val)\n\n/-- `d` is the minimum order of an eventual recurrence for `s`. -/\ndef MinEventualOrder (s : ℕ → ℚ) (d : ℕ) : Prop :=\n  HasEventualRec s d ∧ ∀ e : ℕ, e < d → ¬ HasEventualRec s e\n\n/-- Corollary 5 (Table 1, families `R_1, R_2, R_3, C_2, C_3, C_4`, and `C_1 = 0`):\ngenerating functions `P_f / q_f^3` (stated multiplied out), minimum eventual recurrence\norders `3 deg q_f`. The sharp onsets `N_f = deg P_f + 1` are read off the numerators.\n(The family `R_4` is the content of Corollaries 3 and 4.) -/\ndef wishpool_target_prop : Prop :=\n  let X : PowerSeries ℚ := PowerSeries.X\n  let A : ℕ → ℕ → ℚ := fun h k => (stripCount h k 2 : ℚ)\n  -- R_1\n  (rowGF 1 * (1 - 2 * X) ^ 3 = X ^ 3 - 3 * X ^ 4 + 6 * X ^ 5 - 4 * X ^ 6 ∧\n    MinEventualOrder (fun k => A 1 k) 3) ∧\n  -- R_2\n  (rowGF 2 * (1 - 3 * X) ^ 3 = 3 * X ^ 2 + 16 * X ^ 3 - 61 * X ^ 4 + 46 * X ^ 5 - 8 * X ^ 6 ∧\n    MinEventualOrder (fun k => A 2 k) 3) ∧\n  -- R_3\n  (rowGF 3 * (1 - 5 * X + 2 * X ^ 2) ^ 3 =\n      40 * X ^ 2 + 26 * X ^ 3 - 1073 * X ^ 4 + 2976 * X ^ 5 - 5085 * X ^ 6\n      + 6260 * X ^ 7 - 2744 * X ^ 8 - 192 * X ^ 9 - 64 * X ^ 10 ∧\n    MinEventualOrder (fun k => A 3 k) 6) ∧\n  -- C_2\n  (colGF 2 * (1 - 4 * X) ^ 3 = 3 * X ^ 2 + 4 * X ^ 3 ∧\n    MinEventualOrder (fun h => A h 2) 3) ∧\n  -- C_3\n  (colGF 3 * (1 - 6 * X) ^ 3 = X + 25 * X ^ 2 - 40 * X ^ 3 - 108 * X ^ 4 ∧\n    MinEventualOrder (fun h => A h 3) 3) ∧\n  -- C_4\n  (colGF 4 * (1 - 9 * X) ^ 3 = 3 * X + 164 * X ^ 2 - 809 * X ^ 3 + 1026 * X ^ 4 ∧\n    MinEventualOrder (fun h => A h 4) 3) ∧\n  -- C_1 = 0\n  colGF 1 = 0\n",
+   "target_sha256": "852e8e02f79ef75a9700ee98e18597ba04741b56a00b2f0a41f3ee2ad93cd03f",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "852e8e02f79ef75a9700ee98e18597ba04741b56a00b2f0a41f3ee2ad93cd03f",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:32.521156450Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$A(h,k)$ = number of canonical 3-colourings of the $h\\times k$ array (rows $0..h-1$, columns $0..k-1$) with horizontal bonds $(i,j)\\sim(i,j+1)$ and antidiagonal bonds $(i+1,j)\\sim(i,j+1)$ having exactly two defects (Hardin's A229694). $R_h(x)=\\sum_{k\\ge1}A(h,k)x^k$, $C_k(x)=\\sum_{h\\ge1}A(h,k)x^h$. Minimum eventual recurrence order as in c4. The normalized recurrence of a family is the one encoded by $q_f^3$; $N_f$ is its sharp onset.",
+     "domains": "Power series over $\\mathbb Q$; $h,k\\in\\mathbb N_{\\ge1}$.",
+     "quantifiers": "Separate statements for each family $R_1,R_2,R_3,C_2,C_3,C_4$, plus $C_1=0$.",
+     "assumptions": "None.",
+     "conclusions": "$R_1=(x^3-3x^4+6x^5-4x^6)/(1-2x)^3$; $R_2=(3x^2+16x^3-61x^4+46x^5-8x^6)/(1-3x)^3$; $R_3=P_3/(1-5x+2x^2)^3$ with $P_3=40x^2+26x^3-1073x^4+2976x^5-5085x^6+6260x^7-2744x^8-192x^9-64x^{10}$; $C_2=(3x^2+4x^3)/(1-4x)^3$; $C_3=(x+25x^2-40x^3-108x^4)/(1-6x)^3$; $C_4=(3x+164x^2-809x^3+1026x^4)/(1-9x)^3$; minimum eventual recurrence orders $3,3,6,3,3,3$ respectively; sharp onsets $N_f=7,7,11,4,5,5$ (= $\\deg P_f+1$); $C_1(x)=0$. ($R_4$ is c3/c4.)",
+     "boundaries": "Includes the exceptional constant array at $(h,k)=(1,3)$ ($A(1,3)=1$), which accounts for the early coefficient in $R_1$ and $C_3$.",
+     "nonvacuity": "Concrete identities; e.g. $A(2,2)=3$ and $A(1,3)=1$ appear as leading coefficients of $C_2$, $R_2$ and $C_3$.",
+     "why_useful": "Proves R. J. Mathar's empirical g.f.s in A229695, A229689, A229690 and Hardin's row-3 recurrence (A229696), and reproves the path formulas for $R_1$, $C_2$.",
+     "prerequisites": "Row and column transfer matrices (Burnside count $(3^h+3)/6$ of orbits), finite vector identities $w_f=0$, Cayley-Hamilton propagation, irreducibility of the $q_f$ and nonzero remainders of $P_f$ mod $q_f$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Generating functions, minimal orders and sharp onsets for rows and columns of A229694",
+     "statement": "Let $A(h,k)$ be the number of canonical 3-colourings of the $h\\times k$ array (rows $0..h-1$, columns $0..k-1$, with horizontal bonds $(i,j)\\sim(i,j+1)$ and antidiagonal bonds $(i+1,j)\\sim(i,j+1)$, no others) with exactly two defects (Hardin's A229694). Let $R_h(x)=\\sum_{k\\ge1}A(h,k)x^k$ and $C_k(x)=\\sum_{h\\ge1}A(h,k)x^h$. Then $R_1=(x^3-3x^4+6x^5-4x^6)/(1-2x)^3$; $R_2=(3x^2+16x^3-61x^4+46x^5-8x^6)/(1-3x)^3$; $R_3=P_3/(1-5x+2x^2)^3$ with $P_3=40x^2+26x^3-1073x^4+2976x^5-5085x^6+6260x^7-2744x^8-192x^9-64x^{10}$; $C_2=(3x^2+4x^3)/(1-4x)^3$; $C_3=(x+25x^2-40x^3-108x^4)/(1-6x)^3$; $C_4=(3x+164x^2-809x^3+1026x^4)/(1-9x)^3$; and $C_1=0$. The minimum eventual recurrence orders are $3,3,6,3,3,3$ for $R_1,R_2,R_3,C_2,C_3,C_4$ respectively, and the sharp onsets of the normalized recurrences are $N_f=7,7,11,4,5,5$ (equal to $\\deg P_f+1$). The row $R_4$ is covered by c3 and c4.",
+     "motivation": "The same method as for A229697 settles neighbouring entries of the array A229694, including formulas previously only empirical.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The generating functions were empirical, due to R. J. Mathar (2013, in A229695, A229689, A229690), and the recurrences to R. H. Hardin (including the row-3 recurrence in A229696). The path formulas $R_1$ and $C_2$ were previously known (Sloane A052482, A002700; Barker).",
+     "contribution": "Row and column transfer matrices are built from orbit counts (Burnside: $(3^h+3)/6$ orbits). For each family a finite vector identity $w_f=0$ is checked and propagated by Cayley–Hamilton. Irreducibility of each $q_f$ and nonzero remainders of $P_f$ mod $q_f$ give minimal orders and sharp onsets. The constant array at $(h,k)=(1,3)$ is handled separately."
+    },
+    "zh": {
+     "title": "A229694 的行与列的生成函数、最小阶与尖锐起始指标",
+     "statement": "设 $A(h,k)$ 为 $h\\times k$ 数组（行 $0..h-1$，列 $0..k-1$，仅有水平键 $(i,j)\\sim(i,j+1)$ 与反对角键 $(i+1,j)\\sim(i,j+1)$）上恰有两个缺陷的规范三染色个数（Hardin 的 A229694）。令 $R_h(x)=\\sum_{k\\ge1}A(h,k)x^k$，$C_k(x)=\\sum_{h\\ge1}A(h,k)x^h$。则 $R_1=(x^3-3x^4+6x^5-4x^6)/(1-2x)^3$；$R_2=(3x^2+16x^3-61x^4+46x^5-8x^6)/(1-3x)^3$；$R_3=P_3/(1-5x+2x^2)^3$，其中 $P_3=40x^2+26x^3-1073x^4+2976x^5-5085x^6+6260x^7-2744x^8-192x^9-64x^{10}$；$C_2=(3x^2+4x^3)/(1-4x)^3$；$C_3=(x+25x^2-40x^3-108x^4)/(1-6x)^3$；$C_4=(3x+164x^2-809x^3+1026x^4)/(1-9x)^3$；且 $C_1=0$。$R_1,R_2,R_3,C_2,C_3,C_4$ 的最小最终递推阶分别为 $3,3,6,3,3,3$，规范化递推的尖锐起始指标为 $N_f=7,7,11,4,5,5$（等于 $\\deg P_f+1$）。行 $R_4$ 见 c3 与 c4。",
+     "motivation": "与 A229697 相同的方法可解决数组 A229694 的相邻条目，包括此前仅为经验性的公式。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。这些生成函数原为 R. J. Mathar（2013，见 A229695、A229689、A229690）的经验结果，递推来自 R. H. Hardin（含 A229696 中的第 3 行递推）。路径公式 $R_1$ 与 $C_2$ 此前已知（Sloane A052482、A002700；Barker）。",
+     "contribution": "利用轨道计数（Burnside：$(3^h+3)/6$ 个轨道）构造行、列转移矩阵；对每个族验证有限向量恒等式 $w_f=0$，并通过 Cayley–Hamilton 传播。每个 $q_f$ 的不可约性及 $P_f$ 模 $q_f$ 的余式非零给出最小阶与尖锐起始指标。$(h,k)=(1,3)$ 处的常数数组单独处理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Seven families, each with its own certificate; the broadest and most computation-heavy target.",
+     "zh": "涉及七个族，各有其验证；范围最广、计算量最大。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "rowGF h and colGF k are Σ_{k≥1} A(h,k)x^k and Σ_{h≥1} A(h,k)x^h, with A(h,k) = stripCount h k 2 on an h-row, k-column array, as in Section 5. Every q_f and P_f agrees with Table 1 and the displayed P_3. The minimum orders 3,3,6,3,3,3 equal 3·deg q_f, and C_1 = 0 is stated as `colGF 1 = 0`. The only part of the corollary not written out explicitly is the sharp-onset assertion, and the stated identities determine it immediately. A mathematician would accept this as the corollary."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "7de07646ab285d23a1a3e8de584550ae46d5b2261f8caac306603caac0252c6a",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "d98926dbb880a0e90fc751d7a7e843137464cd347c4de982f6516f282b40090a",
+    "audit_sha256": "1f80bccd6abf1bf5a52b17e59ff5d0eacc0b4f458752cb24843446e9dfc04f4a"
+   }
+  },
+  {
+   "id": "direct-b77207ba7b5c200ecedb6583",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v4/manuscript/hardin229697-v4/note.tex",
+    "sha256": "38e9570e49c3d308bff5fd4092b1f8646ce4f7896a023caf61ee4d2e86c3bf19",
+    "bytes": 22142,
+    "locator": "quote_1: bytes 14254..14532 sha256 e1d4cd6596bb626e26319f3e665d58f075d9b3a7256d2b3478262828628c8f4a"
+   },
+   "lean": "import Mathlib\n\n/-- Number of defects of an array `f : rows (Fin h) → columns (Fin k) → colours (Fin 3)`\n(note.tex, Section 1): a defect is a bond with equal endpoint colours, the bonds being\nthe horizontal bonds `(i,j) ~ (i,j+1)` and the antidiagonal bonds `(i+1,j) ~ (i,j+1)`;\nthere are no vertical or periodic bonds. -/\ndef stripDefects {h k : ℕ} (f : Fin h → Fin k → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun p : Fin h × Fin k × Fin k =>\n      p.2.2.val = p.2.1.val + 1 ∧ f p.1 p.2.1 = f p.1 p.2.2)).card +\n  (Finset.univ.filter (fun p : (Fin h × Fin h) × (Fin k × Fin k) =>\n      p.1.2.val = p.1.1.val + 1 ∧ p.2.2.val = p.2.1.val + 1 ∧\n        f p.1.2 p.2.1 = f p.1.1 p.2.2)).card\n\n/-- Canonical colouring (note.tex, Section 1): reading cells row by row, left to right,\nthe successive new colours are `0`, then `1`, then `2`. Equivalently, whenever a cell has\ncolour `c+1`, colour `c` occurs at a strictly earlier cell in the row-major reading. -/\ndef stripCanonical {h k : ℕ} (f : Fin h → Fin k → Fin 3) : Prop :=\n  ∀ i : Fin h, ∀ j : Fin k, (f i j).val ≠ 0 →\n    ∃ i' : Fin h, ∃ j' : Fin k, (i' < i ∨ (i' = i ∧ j' < j)) ∧ (f i' j').val + 1 = (f i j).val\n\n/-- `stripCount h k b`: number of canonical three-colourings of the `h × k` strip with exactly\n`b` defects. -/\nnoncomputable def stripCount (h k b : ℕ) : ℕ :=\n  open Classical in\n  (Finset.univ.filter (fun f : Fin h → Fin k → Fin 3 =>\n      stripCanonical f ∧ stripDefects f = b)).card\n\n/-- A normalized column word (first-occurrence normalized, `κ(w) = w`): new colours appear\nin the order `0,1,2`. These index the `(3^h+3)/6` column orbits. -/\ndef normWord {h : ℕ} (w : Fin h → Fin 3) : Prop :=\n  ∀ i : Fin h, (w i).val ≠ 0 → ∃ j : Fin h, j < i ∧ (w j).val + 1 = (w i).val\n\ninstance normWord_decidable {h : ℕ} : DecidablePred (@normWord h) :=\n  fun w => by unfold normWord; infer_instance\n\n/-- Column cost `b(p,q) = ∑_i [p_i = q_i] + ∑_i [p_{i+1} = q_i]` (note.tex, eq. (cost)),\nfor columns of height `h`. -/\ndef colCost {h : ℕ} (p q : Fin h → Fin 3) : ℕ :=\n  (Finset.univ.filter (fun i : Fin h => p i = q i)).card +\n  (Finset.univ.filter (fun ii : Fin h × Fin h =>\n      ii.2.val = ii.1.val + 1 ∧ p ii.2 = q ii.1)).card\n\n/-- `(B_d)_{r,s}` = number of `q` with `κ(q) = s` and `b(r,q) = d` (note.tex, eq. (block));\n`κ(q) = s` for normalized `s` is encoded as \"`s` is in the colour-permutation orbit of `q`\". -/\nnoncomputable def orbitBlock (h d : ℕ) :\n    Matrix {w : Fin h → Fin 3 // normWord w} {w : Fin h → Fin 3 // normWord w} ℕ :=\n  open Classical in\n  fun r s => (Finset.univ.filter (fun q : Fin h → Fin 3 =>\n      (∃ σ : Equiv.Perm (Fin 3), (fun i => σ (q i)) = s.val) ∧ colCost r.val q = d)).card\n\n/-- Corollary 6: for each height `h ≥ 1` and budget `b ≥ 0`, the generating function\n`∑_{k ≥ 1} (count with exactly b defects) x^k` is rational with a denominator dividing\n`det(I - x B_0)^{b+1}`; equivalently, its product with `det(I - x B_0)^{b+1}` is a polynomial. -/\ndef wishpool_target_prop : Prop :=\n  ∀ h : ℕ, 1 ≤ h → ∀ b : ℕ,\n    ∃ P : Polynomial ℚ,\n      PowerSeries.mk (fun k : ℕ => if k = 0 then (0 : ℚ) else (stripCount h k b : ℚ)) *\n        ((Matrix.det (1 - (Polynomial.X : Polynomial ℚ) •\n            (orbitBlock h 0).map (fun n : ℕ => (n : Polynomial ℚ))) ^ (b + 1) :\n              Polynomial ℚ) : PowerSeries ℚ) =\n      (P : PowerSeries ℚ)\n",
+   "target_sha256": "35a600ba1ea69fb0242276e625e638ee576bd47e3a091d0dd7c94863b219ffee",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "35a600ba1ea69fb0242276e625e638ee576bd47e3a091d0dd7c94863b219ffee",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:03:41.885863615Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Counts as in c1 for an $h\\times k$ array with exactly $b$ defects. $B_0$: rows/columns indexed by the $(3^h+3)/6$ normalized height-$h$ columns $r,s$; $(B_0)_{r,s}=\\#\\{q\\in\\{0,1,2\\}^h:\\kappa(q)=s,\\ b(r,q)=0\\}$ with $b(p,q)=\\sum_i[p_i=q_i]+\\sum_i[p_{i+1}=q_i]$ (the height-$h$ version of eq. (block)).",
+     "domains": "$h\\in\\mathbb N_{\\ge1}$, $b\\in\\mathbb N$; series over $\\mathbb Q$ in the length variable $k\\ge1$.",
+     "quantifiers": "For all $h\\ge1$ and $b\\ge0$ there is a polynomial numerator.",
+     "assumptions": "$h\\ge1$.",
+     "conclusions": "$\\sum_{k\\ge1}(\\text{count})x^k$ equals $P(x)/\\det(I-xB_0)^{b+1}$ for some polynomial $P\\in\\mathbb Q[x]$.",
+     "boundaries": "$b=0$ included; $h=1$ included (one orbit... dimension $(3+3)/6=1$).",
+     "nonvacuity": "For $h=4,b=2$ this specializes to the A229697 g.f. (c3) with denominator dividing $\\det(I-xB_0)^3$.",
+     "why_useful": "General rationality of all fixed-height, fixed-budget strip counts, with an explicit denominator.",
+     "prerequisites": "Stanley, EC1, Theorem 4.7.2 (transfer-matrix method); block-triangular determinant; orbit-size correction for constant arrays."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rationality for every height and defect budget",
+     "statement": "For fixed $h\\ge1$ and $b\\ge0$, let $c_k$ be the number of canonical 3-colourings of the $h\\times k$ array (horizontal bonds $(i,j)\\sim(i,j+1)$ and antidiagonal bonds $(i+1,j)\\sim(i,j+1)$) with exactly $b$ defects. Let $B_0$ be the zero-defect column-orbit matrix, indexed by the $(3^h+3)/6$ first-occurrence-normalized columns $r,s\\in\\{0,1,2\\}^h$, with $(B_0)_{r,s}=\\#\\{q:\\kappa(q)=s,\\ b(r,q)=0\\}$ and $b(p,q)=\\sum_i[p_i=q_i]+\\sum_i[p_{i+1}=q_i]$. Then $\\sum_{k\\ge1}c_kx^k=P(x)/\\det(I-xB_0)^{b+1}$ for some polynomial $P\\in\\mathbb Q[x]$.",
+     "motivation": "It gives general rationality of all fixed-height, fixed-budget strip counts, with an explicit denominator, extending the case $h=4$, $b=2$ of c3.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as an instance of the standard transfer-matrix method (Stanley, Enumerative Combinatorics vol. 1, Thm 4.7.2).",
+     "contribution": "The counts are entries of powers of a block upper-triangular transfer matrix with $b+1$ diagonal blocks equal to $B_0$. Its determinant is $\\det(I-xB_0)^{b+1}$, and constant arrays, whose orbits are smaller, are corrected for separately."
+    },
+    "zh": {
+     "title": "任意高度与缺陷预算下的有理性",
+     "statement": "固定 $h\\ge1$ 与 $b\\ge0$，设 $c_k$ 为 $h\\times k$ 数组（水平键 $(i,j)\\sim(i,j+1)$ 与反对角键 $(i+1,j)\\sim(i,j+1)$）上恰有 $b$ 个缺陷的规范三染色个数。设 $B_0$ 为零缺陷列轨道矩阵，行列指标为 $(3^h+3)/6$ 个按首次出现规范化的列 $r,s\\in\\{0,1,2\\}^h$，$(B_0)_{r,s}=\\#\\{q:\\kappa(q)=s,\\ b(r,q)=0\\}$，其中 $b(p,q)=\\sum_i[p_i=q_i]+\\sum_i[p_{i+1}=q_i]$。则存在多项式 $P\\in\\mathbb Q[x]$ 使 $\\sum_{k\\ge1}c_kx^k=P(x)/\\det(I-xB_0)^{b+1}$。",
+     "motivation": "它给出所有固定高度、固定预算条带计数的一般有理性及显式分母，推广了 c3 中 $h=4$、$b=2$ 的情形。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明，作为标准转移矩阵方法（Stanley，《Enumerative Combinatorics》第 1 卷，定理 4.7.2）的一个实例。",
+     "contribution": "计数是分块上三角转移矩阵幂的元素，其 $b+1$ 个对角块均为 $B_0$，故行列式为 $\\det(I-xB_0)^{b+1}$；轨道较小的常数数组另作修正。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A general structural statement via the standard transfer-matrix theorem; no large computation.",
+     "zh": "借助标准转移矩阵定理的一般结构性结论，无需大量计算。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For every h ≥ 1 and b ≥ 0, the Lean states that Σ_{k≥1} stripCount h k b x^k times det(1 - X·B_0)^{b+1} equals a polynomial, with B_0 = orbitBlock h 0 indexed by the normalized height-h words. Since det(I - xB_0) has constant term 1, this is equivalent to 'rational with a denominator dividing det(I - xB_0)^{b+1}'. The height-h B_0 uses the cost b(p,q) and the orbit encoding of κ, as the paper prescribes when it says the construction applies verbatim with height h. The dimension (3^h+3)/6 is only a descriptive remark. A sanity check at h=1, b=0 is consistent: B_0 = (2), and the constant-array correction is polynomial."
+   },
+   "provenance": {
+    "whole_key": "ac7b7e761ef7240a092a49836a551e65410bef20a3d93c5eeabb343f2c8f3c73",
+    "child_key": "e46a8d3e04befc4f5f5125d51f290c4f2bcf3e370af531fa846fcb2d8e87092b",
+    "whole_proposal_sha256": "4eab8266c3102e67a401773f890e27cb3d2647419fe482d27ba5a988614acd5b",
+    "whole_audit_sha256": "9ec76d2bccce5b7287e9419bf864540600b9b22765277c4a28b20e839a5a3cf2",
+    "proposal_sha256": "1df6fcfbe8ab3179e7c7dd02aea92a43af89bfcacede865fc1721f8013c6a89a",
+    "audit_sha256": "5d71fdbc478a914fd4a29cc38c9cf9cbac0a379389199eba29fa50c4e4fc3b31"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

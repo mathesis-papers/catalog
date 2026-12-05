@@ -1,0 +1,787 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "mertens-range-two-stable-matching",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24486340-mertens-s-range-two-stable-matching-conjecture-and-fully-supported",
+  "revision": "54eac8be8e9c1fae30b6baf7c3cf0fe60e25f908",
+  "tree": "1115e0498efcd107ebea4defa6bea0d8ac209b1f"
+ },
+ "archive_sha256": "7749ed2eaceccab2a57359ac71ece73a7a287a2b064edde29ff04793cdc82d4a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24486340\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24486341\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 20125, \"sha256\": \"7749ed2eaceccab2a57359ac71ece73a7a287a2b064edde29ff04793cdc82d4a\", \"url\": \"/api/v1/collected-papers/mertens-range-two-stable-matching/files/source?version=3\"}, \"work\": \"mertens-range-two-stable-matching\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-dab13c6f015638cd652abf98",
+   "candidate": "c1",
+   "claims": [
+    "s1",
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 3851..4000 sha256 e9a22cffab90478f63ade078eaa741eb7c02ad3de5d9ad3edd04b3fda70d7fa6; quote_2: bytes 4033..4102 sha256 6de5f13d8bec6501ff5317c7c4c96642f50e30d3a4f708fd101d468570cfa982; quote_3: bytes 4136..4227 sha256 29133f783509ccfbf60cce79fd7fa820acd86a1b95b3250c3b4ab83497bda425; quote_4: bytes 12182..12288 sha256 591f1352ada407848d712ebe187fdc6def5ce13dc54dd4bf94c15bdc19ad2ca0"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1: vertex $i$ is joined to $i\\pm1, i\\pm2$). Index `k.rev` is the\nopposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\n/-- Stable partial matching on the range-two cycle $\\mathbb Z/N\\mathbb Z$, encoded by\ndisplacements: `d i = some k` means $i$ is matched to $i + $ `R2off k`, `none` means\nsingle. Reciprocity, and no blocking edge: no edge $\\{i, i+\\mathrm{off}_k\\}$ whose\nendpoints both strictly prefer each other to their assignments. -/\ndef R2Stable (N : ℕ) (P : ZMod N → Equiv.Perm (Fin 4)) (d : ZMod N → Option (Fin 4)) : Prop :=\n  (∀ i : ZMod N, ∀ k : Fin 4, d i = some k → d (i + ((R2off k : ℤ) : ZMod N)) = some k.rev) ∧\n  (∀ i : ZMod N, ∀ k : Fin 4,\n      ¬ ((P i k : ℕ) < R2rank (P i) (d i) ∧\n        (P (i + ((R2off k : ℤ) : ZMod N)) k.rev : ℕ) <\n          R2rank (P (i + ((R2off k : ℤ) : ZMod N))) (d (i + ((R2off k : ℤ) : ZMod N)))))\n\n/-- $A_N$: number of profiles with at least one stable partial matching. -/\nnoncomputable def R2A (N : ℕ) : ℕ :=\n  Nat.card {P : ZMod N → Equiv.Perm (Fin 4) // ∃ d, R2Stable N P d}\n\n/-- $p_N = A_N / 24^N$. -/\nnoncomputable def R2p (N : ℕ) : ℝ := (R2A N : ℝ) / 24 ^ N\n\ndef wishpool_target_prop : Prop :=\n  ∃ lam : ℝ, 6 ≤ lam ∧ lam ≤ (13808 : ℝ) ^ ((1 : ℝ) / 3) ∧ (13808 : ℝ) ^ ((1 : ℝ) / 3) < 24 ∧\n    (∀ N : ℕ, 7 ≤ N →\n      lam ^ (-6 : ℤ) * (lam / 24) ^ N ≤ R2p N ∧ R2p N ≤ (R2b 6 : ℝ) * (lam / 24) ^ N) ∧\n    (1 ≤ R2b 6 ∧ R2b 6 ≤ 24 ^ 6) ∧\n    (1 / 4 ≤ lam / 24 ∧ lam / 24 ≤ (1 - 1 / 864 : ℝ) ^ ((1 : ℝ) / 3) ∧\n      (1 - 1 / 864 : ℝ) ^ ((1 : ℝ) / 3) < 1) ∧\n    Tendsto (fun N : ℕ => R2p N ^ ((1 : ℝ) / N)) atTop (𝓝 (lam / 24)) ∧\n    (∃ c C : ℝ, 0 < c ∧ 0 < C ∧\n      ∀ N : ℕ, 5 ≤ N → c * (lam / 24) ^ N ≤ R2p N ∧ R2p N ≤ C * (lam / 24) ^ N)\n",
+   "target_sha256": "343d532060f7f2803c9c247660859fa16b615b1227676113912c822833ce24f2",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "343d532060f7f2803c9c247660859fa16b615b1227676113912c822833ce24f2",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:31:55.511389948Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Range-two cycle: for $N\\ge5$, vertex set $\\mathbb Z/N\\mathbb Z$, vertex $i$ joined to $i\\pm1,i\\pm2$ (four distinct neighbors). A profile assigns to each vertex a strict ranking of its four neighbors (24 choices; $24^N$ profiles). A partial matching is stable when no edge outside it has both endpoints strictly preferring each other to their assignments, every neighbor being preferable to being single. $A_N$ = number of profiles admitting at least one stable partial matching; $p_N=A_N/24^N$. Open model: a ranking word of length $m$ assigns to each $i\\in\\{0,\\dots,m-1\\}$ a bijection $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$ (smaller preferred), $r_i(0)=4$; a certificate is $d:I_m\\to\\{-2,\\dots,2\\}$ with (1) reciprocity for internal targets, (2) targets $i+d_i$ ($d_i\\ne0$) distinct integers, including exterior targets, (3) for $i<j\\le i+2$: $d_i=j-i$ or $r_i(d_i)<r_i(j-i)$ or $r_j(d_j)<r_j(i-j)$. $b_m$ = number of words admitting a certificate.",
+     "domains": "$\\lambda,q\\in\\mathbb R$; $N\\in\\mathbb N$; $c_*,C_*\\in\\mathbb R$.",
+     "quantifiers": "There exists $\\lambda$ such that [bounds on $\\lambda$] and for all $N\\ge7$ the two-sided bound with $q=\\lambda/24$ holds, together with the stated bounds on $q$, $b_6$, the limit, and there exist $c_*,C_*>0$ with $c_*q^N\\le p_N\\le C_*q^N$ for all $N\\ge5$ (same $q$).",
+     "assumptions": "None beyond the model (uniform independent rankings, singles allowed, each profile counted once).",
+     "conclusions": "$6\\le\\lambda\\le13808^{1/3}<24$; for every $N\\ge7$, $\\lambda^{-6}q^N\\le p_N\\le b_6q^N$; $1\\le b_6\\le24^6$; $1/4\\le q\\le(1-1/864)^{1/3}<1$; $p_N^{1/N}\\to q$; and positive $c_*,C_*$ with $c_*q^N\\le p_N\\le C_*q^N$ for all $N\\ge5$.",
+     "boundaries": "Cycle sizes $N=5,6$ are covered only by the constants $c_*,C_*$ (Corollary cor:prefix); the explicit constants are for $N\\ge7$. $N<5$ is outside the model (neighbors not distinct).",
+     "nonvacuity": "No hypotheses; the statement is a nontrivial existence claim. The source checker gives $b_0..b_3=1,24,576,13808$ and $p_5=4075/6912$ (cited), so $p_N$ is neither identically 0 nor 1.",
+     "why_useful": "Proves Mertens's Conjecture 3 ($p_N=\\Theta(q^N)$, $q<1$) for $d=1$, range $r=2$, with one base for both parities.",
+     "prerequisites": "Lemma lem:restriction ($6^m\\le b_m$, $b_{m+k}\\le b_mb_k$), Lemma lem:completion (six-site completion), Lemma lem:triangle ($b_3\\le13808$), Lemma lem:defect (Fekete-type growth with bounded defect); for $N=5,6$ explicit matchings giving $p_5\\ge4^{-4}$, $p_6\\ge4^{-6}$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Common exponential base for the range-two stable-matching probability",
+     "statement": "For $N\\ge5$ let the range-two cycle have vertex set $\\mathbb Z/N\\mathbb Z$ with $i$ adjacent to $i\\pm1,i\\pm2$. Each vertex independently and uniformly chooses a strict ranking of its four neighbours ($24^N$ profiles). A partial matching is stable if no edge outside it has both endpoints strictly preferring each other to their current assignment (any neighbour is preferred to being single). $A_N$ is the number of profiles admitting a stable partial matching, and $p_N=A_N/24^N$. Open words: a ranking word of length $m$ assigns to each site $i\\in\\{0,\\dots,m-1\\}$ a bijection $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$ (smaller = more preferred), with $r_i(0)=4$. A certificate is a map $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$ such that (1) if $d_i\\ne0$ and $j=i+d_i$ lies in the interval then $d_j=-d_i$; (2) the targets $i+d_i$ with $d_i\\ne0$ are pairwise distinct integers (exterior targets included); (3) for $i<j\\le i+2$ in the interval, $d_i=j-i$, or $r_i(d_i)<r_i(j-i)$, or $r_j(d_j)<r_j(i-j)$. $b_m$ is the number of words of length $m$ admitting a certificate. Claim: there is $\\lambda$ with $6\\le\\lambda\\le13808^{1/3}<24$ such that, with $q=\\lambda/24$, every $N\\ge7$ satisfies $\\lambda^{-6}q^N\\le p_N\\le b_6q^N$, where $1\\le b_6\\le24^6$. Moreover $\\tfrac14\\le q\\le(1-\\tfrac1{864})^{1/3}<1$ and $p_N^{1/N}\\to q$; and for the same $q$ there are constants $c_*,C_*>0$ with $c_*q^N\\le p_N\\le C_*q^N$ for all $N\\ge5$.",
+     "motivation": "Mertens's Conjecture 3 predicts that on periodic finite-range lattices the probability of a stable partial matching decays like $\\Theta(q^N)$ with $q<1$. The one-dimensional range-two cycle is the first case beyond range one, where no exponential decay occurs, and the parity of $N$ could a priori matter.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. It settles the one-dimensional range-two case of Conjecture 3 of S. Mertens (Random stable matchings, 2005); the triangle obstruction used is Mertens's exclusive odd-cycle obstruction.",
+     "contribution": "The proof counts certified open ranking words $b_m$, shows they are submultiplicative and, via a six-site completion, almost supermultiplicative, so $\\log b_m$ grows linearly with bounded defect. The cyclic count $A_N$ is sandwiched between $b_{N-6}$ and $b_N$, giving one base $q$ for both parities. The strict bound $q<1$ comes from the exclusive-triangle loss $b_3\\le13808<24^3$. The sizes $N=5,6$ are covered by explicit matchings giving the constants $c_*,C_*$."
+    },
+    "zh": {
+     "title": "范围二稳定匹配概率的统一指数底",
+     "statement": "设 $N\\ge5$，范围二圈的顶点集为 $\\mathbb Z/N\\mathbb Z$，$i$ 与 $i\\pm1,i\\pm2$ 相邻。每个顶点独立均匀地对其四个邻居选取严格排序（共 $24^N$ 个配置）。若不存在匹配之外的边使其两端都严格偏好对方胜过各自当前的配对对象（任何邻居都优于单身），则称该部分匹配稳定。$A_N$ 为存在稳定部分匹配的配置数，$p_N=A_N/24^N$。开放字：长度为 $m$ 的排序字为每个位置 $i\\in\\{0,\\dots,m-1\\}$ 指定一个双射 $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$（数值越小越被偏好），并约定 $r_i(0)=4$。证书是映射 $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$，满足：(1) 若 $d_i\\ne0$ 且 $j=i+d_i$ 在区间内，则 $d_j=-d_i$；(2) 满足 $d_i\\ne0$ 的目标 $i+d_i$ 两两不同（包含区间外的目标）；(3) 对区间内 $i<j\\le i+2$，有 $d_i=j-i$，或 $r_i(d_i)<r_i(j-i)$，或 $r_j(d_j)<r_j(i-j)$。$b_m$ 为存在证书的长度 $m$ 排序字的个数。命题：存在 $\\lambda$ 满足 $6\\le\\lambda\\le13808^{1/3}<24$，使得取 $q=\\lambda/24$ 后，对每个 $N\\ge7$ 有 $\\lambda^{-6}q^N\\le p_N\\le b_6q^N$，其中 $1\\le b_6\\le24^6$。此外 $\\tfrac14\\le q\\le(1-\\tfrac1{864})^{1/3}<1$，且 $p_N^{1/N}\\to q$；对同一个 $q$，存在常数 $c_*,C_*>0$，使得对所有 $N\\ge5$ 有 $c_*q^N\\le p_N\\le C_*q^N$。",
+     "motivation": "Mertens 的猜想 3 预测：在周期性有限范围格上，稳定部分匹配的概率按 $\\Theta(q^N)$ 衰减，且 $q<1$。一维范围二圈是范围一之后的第一个情形（范围一时不存在指数衰减），并且 $N$ 的奇偶性原则上可能有影响。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明。该结果解决了 S. Mertens（Random stable matchings, 2005）猜想 3 的一维范围二情形；所用的三角形障碍即 Mertens 的排他奇圈障碍。",
+     "contribution": "证明对带证书的开放排序字计数 $b_m$，证明其次乘性，并通过六点补全得到几乎超乘性，从而 $\\log b_m$ 以有界亏量线性增长。圈上的计数 $A_N$ 被夹在 $b_{N-6}$ 与 $b_N$ 之间，由此得到对两种奇偶性同一的底 $q$。严格的 $q<1$ 来自排他三角形的损失 $b_3\\le13808<24^3$。$N=5,6$ 由显式匹配处理，得到常数 $c_*,C_*$。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It is the paper's main theorem and relies on all the key lemmas.",
+     "zh": "这是本文的主定理，依赖所有关键引理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b7f6c63c6cdb113acb0840fb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-5b54a73f3abe65887da4c16e"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-202da621d78b83ed95a978bd"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ebb19cfba95d46ad17f60e0f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "R2off = ![-2,-1,1,2] with k.rev the opposite offset, Perm (Fin 4) as offset-to-rank bijection and R2rank none = 4 reproduce the source's r_i and r_i(0)=4; R2Stable (reciprocal displacement map plus no edge {i,i+off k} where both endpoints strictly prefer each other) is exactly the source's stable partial matching for N>=5, where the four offsets are distinct mod N, and R2A/R2p are the profile count and A_N/24^N. R2IsCert encodes the three certificate conditions literally on integer positions (exterior targets allowed, i<j<=i+2 as j=i+off k with off k>0). The conclusion lists every part of Theorem thm:main: 6<=lam<=13808^(1/3)<24; lam^(-6) q^N <= p_N <= b_6 q^N for all N>=7 with q=lam/24; 1<=b_6<=24^6; 1/4<=q<=(1-1/864)^(1/3)<1; and p_N^(1/N) -> q. It also includes Corollary cor:prefix (s6), positive c,C for N>=5 with the same q. Nothing is added or weakened."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "6a56777e96588a08a87abecca93b4ae180121b9997559d9e7a39848547f109af",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "e8ebda21ea550ab69fe1363978614bc6b174fd870ada72f9d052cd46e6290960",
+    "audit_sha256": "8a0a362168506eeac0d27e4e9fb23a49d011300c339ac3e872ee93e21fcaeb7d"
+   }
+  },
+  {
+   "id": "direct-b7f6c63c6cdb113acb0840fb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 4961..5022 sha256 9a7ce81bcada03612bec1bb8b4147751f5bad18a2e2edee29de52bbde2e51468"
+   },
+   "lean": "import Mathlib\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1). Index `k.rev` is the opposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\ndef wishpool_target_prop : Prop :=\n  ∀ m k : ℕ, 6 ^ m ≤ R2b m ∧ R2b (m + k) ≤ R2b m * R2b k\n",
+   "target_sha256": "48208da45f06dcda1dd21e221e97cfddbee72cd79bc56bb208ca5662e67a58cd",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "48208da45f06dcda1dd21e221e97cfddbee72cd79bc56bb208ca5662e67a58cd",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:14.032137063Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_m$ = number of ranking words of length $m$ (each letter a bijection $\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$) admitting a certificate $d:I_m\\to\\{-2,\\dots,2\\}$ satisfying: (1) if $d_i\\ne0$ and $j=i+d_i\\in I_m$ then $d_j=-d_i$; (2) targets $i+d_i$ with $d_i\\ne0$ are distinct integers, including exterior ones; (3) for $i<j\\le i+2$ in $I_m$, $d_i=j-i$ or $r_i(d_i)<r_i(j-i)$ or $r_j(d_j)<r_j(i-j)$, with $r_i(0)=4$.",
+     "domains": "$m,k\\in\\mathbb N$.",
+     "quantifiers": "For all $m,k\\ge0$.",
+     "assumptions": "None.",
+     "conclusions": "$6^m\\le b_m$ and $b_{m+k}\\le b_mb_k$.",
+     "boundaries": "$m=0$ or $k=0$ included; $b_0=1$ (empty word has empty certificate).",
+     "nonvacuity": "Unconditional; the checker gives $b_1=24$, $b_2=576$, $b_3=13808$.",
+     "why_useful": "Gives the subadditivity of $\\log b_m$ and the linear lower bound $h\\ge\\log 6$ used to define the growth rate.",
+     "prerequisites": "Only the certificate definition (restriction to intervals; alternating $\\pm1$ displacements put first)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Restriction: lower bound and submultiplicativity of open-word counts",
+     "statement": "A ranking word of length $m$ assigns to each site $i\\in\\{0,\\dots,m-1\\}$ a bijection $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$ (smaller = more preferred), with $r_i(0)=4$. A certificate is a map $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$ such that (1) if $d_i\\ne0$ and $j=i+d_i$ lies in the interval then $d_j=-d_i$; (2) the targets $i+d_i$ with $d_i\\ne0$ are pairwise distinct integers (exterior targets included); (3) for $i<j\\le i+2$ in the interval, $d_i=j-i$, or $r_i(d_i)<r_i(j-i)$, or $r_j(d_j)<r_j(i-j)$. $b_m$ is the number of words of length $m$ admitting a certificate (so $b_0=1$). Claim: for all $m,k\\ge0$, $6^m\\le b_m$ and $b_{m+k}\\le b_mb_k$.",
+     "motivation": "Subadditivity of $\\log b_m$ gives a well-defined exponential growth rate, and the linear lower bound keeps that rate at least $\\log 6$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Restricting a certified word to an initial or final interval gives a certified word, which yields submultiplicativity. The lower bound comes from certificates in which alternating $\\pm1$ displacements are put first, giving $6^m$ certified words."
+    },
+    "zh": {
+     "title": "限制引理：开放字计数的下界与次乘性",
+     "statement": "长度为 $m$ 的排序字为每个位置 $i\\in\\{0,\\dots,m-1\\}$ 指定一个双射 $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$（数值越小越被偏好），并约定 $r_i(0)=4$。证书是映射 $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$，满足：(1) 若 $d_i\\ne0$ 且 $j=i+d_i$ 在区间内，则 $d_j=-d_i$；(2) 满足 $d_i\\ne0$ 的目标 $i+d_i$ 两两不同（包含区间外的目标）；(3) 对区间内 $i<j\\le i+2$，有 $d_i=j-i$，或 $r_i(d_i)<r_i(j-i)$，或 $r_j(d_j)<r_j(i-j)$。$b_m$ 为存在证书的长度 $m$ 排序字的个数（故 $b_0=1$）。命题：对所有 $m,k\\ge0$，$6^m\\le b_m$ 且 $b_{m+k}\\le b_mb_k$。",
+     "motivation": "$\\log b_m$ 的次可加性给出良定义的指数增长率，线性下界保证该增长率至少为 $\\log 6$。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明。",
+     "contribution": "把带证书的字限制到前段或后段区间仍是带证书的字，由此得到次乘性。下界来自把交错的 $\\pm1$ 位移放在前面的证书，它们给出 $6^m$ 个带证书的字。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A clean combinatorial inequality about finite words, but it requires first digesting the certificate definition.",
+     "zh": "这是关于有限字的干净的组合不等式，但需要先理解证书的定义。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The statement `∀ m k : ℕ, 6 ^ m ≤ R2b m ∧ R2b (m + k) ≤ R2b m * R2b k` is exactly Lemma lem:restriction for m,k>=0. R2b counts words Fin m -> Perm (Fin 4) that admit a certificate under the faithful R2IsCert, and R2b 0 = 1 as in the source. The statement stays in ℕ, so there are no subtraction or division pitfalls."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "22ea83c1ae3486c0282d09b86c325b96e7618db3c64e27b57599ad72c1bf7f1b",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "82f768d0b2e5dcdf4cd925b37567ed499a0df4101d3b247f4f72389f704f4090",
+    "audit_sha256": "998a421ba2e94d4f44f586acd353b0b6a246c38f2b3d4cb58c33d8549c30feb3"
+   }
+  },
+  {
+   "id": "direct-5b54a73f3abe65887da4c16e",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 5839..5992 sha256 a16b63e82dfb06343e768c922b79adb3f202e92709cab116af2ac22dbf4c2f16"
+   },
+   "lean": "import Mathlib\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1: vertex $i$ is joined to $i\\pm1, i\\pm2$). Index `k.rev` is the\nopposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\n/-- Stable partial matching on the range-two cycle $\\mathbb Z/N\\mathbb Z$, encoded by\ndisplacements: `d i = some k` means $i$ is matched to $i + $ `R2off k`, `none` means\nsingle. Reciprocity, and no blocking edge: no edge $\\{i, i+\\mathrm{off}_k\\}$ whose\nendpoints both strictly prefer each other to their assignments. -/\ndef R2Stable (N : ℕ) (P : ZMod N → Equiv.Perm (Fin 4)) (d : ZMod N → Option (Fin 4)) : Prop :=\n  (∀ i : ZMod N, ∀ k : Fin 4, d i = some k → d (i + ((R2off k : ℤ) : ZMod N)) = some k.rev) ∧\n  (∀ i : ZMod N, ∀ k : Fin 4,\n      ¬ ((P i k : ℕ) < R2rank (P i) (d i) ∧\n        (P (i + ((R2off k : ℤ) : ZMod N)) k.rev : ℕ) <\n          R2rank (P (i + ((R2off k : ℤ) : ZMod N))) (d (i + ((R2off k : ℤ) : ZMod N)))))\n\n/-- $A_N$: number of profiles with at least one stable partial matching. -/\nnoncomputable def R2A (N : ℕ) : ℕ :=\n  Nat.card {P : ZMod N → Equiv.Perm (Fin 4) // ∃ d, R2Stable N P d}\n\ndef wishpool_target_prop : Prop :=\n  (∀ m k : ℕ, 1 ≤ m → 1 ≤ k → R2b m * R2b k ≤ R2b (m + k + 6) ∧ R2b m ≤ R2A (m + 6)) ∧\n  (∀ N : ℕ, 5 ≤ N → R2A N ≤ R2b N)\n",
+   "target_sha256": "ba76cebae63e0b592b42a5ea34054654827069f58361b9624169a0ca9aeb0e0b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ba76cebae63e0b592b42a5ea34054654827069f58361b9624169a0ca9aeb0e0b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:23.524139991Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_m$ as in c2 (certified open ranking words). $A_N$: number of ranking profiles on the range-two cycle $\\mathbb Z/N\\mathbb Z$ ($i$ adjacent to $i\\pm1,i\\pm2$) admitting at least one stable partial matching (singles allowed, every neighbor preferable to being single, no blocking edge).",
+     "domains": "$m,k,N\\in\\mathbb N$.",
+     "quantifiers": "For all $m,k\\ge1$: $b_mb_k\\le b_{m+k+6}$ and $b_m\\le A_{m+6}$; for all $N\\ge5$: $A_N\\le b_N$.",
+     "assumptions": "$m,k\\ge1$; $N\\ge5$.",
+     "conclusions": "$b_mb_k\\le b_{m+k+6}$, $b_m\\le A_{m+6}$, $A_N\\le b_N$.",
+     "boundaries": "$m=1,2$ are explicitly included in the second inequality (source: 'even when $m=1$ or $m=2$'); $N=5$ is included in the last.",
+     "nonvacuity": "Hypotheses are satisfiable for every $m,k\\ge1$, $N\\ge5$; quantities are nonzero (e.g. $b_1=24$).",
+     "why_useful": "Together with c2 gives $f_m+f_k\\le f_{m+k}+\\log b_6$ for $f=\\log b$ and the sandwich $b_{N-6}\\le A_N\\le b_N$ that transfers open-word growth to the cyclic probability.",
+     "prerequisites": "Buffer layout: free sites of a six-site gap can be paired with at most one central single; certificate definition."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Six-site completion: almost-supermultiplicativity and cyclic sandwich",
+     "statement": "Let $b_m$ be the number of certified ranking words of length $m$ (a ranking word assigns to each site a bijection $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$ with $r_i(0)=4$; a certificate $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$ satisfies (1) reciprocity $d_{i+d_i}=-d_i$ for internal targets, (2) distinct targets $i+d_i$ for $d_i\\ne0$, exterior ones included, (3) for $i<j\\le i+2$: $d_i=j-i$ or $r_i(d_i)<r_i(j-i)$ or $r_j(d_j)<r_j(i-j)$). Let $A_N$ ($N\\ge5$) be the number of ranking profiles on the range-two cycle $\\mathbb Z/N\\mathbb Z$ ($i\\sim i\\pm1,i\\pm2$) admitting a stable partial matching (singles allowed, any neighbour preferred to being single, no blocking edge). Claim: for all $m,k\\ge1$, $b_mb_k\\le b_{m+k+6}$ and $b_m\\le A_{m+6}$ (including $m=1,2$); and for all $N\\ge5$, $A_N\\le b_N$.",
+     "motivation": "Together with submultiplicativity this gives $\\log b_m+\\log b_k\\le\\log b_{m+k}+\\log b_6$ and the sandwich $b_{N-6}\\le A_N\\le b_N$, transferring the growth of open words to the cyclic probability.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "A six-site gap is filled by a fixed buffer layout in which the free sites are paired up with at most one central single. This allows two certified words to be concatenated, or a word to be closed into a cycle, without creating blocking edges, giving injections of pairs of words into longer words and of words into cyclic profiles. Conversely, a stable matching on the cycle yields a certificate, so $A_N\\le b_N$."
+    },
+    "zh": {
+     "title": "六点补全：几乎超乘性与圈的夹逼",
+     "statement": "设 $b_m$ 为长度 $m$ 的带证书排序字的个数（排序字为每个位置指定双射 $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$，约定 $r_i(0)=4$；证书 $d:\\{0,\\dots,m-1\\}\\to\\{-2,\\dots,2\\}$ 满足：(1) 对区间内目标有互反性 $d_{i+d_i}=-d_i$；(2) 满足 $d_i\\ne0$ 的目标 $i+d_i$ 两两不同（含区间外目标）；(3) 对 $i<j\\le i+2$：$d_i=j-i$，或 $r_i(d_i)<r_i(j-i)$，或 $r_j(d_j)<r_j(i-j)$）。设 $A_N$（$N\\ge5$）为范围二圈 $\\mathbb Z/N\\mathbb Z$（$i\\sim i\\pm1,i\\pm2$）上存在稳定部分匹配的排序配置数（允许单身，任何邻居优于单身，无阻塞边）。命题：对所有 $m,k\\ge1$，$b_mb_k\\le b_{m+k+6}$ 且 $b_m\\le A_{m+6}$（包括 $m=1,2$）；对所有 $N\\ge5$，$A_N\\le b_N$。",
+     "motivation": "结合次乘性可得 $\\log b_m+\\log b_k\\le\\log b_{m+k}+\\log b_6$ 以及夹逼 $b_{N-6}\\le A_N\\le b_N$，从而把开放字的增长转移到圈上的概率。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明。",
+     "contribution": "六个位置的空隙用固定的缓冲布局填充，其中自由位置两两配对，至多留下一个中心单身点。这使两个带证书的字可以拼接，或把一个字封闭成圈，而不产生阻塞边，从而给出由字对到更长字、由字到圈上配置的单射。反之，圈上的稳定匹配给出证书，故 $A_N\\le b_N$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The core structural step of the proof; it needs a careful case analysis of the buffer layout.",
+     "zh": "这是证明的核心结构性步骤，需要对缓冲布局做细致的情形分析。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement asserts b_m b_k <= b_{m+k+6} and b_m <= A_{m+6} for m,k>=1, and A_N <= b_N for N>=5, matching the source's hypotheses. The second inequality sits under a joint binder with k, but k=1 always exists, so this is equivalent to the source's form for every m>=1. The source explicitly includes the boundary cases m=1,2, and N=5 is included."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "e0ada380c88863c820fde64a4e50797e5427da05ec60b183ef3ca4131dceaf9f",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "2e2cffcca17fb82817a176010cf0be3fa33231af673f9dae805d31adf4f8c021",
+    "audit_sha256": "06fbf7eb86b07a930b4f063345fca91a6dcaaa52176d3d3329177256d04739ca"
+   }
+  },
+  {
+   "id": "direct-202da621d78b83ed95a978bd",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 9559..9582 sha256 f5ba7bb1672abc6a5c79ffc549111c0c5d361d9bc4d057ba67b28526fb225f7f"
+   },
+   "lean": "import Mathlib\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1). Index `k.rev` is the opposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\ndef wishpool_target_prop : Prop :=\n  R2b 3 ≤ 13808\n",
+   "target_sha256": "7457940739794291c0a0c4c5f544075cf343d8103b59fb424cb019759dedc94d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7457940739794291c0a0c4c5f544075cf343d8103b59fb424cb019759dedc94d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:32.373779411Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_3$: number of ranking words of length 3 admitting a certificate (definition as in c2).",
+     "domains": "Natural numbers.",
+     "quantifiers": "None (closed numerical statement).",
+     "assumptions": "None.",
+     "conclusions": "$b_3\\le 24^3-16=13808$.",
+     "boundaries": "The checker reports equality $b_3=13808$; only the upper bound is claimed.",
+     "nonvacuity": "Not vacuous: $b_3$ is a genuine count among $24^3=13824$ words; the 16 exclusive-triangle words are those excluded.",
+     "why_useful": "Gives the strict loss $3h\\le\\log13808<3\\log24$, hence $q<1$.",
+     "prerequisites": "Mertens's exclusive odd-cycle obstruction (Section 2, eq. (14) of Mertens 2005)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exclusive-triangle bound on length-3 open words",
+     "statement": "Let $b_3$ be the number of ranking words of length 3 (each site $i\\in\\{0,1,2\\}$ carries a bijection $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$, $r_i(0)=4$) admitting a certificate $d:\\{0,1,2\\}\\to\\{-2,\\dots,2\\}$, where a certificate satisfies (1) $d_{i+d_i}=-d_i$ whenever $d_i\\ne0$ and $i+d_i\\in\\{0,1,2\\}$; (2) the targets $i+d_i$ with $d_i\\ne0$ are pairwise distinct integers (exterior included); (3) for $i<j\\le i+2$: $d_i=j-i$ or $r_i(d_i)<r_i(j-i)$ or $r_j(d_j)<r_j(i-j)$. Claim: $b_3\\le24^3-16=13808$.",
+     "motivation": "The strict loss $b_3<24^3$ forces the growth rate below $\\log 24$, hence $q<1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang; the obstruction is Mertens's exclusive odd cycle (Mertens 2005, eq. (14)).",
+     "contribution": "Of the $24^3=13824$ words of length 3, 16 form an exclusive triangle (in one of two cyclic orientations each site ranks its predecessor first and its successor second) and admit no certificate. The note's checker reports that equality holds, but only the upper bound is claimed."
+    },
+    "zh": {
+     "title": "长度 3 开放字的排他三角形上界",
+     "statement": "设 $b_3$ 为长度 3 的排序字（每个位置 $i\\in\\{0,1,2\\}$ 带有双射 $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$，$r_i(0)=4$）中存在证书 $d:\\{0,1,2\\}\\to\\{-2,\\dots,2\\}$ 的个数，证书满足：(1) 若 $d_i\\ne0$ 且 $i+d_i\\in\\{0,1,2\\}$，则 $d_{i+d_i}=-d_i$；(2) 满足 $d_i\\ne0$ 的目标 $i+d_i$ 两两不同（含区间外）；(3) 对 $i<j\\le i+2$：$d_i=j-i$，或 $r_i(d_i)<r_i(j-i)$，或 $r_j(d_j)<r_j(i-j)$。命题：$b_3\\le24^3-16=13808$。",
+     "motivation": "严格不等式 $b_3<24^3$ 迫使增长率低于 $\\log 24$，从而 $q<1$。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明；所用障碍即 Mertens 的排他奇圈（Mertens 2005，式 (14)）。",
+     "contribution": "在长度为 3 的 $24^3=13824$ 个字中，有 16 个构成排他三角形（在两种循环方向之一下，每个位置把前驱排第一、后继排第二），它们不存在证书。文中的检验程序报告等号成立，但文中只主张上界。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A closed finite statement about words of length 3, easy to check and the best entry point.",
+     "zh": "这是关于长度 3 的字的封闭有限命题，容易验证，是最佳切入点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`R2b 3 ≤ 13808` is Lemma lem:triangle, with 24^3-16 written as its value, which avoids truncated subtraction. The definition of b_3 is the faithful certificate count shared with c1 and c2."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "9c9a5cb5600df5295e3e42d3e7a1f9bab18611a5d7db235da5cddb599b1e1dc1",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "93c2e4fe71aa92b9a4ae651fe1a0a5b9a939851e808b85492dc8676807ef9c02",
+    "audit_sha256": "b5298fe62c9155c932238e90378c50c76810dc5750d637056bdf124fa96bef8b"
+   }
+  },
+  {
+   "id": "direct-ebb19cfba95d46ad17f60e0f",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 10592..10762 sha256 c10372c3f53fc1e3b05c0d73336143b2b865f0d7543db5c3cc33453626180c9d"
+   },
+   "lean": "import Mathlib\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1). Index `k.rev` is the opposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\ndef wishpool_target_prop : Prop :=\n  ∃ h : ℝ, Real.log 6 ≤ h ∧ h < Real.log 24 ∧\n    (∀ m : ℕ, h * m ≤ Real.log (R2b m) ∧ Real.log (R2b m) ≤ h * m + Real.log (R2b 6)) ∧\n    3 * h ≤ Real.log 13808\n",
+   "target_sha256": "abf37d001b16d5bab65948528c005ab26f0ca4ffafbf33e7e41f2e76418592f1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "abf37d001b16d5bab65948528c005ab26f0ca4ffafbf33e7e41f2e76418592f1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:41.209037817Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_m$ as in c2; $\\log$ is the natural logarithm.",
+     "domains": "$h\\in\\mathbb R$, $m\\in\\mathbb N$.",
+     "quantifiers": "There exists $h$ such that for all $m\\ge0$ the bounds hold, and $3h\\le\\log13808$.",
+     "assumptions": "None.",
+     "conclusions": "$\\log6\\le h<\\log24$; $hm\\le\\log b_m\\le hm+\\log b_6$ for every $m\\ge0$; $3h\\le\\log 13808$.",
+     "boundaries": "$m=0$ included ($b_0=1$, $\\log b_0=0$).",
+     "nonvacuity": "Existential, unconditional; $b_m\\ge6^m>0$ so all logarithms are of positive numbers.",
+     "why_useful": "Exponentiated it gives $\\lambda^m\\le b_m\\le b_6\\lambda^m$ with $\\lambda=e^h$, the key input to the main theorem and the enclosures.",
+     "prerequisites": "c2, c3, c4; Fekete-type argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Growth rate of certified words with bounded logarithmic defect",
+     "statement": "Let $b_m$ be the number of certified ranking words of length $m$ (as in the open model: letters are bijections $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$ with $r_i(0)=4$, and a certificate $d_i\\in\\{-2,\\dots,2\\}$ satisfies reciprocity for internal targets, distinctness of nonzero targets $i+d_i$ including exterior ones, and the no-blocking condition $d_i=j-i$ or $r_i(d_i)<r_i(j-i)$ or $r_j(d_j)<r_j(i-j)$ for $i<j\\le i+2$). Claim: there is $h$ with $\\log 6\\le h<\\log 24$ such that for every $m\\ge0$, $hm\\le\\log b_m\\le hm+\\log b_6$, and moreover $3h\\le\\log 13808$ (natural logarithm).",
+     "motivation": "Exponentiating gives $\\lambda^m\\le b_m\\le b_6\\lambda^m$ with $\\lambda=e^h$, the key input for the main theorem and for the enclosures of $q$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "Submultiplicativity and the lower bound $6^m\\le b_m$ together with the six-site completion give $f_m+f_k\\le f_{m+k}+\\log b_6$ for $f_m=\\log b_m$. A Fekete-type argument with bounded defect then gives $h$ and the two-sided bound. The estimate $b_3\\le13808$ gives $3h\\le\\log13808<3\\log24$."
+    },
+    "zh": {
+     "title": "带证书字的增长率与有界对数亏量",
+     "statement": "设 $b_m$ 为长度 $m$ 的带证书排序字的个数（开放模型：字母为双射 $r_i:\\{-2,-1,1,2\\}\\to\\{0,1,2,3\\}$，$r_i(0)=4$；证书 $d_i\\in\\{-2,\\dots,2\\}$ 满足区间内目标的互反性、非零目标 $i+d_i$（含区间外）两两不同，以及对 $i<j\\le i+2$ 的无阻塞条件：$d_i=j-i$，或 $r_i(d_i)<r_i(j-i)$，或 $r_j(d_j)<r_j(i-j)$）。命题：存在 $h$ 满足 $\\log 6\\le h<\\log 24$，使得对每个 $m\\ge0$ 有 $hm\\le\\log b_m\\le hm+\\log b_6$，并且 $3h\\le\\log 13808$（自然对数）。",
+     "motivation": "取指数得 $\\lambda^m\\le b_m\\le b_6\\lambda^m$，其中 $\\lambda=e^h$，这是主定理及 $q$ 的区间估计的关键输入。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明。",
+     "contribution": "次乘性与下界 $6^m\\le b_m$ 结合六点补全，对 $f_m=\\log b_m$ 给出 $f_m+f_k\\le f_{m+k}+\\log b_6$。带有界亏量的 Fekete 型论证随后给出 $h$ 及双侧估计。由 $b_3\\le13808$ 得 $3h\\le\\log13808<3\\log24$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A Fekete-type analytic argument built on c2–c4; moderate difficulty.",
+     "zh": "基于 c2–c4 的 Fekete 型分析论证，难度中等。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b7f6c63c6cdb113acb0840fb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-5b54a73f3abe65887da4c16e"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-202da621d78b83ed95a978bd"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement gives an h with log 6 <= h < log 24, hm <= log b_m <= hm + log b_6 for every m>=0 (m=0 included), and 3h <= log 13808, exactly as in Lemma lem:defect. The casts to ℝ are harmless because b_m >= 6^m > 0."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "e6091f8642a4506f1034315f212883d28193d683762ce88fb6da01aa36765a96",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "d2d062a81d5077d0d8b2a753fc70d233d6de49c9f6fc07ac72462e983a239f13",
+    "audit_sha256": "93ee97c81904ee9b6acfd2a27c4b65e6bc3852a15a2e6453dac1bd42f089df9b"
+   }
+  },
+  {
+   "id": "direct-7dbfa0dea988bb7c8140e867",
+   "candidate": "c6",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 13493..13759 sha256 01fa24a3b43aaf48269b4e7a941511b774fc7f719f72e8679acda8f058d2ecb6"
+   },
+   "lean": "import Mathlib\n\nopen Filter Topology\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1: vertex $i$ is joined to $i\\pm1, i\\pm2$). Index `k.rev` is the\nopposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`, displacement $0$) has rank $4$\n(source: \"Set $r_i(0)=4$\"). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Source §1, open model: a certificate for the ranking word `w` of length `m`\nis a displacement vector `d` (`none` = displacement 0, `some k` = displacement\n`R2off k`) satisfying conditions 1–3 of the source. -/\ndef R2IsCert (m : ℕ) (w : Fin m → Equiv.Perm (Fin 4)) (d : Fin m → Option (Fin 4)) : Prop :=\n  (∀ i j : Fin m, ∀ k : Fin 4, d i = some k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k → d j = some k.rev) ∧\n  (∀ i i' : Fin m, ∀ k k' : Fin 4, d i = some k → d i' = some k' →\n      ((i : ℕ) : ℤ) + R2off k = ((i' : ℕ) : ℤ) + R2off k' → i = i') ∧\n  (∀ i j : Fin m, ∀ k : Fin 4, 0 < R2off k →\n      ((j : ℕ) : ℤ) = ((i : ℕ) : ℤ) + R2off k →\n      d i = some k ∨ R2rank (w i) (d i) < (w i k : ℕ) ∨\n        R2rank (w j) (d j) < (w j k.rev : ℕ))\n\n/-- $b_m$: number of ranking words of length $m$ admitting a certificate. -/\nnoncomputable def R2b (m : ℕ) : ℕ :=\n  Nat.card {w : Fin m → Equiv.Perm (Fin 4) // ∃ d, R2IsCert m w d}\n\n/-- Stable partial matching on the range-two cycle $\\mathbb Z/N\\mathbb Z$, encoded by\ndisplacements: `d i = some k` means $i$ is matched to $i + $ `R2off k`, `none` means\nsingle. Reciprocity, and no blocking edge: no edge $\\{i, i+\\mathrm{off}_k\\}$ whose\nendpoints both strictly prefer each other to their assignments. -/\ndef R2Stable (N : ℕ) (P : ZMod N → Equiv.Perm (Fin 4)) (d : ZMod N → Option (Fin 4)) : Prop :=\n  (∀ i : ZMod N, ∀ k : Fin 4, d i = some k → d (i + ((R2off k : ℤ) : ZMod N)) = some k.rev) ∧\n  (∀ i : ZMod N, ∀ k : Fin 4,\n      ¬ ((P i k : ℕ) < R2rank (P i) (d i) ∧\n        (P (i + ((R2off k : ℤ) : ZMod N)) k.rev : ℕ) <\n          R2rank (P (i + ((R2off k : ℤ) : ZMod N))) (d (i + ((R2off k : ℤ) : ZMod N)))))\n\n/-- $A_N$: number of profiles with at least one stable partial matching. -/\nnoncomputable def R2A (N : ℕ) : ℕ :=\n  Nat.card {P : ZMod N → Equiv.Perm (Fin 4) // ∃ d, R2Stable N P d}\n\n/-- $p_N = A_N / 24^N$. -/\nnoncomputable def R2p (N : ℕ) : ℝ := (R2A N : ℝ) / 24 ^ N\n\ndef wishpool_target_prop : Prop :=\n  ∃ q : ℝ, Tendsto (fun N : ℕ => R2p N ^ ((1 : ℝ) / N)) atTop (𝓝 q) ∧\n    (∀ m : ℕ, 1 ≤ m →\n      ((R2b m : ℝ) / R2b 6) ^ ((1 : ℝ) / m) / 24 ≤ q ∧ q ≤ (R2b m : ℝ) ^ ((1 : ℝ) / m) / 24 ∧\n      Real.log ((R2b m : ℝ) ^ ((1 : ℝ) / m) / 24) -\n          Real.log (((R2b m : ℝ) / R2b 6) ^ ((1 : ℝ) / m) / 24) ≤ 6 * Real.log 24 / m) ∧\n    Tendsto (fun j : ℕ => R2p (2 * j) ^ ((1 : ℝ) / ((2 * j : ℕ) : ℝ))) atTop (𝓝 q) ∧\n    Tendsto (fun j : ℕ => R2p (2 * j + 1) ^ ((1 : ℝ) / ((2 * j + 1 : ℕ) : ℝ))) atTop (𝓝 q)\n",
+   "target_sha256": "ca4c556cbe28a92394e25e523baf84b8cb16289f420f11a482c8726283ac9f38",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ca4c556cbe28a92394e25e523baf84b8cb16289f420f11a482c8726283ac9f38",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:50.049379628Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$b_m$ as in c2; $p_N=A_N/24^N$ as in c1; $q$ is the base of Theorem thm:main, i.e. $q=\\lim_N p_N^{1/N}$.",
+     "domains": "$q\\in\\mathbb R$, $m,j\\in\\mathbb N$.",
+     "quantifiers": "There is $q$ with $p_N^{1/N}\\to q$ such that for all $m\\ge1$ the enclosure and log-gap bound hold, and both parity subsequences converge to $q$.",
+     "assumptions": "$m\\ge1$.",
+     "conclusions": "$(b_m/b_6)^{1/m}/24\\le q\\le b_m^{1/m}/24$; $\\log(b_m^{1/m}/24)-\\log((b_m/b_6)^{1/m}/24)\\le 6\\log24/m$; $p_{2j}^{1/(2j)}\\to q$ and $p_{2j+1}^{1/(2j+1)}\\to q$.",
+     "boundaries": "$m=0$ excluded. For $j=0$ the term $p_0^{1/0}$ is irrelevant to the limit.",
+     "nonvacuity": "Unconditional existence; the limit is unique so $q$ is the theorem's base.",
+     "why_useful": "Makes the base $q$ accessible through finite exact counts $b_m$, without a parity restriction; shows $q$ is computable.",
+     "prerequisites": "c5 and c1."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Effective enclosures of the base q and parity-free convergence",
+     "statement": "Let $p_N=A_N/24^N$ be the probability that uniform independent rankings on the range-two cycle $\\mathbb Z/N\\mathbb Z$ ($i\\sim i\\pm1,i\\pm2$, $N\\ge5$) admit a stable partial matching, let $b_m$ be the number of certified open ranking words of length $m$ (as in c2), and let $q=\\lim_N p_N^{1/N}$ be the base of c1. Claim: for every $m\\ge1$, $\\frac{(b_m/b_6)^{1/m}}{24}\\le q\\le\\frac{b_m^{1/m}}{24}$, and the logarithms of the two endpoints differ by at most $6\\log 24/m$. Moreover both $p_{2j}^{1/(2j)}$ and $p_{2j+1}^{1/(2j+1)}$ converge to $q$.",
+     "motivation": "It makes $q$ accessible from finite exact counts $b_m$ (so $q$ is a computable real) and shows no parity restriction is needed.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "From $\\lambda^m\\le b_m\\le b_6\\lambda^m$ one gets $(b_m/b_6)^{1/m}\\le\\lambda\\le b_m^{1/m}$; dividing by 24 gives the enclosure, whose width on a log scale is $\\frac1m\\log b_6\\le 6\\log24/m$. Convergence along both parities follows from the main theorem. Computability of $q$ is a remark in the paper, not part of the formal statement."
+    },
+    "zh": {
+     "title": "底 q 的有效区间估计与不分奇偶的收敛",
+     "statement": "设 $p_N=A_N/24^N$ 为范围二圈 $\\mathbb Z/N\\mathbb Z$（$i\\sim i\\pm1,i\\pm2$，$N\\ge5$）上均匀独立排序存在稳定部分匹配的概率，$b_m$ 为长度 $m$ 的带证书开放排序字的个数（同 c2），$q=\\lim_N p_N^{1/N}$ 为 c1 中的底。命题：对每个 $m\\ge1$，$\\frac{(b_m/b_6)^{1/m}}{24}\\le q\\le\\frac{b_m^{1/m}}{24}$，且两端点的对数之差至多为 $6\\log 24/m$。此外 $p_{2j}^{1/(2j)}$ 与 $p_{2j+1}^{1/(2j+1)}$ 都收敛到 $q$。",
+     "motivation": "它使 $q$ 可由有限的精确计数 $b_m$ 逼近（故 $q$ 是可计算实数），并表明无需限制奇偶性。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明。",
+     "contribution": "由 $\\lambda^m\\le b_m\\le b_6\\lambda^m$ 得 $(b_m/b_6)^{1/m}\\le\\lambda\\le b_m^{1/m}$，除以 24 即得区间估计，其对数宽度为 $\\frac1m\\log b_6\\le 6\\log24/m$。两种奇偶性下的收敛由主定理推出。$q$ 的可计算性是文中的评注，不属于形式化命题。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary once c1 and c5 are available.",
+     "zh": "在 c1 与 c5 之后是一个简短的推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-dab13c6f015638cd652abf98"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ebb19cfba95d46ad17f60e0f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The Lean statement identifies q as the limit of p_N^(1/N), which by Theorem thm:main (c1) is the theorem's q. It states the two enclosures (b_m/b_6)^(1/m)/24 <= q <= b_m^(1/m)/24 for m>=1 and the log-gap bound 6 log 24 / m. It also states convergence along both parity subsequences 2j and 2j+1. Apart from the informal computability remark, nothing in Corollary cor:enclosures is changed."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "2a1b2b8004eaf2ce143f94a7cdcf78b7f8a45aff494e792fa2d1ca80173e7751",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "79a18f39fd8bdb7fc394efb7e8085ef64d673a6f798c4b3bb261616231310844",
+    "audit_sha256": "598e724c108d4928305b52fdecb0e0432cd562a18560b38df2fae07974836398"
+   }
+  },
+  {
+   "id": "direct-e97a3d40c44da7865dd13514",
+   "candidate": "c7",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 14166..14802 sha256 488c35bddeac212c8c0829ff4fbe503655bec64cafc5acb0f74459857fba9a3e"
+   },
+   "lean": "import Mathlib\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$, indexed by `Fin 4`\n(source §1: vertex $i$ is joined to $i\\pm1, i\\pm2$). Index `k.rev` is the\nopposite offset: `R2off k.rev = - R2off k`. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment under a ranking `r` (offset index ↦ rank in `{0,1,2,3}`,\nsmaller preferred); being single (`none`) has rank $4$, i.e. every neighbor is\npreferable to being single (source §1). -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Stable partial matching on the range-two cycle $\\mathbb Z/N\\mathbb Z$, encoded by\ndisplacements: `d i = some k` means $i$ is matched to $i + $ `R2off k`, `none` means\nsingle. Reciprocity, and no blocking edge: no edge $\\{i, i+\\mathrm{off}_k\\}$ whose\nendpoints both strictly prefer each other to their assignments. -/\ndef R2Stable (N : ℕ) (P : ZMod N → Equiv.Perm (Fin 4)) (d : ZMod N → Option (Fin 4)) : Prop :=\n  (∀ i : ZMod N, ∀ k : Fin 4, d i = some k → d (i + ((R2off k : ℤ) : ZMod N)) = some k.rev) ∧\n  (∀ i : ZMod N, ∀ k : Fin 4,\n      ¬ ((P i k : ℕ) < R2rank (P i) (d i) ∧\n        (P (i + ((R2off k : ℤ) : ZMod N)) k.rev : ℕ) <\n          R2rank (P (i + ((R2off k : ℤ) : ZMod N))) (d (i + ((R2off k : ℤ) : ZMod N)))))\n\n/-- $p_N(w)$: probability, under independent rankings with law `w` at every site,\nthat the profile on $\\mathbb Z/N\\mathbb Z$ admits a stable partial matching. -/\nnoncomputable def R2pw (N : ℕ) (w : Equiv.Perm (Fin 4) → ℝ) : ℝ :=\n  ∑ᶠ (P : ZMod N → Equiv.Perm (Fin 4)) (_ : ∃ d, R2Stable N P d), ∏ᶠ i : ZMod N, w (P i)\n\n/-- Exclusive triangle on three consecutive sites $0,1,2$ (source, proof of\nLemma `lem:triangle`): in a cyclic order of the triangle each vertex ranks its\npredecessor first and its successor second. First disjunct: cyclic order\n$0\\to1\\to2\\to0$; second: the reverse orientation. Offset indices:\n`0 ↦ -2, 1 ↦ -1, 2 ↦ +1, 3 ↦ +2`. -/\ndef R2ExclTri (r0 r1 r2 : Equiv.Perm (Fin 4)) : Bool :=\n  (r0 3 == 0 && r0 2 == 1 && r1 1 == 0 && r1 2 == 1 && r2 1 == 0 && r2 0 == 1) ||\n  (r0 2 == 0 && r0 3 == 1 && r1 2 == 0 && r1 1 == 1 && r2 0 == 0 && r2 1 == 1)\n\ndef wishpool_target_prop : Prop :=\n  ∀ w : Equiv.Perm (Fin 4) → ℝ, (∀ ρ, 0 < w ρ) → ∑ ρ, w ρ = 1 →\n    let α : ℝ := Finset.univ.inf' Finset.univ_nonempty w\n    -- probability of ranking offset +1 (index 2) first\n    let a : ℝ := ∑ ρ ∈ Finset.univ.filter (fun ρ : Equiv.Perm (Fin 4) => ρ 2 = 0), w ρ\n    -- probability of ranking offset -1 (index 1) first\n    let b : ℝ := ∑ ρ ∈ Finset.univ.filter (fun ρ : Equiv.Perm (Fin 4) => ρ 1 = 0), w ρ\n    let δ : ℝ := ∑ r0, ∑ r1, ∑ r2,\n      if R2ExclTri r0 r1 r2 then w r0 * w r1 * w r2 else 0\n    ∃ qw : ℝ, Real.sqrt (a * b) ≤ qw ∧ qw ≤ (1 - δ) ^ ((1 : ℝ) / 3) ∧\n      (1 - δ) ^ ((1 : ℝ) / 3) < 1 ∧\n      (∀ N : ℕ, 7 ≤ N →\n        α ^ 6 * qw ^ (-6 : ℤ) * qw ^ N ≤ R2pw N w ∧ R2pw N w ≤ α ^ (-6 : ℤ) * qw ^ N) ∧\n      (∃ c C : ℝ, 0 < c ∧ 0 < C ∧\n        ∀ N : ℕ, 5 ≤ N → c * qw ^ N ≤ R2pw N w ∧ R2pw N w ≤ C * qw ^ N)\n",
+   "target_sha256": "28b6acfd1e3ad9a9658f93c90a37f6baaaf4bcf5cc446df2bff140395adb1bd5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "28b6acfd1e3ad9a9658f93c90a37f6baaaf4bcf5cc446df2bff140395adb1bd5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:32:58.871262619Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Range-two cycle model as in c1, but rankings at each site are i.i.d. with law $w$ on the 24 rankings. $p_N(w)=\\sum_{P\\text{ solvable}}\\prod_i w(P_i)$. $\\alpha=\\min_\\rho w(\\rho)$; $a=\\sum_{\\rho:\\rho\\text{ ranks }+1\\text{ first}}w(\\rho)$, $b$ likewise for $-1$. Exclusive triangle on sites 0,1,2 (proof of Lemma lem:triangle): in a cyclic orientation of the triangle each vertex ranks its predecessor first and its successor second; $\\delta=\\sum$ of $w(\\rho_0)w(\\rho_1)w(\\rho_2)$ over triples forming either orientation.",
+     "domains": "$w$: function from the 24 rankings to $\\mathbb R$; $q_w,c,C\\in\\mathbb R$; $N\\in\\mathbb N$.",
+     "quantifiers": "For every positive probability law $w$, there exists $q_w$ such that the bounds on $q_w$ hold and for all $N\\ge7$ the two-sided estimate holds, and there exist $c,C>0$ with $cq_w^N\\le p_N(w)\\le Cq_w^N$ for all $N\\ge5$.",
+     "assumptions": "$w(\\rho)>0$ for all 24 rankings, $\\sum_\\rho w(\\rho)=1$; independence and identical law across sites (built into $p_N(w)$).",
+     "conclusions": "$\\sqrt{ab}\\le q_w\\le(1-\\delta)^{1/3}<1$; for $N\\ge7$, $\\alpha^6q_w^{-6}q_w^N\\le p_N(w)\\le\\alpha^{-6}q_w^N$; positive constants for $N\\ge5$.",
+     "boundaries": "Full support is essential: the source notes that support on rankings with $+1$ first and $-1$ second gives $p_{2j}=1$. $N=5,6$ only via constants.",
+     "nonvacuity": "The uniform law $w\\equiv1/24$ satisfies the hypotheses; the checker uses weights $1,\\dots,24$ normalized by 300.",
+     "why_useful": "Shows the common-base conclusion is not an artifact of uniformity: it holds for every fully supported i.i.d. law (a generalization not posed by Mertens).",
+     "prerequisites": "The weighted analogues of c2, c3 (restriction and six-site maps with weight factor $\\alpha^6$), the Fekete-type argument of c5, the explicit $N=5,6$ matchings of cor:prefix."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Common base for every fully supported i.i.d. ranking law",
+     "statement": "For $N\\ge5$ consider the range-two cycle on $\\mathbb Z/N\\mathbb Z$ ($i\\sim i\\pm1,i\\pm2$) where each vertex independently draws a ranking of its four neighbours from a common law $w$ on the 24 rankings, with $w(\\rho)>0$ for all $\\rho$ and $\\sum_\\rho w(\\rho)=1$. Let $p_N(w)=\\sum_{P\\text{ solvable}}\\prod_i w(P_i)$ be the probability of a stable partial matching (stability as in c1). Put $\\alpha=\\min_\\rho w(\\rho)$; let $a$ (resp. $b$) be the total weight of rankings with offset $+1$ (resp. $-1$) first; and let $\\delta$ be the probability that three consecutive sites form either orientation of an exclusive triangle (in an orientation each site ranks its predecessor first and its successor second). Claim: there is $q_w$ with $\\sqrt{ab}\\le q_w\\le(1-\\delta)^{1/3}<1$ such that for all $N\\ge7$, $\\alpha^6q_w^{-6}q_w^N\\le p_N(w)\\le\\alpha^{-6}q_w^N$; and there are constants $c,C>0$ with $cq_w^N\\le p_N(w)\\le Cq_w^N$ for all $N\\ge5$.",
+     "motivation": "It shows the common-base conclusion is not an artifact of uniform rankings: it holds for every i.i.d. law with full support. Full support is essential, since support only on rankings with $+1$ first and $-1$ second gives $p_{2j}=1$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang as an extension of the method used for Mertens's Conjecture 3 (a generalization not posed by Mertens).",
+     "contribution": "The same six-site completion argument is carried out with weights: the restriction and completion maps change probabilities by at most a factor $\\alpha^{\\pm6}$, giving weighted analogues of c2 and c3 and a Fekete-type growth argument as in c5. The explicit enclosure of $q_w$ involves the first-choice weights $a,b$ and the exclusive-triangle probability $\\delta$. The sizes $N=5,6$ are handled by explicit matchings."
+    },
+    "zh": {
+     "title": "任意全支撑独立同分布排序律的统一底",
+     "statement": "对 $N\\ge5$，考虑 $\\mathbb Z/N\\mathbb Z$ 上的范围二圈（$i\\sim i\\pm1,i\\pm2$），每个顶点独立地按同一分布 $w$ 从其四个邻居的 24 种排序中取一，且对所有 $\\rho$ 有 $w(\\rho)>0$，$\\sum_\\rho w(\\rho)=1$。令 $p_N(w)=\\sum_{P\\text{ 可解}}\\prod_i w(P_i)$ 为存在稳定部分匹配的概率（稳定性同 c1）。记 $\\alpha=\\min_\\rho w(\\rho)$；$a$（$b$）为偏移 $+1$（$-1$）排第一的排序的总权重；$\\delta$ 为连续三个位置构成排他三角形（任一方向，每个位置把前驱排第一、后继排第二）的概率。命题：存在 $q_w$ 满足 $\\sqrt{ab}\\le q_w\\le(1-\\delta)^{1/3}<1$，使得对所有 $N\\ge7$ 有 $\\alpha^6q_w^{-6}q_w^N\\le p_N(w)\\le\\alpha^{-6}q_w^N$；并且存在常数 $c,C>0$，使得对所有 $N\\ge5$ 有 $cq_w^N\\le p_N(w)\\le Cq_w^N$。",
+     "motivation": "这表明统一底的结论并非均匀排序所特有：对任何全支撑的独立同分布律都成立。全支撑是必要的：若只支持 $+1$ 排第一且 $-1$ 排第二的排序，则 $p_{2j}=1$。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明，是对 Mertens 猜想 3 所用方法的推广（该推广并非 Mertens 提出）。",
+     "contribution": "同一六点补全论证带权重地进行：限制与补全映射使概率至多改变 $\\alpha^{\\pm6}$ 倍，得到 c2、c3 的加权版本以及与 c5 类似的 Fekete 型增长论证。$q_w$ 的显式界涉及第一选择权重 $a,b$ 与排他三角形概率 $\\delta$。$N=5,6$ 由显式匹配处理。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It requires redoing the whole weighted version of the main argument, with extra bookkeeping of weights.",
+     "zh": "需要重做整个主论证的加权版本，并额外处理权重。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-b7f6c63c6cdb113acb0840fb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-5b54a73f3abe65887da4c16e"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-ebb19cfba95d46ad17f60e0f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The law w is required to be strictly positive on all 24 rankings and to sum to 1. R2pw is the product-weight sum over solvable profiles, and alpha = inf' w. a and b sum w over rankings with ρ 2 = 0 (offset +1 first) and ρ 1 = 0 (offset -1 first). R2ExclTri was checked site by site: for the orientation 0->1->2->0, site 0 ranks +2 then +1, site 1 ranks -1 then +1, and site 2 ranks -1 then -2. These are predecessor-first, successor-second rankings as in the proof of Lemma lem:triangle, and the reverse orientation swaps them, so delta sums over the 16 exclusive triples. The conclusion matches Corollary cor:weighted exactly: sqrt(ab) <= q_w <= (1-delta)^(1/3) < 1; for N>=7, alpha^6 q_w^-6 q_w^N <= p_N(w) <= alpha^-6 q_w^N; and positive constants for N>=5."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "313232dd7312cbe94a59e42215dd96607539b789db9ed5d453893e9dd8436825",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "b3e0dce8498e67ed6da6802d831e2bf5a338d4a009e3af5d3c3eeead2f9fbc7b",
+    "audit_sha256": "367773cc6296f5caa92e51b65756dd260437f15df10af27ad7f5128b70d4d7cc"
+   }
+  },
+  {
+   "id": "direct-0bfafb37d81a8e2360561443",
+   "candidate": "c8",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 16539..17129 sha256 d36ee7fa3c0a3c31ef97e1da93cb585637170068b38b1d725b40d659e042fede"
+   },
+   "lean": "import Mathlib\n\n/-- Ranking profile on a finite simple graph (source, Corollary `cor:packing`:\n\"independent uniform neighbor rankings\"): each vertex `v` has a strict ranking of\nits neighbors, a bijection from its neighbor set to ranks `0, …, deg v - 1`\n(smaller preferred). Uniform independent rankings = uniform measure on this\nfinite type. -/\nabbrev GProfile {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)\n    [DecidableRel G.Adj] : Type :=\n  ∀ v : V, (G.neighborFinset v) ≃ Fin (G.degree v)\n\n/-- `GPrefers G π v u o`: vertex `v` strictly prefers neighbor `u` to its assignment\n`o` (`none` = single; every neighbor is preferable to being single). -/\ndef GPrefers {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]\n    (π : GProfile G) (v u : V) : Option V → Prop\n  | none => True\n  | some x =>\n      ∃ (hu : u ∈ G.neighborFinset v) (hx : x ∈ G.neighborFinset v),\n        π v ⟨u, hu⟩ < π v ⟨x, hx⟩\n\n/-- `μ` is a stable partial matching of `G` under profile `π`: `μ v = some u` means\n`v` is matched to its neighbor `u` (reciprocally), `none` means single; no edge\noutside the matching has both endpoints preferring one another to their\nassignments. -/\ndef GStableMatching {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)\n    [DecidableRel G.Adj] (π : GProfile G) (μ : V → Option V) : Prop :=\n  (∀ u v : V, μ u = some v → G.Adj u v ∧ μ v = some u) ∧\n  (∀ u v : V, G.Adj u v → μ u ≠ some v →\n    ¬ (GPrefers G π u v (μ u) ∧ GPrefers G π v u (μ v)))\n\n/-- $P(G)$: probability under independent uniform neighbor rankings that a stable\npartial matching exists. -/\nnoncomputable def GSolvProb {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)\n    [DecidableRel G.Adj] : ℝ :=\n  (Nat.card {π : GProfile G // ∃ μ, GStableMatching G π μ} : ℝ) / Nat.card (GProfile G)\n\n/-- The four signed neighbor offsets $\\{-2,-1,1,2\\}$ of the range-two cycle. -/\ndef R2off : Fin 4 → ℤ := ![-2, -1, 1, 2]\n\n/-- Rank of an assignment; being single has rank $4$. -/\ndef R2rank (r : Equiv.Perm (Fin 4)) : Option (Fin 4) → ℕ\n  | none => 4\n  | some k => (r k : ℕ)\n\n/-- Stable partial matching on the range-two cycle $\\mathbb Z/N\\mathbb Z$ (source §1),\nencoded by displacements `d i = some k` (partner $i+$`R2off k`) or `none` (single). -/\ndef R2Stable (N : ℕ) (P : ZMod N → Equiv.Perm (Fin 4)) (d : ZMod N → Option (Fin 4)) : Prop :=\n  (∀ i : ZMod N, ∀ k : Fin 4, d i = some k → d (i + ((R2off k : ℤ) : ZMod N)) = some k.rev) ∧\n  (∀ i : ZMod N, ∀ k : Fin 4,\n      ¬ ((P i k : ℕ) < R2rank (P i) (d i) ∧\n        (P (i + ((R2off k : ℤ) : ZMod N)) k.rev : ℕ) <\n          R2rank (P (i + ((R2off k : ℤ) : ZMod N))) (d (i + ((R2off k : ℤ) : ZMod N)))))\n\n/-- $p_N = A_N/24^N$ for the range-two cycle. -/\nnoncomputable def R2p (N : ℕ) : ℝ :=\n  (Nat.card {P : ZMod N → Equiv.Perm (Fin 4) // ∃ d, R2Stable N P d} : ℝ) / 24 ^ N\n\ndef wishpool_target_prop : Prop :=\n  (∀ (V : Type) [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]\n      (D : ℕ), 2 ≤ D → (∀ v : V, G.degree v ≤ D) →\n    (((D : ℝ) ^ Fintype.card V)⁻¹ ≤ GSolvProb G) ∧\n    (∀ T : Finset (Finset V), (∀ s ∈ T, G.IsNClique 3 s) →\n        (T : Set (Finset V)).PairwiseDisjoint id →\n        GSolvProb G ≤ (1 - 2 / ((D : ℝ) * ((D : ℝ) - 1)) ^ 3) ^ T.card) ∧\n    (∀ (ι : Type) [Fintype ι] (c : ι → Σ v : V, G.Walk v v),\n        (∀ i, (c i).2.IsCycle ∧ Odd (c i).2.length) →\n        (∀ i j, i ≠ j → Disjoint (c i).2.support.toFinset (c j).2.support.toFinset) →\n        GSolvProb G ≤ ∏ i, (1 - 2 / ((D : ℝ) * ((D : ℝ) - 1)) ^ (c i).2.length))) ∧\n  (∀ N : ℕ, 5 ≤ N → R2p N ≤ (1 - 1 / 864 : ℝ) ^ (N / 3))\n",
+   "target_sha256": "4ed32b751f1af9a841cf17601a0414929eaade46fd5dd8cd24416a29a576f5d9",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4ed32b751f1af9a841cf17601a0414929eaade46fd5dd8cd24416a29a576f5d9",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:33:07.536072031Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For a finite simple graph $G$, a profile assigns to each vertex $v$ a strict ranking of its neighbors (uniform, independent). A stable partial matching: a matching such that no edge outside it has both endpoints strictly preferring each other to their assignments (any neighbor preferred to being single). $P(G)$ = probability a stable partial matching exists. $p_N$ for the range-two cycle as in c1.",
+     "domains": "Finite vertex type $V$ with $|V|=N$; $D\\in\\mathbb N$; triangle families are finite sets of pairwise disjoint 3-cliques; odd-cycle families are finite indexed families of cycles of odd length with pairwise disjoint vertex sets.",
+     "quantifiers": "For every finite simple graph $G$ and every $D\\ge2$ with maximum degree $\\le D$: the lower bound, and for every vertex-disjoint triangle family the triangle bound, and for every vertex-disjoint odd-cycle family the product bound. Separately, for every $N\\ge5$, the range-two bound.",
+     "assumptions": "$G$ finite simple; $\\deg v\\le D$ for all $v$; $D\\ge2$.",
+     "conclusions": "$D^{-N}\\le P(G)\\le(1-2/[D(D-1)]^3)^t$; $P(G)\\le\\prod_{C}(1-2/[D(D-1)]^{|C|})$; $p_N\\le(1-1/864)^{\\lfloor N/3\\rfloor}$ for range-two cycles.",
+     "boundaries": "$t=0$ (empty family) gives the trivial bound 1; empty graph allowed (then $P(G)=1$). Range-two specialization for $N\\ge5$.",
+     "nonvacuity": "The range-two cycle with $D=4$ satisfies the hypotheses and has $\\lfloor N/3\\rfloor$ disjoint consecutive triples (source).",
+     "why_useful": "Gives elementary exponential upper and lower bounds on general bounded-degree graphs and an explicit $q\\le(1-1/864)^{1/3}$ for range two; formalizes Mertens's triangle heuristic.",
+     "prerequisites": "Mertens's exclusive odd-cycle obstruction; independence over disjoint vertex sets; maximal matchings."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Triangle and odd-cycle packing bounds on bounded-degree graphs",
+     "statement": "For a finite simple graph $G$ on $N$ vertices, each vertex independently and uniformly ranks its neighbours strictly. A partial matching is stable if no edge outside it has both endpoints strictly preferring each other to their assignments (any neighbour beats being single). $P(G)$ is the probability that a stable partial matching exists. Claim: if $G$ has maximum degree at most $D\\ge2$ and $t$ is the size of any family of pairwise vertex-disjoint triangles, then $D^{-N}\\le P(G)\\le\\left(1-\\frac{2}{[D(D-1)]^3}\\right)^t$. More generally, for any family $\\mathcal C$ of pairwise vertex-disjoint odd cycles, $P(G)\\le\\prod_{C\\in\\mathcal C}\\left(1-\\frac{2}{[D(D-1)]^{|C|}}\\right)$. In particular, for the range-two cycle ($N\\ge5$), $p_N\\le(1-1/864)^{\\lfloor N/3\\rfloor}$.",
+     "motivation": "It turns Mertens's exclusive-triangle heuristic into elementary exponential bounds valid on arbitrary bounded-degree graphs, and gives the explicit upper bound $q\\le(1-1/864)^{1/3}$ for range two.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, based on Mertens's exclusive-triangle probability formula (Mertens 2005, eq. (14)).",
+     "contribution": "The proof uses Mertens's exclusive odd-cycle obstruction, independence of rankings over disjoint vertex sets, and maximal matchings for the lower bound. Disjoint odd cycles on which all vertices rank in an exclusive pattern force failure, and the failure probabilities multiply across the family. The range-two cycle contains $\\lfloor N/3\\rfloor$ disjoint consecutive triples, with $D=4$ giving $2/12^3=1/864$."
+    },
+    "zh": {
+     "title": "有界度图上的三角形与奇圈填充界",
+     "statement": "对 $N$ 个顶点的有限简单图 $G$，每个顶点独立均匀地对其邻居作严格排序。若不存在匹配之外的边使其两端都严格偏好对方胜过各自当前的配对对象（任何邻居都优于单身），则部分匹配稳定。$P(G)$ 为存在稳定部分匹配的概率。命题：若 $G$ 的最大度至多为 $D\\ge2$，$t$ 为任一两两顶点不交的三角形族的大小，则 $D^{-N}\\le P(G)\\le\\left(1-\\frac{2}{[D(D-1)]^3}\\right)^t$。更一般地，对任意两两顶点不交的奇圈族 $\\mathcal C$，有 $P(G)\\le\\prod_{C\\in\\mathcal C}\\left(1-\\frac{2}{[D(D-1)]^{|C|}}\\right)$。特别地，对范围二圈（$N\\ge5$），$p_N\\le(1-1/864)^{\\lfloor N/3\\rfloor}$。",
+     "motivation": "它把 Mertens 的排他三角形启发式变成对任意有界度图都成立的初等指数界，并给出范围二情形的显式上界 $q\\le(1-1/864)^{1/3}$。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）证明，基于 Mertens 的排他三角形概率公式（Mertens 2005，式 (14)）。",
+     "contribution": "证明用到 Mertens 的排他奇圈障碍、不交顶点集上排序的独立性，以及下界所用的极大匹配。在不交奇圈上，若所有顶点按排他模式排序则必然失败，且各圈的失败概率相乘。范围二圈含 $\\lfloor N/3\\rfloor$ 个不交的连续三元组，取 $D=4$ 得 $2/12^3=1/864$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A self-contained probabilistic argument on general graphs, independent of the word machinery.",
+     "zh": "这是在一般图上的自足概率论证，不依赖字的构造。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "GProfile assigns each vertex a bijection from its neighbor set to Fin(deg v), so the uniform measure on GProfile is the source's independent uniform neighbor rankings. GStableMatching (reciprocal matching along edges; no non-matched edge where both endpoints prefer each other, with being single always worse) is the source's notion. The three bounds match the source: D^-N <= P(G); (1-2/[D(D-1)]^3)^t for any pairwise-disjoint family of 3-cliques; and the product over a family of pairwise vertex-disjoint odd cycles with |C| equal to the walk length. All three are stated under D>=2 and max degree <= D. The range-two specialization p_N <= (1-1/864)^(N/3), with ℕ division as the intended floor, is stated for N>=5, the domain of the model."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "a55d8bf74645aa1315af88cd4644e4894b983c4b9da7d08ec9efeb1d71e29639",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "fe44fe6cb6efda4d60d76f91833cc183197bc733432841e3ee0734ea0698c5ec",
+    "audit_sha256": "480c2adf32685bb4a7bbc442ef6f0e764a99df53f9748f485e2df03c34ae0e6b"
+   }
+  },
+  {
+   "id": "direct-be00ac29df280533126158b0",
+   "candidate": "c9",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/mertens-range-two-stable-matching-v3/note.tex",
+    "sha256": "cbc6a80d103d985b7b9ee2ba09fda2a3cdb099c4ad973c77d736816df4e2ef03",
+    "bytes": 25631,
+    "locator": "quote_1: bytes 18189..18386 sha256 b58c80667721df7b71db3c527ba2f38a896281ec99787c6542386449478c6e01"
+   },
+   "lean": "import Mathlib\n\n/-- Range-one cycle $\\mathbb Z/N\\mathbb Z$ (source, Corollary `cor:rangeone`): vertex\n`i` has neighbors `i+1` and `i-1`. A ranking at `i` is a `Bool`: `true` means\n`i+1` is ranked first, `false` means `i-1` is ranked first. A side `s : Bool`\ndenotes neighbor `i+1` if `s = true` and `i-1` if `s = false`. -/\ndef R1step (N : ℕ) (s : Bool) : ZMod N := if s then 1 else -1\n\n/-- Rank (0 or 1) that vertex with ranking `r` gives to side `s`. -/\ndef R1rankSide (r s : Bool) : ℕ := if r = s then 0 else 1\n\n/-- Rank of an assignment; single (`none`) has rank 2 (worse than any neighbor). -/\ndef R1rank (r : Bool) : Option Bool → ℕ\n  | none => 2\n  | some s => R1rankSide r s\n\n/-- Stable partial matching on the range-one cycle, encoded by sides: `d i = some s`\nmeans `i` is matched to `i + R1step s` (reciprocally), `none` means single; no edge\nhas both endpoints strictly preferring each other to their assignments. -/\ndef R1Stable (N : ℕ) (P : ZMod N → Bool) (d : ZMod N → Option Bool) : Prop :=\n  (∀ i : ZMod N, ∀ s : Bool, d i = some s → d (i + R1step N s) = some (!s)) ∧\n  (∀ i : ZMod N, ∀ s : Bool,\n    ¬ (R1rankSide (P i) s < R1rank (P i) (d i) ∧\n      R1rankSide (P (i + R1step N s)) (!s) < R1rank (P (i + R1step N s)) (d (i + R1step N s))))\n\n/-- Solvability probability under independent uniform rankings: $2^{-N}$ times the\nnumber of solvable profiles. -/\nnoncomputable def R1p (N : ℕ) : ℝ :=\n  (Nat.card {P : ZMod N → Bool // ∃ d, R1Stable N P d} : ℝ) / 2 ^ N\n\ndef wishpool_target_prop : Prop :=\n  ∀ N : ℕ, 3 ≤ N →\n    (Even N → R1p N = 1) ∧ (Odd N → R1p N = 1 - (2 : ℝ) ^ ((1 : ℤ) - N))\n",
+   "target_sha256": "99efcaf8e6c7ffb0e7f24e638cf28b8575083ad067a90c9325dbfadb419137df",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "99efcaf8e6c7ffb0e7f24e638cf28b8575083ad067a90c9325dbfadb419137df",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T11:33:16.388181651Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Range-one cycle: $\\mathbb Z/N\\mathbb Z$ with $i$ adjacent to $i\\pm1$. Each vertex ranks its two neighbors uniformly and independently. Solvability: existence of a stable partial matching (singles allowed, any neighbor preferred to being single, no blocking edge).",
+     "domains": "$N\\in\\mathbb N$.",
+     "quantifiers": "For all $N\\ge3$.",
+     "assumptions": "$N\\ge3$.",
+     "conclusions": "Solvability probability $=1$ if $N$ even, $=1-2^{1-N}$ if $N$ odd.",
+     "boundaries": "$N=3$ included (triangle, probability $3/4$).",
+     "nonvacuity": "Every $N\\ge3$; checker confirms $N=3..9$ (2 unsolvable profiles for odd $N$).",
+     "why_useful": "Confirms the range-one exception preceding Mertens's Conjecture 3: no exponential decay at range one.",
+     "prerequisites": "Mutual-first pairs on forests; exclusive odd-cycle obstruction."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Range-one cycle solvability formula",
+     "statement": "For $N\\ge3$ let the range-one cycle be $\\mathbb Z/N\\mathbb Z$ with $i$ adjacent to $i\\pm1$. Each vertex independently and uniformly ranks its two neighbours; a partial matching is stable if no edge outside it has both endpoints strictly preferring each other to their assignments (any neighbour beats being single). Claim: the probability that a stable partial matching exists equals $1$ for even $N$ and $1-2^{1-N}$ for odd $N$.",
+     "motivation": "It confirms the range-one exception preceding Mertens's Conjecture 3: at range one there is no exponential decay.",
+     "credit": "Reproved by Haobo Ma and Wenlin Zhang; the formula is due to S. Mertens (2005, eq. (13)).",
+     "contribution": "The proof uses mutual-first pairs on forests and Mertens's exclusive odd-cycle obstruction. For odd $N$ exactly two profiles (the two exclusive orientations) are unsolvable, giving $1-2\\cdot2^{-N}=1-2^{1-N}$, and for even $N$ every profile is solvable."
+    },
+    "zh": {
+     "title": "范围一圈的可解概率公式",
+     "statement": "对 $N\\ge3$，范围一圈为 $\\mathbb Z/N\\mathbb Z$，$i$ 与 $i\\pm1$ 相邻。每个顶点独立均匀地对其两个邻居排序；若不存在匹配之外的边使其两端都严格偏好对方胜过各自当前的配对对象（任何邻居都优于单身），则部分匹配稳定。命题：存在稳定部分匹配的概率，在 $N$ 为偶数时等于 $1$，在 $N$ 为奇数时等于 $1-2^{1-N}$。",
+     "motivation": "它印证了 Mertens 猜想 3 之前的范围一例外：范围一时没有指数衰减。",
+     "credit": "由马浩博（Haobo Ma）与张文林（Wenlin Zhang）重新证明；该公式出自 S. Mertens（2005，式 (13)）。",
+     "contribution": "证明用到森林上互为第一选择的配对以及 Mertens 的排他奇圈障碍。$N$ 为奇数时恰有两个配置（两种排他方向）不可解，故概率为 $1-2\\cdot2^{-N}=1-2^{1-N}$；$N$ 为偶数时所有配置都可解。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "The most elementary and fully self-contained statement; a good first target.",
+     "zh": "这是最初等、最自足的命题，适合作为第一个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "In the range-one encoding, the Bool ranking, the reciprocal side map d (i + step s) = some (!s), and single rank 2 reproduce the source's stable partial matching on Z/NZ for N>=3, where 1 ≠ -1. R1p counts solvable profiles over 2^N. The conclusion, R1p N = 1 for even N and 1 - 2^(1-N) for odd N with an integer exponent (no truncated subtraction), is exactly Corollary cor:rangeone."
+   },
+   "provenance": {
+    "whole_key": "23ebb32c3d65dad47c96aef18c01f45d1060b7f6701b72ab8dde8d5c45c1dd5c",
+    "child_key": "981d920bf8732ae511eedf60b6e08f0d21b00245efa97401db2eb7513c609eb6",
+    "whole_proposal_sha256": "338ff85a24fe7756c2529dcd50e6eb2492d38bf5c068547babbfec1fc898b1be",
+    "whole_audit_sha256": "f164037adbec2f27ac7c0996aa826171a8d0ba8dd5211f4f845ff3223254da69",
+    "proposal_sha256": "f968903d6fad81369641d8c963369578b7f362405d6ab4bd9226579791eaaa9c",
+    "audit_sha256": "5b3e14ab07da8d65d108e1c60ed0f122404feda3cd198f3b1a79c7f9a3c93cfc"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s11"
+   ],
+   "title": "Complete-graph endpoint of Conjecture 5 (Young–Studebaker)",
+   "reason": "known_cited_result: the asymptotic $P_N\\sim C_*N^{-1/4}$ is Theorem 1.1 of Young and Studebaker (arXiv:2610.07741), cited, not proved, in this note; the note only observes that at $p=1$ the models coincide."
+  }
+ ]
+}

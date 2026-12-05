@@ -1,0 +1,359 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hardin233261-antidiagonal-recurrence",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24636522-hardin-s-recurrence-for-six-row-antidiagonal-arrays",
+  "revision": "ff87320826cc48e8a11e44daff2f4ddf9aed4e28",
+  "tree": "d2fe230a37d234d418a32f26125fdb4ec8aea33c"
+ },
+ "archive_sha256": "72e4b059fafbd6a4488ab8392b3cefe6d2cace2eaee7413017c2d244349a6d09",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24636522\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24636523\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 8770, \"sha256\": \"72e4b059fafbd6a4488ab8392b3cefe6d2cace2eaee7413017c2d244349a6d09\", \"url\": \"/api/v1/collected-papers/hardin233261-antidiagonal-recurrence/files/source?version=2\"}, \"work\": \"hardin233261-antidiagonal-recurrence\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-aafdf878af7fb9fac74819e8",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d5d910a7d1157b3698488b9e6e13cc4a06ffce9a1dec8a9e4903c13ba76be97f",
+    "bytes": 12828,
+    "locator": "quote_1: bytes 1961..2455 sha256 d312ff17510e222c4afc3c5b36143dc0f253da71a388e0858c0b4de4e6cf9e17; quote_2: bytes 2489..2555 sha256 2e5f92a65b68d60e00b6a2e9ac50542c2a30a3b1c75ba0e2e297918a6ea8d62f; quote_3: bytes 2632..2816 sha256 9ecdf3dd5804aef1535e7bec38ae2836355fbf0cf247659d47750c62693f7ca9; quote_4: bytes 2832..2889 sha256 8935c967060486deb0e5dbe8b4b064e57762ceab357af96a3f4dcc0960364b8c"
+   },
+   "lean": "import Mathlib\n\n/-- Bond condition (Section 1): the two entries differ and do not sum to five. -/\ndef hardinBondOK (x y : Fin 6) : Prop := x ≠ y ∧ (x : ℕ) + (y : ℕ) ≠ 5\n\n/-- Section 1: the 6×n arrays counted by `a_n` (rows/columns indexed from zero,\n`f r j` is the entry in row `r`, column `j`; there is no vertical bond). -/\ndef hardinIsArray (n : ℕ) (f : Fin 6 → Fin n → Fin 6) : Prop :=\n  -- horizontal bonds (r,j)(r,j+1)\n  (∀ r : Fin 6, ∀ j k : Fin n, (k : ℕ) = (j : ℕ) + 1 → hardinBondOK (f r j) (f r k)) ∧\n  -- antidiagonal bonds (r,j+1)(r+1,j)\n  (∀ r s : Fin 6, ∀ j k : Fin n, (s : ℕ) = (r : ℕ) + 1 → (k : ℕ) = (j : ℕ) + 1 →\n      hardinBondOK (f r k) (f s j)) ∧\n  -- the top-left entry is zero\n  (∀ h : 0 < n, f 0 ⟨0, h⟩ = 0) ∧\n  -- in row-major order every 2, 3 or 4 has a strictly earlier 1\n  (∀ r : Fin 6, ∀ j : Fin n, (f r j = 2 ∨ f r j = 3 ∨ f r j = 4) →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 1) ∧\n  -- in row-major order every 3 has a strictly earlier 2\n  (∀ r : Fin 6, ∀ j : Fin n, f r j = 3 →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 2)\n\n/-- `a_n` (OEIS A233261), Section 1. -/\nnoncomputable def hardinA (n : ℕ) : ℕ :=\n  Nat.card {f : Fin 6 → Fin n → Fin 6 // hardinIsArray n f}\n\n/-- Coefficients `b_j` of Theorem 1 (`hardinB j` is `b_{j+1}`). -/\ndef hardinB : Fin 10 → ℤ :=\n  ![1984, -1282048, 346292224, -27028094976, -6584184864768,\n    1907721393668096, -214149680718675968, 12624715655426342912,\n    -384499321786383466496, 4759259971017064316928]\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 16 < n →\n      (hardinA n : ℤ) = ∑ j : Fin 10, hardinB j * (hardinA (n - ((j : ℕ) + 1)) : ℤ)) ∧\n  (hardinA 16 : ℤ) ≠ ∑ j : Fin 10, hardinB j * (hardinA (16 - ((j : ℕ) + 1)) : ℤ)\n",
+   "target_sha256": "16555d19512f5a571775106bb4fbc886eca941b92842e589d60147d307672e76",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "16555d19512f5a571775106bb4fbc886eca941b92842e589d60147d307672e76",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:07:56.888809738Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ = number of $6\\times n$ arrays $f$ (rows $r\\in\\{0..5\\}$, columns $j\\in\\{0..n-1\\}$) with entries in $\\{0,...,5\\}$ such that: for every horizontal bond $(r,j)(r,j+1)$ and every antidiagonal bond $(r,j+1)(r+1,j)$ the two entries differ and do not sum to 5; the top-left entry $f(0,0)=0$; in row-major order (cell $(r,j)$ has position $rn+j$) each occurrence of 2, 3 or 4 has a strictly earlier 1, and each occurrence of 3 has a strictly earlier 2. No vertical bond. Coefficients $b_1..b_{10}$ = (1984, -1282048, 346292224, -27028094976, -6584184864768, 1907721393668096, -214149680718675968, 12624715655426342912, -384499321786383466496, 4759259971017064316928).",
+     "domains": "$n$ a natural number; $a_n\\in\\mathbb N$; the recurrence is an identity of integers.",
+     "quantifiers": "For all integers $n>16$: $a_n=\\sum_{j=1}^{10}b_j a_{n-j}$; and (single instance) $a_{16}\\ne\\sum_{j=1}^{10}b_ja_{16-j}$.",
+     "assumptions": "$n>16$ for the identity. No other hypotheses.",
+     "conclusions": "The ten-lag recurrence holds for every $n\\ge17$ and fails at $n=16$.",
+     "boundaries": "$n=17$ is the first included width (uses $a_7,\\dots,a_{16}$). $n=16$ is excluded and the equality is asserted to fail there (residual $-1664395776\\cdot 64^{16}/48$).",
+     "nonvacuity": "Infinitely many $n>16$; $a_n>0$ for $n\\ge2$ by the bridge $48a_n=64^n(L_n+6)$. The failure at 16 is a concrete nonzero residual.",
+     "why_useful": "Proves Hardin's empirical OEIS formula for A233261 with the exact onset (sharpened from the conjectured range).",
+     "prerequisites": "Proposition 2 (bridge $48a_n=64^n(L_n+6)$), the finite vector transfer identity $w_{16}=\\sum d_j w_{16-j}$ on the $729$-state transfer matrix, $\\sum d_j=1$ and $b_j=64^jd_j$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Hardin's ten-lag recurrence for A233261 holds for n>16 and fails at n=16",
+     "statement": "Let $a_n$ be the number of $6\\times n$ arrays $f(r,j)$ ($r\\in\\{0..5\\}$, $j\\in\\{0..n-1\\}$) with entries in $\\{0,\\dots,5\\}$ such that: for every horizontal bond $(r,j)(r,j+1)$ and every antidiagonal bond $(r,j+1)(r+1,j)$ the two entries differ and do not sum to $5$; $f(0,0)=0$; and, reading cells in row-major order (cell $(r,j)$ at position $rn+j$), every occurrence of $2,3,4$ has a strictly earlier $1$ and every occurrence of $3$ has a strictly earlier $2$. There is no vertical bond. With $(b_1,\\dots,b_{10})=(1984, -1282048, 346292224, -27028094976, -6584184864768, 1907721393668096, -214149680718675968, 12624715655426342912, -384499321786383466496, 4759259971017064316928)$: for every integer $n>16$, $a_n=\\sum_{j=1}^{10}b_ja_{n-j}$, while $a_{16}\\ne\\sum_{j=1}^{10}b_ja_{16-j}$.",
+     "motivation": "OEIS A233261 (R. H. Hardin) lists an empirical ten-lag linear recurrence for these arrays; the note asks for a proof and the exact range where it holds.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The recurrence was conjectured by R. H. Hardin (OEIS A233261, Formula); the proof builds on the authors' earlier strip-coloring transfer method.",
+     "contribution": "Using the bridge $48a_n=64^n(L_n+6)$, the count is reduced to proper 3-colorings of a strip, which is governed by a $729$-state transfer matrix. A finite vector identity $w_{16}=\\sum d_jw_{16-j}$ with $\\sum d_j=1$ and $b_j=64^jd_j$ gives the recurrence for $n>16$, and a direct computation shows a nonzero residual at $n=16$."
+    },
+    "zh": {
+     "title": "A233261 的 Hardin 十阶递推对 n>16 成立、在 n=16 失效",
+     "statement": "设 $a_n$ 为满足下列条件的 $6\\times n$ 数组 $f(r,j)$（$r\\in\\{0..5\\}$，$j\\in\\{0..n-1\\}$，元素取自 $\\{0,\\dots,5\\}$）的个数：对每条水平键 $(r,j)(r,j+1)$ 和每条反对角键 $(r,j+1)(r+1,j)$，两端元素不相等且和不为 $5$；$f(0,0)=0$；按行优先顺序（格 $(r,j)$ 的位置为 $rn+j$），每个出现的 $2,3,4$ 之前严格更早处有一个 $1$，每个出现的 $3$ 之前严格更早处有一个 $2$。没有竖直键。令 $(b_1,\\dots,b_{10})=(1984, -1282048, 346292224, -27028094976, -6584184864768, 1907721393668096, -214149680718675968, 12624715655426342912, -384499321786383466496, 4759259971017064316928)$：对每个整数 $n>16$，$a_n=\\sum_{j=1}^{10}b_ja_{n-j}$；而 $a_{16}\\ne\\sum_{j=1}^{10}b_ja_{16-j}$。",
+     "motivation": "OEIS A233261（R. H. Hardin）给出了这些数组的一个经验性十阶线性递推；本文要证明它并确定其成立的精确范围。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。该递推由 R. H. Hardin 猜想（OEIS A233261, Formula）；证明建立在作者早先的条带着色转移方法之上。",
+     "contribution": "利用桥接恒等式 $48a_n=64^n(L_n+6)$，将计数化为条带的真 3-着色，由 $729$ 状态转移矩阵控制。有限向量恒等式 $w_{16}=\\sum d_jw_{16-j}$（$\\sum d_j=1$，$b_j=64^jd_j$）给出 $n>16$ 的递推，直接计算表明 $n=16$ 处余项非零。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "The headline result, but its proof rests on the bridge (c2) and a large transfer-matrix computation.",
+     "zh": "这是主要结果，但其证明依赖桥接引理（c2）和大规模转移矩阵计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-953d37a44b29dae05860dd10"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hardinIsArray` encodes the Section 1 definition exactly as written. Entries are in `Fin 6`. Horizontal bonds are `f r j`,`f r k` with k=j+1, and antidiagonal bonds are `f r k`,`f s j` with s=r+1 and k=j+1, matching (r,j+1)(r+1,j). Both bond types require `x ≠ y ∧ x+y ≠ 5`. The top-left entry is `f 0 ⟨0,h⟩ = 0`. There is no vertical bond. The row-major order uses the position r*n+j, and the first-occurrence conditions for 2,3,4 (an earlier 1) and for 3 (an earlier 2) use strict `<`. The ten coefficients agree digit for digit with the table, with `hardinB j = b_{j+1}` at lag `n-(j+1)`. ℕ subtraction cannot truncate for n>16 or for n=16, because the smallest index is 6. The first conjunct quantifies over `16 < n`, and the second conjunct is the stated failure at n=16, computed with the same coefficients in ℤ. This is exactly Theorem 1."
+   },
+   "provenance": {
+    "whole_key": "7a7ef904c1980457b0e7897d3a004e9404a5a8637c5f0bfd17beba4fd1587054",
+    "child_key": "0794df76424504f54a89a3b52a34c74570b38167f116b393938febf9b3cd6917",
+    "whole_proposal_sha256": "71d4e1120813765f4a6ee93ba3908126b728411f757d35f54474f542e65862a4",
+    "whole_audit_sha256": "b5dd0b63d7280ed09c17199be2513ee1a945615e55ee6b85e8626a3b814c3778",
+    "proposal_sha256": "11472e99c3ce8f5009a5c7b0eb94c1378b9bc9531d4a79bcfbe913fcc339d580",
+    "audit_sha256": "23c3781da33bcf1368f03c31403a8a7bebbe7728a92bf46de84d0f8bf6d961ac"
+   }
+  },
+  {
+   "id": "direct-953d37a44b29dae05860dd10",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d5d910a7d1157b3698488b9e6e13cc4a06ffce9a1dec8a9e4903c13ba76be97f",
+    "bytes": 12828,
+    "locator": "quote_1: bytes 3185..3332 sha256 a52f6090723df1f12e03b9a96e1a4a38a281e3f41d91a2e7846e03fdf668cc2d; quote_2: bytes 3561..3601 sha256 0992f264593db06fa9a51d4099156178c31e3e518049a3dd33ed54ad31d037cc"
+   },
+   "lean": "import Mathlib\n\n/-- Bond condition (Section 1): the two entries differ and do not sum to five. -/\ndef hardinBondOK (x y : Fin 6) : Prop := x ≠ y ∧ (x : ℕ) + (y : ℕ) ≠ 5\n\n/-- Section 1: the 6×n arrays counted by `a_n` (rows/columns indexed from zero,\n`f r j` is the entry in row `r`, column `j`; there is no vertical bond). -/\ndef hardinIsArray (n : ℕ) (f : Fin 6 → Fin n → Fin 6) : Prop :=\n  -- horizontal bonds (r,j)(r,j+1)\n  (∀ r : Fin 6, ∀ j k : Fin n, (k : ℕ) = (j : ℕ) + 1 → hardinBondOK (f r j) (f r k)) ∧\n  -- antidiagonal bonds (r,j+1)(r+1,j)\n  (∀ r s : Fin 6, ∀ j k : Fin n, (s : ℕ) = (r : ℕ) + 1 → (k : ℕ) = (j : ℕ) + 1 →\n      hardinBondOK (f r k) (f s j)) ∧\n  -- the top-left entry is zero\n  (∀ h : 0 < n, f 0 ⟨0, h⟩ = 0) ∧\n  -- in row-major order every 2, 3 or 4 has a strictly earlier 1\n  (∀ r : Fin 6, ∀ j : Fin n, (f r j = 2 ∨ f r j = 3 ∨ f r j = 4) →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 1) ∧\n  -- in row-major order every 3 has a strictly earlier 2\n  (∀ r : Fin 6, ∀ j : Fin n, f r j = 3 →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 2)\n\n/-- `a_n` (OEIS A233261), Section 1. -/\nnoncomputable def hardinA (n : ℕ) : ℕ :=\n  Nat.card {f : Fin 6 → Fin n → Fin 6 // hardinIsArray n f}\n\n/-- Section 2: proper colorings of the (horizontal + antidiagonal) bond graph\nwith three named pair labels, no first-occurrence constraints. -/\ndef hardinIsColoring (n : ℕ) (g : Fin 6 → Fin n → Fin 3) : Prop :=\n  (∀ r : Fin 6, ∀ j k : Fin n, (k : ℕ) = (j : ℕ) + 1 → g r j ≠ g r k) ∧\n  (∀ r s : Fin 6, ∀ j k : Fin n, (s : ℕ) = (r : ℕ) + 1 → (k : ℕ) = (j : ℕ) + 1 →\n      g r k ≠ g s j)\n\n/-- `L_n`, Section 2. -/\nnoncomputable def hardinL (n : ℕ) : ℕ :=\n  Nat.card {g : Fin 6 → Fin n → Fin 3 // hardinIsColoring n g}\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 2 ≤ n → 48 * hardinA n = 64 ^ n * (hardinL n + 6)\n",
+   "target_sha256": "21d4953d7264c6b5c7b0c09aaa33fc75b4786ff754f264556cb14522b81f15ed",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "21d4953d7264c6b5c7b0c09aaa33fc75b4786ff754f264556cb14522b81f15ed",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:08:06.364395895Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1 (6 x n arrays over {0..5}, horizontal and antidiagonal bonds differ and do not sum to 5, top-left 0, row-major first-occurrence rules: each 2,3,4 preceded by a 1, each 3 preceded by a 2). $L_n$ = number of maps $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ with $g(r,j)\\ne g(r,j+1)$ and $g(r,j+1)\\ne g(r+1,j)$ for all valid indices (proper colorings of the same bond graph with three named labels).",
+     "domains": "$n\\in\\mathbb N$; $a_n,L_n\\in\\mathbb N$.",
+     "quantifiers": "For all $n\\ge2$.",
+     "assumptions": "$n\\ge 2$.",
+     "conclusions": "$48a_n=64^n(L_n+6)$.",
+     "boundaries": "$n=2$ included; $n=1$ excluded (a single column has no horizontal bond, so one-class patterns exist).",
+     "nonvacuity": "Holds for every $n\\ge2$; both sides positive (the alternating two-label coloring is proper).",
+     "why_useful": "Reduces the normalized array count to an unnormalized proper-coloring count with a transfer matrix, giving the recurrence coefficients by scaling $b_j=64^jd_j$ and transferring minimal-order results.",
+     "prerequisites": "Counting lifts of pair-label patterns ($2^{6n-k}$ lifts for $k$ classes) and the uniqueness of the two-class pattern; cf. Britnell-Wildon complementary-pair normalization."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Bridge between A233261 and proper 3-colorings: 48 a_n = 64^n (L_n + 6)",
+     "statement": "Let $a_n$ be the number of $6\\times n$ arrays $f(r,j)$ ($r\\in\\{0..5\\}$, $j\\in\\{0..n-1\\}$) with entries in $\\{0,\\dots,5\\}$ such that: for every horizontal bond $(r,j)(r,j+1)$ and every antidiagonal bond $(r,j+1)(r+1,j)$ the two entries differ and do not sum to $5$; $f(0,0)=0$; and, reading cells in row-major order (cell $(r,j)$ at position $rn+j$), every occurrence of $2,3,4$ has a strictly earlier $1$ and every occurrence of $3$ has a strictly earlier $2$. There is no vertical bond. Let $L_n$ be the number of maps $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ with $g(r,j)\\ne g(r,j+1)$ and $g(r,j+1)\\ne g(r+1,j)$ for all valid indices (proper 3-colorings of the same bond graph, no first-occurrence constraint). Then for every $n\\ge2$, $48\\,a_n=64^n(L_n+6)$.",
+     "motivation": "It turns the first-occurrence-normalized count into an unnormalized proper-coloring count, which has a clean transfer matrix.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The normalization is related to that of Britnell and Wildon (arXiv:1507.04803, §8, Prop. 8.1).",
+     "contribution": "Each array is viewed through its pair-label pattern (labels paired as $\\{0,5\\},\\{1,4\\},\\{2,3\\}$) together with lifts; a pattern with $k$ classes has $2^{6n-k}$ lifts. Counting lifts against the first-occurrence normalization, and treating the unique two-class pattern separately, yields the identity for $n\\ge2$."
+    },
+    "zh": {
+     "title": "A233261 与真 3-着色的桥接：48 a_n = 64^n (L_n + 6)",
+     "statement": "设 $a_n$ 为满足下列条件的 $6\\times n$ 数组 $f(r,j)$（$r\\in\\{0..5\\}$，$j\\in\\{0..n-1\\}$，元素取自 $\\{0,\\dots,5\\}$）的个数：对每条水平键 $(r,j)(r,j+1)$ 和每条反对角键 $(r,j+1)(r+1,j)$，两端元素不相等且和不为 $5$；$f(0,0)=0$；按行优先顺序（格 $(r,j)$ 的位置为 $rn+j$），每个出现的 $2,3,4$ 之前严格更早处有一个 $1$，每个出现的 $3$ 之前严格更早处有一个 $2$。没有竖直键。设 $L_n$ 为满足 $g(r,j)\\ne g(r,j+1)$ 与 $g(r,j+1)\\ne g(r+1,j)$（对所有有效下标）的映射 $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ 的个数（同一键图的真 3-着色，无首次出现约束）。则对每个 $n\\ge2$，$48\\,a_n=64^n(L_n+6)$。",
+     "motivation": "它把带首次出现规范化的计数化为不带规范化的真着色计数，后者有简洁的转移矩阵。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。该规范化与 Britnell 和 Wildon 的做法相关（arXiv:1507.04803，§8，Prop. 8.1）。",
+     "contribution": "通过配对标号图案（标号配对为 $\\{0,5\\},\\{1,4\\},\\{2,3\\}$）及其提升来看待每个数组；含 $k$ 个类的图案有 $2^{6n-k}$ 个提升。结合首次出现规范化计数提升，并单独处理唯一的两类图案，即得 $n\\ge2$ 时的恒等式。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained finite counting identity with no computation-heavy input; the others build on it.",
+     "zh": "这是自成一体的有限计数恒等式，无需大量计算；其余结果都以它为基础。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`hardinL` counts maps `Fin 6 → Fin n → Fin 3` that are proper on the same horizontal and antidiagonal bonds, with no first-occurrence constraint. This is the source's L_n, which uses three named pair labels. `hardinA` is the same faithful encoding of a_n as in c1. The statement `∀ n ≥ 2, 48 * a n = 64^n * (L n + 6)` in ℕ uses no subtraction or division, so it is exactly Proposition 2 with the same domain n ≥ 2."
+   },
+   "provenance": {
+    "whole_key": "7a7ef904c1980457b0e7897d3a004e9404a5a8637c5f0bfd17beba4fd1587054",
+    "child_key": "1d26d51cf654cacdf267dcd570a11447b169a7ffbca642db9844aeeb7122d8c2",
+    "whole_proposal_sha256": "71d4e1120813765f4a6ee93ba3908126b728411f757d35f54474f542e65862a4",
+    "whole_audit_sha256": "b5dd0b63d7280ed09c17199be2513ee1a945615e55ee6b85e8626a3b814c3778",
+    "proposal_sha256": "9dfb3da8b6a05c8a0140ff215bed914bca16a9500538902e23a445c6f7be99d7",
+    "audit_sha256": "09f05980a62f488a8d99cd118018975e46a6375a0bb5cf61710526db23e63ea8"
+   }
+  },
+  {
+   "id": "direct-a8997fff14aadd40177efcd6",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d5d910a7d1157b3698488b9e6e13cc4a06ffce9a1dec8a9e4903c13ba76be97f",
+    "bytes": 12828,
+    "locator": "quote_1: bytes 7269..7428 sha256 80e3205d0986b492ff80a211f1c1d70e0824732ea98433a5abb8cd1b01e659d2"
+   },
+   "lean": "import Mathlib\n\n/-- Bond condition (Section 1): the two entries differ and do not sum to five. -/\ndef hardinBondOK (x y : Fin 6) : Prop := x ≠ y ∧ (x : ℕ) + (y : ℕ) ≠ 5\n\n/-- Section 1: the 6×n arrays counted by `a_n` (rows/columns indexed from zero,\n`f r j` is the entry in row `r`, column `j`; there is no vertical bond). -/\ndef hardinIsArray (n : ℕ) (f : Fin 6 → Fin n → Fin 6) : Prop :=\n  -- horizontal bonds (r,j)(r,j+1)\n  (∀ r : Fin 6, ∀ j k : Fin n, (k : ℕ) = (j : ℕ) + 1 → hardinBondOK (f r j) (f r k)) ∧\n  -- antidiagonal bonds (r,j+1)(r+1,j)\n  (∀ r s : Fin 6, ∀ j k : Fin n, (s : ℕ) = (r : ℕ) + 1 → (k : ℕ) = (j : ℕ) + 1 →\n      hardinBondOK (f r k) (f s j)) ∧\n  -- the top-left entry is zero\n  (∀ h : 0 < n, f 0 ⟨0, h⟩ = 0) ∧\n  -- in row-major order every 2, 3 or 4 has a strictly earlier 1\n  (∀ r : Fin 6, ∀ j : Fin n, (f r j = 2 ∨ f r j = 3 ∨ f r j = 4) →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 1) ∧\n  -- in row-major order every 3 has a strictly earlier 2\n  (∀ r : Fin 6, ∀ j : Fin n, f r j = 3 →\n      ∃ r' : Fin 6, ∃ j' : Fin n,\n        (r' : ℕ) * n + (j' : ℕ) < (r : ℕ) * n + (j : ℕ) ∧ f r' j' = 2)\n\n/-- `a_n` (OEIS A233261), Section 1. -/\nnoncomputable def hardinA (n : ℕ) : ℕ :=\n  Nat.card {f : Fin 6 → Fin n → Fin 6 // hardinIsArray n f}\n\n/-- Least eventual order 10 over ℂ: some complex recurrence of order 10 holds on a\ntail, and for no `k < 10` does a recurrence `a (n+k) = ∑_{i<k} c_i a (n+i)` hold on a\ntail (`k = 0` means the sequence is eventually zero). -/\ndef wishpool_target_prop : Prop :=\n  (∃ c : Fin 10 → ℂ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      (hardinA (n + 10) : ℂ) = ∑ i : Fin 10, c i * (hardinA (n + (i : ℕ)) : ℂ)) ∧\n  (∀ k : ℕ, k < 10 → ¬ ∃ c : Fin k → ℂ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      (hardinA (n + k) : ℂ) = ∑ i : Fin k, c i * (hardinA (n + (i : ℕ)) : ℂ))\n",
+   "target_sha256": "4ac58b5b11ae7d2cd5be8550aa01be10d09211264c5e89577a57af39a96f0ab5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4ac58b5b11ae7d2cd5be8550aa01be10d09211264c5e89577a57af39a96f0ab5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:08:15.647196685Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$a_n$ as in c1. A homogeneous constant-coefficient recurrence of order $k$ holding on a tail: complex $c_0,\\dots,c_{k-1}$ and $N$ with $a_{n+k}=\\sum_{i<k}c_ia_{n+i}$ for all $n\\ge N$ (order 0 means $a$ is eventually zero).",
+     "domains": "$k\\in\\mathbb N$, $c_i\\in\\mathbb C$, $N,n\\in\\mathbb N$.",
+     "quantifiers": "(Exists $c\\in\\mathbb C^{10}$, exists $N$, for all $n\\ge N$ the order-10 recurrence holds) and (for all $k<10$, there do not exist $c\\in\\mathbb C^k$ and $N$ such that for all $n\\ge N$ the order-$k$ recurrence holds).",
+     "assumptions": "None beyond the definition of $a_n$.",
+     "conclusions": "The minimal order of an eventual linear recurrence with constant complex coefficients satisfied by $(a_n)$ is exactly 10.",
+     "boundaries": "Order 0 (eventually zero) is included among the excluded orders, as in the source proof.",
+     "nonvacuity": "Existence part is supplied by Theorem 1 (c1); non-existence is a nontrivial claim, certified via nonsingular Hankel matrices $H_m$ (det $H_7\\equiv35\\pmod{101}$).",
+     "why_useful": "Shows Hardin's recurrence cannot be shortened on any tail, i.e. the generating function has denominator of exact degree 10.",
+     "prerequisites": "Theorem 1, Proposition 2, Hankel determinant computation mod 101 and propagation $\\det H_{m+1}=-d_{10}\\det H_m$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Least eventual recurrence order of A233261 is 10, even over C",
+     "statement": "Let $a_n$ be the number of $6\\times n$ arrays $f(r,j)$ ($r\\in\\{0..5\\}$, $j\\in\\{0..n-1\\}$) with entries in $\\{0,\\dots,5\\}$ such that: for every horizontal bond $(r,j)(r,j+1)$ and every antidiagonal bond $(r,j+1)(r+1,j)$ the two entries differ and do not sum to $5$; $f(0,0)=0$; and, reading cells in row-major order (cell $(r,j)$ at position $rn+j$), every occurrence of $2,3,4$ has a strictly earlier $1$ and every occurrence of $3$ has a strictly earlier $2$. There is no vertical bond. Then there exist $c_0,\\dots,c_9\\in\\mathbb C$ and $N$ with $a_{n+10}=\\sum_{i<10}c_ia_{n+i}$ for all $n\\ge N$, but for every $k<10$ there are no $c_0,\\dots,c_{k-1}\\in\\mathbb C$ and $N$ with $a_{n+k}=\\sum_{i<k}c_ia_{n+i}$ for all $n\\ge N$ (order $0$ means $a_n$ is eventually zero).",
+     "motivation": "It shows Hardin's recurrence cannot be shortened on any tail, i.e. the generating function has a denominator of exact degree 10.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "Existence is Theorem 1 (c1). For non-existence, the bridge transfers the question to the Hankel matrices of the sequence, which are shown nonsingular: $\\det H_7\\equiv35 \\pmod{101}$ and $\\det H_{m+1}=-d_{10}\\det H_m$. Nonsingular Hankel matrices rule out any shorter recurrence on any tail."
+    },
+    "zh": {
+     "title": "A233261 的最小终极递推阶数为 10（即使在 C 上）",
+     "statement": "设 $a_n$ 为满足下列条件的 $6\\times n$ 数组 $f(r,j)$（$r\\in\\{0..5\\}$，$j\\in\\{0..n-1\\}$，元素取自 $\\{0,\\dots,5\\}$）的个数：对每条水平键 $(r,j)(r,j+1)$ 和每条反对角键 $(r,j+1)(r+1,j)$，两端元素不相等且和不为 $5$；$f(0,0)=0$；按行优先顺序（格 $(r,j)$ 的位置为 $rn+j$），每个出现的 $2,3,4$ 之前严格更早处有一个 $1$，每个出现的 $3$ 之前严格更早处有一个 $2$。没有竖直键。则存在 $c_0,\\dots,c_9\\in\\mathbb C$ 与 $N$，使得对所有 $n\\ge N$ 有 $a_{n+10}=\\sum_{i<10}c_ia_{n+i}$；但对每个 $k<10$，不存在 $c_0,\\dots,c_{k-1}\\in\\mathbb C$ 与 $N$ 使得对所有 $n\\ge N$ 有 $a_{n+k}=\\sum_{i<k}c_ia_{n+i}$（阶数 $0$ 表示 $a_n$ 最终恒为零）。",
+     "motivation": "这表明 Hardin 递推在任何尾部上都不能缩短，即母函数分母的次数恰为 10。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "存在性即定理 1（c1）。对于不存在性，借助桥接恒等式把问题转到序列的 Hankel 矩阵，并证明其非奇异：$\\det H_7\\equiv35 \\pmod{101}$，且 $\\det H_{m+1}=-d_{10}\\det H_m$。非奇异的 Hankel 矩阵排除了任何尾部上更短的递推。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Needs Theorem 1, the bridge, and a certified Hankel determinant computation.",
+     "zh": "需要定理 1、桥接引理以及经认证的 Hankel 行列式计算。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-aafdf878af7fb9fac74819e8"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-953d37a44b29dae05860dd10"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The source claims that the least order of a homogeneous constant-coefficient recurrence holding on a tail is 10, with complex coefficients allowed. The Lean statement asserts that an order-10 complex recurrence holds for all n ≥ N. It also asserts that no order-k recurrence with k<10 holds on any tail, written in the equivalent forward-shift form `a(n+k) = ∑_{i<k} c_i a(n+i)`. Order 0 is included as the eventually-zero case, as in the source proof. Recurrences with a vanishing trailing coefficient are covered by the lower orders, so the formulation captures 'least order' exactly. The ℕ-to-ℂ casts and the 'sufficiently large' quantifier order (∃ c, ∃ N, ∀ n ≥ N) are correct."
+   },
+   "provenance": {
+    "whole_key": "7a7ef904c1980457b0e7897d3a004e9404a5a8637c5f0bfd17beba4fd1587054",
+    "child_key": "129abc3f3d9d84b54328499e6e7b3013e473617df45d18407b2e969d45fa0262",
+    "whole_proposal_sha256": "71d4e1120813765f4a6ee93ba3908126b728411f757d35f54474f542e65862a4",
+    "whole_audit_sha256": "b5dd0b63d7280ed09c17199be2513ee1a945615e55ee6b85e8626a3b814c3778",
+    "proposal_sha256": "80ae9e5fe55c360ab3e9cd4c6cfac28d66ac2c2dd24b7ce8ca0e65b4736d4efe",
+    "audit_sha256": "0d341d3154271c38cbd67bb8db97a1858211758c8958650d7f4fc4be798c15de"
+   }
+  },
+  {
+   "id": "direct-695174ed18c002617913218f",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "d5d910a7d1157b3698488b9e6e13cc4a06ffce9a1dec8a9e4903c13ba76be97f",
+    "bytes": 12828,
+    "locator": "quote_1: bytes 9390..9440 sha256 945b17fac12cb0439a5e710a72311fce6d18751a5a8382fe00ebb0eae081437e; quote_2: bytes 9444..9511 sha256 3b22814c441175d07e717254795045f653e6d2ff46f1e83fa2fcbed5b6469d92; quote_3: bytes 9515..9611 sha256 637cd07130ce094ecdcd195da05b0afd41523cd865f9fcd3fa662774f69b5924"
+   },
+   "lean": "import Mathlib\n\n/-- Section 2: proper colorings of the six-row bond graph (horizontal bonds\n(r,j)(r,j+1) and antidiagonal bonds (r,j+1)(r+1,j)) with three named labels. -/\ndef hardinIsColoring (n : ℕ) (g : Fin 6 → Fin n → Fin 3) : Prop :=\n  (∀ r : Fin 6, ∀ j k : Fin n, (k : ℕ) = (j : ℕ) + 1 → g r j ≠ g r k) ∧\n  (∀ r s : Fin 6, ∀ j k : Fin n, (s : ℕ) = (r : ℕ) + 1 → (k : ℕ) = (j : ℕ) + 1 →\n      g r k ≠ g s j)\n\n/-- `L_n`, Section 2. -/\nnoncomputable def hardinL (n : ℕ) : ℕ :=\n  Nat.card {g : Fin 6 → Fin n → Fin 3 // hardinIsColoring n g}\n\n/-- Coefficients `q_j` of Corollary 4 (`hardinQ j` is `q_{j+1}`). -/\ndef hardinQ : Fin 9 → ℤ := ![30, -283, 1038, -573, -6705, 21056, -27636, 17216, -4128]\n\ndef wishpool_target_prop : Prop :=\n  (∀ n : ℕ, 16 ≤ n →\n      (hardinL n : ℤ) = ∑ j : Fin 9, hardinQ j * (hardinL (n - ((j : ℕ) + 1)) : ℤ)) ∧\n  (hardinL 15 : ℤ) - ∑ j : Fin 9, hardinQ j * (hardinL (15 - ((j : ℕ) + 1)) : ℤ)\n      = 1664395776 ∧\n  (∃ c : Fin 9 → ℂ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      (hardinL (n + 9) : ℂ) = ∑ i : Fin 9, c i * (hardinL (n + (i : ℕ)) : ℂ)) ∧\n  (∀ k : ℕ, k < 9 → ¬ ∃ c : Fin k → ℂ, ∃ N : ℕ, ∀ n : ℕ, N ≤ n →\n      (hardinL (n + k) : ℂ) = ∑ i : Fin k, c i * (hardinL (n + (i : ℕ)) : ℂ))\n",
+   "target_sha256": "8754de2741586e9ca227f6cc6d98bcc6e1ac6956c0bd0987c3d5c98a7adabd56",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "8754de2741586e9ca227f6cc6d98bcc6e1ac6956c0bd0987c3d5c98a7adabd56",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:08:24.180858020Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$L_n$ = number of proper colorings $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ of the bond graph ($g(r,j)\\ne g(r,j+1)$, $g(r,j+1)\\ne g(r+1,j)$); equinumerous with A233159 by the source's bijection. $q=(30,-283,1038,-573,-6705,21056,-27636,17216,-4128)$. Residual at 15 means $L_{15}-\\sum_{j=1}^9q_jL_{15-j}$ (as in the proof: coordinate sum of $w_{14}-\\sum q_jw_{14-j}$).",
+     "domains": "$n\\in\\mathbb N$, $L_n\\in\\mathbb N$, identities in $\\mathbb Z$; recurrence coefficients for minimality in $\\mathbb C$.",
+     "quantifiers": "For all $n\\ge16$ the recurrence holds; the residual at $n=15$ equals $1664395776$; there exist $c\\in\\mathbb C^9$, $N$ with an order-9 recurrence on $n\\ge N$; for all $k<9$ no order-$k$ complex recurrence holds on any tail.",
+     "assumptions": "$n\\ge16$ for the recurrence.",
+     "conclusions": "Nine-lag recurrence for $n\\ge16$, explicit nonzero residual $1664395776$ at $n=15$, and least eventual order nine over $\\mathbb C$.",
+     "boundaries": "$n=16$ included, $n=15$ fails with the stated residual.",
+     "nonvacuity": "Infinitely many $n\\ge16$; existence of order-9 recurrence is the first part.",
+     "why_useful": "Proves Hardin's A233159 recurrence with sharp onset and minimality; explains the order-10 recurrence of A233261 as $(X-1)Q(X)$.",
+     "prerequisites": "Transfer identity $w_{15}=\\sum q_jw_{15-j}$, Theorem 3 (c3) and Proposition 2 for minimality; earlier $g_6$ transfer identity of the authors' strip-coloring paper."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Sharp nine-lag recurrence for L_n (Hardin's A233159)",
+     "statement": "Let $L_n$ be the number of maps $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ with $g(r,j)\\ne g(r,j+1)$ and $g(r,j+1)\\ne g(r+1,j)$ for all valid indices (proper 3-colorings of the bond graph, no first-occurrence constraint). With $(q_1,\\dots,q_9)=(30,-283,1038,-573,-6705,21056,-27636,17216,-4128)$: for all $n\\ge16$, $L_n=\\sum_{j=1}^9q_jL_{n-j}$; the residual $L_{15}-\\sum_{j=1}^9q_jL_{15-j}$ equals $1664395776$ (so the recurrence fails at $n=15$); and the least order of an eventual constant-coefficient recurrence for $(L_n)$ over $\\mathbb C$ is $9$.",
+     "motivation": "This is Hardin's related recurrence for A233159 (three colors); sharp onset and minimality explain the order-10 recurrence of A233261 as $(X-1)Q(X)$.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note). The recurrence was conjectured by R. H. Hardin (OEIS A233159); the upper bound is already implied by the authors' earlier strip-coloring paper (§2.2, (11)).",
+     "contribution": "A transfer identity $w_{15}=\\sum q_jw_{15-j}$ gives the recurrence for $n\\ge16$ and the explicit residual at $n=15$. Minimality over $\\mathbb C$ follows from the order-10 minimality for $a_n$ (c3) together with the bridge (c2)."
+    },
+    "zh": {
+     "title": "L_n 的精确九阶递推（Hardin 的 A233159）",
+     "statement": "设 $L_n$ 为满足 $g(r,j)\\ne g(r,j+1)$ 与 $g(r,j+1)\\ne g(r+1,j)$（对所有有效下标）的映射 $g:\\{0..5\\}\\times\\{0..n-1\\}\\to\\{0,1,2\\}$ 的个数（键图的真 3-着色，无首次出现约束）。令 $(q_1,\\dots,q_9)=(30,-283,1038,-573,-6705,21056,-27636,17216,-4128)$：对所有 $n\\ge16$，$L_n=\\sum_{j=1}^9q_jL_{n-j}$；余项 $L_{15}-\\sum_{j=1}^9q_jL_{15-j}$ 等于 $1664395776$（故递推在 $n=15$ 处失效）；且 $(L_n)$ 在 $\\mathbb C$ 上的常系数终极递推最小阶数为 $9$。",
+     "motivation": "这是 Hardin 关于 A233159（三种颜色）的相关递推；精确起点与最小性说明 A233261 的十阶递推可写成 $(X-1)Q(X)$。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。该递推由 R. H. Hardin 猜想（OEIS A233159）；其上界已由作者早先的条带着色论文（§2.2，(11)）蕴含。",
+     "contribution": "转移恒等式 $w_{15}=\\sum q_jw_{15-j}$ 给出 $n\\ge16$ 的递推以及 $n=15$ 处的显式余项。$\\mathbb C$ 上的最小性由 $a_n$ 的十阶最小性（c3）与桥接恒等式（c2）推出。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A companion result that reuses the machinery of c2 and c3.",
+     "zh": "这是复用 c2、c3 工具的配套结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-953d37a44b29dae05860dd10"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-a8997fff14aadd40177efcd6"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Corollary 4 is stated for L_n, and `hardinL` is the faithful proper-coloring count. The nine q_j agree with the source, with `hardinQ j = q_{j+1}`. The recurrence is asserted for n ≥ 16, and its smallest index is 7, so there is no truncation. The residual at n=15 is written as `L 15 - ∑ q_j L(15-(j+1)) = 1664395776`. This matches the proof, where the coordinate sum of w_14 - Σ q_j w_{14-j} equals L_15 - Σ q_j L_{15-j} because L_n = 1ᵀw_{n-1}. It also matches the sign computed by verify.py, and it is consistent with the residual -1664395776 in Theorem 1 through the factorisation (X-1)Q(X). The least eventual order nine over ℂ is encoded in the same way as in c3. The `other_result` role is suitable for a corollary that the paper presents as secondary to the A233261 results."
+   },
+   "provenance": {
+    "whole_key": "7a7ef904c1980457b0e7897d3a004e9404a5a8637c5f0bfd17beba4fd1587054",
+    "child_key": "0a370b9620de20f96cae05af2af1b8c4105acfa32d63707cde1e8154f7757ab2",
+    "whole_proposal_sha256": "71d4e1120813765f4a6ee93ba3908126b728411f757d35f54474f542e65862a4",
+    "whole_audit_sha256": "b5dd0b63d7280ed09c17199be2513ee1a945615e55ee6b85e8626a3b814c3778",
+    "proposal_sha256": "e4c0a5b77067a06808b80c54e53e4f855952a9979042197f5169147dfb186078",
+    "audit_sha256": "4157ca51c89750e466eeb1315dfba52a0d1a629dbad3ff161d1d4eb67e2ecc7f"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

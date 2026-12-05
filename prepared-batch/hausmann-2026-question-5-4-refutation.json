@@ -1,0 +1,359 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "hausmann-2026-question-5-4-refutation",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409055-residual-order-four-in-gp-7-2-an-alternative-proof-for-hausmann-s-question",
+  "revision": "07709751c20b665c147f4afa97f414aa3d87dd16",
+  "tree": "aad12fe78e25187cc1c4d59919e74ce003a1ecd1"
+ },
+ "archive_sha256": "3a25ae0cd49e98b08ddffd95cbf8567921dfb0f23af27aa12b9dbac5d8a9b68a",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409055\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24409056\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 14924, \"sha256\": \"3a25ae0cd49e98b08ddffd95cbf8567921dfb0f23af27aa12b9dbac5d8a9b68a\", \"url\": \"/api/v1/collected-papers/hausmann-2026-question-5-4-refutation/files/source?version=2\"}, \"work\": \"hausmann-2026-question-5-4-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-edb6d217af5ce9ac39fd9358",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "0a0eac2570d5c41c07d200e501c5803a5fff7528e2362e02be0379e0d894e736",
+    "bytes": 16218,
+    "locator": "quote_1: bytes 2761..2915 sha256 086195288c5b079523a727e4389f0747c78dfa0508b20d9fd509a1deb6e02909; quote_2: bytes 1693..1937 sha256 2e34c25a5f958ae6ce4b2dc3f61d1b3cd88f43fe05a7a072b082d1b6f56c8cb3; quote_3: bytes 2475..2525 sha256 bff74490caaeb2429c877480148e25f5ae8b90abe5094d655e1c40fb8aa20521; quote_4: bytes 2633..2679 sha256 ecf7e7d8ea2aa7d053f82df3766391d1f7e389f756162b9c6805626a271c8be5"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of `H = GP(7,2)` (note.tex, eq. (edges)): vertices `a_i = Sum.inl i`,\n`b_i = Sum.inr i` with `i ∈ ℤ/7ℤ`; edges `a_i a_{i+1}`, `a_i b_i`, `b_i b_{i+2}`. -/\ndef gp72Rel : (ZMod 7 ⊕ ZMod 7) → (ZMod 7 ⊕ ZMod 7) → Prop\n  | Sum.inl i, Sum.inl j => j = i + 1\n  | Sum.inl i, Sum.inr j => j = i\n  | Sum.inr i, Sum.inr j => j = i + 2\n  | Sum.inr _, Sum.inl _ => False\n\n/-- The generalized Petersen graph `H = GP(7,2)` (symmetric closure of the edge list). -/\ndef gp72 : SimpleGraph (ZMod 7 ⊕ ZMod 7) := SimpleGraph.fromRel gp72Rel\n\n/-- Odd girth exactly five: there is a 5-cycle and every odd cycle has length ≥ 5. -/\ndef oddGirthFive {V : Type} (G : SimpleGraph V) : Prop :=\n  (∃ (v : V) (p : G.Walk v v), p.IsCycle ∧ p.length = 5) ∧\n  ∀ (v : V) (p : G.Walk v v), p.IsCycle → Odd p.length → 5 ≤ p.length\n\n/-- Every connected component of `G[V ∖ L]` has order (vertex count) at most `k`. -/\ndef residualOrderLE {V : Type} (G : SimpleGraph V) (L : Set V) (k : ℕ) : Prop :=\n  ∀ c : (G.induce Lᶜ).ConnectedComponent, c.supp.ncard ≤ k\n\n/-- `κ(G) = min_{L independent} max_{C ∈ cc(G[V∖L])} |V(C)|` (note.tex, Section 1),\nexpressed as the least `k` for which some independent `L` has all residual components\nof order `≤ k` (the maximum over an empty complement is `0`). -/\nnoncomputable def kappa {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {k : ℕ | ∃ L : Set V, G.IsIndepSet L ∧ residualOrderLE G L k}\n\ndef wishpool_target_prop : Prop :=\n  gp72.Connected ∧\n  (∀ v, (gp72.neighborSet v).ncard = 3) ∧\n  oddGirthFive gp72 ∧\n  kappa gp72 = 4 ∧\n  -- Consequently, Hausmann's Question 5.4 has a negative answer:\n  ¬ (∀ (V : Type) [Finite V] (G : SimpleGraph V),\n        (∀ v, (G.neighborSet v).ncard ≤ 3) → oddGirthFive G →\n        ∃ L : Set V, G.IsIndepSet L ∧ residualOrderLE G L 3)\n",
+   "target_sha256": "d4012d8b855c7f071ef078e92d3fabcff4056d3e948edaf1008ee14da6b96f50",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "d4012d8b855c7f071ef078e92d3fabcff4056d3e948edaf1008ee14da6b96f50",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:09:04.180800310Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H=\\mathrm{GP}(7,2)$: vertices $a_i,b_i$ ($i\\in\\mathbb Z/7$), edges $a_ia_{i+1}$, $a_ib_i$, $b_ib_{i+2}$. Order of a component = number of vertices. Odd girth = length of a shortest odd cycle; 'odd girth exactly five' means some 5-cycle exists and every odd cycle has length at least 5. For a nonempty finite graph, $\\kappa(G)=\\min_{L\\text{ independent}}\\max_{C\\in cc(G[V\\setminus L])}|V(C)|$, the maximum being 0 for an empty complement. Subcubic = maximum degree at most 3.",
+     "domains": "$H$ is a fixed graph on 14 vertices. In the Question 5.4 part, $V$ ranges over finite types, $G$ over simple graphs on $V$, $L$ over subsets of $V$.",
+     "quantifiers": "Concrete statements about $H$; then: it is NOT the case that for every finite simple graph $G$ with max degree $\\le3$ and odd girth exactly five there exists an independent $L$ with every component of $G[V\\setminus L]$ of order $\\le 3$.",
+     "assumptions": "None beyond the definition of $H$.",
+     "conclusions": "(i) $H$ is connected; (ii) every vertex has degree exactly 3; (iii) $H$ has odd girth exactly 5; (iv) $\\kappa(H)=4$, i.e. some independent $L$ leaves all residual components of order $\\le4$ and no independent $L$ leaves all of order $\\le3$; (v) hence Question 5.4 has a negative answer.",
+     "boundaries": "$L=\\varnothing$ is allowed among independent sets (it leaves the connected 14-vertex graph). The value 4 is attained (row II: $L=\\{a_0,a_2,a_4,b_5,b_6\\}$ leaves components of orders 4,3,2).",
+     "nonvacuity": "No hypotheses; the statement is a concrete assertion about a fixed finite graph. The set defining kappa is nonempty (L empty gives bound 14), so sInf is a genuine minimum. The source's verify.py confirms 435 independent sets, none with residual order $\\le3$.",
+     "why_useful": "Gives an alternative, connected cubic counterexample to Hausmann's Question 5.4 with exact residual optimum, and shows the bound 4 is attained; it provides the lower bound $K_5\\ge4$.",
+     "prerequisites": "Lemma lem:classes (classification of maximal independent sets, candidate c2); elementary facts about GP(7,2) (two 7-cycle layers joined by a perfect matching, 5-cycle $a_0a_1a_2b_2b_0$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "A connected cubic graph of odd girth five with residual order four",
+     "statement": "Let $H=\\mathrm{GP}(7,2)$ have vertices $a_i,b_i$ ($i\\in\\mathbb Z/7$) and edges $a_ia_{i+1}$, $a_ib_i$, $b_ib_{i+2}$. For a nonempty finite graph $G$, $\\kappa(G)=\\min_{L\\text{ independent}}\\max_{C}|V(C)|$, where $C$ ranges over connected components of $G[V\\setminus L]$ (maximum $0$ for an empty complement). Then $H$ is connected, every vertex has degree exactly 3, $H$ has odd girth exactly 5 (it has a 5-cycle and every odd cycle has length at least 5), and $\\kappa(H)=4$: some independent $L$ leaves all residual components of order at most 4, but no independent $L$ (the empty set included) leaves all of order at most 3. Consequently it is false that every finite simple graph of maximum degree at most 3 and odd girth exactly five has an independent set $L$ with all components of $G[V\\setminus L]$ of order at most 3 (Hausmann's Question 5.4).",
+     "motivation": "Hausmann asked whether subcubic graphs of odd girth five always admit an independent set whose removal leaves only components of order at most three. A negative answer shows the residual-order constant for such graphs is at least 4.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The question is Question 5.4 of Hausmann (arXiv:2611.05178v1); an earlier negative answer, via the Wagner graph, is due to AFTD (2026).",
+     "contribution": "The proof uses the classification of the maximal independent sets of $H$ into five dihedral classes. Any independent set extends to a maximal one, which only shrinks the residual components, so it suffices to check the five representatives. In each case a residual component of order at least 4 remains. The bound 4 is attained, for example by $L=\\{a_0,a_2,a_4,b_5,b_6\\}$, which leaves components of orders 4, 3 and 2."
+    },
+    "zh": {
+     "title": "奇围长为五、剩余阶数为四的连通三次图",
+     "statement": "设 $H=\\mathrm{GP}(7,2)$,顶点为 $a_i,b_i$($i\\in\\mathbb Z/7$),边为 $a_ia_{i+1}$、$a_ib_i$、$b_ib_{i+2}$。对非空有限图 $G$,$\\kappa(G)=\\min_{L\\text{ 独立}}\\max_{C}|V(C)|$,其中 $C$ 取遍 $G[V\\setminus L]$ 的连通分支(补集为空时最大值取 $0$)。则 $H$ 连通,每个顶点度数恰为 3,$H$ 的奇围长恰为 5(含 5-圈,且每个奇圈长度至少为 5),且 $\\kappa(H)=4$:存在独立集 $L$ 使所有剩余分支的阶数至多为 4,但不存在独立集 $L$(包括空集)使所有剩余分支阶数至多为 3。因此,并非每个最大度至多为 3、奇围长恰为 5 的有限简单图都有独立集 $L$ 使 $G[V\\setminus L]$ 的所有分支阶数至多为 3(Hausmann 问题 5.4)。",
+     "motivation": "Hausmann 问:奇围长为 5 的次三次图是否总有一个独立集,移除后只剩阶数至多为 3 的分支。否定回答表明此类图的剩余阶数常数至少为 4。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。该问题为 Hausmann(arXiv:2611.05178v1)的问题 5.4;此前 AFTD(2026)通过 Wagner 图给出了否定回答。",
+     "contribution": "证明利用 $H$ 的极大独立集按二面体对称分为五类的分类。任何独立集可扩充为极大独立集,而这只会使剩余分支变小,故只需检验五个代表元。每种情形都留下阶数至少为 4 的剩余分支。界 4 可以取到,例如 $L=\\{a_0,a_2,a_4,b_5,b_6\\}$ 留下阶数为 4、3、2 的分支。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "The headline result; it needs the full classification and a check of every class.",
+     "zh": "这是主要结果,需要完整的分类并逐类检验。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e9b2581209d55ab2a0f17295"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The graph `gp72 = fromRel gp72Rel` with `inl i ↦ j = i + 1`, `inl i ↦ inr i`, `inr i ↦ inr (i + 2)` over `ZMod 7` is exactly the edge list (eq:edges) a_i a_{i+1}, a_i b_i, b_i b_{i+2}, symmetrized; the conjuncts `Connected`, `(neighborSet v).ncard = 3`, `oddGirthFive` (a 5-cycle exists and every odd cycle has length ≥ 5, i.e. shortest odd cycle = 5) and `kappa gp72 = 4` are the four assertions of the Theorem. `kappa` as `sInf {k | ∃ L independent, every component of G[Lᶜ] has ncard ≤ k}` equals the source's min–max (the set is nonempty via L = ∅ on a finite graph, and an empty complement has no components, matching 'maximum is zero'); the final conjunct negates Question 5.4 exactly as quoted in the note: for all finite V and simple G with all degrees ≤ 3 and odd girth exactly five, some independent L leaves all residual components of order ≤ 3. No hypotheses are added or dropped, `ncard` is safe because V is finite, and the fields accurately describe the statement and its role as the main result."
+   },
+   "provenance": {
+    "whole_key": "8c524c10db5a6520a13a7694a53a160f09b9de05a59806de146c0b98c688d0a7",
+    "child_key": "4cd6230d6ea0e4b3c78dd3fad92f87a5b2f3b96569aec5f914667f4b90dda26d",
+    "whole_proposal_sha256": "91c99f10cbdfe50c7df3ab2546e91dcac7faf8eabf48fd210cad70af05d07cc5",
+    "whole_audit_sha256": "c93d3dfa74462ae222b10c52b55652e68692e3c20359000e89494252a9e28284",
+    "proposal_sha256": "260fb0a8e9685e9fffb646126114b6a5cde471da235495cf273230ca2002a858",
+    "audit_sha256": "eb90d6e3e06070bfef6fae8ac375cdd81e89bfa735f8e9d9e55856c4ba5402a1"
+   }
+  },
+  {
+   "id": "direct-e9b2581209d55ab2a0f17295",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "0a0eac2570d5c41c07d200e501c5803a5fff7528e2362e02be0379e0d894e736",
+    "bytes": 16218,
+    "locator": "quote_1: bytes 3969..4137 sha256 1f9b0238f375c65a680e982beb52bc3007efb1d5f0037e5debc08505717c4948; quote_2: bytes 6024..6053 sha256 2938414e7124923addb025e81f1090bb59fc5ec854a958f47d5a5f64cef48b75; quote_3: bytes 6075..6104 sha256 031be38a29d2db6e5550bc8f2c6f8f393fe8ee4f3d1453c149cac37d967a4024; quote_4: bytes 6126..6157 sha256 c460b9faf10e803dcf514c25dbc886f0cef626771019065539ed61458c5bee4b; quote_5: bytes 6177..6208 sha256 c987b40842491cbed504c6080c7c851ffed072146eb916c3def5e7930198d996; quote_6: bytes 6228..6259 sha256 9343b8f44e35af42a92fe35db56d32c9d3f1e7da170639a32265862d1578ebb7"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of `H = GP(7,2)` (note.tex, eq. (edges)): vertices `a_i = Sum.inl i`,\n`b_i = Sum.inr i` with `i ∈ ℤ/7ℤ`; edges `a_i a_{i+1}`, `a_i b_i`, `b_i b_{i+2}`. -/\ndef gp72Rel : (ZMod 7 ⊕ ZMod 7) → (ZMod 7 ⊕ ZMod 7) → Prop\n  | Sum.inl i, Sum.inl j => j = i + 1\n  | Sum.inl i, Sum.inr j => j = i\n  | Sum.inr i, Sum.inr j => j = i + 2\n  | Sum.inr _, Sum.inl _ => False\n\n/-- The generalized Petersen graph `H = GP(7,2)`. -/\ndef gp72 : SimpleGraph (ZMod 7 ⊕ ZMod 7) := SimpleGraph.fromRel gp72Rel\n\n/-- Simultaneous rotation/reflection `i ↦ s*i + c` of both index sets\n(`s = ±1`; Lemma `lem:classes`). -/\ndef dihedralMap (s c : ZMod 7) : ZMod 7 ⊕ ZMod 7 → ZMod 7 ⊕ ZMod 7 :=\n  Sum.map (fun i => s * i + c) (fun i => s * i + c)\n\n/-- Build `L` from `{i : a_i ∈ L}` and `{i : b_i ∈ L}`. -/\ndef layerSet (A B : Set (ZMod 7)) : Set (ZMod 7 ⊕ ZMod 7) :=\n  Sum.inl '' A ∪ Sum.inr '' B\n\n/-- The five rows of Table `tab:classes`. -/\ndef tableRows : List (Set (ZMod 7 ⊕ ZMod 7)) :=\n  [ layerSet {0, 2, 4} {1, 5},      -- I\n    layerSet {0, 2, 4} {5, 6},      -- II\n    layerSet {0, 2} {1, 4, 5},      -- III\n    layerSet {0, 3} {1, 2, 5},      -- IV\n    layerSet {0, 3} {1, 4, 5} ]     -- V\n\ndef wishpool_target_prop : Prop :=\n  ∀ L : Set (ZMod 7 ⊕ ZMod 7), Maximal gp72.IsIndepSet L →\n    ∃ s c : ZMod 7, (s = 1 ∨ s = -1) ∧\n      ∃ R ∈ tableRows, L = dihedralMap s c '' R\n",
+   "target_sha256": "5b61241dcfd8cd906a9c1b482a6df82525d7641417762a1c3ee397935684f8a6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5b61241dcfd8cd906a9c1b482a6df82525d7641417762a1c3ee397935684f8a6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:09:13.931371528Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H=\\mathrm{GP}(7,2)$ as in c1. A maximal independent set is an independent set not properly contained in another independent set. A simultaneous rotation or reflection of the index sets is the map $a_i\\mapsto a_{si+c}$, $b_i\\mapsto b_{si+c}$ with $s=\\pm1$, $c\\in\\mathbb Z/7$. Table rows (A = indices of $a$'s in $L$, B = indices of $b$'s): I $\\{0,2,4\\},\\{1,5\\}$; II $\\{0,2,4\\},\\{5,6\\}$; III $\\{0,2\\},\\{1,4,5\\}$; IV $\\{0,3\\},\\{1,2,5\\}$; V $\\{0,3\\},\\{1,4,5\\}$.",
+     "domains": "$L\\subseteq V(H)$; $s,c\\in\\mathbb Z/7$.",
+     "quantifiers": "For every maximal independent set $L$ of $H$ there exist $s\\in\\{1,-1\\}$, $c\\in\\mathbb Z/7$ and a row $R$ of the table with $L$ equal to the image of $R$ under the map $i\\mapsto si+c$ on both layers.",
+     "assumptions": "$L$ is a maximal independent set of $H$.",
+     "conclusions": "$L$ is the image of one of the five tabulated sets under a dihedral symmetry acting simultaneously on both layers.",
+     "boundaries": "Only maximal independent sets are classified (49 in total per verify.py); non-maximal ones are not.",
+     "nonvacuity": "Each tabulated set is a maximal independent set (the source checks this directly from the edge list), so the hypothesis is satisfiable.",
+     "why_useful": "Reduces the lower bound $\\kappa(H)\\ge4$ and the Question 5.3 obstruction to checking five representatives.",
+     "prerequisites": "Elementary case analysis on $|A|\\in\\{2,3\\}$ and maximal independent sets of a 4-vertex path."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Maximal independent sets of GP(7,2) fall into five dihedral classes",
+     "statement": "Let $H=\\mathrm{GP}(7,2)$ have vertices $a_i,b_i$ ($i\\in\\mathbb Z/7$) and edges $a_ia_{i+1}$, $a_ib_i$, $b_ib_{i+2}$. Every maximal independent set $L$ of $H$ is the image of one of the following five sets under a map $a_i\\mapsto a_{si+c}$, $b_i\\mapsto b_{si+c}$ with $s=\\pm1$, $c\\in\\mathbb Z/7$. Each row lists (indices of $a$'s, indices of $b$'s): I $(\\{0,2,4\\},\\{1,5\\})$; II $(\\{0,2,4\\},\\{5,6\\})$; III $(\\{0,2\\},\\{1,4,5\\})$; IV $(\\{0,3\\},\\{1,2,5\\})$; V $(\\{0,3\\},\\{1,4,5\\})$.",
+     "motivation": "It reduces a search over all independent sets of a 14-vertex graph to five representatives, which is what makes the residual-order computation checkable by hand.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The proof is an elementary case analysis on the number of $a$-vertices in $L$, which is 2 or 3. For each case it describes the maximal choices of $b$-vertices, which are maximal independent sets in a short path-like structure on four vertices. It then groups the resulting sets by the dihedral symmetry."
+    },
+    "zh": {
+     "title": "GP(7,2) 的极大独立集分为五个二面体类",
+     "statement": "设 $H=\\mathrm{GP}(7,2)$,顶点为 $a_i,b_i$($i\\in\\mathbb Z/7$),边为 $a_ia_{i+1}$、$a_ib_i$、$b_ib_{i+2}$。$H$ 的每个极大独立集 $L$ 都是下列五个集合之一在映射 $a_i\\mapsto a_{si+c}$、$b_i\\mapsto b_{si+c}$($s=\\pm1$,$c\\in\\mathbb Z/7$)下的像。每行给出($a$ 的下标集,$b$ 的下标集):I $(\\{0,2,4\\},\\{1,5\\})$;II $(\\{0,2,4\\},\\{5,6\\})$;III $(\\{0,2\\},\\{1,4,5\\})$;IV $(\\{0,3\\},\\{1,2,5\\})$;V $(\\{0,3\\},\\{1,4,5\\})$。",
+     "motivation": "它把对 14 个顶点的图的全部独立集的搜索化为五个代表元,使剩余阶数的计算可以手工验证。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "证明是按 $L$ 中 $a$ 型顶点个数(为 2 或 3)进行的初等分情形讨论。对每种情形刻画 $b$ 型顶点的极大选择,这归结为四个顶点上的类路径结构的极大独立集。最后按二面体对称对所得集合归类。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A self-contained finite case analysis that needs no other target and underlies the others.",
+     "zh": "这是自成一体的有限情形分析,不依赖其他目标,并支撑其余结果。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`Maximal gp72.IsIndepSet L` is exactly 'maximal independent set', and `dihedralMap s c = Sum.map (s*·+c) (s*·+c)` with `s = 1 ∨ s = -1` is precisely a simultaneous rotation or reflection of the two index sets, which are automorphisms of the given edge list. The five `layerSet` rows reproduce Table tab:classes verbatim (I {0,2,4}/{1,5}, II {0,2,4}/{5,6}, III {0,2}/{1,4,5}, IV {0,3}/{1,2,5}, V {0,3}/{1,4,5}), and the conclusion `L = dihedralMap s c '' R` is exactly 'equivalent to one of the five sets'; orbit sizes 14+7+7+7+14 = 49 agree with the source's count of maximal independent sets, so the statement is consistent and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "8c524c10db5a6520a13a7694a53a160f09b9de05a59806de146c0b98c688d0a7",
+    "child_key": "6cff7dee67395946ec9a4d34de9013250ba9d1a8d12003a9d3b6f1cdd227f93c",
+    "whole_proposal_sha256": "91c99f10cbdfe50c7df3ab2546e91dcac7faf8eabf48fd210cad70af05d07cc5",
+    "whole_audit_sha256": "c93d3dfa74462ae222b10c52b55652e68692e3c20359000e89494252a9e28284",
+    "proposal_sha256": "d8ba685f2ebb0feaf14e77639058381ec74b5e113b05334facab07cbdfb454aa",
+    "audit_sha256": "e0e9fcf757e6d30239560e729ac5057e50ff272ed105792476157de3f9247cb5"
+   }
+  },
+  {
+   "id": "direct-88dc1dc2cc38eb672a88cf44",
+   "candidate": "c3",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "0a0eac2570d5c41c07d200e501c5803a5fff7528e2362e02be0379e0d894e736",
+    "bytes": 16218,
+    "locator": "quote_1: bytes 7981..8166 sha256 b3656e7180f1255872fe65f831bbf7c8e0dca62e80fee4fe0abdb86cbccf2a65"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of `H = GP(7,2)` (note.tex, eq. (edges)): vertices `a_i = Sum.inl i`,\n`b_i = Sum.inr i` with `i ∈ ℤ/7ℤ`; edges `a_i a_{i+1}`, `a_i b_i`, `b_i b_{i+2}`. -/\ndef gp72Rel : (ZMod 7 ⊕ ZMod 7) → (ZMod 7 ⊕ ZMod 7) → Prop\n  | Sum.inl i, Sum.inl j => j = i + 1\n  | Sum.inl i, Sum.inr j => j = i\n  | Sum.inr i, Sum.inr j => j = i + 2\n  | Sum.inr _, Sum.inl _ => False\n\n/-- The generalized Petersen graph `H = GP(7,2)`. -/\ndef gp72 : SimpleGraph (ZMod 7 ⊕ ZMod 7) := SimpleGraph.fromRel gp72Rel\n\n/-- Every connected component of `G[V ∖ L]` has order at most `k`. -/\ndef residualOrderLE {V : Type} (G : SimpleGraph V) (L : Set V) (k : ℕ) : Prop :=\n  ∀ c : (G.induce Lᶜ).ConnectedComponent, c.supp.ncard ≤ k\n\n/-- `κ(G) = min_{L independent} max_{C ∈ cc(G[V∖L])} |V(C)|` (note.tex, Section 1). -/\nnoncomputable def kappa {V : Type} (G : SimpleGraph V) : ℕ :=\n  sInf {k : ℕ | ∃ L : Set V, G.IsIndepSet L ∧ residualOrderLE G L k}\n\n/-- Disjoint union `t H ∪̇ B`: vertex set `(Fin t × V(H)) ⊕ W`; copies of `H` indexed by\n`Fin t`, no edges between distinct copies or between copies and `B`. (The relation below is\nalready symmetric and irreflexive, so `fromRel` adds nothing.) -/\ndef copiesUnion (t : ℕ) {W : Type} (B : SimpleGraph W) :\n    SimpleGraph ((Fin t × (ZMod 7 ⊕ ZMod 7)) ⊕ W) :=\n  SimpleGraph.fromRel fun x y => match x, y with\n    | Sum.inl (i, u), Sum.inl (j, v) => i = j ∧ gp72.Adj u v\n    | Sum.inr u, Sum.inr v => B.Adj u v\n    | _, _ => False\n\ndef wishpool_target_prop : Prop :=\n  (∀ (W : Type) [Finite W] (G : SimpleGraph W), Nonempty (gp72 ↪g G) → 4 ≤ kappa G) ∧\n  (∀ (t : ℕ), 0 < t → ∀ (W : Type) [Finite W] (B : SimpleGraph W), B.Colorable 2 →\n      kappa (copiesUnion t B) = 4)\n",
+   "target_sha256": "578a570fbedb477b313e47114b8ef454fe314f00e115e000fcf176f1029aa5a6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "578a570fbedb477b313e47114b8ef454fe314f00e115e000fcf176f1029aa5a6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:09:23.299340061Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H$ and $\\kappa$ as in c1. $tH\\mathbin{\\dot\\cup}B$ is the disjoint union of $t$ copies of $H$ and the graph $B$. Bipartite = properly 2-colourable.",
+     "domains": "$G$ a finite simple graph; $t$ a positive integer; $B$ a finite simple graph on a finite vertex type.",
+     "quantifiers": "(i) For every finite graph $G$ containing an induced copy of $H$: $\\kappa(G)\\ge4$. (ii) For all $t\\ge1$ and every finite bipartite $B$: $\\kappa(tH\\dot\\cup B)=4$.",
+     "assumptions": "(i) $G$ finite with an induced subgraph isomorphic to $H$. (ii) $t\\ge1$, $B$ finite and bipartite.",
+     "conclusions": "(i) $\\kappa(G)\\ge4$. (ii) $\\kappa(tH\\dot\\cup B)=4$.",
+     "boundaries": "$t=0$ is excluded (then $\\kappa(B)\\le1$). $B$ may be empty (no vertices) or edgeless.",
+     "nonvacuity": "$G=H$ itself satisfies (i); $t=1$ with $B$ a single edge satisfies (ii).",
+     "why_useful": "Produces infinitely many (disconnected, and arbitrarily large induced-supergraph) examples with residual optimum at least or exactly 4.",
+     "prerequisites": "c1 (kappa(H)=4); independent sets restrict to induced subgraphs; kappa of a disjoint union is the max over parts; a bipartition class of $B$ leaves isolated vertices."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Induced copies of GP(7,2) force residual order at least four",
+     "statement": "Let $H=\\mathrm{GP}(7,2)$ have vertices $a_i,b_i$ ($i\\in\\mathbb Z/7$) and edges $a_ia_{i+1}$, $a_ib_i$, $b_ib_{i+2}$. For a nonempty finite graph $G$, $\\kappa(G)=\\min_{L\\text{ independent}}\\max_{C}|V(C)|$, where $C$ ranges over connected components of $G[V\\setminus L]$ (maximum $0$ for an empty complement). (i) If a finite graph $G$ contains $H$ as an induced subgraph, then $\\kappa(G)\\ge4$. (ii) For every integer $t\\ge1$ and every finite bipartite graph $B$, $\\kappa(tH\\mathbin{\\dot\\cup}B)=4$, where $tH\\mathbin{\\dot\\cup}B$ is the disjoint union of $t$ copies of $H$ and $B$.",
+     "motivation": "It turns the single counterexample into infinitely many, including disconnected ones and ones with arbitrarily large induced supergraphs, with residual optimum at least or exactly 4.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang, using their computation $\\kappa(H)=4$.",
+     "contribution": "An independent set of $G$ restricts to an independent set of the induced copy of $H$, so (i) follows from $\\kappa(H)\\ge4$. For (ii), $\\kappa$ of a disjoint union is the maximum over the parts. Each copy of $H$ gives 4, and one bipartition class of $B$ leaves only isolated vertices, so $B$ contributes at most 1."
+    },
+    "zh": {
+     "title": "含 GP(7,2) 的诱导子图迫使剩余阶数至少为四",
+     "statement": "设 $H=\\mathrm{GP}(7,2)$,顶点为 $a_i,b_i$($i\\in\\mathbb Z/7$),边为 $a_ia_{i+1}$、$a_ib_i$、$b_ib_{i+2}$。对非空有限图 $G$,$\\kappa(G)=\\min_{L\\text{ 独立}}\\max_{C}|V(C)|$,其中 $C$ 取遍 $G[V\\setminus L]$ 的连通分支(补集为空时最大值取 $0$)。(i) 若有限图 $G$ 含 $H$ 作为诱导子图,则 $\\kappa(G)\\ge4$。(ii) 对每个整数 $t\\ge1$ 与每个有限二部图 $B$,$\\kappa(tH\\mathbin{\\dot\\cup}B)=4$,其中 $tH\\mathbin{\\dot\\cup}B$ 为 $t$ 个 $H$ 的拷贝与 $B$ 的不交并。",
+     "motivation": "它把单个反例推广为无穷多个,包括不连通的例子以及含任意大诱导超图的例子,其剩余最优值至少为 4 或恰为 4。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明,依赖其对 $\\kappa(H)=4$ 的计算。",
+     "contribution": "$G$ 的独立集限制到 $H$ 的诱导拷贝上仍是独立集,故由 $\\kappa(H)\\ge4$ 得 (i)。对 (ii),不交并的 $\\kappa$ 是各部分的最大值:每个 $H$ 给出 4,而取 $B$ 的一个二部类后只剩孤立点,故 $B$ 至多贡献 1。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary of c1 once the main result is understood.",
+     "zh": "理解主要结果后,这是 c1 的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-edb6d217af5ce9ac39fd9358"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) uses `Nonempty (gp72 ↪g G)` on a `[Finite W]` type; Mathlib graph embeddings are relation embeddings (adjacency iff adjacency), i.e. induced copies, so this is exactly 'G contains H as an induced subgraph', with conclusion `4 ≤ kappa G`. Part (ii) builds `copiesUnion t B` on `(Fin t × V(H)) ⊕ W` with edges only inside each copy of H and inside B, which is tH ∪̇ B, and quantifies over `0 < t`, finite W and `B.Colorable 2` (bipartite), concluding `kappa = 4`, exactly as in the Corollary; κ is well-defined (nonempty finite graph) in both parts, and no assumption is weakened or strengthened."
+   },
+   "provenance": {
+    "whole_key": "8c524c10db5a6520a13a7694a53a160f09b9de05a59806de146c0b98c688d0a7",
+    "child_key": "65abef7d2e4e9bcf8633e18f2c35680374fd463ff176d13c97a206a33f3484ea",
+    "whole_proposal_sha256": "91c99f10cbdfe50c7df3ab2546e91dcac7faf8eabf48fd210cad70af05d07cc5",
+    "whole_audit_sha256": "c93d3dfa74462ae222b10c52b55652e68692e3c20359000e89494252a9e28284",
+    "proposal_sha256": "59a90579064253a8465cb0a18cc4d1e3d8d6606f52d4960f24494969cf7b3152",
+    "audit_sha256": "f5d6e2b90d9b95069312e9db0121ca92644e0d326826f8d169190139a56f8665"
+   }
+  },
+  {
+   "id": "direct-7869bff195a84ead0e8ebaae",
+   "candidate": "c4",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "0a0eac2570d5c41c07d200e501c5803a5fff7528e2362e02be0379e0d894e736",
+    "bytes": 16218,
+    "locator": "quote_1: bytes 9077..9355 sha256 a2684ca73dd64013a10f4aaf198a8d8b37969d5763c5a5606dfbde192ac846e5; quote_2: bytes 8650..8803 sha256 91f8c6886b8aa5b24165fc6fe29f4566d46320136e6122b1fbd8c894d99f9d39"
+   },
+   "lean": "import Mathlib\n\n/-- Edge relation of `H = GP(7,2)` (note.tex, eq. (edges)): vertices `a_i = Sum.inl i`,\n`b_i = Sum.inr i` with `i ∈ ℤ/7ℤ`; edges `a_i a_{i+1}`, `a_i b_i`, `b_i b_{i+2}`. -/\ndef gp72Rel : (ZMod 7 ⊕ ZMod 7) → (ZMod 7 ⊕ ZMod 7) → Prop\n  | Sum.inl i, Sum.inl j => j = i + 1\n  | Sum.inl i, Sum.inr j => j = i\n  | Sum.inr i, Sum.inr j => j = i + 2\n  | Sum.inr _, Sum.inl _ => False\n\n/-- The generalized Petersen graph `H = GP(7,2)`. -/\ndef gp72 : SimpleGraph (ZMod 7 ⊕ ZMod 7) := SimpleGraph.fromRel gp72Rel\n\n/-- The printed condition of Hausmann's Question 5.3 for the partition `V = L ∪̇ R`,\n`R = Lᶜ` (empty parts allowed): `L` independent and, for every connected component `C`\nof `G[R]` and every `v ∈ L`, `G[V(C) ∪ {v}]` is bipartite. -/\ndef q53Condition {V : Type} (G : SimpleGraph V) (L : Set V) : Prop :=\n  G.IsIndepSet L ∧\n  ∀ c : (G.induce Lᶜ).ConnectedComponent, ∀ v ∈ L,\n    (G.induce (insert v (Subtype.val '' c.supp))).Colorable 2\n\ndef wishpool_target_prop : Prop :=\n  (∀ (V : Type) (G : SimpleGraph V), q53Condition G ∅) ∧\n  (∀ L : Set (ZMod 7 ⊕ ZMod 7), L.Nonempty → ¬ q53Condition gp72 L) ∧\n  (∀ L : Set (ZMod 7 ⊕ ZMod 7), ¬ (q53Condition gp72 L ∧ (gp72.induce Lᶜ).Colorable 2))\n",
+   "target_sha256": "4a27a203704e862e6db3bd8a869c45721138e5e7f918a764c59b914afa1e0747",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "4a27a203704e862e6db3bd8a869c45721138e5e7f918a764c59b914afa1e0747",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T10:09:33.359577414Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Printed Question 5.3 condition on a partition $V=L\\dot\\cup R$ (empty parts allowed): $L$ independent, and for every connected component $C$ of $G[R]$ and every $v\\in L$, the induced graph $G[V(C)\\cup\\{v\\}]$ is bipartite. $H=\\mathrm{GP}(7,2)$ as in c1.",
+     "domains": "Graphs $G$ on arbitrary vertex types for part (a); $L\\subseteq V(H)$ for parts (b),(c).",
+     "quantifiers": "(a) for every graph $G$, $L=\\varnothing$ satisfies the condition; (b) for every nonempty $L\\subseteq V(H)$ the condition fails; (c) for every $L\\subseteq V(H)$, the condition together with bipartiteness of $H[V\\setminus L]$ fails.",
+     "assumptions": "None beyond those in the quantifiers.",
+     "conclusions": "(a) the condition holds with $L=\\varnothing$; (b) no nonempty $L$ satisfies it on $H$; (c) no $L$ satisfies it on $H$ with $H[R]$ bipartite.",
+     "boundaries": "$L=\\varnothing$ is exactly the boundary: it satisfies the printed condition vacuously but fails the bipartite-$R$ strengthening because $H$ contains a 5-cycle.",
+     "nonvacuity": "(b) and (c) range over all (nonempty) subsets of a 14-vertex graph, a nonempty domain; verify.py confirms the empty set is the only solution of the condition on $H$.",
+     "why_useful": "Separates the literal Question 5.3 (trivially yes) from its natural nonempty/bipartite strengthening, which fails on GP(7,2).",
+     "prerequisites": "c2 (classification); monotonicity argument enlarging $L$ to a maximal independent set; explicit odd 5-cycles for each class."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Question 5.3 holds trivially with empty L but fails for nonempty L on GP(7,2)",
+     "statement": "Let $H=\\mathrm{GP}(7,2)$ have vertices $a_i,b_i$ ($i\\in\\mathbb Z/7$) and edges $a_ia_{i+1}$, $a_ib_i$, $b_ib_{i+2}$. Call a partition $V=L\\dot\\cup R$ of a graph $G$ admissible if $L$ is independent and, for every connected component $C$ of $G[R]$ and every $v\\in L$, the graph $G[V(C)\\cup\\{v\\}]$ is bipartite (empty parts allowed). (a) For every graph $G$, $L=\\varnothing$ is admissible. (b) $H$ has no admissible partition with $L\\neq\\varnothing$. (c) $H$ has no admissible partition for which $H[R]$ is also bipartite.",
+     "motivation": "Hausmann's Question 5.3, as printed, is satisfied trivially by an empty $L$. This separates the printed form from the natural strengthening with nonempty $L$ or bipartite $R$, which fails on $H$.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. Question 5.3 is posed by Hausmann (arXiv:2611.05178v1).",
+     "contribution": "Part (a) is vacuous. For (b), any nonempty admissible $L$ can be enlarged to a maximal independent set while staying admissible, so it suffices to check the five classes of c2. In each class an explicit odd 5-cycle in a residual component, together with a vertex of $L$, violates the condition. Part (c) follows because $H$ contains a 5-cycle, so $L=\\varnothing$ also fails."
+    },
+    "zh": {
+     "title": "问题 5.3 的条件在 L 为空时平凡成立,但在 GP(7,2) 上对非空 L 不成立",
+     "statement": "设 $H=\\mathrm{GP}(7,2)$,顶点为 $a_i,b_i$($i\\in\\mathbb Z/7$),边为 $a_ia_{i+1}$、$a_ib_i$、$b_ib_{i+2}$。称图 $G$ 的划分 $V=L\\dot\\cup R$ 为可容许的,若 $L$ 独立,且对 $G[R]$ 的每个连通分支 $C$ 与每个 $v\\in L$,图 $G[V(C)\\cup\\{v\\}]$ 是二部图(允许部分为空)。(a) 对任意图 $G$,$L=\\varnothing$ 是可容许的。(b) $H$ 没有 $L\\neq\\varnothing$ 的可容许划分。(c) $H$ 没有使 $H[R]$ 也是二部图的可容许划分。",
+     "motivation": "Hausmann 的问题 5.3 按所印形式在 $L$ 为空时平凡成立。这区分了所印形式与 $L$ 非空或 $R$ 二部的自然加强形式,后者在 $H$ 上不成立。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。问题 5.3 由 Hausmann(arXiv:2611.05178v1)提出。",
+     "contribution": "(a) 是平凡的。对 (b),任何非空可容许的 $L$ 可扩充为极大独立集且仍可容许,故只需检验 c2 的五个类。每一类中,剩余分支内的一个显式奇 5-圈加上 $L$ 中一个顶点违反条件。(c) 由 $H$ 含 5-圈得出,因而 $L=\\varnothing$ 也不满足。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Self-contained once c2 is known; a different kind of conclusion from the main theorem.",
+     "zh": "已知 c2 后即自成一体;结论类型与主定理不同。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-e9b2581209d55ab2a0f17295"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`q53Condition G L` encodes the printed Question 5.3 condition as the note describes it: L independent and, for each connected component C of G[Lᶜ] and each v ∈ L, `G.induce (insert v (val '' C.supp))` is 2-colourable (bipartite), with R = Lᶜ and empty parts allowed. The three conjuncts are exactly the three sentences of the Corollary: (a) L = ∅ satisfies it for every graph (vacuous over v ∈ L), (b) no nonempty L satisfies it on H, (c) no L (empty included) satisfies it together with bipartiteness of H[R]; quantifiers, boundary L = ∅ and the bipartite strengthening are all faithful."
+   },
+   "provenance": {
+    "whole_key": "8c524c10db5a6520a13a7694a53a160f09b9de05a59806de146c0b98c688d0a7",
+    "child_key": "b9a2347a3356919eed9219dff493c8e1af1dd1243c689237f05f0dcb91f317b4",
+    "whole_proposal_sha256": "91c99f10cbdfe50c7df3ab2546e91dcac7faf8eabf48fd210cad70af05d07cc5",
+    "whole_audit_sha256": "c93d3dfa74462ae222b10c52b55652e68692e3c20359000e89494252a9e28284",
+    "proposal_sha256": "43469e0b7d42ff4dad012fdb9428f79e5d3be50fa4b6aca8c7ccfc2457bc97b8",
+    "audit_sha256": "fdbd0fb4153cf7c3e8f43ccf97856181f86f3dd22abb28782e7cd25e8b61e059"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": [
+  {
+   "claims": [
+    "s3"
+   ],
+   "title": "4 <= K_5 <= 6 for the universal residual constant",
+   "reason": "known_cited_result: the lower bound K_5 >= 4 is exactly the Question 5.4 refutation in c1, and the upper bound K_5 <= 6 is the Berke–Szabó triangle-free subcubic bound cited from Hausmann's Lemma 4.7, which the paper explicitly does not reprove; the corollary adds no new mathematics beyond c1 and the cited bound."
+  }
+ ]
+}

@@ -1,0 +1,887 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "clarisse-wocjan-2005-permutation-criteria-classification",
+ "version": 2,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24414701-schatten-and-rank-extensions-of-clarisse-and-wocjan-s-permutation",
+  "revision": "51067cd1fac2f1181d2d7fb9d1f3f593feb772e9",
+  "tree": "36d4c8925eae1aee6ffb98399bdb031768103960"
+ },
+ "archive_sha256": "89ff11eaf980f446901f8815de043f17de8fe90a9bdd0fb03822124dc81195b3",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24414701\", \"current_version\": 2, \"doi\": \"10.5281/zenodo.24414702\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 15051, \"sha256\": \"89ff11eaf980f446901f8815de043f17de8fe90a9bdd0fb03822124dc81195b3\", \"url\": \"/api/v1/collected-papers/clarisse-wocjan-2005-permutation-criteria-classification/files/source?version=2\"}, \"work\": \"clarisse-wocjan-2005-permutation-criteria-classification\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-05b82ab3ff58ef28c8a31e6f",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 3754..3958 sha256 c11e7932c5e16b90208e2002ee4c25589d3d164cb23687a2eaf6d1f42000b2ad; quote_2: bytes 3337..3520 sha256 35036e0875234fa55f5930d7ea46b5ca503a2dcc5615a935e6e3881339591aaa; quote_3: bytes 3586..3720 sha256 1473c592e53fa60d59ca39672395d820df44a804dd31d2d2b642d877af185190"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1: \"All indices take values in $\\{0,\\ldots,d-1\\}$\"). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- $J$ exchanges $2k$ with $2k+1$ at every party (source, Section 1). -/\ndef cwJ {r : ℕ} (p : Fin (2 * r)) : Fin (2 * r) :=\n  ⟨if p.val % 2 = 0 then p.val + 1 else p.val - 1, by have := p.isLt; split_ifs <;> omega⟩\n\n/-- Condition (eq:orbit): $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$,\nwith $C(S)=P\\setminus S$. -/\ndef cwOrbit {r : ℕ} (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  cwRowSet μ = cwRowSet σ ∨ cwRowSet μ = (cwRowSet σ)ᶜ ∨\n  cwRowSet μ = (cwRowSet σ).image cwJ ∨ cwRowSet μ = ((cwRowSet σ).image cwJ)ᶜ\n\n/-- Norm dependence: equal trace norms on every density matrix (source, Section 1). -/\ndef cwNormDep (r d : ℕ) (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n    cwTraceNorm (cwLam σ ρ) = cwTraceNorm (cwLam μ ρ)\n\n/-- Theorem (thm:main). -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d → ∀ σ μ : Equiv.Perm (Fin (2 * r)),\n    cwNormDep r d σ μ ↔ cwOrbit σ μ\n",
+   "target_sha256": "7a4337a1f272dc46e90b58bb676735b46c050c77a175abc2a87e5c6adb98a2fa",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "7a4337a1f272dc46e90b58bb676735b46c050c77a175abc2a87e5c6adb98a2fa",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:05.705864401Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$H=(\\mathbb C^d)^{\\otimes r}$; positions $P=\\{0,\\dots,2r-1\\}$, where $2k$ and $2k+1$ are the ket and bra index of party $k$. For $\\sigma\\in S_{2r}$, $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}=\\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$, indices in $\\{0,\\dots,d-1\\}$; the output matrix has row index $(i_0,i_2,\\dots)$ and column index $(i_1,i_3,\\dots)$. $S_\\sigma=\\{p\\in P:\\sigma(p)\\text{ even}\\}$; $C(S)=P\\setminus S$; $J$ swaps $2k\\leftrightarrow 2k+1$ for every $k$, $J(S)$ its image; $CJ(S)=C(J(S))$. Trace norm $\\|A\\|_1=\\operatorname{Tr}\\sqrt{A^*A}$. $\\sigma,\\mu$ are norm dependent iff $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$ for every $\\rho\\ge0$ with $\\operatorname{Tr}\\rho=1$.",
+     "domains": "$r,d$ natural numbers; $\\sigma,\\mu$ permutations of $\\{0,\\dots,2r-1\\}$; $\\rho$ complex $d^r\\times d^r$ density matrices.",
+     "quantifiers": "For all $r\\ge1$, $d\\ge2$, for all $\\sigma,\\mu\\in S_{2r}$: [for all density $\\rho$, $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$] iff $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$.",
+     "conclusions": "Norm dependence of $\\sigma,\\mu$ is equivalent to $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$.",
+     "boundaries": "$r=1$ included (then every $S_\\sigma$ is $\\{0\\}$ or $\\{1\\}$ and all permutations are dependent); $d=2$ included; $d=1$ excluded.",
+     "nonvacuity": "Hypotheses are just $r\\ge1,d\\ge2$; e.g. $r=2,d=2$. Both sides of the equivalence are non-trivial: identity vs realignment differ (the source counts 3 classes for $r=2$).",
+     "why_useful": "Answers Clarisse-Wocjan's norm-dependence question (Definition 1, Section V): positivity forces no identifications beyond the four row-set symmetries, so their orbit bound is exact.",
+     "prerequisites": "Lemma lem:norms (singular values of rearranged $M_k$, $B_{kl}$), Lemma lem:labels (label reconstruction); invariance of singular values under transpose, entrywise conjugation and row/column permutations; Hermiticity of $\\rho$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Norm dependence of permutation criteria is exactly the complement/exchange orbit of the row set",
+     "statement": "Let $H=(\\mathbb C^d)^{\\otimes r}$ with $r\\ge1$, $d\\ge2$. Positions are $P=\\{0,\\dots,2r-1\\}$, where $2k$ and $2k+1$ are the ket and bra index of party $k$. For $\\sigma\\in S_{2r}$ define $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}=\\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$, with indices in $\\{0,\\dots,d-1\\}$. The output matrix has row index $(i_0,i_2,\\dots)$ and column index $(i_1,i_3,\\dots)$. Let $S_\\sigma=\\{p\\in P:\\sigma(p)\\text{ even}\\}$, $C(S)=P\\setminus S$, and let $J$ swap $2k\\leftrightarrow2k+1$ at every party, with $J(S)$ the image of $S$ and $CJ(S)=C(J(S))$. Call $\\sigma,\\mu$ norm dependent if $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$ for every density matrix $\\rho\\ge0$, $\\operatorname{Tr}\\rho=1$, where $\\|A\\|_1=\\operatorname{Tr}\\sqrt{A^*A}$. Theorem: for all $\\sigma,\\mu\\in S_{2r}$, $\\sigma,\\mu$ are norm dependent if and only if $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$. The case $r=1$ is included (every $S_\\sigma$ is $\\{0\\}$ or $\\{1\\}$, so all permutations are dependent).",
+     "motivation": "Clarisse and Wocjan studied entanglement criteria given by the trace norm of index-permuted density matrices, and asked in their Definition 1 and Section V whether positivity forces identifications beyond the obvious symmetries. This theorem settles the question: it does not.",
+     "credit": "Proved by Haobo Ma and Wenlin Zhang. The 'if' direction (the four symmetries) is from Clarisse and Wocjan, Theorem 3 (arXiv:quant-ph/0504160), building on Wocjan–Horodecki Lemmas 1–2. The converse, via separating states, is new in this note.",
+     "contribution": "The proof evaluates the criteria on explicit single-party mixed states $M_k$ and Bell-pair states $B_{kl}$, whose rearranged singular values are computed in a lemma. Agreement of the norms recovers the equal-side parties and the pairwise distances between the labels of $\\sigma$ and $\\mu$. A combinatorial lemma on labels then shows that the two label families differ by one global exchange and one global complement, which is exactly the four-element orbit."
+    },
+    "zh": {
+     "title": "置换判据的范数相关性恰为行集在补集/交换作用下的轨道",
+     "statement": "设 $H=(\\mathbb C^d)^{\\otimes r}$，$r\\ge1$，$d\\ge2$。位置集为 $P=\\{0,\\dots,2r-1\\}$，其中 $2k$ 与 $2k+1$ 分别是第 $k$ 个子系统的 ket 与 bra 指标。对 $\\sigma\\in S_{2r}$ 定义 $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}=\\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$，指标取值于 $\\{0,\\dots,d-1\\}$。输出矩阵的行指标为 $(i_0,i_2,\\dots)$，列指标为 $(i_1,i_3,\\dots)$。令 $S_\\sigma=\\{p\\in P:\\sigma(p)\\text{ 为偶数}\\}$，$C(S)=P\\setminus S$，$J$ 在每个子系统上交换 $2k\\leftrightarrow2k+1$，$J(S)$ 为 $S$ 的像，$CJ(S)=C(J(S))$。若对每个密度矩阵 $\\rho\\ge0$，$\\operatorname{Tr}\\rho=1$ 都有 $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$（其中 $\\|A\\|_1=\\operatorname{Tr}\\sqrt{A^*A}$），则称 $\\sigma,\\mu$ 范数相关。定理：对所有 $\\sigma,\\mu\\in S_{2r}$，$\\sigma,\\mu$ 范数相关当且仅当 $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$。$r=1$ 的情形也包含在内（此时每个 $S_\\sigma$ 为 $\\{0\\}$ 或 $\\{1\\}$，所有置换都相关）。",
+     "motivation": "Clarisse 与 Wocjan 研究由指标置换后密度矩阵的迹范数给出的纠缠判据，并在其定义 1 与第 V 节中提出：正定性是否迫使除显然对称性之外还有其他等同。本定理给出否定回答。",
+     "credit": "由 Haobo Ma 与 Wenlin Zhang 证明。“充分性”方向（四种对称性）来自 Clarisse 与 Wocjan 的定理 3（arXiv:quant-ph/0504160），其基础是 Wocjan–Horodecki 的引理 1–2；借助分离态的逆方向是本文新结果。",
+     "contribution": "证明把判据作用在显式的单方混合态 $M_k$ 与 Bell 对态 $B_{kl}$ 上，其重排后的奇异值由一个引理算出。范数相等可还原出 $\\sigma$ 与 $\\mu$ 的同侧子系统及标签间的两两距离。随后一个关于标签的组合引理表明，两个标签族至多相差一次全局交换与一次全局补，这正是四元素轨道。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "This is the central theorem; its proof assembles the singular-value computation and the label lemma, so it is best approached after those.",
+     "zh": "这是核心定理，其证明综合了奇异值计算与标签引理，宜在二者之后再攻。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-98f6ab25e2d20ddea78c651a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cwLam σ ρ a b = ρ (k ↦ i_{σ(2k)}) (k ↦ i_{σ(2k+1)})` with `i_p = cwCombine a b p` (a_{p/2} for even p, b_{p/2} for odd p) is exactly the source convention (Λ_σρ)_{i_0i_1,…} = ρ_{i_{σ(0)}i_{σ(1)},…}, with output row (i_0,i_2,…) and column (i_1,i_3,…). `cwRowSet` filters positions with even σ(p) as in S_σ; `cwJ` swaps 2k↔2k+1 with harmless truncated subtraction on odd p; `cwOrbit` lists S_σ, its complement, J(S_σ), and the complement of J(S_σ) = CJ(S_σ). Norm dependence quantifies over PosSemidef ∧ trace = 1, and the trace norm is the sum of √eigenvalues of A*A. Hypotheses r ≥ 1, d ≥ 2 and the iff conclusion are exactly the Theorem."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "cebbc03d0b5836476569c0195497efa25436638fdc2dd56bf3b93d01aca58b80",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "112dbe7f2fc42dc0e41a9f751878eb73e3cdce6a54433619015ccce937fa70fc",
+    "audit_sha256": "ffa61c1ae163812ade02812d875e8562a118fc9dc9402de389fcc939b44ca8eb"
+   }
+  },
+  {
+   "id": "direct-a64bb5492e49eb6e2de9d1eb",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 5254..5321 sha256 e675ea89831bf04460d4412daa1acd804a355c966923f9fbd19f8eacd5c59814; quote_2: bytes 5428..5637 sha256 3c689c114c16e96f6f33727887093a4824d71679a77e50085c08bb0afa649d6e; quote_3: bytes 5677..5822 sha256 7f1a3ba8c7fc23555f61a290e5300f026cfe9ab8e4d60f8395152cfa52dfa323; quote_4: bytes 4845..5166 sha256 75d848e63f8d2d5f8ae078ce07e600f1bb4177f752bf0ec6af328d5d3109f560"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Full singular-value list (as a multiset, i.e. up to order). -/\nnoncomputable def cwSVs {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : Multiset ℝ :=\n  Finset.univ.val.map (cwSingVals A)\n\n/-- Nonzero singular values, with multiplicity. -/\nnoncomputable def cwNZSVs {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) :\n    Multiset ℝ :=\n  (cwSVs A).filter (fun s => s ≠ 0)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- $P_0=\\lvert0\\rangle\\langle0\\rvert$ on $\\mathbb C^d$ (source, Section 2). -/\ndef cwP0 {d : ℕ} (x y : Fin d) : ℂ := if x.val = 0 ∧ y.val = 0 then 1 else 0\n\n/-- $Q=(\\lvert0\\rangle\\langle0\\rvert+\\lvert1\\rangle\\langle1\\rvert)/2$ on $\\mathbb C^d$ (source, Section 2). -/\nnoncomputable def cwQ {d : ℕ} (x y : Fin d) : ℂ := if x = y ∧ x.val < 2 then 1 / 2 else 0\n\n/-- $M_k$: $Q$ at party $k$, $P_0$ at every other party (source, Section 2). -/\nnoncomputable def cwM {r d : ℕ} (k : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ∏ l, if l = k then cwQ (a l) (b l) else cwP0 (a l) (b l)\n\n/-- $B_{kl}$: density matrix of $(\\lvert00\\rangle+\\lvert11\\rangle)/\\sqrt2$ at parties $k,l$,\n$P_0$ elsewhere (source, Section 2). Entries of $\\lvert\\Phi\\rangle\\langle\\Phi\\rvert$ are $1/2$\nat $(uu,vv)$, $u,v\\in\\{0,1\\}$. -/\nnoncomputable def cwB {r d : ℕ} (k l : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b =>\n    (if (a k).val = (a l).val ∧ (b k).val = (b l).val ∧ (a k).val < 2 ∧ (b k).val < 2\n      then (1 / 2 : ℂ) else 0) *\n    ∏ m ∈ Finset.univ.filter (fun m => m ≠ k ∧ m ≠ l), cwP0 (a m) (b m)\n\n/-- Label bit $a_k=\\mathbf 1_{2k\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabA {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwKet k ∈ cwRowSet σ)\n\n/-- Label bit $b_k=\\mathbf 1_{2k+1\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabB {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwBra k ∈ cwRowSet σ)\n\n/-- $D(x_k,x_l)=\\mathbf1_{a_k\\ne a_l}+\\mathbf1_{b_k\\ne b_l}$ (source, Section 2). -/\ndef cwDist {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k l : Fin r) : ℕ :=\n  (if cwLabA σ k = cwLabA σ l then 0 else 1) + (if cwLabB σ k = cwLabB σ l then 0 else 1)\n\n/-- Lemma (lem:norms): nonzero singular values of $\\Lambda_\\sigma M_k$ and $\\Lambda_\\sigma B_{kl}$\n(equivalently of $\\mathcal R_{S_\\sigma}M_k$, $\\mathcal R_{S_\\sigma}B_{kl}$), and the Bell-state\ntrace norm $2^{D(x_k,x_l)/2}$. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d → ∀ σ : Equiv.Perm (Fin (2 * r)),\n    (∀ k : Fin r,\n      (cwLabA σ k = cwLabB σ k →\n        cwNZSVs (cwLam σ (cwM (d := d) k)) = {1 / Real.sqrt 2}) ∧\n      (cwLabA σ k ≠ cwLabB σ k →\n        cwNZSVs (cwLam σ (cwM (d := d) k)) = {1 / 2, 1 / 2})) ∧\n    (∀ k l : Fin r, k ≠ l →\n      (cwDist σ k l = 0 → cwNZSVs (cwLam σ (cwB (d := d) k l)) = {1}) ∧\n      (cwDist σ k l = 1 →\n        cwNZSVs (cwLam σ (cwB (d := d) k l)) = {1 / Real.sqrt 2, 1 / Real.sqrt 2}) ∧\n      (cwDist σ k l = 2 →\n        cwNZSVs (cwLam σ (cwB (d := d) k l)) = {1 / 2, 1 / 2, 1 / 2, 1 / 2}) ∧\n      cwTraceNorm (cwLam σ (cwB (d := d) k l)) = (2 : ℝ) ^ ((cwDist σ k l : ℝ) / 2))\n",
+   "target_sha256": "a3e7af5d67fc2c4ff57bc3174cd109b867fd35fb1f6ae261b18d5e0344d0bfd5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "a3e7af5d67fc2c4ff57bc3174cd109b867fd35fb1f6ae261b18d5e0344d0bfd5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:16.224901371Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setup and $\\Lambda_\\sigma$, $S_\\sigma$ as in c1. Labels $x_k=(a_k,b_k)=(\\mathbf 1_{2k\\in S_\\sigma},\\mathbf 1_{2k+1\\in S_\\sigma})$, $D(x,y)=\\mathbf 1_{x_1\\ne y_1}+\\mathbf 1_{x_2\\ne y_2}$. $P_0=|0\\rangle\\langle0|$, $Q=(|0\\rangle\\langle0|+|1\\rangle\\langle1|)/2$ in $\\mathbb C^d$; $M_k$ = $Q$ at party $k$, $P_0$ elsewhere; $B_{kl}$ ($k\\ne l$) = $|\\Phi\\rangle\\langle\\Phi|$ with $|\\Phi\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$ on parties $k,l$, $P_0$ elsewhere. The source tabulates the singular values of $\\mathcal R_{S_\\sigma}$ applied to these states, which equal those of $\\Lambda_\\sigma$ applied to them (independent row/column permutations).",
+     "domains": "$r\\ge1$, $d\\ge2$ naturals; $\\sigma\\in S_{2r}$; parties $k,l\\in\\{0,\\dots,r-1\\}$.",
+     "quantifiers": "For all $r\\ge1,d\\ge2,\\sigma$: for all $k$, the nonzero singular values of $\\Lambda_\\sigma M_k$ are as tabulated according to $a_k=b_k$ or not; for all $k\\ne l$, those of $\\Lambda_\\sigma B_{kl}$ are as tabulated according to $D(x_k,x_l)\\in\\{0,1,2\\}$, and $\\|\\Lambda_\\sigma B_{kl}\\|_1=2^{D(x_k,x_l)/2}$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$, $k\\ne l$ for Bell states.",
+     "conclusions": "Nonzero singular values (with multiplicity): $M_k$: $\\{1/\\sqrt2\\}$ if $a_k=b_k$, $\\{1/2,1/2\\}$ otherwise; $B_{kl}$: $\\{1\\}$, $\\{1/\\sqrt2,1/\\sqrt2\\}$, $\\{1/2,1/2,1/2,1/2\\}$ for $D=0,1,2$. Bell trace norm $2^{D/2}$. (Mixed trace norms $1/\\sqrt2$ vs $1$ then distinguish equal- vs opposite-side labels.)",
+     "boundaries": "Values do not depend on $r$ or $d$; $r=1$ has no Bell states (vacuous second part).",
+     "nonvacuity": "Every label configuration occurs: e.g. identity permutation gives all labels $(1,0)$ (opposite side, $D=0$), and $r\\ge2$ permutations realize all $D$ values (verify.py checks all 4 mixed and 16 Bell placements).",
+     "why_useful": "These separating states recover the equal-side partition and pairwise label distances; this is the core of the converse direction of Theorem thm:main and of all its extensions.",
+     "prerequisites": "Elementary singular-value computations for small 0/(1/2)-matrices; invariance under row/column permutations and zero padding."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Singular values of rearranged mixed single-party and Bell-pair witness states",
+     "statement": "Fix $r\\ge1$, $d\\ge2$, $\\sigma\\in S_{2r}$ and let $\\Lambda_\\sigma$, $S_\\sigma$ be as in the main theorem. Give party $k$ the label $x_k=(a_k,b_k)=(\\mathbf 1_{2k\\in S_\\sigma},\\mathbf 1_{2k+1\\in S_\\sigma})$ and put $D(x,y)=\\mathbf 1_{x_1\\ne y_1}+\\mathbf 1_{x_2\\ne y_2}$. Let $P_0=|0\\rangle\\langle0|$ and $Q=(|0\\rangle\\langle0|+|1\\rangle\\langle1|)/2$ in $\\mathbb C^d$. $M_k$ is the product state with $Q$ at party $k$ and $P_0$ elsewhere. For $k\\ne l$, $B_{kl}$ is $|\\Phi\\rangle\\langle\\Phi|$ with $|\\Phi\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$ on parties $k,l$ and $P_0$ elsewhere. Then the nonzero singular values of $\\Lambda_\\sigma M_k$ are $\\{1/\\sqrt2\\}$ if $a_k=b_k$ and $\\{1/2,1/2\\}$ if $a_k\\ne b_k$. The nonzero singular values of $\\Lambda_\\sigma B_{kl}$ are $\\{1\\}$, $\\{1/\\sqrt2,1/\\sqrt2\\}$ or $\\{1/2,1/2,1/2,1/2\\}$ according as $D(x_k,x_l)=0,1,2$. In particular $\\|\\Lambda_\\sigma B_{kl}\\|_1=2^{D(x_k,x_l)/2}$. The values do not depend on $r$ or $d$.",
+     "motivation": "These states separate permutation criteria. The mixed-state trace norms ($1/\\sqrt2$ versus $1$) distinguish equal-side from opposite-side labels, and the Bell-state norms read off the distance between two parties' labels. This is the core of the converse direction of the classification.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The proof is an elementary computation. The rearranged matrices are small 0/(1/2)-matrices up to independent row and column permutations and zero padding, and these operations preserve singular values. The table follows by case analysis on the label configuration."
+    },
+    "zh": {
+     "title": "重排后的单方混合态与 Bell 对见证态的奇异值",
+     "statement": "固定 $r\\ge1$，$d\\ge2$，$\\sigma\\in S_{2r}$，$\\Lambda_\\sigma$、$S_\\sigma$ 同主定理。给第 $k$ 个子系统标签 $x_k=(a_k,b_k)=(\\mathbf 1_{2k\\in S_\\sigma},\\mathbf 1_{2k+1\\in S_\\sigma})$，并令 $D(x,y)=\\mathbf 1_{x_1\\ne y_1}+\\mathbf 1_{x_2\\ne y_2}$。在 $\\mathbb C^d$ 中令 $P_0=|0\\rangle\\langle0|$，$Q=(|0\\rangle\\langle0|+|1\\rangle\\langle1|)/2$。$M_k$ 是在第 $k$ 方放 $Q$、其余各方放 $P_0$ 的乘积态。对 $k\\ne l$，$B_{kl}$ 是在第 $k,l$ 方放 $|\\Phi\\rangle\\langle\\Phi|$（$|\\Phi\\rangle=(|00\\rangle+|11\\rangle)/\\sqrt2$）、其余各方放 $P_0$ 的态。则 $\\Lambda_\\sigma M_k$ 的非零奇异值：$a_k=b_k$ 时为 $\\{1/\\sqrt2\\}$，$a_k\\ne b_k$ 时为 $\\{1/2,1/2\\}$。$\\Lambda_\\sigma B_{kl}$ 的非零奇异值：当 $D(x_k,x_l)=0,1,2$ 时分别为 $\\{1\\}$、$\\{1/\\sqrt2,1/\\sqrt2\\}$、$\\{1/2,1/2,1/2,1/2\\}$。特别地 $\\|\\Lambda_\\sigma B_{kl}\\|_1=2^{D(x_k,x_l)/2}$。这些值与 $r$、$d$ 无关。",
+     "motivation": "这些态能够区分不同的置换判据：混合态的迹范数（$1/\\sqrt2$ 与 $1$）区分同侧与异侧标签，Bell 态的范数则给出两个子系统标签之间的距离。这是分类定理逆方向的核心。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "证明是初等计算：重排后的矩阵在相差独立的行列置换和补零的意义下是 0/(1/2) 小矩阵，而这些操作不改变奇异值。对标签配置作分类讨论即得上表。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A finite explicit computation that every later result uses; approachable but needs careful bookkeeping of $\\Lambda_\\sigma$.",
+     "zh": "是一个有限的显式计算，后续结果都要用到；不难，但需细致处理 $\\Lambda_\\sigma$ 的指标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cwQ` (1/2 on the diagonal for x<2), `cwP0`, and `cwM` as an entrywise tensor product match M_k. `cwB` gives 1/2 at (uu,vv) on parties k,l times P_0 elsewhere, which is exactly |Φ⟩⟨Φ|⊗P_0. Labels a_k = [2k∈S_σ] and b_k = [2k+1∈S_σ] and the distance D match the source. The tabulated nonzero singular values are compared as multisets for Λ_σ, which has the same singular values as R_{S_σ}. The Bell trace norm 2^{D/2} is stated with real rpow, and k ≠ l is required as in the source."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "54eb5fb7f5b92127aed8305f2d7e7d8a66c25ca55f91f625272c595ba6e1cdab",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "45830e80eae37ae8f035e354451c064b063fd91f674521da9dc8fc2fb4b2d2e6",
+    "audit_sha256": "fa33dbced63f2aebf2410d89abd43a23fe436bca614e1e5937bfe29ba3f3b1b7"
+   }
+  },
+  {
+   "id": "direct-98f6ab25e2d20ddea78c651a",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 7119..7330 sha256 0d78b041dec7cb53e43d1e8c9863de6c51d277777b71cbd6ac63b0aa3744e558; quote_2: bytes 4666..4717 sha256 aa1699a74a5fcede32acc112f25614d40e3a7951b87a8f6c4822e5dc48927a57"
+   },
+   "lean": "import Mathlib\n\n/-- $D(x,y)=\\mathbf1_{x_1\\ne y_1}+\\mathbf1_{x_2\\ne y_2}$ on labels in $\\{0,1\\}^2$\n(source, Section 2; bits encoded as `Bool`). -/\ndef cwLabelDist (x y : Bool × Bool) : ℕ :=\n  (if x.1 = y.1 then 0 else 1) + (if x.2 = y.2 then 0 else 1)\n\n/-- Apply the global coordinate exchange `e` times (0 or 1) and then the global simultaneous\nbit complement `c` times (0 or 1) to a label. -/\ndef cwLabelMove (e c : Bool) (x : Bool × Bool) : Bool × Bool :=\n  let z := if e then (x.2, x.1) else x\n  (xor z.1 c, xor z.2 c)\n\n/-- Lemma (lem:labels): two label families with the same equal-side parties and the same\npairwise distances differ by one global coordinate exchange and one global simultaneous\nbit complement. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r : ℕ, ∀ x y : Fin r → Bool × Bool,\n    (∀ k, ((x k).1 = (x k).2 ↔ (y k).1 = (y k).2)) →\n    (∀ k l, cwLabelDist (x k) (x l) = cwLabelDist (y k) (y l)) →\n    ∃ e c : Bool, ∀ k, y k = cwLabelMove e c (x k)\n",
+   "target_sha256": "088abdd95daa048cab0511cf1e747fcc9268dfba86ee8add071dcd9b0f1d6752",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "088abdd95daa048cab0511cf1e747fcc9268dfba86ee8add071dcd9b0f1d6752",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:25.651243957Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Labels in $\\{0,1\\}^2$; $D(x,y)=\\mathbf1_{x_1\\ne y_1}+\\mathbf1_{x_2\\ne y_2}$; a label is equal-side if $x_1=x_2$. Global coordinate exchange: $(u,v)\\mapsto(v,u)$ applied to all labels; global simultaneous complement: $(u,v)\\mapsto(1-u,1-v)$ applied to all labels. 'Differ by one exchange and one complement' means (per the proof) $y_k$ is obtained from $x_k$ by the exchange applied $e\\in\\{0,1\\}$ times followed by the complement applied $c\\in\\{0,1\\}$ times, with $e,c$ independent of $k$.",
+     "domains": "Index set of parties $\\{0,\\dots,r-1\\}$, $r\\in\\mathbb N$; $x,y$ maps to $\\{0,1\\}^2$.",
+     "quantifiers": "For all $r$, all families $x,y$: if for all $k$ ($x_k$ equal-side iff $y_k$ equal-side) and for all $k,l$ $D(x_k,x_l)=D(y_k,y_l)$, then there exist $e,c\\in\\{0,1\\}$ with $y_k=\\text{comp}^c(\\text{exch}^e(x_k))$ for all $k$.",
+     "assumptions": "Same equal-side parties; equal pairwise distances for all $k,l$.",
+     "conclusions": "Existence of global $e,c$ mapping every $x_k$ to $y_k$.",
+     "boundaries": "Empty sectors allowed (proof sets $c=0$ for an empty sector); $r=0$ trivial.",
+     "nonvacuity": "E.g. $x=((0,0),(1,0))$, $y=((1,1),(0,1))$ satisfy the hypotheses and are related by complement.",
+     "why_useful": "Converts the measured data (equal-side parties, distances) into the four-element orbit of the row set, finishing the necessity proof of Theorem thm:main.",
+     "prerequisites": "None beyond elementary case analysis."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Label families with equal sectors and distances differ by a global exchange and complement",
+     "statement": "Labels are elements of $\\{0,1\\}^2$ with $D(x,y)=\\mathbf1_{x_1\\ne y_1}+\\mathbf1_{x_2\\ne y_2}$. A label $x$ is equal-side if $x_1=x_2$. Let $x,y$ be families of labels indexed by the parties $\\{0,\\dots,r-1\\}$. Suppose that for every $k$, $x_k$ is equal-side iff $y_k$ is, and that $D(x_k,x_l)=D(y_k,y_l)$ for all $k,l$. Then there exist $e,c\\in\\{0,1\\}$, independent of $k$, such that $y_k=\\mathrm{comp}^c(\\mathrm{exch}^e(x_k))$ for all $k$. Here $\\mathrm{exch}(u,v)=(v,u)$ and $\\mathrm{comp}(u,v)=(1-u,1-v)$ are applied to all labels at once.",
+     "motivation": "The measured data in the main proof are the equal-side parties and the pairwise label distances. This lemma converts that data into the four-element orbit of the row set, which finishes the necessity direction of the classification.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "The proof is elementary case analysis. It treats the equal-side and opposite-side sectors separately, using the distances to fix a single exchange and a single complement within each sector. It then checks that the choices can be made globally consistent, with $c=0$ in an empty sector."
+    },
+    "zh": {
+     "title": "同侧分区与距离相同的标签族至多相差一次全局交换与补",
+     "statement": "标签取自 $\\{0,1\\}^2$，$D(x,y)=\\mathbf1_{x_1\\ne y_1}+\\mathbf1_{x_2\\ne y_2}$；若 $x_1=x_2$，称标签 $x$ 为同侧的。设 $x,y$ 是以子系统 $\\{0,\\dots,r-1\\}$ 为指标的两个标签族。假设对每个 $k$，$x_k$ 同侧当且仅当 $y_k$ 同侧，并且对所有 $k,l$ 有 $D(x_k,x_l)=D(y_k,y_l)$。则存在与 $k$ 无关的 $e,c\\in\\{0,1\\}$，使得对所有 $k$ 有 $y_k=\\mathrm{comp}^c(\\mathrm{exch}^e(x_k))$。其中 $\\mathrm{exch}(u,v)=(v,u)$，$\\mathrm{comp}(u,v)=(1-u,1-v)$，二者同时作用于所有标签。",
+     "motivation": "主定理证明中可测的数据是同侧子系统与标签两两距离。本引理把这些数据转化为行集的四元素轨道，从而完成分类定理的必要性部分。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "证明是初等的分类讨论：分别处理同侧与异侧两个分区，利用距离在每个分区内确定唯一的交换与补，再验证这些选择可以全局一致（某分区为空时取 $c=0$）。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "Fully self-contained, purely combinatorial, with no matrices or analysis; the best entry point.",
+     "zh": "完全自含的纯组合命题，不涉及矩阵或分析，是最佳入口。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Labels are Bool × Bool and the hypotheses are 'same equal-side parties' (an iff per party) and equal D for all k,l, exactly as in the Lemma. The conclusion is a single global (e,c) such that y_k = complement^c(exchange^e(x_k)) for every k. That is precisely 'differ by one global coordinate exchange and one global simultaneous bit complement', each applied zero or one times as in the proof. Arbitrary r, including empty sectors, is allowed as in the source."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "e73b5eb4fc606afbce8f85769ce6706ad4af0458c56cb2876707742b04f40883",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "c1b4251249bd63fd880e7d65c6e3616d10c5f625918e3b81d7a725cb254f5d27",
+    "audit_sha256": "b2215b7008c522289c1a0b38ebb515e071e7445990d97cb0484f85007875350a"
+   }
+  },
+  {
+   "id": "direct-ef6830f46d082e7ecffc191c",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 9244..9518 sha256 df6effbf58a3b5fbef705af481656f9472a197c0339a982b986a4500f0e17527"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Full singular-value list (as a multiset, i.e. up to order). -/\nnoncomputable def cwSVs {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : Multiset ℝ :=\n  Finset.univ.val.map (cwSingVals A)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- $J$ exchanges $2k$ with $2k+1$ at every party (source, Section 1). -/\ndef cwJ {r : ℕ} (p : Fin (2 * r)) : Fin (2 * r) :=\n  ⟨if p.val % 2 = 0 then p.val + 1 else p.val - 1, by have := p.isLt; split_ifs <;> omega⟩\n\n/-- Condition (eq:orbit): $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$,\nwith $C(S)=P\\setminus S$. -/\ndef cwOrbit {r : ℕ} (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  cwRowSet μ = cwRowSet σ ∨ cwRowSet μ = (cwRowSet σ)ᶜ ∨\n  cwRowSet μ = (cwRowSet σ).image cwJ ∨ cwRowSet μ = ((cwRowSet σ).image cwJ)ᶜ\n\n/-- Norm dependence: equal trace norms on every density matrix (source, Section 1). -/\ndef cwNormDep (r d : ℕ) (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n    cwTraceNorm (cwLam σ ρ) = cwTraceNorm (cwLam μ ρ)\n\n/-- $P_0=\\lvert0\\rangle\\langle0\\rvert$ on $\\mathbb C^d$ (source, Section 2). -/\ndef cwP0 {d : ℕ} (x y : Fin d) : ℂ := if x.val = 0 ∧ y.val = 0 then 1 else 0\n\n/-- $Q=(\\lvert0\\rangle\\langle0\\rvert+\\lvert1\\rangle\\langle1\\rvert)/2$ on $\\mathbb C^d$ (source, Section 2). -/\nnoncomputable def cwQ {d : ℕ} (x y : Fin d) : ℂ := if x = y ∧ x.val < 2 then 1 / 2 else 0\n\n/-- $M_k$: $Q$ at party $k$, $P_0$ at every other party (source, Section 2). -/\nnoncomputable def cwM {r d : ℕ} (k : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ∏ l, if l = k then cwQ (a l) (b l) else cwP0 (a l) (b l)\n\n/-- $B_{kl}$: density matrix of $(\\lvert00\\rangle+\\lvert11\\rangle)/\\sqrt2$ at parties $k,l$,\n$P_0$ elsewhere (source, Section 2). Entries of $\\lvert\\Phi\\rangle\\langle\\Phi\\rvert$ are $1/2$\nat $(uu,vv)$, $u,v\\in\\{0,1\\}$. -/\nnoncomputable def cwB {r d : ℕ} (k l : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b =>\n    (if (a k).val = (a l).val ∧ (b k).val = (b l).val ∧ (a k).val < 2 ∧ (b k).val < 2\n      then (1 / 2 : ℂ) else 0) *\n    ∏ m ∈ Finset.univ.filter (fun m => m ≠ k ∧ m ≠ l), cwP0 (a m) (b m)\n\n/-- Corollary (cor:finite). -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d → ∀ σ μ : Equiv.Perm (Fin (2 * r)),\n    (((∀ k : Fin r,\n          cwTraceNorm (cwLam σ (cwM (d := d) k)) = cwTraceNorm (cwLam μ (cwM (d := d) k))) ∧\n        (∀ k l : Fin r, k ≠ l →\n          cwTraceNorm (cwLam σ (cwB (d := d) k l)) = cwTraceNorm (cwLam μ (cwB (d := d) k l))))\n      ↔ cwNormDep r d σ μ) ∧\n    ((∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n        cwSVs (cwLam σ ρ) = cwSVs (cwLam μ ρ)) ↔ cwOrbit σ μ)\n",
+   "target_sha256": "f887c3df3f34791b7cf5002351db4e0f8f0c082482887222465c4fc1819db987",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "f887c3df3f34791b7cf5002351db4e0f8f0c082482887222465c4fc1819db987",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:35.462107328Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1 and c2 ($\\Lambda_\\sigma$, trace norm, $M_k$, $B_{kl}$, $S_\\sigma$, $C$, $J$). Full singular-value list of $A$: the singular values with multiplicity (sorted list, equivalently multiset).",
+     "domains": "$r\\ge1,d\\ge2$; $\\sigma,\\mu\\in S_{2r}$; $k\\ne l$ parties; $\\rho$ density matrices on $(\\mathbb C^d)^{\\otimes r}$.",
+     "quantifiers": "For all $r\\ge1,d\\ge2,\\sigma,\\mu$: (i) [$\\forall k$: $\\|\\Lambda_\\sigma M_k\\|_1=\\|\\Lambda_\\mu M_k\\|_1$ and $\\forall k\\ne l$: $\\|\\Lambda_\\sigma B_{kl}\\|_1=\\|\\Lambda_\\mu B_{kl}\\|_1$] iff [$\\forall\\rho$ density, $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$]; (ii) [$\\forall\\rho$ density, singular-value lists of $\\Lambda_\\sigma\\rho$ and $\\Lambda_\\mu\\rho$ coincide] iff $S_\\mu\\in\\{S_\\sigma,C S_\\sigma,J S_\\sigma,CJ S_\\sigma\\}$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$.",
+     "conclusions": "(i) finite family $\\{M_k\\}\\cup\\{B_{kl}\\}$ suffices to test norm dependence; (ii) the four symmetries characterize equality of full singular-value lists on all density matrices.",
+     "boundaries": "$r=1$: only $M_0$, no Bell states. $B_{kl}=B_{lk}$, so ordered pairs $k\\ne l$ give the same $\\binom r2$ states.",
+     "nonvacuity": "Same as c1; the witness states are explicit density matrices for every $d\\ge2$.",
+     "why_useful": "Gives an explicit finite test family ($r+\\binom r2$ states) and the stronger spectral classification.",
+     "prerequisites": "Theorem thm:main (c1), Lemma lem:norms (c2), Lemma lem:labels (c3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The r + C(r,2) witness states decide norm dependence; the orbit also characterizes singular-value lists",
+     "statement": "With the notation of the main theorem and $M_k$, $B_{kl}$ as above, fix $r\\ge1$, $d\\ge2$ and $\\sigma,\\mu\\in S_{2r}$. (i) The equalities $\\|\\Lambda_\\sigma M_k\\|_1=\\|\\Lambda_\\mu M_k\\|_1$ for all $k$ and $\\|\\Lambda_\\sigma B_{kl}\\|_1=\\|\\Lambda_\\mu B_{kl}\\|_1$ for all $k\\ne l$ (these are $r+\\binom r2$ states, since $B_{kl}=B_{lk}$) hold if and only if $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$ for every density matrix $\\rho$. (ii) The lists of singular values, with multiplicity, of $\\Lambda_\\sigma\\rho$ and $\\Lambda_\\mu\\rho$ coincide for every density matrix $\\rho$ if and only if $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$.",
+     "motivation": "It gives an explicit finite family of test states for norm dependence, and shows that the same four symmetries govern the finer spectral invariant, not just the trace norm.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "For (i), agreement on the witness states already forces the orbit condition by the label argument, and the orbit condition implies agreement everywhere by the main theorem. For (ii), the Clarisse–Wocjan symmetries preserve the whole singular-value list, and the converse follows since equal lists give equal trace norms."
+    },
+    "zh": {
+     "title": "$r+\\binom r2$ 个见证态即可判定范数相关性；该轨道同样刻画奇异值列表",
+     "statement": "沿用主定理的记号及上述 $M_k$、$B_{kl}$，固定 $r\\ge1$，$d\\ge2$，$\\sigma,\\mu\\in S_{2r}$。(i) 对所有 $k$ 有 $\\|\\Lambda_\\sigma M_k\\|_1=\\|\\Lambda_\\mu M_k\\|_1$、对所有 $k\\ne l$ 有 $\\|\\Lambda_\\sigma B_{kl}\\|_1=\\|\\Lambda_\\mu B_{kl}\\|_1$（由于 $B_{kl}=B_{lk}$，共 $r+\\binom r2$ 个态），当且仅当对每个密度矩阵 $\\rho$ 都有 $\\|\\Lambda_\\sigma\\rho\\|_1=\\|\\Lambda_\\mu\\rho\\|_1$。(ii) 对每个密度矩阵 $\\rho$，$\\Lambda_\\sigma\\rho$ 与 $\\Lambda_\\mu\\rho$ 的奇异值列表（计重数）都相同，当且仅当 $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$。",
+     "motivation": "它给出判定范数相关性的显式有限测试态族，并说明同样的四种对称性不仅支配迹范数，也支配更精细的谱不变量。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "对 (i)，在见证态上取值相同已由标签论证迫使轨道条件成立，而轨道条件由主定理推出处处相等。对 (ii)，Clarisse–Wocjan 的对称性保持整个奇异值列表，反向则因列表相同蕴含迹范数相同而得。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A short corollary-level consequence of the main theorem and its two lemmas.",
+     "zh": "是主定理及两个引理的简短推论。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05b82ab3ff58ef28c8a31e6f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-98f6ab25e2d20ddea78c651a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) states that agreement of trace norms on all M_k and all B_{kl} (k ≠ l, ordered pairs, the same set of states since B_{kl} = B_{lk}) is equivalent to norm dependence. That is the first sentence of the Corollary. Part (ii) states that equality of the full singular-value multisets on every density matrix is equivalent to the orbit condition, as in the second sentence. The definitions are identical to c1/c2."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "a915ecee01cfc52042b61b86064449a9d367b6b643868b5cbec6915303fa5ba6",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "ed732eafc5b43cf3c31ab9ce1886e238cdd5e42af0276f3da6237ab566d4544a",
+    "audit_sha256": "bb7fa30be5f647c9298e2e74ea5022edf9d008491aba1491e65ce40f7c7ce557"
+   }
+  },
+  {
+   "id": "direct-f24db4c81994a9c13d97bd11",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 9748..9938 sha256 585407ec294114ad4dff681ae5de23fcb2bab8b65eaf026145b55e885daf59e7; quote_2: bytes 10442..10543 sha256 89ed4bce5aba52927d7747d52d8213d1bc697b711021db1f223288141d9f1be1"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- Norm dependence: equal trace norms on every density matrix (source, Section 1). -/\ndef cwNormDep (r d : ℕ) (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n    cwTraceNorm (cwLam σ ρ) = cwTraceNorm (cwLam μ ρ)\n\n/-- $P_0=\\lvert0\\rangle\\langle0\\rvert$ on $\\mathbb C^d$ (source, Section 2). -/\ndef cwP0 {d : ℕ} (x y : Fin d) : ℂ := if x.val = 0 ∧ y.val = 0 then 1 else 0\n\n/-- $Q=(\\lvert0\\rangle\\langle0\\rvert+\\lvert1\\rangle\\langle1\\rvert)/2$ on $\\mathbb C^d$ (source, Section 2). -/\nnoncomputable def cwQ {d : ℕ} (x y : Fin d) : ℂ := if x = y ∧ x.val < 2 then 1 / 2 else 0\n\n/-- $M_k$: $Q$ at party $k$, $P_0$ at every other party (source, Section 2). -/\nnoncomputable def cwM {r d : ℕ} (k : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ∏ l, if l = k then cwQ (a l) (b l) else cwP0 (a l) (b l)\n\n/-- $B_{kl}$: density matrix of $(\\lvert00\\rangle+\\lvert11\\rangle)/\\sqrt2$ at parties $k,l$,\n$P_0$ elsewhere (source, Section 2). Entries of $\\lvert\\Phi\\rangle\\langle\\Phi\\rvert$ are $1/2$\nat $(uu,vv)$, $u,v\\in\\{0,1\\}$. -/\nnoncomputable def cwB {r d : ℕ} (k l : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b =>\n    (if (a k).val = (a l).val ∧ (b k).val = (b l).val ∧ (a k).val < 2 ∧ (b k).val < 2\n      then (1 / 2 : ℂ) else 0) *\n    ∏ m ∈ Finset.univ.filter (fun m => m ≠ k ∧ m ≠ l), cwP0 (a m) (b m)\n\n/-- Label bit $a_k=\\mathbf 1_{2k\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabA {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwKet k ∈ cwRowSet σ)\n\n/-- Label bit $b_k=\\mathbf 1_{2k+1\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabB {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwBra k ∈ cwRowSet σ)\n\n/-- Corollary (cor:adaptive). After the $r$ mixed-state comparisons agree, the equal-side\npartition of $\\mu$ is that of $\\sigma$, so the Bell pairs to test may be chosen from $\\sigma$\nalone: a set `E` of at most $r-1$ pairs (at most $r-2$ if both equal-side sectors of\n$\\sigma$ are nonempty) such that agreement on all $M_k$ and on $B_{kl}$, $(k,l)\\in E$,\nforces norm dependence. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d → ∀ σ : Equiv.Perm (Fin (2 * r)),\n    ∃ E : Finset (Fin r × Fin r),\n      (∀ e ∈ E, e.1 ≠ e.2) ∧\n      E.card + 1 ≤ r ∧\n      ((∃ k, cwLabA σ k = cwLabB σ k) → (∃ k, cwLabA σ k ≠ cwLabB σ k) → E.card + 2 ≤ r) ∧\n      ∀ μ : Equiv.Perm (Fin (2 * r)),\n        (∀ k : Fin r,\n          cwTraceNorm (cwLam σ (cwM (d := d) k)) = cwTraceNorm (cwLam μ (cwM (d := d) k))) →\n        (∀ e ∈ E,\n          cwTraceNorm (cwLam σ (cwB (d := d) e.1 e.2)) =\n            cwTraceNorm (cwLam μ (cwB (d := d) e.1 e.2))) →\n        cwNormDep r d σ μ\n",
+   "target_sha256": "b08bea13671092d5079571e81ab1dc61ce9593c70d09adbe451693e152d8c3b1",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "b08bea13671092d5079571e81ab1dc61ce9593c70d09adbe451693e152d8c3b1",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:45.067125581Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "As in c1/c2. Equal-side sector of $\\sigma$: parties with $a_k=b_k$; opposite-side sector: $a_k\\ne b_k$.",
+     "domains": "$r\\ge1,d\\ge2$; $\\sigma,\\mu\\in S_{2r}$; $E$ a finite set of ordered pairs of distinct parties.",
+     "quantifiers": "For all $r\\ge1,d\\ge2$, all $\\sigma$, there is a set $E$ of Bell pairs (depending only on $\\sigma$, i.e. on the mixed-state answers, since agreement on all $M_k$ forces $\\mu$ to share $\\sigma$'s equal-side partition) with $|E|\\le r-1$, and $|E|\\le r-2$ if both sectors of $\\sigma$ are nonempty, such that for all $\\mu$: agreement on all $M_k$ and on all $B_{kl}$, $(k,l)\\in E$, implies norm dependence.",
+     "assumptions": "$r\\ge1$, $d\\ge2$.",
+     "conclusions": "Comparing $r$ mixed values plus the $\\le r-1$ (resp. $\\le r-2$) adaptively chosen Bell values decides norm dependence (the converse direction is trivial).",
+     "boundaries": "$r=1$: $E=\\emptyset$; both sectors nonempty forces $r\\ge2$.",
+     "nonvacuity": "Hypotheses only $r\\ge1,d\\ge2$; $E$ must be small, so the statement is non-trivial whenever $r\\ge3$ (all $\\binom r2$ pairs not allowed).",
+     "why_useful": "Reduces the identifying family from $r+\\binom r2$ to at most $2r-1$ states (adaptively).",
+     "prerequisites": "Lemma lem:norms (c2), Lemma lem:labels (c3), Theorem thm:main (c1)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Adaptive identification with r mixed-state and at most r-1 Bell-state comparisons",
+     "statement": "Fix $r\\ge1$, $d\\ge2$ and $\\sigma\\in S_{2r}$. The equal-side sector of $\\sigma$ is the set of parties with $a_k=b_k$, and the opposite-side sector is the set with $a_k\\ne b_k$. There is a set $E$ of ordered pairs of distinct parties, depending only on $\\sigma$, with $|E|\\le r-1$, and $|E|\\le r-2$ if both sectors of $\\sigma$ are nonempty, such that for every $\\mu\\in S_{2r}$ the following holds. If $\\|\\Lambda_\\sigma M_k\\|_1=\\|\\Lambda_\\mu M_k\\|_1$ for all $k$ and $\\|\\Lambda_\\sigma B_{kl}\\|_1=\\|\\Lambda_\\mu B_{kl}\\|_1$ for all $(k,l)\\in E$, then $\\sigma,\\mu$ are norm dependent. So $r$ mixed values plus at most $r-1$ (at most $2r-2$ in total if both sectors are nonempty) Bell values decide norm dependence. The choice of $E$ depends on the mixed-state answers, so this is not a fixed universal family of $2r-1$ states.",
+     "motivation": "It reduces the identifying family from $r+\\binom r2$ states to at most $2r-1$ states, at the price of adaptivity.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "Agreement on all $M_k$ forces $\\mu$ to share the equal-side partition of $\\sigma$. Bell comparisons along a spanning tree of each sector then fix the label distances, so $E$ needs only $r-1$ edges, or $r-2$ when the two sectors need separate trees. The label lemma and the main theorem then give norm dependence."
+    },
+    "zh": {
+     "title": "自适应识别：$r$ 个混合态比较加至多 $r-1$ 个 Bell 态比较",
+     "statement": "固定 $r\\ge1$，$d\\ge2$，$\\sigma\\in S_{2r}$。$\\sigma$ 的同侧分区是满足 $a_k=b_k$ 的子系统集合，异侧分区是满足 $a_k\\ne b_k$ 的集合。存在一个仅依赖于 $\\sigma$ 的、由互异子系统有序对构成的集合 $E$，满足 $|E|\\le r-1$，且当 $\\sigma$ 的两个分区都非空时 $|E|\\le r-2$，使得对每个 $\\mu\\in S_{2r}$：若对所有 $k$ 有 $\\|\\Lambda_\\sigma M_k\\|_1=\\|\\Lambda_\\mu M_k\\|_1$，且对所有 $(k,l)\\in E$ 有 $\\|\\Lambda_\\sigma B_{kl}\\|_1=\\|\\Lambda_\\mu B_{kl}\\|_1$，则 $\\sigma,\\mu$ 范数相关。因此 $r$ 个混合态值加至多 $r-1$ 个 Bell 态值（两分区均非空时总共至多 $2r-2$ 个）即可判定范数相关性。$E$ 的选取依赖于混合态的结果，故这并非固定的通用 $2r-1$ 个态的族。",
+     "motivation": "它把识别族从 $r+\\binom r2$ 个态减少到至多 $2r-1$ 个态，代价是需要自适应选择。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "在所有 $M_k$ 上取值相同迫使 $\\mu$ 与 $\\sigma$ 有相同的同侧分区。随后沿每个分区的生成树作 Bell 态比较即可确定标签距离，所以 $E$ 只需 $r-1$ 条边，两分区需分别取树时只需 $r-2$ 条。再由标签引理与主定理得范数相关。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A refinement of the finite-test statement requiring a spanning-tree argument on top of the earlier lemmas.",
+     "zh": "是有限测试结论的细化，在前述引理之上还需生成树论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05b82ab3ff58ef28c8a31e6f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-98f6ab25e2d20ddea78c651a"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "For each σ there is a set E of distinct pairs with |E| ≤ r−1, and |E| ≤ r−2 when both sectors of σ are nonempty (r mixed values plus r−2 Bell values gives 2r−2 in total). Agreement on all M_k and on B_e for e ∈ E then forces norm dependence. Choosing E from σ alone matches the source's adaptivity: if the mixed values disagree the hypothesis fails, and otherwise μ shares σ's sectors. The inequalities are written additively, so no ℕ underflow can occur, and the cardinality bound makes the statement nontrivial for r ≥ 3."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "e7bf3b014b4d90fbb458d71e0fbaa528b9d6ce2b081da63cbfb77fb8c4ddb867",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "371aac7dc2b58346164875bf51d94a75b684a8c763c7f19f49600deb6a2cee3a",
+    "audit_sha256": "0f66d9e163df7ee39bbdb1e65bb64babfaf354d35ed809fa18849ede29d3ef25"
+   }
+  },
+  {
+   "id": "direct-085625a547ffc4d8bb93c05c",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 10646..10970 sha256 98cb9d3499b958524f6e5053977a95cb88efb50cc5f872936c92da378906128d"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- The norm function $\\rho\\mapsto\\|\\Lambda_\\sigma\\rho\\|_1$ on density matrices. Two\npermutations are norm dependent exactly when these functions coincide, so the\nnorm-dependence classes are in bijection with the distinct such functions. -/\nnoncomputable def cwNormFun (r d : ℕ) (σ : Equiv.Perm (Fin (2 * r))) :\n    {ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ // cwIsDensity ρ} → ℝ :=\n  fun ρ => cwTraceNorm (cwLam σ ρ.1)\n\n/-- Corollary (cor:count): $4N_r=\\binom{2r}{r}+2^r+\\mathbf1_{2\\mid r}\\binom r{r/2}$, where $N_r$ is\nthe number of norm-dependence classes in $S_{2r}$ (including the identity criterion). -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d →\n    4 * (Set.range (cwNormFun r d)).ncard =\n      Nat.choose (2 * r) r + 2 ^ r + (if 2 ∣ r then Nat.choose r (r / 2) else 0)\n",
+   "target_sha256": "3f21b797ae26827084e40879f84a7c97a9518c04c790e048f7b7532bedfd81e0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "3f21b797ae26827084e40879f84a7c97a9518c04c790e048f7b7532bedfd81e0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:57:54.002437995Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Norm-dependence classes: equivalence classes of $S_{2r}$ under norm dependence (c1), for fixed $d\\ge2$. Equivalently, distinct functions $\\rho\\mapsto\\|\\Lambda_\\sigma\\rho\\|_1$ on density matrices.",
+     "domains": "$r\\ge1$, $d\\ge2$ naturals.",
+     "quantifiers": "For all $r\\ge1$, $d\\ge2$: number of classes $=N_r$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$ (global setup).",
+     "conclusions": "$4\\cdot\\#\\text{classes}=\\binom{2r}r+2^r+\\mathbf 1_{2\\mid r}\\binom r{r/2}$. Consequences: $N_r-1$ nontrivial classes, equal to $0,2,6,22$ for $r=1,\\dots,4$.",
+     "boundaries": "$r=1$: $N_1=1$. Independent of $d\\ge2$.",
+     "nonvacuity": "Concrete values $N_r=1,3,7,23,\\dots$ (README lists through $r=8$).",
+     "why_useful": "Makes Clarisse-Wocjan's orbit upper bound (Theorem 3, eq. (2)) and the probable OEIS A045723 count exact for norm dependence.",
+     "prerequisites": "Theorem thm:main (c1); Burnside's orbit-counting lemma for the group $\\{1,C,J,CJ\\}$ on $r$-subsets of $P$; every $r$-subset is some $S_\\sigma$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact number of norm-dependence classes",
+     "statement": "For fixed $r\\ge1$, $d\\ge2$, the norm-dependence classes are the equivalence classes of $S_{2r}$ under norm dependence, equivalently the distinct functions $\\rho\\mapsto\\|\\Lambda_\\sigma\\rho\\|_1$ on density matrices. Their number is exactly $N_r=\\frac14\\left(\\binom{2r}{r}+2^r+\\mathbf1_{2\\mid r}\\binom r{r/2}\\right)$, independent of $d$. Equivalently, $4N_r=\\binom{2r}r+2^r+\\mathbf 1_{2\\mid r}\\binom r{r/2}$. There are $N_r-1$ nontrivial classes, which for $r=1,2,3,4$ number $0,2,6,22$.",
+     "motivation": "Clarisse and Wocjan gave this orbit count as an upper bound on the number of inequivalent criteria. The question was whether positivity might merge further orbits, and this makes the count exact.",
+     "credit": "The orbit formula is from Clarisse and Wocjan, Theorem 3, eq. (2), as an upper bound. Exactness for norm dependence is by Haobo Ma and Wenlin Zhang.",
+     "contribution": "By the main theorem the classes are the orbits of $\\{1,C,J,CJ\\}$ on the $r$-subsets of $P$, and every $r$-subset is some $S_\\sigma$. Burnside's lemma then gives the count: $\\binom{2r}r$ fixed subsets for the identity, $0$ for $C$ (no set equals its complement), $\\mathbf1_{2\\mid r}\\binom r{r/2}$ for $J$ (unions of ket/bra pairs), and $2^r$ for $CJ$ (exactly one position from each pair)."
+    },
+    "zh": {
+     "title": "范数相关类的精确个数",
+     "statement": "固定 $r\\ge1$，$d\\ge2$。范数相关类是 $S_{2r}$ 在范数相关关系下的等价类，等价地即映射 $\\rho\\mapsto\\|\\Lambda_\\sigma\\rho\\|_1$（定义在密度矩阵上）的不同取值函数。其个数恰为 $N_r=\\frac14\\left(\\binom{2r}{r}+2^r+\\mathbf1_{2\\mid r}\\binom r{r/2}\\right)$，与 $d$ 无关；等价地 $4N_r=\\binom{2r}r+2^r+\\mathbf 1_{2\\mid r}\\binom r{r/2}$。非平凡类有 $N_r-1$ 个，当 $r=1,2,3,4$ 时分别为 $0,2,6,22$。",
+     "motivation": "Clarisse 与 Wocjan 给出了该轨道个数，作为不等价判据数目的上界。问题是正定性是否会合并更多轨道；本结果使该计数成为精确值。",
+     "credit": "轨道公式来自 Clarisse 与 Wocjan 的定理 3 式 (2)（作为上界）；对范数相关性而言的精确性由 Haobo Ma 与 Wenlin Zhang 证明。",
+     "contribution": "由主定理，这些类就是群 $\\{1,C,J,CJ\\}$ 在 $P$ 的 $r$ 元子集上的轨道，而每个 $r$ 元子集都是某个 $S_\\sigma$。再用 Burnside 引理计数：恒等元的不动子集为 $\\binom{2r}r$，$C$ 没有不动子集（$S\\ne P\\setminus S$），$J$ 的为 $\\mathbf1_{2\\mid r}\\binom r{r/2}$（由 ket/bra 对的并构成），$CJ$ 的为 $2^r$（每对中恰取一个位置）。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Once the main theorem is available this is a Burnside-counting exercise; it is a clean way in if the theorem is taken as given.",
+     "zh": "有了主定理之后，这就是一个 Burnside 计数练习；若把主定理当作已知，是很干净的切入点。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05b82ab3ff58ef28c8a31e6f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The number of norm-dependence classes is encoded as `ncard` of the range of σ ↦ (ρ ↦ ‖Λ_σρ‖_1) on density matrices. Two permutations are in the same class exactly when these functions are equal, so this count is faithful. The identity 4·N_r = C(2r,r) + 2^r + [2∣r]·C(r,r/2) avoids ℕ division, and r/2 is exact whenever it is used. Hypotheses r ≥ 1, d ≥ 2 match the source."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "9d8d9beda89e71b290eefac79000a3929f1e07fc4e4f81e91de1f910b75d85c1",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "6442781734c24239984446244180dc13bf76e79384e190a71a590eff6c7fd1ab",
+    "audit_sha256": "2f0f7a2d07b40d877c797df899fcf7d730c9eb4f449b50c6697f49c43e2bfa18"
+   }
+  },
+  {
+   "id": "direct-8f511fa30658cf34c4ac1ce0",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 12190..12463 sha256 22c48bf7a198aa2b4033b7b42289b7163803460b638507d695908da634b93c06; quote_2: bytes 11975..12151 sha256 c8462e27d4a41dac27ce84acbce95f03990ad01433a8fe061fb0698d6d41bcfa"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Schatten functional (source, Section 3): $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$ for $0<p<\\infty$,\n$\\|A\\|_\\infty=\\max_j s_j(A)$. -/\nnoncomputable def cwSchatten {n : Type} [Fintype n] [DecidableEq n] (p : ENNReal)\n    (A : Matrix n n ℂ) : ℝ :=\n  if p = ⊤ then ⨆ i, cwSingVals A i\n  else (∑ i, cwSingVals A i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- $J$ exchanges $2k$ with $2k+1$ at every party (source, Section 1). -/\ndef cwJ {r : ℕ} (p : Fin (2 * r)) : Fin (2 * r) :=\n  ⟨if p.val % 2 = 0 then p.val + 1 else p.val - 1, by have := p.isLt; split_ifs <;> omega⟩\n\n/-- Condition (eq:orbit): $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$,\nwith $C(S)=P\\setminus S$. -/\ndef cwOrbit {r : ℕ} (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  cwRowSet μ = cwRowSet σ ∨ cwRowSet μ = (cwRowSet σ)ᶜ ∨\n  cwRowSet μ = (cwRowSet σ).image cwJ ∨ cwRowSet μ = ((cwRowSet σ).image cwJ)ᶜ\n\n/-- Schatten-$p$ dependence: equal Schatten functionals on every density matrix. -/\ndef cwSchattenDep (p : ENNReal) (r d : ℕ) (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n    cwSchatten p (cwLam σ ρ) = cwSchatten p (cwLam μ ρ)\n\n/-- $P_0=\\lvert0\\rangle\\langle0\\rvert$ on $\\mathbb C^d$ (source, Section 2). -/\ndef cwP0 {d : ℕ} (x y : Fin d) : ℂ := if x.val = 0 ∧ y.val = 0 then 1 else 0\n\n/-- $Q=(\\lvert0\\rangle\\langle0\\rvert+\\lvert1\\rangle\\langle1\\rvert)/2$ on $\\mathbb C^d$ (source, Section 2). -/\nnoncomputable def cwQ {d : ℕ} (x y : Fin d) : ℂ := if x = y ∧ x.val < 2 then 1 / 2 else 0\n\n/-- $M_k$: $Q$ at party $k$, $P_0$ at every other party (source, Section 2). -/\nnoncomputable def cwM {r d : ℕ} (k : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ∏ l, if l = k then cwQ (a l) (b l) else cwP0 (a l) (b l)\n\n/-- $B_{kl}$: density matrix of $(\\lvert00\\rangle+\\lvert11\\rangle)/\\sqrt2$ at parties $k,l$,\n$P_0$ elsewhere (source, Section 2). Entries of $\\lvert\\Phi\\rangle\\langle\\Phi\\rvert$ are $1/2$\nat $(uu,vv)$, $u,v\\in\\{0,1\\}$. -/\nnoncomputable def cwB {r d : ℕ} (k l : Fin r) : Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b =>\n    (if (a k).val = (a l).val ∧ (b k).val = (b l).val ∧ (a k).val < 2 ∧ (b k).val < 2\n      then (1 / 2 : ℂ) else 0) *\n    ∏ m ∈ Finset.univ.filter (fun m => m ≠ k ∧ m ≠ l), cwP0 (a m) (b m)\n\n/-- Label bit $a_k=\\mathbf 1_{2k\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabA {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwKet k ∈ cwRowSet σ)\n\n/-- Label bit $b_k=\\mathbf 1_{2k+1\\in S_\\sigma}$ (source, Section 2). -/\ndef cwLabB {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (k : Fin r) : Bool :=\n  decide (cwBra k ∈ cwRowSet σ)\n\n/-- Corollary (cor:schatten): for every $0<p\\le\\infty$, $p\\ne2$, Theorem (thm:main), the\nfinite-family part of Corollary (cor:finite) and Corollary (cor:adaptive) hold with the trace\nnorm replaced by the Schatten functional; for $p=2$ all tensor-index permutations have the\nsame norm on every operator. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d →\n    (∀ p : ENNReal, p ≠ 0 → p ≠ 2 →\n      -- Theorem (thm:main) for $\\|\\cdot\\|_p$\n      (∀ σ μ : Equiv.Perm (Fin (2 * r)), cwSchattenDep p r d σ μ ↔ cwOrbit σ μ) ∧\n      -- Corollary (cor:finite), first sentence, for $\\|\\cdot\\|_p$\n      (∀ σ μ : Equiv.Perm (Fin (2 * r)),\n        ((∀ k : Fin r,\n            cwSchatten p (cwLam σ (cwM (d := d) k)) = cwSchatten p (cwLam μ (cwM (d := d) k))) ∧\n          (∀ k l : Fin r, k ≠ l →\n            cwSchatten p (cwLam σ (cwB (d := d) k l)) =\n              cwSchatten p (cwLam μ (cwB (d := d) k l))))\n        ↔ cwSchattenDep p r d σ μ) ∧\n      -- Corollary (cor:adaptive) for $\\|\\cdot\\|_p$\n      (∀ σ : Equiv.Perm (Fin (2 * r)),\n        ∃ E : Finset (Fin r × Fin r),\n          (∀ e ∈ E, e.1 ≠ e.2) ∧\n          E.card + 1 ≤ r ∧\n          ((∃ k, cwLabA σ k = cwLabB σ k) → (∃ k, cwLabA σ k ≠ cwLabB σ k) → E.card + 2 ≤ r) ∧\n          ∀ μ : Equiv.Perm (Fin (2 * r)),\n            (∀ k : Fin r,\n              cwSchatten p (cwLam σ (cwM (d := d) k)) =\n                cwSchatten p (cwLam μ (cwM (d := d) k))) →\n            (∀ e ∈ E,\n              cwSchatten p (cwLam σ (cwB (d := d) e.1 e.2)) =\n                cwSchatten p (cwLam μ (cwB (d := d) e.1 e.2))) →\n            cwSchattenDep p r d σ μ)) ∧\n    -- $p=2$: every operator\n    (∀ σ μ : Equiv.Perm (Fin (2 * r)), ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ,\n      cwSchatten 2 (cwLam σ ρ) = cwSchatten 2 (cwLam μ ρ))\n",
+   "target_sha256": "80cae46f89af8f2a91d94397a4b8093ba995d22ae2eff50f30bcea23bfc357d0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "80cae46f89af8f2a91d94397a4b8093ba995d22ae2eff50f30bcea23bfc357d0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:03.508617999Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Schatten functional $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$ for $0<p<\\infty$, $\\|A\\|_\\infty=\\max_j s_j(A)$. Other notions as in c1, c2, c5.",
+     "domains": "$r\\ge1,d\\ge2$; $p\\in(0,\\infty]$; $\\sigma,\\mu\\in S_{2r}$; $\\rho$ density matrices (for $p=2$: arbitrary complex matrices on $H$).",
+     "quantifiers": "For all $r\\ge1,d\\ge2$: (A) for all $p\\in(0,\\infty]$, $p\\ne2$: (a) for all $\\sigma,\\mu$: [$\\forall$ density $\\rho$, $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$] iff orbit condition; (b) for all $\\sigma,\\mu$: equality on all $M_k,B_{kl}$ iff equality on all density matrices; (c) for all $\\sigma$ there is $E$ as in c5 with $\\|\\cdot\\|_p$; (B) for all $\\sigma,\\mu$ and every operator $\\rho$, $\\|\\Lambda_\\sigma\\rho\\|_2=\\|\\Lambda_\\mu\\rho\\|_2$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$, $0<p\\le\\infty$, $p\\ne2$ for part (A).",
+     "conclusions": "Theorem thm:main, the first sentence of Corollary cor:finite, and Corollary cor:adaptive hold for every Schatten functional with $p\\ne2$ (including quasi-norms $p<1$ and $p=\\infty$); at $p=2$ all permutations give the same norm on every operator.",
+     "boundaries": "$p=2$ is the exceptional case (no separation); $p=\\infty$ included; $p<1$ included; $p=0$ excluded.",
+     "nonvacuity": "Source gives explicit witness values $\\|\\mathcal R_SM_k\\|_p\\in\\{2^{-1/2},2^{1/p-1}\\}$, $\\|\\mathcal R_SB_{kl}\\|_p=2^{D(1/p-1/2)}$, distinct for $p\\ne2$; verify.py checks $p=1/2,1,3/2,2,4,\\infty$.",
+     "why_useful": "Classifies equality of permutation moments (e.g. $p=4$, relevant to moment-based entanglement criteria) and shows the classification does not rely on the triangle inequality.",
+     "prerequisites": "Lemma lem:norms (c2), Lemma lem:labels (c3), Theorem thm:main proof (c1); Hilbert-Schmidt norm equals entrywise $\\ell^2$ norm."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Schatten-p version of the classification, finite and adaptive tests (p ≠ 2); p = 2 is trivial",
+     "statement": "For $0<p<\\infty$ let $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$, where $s_j(A)$ are the singular values, and let $\\|A\\|_\\infty=\\max_j s_j(A)$ (a quasi-norm when $p<1$). Fix $r\\ge1$, $d\\ge2$. (A) For every $p\\in(0,\\infty]$ with $p\\ne2$: (a) for all $\\sigma,\\mu\\in S_{2r}$, $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$ for all density matrices $\\rho$ iff $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$. (b) Equality of these $p$-functionals on all $M_k$ and $B_{kl}$ is equivalent to equality on every density matrix. (c) For each $\\sigma$ there is a set $E$ of Bell pairs with the same size bounds as in the adaptive statement, such that equality on all $M_k$ and on $B_{kl}$, $(k,l)\\in E$, implies equality on every density matrix. (B) For $p=2$, $\\|\\Lambda_\\sigma\\rho\\|_2=\\|\\Lambda_\\mu\\rho\\|_2$ for all $\\sigma,\\mu$ and every operator $\\rho$, since all permutations preserve the Hilbert–Schmidt norm.",
+     "motivation": "Schatten functionals classify equality of permutation moments, for example $p=4$ in moment-based entanglement criteria. The result also shows that the classification does not rely on the triangle inequality.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note), building on Clarisse and Wocjan's four symmetries.",
+     "contribution": "The witness states have explicit rearranged values: $\\|\\mathcal R_SM_k\\|_p\\in\\{2^{-1/2},2^{1/p-1}\\}$ and $\\|\\mathcal R_SB_{kl}\\|_p=2^{D(1/p-1/2)}$ for the rearrangement $\\mathcal R_S$, which has the same singular values as $\\Lambda_\\sigma$. These values separate labels exactly when $p\\ne2$, so the same label argument applies. For $p=2$ the Hilbert–Schmidt norm is the entrywise $\\ell^2$ norm, which every index permutation preserves."
+    },
+    "zh": {
+     "title": "分类定理的 Schatten-$p$ 版本、有限与自适应测试（$p\\ne2$）；$p=2$ 平凡",
+     "statement": "对 $0<p<\\infty$ 令 $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$（$s_j(A)$ 为奇异值），并令 $\\|A\\|_\\infty=\\max_j s_j(A)$（$p<1$ 时只是拟范数）。固定 $r\\ge1$，$d\\ge2$。(A) 对每个 $p\\in(0,\\infty]$，$p\\ne2$：(a) 对所有 $\\sigma,\\mu\\in S_{2r}$，对所有密度矩阵 $\\rho$ 有 $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$，当且仅当 $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$。(b) 这些 $p$ 泛函在所有 $M_k$、$B_{kl}$ 上相等，等价于在每个密度矩阵上相等。(c) 对每个 $\\sigma$，存在 Bell 对集合 $E$，其大小界与自适应结论相同，使得在所有 $M_k$ 以及 $B_{kl}$，$(k,l)\\in E$ 上相等即蕴含在每个密度矩阵上相等。(B) 当 $p=2$ 时，对所有 $\\sigma,\\mu$ 与每个算子 $\\rho$ 都有 $\\|\\Lambda_\\sigma\\rho\\|_2=\\|\\Lambda_\\mu\\rho\\|_2$，因为所有置换都保持 Hilbert–Schmidt 范数。",
+     "motivation": "Schatten 泛函刻画置换矩（例如基于矩的纠缠判据中的 $p=4$）是否相等。该结果还表明分类并不依赖三角不等式。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文），以 Clarisse 与 Wocjan 的四种对称性为基础。",
+     "contribution": "见证态的重排值是显式的：对重排 $\\mathcal R_S$（其奇异值与 $\\Lambda_\\sigma$ 相同），$\\|\\mathcal R_SM_k\\|_p\\in\\{2^{-1/2},2^{1/p-1}\\}$，$\\|\\mathcal R_SB_{kl}\\|_p=2^{D(1/p-1/2)}$。这些值恰在 $p\\ne2$ 时能区分标签，故同一标签论证适用。$p=2$ 时 Hilbert–Schmidt 范数即逐项 $\\ell^2$ 范数，被任何指标置换保持。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "It re-runs the whole classification for all $p$, including quasi-norms and $p=\\infty$, so it needs everything before it.",
+     "zh": "它对所有 $p$（含拟范数与 $p=\\infty$）重做整个分类，需要此前所有结果。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05b82ab3ff58ef28c8a31e6f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-98f6ab25e2d20ddea78c651a"
+     },
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-ef6830f46d082e7ecffc191c"
+     },
+     {
+      "entry_id": "c5",
+      "target_identity": "direct-f24db4c81994a9c13d97bd11"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cwSchatten` matches the source definition: (Σ s_j^p)^{1/p} via real rpow (0^p = 0 for p > 0) for finite p, and the supremum over a nonempty finite index type, i.e. the maximum, for p = ⊤. The range is p ≠ 0, p ≠ 2 in ENNReal, so it covers quasi-norms and ∞. The three parts restate the Theorem, the first sentence of Cor. finite, and Cor. adaptive with ‖·‖_p. The second sentence of Cor. finite does not depend on p. The p = 2 clause quantifies over every operator ρ, as the source does."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "1a0c2f353801c58ffbe3f4bdfd71e95895201ea165584b2922bea5346fc11390",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "f43422284ee89d790c5649a44048b7b10a948dce9f6a926f39a2e6e66ab96f21",
+    "audit_sha256": "6aae2fe2fdd425d4f3c10427559038e09bb78798c9b83f2e2cecb3788e86b06e"
+   }
+  },
+  {
+   "id": "direct-8cde7ca1a624c2910649c953",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 13470..13729 sha256 d9231f6014fc3ec4723fb0d5a379fe0abd8cd5df9b08c8cb5d68f8c5c890d29e"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Schatten functional (source, Section 3): $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$ for $0<p<\\infty$,\n$\\|A\\|_\\infty=\\max_j s_j(A)$. -/\nnoncomputable def cwSchatten {n : Type} [Fintype n] [DecidableEq n] (p : ENNReal)\n    (A : Matrix n n ℂ) : ℝ :=\n  if p = ⊤ then ⨆ i, cwSingVals A i\n  else (∑ i, cwSingVals A i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- $S_\\sigma = \\{p \\in P : \\sigma(p) \\text{ is even}\\}$ (source, Section 1). -/\ndef cwRowSet {r : ℕ} (σ : Equiv.Perm (Fin (2 * r))) : Finset (Fin (2 * r)) :=\n  Finset.univ.filter (fun p => (σ p).val % 2 = 0)\n\n/-- $J$ exchanges $2k$ with $2k+1$ at every party (source, Section 1). -/\ndef cwJ {r : ℕ} (p : Fin (2 * r)) : Fin (2 * r) :=\n  ⟨if p.val % 2 = 0 then p.val + 1 else p.val - 1, by have := p.isLt; split_ifs <;> omega⟩\n\n/-- Condition (eq:orbit): $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$,\nwith $C(S)=P\\setminus S$. -/\ndef cwOrbit {r : ℕ} (σ μ : Equiv.Perm (Fin (2 * r))) : Prop :=\n  cwRowSet μ = cwRowSet σ ∨ cwRowSet μ = (cwRowSet σ)ᶜ ∨\n  cwRowSet μ = (cwRowSet σ).image cwJ ∨ cwRowSet μ = ((cwRowSet σ).image cwJ)ᶜ\n\n/-- Corollary (cor:rank): rank classification, and sufficiency of positive-definite\ndensity matrices for Schatten equality, $0<p\\le\\infty$, $p\\ne2$. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d →\n    (∀ σ μ : Equiv.Perm (Fin (2 * r)),\n      (∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n          (cwLam σ ρ).rank = (cwLam μ ρ).rank) ↔ cwOrbit σ μ) ∧\n    (∀ p : ENNReal, p ≠ 0 → p ≠ 2 → ∀ σ μ : Equiv.Perm (Fin (2 * r)),\n      (∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ → ρ.PosDef →\n          cwSchatten p (cwLam σ ρ) = cwSchatten p (cwLam μ ρ)) →\n      ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n          cwSchatten p (cwLam σ ρ) = cwSchatten p (cwLam μ ρ))\n",
+   "target_sha256": "1408e73d181611b3578b53ea37eae67d3762f1e42092ccfe3bfdea379bcef0e3",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "1408e73d181611b3578b53ea37eae67d3762f1e42092ccfe3bfdea379bcef0e3",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:13.263594374Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Rank of a complex matrix; Schatten functional as in c7; positive-definite density matrix: $\\rho>0$, $\\operatorname{Tr}\\rho=1$. Orbit condition as in c1.",
+     "domains": "$r\\ge1,d\\ge2$; $\\sigma,\\mu\\in S_{2r}$; $p\\in(0,\\infty]$; $\\rho$ density matrices.",
+     "quantifiers": "For all $r\\ge1,d\\ge2$: (i) for all $\\sigma,\\mu$: [$\\forall$ density $\\rho$, $\\operatorname{rank}\\Lambda_\\sigma\\rho=\\operatorname{rank}\\Lambda_\\mu\\rho$] iff orbit condition; (ii) for all $p\\in(0,\\infty]$, $p\\ne2$, all $\\sigma,\\mu$: if $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$ for all positive-definite density $\\rho$, then the same holds for all density $\\rho$.",
+     "assumptions": "$r\\ge1,d\\ge2$; $0<p\\le\\infty$, $p\\ne2$ for (ii).",
+     "conclusions": "(i) rank classification by the four symmetries; (ii) positive-definite density matrices suffice to test Schatten equality.",
+     "boundaries": "$p=2$ excluded in (ii) per the source (there it holds trivially anyway); rank is discontinuous so (ii) is not claimed for rank.",
+     "nonvacuity": "Witness ranks $1,2$ on $M_k$ and $2^{D}$ on $B_{kl}$ (source proof); positive-definite densities exist, e.g. $I/d^r$.",
+     "why_useful": "Shows the classification is robust: rank also separates, and full-rank states suffice for Schatten tests.",
+     "prerequisites": "Lemma lem:norms (c2), Lemma lem:labels (c3), c7; continuity of singular values."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Rank classification and sufficiency of positive-definite test states",
+     "statement": "Fix $r\\ge1$, $d\\ge2$. (i) For $\\sigma,\\mu\\in S_{2r}$, $\\operatorname{rank}\\Lambda_\\sigma\\rho=\\operatorname{rank}\\Lambda_\\mu\\rho$ for every density matrix $\\rho$ if and only if $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$. (ii) For every $p\\in(0,\\infty]$, $p\\ne2$, and all $\\sigma,\\mu$: if $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$ for all positive-definite density matrices $\\rho$ (that is, $\\rho>0$, $\\operatorname{Tr}\\rho=1$), then the same holds for all density matrices.",
+     "motivation": "It shows that the classification is robust. Rank also separates the four-element orbits, and full-rank states already suffice to test Schatten equality.",
+     "credit": "Haobo Ma and Wenlin Zhang (this note).",
+     "contribution": "For rank, the witness states have rank $1,2$ on $M_k$ and $2^{D}$ on $B_{kl}$, so the label argument applies. For (ii), singular values depend continuously on the matrix, and every density matrix is a limit of positive-definite ones, so equality passes to the limit. Rank is discontinuous, so (ii) is not claimed for it."
+    },
+    "zh": {
+     "title": "秩的分类与正定测试态的充分性",
+     "statement": "固定 $r\\ge1$，$d\\ge2$。(i) 对 $\\sigma,\\mu\\in S_{2r}$，对每个密度矩阵 $\\rho$ 有 $\\operatorname{rank}\\Lambda_\\sigma\\rho=\\operatorname{rank}\\Lambda_\\mu\\rho$，当且仅当 $S_\\mu\\in\\{S_\\sigma,C(S_\\sigma),J(S_\\sigma),CJ(S_\\sigma)\\}$。(ii) 对每个 $p\\in(0,\\infty]$，$p\\ne2$，以及所有 $\\sigma,\\mu$：若对所有正定密度矩阵 $\\rho$（即 $\\rho>0$，$\\operatorname{Tr}\\rho=1$）有 $\\|\\Lambda_\\sigma\\rho\\|_p=\\|\\Lambda_\\mu\\rho\\|_p$，则对所有密度矩阵也成立。",
+     "motivation": "它表明该分类是稳健的：秩同样能区分这些四元素轨道，且满秩态已足以检验 Schatten 泛函的相等。",
+     "credit": "Haobo Ma 与 Wenlin Zhang（本文）。",
+     "contribution": "对秩，见证态在 $M_k$ 上秩为 $1,2$，在 $B_{kl}$ 上秩为 $2^{D}$，故标签论证适用。对 (ii)，奇异值连续依赖于矩阵，而每个密度矩阵都是正定密度矩阵的极限，所以等式可取极限传递。秩不连续，故 (ii) 不对秩声称。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A moderate extension that adds a rank computation and a continuity argument to the Schatten classification.",
+     "zh": "是适度的扩展，在 Schatten 分类之上增加秩的计算与连续性论证。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c1",
+      "target_identity": "direct-05b82ab3ff58ef28c8a31e6f"
+     },
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-98f6ab25e2d20ddea78c651a"
+     },
+     {
+      "entry_id": "c7",
+      "target_identity": "direct-8f511fa30658cf34c4ac1ce0"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Part (i) states that rank equality (Mathlib `Matrix.rank` over ℂ) on every density matrix is equivalent to the orbit condition. Part (ii) states that, for p ∈ (0,∞] with p ≠ 2, Schatten equality on positive-definite density matrices implies equality on all density matrices. Both match the source exactly in hypotheses and direction."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "c2b629725fb88e43d61f06bce335ef0e268d687908a0aa34119175806f4556b7",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "11a30ca685c8387a9452ecf758104090e9d4eba18e79cb9ac94dd31ea22cc4ba",
+    "audit_sha256": "2c1e6db4dac913ce9d7f5e509dece8b8fd81e1c77b86f0478098c9c0c32b326d"
+   }
+  },
+  {
+   "id": "direct-d39ae5ee0d940777e5b8c9d3",
+   "candidate": "c9",
+   "claims": [
+    "s9"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 14372..14690 sha256 d4dc52718c04ca7176c5b5e5c54ead1857523966371ee9633c5e7caf9a8f3991"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Ket position $2k$ of party $k$ (source, Section 1). -/\ndef cwKet {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val, by have := k.isLt; omega⟩\n\n/-- Bra position $2k+1$ of party $k$ (source, Section 1). -/\ndef cwBra {r : ℕ} (k : Fin r) : Fin (2 * r) := ⟨2 * k.val + 1, by have := k.isLt; omega⟩\n\n/-- Full index tuple $(i_0,\\dots,i_{2r-1})$ for the output entry at row `a`, column `b`:\nposition $2k$ carries the row (ket) index of party $k$, position $2k+1$ the column (bra) index. -/\ndef cwCombine {r d : ℕ} (a b : cwIdx r d) (p : Fin (2 * r)) : Fin d :=\n  if p.val % 2 = 0 then a ⟨p.val / 2, by have := p.isLt; omega⟩\n  else b ⟨p.val / 2, by have := p.isLt; omega⟩\n\n/-- $(\\Lambda_\\sigma\\rho)_{i_0i_1,\\dots,i_{2r-2}i_{2r-1}}\n = \\rho_{i_{\\sigma(0)}i_{\\sigma(1)},\\dots,i_{\\sigma(2r-2)}i_{\\sigma(2r-1)}}$ (source, Section 1). -/\ndef cwLam {r d : ℕ} (σ : Equiv.Perm (Fin (2 * r))) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => cwCombine a b (σ (cwKet k))) (fun k => cwCombine a b (σ (cwBra k)))\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Schatten functional (source, Section 3): $\\|A\\|_p=(\\sum_j s_j(A)^p)^{1/p}$ for $0<p<\\infty$,\n$\\|A\\|_\\infty=\\max_j s_j(A)$; $p=1$ is the trace norm $\\operatorname{Tr}\\sqrt{A^*A}$. -/\nnoncomputable def cwSchatten {n : Type} [Fintype n] [DecidableEq n] (p : ENNReal)\n    (A : Matrix n n ℂ) : ℝ :=\n  if p = ⊤ then ⨆ i, cwSingVals A i\n  else (∑ i, cwSingVals A i ^ p.toReal) ^ (1 / p.toReal)\n\n/-- Corollary (cor:spectators): an unchanged spectator party with density matrix $\\tau$ on\n$\\mathbb C^m$ multiplies every Schatten functional by $\\|\\tau\\|_p$; hence the trace norm is\nunchanged for every density matrix $\\tau$, and every Schatten functional is unchanged for\npure $\\tau=\\lvert\\psi\\rangle\\langle\\psi\\rvert$. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d m : ℕ, 1 ≤ r → 2 ≤ d → 1 ≤ m →\n    ∀ σ : Equiv.Perm (Fin (2 * r)),\n    ∀ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ →\n    ∀ τ : Matrix (Fin m) (Fin m) ℂ, cwIsDensity τ →\n      (∀ p : ENNReal, p ≠ 0 →\n        cwSchatten p (kroneckerMap (· * ·) (cwLam σ ρ) τ) =\n          cwSchatten p (cwLam σ ρ) * cwSchatten p τ) ∧\n      cwSchatten 1 (kroneckerMap (· * ·) (cwLam σ ρ) τ) = cwSchatten 1 (cwLam σ ρ) ∧\n      ((∃ ψ : Fin m → ℂ, ∑ i, ‖ψ i‖ ^ 2 = 1 ∧ τ = vecMulVec ψ (star ψ)) →\n        ∀ p : ENNReal, p ≠ 0 →\n          cwSchatten p (kroneckerMap (· * ·) (cwLam σ ρ) τ) = cwSchatten p (cwLam σ ρ))\n",
+   "target_sha256": "9cd730c8d196a87d5d8b791d7703b43f498c4afd09b7d9e5cfec869a3a00bc4a",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "9cd730c8d196a87d5d8b791d7703b43f498c4afd09b7d9e5cfec869a3a00bc4a",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:22.394973775Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Schatten functional as in c7 ($p=1$ is the trace norm); Kronecker (tensor) product of matrices; pure density matrix $\\tau=|\\psi\\rangle\\langle\\psi|$ with $\\|\\psi\\|=1$.",
+     "domains": "$r\\ge1,d\\ge2$; spectator dimension $m\\ge1$; $\\sigma\\in S_{2r}$; $\\rho$ density on $(\\mathbb C^d)^{\\otimes r}$, $\\tau$ density on $\\mathbb C^m$; $p\\in(0,\\infty]$.",
+     "quantifiers": "For all $r,d,m,\\sigma,\\rho,\\tau$: for all $p\\in(0,\\infty]$, $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p\\|\\tau\\|_p$; $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_1=\\|\\Lambda_\\sigma\\rho\\|_1$; if $\\tau$ is pure then for all $p\\in(0,\\infty]$, $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p$.",
+     "assumptions": "$\\rho,\\tau$ density matrices; $0<p\\le\\infty$.",
+     "conclusions": "Product formula; trace-norm invariance for any density spectator; invariance of every Schatten functional for pure spectators.",
+     "boundaries": "$p=\\infty$ included (max of products of nonnegative values); the spectator is a separate unrearranged tensor factor, not a regrouped party.",
+     "nonvacuity": "Any density $\\rho,\\tau$, e.g. $\\tau=|0\\rangle\\langle0|$.",
+     "why_useful": "Explains the uncorrelated-ancilla construction of Clarisse-Wocjan Sections IV.B-C and extends it to Schatten functionals.",
+     "prerequisites": "Singular values of a tensor product are the pairwise products (tensor of SVDs); $\\|\\tau\\|_1=1$ for density, $\\|\\tau\\|_p=1$ for pure $\\tau$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Schatten functionals are multiplicative under an unchanged spectator party",
+     "statement": "Let $r\\ge1$, $d\\ge2$, $m\\ge1$, $\\sigma\\in S_{2r}$, let $\\rho$ be a density matrix on $(\\mathbb C^d)^{\\otimes r}$ and $\\tau$ a density matrix on $\\mathbb C^m$, an additional party left unchanged. Then for every $p\\in(0,\\infty]$, $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p\\,\\|\\tau\\|_p$. Consequently $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_1=\\|\\Lambda_\\sigma\\rho\\|_1$ for every density matrix $\\tau$, and if $\\tau=|\\psi\\rangle\\langle\\psi|$ is pure ($\\|\\psi\\|=1$) then $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p$ for every $p\\in(0,\\infty]$.",
+     "motivation": "It explains the uncorrelated-ancilla construction of Clarisse and Wocjan (Sections IV.B–C) and extends it from the trace norm to all Schatten functionals.",
+     "credit": "Haobo Ma and Wenlin Zhang. The trace-norm case reproves Clarisse–Wocjan Sections IV.B–C.",
+     "contribution": "The singular values of a tensor product are the pairwise products of the singular values of the factors. Hence the $p$-sum, and for $p=\\infty$ the maximum, factor as a product. The trace-norm statement uses $\\|\\tau\\|_1=1$ for a density matrix, and the pure case uses $\\|\\tau\\|_p=1$ for a rank-one projection."
+    },
+    "zh": {
+     "title": "Schatten 泛函在不变的旁观子系统下具有乘性",
+     "statement": "设 $r\\ge1$，$d\\ge2$，$m\\ge1$，$\\sigma\\in S_{2r}$，$\\rho$ 为 $(\\mathbb C^d)^{\\otimes r}$ 上的密度矩阵，$\\tau$ 为 $\\mathbb C^m$ 上的密度矩阵（一个保持不变的附加子系统）。则对每个 $p\\in(0,\\infty]$，$\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p\\,\\|\\tau\\|_p$。因此对任意密度矩阵 $\\tau$ 有 $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_1=\\|\\Lambda_\\sigma\\rho\\|_1$；若 $\\tau=|\\psi\\rangle\\langle\\psi|$ 为纯态（$\\|\\psi\\|=1$），则对每个 $p\\in(0,\\infty]$ 有 $\\|(\\Lambda_\\sigma\\rho)\\otimes\\tau\\|_p=\\|\\Lambda_\\sigma\\rho\\|_p$。",
+     "motivation": "它解释了 Clarisse 与 Wocjan（第 IV.B–C 节）的无关联辅助系统构造，并把迹范数推广到所有 Schatten 泛函。",
+     "credit": "Haobo Ma 与 Wenlin Zhang；迹范数情形重新证明了 Clarisse–Wocjan 第 IV.B–C 节的结果。",
+     "contribution": "张量积的奇异值是各因子奇异值的两两乘积，因此 $p$ 次和（$p=\\infty$ 时为最大值）可分解为乘积。迹范数的结论用到密度矩阵满足 $\\|\\tau\\|_1=1$，纯态情形用到秩一投影满足 $\\|\\tau\\|_p=1$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Independent of the other results and elementary, but it needs the singular values of Kronecker products; a good second target after the label lemma.",
+     "zh": "与其他结果独立且初等，但需要 Kronecker 积的奇异值；是继标签引理之后不错的第二个目标。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The spectator is an unrearranged Kronecker factor τ on ℂ^m with m ≥ 1 arbitrary; the source leaves the spectator dimension unspecified. The statement gives the product formula for all p ∈ (0,∞], trace-norm invariance for density τ, and invariance of every Schatten functional for pure τ = ψψ* with ‖ψ‖ = 1. These are the three assertions of the Corollary, and the hypotheses (ρ, τ density) match the source."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "befb651e5246ab3832e399c5c11e8a906f5f9036a9794dd0099c6c78ebbf8fbf",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "0df39f38828ded41ccdc83b58f8bc25051231ccafa8c00e38ab8d95571548675",
+    "audit_sha256": "ae8bceb24338ef3e5abf345930253187620f684dedb434d2cf2a00ddf5f9643f"
+   }
+  },
+  {
+   "id": "direct-dcab0dc9f01614191c5583ea",
+   "candidate": "c10",
+   "claims": [
+    "s10"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v2/manuscript/note.tex",
+    "sha256": "4537cfa71a7f01a7f488c401bebfb34cd75ae8d8b0052d620168596b25d546f2",
+    "bytes": 22786,
+    "locator": "quote_1: bytes 15326..15497 sha256 7fe46cf4aa4634c814aca9d4475042da0a72b07c2d28dcf82ea48d0cea8cb739; quote_2: bytes 15528..15651 sha256 6d3dc0214714e78761572cfbf0ea031a5c68fa9d2feb304b64c6b8f1beea9cf4"
+   },
+   "lean": "import Mathlib\n\nopen Matrix\nopen scoped ComplexOrder\n\n/-- Basis index of $H=(\\mathbb C^d)^{\\otimes r}$: one value in $\\{0,\\dots,d-1\\}$ per party\n(source, Section 1). -/\nabbrev cwIdx (r d : ℕ) := Fin r → Fin d\n\n/-- Density matrix: $\\rho \\ge 0$, $\\operatorname{Tr}\\rho = 1$ (source, Section 1). -/\ndef cwIsDensity {n : Type} [Fintype n] (ρ : Matrix n n ℂ) : Prop :=\n  ρ.PosSemidef ∧ ρ.trace = 1\n\n/-- Singular values $s_j(A)$: square roots of the eigenvalues of $A^*A$. -/\nnoncomputable def cwSingVals {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : n → ℝ :=\n  fun i => Real.sqrt ((isHermitian_conjTranspose_mul_self A).eigenvalues i)\n\n/-- Trace norm $\\|A\\|_1 = \\operatorname{Tr}\\sqrt{A^*A} = \\sum_j s_j(A)$ (source, Section 1). -/\nnoncomputable def cwTraceNorm {n : Type} [Fintype n] [DecidableEq n] (A : Matrix n n ℂ) : ℝ :=\n  ∑ i, cwSingVals A i\n\n/-- $T_A$: transpose exactly the parties in $A$, i.e. $\\Lambda_\\sigma$ for the permutation\nexchanging $2k$ and $2k+1$ for $k\\in A$ (source, proof of Corollary cor:cuts). -/\ndef cwPT {r d : ℕ} (A : Finset (Fin r)) (ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ) :\n    Matrix (cwIdx r d) (cwIdx r d) ℂ :=\n  fun a b => ρ (fun k => if k ∈ A then b k else a k) (fun k => if k ∈ A then a k else b k)\n\n/-- Nontrivial partial-transpose criteria: $T_A$ for nonempty proper $A$. -/\ndef cwNontrivial {r : ℕ} (A : Finset (Fin r)) : Prop := A.Nonempty ∧ A ≠ Finset.univ\n\n/-- Norm function of the criterion $T_A$ on density matrices. -/\nnoncomputable def cwPTFun (r d : ℕ) (A : {A : Finset (Fin r) // cwNontrivial A}) :\n    {ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ // cwIsDensity ρ} → ℝ :=\n  fun ρ => cwTraceNorm (cwPT A.1 ρ.1)\n\n/-- Corollary (cor:cuts). (i) Up to global transpose ($T_A\\sim T_{A^c}$, which have the same\nnorm function) there are exactly $2^{r-1}-1$ nontrivial partial-transpose criteria,\ncounted as distinct norm functions $\\rho\\mapsto\\|T_A\\rho\\|_1$, $A$ nonempty proper.\n(ii) Their entanglement-detection sets $\\{\\rho:\\|T_A\\rho\\|_1>1\\}$ are pairwise incomparable:\nfor inequivalent cuts $A,B$ some density matrix is detected by $T_A$ but not by $T_B$. -/\ndef wishpool_target_prop : Prop :=\n  ∀ r d : ℕ, 1 ≤ r → 2 ≤ d →\n    (Set.range (cwPTFun r d)).ncard = 2 ^ (r - 1) - 1 ∧\n    ∀ A B : Finset (Fin r), cwNontrivial A → cwNontrivial B → B ≠ A → B ≠ Aᶜ →\n      ∃ ρ : Matrix (cwIdx r d) (cwIdx r d) ℂ, cwIsDensity ρ ∧\n        1 < cwTraceNorm (cwPT A ρ) ∧ ¬ (1 < cwTraceNorm (cwPT B ρ))\n",
+   "target_sha256": "73e6b16ea606d112a71fc0a01091b3e0ee88c2da731f2fd015c17a6efaaf0712",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "73e6b16ea606d112a71fc0a01091b3e0ee88c2da731f2fd015c17a6efaaf0712",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T08:58:32.523959579Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$T_A$: partial transpose on parties in $A$ (the permutation exchanging $2k,2k+1$ for $k\\in A$). Nontrivial: $A$ nonempty and proper. Criterion $T_A$ detects $\\rho$ when $\\|T_A\\rho\\|_1>1$ (permutation criteria compare the trace norm of the rearranged density matrix with one); its entanglement-detection set is the set of such density matrices. Criteria up to global transpose: $T_A\\sim T_{A^c}$; they have identical norm functions.",
+     "domains": "$r\\ge1$, $d\\ge2$; $A,B\\subseteq\\{0,\\dots,r-1\\}$; $\\rho$ density matrices.",
+     "quantifiers": "For all $r\\ge1,d\\ge2$: (i) the number of distinct norm functions $\\rho\\mapsto\\|T_A\\rho\\|_1$, $A$ nontrivial, equals $2^{r-1}-1$; (ii) for all nontrivial $A,B$ with $B\\notin\\{A,A^c\\}$ there exists a density $\\rho$ with $\\|T_A\\rho\\|_1>1$ and $\\|T_B\\rho\\|_1\\le1$.",
+     "assumptions": "$r\\ge1$, $d\\ge2$.",
+     "conclusions": "(i) $2^{r-1}-1$ nontrivial partial-transpose criteria up to global transpose; (ii) pairwise incomparable detection sets (both directions, by symmetry of the quantifier).",
+     "boundaries": "$r=1,2$: fewer than two cuts, (ii) vacuous; $r=1$ gives zero criteria.",
+     "nonvacuity": "For $r\\ge3$ there are inequivalent cuts, e.g. $A=\\{0\\}$, $B=\\{1\\}$; Bell state $B_{02}$ has $\\|T_A B_{02}\\|_1=2$, $\\|T_B B_{02}\\|_1=1$ (source proof).",
+     "why_useful": "Explicit Bell-state proof of the loop-only independence of Clarisse-Wocjan Section V.",
+     "prerequisites": "Lemma lem:norms (c2): $\\|T_AB_{kl}\\|_1$ is 2 if $A$ separates $k,l$ and 1 otherwise; partition argument."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Nontrivial partial-transpose cuts: count up to global transpose and pairwise incomparable detection sets",
+     "statement": "Fix $r\\ge1$, $d\\ge2$. For $A\\subseteq\\{0,\\dots,r-1\\}$ let $T_A$ be the partial transpose on the parties in $A$, i.e. the permutation criterion exchanging $2k,2k+1$ for $k\\in A$. It is nontrivial if $A$ is nonempty and proper. The criterion $T_A$ detects a density matrix $\\rho$ when $\\|T_A\\rho\\|_1>1$, and its detection set is the set of such $\\rho$. (i) $T_A$ and $T_{A^c}$ have the same norm function (global transpose), and the number of distinct functions $\\rho\\mapsto\\|T_A\\rho\\|_1$ over nontrivial $A$ is $2^{r-1}-1$. (ii) For all nontrivial $A,B$ with $B\\notin\\{A,A^c\\}$ there is a density matrix $\\rho$ with $\\|T_A\\rho\\|_1>1$ and $\\|T_B\\rho\\|_1\\le1$. Hence the detection sets of inequivalent cuts are pairwise incomparable.",
+     "motivation": "It gives a Bell-state proof that partial-transpose cuts are independent: no cut's detection set contains another's. This is the independence Clarisse and Wocjan treated in their Section V.",
+     "credit": "The result was previously proved by Clarisse and Wocjan (Section V). The Bell-state proof here is by Haobo Ma and Wenlin Zhang.",
+     "contribution": "The count follows from the main classification, since $T_A\\sim T_{A^c}$ gives $(2^r-2)/2=2^{r-1}-1$ classes. For (ii), take a Bell state $B_{kl}$ on a pair of parties that $A$ separates and $B$ does not. By the singular-value lemma, $\\|T_AB_{kl}\\|_1=2$ if $A$ separates $k,l$ and $1$ otherwise. Such a pair exists because $B\\notin\\{A,A^c\\}$."
+    },
+    "zh": {
+     "title": "非平凡部分转置切分：模全局转置的个数与两两不可比较的检测集",
+     "statement": "固定 $r\\ge1$，$d\\ge2$。对 $A\\subseteq\\{0,\\dots,r-1\\}$，令 $T_A$ 为对 $A$ 中子系统作部分转置，即对 $k\\in A$ 交换 $2k,2k+1$ 的置换判据。若 $A$ 非空且为真子集，则称其非平凡。当 $\\|T_A\\rho\\|_1>1$ 时判据 $T_A$ 检测到密度矩阵 $\\rho$，其检测集是所有这类 $\\rho$ 的集合。(i) $T_A$ 与 $T_{A^c}$ 有相同的范数函数（全局转置），且 $A$ 取遍非平凡子集时，函数 $\\rho\\mapsto\\|T_A\\rho\\|_1$ 的不同个数为 $2^{r-1}-1$。(ii) 对所有非平凡的 $A,B$，$B\\notin\\{A,A^c\\}$，存在密度矩阵 $\\rho$ 使 $\\|T_A\\rho\\|_1>1$ 且 $\\|T_B\\rho\\|_1\\le1$。因此不等价切分的检测集两两不可比较。",
+     "motivation": "它给出部分转置切分相互独立的 Bell 态证明：任一切分的检测集都不包含另一个。这是 Clarisse 与 Wocjan 在第 V 节处理的独立性。",
+     "credit": "该结果此前已由 Clarisse 与 Wocjan（第 V 节）证明；此处的 Bell 态证明由 Haobo Ma 与 Wenlin Zhang 给出。",
+     "contribution": "计数由主分类得出：$T_A\\sim T_{A^c}$，故有 $(2^r-2)/2=2^{r-1}-1$ 个类。对 (ii)，取 $A$ 分隔而 $B$ 不分隔的一对子系统上的 Bell 态 $B_{kl}$。由奇异值引理，若 $A$ 分隔 $k,l$ 则 $\\|T_AB_{kl}\\|_1=2$，否则为 $1$。因 $B\\notin\\{A,A^c\\}$，这样的一对存在。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete application of the Bell-state computation to the familiar partial-transpose setting.",
+     "zh": "是 Bell 态计算在熟悉的部分转置情形下的具体应用。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-a64bb5492e49eb6e2de9d1eb"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "`cwPT A` swaps the ket and bra indices of exactly the parties in A, which is the partial transpose T_A. Detection is 1 < ‖·‖_1, matching the permutation-criterion convention 'compare the trace norm … with one'. Incomparability is stated for every ordered pair of nontrivial cuts with B ∉ {A, A^c}, which gives both non-containments, and it holds vacuously for r ≤ 2 as the source notes. The r = 1 count is 0 = 2^0 − 1."
+   },
+   "provenance": {
+    "whole_key": "4e7a5a57f91859aad885da6875d6940121fa5ea4aa0f5cdbdbaf4174aa60d9d2",
+    "child_key": "1aa001e70023e717bbc73c27338ca4bfaea4ed72f625db1c1bf3f68e706ed688",
+    "whole_proposal_sha256": "2a9e3ccf4432d1b0e0b8cee0f75d70420a5c3481ce2ca90315818cac342ca2c3",
+    "whole_audit_sha256": "3fb1a27f7d2f43fcb7328e481791ff919f640fe05c278df6e900f396d8d100e4",
+    "proposal_sha256": "ddc6e20274ca66ee4cf605cbb0897ecd0c963bc4f616057e54476d26f3a102d6",
+    "audit_sha256": "a644bf5977d02e717d70f4d732af58297e595f882c8d286eb611d02f22ec3880"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}

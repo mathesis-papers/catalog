@@ -1,0 +1,686 @@
+{
+ "schema": "mathesis.direct-prepared-batch.v1",
+ "work": "ta-2025-problem-11-6-three-invariant-refutation",
+ "version": 3,
+ "repository": {
+  "name": "mathesis-papers/10.5281-zenodo.24409475-negative-answers-to-ta-s-problems-11-6-11-7-arxiv-2505-08090v5-section-11",
+  "revision": "28c436e2adefd327e1112e6ed2a942d93a12bd96",
+  "tree": "87d751c69abbb266e8004e87fe5266b01100cf60"
+ },
+ "archive_sha256": "b90641bf25c493eca9346bad7ecd5b885b970d8464da3093e5ca44474e007295",
+ "authors": [
+  "Haobo Ma",
+  "Wenlin Zhang"
+ ],
+ "prior_credit": "{\"authors\": [{\"affiliation\": \"ChronoAI Pte Ltd, Singapore\", \"name\": \"Haobo Ma\"}, {\"affiliation\": \"National University of Singapore; ChronoAI Pte Ltd, Singapore\", \"name\": \"Wenlin Zhang\"}], \"concept_doi\": \"10.5281/zenodo.24409475\", \"current_version\": 3, \"doi\": \"10.5281/zenodo.24409476\", \"license\": \"CC-BY-4.0\", \"source\": {\"bytes\": 24208, \"sha256\": \"b90641bf25c493eca9346bad7ecd5b885b970d8464da3093e5ca44474e007295\", \"url\": \"/api/v1/collected-papers/ta-2025-problem-11-6-three-invariant-refutation/files/source?version=3\"}, \"work\": \"ta-2025-problem-11-6-three-invariant-refutation\"}",
+ "producer": {
+  "method": "direct batch: producer with in-loop pinned Lean check, independent auditor, one repair round on blocking issues, separate bilingual reading",
+  "statement_check": "mathesis.target-elaboration.v1"
+ },
+ "entries": [
+  {
+   "id": "direct-b253cfdf14260e294f8e38c1",
+   "candidate": "c1",
+   "claims": [
+    "s1"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 3314..3387 sha256 104a0b6fd96f3af9fe96826aeb38e8457c55197ce1e89e52ef1c8d5052d19b9f; quote_2: bytes 3423..3449 sha256 798051e4970fa743e4dec4a885c28d55fc1922d35afd78c2c6a0278e8d33c105; quote_3: bytes 3757..4051 sha256 72c060572b409bd5b67e35df7ad4d461de6aed25c3ea3af8aa055df4197e02ae"
+   },
+   "lean": "import Mathlib\n\n-- Units `u` of `ZMod 16` acting on `C₁₆ = Multiplicative (ZMod 16)` by `x ↦ u x`.\ndef unitsToAut : (ZMod 16)ˣ →* MulAut (Multiplicative (ZMod 16)) where\n  toFun u := AddEquiv.toMultiplicative (DistribMulAction.toAddAut (ZMod 16)ˣ (ZMod 16) u)\n  map_one' := by ext x; simp\n  map_mul' := by intro u v; ext x; simp [mul_smul]\n\n-- `C₄ = Multiplicative (ZMod 4) → (ZMod 16)ˣ`, `j ↦ r ^ j`, for a unit `r` with `r ^ 4 = 1`.\ndef c4ToUnits (r : (ZMod 16)ˣ) (hr : r ^ 4 = 1) : Multiplicative (ZMod 4) →* (ZMod 16)ˣ :=\n  AddMonoidHom.toMultiplicative (ZMod.lift 4 ⟨zmultiplesHom (Additive (ZMod 16)ˣ) (Additive.ofMul r),\n    by simp [← ofMul_zpow, hr]⟩)\n\ndef u5 : (ZMod 16)ˣ := ZMod.unitOfCoprime 5 (by norm_num)\ndef u7 : (ZMod 16)ˣ := ZMod.unitOfCoprime 7 (by norm_num)\n\n-- Source eq. (`eq:product`): `G_r` on `(ℤ/16) × (ℤ/4)` with `(i,j)(k,l) = (i + r^j k, j + l)`,\n-- i.e. the semidirect product `C₁₆ ⋊ C₄` where the generator of `C₄` acts by multiplication by `r`.\nabbrev G5 := SemidirectProduct (Multiplicative (ZMod 16)) (Multiplicative (ZMod 4))\n  (unitsToAut.comp (c4ToUnits u5 (by decide)))\nabbrev G7 := SemidirectProduct (Multiplicative (ZMod 16)) (Multiplicative (ZMod 4))\n  (unitsToAut.comp (c4ToUnits u7 (by decide)))\n\n-- Source eq. (`eq:good`): good involution of `Conj G` (`s_x(y) = x y x⁻¹`):\n-- `ρ² = id`, `ρ s_x = s_x ρ`, `s_{ρ(x)} = s_x⁻¹`.\ndef IsGoodInvolution {G : Type} [Group G] (ρ : G → G) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y, ρ (x * y * x⁻¹) = x * ρ y * x⁻¹) ∧\n  (∀ x y, ρ x * y * (ρ x)⁻¹ = x⁻¹ * y * x)\n\nnoncomputable def goodCount (G : Type) [Group G] : ℕ :=\n  Nat.card {ρ : G → G // IsGoodInvolution ρ}\n\ndef wishpool_target_prop : Prop :=\n  (Nat.card G5 = 64 ∧ Nat.card (Subgroup.center G5) = 4 ∧ Nat.card (ConjClasses G5) = 22) ∧\n  (Nat.card G7 = 64 ∧ Nat.card (Subgroup.center G7) = 4 ∧ Nat.card (ConjClasses G7) = 22) ∧\n  goodCount G5 = 8847360 ∧ goodCount G7 = 2160000\n",
+   "target_sha256": "ccaa26ec92aa6c2ac586933229bccbbaaa71e6b25cb71bc600cd6101efaf8c7d",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "ccaa26ec92aa6c2ac586933229bccbbaaa71e6b25cb71bc600cd6101efaf8c7d",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:40:10.047733407Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $r\\in\\{5,7\\}$, $G_r$ is the set $(\\mathbb Z/16)\\times(\\mathbb Z/4)$ with product $(i,j)(k,l)=(i+r^jk,\\,j+l)$, i.e. the semidirect product $C_{16}\\rtimes C_4$ in which the generator of $C_4$ acts by multiplication by $r$ (valid since $r^4\\equiv1\\pmod{16}$). For a group $G$, $s_x(y)=xyx^{-1}$; a good involution of $\\operatorname{Conj}G$ is a map $\\rho:G\\to G$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$ and $s_{\\rho(x)}=s_x^{-1}$ for all $x\\in G$ (fixed points allowed; maps are counted, not isomorphism classes). $Z(G)$ is the center and $k(G)$ the number of conjugacy classes.",
+     "domains": "$G_5,G_7$ are concrete finite groups of order 64; good involutions range over all functions $G_r\\to G_r$.",
+     "quantifiers": "No free variables: a conjunction of concrete equalities about $G_5$ and $G_7$.",
+     "assumptions": "None beyond the definitions of $G_5$, $G_7$.",
+     "conclusions": "$|G_r|=64$, $|Z(G_r)|=4$, $k(G_r)=22$ for $r=5,7$; $|\\mathrm{Good}(\\operatorname{Conj}G_5)|=8\\,847\\,360$ and $|\\mathrm{Good}(\\operatorname{Conj}G_7)|=2\\,160\\,000$. Consequently the count is not a function of $(|G|,|Z(G)|,k(G))$ on finite nonabelian groups (both groups are nonabelian since $bab^{-1}=a^r\\ne a$).",
+     "boundaries": "Not applicable (concrete finite statement).",
+     "nonvacuity": "The statement is a concrete numerical assertion; the two counts differ, which is exactly the refutation of Ta's Problem 11.6.",
+     "why_useful": "Answers Ta's Problem 11.6 (arXiv:2505.08090v5, p. 27) negatively: neither determination nor an exact formula in the three invariants exists.",
+     "prerequisites": "Lemma (central labels, c2) and the weighted formula (c3), plus the class tables (Tables 1–2) of the note."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Two order-64 groups with the same $(|G|,|Z(G)|,k(G))$ but different numbers of good involutions",
+     "statement": "For $r\\in\\{5,7\\}$ let $G_r$ be $(\\mathbb Z/16)\\times(\\mathbb Z/4)$ with product $(i,j)(k,l)=(i+r^jk,\\,j+l)$, i.e. $C_{16}\\rtimes C_4$ with the generator of $C_4$ acting by multiplication by $r$. For a group $G$ put $s_x(y)=xyx^{-1}$; a good involution of $\\operatorname{Conj}G$ is a map $\\rho:G\\to G$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$ and $s_{\\rho(x)}=s_x^{-1}$ for all $x$ (fixed points allowed; maps are counted). Then for $r=5,7$: $|G_r|=64$, $|Z(G_r)|=4$, $k(G_r)=22$ (the number of conjugacy classes), while $|\\mathrm{Good}(\\operatorname{Conj}G_5)|=8\\,847\\,360$ and $|\\mathrm{Good}(\\operatorname{Conj}G_7)|=2\\,160\\,000$. Both groups are nonabelian, so the count is not a function of $(|G|,|Z(G)|,k(G))$.",
+     "motivation": "Ta asked (Problem 11.6) whether the number of good involutions of the conjugation quandle of a finite nonabelian group is determined by $|G|$, $|Z(G)|$ and $k(G)$, or given by an exact formula in them.",
+     "credit": "Haobo Ma and Wenlin Zhang. It answers Problem 11.6 of Ta (arXiv:2505.08090v5, p. 27) negatively, using Ta's central-label description (Theorem 6.7).",
+     "contribution": "The proof classifies the conjugacy classes of $G_5$ and $G_7$ (Tables 1–2 of the note) and computes the weights of the central-label formula for each. The weighted sums give $10\\cdot4^6\\cdot6^3$ for $G_5$ and $10^4\\cdot6^3$ for $G_7$, which differ although the triples agree."
+    },
+    "zh": {
+     "title": "阶为64、$(|G|,|Z(G)|,k(G))$ 相同但好对合个数不同的两个群",
+     "statement": "对 $r\\in\\{5,7\\}$,令 $G_r$ 为集合 $(\\mathbb Z/16)\\times(\\mathbb Z/4)$,乘法为 $(i,j)(k,l)=(i+r^jk,\\,j+l)$,即 $C_{16}\\rtimes C_4$,其中 $C_4$ 的生成元作用为乘以 $r$。对群 $G$ 记 $s_x(y)=xyx^{-1}$;$\\operatorname{Conj}G$ 的好对合是映射 $\\rho:G\\to G$,对所有 $x$ 满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$(允许有不动点;按映射计数)。则对 $r=5,7$:$|G_r|=64$,$|Z(G_r)|=4$,$k(G_r)=22$(共轭类个数),而 $|\\mathrm{Good}(\\operatorname{Conj}G_5)|=8\\,847\\,360$,$|\\mathrm{Good}(\\operatorname{Conj}G_7)|=2\\,160\\,000$。两个群均非交换,故该计数不是 $(|G|,|Z(G)|,k(G))$ 的函数。",
+     "motivation": "Ta 提出(问题11.6):有限非交换群共轭拟群的好对合个数是否由 $|G|$、$|Z(G)|$、$k(G)$ 决定,或能否由它们给出精确公式。",
+     "credit": "Haobo Ma 与 Wenlin Zhang。本结果否定地回答了 Ta(arXiv:2505.08090v5,第27页)的问题11.6,所用工具为 Ta 的中心标签刻画(定理6.7)。",
+     "contribution": "证明先确定 $G_5$、$G_7$ 的共轭类(笔记中的表1–2),再对每个群计算中心标签公式中的权重。加权和给出 $G_5$ 为 $10\\cdot4^6\\cdot6^3$、$G_7$ 为 $10^4\\cdot6^3$,二者不同而三元组相同。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A concrete finite computation, but it needs the weighted formula and class tables, so it is not the best entry point.",
+     "zh": "这是具体的有限计算,但依赖加权公式与共轭类表,不适合作为入门。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1a72fcd904faf5255d4c77ca"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0973f4d531401986a16e6829"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "Mathlib's SemidirectProduct multiplies as (n1,g1)(n2,g2) = (n1·φ(g1)(n2), g1g2). Here φ(j) is multiplication by r^j through c4ToUnits (ZMod.lift, so j ↦ r^j) and unitsToAut, so the product is exactly the source's (i,j)(k,l) = (i + r^j k, j + l) on Z/16 × Z/4. IsGoodInvolution gives the three identities of eq. (good) pointwise: ρ(ρx)=x, ρ(xyx⁻¹)=xρ(y)x⁻¹, and ρ(x)yρ(x)⁻¹ = x⁻¹yx, which is s_{ρ(x)} = s_x⁻¹. Maps are counted with Nat.card of a function subtype, as the source requires. The triples use Nat.card G, Nat.card (center G) and Nat.card (ConjClasses G), so all the numbers in the theorem are stated exactly."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "5279a8a0f9c63fe96c6f8fd2b033c6f8bc43ba3ac6854d67935d89f3c8da1994",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "2a4774d4de748371eccd12a896b8ccc78a463408a1305b372d04feff663201f5",
+    "audit_sha256": "5245d04e55aceb14b43e32ddaf8c01a9054b3978497481120cda23a6769db60c"
+   }
+  },
+  {
+   "id": "direct-1a72fcd904faf5255d4c77ca",
+   "candidate": "c2",
+   "claims": [
+    "s2"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 5162..5355 sha256 0eb6fdc9d1722162d8102f344d1d7d4e1893673195c3466b03d9378f3ad91d56; quote_2: bytes 5440..5737 sha256 74b7abf883c08b08bfddf90f1702932a12f6a1bd9593e1d32511b9b90a035eea"
+   },
+   "lean": "import Mathlib\n\n-- Source §2: for a subset `X` of a group, `H = ⟨X⟩`.\n-- `Z(H)` as a subset of the ambient group: elements of `H` commuting with all of `H`.\ndef centerOfGenerated {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n-- Source eq. (1), restricted to the conjugation quandle `Conj X` (`s_x(y) = x y x⁻¹`):\n-- `ρ : X → X` with `ρ² = id`, `ρ s_x = s_x ρ` and `s_{ρ(x)} = s_x⁻¹` (as maps on `X`).\ndef IsGoodInvolutionOn {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x : X, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ → ((ρ w : X) : G) = x * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * y * (ρ x : G)⁻¹ = (x : G)⁻¹ * y * x)\n\n-- Source Lemma 2 (`lem:labels`): central labels `z : X → Z(H)`, invariant on each\n-- `H`-conjugacy class, with `z(x)x⁻¹ ∈ X` and `z(z(x)x⁻¹) = z(x)`.\ndef IsCentralLabel {G : Type} [Group G] (X : Set G) (z : X → G) : Prop :=\n  (∀ x : X, z x ∈ centerOfGenerated X) ∧\n  (∀ x y : X, (∃ h ∈ Subgroup.closure X, (y : G) = h * x * h⁻¹) → z x = z y) ∧\n  (∀ x : X, z x * (x : G)⁻¹ ∈ X) ∧\n  (∀ x w : X, (w : G) = z x * (x : G)⁻¹ → z w = z x)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty →\n    (∀ x ∈ X, ∀ y ∈ X, x * y * x⁻¹ ∈ X) →\n    ∃ e : {ρ : X → X // IsGoodInvolutionOn X ρ} ≃ {z : X → G // IsCentralLabel X z},\n      ∀ (ρ : {ρ : X → X // IsGoodInvolutionOn X ρ}) (x : X),\n        ((ρ.1 x : X) : G) = (e ρ).1 x * (x : G)⁻¹\n",
+   "target_sha256": "554183c1d99a4642bf217e574d2c55b9ccd9e78e6e84583379774c980de2b958",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "554183c1d99a4642bf217e574d2c55b9ccd9e78e6e84583379774c980de2b958",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:40:18.975758213Z"
+   },
+   "template": {
+    "role": "key_lemma",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$X$ is a nonempty subset of a finite group $G$ closed under conjugation by its own elements ($x,y\\in X\\Rightarrow xyx^{-1}\\in X$), so $\\operatorname{Conj}X=(X,s)$ with $s_x(y)=xyx^{-1}$ is a quandle; $H=\\langle X\\rangle$; $Z(H)$ its center. A good involution of $\\operatorname{Conj}X$ is $\\rho:X\\to X$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$ and $s_{\\rho(x)}=s_x^{-1}$ (as maps of $X$) for all $x\\in X$. A central label is $z:X\\to Z(H)$, constant on $H$-conjugacy classes, with $z(x)x^{-1}\\in X$ and $z(z(x)x^{-1})=z(x)$ for all $x\\in X$.",
+     "domains": "$G$ any finite group, $X\\subseteq G$; $\\rho:X\\to X$; $z:X\\to G$ with values in $Z(H)$.",
+     "quantifiers": "For every finite group $G$ and every nonempty conjugation-closed $X\\subseteq G$, there is a bijection $e$ from good involutions to central labels such that for every good $\\rho$ and every $x\\in X$, $\\rho(x)=e(\\rho)(x)\\,x^{-1}$.",
+     "assumptions": "$G$ finite; $X$ nonempty; $X$ closed under $s_x$ for $x\\in X$.",
+     "conclusions": "Good involutions of $\\operatorname{Conj}X$ are in bijection with central labels, via $\\rho(x)=z(x)x^{-1}$.",
+     "boundaries": "Includes $X=G$ (then $H=G$) and the case $|Z(H)|=1$ (only label $1$; a good involution exists iff $X=X^{-1}$).",
+     "nonvacuity": "Hypotheses hold e.g. for $X=G$ any finite group, or $X=\\{\\pm i,\\pm j\\}\\subset Q_8$ as in Corollary cor:quaternion.",
+     "why_useful": "This is the engine of the note: it converts counting good involutions into counting class-constant central labels, giving the weighted formula, the equality criterion, and the counts for $G_5,G_7$.",
+     "prerequisites": "Ta's Theorem 6.7 (arXiv:2505.08090, pp. 13–14), with label $z$ the inverse of Ta's $\\zeta$; the note reproves it for finite conjugation subquandles."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Central-label bijection for good involutions of a finite conjugation subquandle",
+     "statement": "Let $G$ be a finite group, $X\\subseteq G$ nonempty with $xyx^{-1}\\in X$ for $x,y\\in X$ (so $\\operatorname{Conj}X$ with $s_x(y)=xyx^{-1}$ is a quandle), and $H=\\langle X\\rangle$. A good involution is $\\rho:X\\to X$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ for all $x\\in X$. A central label is a function $z:X\\to Z(H)$ constant on $H$-conjugacy classes with $z(x)x^{-1}\\in X$ and $z(z(x)x^{-1})=z(x)$ for all $x\\in X$. Then good involutions correspond bijectively to central labels via $\\rho(x)=z(x)x^{-1}$.",
+     "motivation": "It converts counting good involutions into counting class-constant central labels, which drives all the counts and criteria of the note.",
+     "credit": "This is Ta's Theorem 6.7 (arXiv:2505.08090, central-label characterization), with $z$ the inverse of Ta's $\\zeta$; Ma and Zhang include a proof for finite conjugation subquandles.",
+     "contribution": "The proof shows that a good involution must have the form $x\\mapsto z(x)x^{-1}$ with $z(x)$ central in $H$ and class-constant, using commutation with $s_x$ and the condition $s_{\\rho(x)}=s_x^{-1}$. Conversely each label gives a good involution. The two constructions are mutually inverse."
+    },
+    "zh": {
+     "title": "有限共轭子拟群好对合的中心标签双射",
+     "statement": "设 $G$ 为有限群,$X\\subseteq G$ 非空且对 $x,y\\in X$ 有 $xyx^{-1}\\in X$(故 $\\operatorname{Conj}X$,$s_x(y)=xyx^{-1}$,为拟群),$H=\\langle X\\rangle$。好对合是映射 $\\rho:X\\to X$,对所有 $x\\in X$ 满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$。中心标签是在 $H$-共轭类上取常值的函数 $z:X\\to Z(H)$,且对所有 $x\\in X$ 有 $z(x)x^{-1}\\in X$ 与 $z(z(x)x^{-1})=z(x)$。则好对合与中心标签通过 $\\rho(x)=z(x)x^{-1}$ 一一对应。",
+     "motivation": "它把好对合的计数化为类上常值中心标签的计数,是本笔记所有计数与判据的核心。",
+     "credit": "这是 Ta 的定理6.7(arXiv:2505.08090,中心标签刻画),其中 $z$ 为 Ta 的 $\\zeta$ 之逆;Ma 与 Zhang 给出了有限共轭子拟群情形的证明。",
+     "contribution": "证明利用与 $s_x$ 交换及 $s_{\\rho(x)}=s_x^{-1}$ 的条件,说明好对合必形如 $x\\mapsto z(x)x^{-1}$,其中 $z(x)\\in Z(H)$ 且在类上取常值。反之每个标签给出一个好对合,两种构造互为逆。"
+    }
+   },
+   "selection": {
+    "priority": "start_here",
+    "reason": {
+     "en": "A clean, self-contained algebraic lemma that everything else rests on; the right place to begin.",
+     "zh": "这是一个清晰、自含的代数引理,其余结果都建立在其上,适合作为起点。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The setting is a nonempty subset X of a finite group that is closed under x y x⁻¹ for x, y ∈ X. That is the source's 'finite conjugation subquandle'; finiteness makes each s_x a bijection of X, so X is invariant under all of H = ⟨X⟩. Good involutions are maps X → X. The commutation and dual conditions are imposed only for x, y ∈ X, which is the correct reading of eq. (good) on Conj X. IsCentralLabel requires the four source conditions: values in Z(H) (centerOfGenerated is exactly the center of the closure), constancy on H-conjugacy classes, z(x)x⁻¹ ∈ X, and z(z(x)x⁻¹) = z(x). The existential bijection with ρ(x) = e(ρ)(x)·x⁻¹ is exactly 'correspond bijectively … the corresponding map is ρ(x) = z(x)x⁻¹'."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "233c7f5f10b116b90c96f904192491f97d8c56c11a6cba4dcc8be579f1bf6a14",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "36db49152de5b0b863c20e5a638cbd00f21722bff48c10cbb3d82bcfa9cd6a04",
+    "audit_sha256": "ea87af34145608512140e5fcb49dec53ea6d01f73deed59cf52d219c7a2e61bb"
+   }
+  },
+  {
+   "id": "direct-0973f4d531401986a16e6829",
+   "candidate": "c3",
+   "claims": [
+    "s3"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 6643..6715 sha256 4c74cb481dd702ffceff2c98881c624d84178b944aada19f96606e59e6b5029c; quote_2: bytes 7157..7523 sha256 dd48bf05af2bf14ba11025feb66cede36988e323c1e48b38f7fd59c9eb94fb72"
+   },
+   "lean": "import Mathlib\n\n-- Source §2: `Z(H)` for `H = ⟨X⟩`, as a subset of the ambient group.\ndef centerOfGenerated {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n-- Source eq. (1) on `Conj X`: `ρ² = id`, `ρ s_x = s_x ρ`, `s_{ρ(x)} = s_x⁻¹` on `X`.\ndef IsGoodInvolutionOn {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x : X, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ → ((ρ w : X) : G) = x * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * y * (ρ x : G)⁻¹ = (x : G)⁻¹ * y * x)\n\n-- The `H`-conjugacy class of `x`.\ndef hClass {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\n-- Source: `𝒞 = X/H`, the set of `H`-conjugacy classes of elements of `X`.\ndef classSet {G : Type} [Group G] (X : Set G) : Set (Set G) :=\n  {C | ∃ x ∈ X, C = hClass X x}\n\n-- Source eq. (`eq:weights`): `T_z(C) = z C⁻¹`.\ndef twist {G : Type} [Group G] (z : G) (C : Set G) : Set G :=\n  {y | ∃ c ∈ C, y = z * c⁻¹}\n\n-- Source eq. (`eq:weights`): `w_{CD} = |{z ∈ Z(H) : T_z(C) = D}|`.\nnoncomputable def weight {G : Type} [Group G] (X : Set G) (C D : Set G) : ℕ :=\n  Nat.card {z : G // z ∈ centerOfGenerated X ∧ twist z C = D}\n\n-- Unordered two-cycles `𝒫(σ)` of a permutation `σ`.\ndef twoCycles {α : Type} (σ : Equiv.Perm α) : Set (Sym2 α) :=\n  {p | ∃ a, σ a ≠ a ∧ p = Sym2.mk a (σ a)}\n\n-- `∑_{σ ∈ Inv(α)} ∏_{σ a = a} w a a ∏_{{a,b} ∈ 𝒫(σ)} w a b`\n-- (for a 2-cycle the representative pair `Quot.out p` is used; `w` is symmetric in the source).\nnoncomputable def weightedInvSum (α : Type) (w : α → α → ℕ) : ℕ :=\n  ∑ᶠ (σ : Equiv.Perm α) (_ : σ * σ = 1),\n    (∏ᶠ (a : α) (_ : σ a = a), w a a) *\n      (∏ᶠ (p : Sym2 α) (_ : p ∈ twoCycles σ), w (Quot.out p).1 (Quot.out p).2)\n\n-- Graph on `𝒞`: edge between distinct `C, D` when `w_{CD} > 0`.\ndef weightGraph {α : Type} (w : α → α → ℕ) : SimpleGraph α :=\n  SimpleGraph.fromRel (fun a b => 0 < w a b)\n\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty →\n    (∀ x ∈ X, ∀ y ∈ X, x * y * x⁻¹ ∈ X) →\n    let w : classSet X → classSet X → ℕ := fun C D => weight X C.1 D.1\n    Nat.card {ρ : X → X // IsGoodInvolutionOn X ρ} = weightedInvSum (classSet X) w ∧\n    Nat.card {ρ : X → X // IsGoodInvolutionOn X ρ} =\n      ∏ᶠ (K : (weightGraph w).ConnectedComponent),\n        weightedInvSum {C : classSet X // (weightGraph w).connectedComponentMk C = K}\n          (fun C D => w C.1 D.1)\n",
+   "target_sha256": "38fe0abbed07b9b3f51ec9a43c51c07e51f615c254c0386045bfa02dbdf7e7c5",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "38fe0abbed07b9b3f51ec9a43c51c07e51f615c254c0386045bfa02dbdf7e7c5",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:40:29.441968644Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting of c2 ($X$ nonempty subquandle of finite $G$, $H=\\langle X\\rangle$). $\\mathcal C=X/H$ is the set of $H$-conjugacy classes of elements of $X$. For $z\\in Z(H)$ and a class $C$, $T_z(C)=zC^{-1}=\\{zc^{-1}:c\\in C\\}$; $w_{CD}=|\\{z\\in Z(H):T_z(C)=D\\}|$ for $C,D\\in\\mathcal C$. $\\operatorname{Inv}(\\mathcal C)$ is the set of permutations $\\sigma$ of $\\mathcal C$ with $\\sigma^2=\\mathrm{id}$; $\\mathcal P(\\sigma)$ the set of unordered 2-cycles of $\\sigma$. The graph has vertex set $\\mathcal C$ and an edge between distinct $C,D$ iff $w_{CD}>0$.",
+     "domains": "$G$ finite group, $X\\subseteq G$, $\\sigma$ ranging over involutive permutations of $\\mathcal C$.",
+     "quantifiers": "For every finite group $G$ and every nonempty conjugation-closed $X\\subseteq G$: the identity holds, and the count equals the product over connected components $K$ of the same weighted sum restricted to $K$.",
+     "assumptions": "$G$ finite; $X$ nonempty and closed under $s_x$, $x\\in X$.",
+     "conclusions": "$|\\mathrm{Good}(\\operatorname{Conj}X)|=\\sum_{\\sigma\\in\\operatorname{Inv}(\\mathcal C)}\\prod_{\\sigma(C)=C}w_{CC}\\prod_{\\{C,D\\}\\in\\mathcal P(\\sigma)}w_{CD}$, and this equals $\\prod_K\\sum_{\\sigma\\in\\operatorname{Inv}(K)}\\prod_{\\sigma(C)=C}w_{CC}\\prod_{\\{C,D\\}\\in\\mathcal P(\\sigma)}w_{CD}$ over the connected components $K$ of the weight graph.",
+     "boundaries": "Identity permutation included in $\\operatorname{Inv}(\\mathcal C)$; empty products are $1$; weights may be $0$ (then the summand vanishes).",
+     "nonvacuity": "Applies to every finite group with $X=G$; the note applies it to $G_5,G_7$ (Tables 1–2) and to $Q_8$.",
+     "why_useful": "Gives an exact count for every finite conjugation subquandle, extending Ta's Lemma 5.10/Theorem 5.11 counting mechanism to arbitrary central-twist weights; it yields the two counts of Theorem 1 and the bounds/criteria of c4, c5.",
+     "prerequisites": "Central-label lemma (c2); symmetry $w_{CD}=w_{DC}$ (from $T_z^2=\\mathrm{id}$)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Weighted-involution formula for good involutions of finite conjugation subquandles",
+     "statement": "In the setting of the central-label bijection ($X\\subseteq G$ finite, $H=\\langle X\\rangle$), let $\\mathcal C=X/H$ be the set of $H$-conjugacy classes in $X$. For $z\\in Z(H)$ put $T_z(C)=zC^{-1}=\\{zc^{-1}:c\\in C\\}$ and $w_{CD}=|\\{z\\in Z(H):T_z(C)=D\\}|$. Let $\\operatorname{Inv}(\\mathcal C)$ be the permutations $\\sigma$ of $\\mathcal C$ with $\\sigma^2=\\mathrm{id}$ and $\\mathcal P(\\sigma)$ the set of unordered 2-cycles of $\\sigma$. Then $|\\mathrm{Good}(\\operatorname{Conj}X)|=\\sum_{\\sigma\\in\\operatorname{Inv}(\\mathcal C)}\\prod_{\\sigma(C)=C}w_{CC}\\prod_{\\{C,D\\}\\in\\mathcal P(\\sigma)}w_{CD}$. Moreover this count equals the product, over the connected components $K$ of the graph on $\\mathcal C$ with an edge between distinct $C,D$ when $w_{CD}>0$, of the same weighted sum restricted to $K$.",
+     "motivation": "It gives an exact count for every finite conjugation subquandle, extending the counting mechanism of Ta's Lemma 5.10 and Theorem 5.11 to arbitrary central-twist weights.",
+     "credit": "Ma and Zhang. It extends Ta (arXiv:2508.16772, Lemma 5.10 and Theorem 5.11) and, on the central block, specializes to Nakajima–Yamaguchi (Theorems 1.1 and 3.3), as the source states.",
+     "contribution": "By the central-label bijection, a label is a class-constant choice of central elements such that the twists $T_z$ pair classes consistently. The twist maps are involutive, so they induce an involution $\\sigma$ on classes, and for each $\\sigma$ the label values on a fixed class or a 2-cycle are counted by $w_{CC}$ or $w_{CD}$. Summing over $\\sigma$ gives the formula, and independence across components gives the factorization."
+    },
+    "zh": {
+     "title": "有限共轭子拟群好对合的加权对合公式",
+     "statement": "在中心标签双射的设定下($X\\subseteq G$ 有限,$H=\\langle X\\rangle$),令 $\\mathcal C=X/H$ 为 $X$ 中 $H$-共轭类之集。对 $z\\in Z(H)$ 记 $T_z(C)=zC^{-1}=\\{zc^{-1}:c\\in C\\}$,$w_{CD}=|\\{z\\in Z(H):T_z(C)=D\\}|$。设 $\\operatorname{Inv}(\\mathcal C)$ 为 $\\mathcal C$ 上满足 $\\sigma^2=\\mathrm{id}$ 的置换,$\\mathcal P(\\sigma)$ 为 $\\sigma$ 的无序2-循环之集。则 $|\\mathrm{Good}(\\operatorname{Conj}X)|=\\sum_{\\sigma\\in\\operatorname{Inv}(\\mathcal C)}\\prod_{\\sigma(C)=C}w_{CC}\\prod_{\\{C,D\\}\\in\\mathcal P(\\sigma)}w_{CD}$。并且该计数等于:在以 $\\mathcal C$ 为顶点、当 $w_{CD}>0$ 时在不同的 $C,D$ 之间连边的图的各连通分支 $K$ 上,将同样的加权和限制到 $K$ 后所得的乘积。",
+     "motivation": "它对每个有限共轭子拟群给出精确计数,把 Ta 的引理5.10与定理5.11的计数机制推广到任意中心扭转权重。",
+     "credit": "Ma 与 Zhang。它推广了 Ta(arXiv:2508.16772,引理5.10与定理5.11),在中心块上特化为 Nakajima–Yamaguchi(定理1.1与3.3),如原文所述。",
+     "contribution": "由中心标签双射,标签是在各类上常值地选取中心元素,使扭转 $T_z$ 相容地配对各类。扭转映射是对合,因而在类上诱导对合 $\\sigma$;对每个 $\\sigma$,不动类或2-循环上的标签取值分别由 $w_{CC}$、$w_{CD}$ 计数。对 $\\sigma$ 求和即得公式,各连通分支相互独立给出分解。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Needs the central-label lemma but is a short combinatorial step from it.",
+     "zh": "依赖中心标签引理,但从它出发只需简短的组合推导。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1a72fcd904faf5255d4c77ca"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "hClass/classSet give X/H as a set of H-conjugacy classes. twist z C = {z c⁻¹} is T_z(C), and weight counts z ∈ Z(H) with T_z(C) = D, so w matches eq. (weights). weightedInvSum sums over permutations with σ² = 1 (the identity included). It multiplies w_{CC} over fixed points and w over the unordered two-cycles {a, σa} with σa ≠ a, which is exactly eq. (formula). The factorization clause takes the finite product over connected components of SimpleGraph.fromRel (0 < w C D), which has edges between distinct C, D, of the same sum restricted to each component. That is the source's second sentence. Both identities are true by the source's proof."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "ad64b4ce0d052fd364a17770cafbdae652eb53f5e67530a4df8bb9907cb87c1c",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "e0b0bb33a3462900378ccfe862c90c2b74c8ec40a56d30a42bd4b0d09bc79b6c",
+    "audit_sha256": "26d9829a7a695a8f68224be099176cdc79e1779aa9af125b0ca6e09c8d4f5ada"
+   }
+  },
+  {
+   "id": "direct-68f41ccdb4f9b326701f2f9f",
+   "candidate": "c4",
+   "claims": [
+    "s4"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 8624..8832 sha256 ed0a59c2ca4e75f3d40e95a33ed3a0648612013288d5306c9c5a4defba9e5212"
+   },
+   "lean": "import Mathlib\n\n-- Source §2: `Z(H)` for `H = ⟨X⟩`, as a subset of the ambient group.\ndef centerOfGenerated {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n-- Source eq. (1) on `Conj X`: `ρ² = id`, `ρ s_x = s_x ρ`, `s_{ρ(x)} = s_x⁻¹` on `X`.\ndef IsGoodInvolutionOn {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x : X, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ → ((ρ w : X) : G) = x * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * y * (ρ x : G)⁻¹ = (x : G)⁻¹ * y * x)\n\n-- The `H`-conjugacy class of `x`.\ndef hClass {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\n-- Source: `𝒞 = X/H`.\ndef classSet {G : Type} [Group G] (X : Set G) : Set (Set G) :=\n  {C | ∃ x ∈ X, C = hClass X x}\n\n-- Source: `T_z(C) = z C⁻¹`.\ndef twist {G : Type} [Group G] (z : G) (C : Set G) : Set G :=\n  {y | ∃ c ∈ C, y = z * c⁻¹}\n\ndef wishpool_target_prop : Prop :=\n  ∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty →\n    (∀ x ∈ X, ∀ y ∈ X, x * y * x⁻¹ ∈ X) →\n    let q := Nat.card (centerOfGenerated X)\n    let k := Nat.card (classSet X)\n    (2 ≤ q →\n      (Nat.card {ρ : X → X // IsGoodInvolutionOn X ρ} = q ^ k ↔\n        ∀ C ∈ classSet X, ∀ z ∈ centerOfGenerated X, twist z C = C)) ∧\n    (q = 1 →\n      (Nat.card {ρ : X → X // IsGoodInvolutionOn X ρ} = q ^ k ↔\n        {x : G | x⁻¹ ∈ X} = X))\n",
+   "target_sha256": "58d1dee0733171bdb8fec7192c0e60323ca55098edafd6893219bb838eb45b5b",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "58d1dee0733171bdb8fec7192c0e60323ca55098edafd6893219bb838eb45b5b",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:40:40.729918837Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting and notation of c2/c3: $q=|Z(H)|$, $k=|\\mathcal C|$ the number of $H$-conjugacy classes in $X$, $zC^{-1}=\\{zc^{-1}:c\\in C\\}$, $X^{-1}=\\{x^{-1}:x\\in X\\}$.",
+     "domains": "$G$ finite group, $X\\subseteq G$, $C\\in\\mathcal C$, $z\\in Z(H)$.",
+     "quantifiers": "For every finite $G$ and nonempty subquandle $X$: if $q\\ge2$ then [count $=q^k$ iff for all $C\\in\\mathcal C$ and all $z\\in Z(H)$, $zC^{-1}=C$]; if $q=1$ then [count $=q^k$ iff $X=X^{-1}$].",
+     "assumptions": "$G$ finite; $X$ nonempty and closed under $s_x$, $x\\in X$; the case hypothesis $q\\ge2$ or $q=1$.",
+     "conclusions": "The two stated equivalences.",
+     "boundaries": "$q=1$ is treated separately (then $q^k=1$); $q\\ge1$ always since $1\\in Z(H)$.",
+     "nonvacuity": "$X=\\{\\pm i,\\pm j\\}\\subset Q_8$ has $q=2$, $k=2$ and satisfies the class condition (Corollary cor:quaternion); $X=G$ with $G$ centerless (e.g. $S_3$) gives the $q=1$ case.",
+     "why_useful": "Gives an exact characterization of when Ta's central-label bound (Corollary 6.12 of arXiv:2505.08090) is attained; used to settle Problem 11.7.",
+     "prerequisites": "c2 (labels), c3 (formula)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Exact criterion for equality $|\\mathrm{Good}(\\operatorname{Conj}X)|=|Z(H)|^{|X/H|}$",
+     "statement": "In the setting above put $q=|Z(H)|$ and $k=|\\mathcal C|$. If $q\\ge2$, then $|\\mathrm{Good}(\\operatorname{Conj}X)|=q^k$ if and only if $zC^{-1}=C$ for every class $C\\in\\mathcal C$ and every $z\\in Z(H)$. If $q=1$, equality $|\\mathrm{Good}(\\operatorname{Conj}X)|=q^k$ holds exactly when $X=X^{-1}$.",
+     "motivation": "Ta's central-label bound (Corollary 6.12) says the count is at most $q^k$; this characterizes exactly when the bound is attained, which is needed for Problem 11.7.",
+     "credit": "Ma and Zhang; it refines Ta's Corollary 6.12 (arXiv:2505.08090).",
+     "contribution": "By the weighted formula the count is at most $q^k$, with each class contributing at most $q$ choices. Equality requires every central twist to fix every class. If some $zC^{-1}\\neq C$, a factor is lost and the count drops below $q^k$. For $q=1$ the only label is $1$, and a good involution exists iff $X=X^{-1}$."
+    },
+    "zh": {
+     "title": "等式 $|\\mathrm{Good}(\\operatorname{Conj}X)|=|Z(H)|^{|X/H|}$ 成立的精确判据",
+     "statement": "在上述设定下记 $q=|Z(H)|$,$k=|\\mathcal C|$。若 $q\\ge2$,则 $|\\mathrm{Good}(\\operatorname{Conj}X)|=q^k$ 当且仅当对每个类 $C\\in\\mathcal C$ 及每个 $z\\in Z(H)$ 有 $zC^{-1}=C$。若 $q=1$,则等式 $|\\mathrm{Good}(\\operatorname{Conj}X)|=q^k$ 成立恰当 $X=X^{-1}$。",
+     "motivation": "Ta 的中心标签上界(推论6.12)说计数至多为 $q^k$;本结果精确刻画该上界何时取到,用于问题11.7。",
+     "credit": "Ma 与 Zhang;它细化了 Ta 的推论6.12(arXiv:2505.08090)。",
+     "contribution": "由加权公式,计数至多为 $q^k$(每个类至多 $q$ 种选择)。取等要求每个中心扭转都固定每个类。若存在 $zC^{-1}\\neq C$,则损失一个因子,计数严格小于 $q^k$。当 $q=1$ 时唯一标签为 $1$,好对合存在当且仅当 $X=X^{-1}$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A direct corollary of the weighted formula; a good second target after the formula.",
+     "zh": "这是加权公式的直接推论,适合在公式之后作为第二个目标。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1a72fcd904faf5255d4c77ca"
+     },
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0973f4d531401986a16e6829"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "q is Nat.card of Z(H) (centerOfGenerated) and k is Nat.card of the class set. The q ≥ 2 case is the biconditional count = q^k ↔ ∀ C ∈ 𝒞, ∀ z ∈ Z(H), twist z C = C, i.e. zC⁻¹ = C. The q = 1 case is count = q^k ↔ {x | x⁻¹ ∈ X} = X, i.e. X = X⁻¹. Both appear as separate implications with exactly the source's case hypotheses. There is no ℕ pitfall, because the power is an ordinary natural-number power and q ≥ 1 always holds."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "6367e5c961d38683467a4023f44d15b7118951398cff45f2d735c6f4c625ffcc",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "191619d917b67e1465d020c4eb075d7b6661e664373c4cf78e12b366d2348603",
+    "audit_sha256": "802267c22bf7f5b6269a9348671d1b6ec9315c3a6867e0c0f3655c948af6fec1"
+   }
+  },
+  {
+   "id": "direct-2590a10277ff7d3a8db104f6",
+   "candidate": "c5",
+   "claims": [
+    "s5"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 9386..9659 sha256 1b158f0615f899ea913cf299215e3f4b7dea768f1802c54dd542f3aa44f7a2a4"
+   },
+   "lean": "import Mathlib\n\n-- Source eq. (1): a good involution of `Conj G` (`s_x(y) = x y x⁻¹`) is `ρ : G → G` with\n-- `ρ² = id`, `ρ s_x = s_x ρ`, and `s_{ρ(x)} = s_x⁻¹` for all `x`.\ndef IsGoodInvolution {G : Type} [Group G] (ρ : G → G) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y, ρ (x * y * x⁻¹) = x * ρ y * x⁻¹) ∧\n  (∀ x y, ρ x * y * (ρ x)⁻¹ = x⁻¹ * y * x)\n\n-- `|Good(Conj G)|`\nnoncomputable def goodCount (G : Type) [Group G] : ℕ :=\n  Nat.card {ρ : G → G // IsGoodInvolution ρ}\n\n-- Source Corollary (`cor:center`): `I(q) = ∑_{j=0}^{⌊q/2⌋} q! / (2^j j! (q-2j)!)`, computed in `ℚ`.\nnoncomputable def involutionNumber (q : ℕ) : ℚ :=\n  ∑ j ∈ Finset.range (q / 2 + 1),\n    (q.factorial : ℚ) / ((2 : ℚ) ^ j * (j.factorial : ℚ) * ((q - 2 * j).factorial : ℚ))\n\ndef wishpool_target_prop : Prop :=\n  (∀ (G : Type) [Group G] [Finite G],\n    let q := Nat.card (Subgroup.center G)\n    let k := Nat.card (ConjClasses G)\n    (goodCount G : ℚ) ≤ involutionNumber q * (q : ℚ) ^ (k - q) ∧\n    (2 ≤ q → goodCount G < q ^ k)) ∧\n  (let q := Nat.card (Subgroup.center (QuaternionGroup 2))\n   let k := Nat.card (ConjClasses (QuaternionGroup 2))\n   (goodCount (QuaternionGroup 2) : ℚ) = involutionNumber q * (q : ℚ) ^ (k - q))\n",
+   "target_sha256": "212b8f0ad34de46a574895327e676fb446d270ff040a1257a3fe37cbd59c2dc0",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "212b8f0ad34de46a574895327e676fb446d270ff040a1257a3fe37cbd59c2dc0",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:40:50.217285566Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$q=|Z(G)|$, $k=k(G)$ the number of conjugacy classes, $I(q)=\\sum_{j=0}^{\\lfloor q/2\\rfloor}\\frac{q!}{2^jj!(q-2j)!}$ (number of involutions of a $q$-set). Good involutions of $\\operatorname{Conj}G$ as in c1.",
+     "domains": "$G$ any finite group; $Q_8$ the quaternion group of order 8.",
+     "quantifiers": "For every finite group $G$: the bound holds, and if $q\\ge2$ the strict inequality $|\\mathrm{Good}|<q^k$ holds. Separately, for $G=Q_8$ equality holds in the bound.",
+     "assumptions": "$G$ finite.",
+     "conclusions": "$|\\mathrm{Good}(\\operatorname{Conj}G)|\\le I(q)q^{k-q}$; $|\\mathrm{Good}(\\operatorname{Conj}G)|<q^k$ when $q\\ge2$; $|\\mathrm{Good}(\\operatorname{Conj}Q_8)|=I(2)\\cdot2^{5-2}=16$.",
+     "boundaries": "$k\\ge q$ always (central elements form singleton classes), so $k-q\\ge0$. For $q=1$ only the bound (not strictness) is asserted.",
+     "nonvacuity": "Holds for every finite group; $Q_8$ ($q=2$, $k=5$) gives equality $16$ per the source proof.",
+     "why_useful": "Shows that for whole groups Ta's bound $q^k$ is always strict when $q\\ge2$, contrasting with the subquandle equality of c6 (Remark 6.13 extension).",
+     "prerequisites": "c3 (formula), Nakajima–Yamaguchi's central-block description (Theorems 1.1 and 3.3)."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Whole-group bound $|\\mathrm{Good}(\\operatorname{Conj}G)|\\le I(q)\\,q^{k-q}$, strictness, and sharpness for $Q_8$",
+     "statement": "For a finite group $G$ let $q=|Z(G)|$, $k=k(G)$ the number of conjugacy classes, and $I(q)=\\sum_{j=0}^{\\lfloor q/2\\rfloor}\\frac{q!}{2^jj!(q-2j)!}$ (the number of involutions of a $q$-element set). Then $|\\mathrm{Good}(\\operatorname{Conj}G)|\\le I(q)\\,q^{k-q}$; in particular $|\\mathrm{Good}(\\operatorname{Conj}G)|<q^k$ whenever $q\\ge2$. The bound is attained for $G=Q_8$, where $|\\mathrm{Good}(\\operatorname{Conj}Q_8)|=I(2)\\cdot2^{3}=16$.",
+     "motivation": "It shows that for whole groups Ta's bound $q^k$ is always strict once the center is nontrivial, in contrast with the subquandle equality case of c6.",
+     "credit": "Ma and Zhang; the central factor $I(q)$ is the group case of the Nakajima–Yamaguchi description (Theorems 1.1 and 3.3), as the source says.",
+     "contribution": "Central elements are singleton classes, so the weighted formula separates the $q$ central classes, which contribute at most $I(q)$ labelings, while each of the other $k-q$ classes contributes at most $q$. Since $I(q)<q^q$ for $q\\ge2$, strictness follows. For $Q_8$ ($q=2$, $k=5$) the weights meet the bound, giving $16$."
+    },
+    "zh": {
+     "title": "整群上界 $|\\mathrm{Good}(\\operatorname{Conj}G)|\\le I(q)\\,q^{k-q}$、严格性及 $Q_8$ 上的取等",
+     "statement": "设 $G$ 为有限群,$q=|Z(G)|$,$k=k(G)$ 为共轭类个数,$I(q)=\\sum_{j=0}^{\\lfloor q/2\\rfloor}\\frac{q!}{2^jj!(q-2j)!}$($q$ 元集上对合的个数)。则 $|\\mathrm{Good}(\\operatorname{Conj}G)|\\le I(q)\\,q^{k-q}$;特别地,当 $q\\ge2$ 时 $|\\mathrm{Good}(\\operatorname{Conj}G)|<q^k$。该上界在 $G=Q_8$ 时取到,此时 $|\\mathrm{Good}(\\operatorname{Conj}Q_8)|=I(2)\\cdot2^{3}=16$。",
+     "motivation": "它表明对整群而言,只要中心非平凡,Ta 的上界 $q^k$ 总是严格的,与 c6 中子拟群取等的情形形成对照。",
+     "credit": "Ma 与 Zhang;中心因子 $I(q)$ 是 Nakajima–Yamaguchi 刻画(定理1.1与3.3)的群情形,如原文所述。",
+     "contribution": "中心元素是单点类,故加权公式分离出 $q$ 个中心类,它们至多贡献 $I(q)$ 种标记,其余 $k-q$ 个类各至多贡献 $q$。因 $q\\ge2$ 时 $I(q)<q^q$,得严格性。对 $Q_8$($q=2$,$k=5$)权重达到上界,得 $16$。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Follows from the weighted formula with some counting; moderately approachable.",
+     "zh": "由加权公式加一些计数即可得到,难度适中。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c3",
+      "target_identity": "direct-0973f4d531401986a16e6829"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "involutionNumber q is the source's I(q) = Σ_{j=0}^{⌊q/2⌋} q!/(2^j j!(q−2j)!) computed exactly in ℚ. range (q/2+1) gives j ≤ ⌊q/2⌋, so the ℕ subtraction q−2j never truncates. The exponent k−q is ℕ subtraction, but k ≥ q for every finite group because central elements form singleton classes, so (q:ℚ)^(k−q) is the source's q^{k−q}. The three conjuncts are the bound for every finite G, strictness goodCount G < q^k when q ≥ 2, and equality in the bound for Q8 = QuaternionGroup 2 (order 8). These are exactly the three assertions of the corollary."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "9290d13fa2de364777019d46b6b4bd6540be6520336a9919c0c2caa90b99a53f",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "2a556a4c64fbff255356138233ff01d89b4218257cb9c60788590aa65b055f35",
+    "audit_sha256": "41d6b88e6b060f0226a5b5f3707163e9238af830d2d91380b8c06764aad1e6f0"
+   }
+  },
+  {
+   "id": "direct-5a7746e1c1705772263fbd9c",
+   "candidate": "c6",
+   "claims": [
+    "s6"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 14844..15245 sha256 b88758be573855bb0c970d7aad6dafae10d8c5ce23a87f13594df4d26424b642"
+   },
+   "lean": "import Mathlib\n\n-- `Q₈ = QuaternionGroup 2`, with `i = a 1`, `-i = a 3`, `j = xa 0`, `-j = xa 2`\n-- (`a 2 = -1` is the central involution).  Source: `X = {±i, ±j} ⊂ Q₈`.\ndef quatX : Set (QuaternionGroup 2) :=\n  {QuaternionGroup.a 1, QuaternionGroup.a 3, QuaternionGroup.xa 0, QuaternionGroup.xa 2}\n\n-- Source §2: `Z(H)` for `H = ⟨X⟩`, as a subset of the ambient group.\ndef centerOfGenerated {G : Type} [Group G] (X : Set G) : Set G :=\n  {z | z ∈ Subgroup.closure X ∧ ∀ h ∈ Subgroup.closure X, z * h = h * z}\n\n-- `H`-conjugacy class of `x` and the orbit set `X/H`.\ndef hClass {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\ndef classSet {G : Type} [Group G] (X : Set G) : Set (Set G) :=\n  {C | ∃ x ∈ X, C = hClass X x}\n\n-- Source eq. (`eq:good`) on `Conj X`: `ρ² = id`, `ρ s_x = s_x ρ`, `s_{ρ(x)} = s_x⁻¹` on `X`.\ndef IsGoodInvolutionOn {G : Type} [Group G] (X : Set G) (ρ : X → X) : Prop :=\n  (∀ x : X, ρ (ρ x) = x) ∧\n  (∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ → ((ρ w : X) : G) = x * (ρ y : G) * (x : G)⁻¹) ∧\n  (∀ x y : X, (ρ x : G) * y * (ρ x : G)⁻¹ = (x : G)⁻¹ * y * x)\n\n-- Quandle automorphism of `Conj X`: a bijection with `f(s_x y) = s_{f x}(f y)`.\ndef IsQuandleAut {G : Type} [Group G] (X : Set G) (f : Equiv.Perm X) : Prop :=\n  ∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G) * (f y : G) * (f x : G)⁻¹\n\n-- Quandle antiautomorphism of `Conj X` (isomorphism onto the dual quandle):\n-- a bijection with `f(s_x y) = s_{f x}⁻¹(f y)`.\ndef IsQuandleAnti {G : Type} [Group G] (X : Set G) (f : Equiv.Perm X) : Prop :=\n  ∀ x y w : X, (w : G) = x * y * (x : G)⁻¹ →\n    ((f w : X) : G) = (f x : G)⁻¹ * (f y : G) * (f x : G)\n\n-- Isomorphism of symmetric quandles `(Conj X, ρ) ≅ (Conj X, ρ')`:\n-- a quandle automorphism `f` with `f ∘ ρ = ρ' ∘ f`.\ndef SymIso {G : Type} [Group G] (X : Set G)\n    (ρ ρ' : {ρ : X → X // IsGoodInvolutionOn X ρ}) : Prop :=\n  ∃ f : Equiv.Perm X, IsQuandleAut X f ∧ ∀ x : X, f (ρ.1 x) = ρ'.1 (f x)\n\ndef wishpool_target_prop : Prop :=\n  Subgroup.closure quatX = ⊤ ∧\n  Nat.card (centerOfGenerated quatX) = 2 ∧\n  Nat.card (classSet quatX) = 2 ∧\n  Nat.card {ρ : quatX → quatX // IsGoodInvolutionOn quatX ρ} = 4 ∧\n  Nat.card {ρ : quatX → quatX // IsGoodInvolutionOn quatX ρ} =\n    min (Nat.card {f : Equiv.Perm quatX // IsQuandleAut quatX f}) (2 ^ 2) ∧\n  Nat.card {f : Equiv.Perm quatX // IsQuandleAut quatX f} = 8 ∧\n  {f : Equiv.Perm quatX | IsQuandleAnti quatX f} = {f | IsQuandleAut quatX f} ∧\n  (∃ S : Subgroup (Equiv.Perm quatX), (S : Set (Equiv.Perm quatX)) = {f | IsQuandleAut quatX f} ∧\n    Nonempty (S ≃* RegularWreathProduct (Multiplicative (ZMod 2)) (Equiv.Perm (Fin 2)))) ∧\n  Nat.card (Quot (SymIso quatX)) = 3\n",
+   "target_sha256": "c0f8b4b0dd776ac6205f7dadcdfe22f6b6169c5a3b4463c186893953d43e25b4",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "c0f8b4b0dd776ac6205f7dadcdfe22f6b6169c5a3b4463c186893953d43e25b4",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:41:00.443076567Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "$Q_8$ the quaternion group, $X=\\{\\pm i,\\pm j\\}$, $\\operatorname{Conj}X$ with $s_x(y)=xyx^{-1}$. $\\operatorname{Aut}(\\operatorname{Conj}X)$: bijections $f$ of $X$ with $f(s_xy)=s_{f(x)}f(y)$. $\\operatorname{Anti}(\\operatorname{Conj}X)$: antiautomorphisms, i.e. isomorphisms onto the dual quandle, $f(s_xy)=s_{f(x)}^{-1}f(y)$. Symmetric-quandle isomorphism classes arising from $X$: pairs $(\\operatorname{Conj}X,\\rho)$ with $\\rho$ good, modulo $\\rho\\sim\\rho'$ iff some automorphism $f$ satisfies $f\\rho=\\rho'f$. $C_2\\wr S_2$ the wreath product (order 8).",
+     "domains": "Concrete: $X\\subset Q_8$; maps $X\\to X$.",
+     "quantifiers": "No free variables.",
+     "assumptions": "None.",
+     "conclusions": "$\\langle X\\rangle=Q_8$; $|Z(H)|=2$; $|X/H|=2$; $|\\mathrm{Good}(\\operatorname{Conj}X)|=4=\\min(|\\operatorname{Aut}|,2^2)$; $|\\operatorname{Aut}(\\operatorname{Conj}X)|=8$; $\\operatorname{Anti}=\\operatorname{Aut}$ as sets of permutations; $\\operatorname{Aut}\\cong C_2\\wr S_2$; exactly three symmetric-quandle isomorphism classes.",
+     "boundaries": "Not applicable.",
+     "nonvacuity": "Concrete statement; it witnesses that with center and orbit set of size 2 the bound $\\min(|\\operatorname{Aut}|,|Z(H)|^{|X/H|})=4$ is attained.",
+     "why_useful": "Answers Ta's Problem 11.7 (whether Corollary 6.12's bound is always strict) negatively, and gives partial answers to Problems 11.1–11.3 and 11.5; reproves Kamada–Oshiro's $R_4$ case.",
+     "prerequisites": "c4 (equality criterion); Kamada–Oshiro Theorem 3.2(3) for $R_4$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "The quaternion subquandle $\\{\\pm i,\\pm j\\}$ attains Ta's bound: negative answer to Problem 11.7",
+     "statement": "Let $X=\\{\\pm i,\\pm j\\}\\subset Q_8$ with $s_x(y)=xyx^{-1}$. Then $H=\\langle X\\rangle=Q_8$, $|Z(H)|=2$, $|X/H|=2$, $|\\operatorname{Aut}(\\operatorname{Conj}X)|=8$ and $|\\mathrm{Good}(\\operatorname{Conj}X)|=4=\\min(|\\operatorname{Aut}(\\operatorname{Conj}X)|,2^2)$. Moreover $\\operatorname{Anti}(\\operatorname{Conj}X)=\\operatorname{Aut}(\\operatorname{Conj}X)\\cong C_2\\wr S_2$, and exactly three symmetric-quandle isomorphism classes arise from $X$ (pairs $(\\operatorname{Conj}X,\\rho)$ with $\\rho$ good, up to automorphisms $f$ with $f\\rho=\\rho'f$).",
+     "motivation": "Ta's Problem 11.7 asked whether the bound of Corollary 6.12 is always strict when the center and the orbit set both have size at least two; this example shows it is not.",
+     "credit": "Ma and Zhang. The four good involutions of $R_4\\cong\\operatorname{Conj}X$ were classified by Kamada–Oshiro (Theorem 3.2(3)), as the source states.",
+     "contribution": "The proof checks that every central twist fixes both classes $\\{\\pm i\\}$ and $\\{\\pm j\\}$, so the equality criterion gives $2^2=4$ good involutions. A direct computation gives $|\\operatorname{Aut}|=8$, identifies $\\operatorname{Aut}\\cong C_2\\wr S_2$ and $\\operatorname{Anti}=\\operatorname{Aut}$, and counts three orbits of good involutions under conjugation by automorphisms."
+    },
+    "zh": {
+     "title": "四元数子拟群 $\\{\\pm i,\\pm j\\}$ 达到 Ta 的上界:对问题11.7的否定回答",
+     "statement": "设 $X=\\{\\pm i,\\pm j\\}\\subset Q_8$,$s_x(y)=xyx^{-1}$。则 $H=\\langle X\\rangle=Q_8$,$|Z(H)|=2$,$|X/H|=2$,$|\\operatorname{Aut}(\\operatorname{Conj}X)|=8$,且 $|\\mathrm{Good}(\\operatorname{Conj}X)|=4=\\min(|\\operatorname{Aut}(\\operatorname{Conj}X)|,2^2)$。此外 $\\operatorname{Anti}(\\operatorname{Conj}X)=\\operatorname{Aut}(\\operatorname{Conj}X)\\cong C_2\\wr S_2$,并且由 $X$ 恰产生三个对称拟群同构类(对偶 $(\\operatorname{Conj}X,\\rho)$,$\\rho$ 为好对合,模去满足 $f\\rho=\\rho'f$ 的自同构 $f$)。",
+     "motivation": "Ta 的问题11.7问:当中心与轨道集大小都至少为2时,推论6.12的上界是否总是严格;本例表明并非如此。",
+     "credit": "Ma 与 Zhang。$R_4\\cong\\operatorname{Conj}X$ 的四个好对合已由 Kamada–Oshiro(定理3.2(3))分类,如原文所述。",
+     "contribution": "证明检验每个中心扭转都固定两个类 $\\{\\pm i\\}$ 与 $\\{\\pm j\\}$,故由取等判据得 $2^2=4$ 个好对合。直接计算得 $|\\operatorname{Aut}|=8$,并确定 $\\operatorname{Aut}\\cong C_2\\wr S_2$、$\\operatorname{Anti}=\\operatorname{Aut}$,且好对合在自同构共轭下有三个轨道。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "A small concrete example, approachable once the criterion c4 is understood.",
+     "zh": "这是一个小而具体的例子,理解判据 c4 后即可处理。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c4",
+      "target_identity": "direct-68f41ccdb4f9b326701f2f9f"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "In Mathlib's QuaternionGroup 2, a 1 and a 3 are ±i, a 2 = −1 is central, and xa 0 and xa 2 = xa 0 · a 2 are ±j. So quatX = {±i, ±j} and its closure is all of Q8. The proposition states every assertion of the corollary: H = Q8, |Z(H)| = 2, |X/H| = 2, |Good| = 4 = min(|Aut|, 2²), |Aut| = 8, Anti = Aut as sets of permutations, Aut ≅ C2 ≀ S2 (via a subgroup with that carrier isomorphic to RegularWreathProduct C2 (Perm (Fin 2)), which is the regular wreath product of order 8), and exactly three symmetric-quandle isomorphism classes. The Aut and Anti definitions are f(s_x y) = s_{f x}(f y) and f(s_x y) = s_{f x}⁻¹(f y), the isomorphism-to-dual convention. The symmetric isomorphism relation (an automorphism intertwining ρ and ρ') is already an equivalence relation, so Quot gives exactly the source's orbits."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "eb19d37f3d41713e9d070f4aae24db68c8902f050eff0e3fb35e8c6e293fb641",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "ee1f73157d7efbce94f82836cfafcc145b3dcf2bf073c45633700c138f43ee65",
+    "audit_sha256": "1d346dc256596eb550700999589767f74730095d364ca28565feca1cb40a6620"
+   }
+  },
+  {
+   "id": "direct-c53fbb5e10c993a44b89c17e",
+   "candidate": "c7",
+   "claims": [
+    "s7"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 16638..16911 sha256 70bd3cf4f85c8766abc9e6630cbd109dc54b5652a85d87d4dd1e786adf81088e; quote_2: bytes 17117..17321 sha256 07556885b65d8d521f43170a087862b50691a431e42b8f02ff6fb6f8d3e73173"
+   },
+   "lean": "import Mathlib\n\n-- `H`-conjugacy class of `x` (`H = ⟨X⟩`) and the orbit set `𝒞 = X/H`.\ndef hClass {G : Type} [Group G] (X : Set G) (x : G) : Set G :=\n  {y | ∃ h ∈ Subgroup.closure X, y = h * x * h⁻¹}\n\ndef classSet {G : Type} [Group G] (X : Set G) : Set (Set G) :=\n  {C | ∃ x ∈ X, C = hClass X x}\n\n-- Elementwise inverse `C⁻¹` of a class.\ndef invSet {G : Type} [Group G] (C : Set G) : Set G :=\n  {y | y⁻¹ ∈ C}\n\n-- Units `u` of `ZMod 16` acting on `C₁₆ = Multiplicative (ZMod 16)` by `x ↦ u x`.\ndef unitsToAut : (ZMod 16)ˣ →* MulAut (Multiplicative (ZMod 16)) where\n  toFun u := AddEquiv.toMultiplicative (DistribMulAction.toAddAut (ZMod 16)ˣ (ZMod 16) u)\n  map_one' := by ext x; simp\n  map_mul' := by intro u v; ext x; simp [mul_smul]\n\n-- `C₄ → (ZMod 16)ˣ`, `j ↦ r ^ j`, for a unit `r` with `r ^ 4 = 1`.\ndef c4ToUnits (r : (ZMod 16)ˣ) (hr : r ^ 4 = 1) : Multiplicative (ZMod 4) →* (ZMod 16)ˣ :=\n  AddMonoidHom.toMultiplicative (ZMod.lift 4 ⟨zmultiplesHom (Additive (ZMod 16)ˣ) (Additive.ofMul r),\n    by simp [← ofMul_zpow, hr]⟩)\n\ndef u5 : (ZMod 16)ˣ := ZMod.unitOfCoprime 5 (by norm_num)\n\n-- Source eq. (`eq:product`) with `r = 5`: `(i,j)(k,l) = (i + 5^j k, j + l)` on `(ℤ/16) × (ℤ/4)`.\nabbrev G5 := SemidirectProduct (Multiplicative (ZMod 16)) (Multiplicative (ZMod 4))\n  (unitsToAut.comp (c4ToUnits u5 (by decide)))\n\n-- Source: `a = (1,0)`.\ndef aG5 : G5 := SemidirectProduct.inl (Multiplicative.ofAdd (1 : ZMod 16))\n\ndef wishpool_target_prop : Prop :=\n  (∀ (G : Type) [Group G] [Finite G] (X : Set G),\n    X.Nonempty →\n    (∀ x ∈ X, ∀ y ∈ X, x * y * x⁻¹ ∈ X) →\n    (∀ C ∈ classSet X, invSet C ∈ classSet X ∨ Disjoint (invSet C) X) ∧\n    ({x : G | x⁻¹ ∈ X} = X ↔ ∀ C ∈ classSet X, invSet C ∈ classSet X)) ∧\n  ({x : G5 | x⁻¹ ∈ (Set.univ : Set G5)} = Set.univ ∧\n    ¬ IsConj aG5 aG5⁻¹ ∧\n    ∃ C ∈ classSet (Set.univ : Set G5), invSet C ≠ C)\n",
+   "target_sha256": "bfdc588b8fc05460439d9462e4f6bca0f817c5c6107e0d328b10e183fe657504",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "bfdc588b8fc05460439d9462e4f6bca0f817c5c6107e0d328b10e183fe657504",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:41:10.213473569Z"
+   },
+   "template": {
+    "role": "other_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "Setting of c2/c3; for a class $C$, $C^{-1}=\\{c^{-1}:c\\in C\\}$. $G_5$ as in c1, $a=(1,0)$.",
+     "domains": "$G$ finite group, $X\\subseteq G$ nonempty subquandle; the concrete group $G_5$.",
+     "quantifiers": "For all finite $G$ and subquandles $X$: (i) for every $C\\in\\mathcal C$, $C^{-1}$ is again a class in $\\mathcal C$ or disjoint from $X$ (inversion acts on $H$-classes); (ii) $X=X^{-1}$ iff $C^{-1}\\in\\mathcal C$ for all $C\\in\\mathcal C$. And for $G_5$ with $X=G_5$: $X$ is inversion-closed, $a$ is not conjugate to $a^{-1}$, so some class $C$ has $C^{-1}\\ne C$.",
+     "assumptions": "$G$ finite; $X$ nonempty and closed under $s_x$.",
+     "conclusions": "Inversion-closure of $X$ is equivalent to closure of the class set under $C\\mapsto C^{-1}$, but not to $C^{-1}=C$ for every class: in $G_5$ the class of $a$ and that of $a^{-1}$ differ.",
+     "boundaries": "Not applicable.",
+     "nonvacuity": "The explicit instance $X=H=G_5$ from the source.",
+     "why_useful": "Corrects the classwise equivalence in Ta's Remark 2.14; explains why the weighted formula must allow paired inverse classes.",
+     "prerequisites": "Conjugacy formula eq. (conjugacy) in $G_r$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Inversion-closure permutes classes; $G_5$ refutes classwise inverse stability (correcting Ta's Remark 2.14)",
+     "statement": "Let $X$ be a nonempty conjugation-closed subset of a finite group and $H=\\langle X\\rangle$. Inversion acts on the $H$-classes: for each class $C$ in $X$, $C^{-1}$ is either again an $H$-class contained in $X$ or is disjoint from $X$, and $X=X^{-1}$ iff $C^{-1}\\in\\mathcal C$ for every $C\\in\\mathcal C$. This does not imply $C^{-1}=C$ for each class: for $X=H=G_5$ (as in c1, $a=(1,0)$), $X$ is inversion-closed, but $a$ is not conjugate to $a^{-1}$, with classes $a^{G_5}=\\{a,a^5,a^9,a^{13}\\}$ and $(a^{-1})^{G_5}=\\{a^3,a^7,a^{11},a^{15}\\}$.",
+     "motivation": "Ta's Remark 2.14 equated inversion-closure with classwise inverse stability; the correction explains why the weighted formula must allow paired inverse classes.",
+     "credit": "Ma and Zhang, correcting Remark 2.14 of Ta (arXiv:2505.08090v5, Section 2.1.1, p. 6).",
+     "contribution": "On a conjugation-closed set inversion sends classes to classes, which gives the permutation statement. The counterexample uses the conjugacy formula in $G_5$ to show that $a$ and $a^{-1}$ lie in different classes although $G_5=G_5^{-1}$."
+    },
+    "zh": {
+     "title": "取逆封闭即取逆置换共轭类;$G_5$ 否定了按类的逆稳定性(更正 Ta 的注记2.14)",
+     "statement": "设 $X$ 为有限群中非空的共轭封闭子集,$H=\\langle X\\rangle$。取逆作用于 $H$-共轭类:对 $X$ 中每个类 $C$,$C^{-1}$ 或者是含于 $X$ 的某个 $H$-类,或者与 $X$ 不相交;并且 $X=X^{-1}$ 当且仅当对每个 $C\\in\\mathcal C$ 有 $C^{-1}\\in\\mathcal C$。这并不蕴含每个类满足 $C^{-1}=C$:取 $X=H=G_5$(如 c1,$a=(1,0)$),$X$ 对取逆封闭,但 $a$ 与 $a^{-1}$ 不共轭,其类为 $a^{G_5}=\\{a,a^5,a^9,a^{13}\\}$ 与 $(a^{-1})^{G_5}=\\{a^3,a^7,a^{11},a^{15}\\}$。",
+     "motivation": "Ta 的注记2.14把取逆封闭等同于按类的逆稳定;此更正解释了为何加权公式必须允许成对的互逆类。",
+     "credit": "Ma 与 Zhang,更正 Ta(arXiv:2505.08090v5,第2.1.1节,第6页)的注记2.14。",
+     "contribution": "在共轭封闭集上,取逆将类映为类,由此得到置换的陈述。反例利用 $G_5$ 中的共轭公式,说明尽管 $G_5=G_5^{-1}$,$a$ 与 $a^{-1}$ 仍属不同的类。"
+    }
+   },
+   "selection": {
+    "priority": "next",
+    "reason": {
+     "en": "Short and self-contained, though mostly a clarification rather than a main theorem.",
+     "zh": "简短而自含,但主要是澄清而非主定理。"
+    },
+    "dependencies": []
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "The general part says that for each class C, C⁻¹ is either again a class of X or disjoint from X, and that X = X⁻¹ iff the class set is closed under C ↦ C⁻¹. That is exactly the proof's reading of 'inversion permutes the H-classes contained in X'. The part 'not necessarily fixes each class' is witnessed in the concrete G5 (the same semidirect-product encoding as c1, with a = inl(1) = (1,0)) by ¬IsConj a a⁻¹ and an explicit class with C⁻¹ ≠ C, matching the source's a^{G5} ≠ (a⁻¹)^{G5}. All of these are true and nonvacuous."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "c52427a71480f4c85f9e3da6c0c98d41b480abe6defd3a21f8a937a41e4ae165",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "91e49e9e874b358642660d8e34361ebe3b12b8ecde4f626ba9df9e481d2a3416",
+    "audit_sha256": "3cdd54191733f82528c2b8d00a68f1e94a561e30f9c1a74fbe12f55032efe89a"
+   }
+  },
+  {
+   "id": "direct-70910879de052f21e201fe9f",
+   "candidate": "c8",
+   "claims": [
+    "s8"
+   ],
+   "kind": "written-result",
+   "source": {
+    "path": "versions/v3/manuscript/note.tex",
+    "sha256": "693e875366a11bbecb43ec37d105c0f0ced5ee23f802e128e62175f0a250a250",
+    "bytes": 27264,
+    "locator": "quote_1: bytes 17567..17696 sha256 685f19750279b230859750c1d578732a480558475a805568c92f9c6ad84c6891; quote_2: bytes 17911..18231 sha256 87b13375e2336a122b59ce834ea82ade2e18036566913c3c955b4bf06591b415"
+   },
+   "lean": "import Mathlib\n\n-- Source §4: the linear quandle `Λ_{4n,2n-1}` on `ℤ/4n`, `s_x(y) = k y + (1 - k) x`, `k = 2n - 1`\n-- (arithmetic in the ring `ZMod (4 * n)`).\ndef linOp (n : ℕ) (x y : ZMod (4 * n)) : ZMod (4 * n) :=\n  (2 * (n : ZMod (4 * n)) - 1) * y + (1 - (2 * (n : ZMod (4 * n)) - 1)) * x\n\n-- Good involution of `Λ_{4n,2n-1}`: `ρ² = id`, `ρ s_x = s_x ρ`, `s_{ρ(x)} = s_x⁻¹`\n-- (the last written as `s_{ρ(x)} ∘ s_x = id`, equivalent since `s_x` is a bijection).\ndef IsGoodLin (n : ℕ) (ρ : ZMod (4 * n) → ZMod (4 * n)) : Prop :=\n  (∀ x, ρ (ρ x) = x) ∧\n  (∀ x y, ρ (linOp n x y) = linOp n x (ρ y)) ∧\n  (∀ x y, linOp n (ρ x) (linOp n x y) = y)\n\ndef wishpool_target_prop : Prop :=\n  ∀ n : ℕ, 0 < n →\n    Nat.card {ρ : ZMod (4 * n) → ZMod (4 * n) // IsGoodLin n ρ} = (if Odd n then 10 else 4) ∧\n    (Odd n → ∀ ρ : ZMod (4 * n) → ZMod (4 * n),\n      IsGoodLin n ρ ↔\n        ∃ σ : ZMod 4 → ZMod 4, (∀ u, σ (σ u) = u) ∧\n          ∀ x : ZMod (4 * n),\n            (((ρ x).val : ℕ) : ZMod 4) = σ ((x.val : ℕ) : ZMod 4) ∧\n            (((ρ x).val : ℕ) : ZMod n) = ((x.val : ℕ) : ZMod n))\n",
+   "target_sha256": "5a7251359243fecb566299b15c8ea515fa9caf798eec97aeefdbea1505aaeac6",
+   "environment": {
+    "lean_toolchain": "leanprover/lean4:v4.35.0",
+    "mathlib_revision": "56a005855ea17e0b0958f73ec801ae140b0a1679"
+   },
+   "lean_check": {
+    "state": "passed",
+    "checker": "mathesis.target-elaboration.v1",
+    "target_sha256": "5a7251359243fecb566299b15c8ea515fa9caf798eec97aeefdbea1505aaeac6",
+    "closed_prop_guard": true,
+    "checked_at": "2026-12-05T14:41:20.410136823Z"
+   },
+   "template": {
+    "role": "main_result",
+    "status": "awaiting_formalization",
+    "fields": {
+     "definitions": "For $n\\ge1$, $\\Lambda_{4n,2n-1}$ is the quandle on $\\mathbb Z/4n$ with $s_x(y)=ky+(1-k)x$, $k=2n-1$. A good involution is $\\rho:\\mathbb Z/4n\\to\\mathbb Z/4n$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ for all $x$. For odd $n$, CRT coordinates $\\mathbb Z/4n\\cong\\mathbb Z/4\\times\\mathbb Z/n$, $x\\mapsto(x\\bmod4,x\\bmod n)$.",
+     "domains": "$n$ a positive integer; $\\rho$ ranges over functions $\\mathbb Z/4n\\to\\mathbb Z/4n$; $\\sigma$ over functions $\\mathbb Z/4\\to\\mathbb Z/4$.",
+     "quantifiers": "For every $n\\ge1$: the count is $10$ if $n$ odd and $4$ if $n$ even; and if $n$ is odd, for every $\\rho$, $\\rho$ is good iff there is an involution $\\sigma$ of $\\mathbb Z/4$ with $\\rho(x)\\equiv\\sigma(x\\bmod4)\\pmod4$ and $\\rho(x)\\equiv x\\pmod n$ for all $x$.",
+     "assumptions": "$n\\ge1$ (positive integer).",
+     "conclusions": "$|\\mathrm{Good}\\Lambda_{4n,2n-1}|=10$ for odd $n$, $=4$ for even $n$; for odd $n$ good maps are exactly $(u,v)\\mapsto(\\sigma(u),v)$ with $\\sigma$ an involution of four points.",
+     "boundaries": "$n=1$ included (trivial quandle on 4 points; 10 involutions), an extension of Conjecture 5.13 which posed odd $n\\ge3$.",
+     "nonvacuity": "Every $n\\ge1$ is admissible; verified by the source for $n=1,\\dots,31$.",
+     "why_useful": "Proves Ta's Conjecture 5.13 (arXiv:2508.16772v1, Section 5.2.2, p. 17) and reproves Remark 5.14.",
+     "prerequisites": "Chinese remainder theorem; Ta's label description (arXiv:2508.16772, Theorem 4.2) for even $n$."
+    }
+   },
+   "reading": {
+    "en": {
+     "title": "Good involutions of the linear quandle $\\Lambda_{4n,2n-1}$: 10 for odd $n$ (Ta's Conjecture 5.13), 4 for even $n$",
+     "statement": "For $n\\ge1$ let $\\Lambda_{4n,2n-1}$ be the quandle on $\\mathbb Z/4n$ with $s_x(y)=ky+(1-k)x$, $k=2n-1$. A good involution is $\\rho:\\mathbb Z/4n\\to\\mathbb Z/4n$ with $\\rho^2=\\mathrm{id}$, $\\rho s_x=s_x\\rho$, $s_{\\rho(x)}=s_x^{-1}$ for all $x$. Then $|\\mathrm{Good}\\,\\Lambda_{4n,2n-1}|=10$ for odd $n$ and $4$ for even $n$. For odd $n$, under $\\mathbb Z/4n\\cong\\mathbb Z/4\\times\\mathbb Z/n$ the good maps are exactly $(u,v)\\mapsto(\\sigma(u),v)$ with $\\sigma$ an arbitrary involution of the four-point set $\\mathbb Z/4$.",
+     "motivation": "Ta's Conjecture 5.13 (arXiv:2508.16772v1, Section 5.2.2, p. 17) predicted the count for this family of linear quandles; the odd case settles it.",
+     "credit": "Ma and Zhang prove the odd case, which is Ta's Conjecture 5.13 (stated there for odd $n\\ge3$; $n=1$ is included here), and reprove the even case, which is Ta's Remark 5.14.",
+     "contribution": "For odd $n$ the Chinese remainder theorem splits the quandle into a four-point trivial quandle and a part on $\\mathbb Z/n$ where the label constraints force $\\rho$ to act as the identity, leaving the $10$ involutions of four points. For even $n$ Ta's label description (Theorem 4.2 of arXiv:2508.16772) yields exactly $4$ solutions."
+    },
+    "zh": {
+     "title": "线性拟群 $\\Lambda_{4n,2n-1}$ 的好对合:$n$ 为奇数时有10个(Ta 的猜想5.13),$n$ 为偶数时有4个",
+     "statement": "对 $n\\ge1$,设 $\\Lambda_{4n,2n-1}$ 为 $\\mathbb Z/4n$ 上的拟群,$s_x(y)=ky+(1-k)x$,$k=2n-1$。好对合是映射 $\\rho:\\mathbb Z/4n\\to\\mathbb Z/4n$,对所有 $x$ 满足 $\\rho^2=\\mathrm{id}$、$\\rho s_x=s_x\\rho$、$s_{\\rho(x)}=s_x^{-1}$。则 $|\\mathrm{Good}\\,\\Lambda_{4n,2n-1}|$ 在 $n$ 为奇数时为 $10$,$n$ 为偶数时为 $4$。当 $n$ 为奇数时,在 $\\mathbb Z/4n\\cong\\mathbb Z/4\\times\\mathbb Z/n$ 下,好映射恰为 $(u,v)\\mapsto(\\sigma(u),v)$,其中 $\\sigma$ 是四点集 $\\mathbb Z/4$ 上任意的对合。",
+     "motivation": "Ta 的猜想5.13(arXiv:2508.16772v1,第5.2.2节,第17页)预测了这一族线性拟群的计数;奇数情形解决了该猜想。",
+     "credit": "Ma 与 Zhang 证明了奇数情形,即 Ta 的猜想5.13(原文针对奇数 $n\\ge3$,此处含 $n=1$),并重新证明了偶数情形,即 Ta 的注记5.14。",
+     "contribution": "当 $n$ 为奇数时,中国剩余定理把拟群分解为四点平凡拟群与 $\\mathbb Z/n$ 上的部分,后者上的标签约束迫使 $\\rho$ 作用为恒等,剩下四点集上的 $10$ 个对合。当 $n$ 为偶数时,Ta 的标签描述(arXiv:2508.16772 定理4.2)恰给出 $4$ 个解。"
+    }
+   },
+   "selection": {
+    "priority": "deep",
+    "reason": {
+     "en": "Resolves an open conjecture of Ta and needs the Chinese-remainder splitting plus the label description for the even case.",
+     "zh": "解决了 Ta 的一个猜想,并需要中国剩余定理分解及偶数情形的标签描述。"
+    },
+    "dependencies": [
+     {
+      "entry_id": "c2",
+      "target_identity": "direct-1a72fcd904faf5255d4c77ca"
+     }
+    ]
+   },
+   "audit": {
+    "verdict": "matches",
+    "argument": "linOp is s_x(y) = k y + (1−k) x on ZMod(4n), with k = 2n−1 computed in the ring, so there is no ℕ truncation, and n > 0 is assumed as in the source. IsGoodLin encodes ρ² = id, ρ s_x = s_x ρ, and s_{ρ(x)} ∘ s_x = id. Since s_x is a bijection (k² = 1), the last condition is equivalent to s_{ρ(x)} = s_x⁻¹. The count is (if Odd n then 10 else 4) for every n ≥ 1, which includes n = 1 as the source does. For odd n, the characterization 'ρ good ↔ ∃ involution σ of Z/4 with ρ(x) ≡ σ(x mod 4) mod 4 and ρ(x) ≡ x mod n' is precisely the CRT description (u,v) ↦ (σ(u), v), because 4 | 4n and n | 4n make the val-casts the CRT projections. The role main_result is right: the paper proves Conjecture 5.13 and does not leave it open."
+   },
+   "provenance": {
+    "whole_key": "0196c59d719cb8869400bf9d1628cb5d6fa5fc41cd8bcb2cb49b6ead6aa41d3a",
+    "child_key": "1ab40febfaad9d918c278c75cf2c3cd1251d78c1d92ea60144241c0bfd6656f0",
+    "whole_proposal_sha256": "8c60192e73f20a02b84c1769e63679d73a7588aa86abf9e74cc61bbed21734b9",
+    "whole_audit_sha256": "c4f5eb220f9ff885f891c0f6fc4837ff5fee20cc58f68f0b67e3ba591923056d",
+    "proposal_sha256": "476d7a142a05e428f94e17e507d89b9fae5bd955209cd4861ea9851a7936994c",
+    "audit_sha256": "6a98b5786eb9c11d165456de2047231e9f039589956df3fa9a076c6884c6a90c"
+   }
+  }
+ ],
+ "withheld": [],
+ "excluded": []
+}
