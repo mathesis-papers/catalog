@@ -841,6 +841,49 @@ statements with the ledger's, a failed record withholds the row and a missing
 one publishes it as `pending`. One paper's stale or inconsistent bank withholds
 only that paper.
 
+`paper-pipeline direct-run` produces the bank. It runs these stages for each
+work in its own directory under `--state DIR/work/<work>/`:
+
+- **input**: the public paper repository is cloned (or reused when its archive
+  is the current edition); its manuscript text members, the author-confirmed
+  claims of `formalization/nodes.json` and the work's existing registry targets
+  are copied.
+- **produce**: a producer agent writes candidates with the nine template
+  fields, exact source quotes and one `Target.lean` each. It runs
+  `direct-leancheck` (the pinned statement check) and `direct-selfcheck` (the
+  mechanical checks below) in its loop.
+- **fix**: when the mechanical checks still fail, one correction round.
+- **check**: the orchestrator's own pinned check of every exact Lean file.
+- **audit**: an independent agent reads the whole manuscript and compares each
+  statement, the exclusions and omissions.
+- **repair**: one producer repair round and a fresh audit, only for a
+  candidate gap, a blocking omission or an exclusion gap.
+- **reading**: a separate bilingual reading with priority and dependencies.
+- **export**: the bank file, re-derived from the exact source bytes.
+
+Every claim must become a target or be excluded with a reason. The mechanical
+checks are exact source quotes, the target shape (`import Mathlib`, a closed
+`def wishpool_target_prop : Prop`, no forbidden tokens) and claim coverage.
+They run in the agents' tool and again at acceptance. Each stage leaves its own
+file and is skipped when present, so a rerun resumes; a per-work lock keeps
+runs apart and a failure is saved in `error.json` without stopping other
+works. Claude Code (`--agent claude`, default) and Codex (`--agent codex`)
+receive identical prompts and tools; nothing an agent reports is accepted
+except through these checks. At most three Lean elaborations run at once per
+state directory, and a canary elaboration first refuses a cold Mathlib cache.
+
+```sh
+MATHESIS_PROOF_HARNESS_BINARY=... mathesis-catalog-control paper-pipeline direct-run \
+  --root CATALOG --state DIR --registry FORMALIZATION/index/paper-targets.json \
+  --workspace LEAN_WORKSPACE --works all [--stages prepare,reading,export] \
+  [--parallel 6] [--agent claude|codex] [--producer-model M] [--auditor-model M] \
+  [--reader-model M] [--budget USD] [--repair on|off]
+```
+
+The bank is reviewed content: commit the changed `prepared-batch/` files
+through the ordinary branch review. The run reads no ledger and publishes
+nothing.
+
 `paper-pipeline lean-workspace --output DIR` writes the pinned harness Mathlib
 profile. `paper-pipeline check-prepared --workspace DIR [--limit N] [--parallel N]
 --apply` then reads prepared children from the private ledger and elaborates

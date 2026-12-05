@@ -114,7 +114,7 @@ fn stdin_json() -> Result<Value> {
 }
 pub fn execute(mut raw: Vec<String>) -> Result<()> {
     if raw.is_empty() || raw[0] == "--help" || raw[0] == "help" {
-        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR. paper-pipeline check-prepared --workspace LEAN_WORKSPACE [--limit N] [--parallel N] [--apply] elaborates saved prepared statements once with the pinned harness (statement check only; no proof or credit); paper-pipeline check-target --workspace LEAN_WORKSPACE --target FILE checks one local Target.lean the same way.");
+        println!("mathesis-catalog-control <archive-publications|lean4human-delivery|paper-pipeline|publish|factory|collection|pins|verify-factory|discover-paper-doi|deploy-pages|check-monitor-repair|request-curation|curate-targets|material-policy|cma-content|hosted-materials|plan-content|serial-content|produce-video|promote-content|paper-products|bootstrap> [action] [options]\nNative Mathesis controls. paper-pipeline resources --whole-paper and plan/run --input SOURCE_SELECTION discover a complete paper before existing target preparation; --intake retains the single-target route. reconcile consumes the ordinary sealed publisher stage and its production admission controls; resume/status use original saved keys; publish uses per-target keys and existing admission/publication. hosted-materials reconcile --resume-only --key KEY selects one existing material job with its original gates. prepare/plan are read-only; --apply authorizes existing remote effects; --rehearsal isolates provider testing with no public writes/credit. curate-targets --apply prepares and publishes upstream curation only; --maintenance additionally opens the protected downstream maintenance PR. paper-pipeline check-prepared --workspace LEAN_WORKSPACE [--limit N] [--parallel N] [--apply] elaborates saved prepared statements once with the pinned harness (statement check only; no proof or credit); paper-pipeline check-target --workspace LEAN_WORKSPACE --target FILE checks one local Target.lean the same way; paper-pipeline direct-run --works all|W1,W2 --state DIR --registry PAPER_TARGETS_JSON --workspace LEAN_WORKSPACE [--stages prepare,reading,export] [--agent claude|codex] [--parallel N] prepares accepted papers directly into prepared-batch/ (agents use direct-leancheck and direct-selfcheck).");
         return Ok(());
     }
     let command = raw.remove(0);
@@ -549,6 +549,77 @@ fn paper_pipeline_cli_with_readback(
                 "target_sha256":target_sha256,"environment":statement.environment,"log":log}),
             },
         );
+    }
+    if action == "direct-leancheck" {
+        // The agents' tool: the same pinned check and Lean slots as the
+        // orchestrator, configured by the environment it set for the agent.
+        let var = |name: &str| {
+            std::env::var_os(name)
+                .map(PathBuf::from)
+                .ok_or_else(|| Error::Dependency(format!("{name} is not set")))
+        };
+        return print(&paper_pipeline::direct::leancheck(
+            &var("MATHESIS_DIRECT_SLOTS")?,
+            &var("MATHESIS_DIRECT_WORKSPACE")?,
+            &crate::paper_targets::harness()?,
+            &a.path("target")?,
+        )?);
+    }
+    if action == "direct-selfcheck" {
+        let problems = paper_pipeline::direct::validate::validate(&std::env::current_dir()?)?;
+        return print(&if problems.is_empty() {
+            json!({"ok": true})
+        } else {
+            json!(problems)
+        });
+    }
+    if action == "direct-run" {
+        use paper_pipeline::direct::{self, Backend, Stage};
+        let backend = Backend::parse(a.optional("agent").unwrap_or("claude"))?;
+        let default_binary = match backend {
+            Backend::Claude => "claude",
+            Backend::Codex => "codex",
+        };
+        let model = |name: &str, default: &str| a.optional(name).unwrap_or(default).to_owned();
+        let cfg = direct::Config {
+            catalog: a.root()?,
+            state: a.path("state")?,
+            registry: a.path("registry")?,
+            papers_origin: a
+                .optional("papers-origin")
+                .unwrap_or("https://github.com/mathesis-papers")
+                .to_owned(),
+            workspace: a.path("workspace")?,
+            harness: crate::paper_targets::harness()?,
+            exe: std::env::current_exe()?,
+            backend,
+            agent_binary: PathBuf::from(a.optional("agent-binary").unwrap_or(default_binary)),
+            producer: model("producer-model", "opus"),
+            auditor: model("auditor-model", "opus"),
+            reader: model("reader-model", "sonnet"),
+            budget: a
+                .optional("budget")
+                .unwrap_or("15")
+                .parse()
+                .map_err(|_| Error::Invalid("invalid --budget".into()))?,
+            repair: match a.optional("repair").unwrap_or("on") {
+                "on" => true,
+                "off" => false,
+                _ => return Err(Error::Invalid("--repair is on or off".into())),
+            },
+            redo: false,
+        };
+        let names: Vec<String> = match a.get("works")? {
+            "all" => direct::works(&cfg.catalog)?.into_keys().collect(),
+            list => list.split(',').map(str::to_owned).collect(),
+        };
+        let stages = Stage::parse(a.optional("stages").unwrap_or("prepare,reading,export"))?;
+        let parallel = a
+            .optional("parallel")
+            .unwrap_or("3")
+            .parse()
+            .map_err(|_| Error::Invalid("invalid --parallel".into()))?;
+        return print(&direct::batch(&cfg, &names, &stages, parallel)?);
     }
     if action == "check-prepared" {
         // Statement-only pinned elaboration of saved prepared targets. Reads

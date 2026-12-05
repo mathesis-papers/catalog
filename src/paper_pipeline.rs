@@ -23,6 +23,7 @@ mod maintenance;
 pub(crate) use maintenance::engineering;
 mod source_owner;
 pub use source_owner::OwnerBase;
+pub mod direct;
 pub mod reconcile;
 pub mod revision;
 #[cfg(test)]
